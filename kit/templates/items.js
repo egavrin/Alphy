@@ -27,7 +27,7 @@ export const ITEMS = {
        * The list of the items and the chosen item, the drawing of its sign and label, the labels as the options of the inline choice (also
        * for a steps control, stage A, J3), and the caption.
        */
-      fill: (parts, { call }) => ({
+      fill: (parts) => ({
         items: parts.map(({ tree: { args: [label, sign, text] } }) => `{label: ${show(label)}, sign: ${show(sign)}, text: ${show(text)}}`).join(", "),
         // The sign is large when it is one or two characters, and smaller for a word, so a sign at 1.25 times its cap fits the 300 px of the drawing.
         // A preview with no item yet draws nothing, so the first item only adds to the picture.

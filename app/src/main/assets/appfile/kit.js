@@ -1727,10 +1727,15 @@ const PARTS = {
       lines.push(`${name}_plus = Button(${show(opt.addText)}, action=${up}, icon=${opt.icon ? show(opt.icon) : q("Plus")}, variant="filled")`,
         `${name}_reset = Button(${caption("resetText", "Reset")}, action=set($/${name}, ${start}), icon="Refresh", variant="text")`, `${name}_view = Row([${name}_plus, ${name}_reset])`);
     } else {
-      lines.push(`${name}_minus = Button(${caption("lessText", "Less")}, action=${down}, icon="Minus", variant="outlined")`,
-        `${name}_value = Text($/${name}, emphasis="display", align="center", weight=1)`, `${name}_plus = Button(${caption("moreText", "More")}, action=${up}, icon="Plus", variant="filled")`,
+      // An empty title, such as the counter of a task screen (stage B, B2), gives a row of two round icon buttons with the value between them
+      // and no section title. The labels stay the accessible names of the buttons (stage B, fix round 1, L1).
+      const bare = title?.k === "lit" && title.v === "";
+      lines.push(`${name}_minus = Button(${caption("lessText", "Less")}, action=${down}, icon="Minus", variant=${bare ? '"tonalIcon"' : '"outlined"'})`,
+        `${name}_value = Text($/${name}, emphasis="display", align="center", weight=1)`,
+        `${name}_plus = Button(${caption("moreText", "More")}, action=${up}, icon="Plus", variant=${bare ? '"tonalIcon"' : '"filled"'})`,
         // One group of at most 360 dp: on a wide screen the buttons stay beside the value. The content of a phone is about 346 dp wide, so there nothing moves (L1 item 8).
-        `${name}_view = Section(${show(title)}, [Row([${name}_minus, ${name}_value, ${name}_plus], max=360)])`);
+        bare ? `${name}_view = Row([${name}_minus, ${name}_value, ${name}_plus])`
+          : `${name}_view = Section(${show(title)}, [Row([${name}_minus, ${name}_value, ${name}_plus], max=360)])`);
     }
     return { lines, top: [`${name}_view`], note };
   },
@@ -1869,11 +1874,25 @@ const PARTS = {
     };
   },
 
+  // need pick = answers("How does the speed change?", ["Faster", "Slower", "The same"]): a question with a button for each answer. $/NAME is
+  // the selected answer, "" before a selection, so a later button can be ready only after one (ready plans, stage B, B3: predict).
+  answers(name, need) {
+    const [title, list] = need.args, options = list?.k === "list" ? list.items : [], at = `$/${name}`, keys = options.map((_, index) => `${name}_opt${index}`);
+    if (options.length < 2) throw new DslError('answers needs a question and at least 2 answers: answers("Text", ["Yes", "No"])');
+    return {
+      lines: [`${at} = ""`, `${name}_text = Text(${show(title)}, emphasis="label")`,
+        ...options.map((option, index) => `${keys[index]} = Button(${show(option)}, action=set(${at}, ${show(option)}), selected=${at} == ${show(option)})`),
+        `${name}_view = Column([${name}_text, Row([${keys.join(", ")}])], gap="small")`],
+      top: [`${name}_view`],
+    };
+  },
+
   // need intro = content("Shown as text")
   // A ready plan gives variant="caption" to the caption of an explain screen (stage A, K1). It becomes the muted caption emphasis, so the
   // run-time needs no style of its own and the definitions of other apps stay the same.
   content(name, need) {
-    const variant = need.named.variant, look = !variant ? "" : variant.v === "caption" ? ', emphasis="caption", tone="muted"' : `, variant=${show(variant)}`;
+    // variant="task" is the title of a task screen (stage B, B5): the stage draws it as the title of the panel at the right, and only there.
+    const variant = need.named.variant, look = !variant ? "" : variant.v === "caption" ? ', emphasis="caption", tone="muted"' : variant.v === "task" ? ', emphasis="task"' : `, variant=${show(variant)}`;
     return { lines: [`${name}_view = Text(${show(need.args[0])}${look})`], top: [`${name}_view`] };
   },
 
@@ -1892,7 +1911,7 @@ const OPTIONS = {
   steps: ["back", "next", "finish", "done"], tabs: ["title"], progress: [], counter: ["step", "min", "max", "lessText", "moreText", "addText", "icon", "resetText"],
   timer: ["alert", "rounds", "rest", "cycle", "start", "pause", "reset", "done", "workText", "restText"], picture: ["found", "caption", "credit", "tag"], drawing: [],
   model3d: ["turn", "parts", "explode", "joinText", "explodeText"], card: ["eyebrow", "icon"], link: ["note"], lesson: ["next", "back", "stepText"],
-  question: ["options", "right", "rightText", "wrongText"], content: ["variant"], hole: [],
+  question: ["options", "right", "rightText", "wrongText"], answers: [], content: ["variant"], hole: [],
 };
 /** The options that each kind of input uses. A number kind is a number field or a slider, and a kind that is not here is a fault of the need. */
 const NUMBER_USES = ["min", "max", "step", "icon"];
@@ -2415,7 +2434,7 @@ const LOOKS = {
   variant: { Button: ["filled", "outlined", "text", "tonal", "tonalIcon"], Text: ["muted", "eyebrow", "source"], Card: ["hero"], CheckBox: ["circle"], Progress: ["bar", "dots"],
     Segmented: ["inline", "stepper"], Select: ["inline", "stepper"] },
   size: { Emoji: SIZES },
-  emphasis: { Text: ["body", "title", "headline", "label", "number", "display", "caption"], Metric: ["display", "number"] },
+  emphasis: { Text: ["body", "title", "headline", "label", "number", "display", "caption", "task"], Metric: ["display", "number"] },
   align: { Text: ALIGNS, Row: ALIGNS },
   tone: { Text: TONES, Metric: TONES, Badge: TONES, Notice: TONES },
   gap: { Row: GAPS, Column: GAPS },
@@ -4053,7 +4072,7 @@ function nextState(file, { app, definition, owners, objects }, previous, build) 
 return { BLOCKS, MISMATCH, isRecord, nextState };
 })();
 // form-base.js
-const { BUDGET, COLOR_NAMES, namedColor, toneColor, WIDTH, HEIGHT, isText, numberOf, nodesIn, INSIDE, textFault, FEW_OPTIONS, optionCap, optionFault, labelsFault, optionsFault, SENTENCE_END, cut, cutTexts, cutLong, headFault, formOf, formFault, cutOf, CONTROL_VALUE, CONTROL_LINE, CONTROL_LABEL, CAPTION, NARRATION, namedColors, colored, colorFault } = (() => {
+const { BUDGET, COLOR_NAMES, namedColor, toneColor, WIDTH, HEIGHT, isText, numberOf, nodesIn, INSIDE, textFault, FEW_OPTIONS, optionCap, optionFault, labelsFault, optionsFault, SENTENCE_END, cut, cutTexts, cutLong, headFault, formOf, formFault, cutOf, CONTROL_VALUE, CONTROL_LINE, CONTROL_LABEL, CAPTION, NARRATION, narrationText, namedColors, colored, colorFault } = (() => {
 // What each line table of a ready plan uses (kit/templates, kit/README.md section "Ready plans"): the budget, the drawing size, the faults of
 // a text and of the first line, the check of a value by the forms of its line (formFault), the cut of a long text, the colors of a shape, and
 // the lines that most templates share. template.js reads, merges, fills, and builds a template file with the line tables.
@@ -4243,6 +4262,8 @@ const CAPTION = { name: "caption", slot: "caption", holds: "card", owner: "capti
   fault: (tree) => textFault("the caption", tree, BUDGET.caption, true) };
 /** The narration lines: say for one sentence, and say1 to sayN for the steps of a walk. They draw nothing, so they have no fault. */
 const NARRATION = { name: "say", narration: true };
+/** The sentence of a kept narration line (template.js keeps it as say = "<JSON string>") as a text in quotes of the app file, else null. */
+const narrationText = (line) => (line?.tree ? line.raw.slice(line.raw.indexOf("=") + 1).trim() : null);
 
 /** The values of a color: the color, or each value of a choice (test ? a : b, or if(test, a, b)), as choices in parts.js reads them. map gives each value again. */
 const colorValues = (node, map) => node?.k === "if" ? { ...node, yes: colorValues(node.yes, map), no: colorValues(node.no, map) }
@@ -4262,7 +4283,7 @@ const colorFault = (tree) => {
   return wrong ? `the color ${show(wrong)} is not a color of the kit. Use one of ${Object.keys(TONES).join(", ")}, a tone of one such as "water+1" or "accent-1@50", one of ${Object.keys(COLOR_NAMES).join(", ")}, or a hex such as "#336699"` : null;
 };
 
-return { BUDGET, COLOR_NAMES, namedColor, toneColor, WIDTH, HEIGHT, isText, numberOf, nodesIn, INSIDE, textFault, FEW_OPTIONS, optionCap, optionFault, labelsFault, optionsFault, SENTENCE_END, cut, cutTexts, cutLong, headFault, formOf, formFault, cutOf, CONTROL_VALUE, CONTROL_LINE, CONTROL_LABEL, CAPTION, NARRATION, namedColors, colored, colorFault };
+return { BUDGET, COLOR_NAMES, namedColor, toneColor, WIDTH, HEIGHT, isText, numberOf, nodesIn, INSIDE, textFault, FEW_OPTIONS, optionCap, optionFault, labelsFault, optionsFault, SENTENCE_END, cut, cutTexts, cutLong, headFault, formOf, formFault, cutOf, CONTROL_VALUE, CONTROL_LINE, CONTROL_LABEL, CAPTION, NARRATION, narrationText, namedColors, colored, colorFault };
 })();
 // elements.js
 const { toneOf, ELEMENTS } = (() => {
@@ -4970,9 +4991,11 @@ const { PLANS } = (() => {
 const PLANS = {
  "cells": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\nneed picture = drawing({{title}}, 300, 300, [{{shapes}}])\n$/v = {{held}}\nneed v = input(\"slider\", {{label}}, {{start}}, min={{min}}, max={{max}}, step={{step}})\nneed caption = content({{caption}}, variant=\"caption\")\n",
  "chart": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n$/v = {{mark}}\ndata_view = {{main}}\nneed card = card({{cardTitle}}, {{cardText}})\ndata_source = Text({{source}}, variant=\"source\")\ndata_wait = Divider({{wait}})\nroot = Column([{{top}}])\n",
+ "collect": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n$/at = -1\nneed picture = drawing({{title}}, 300, 300, [each({{target}}, circle(34 + $index % 5 * 58, {{top}} + floor($index / 5) * 66, 25, \"surface@60\")), each({{target}}, circle(34 + $index % 5 * 58, {{top}} + floor($index / 5) * 66, 25, \"accent+1\", stroke=true)), each($/v, circle(34 + $index % 5 * 58, {{top}} + floor($index / 5) * 66, 19, \"accent+1\", gradient=\"accent-2\", radial=1)), text(150, {{count}}, text($/v) + \" / {{target}}\", \"ink\", 28, visible={{target}} > 0)])\nneed task = content({{title}}, variant=\"task\")\nneed caption = content($/at == $/v ? ($/v == {{target}} ? {{right}} : {{wrong}}) : {{hint}}, variant=\"caption\")\n$/v = {{start}}\nneed v = counter(\"\", {{start}}, step=1, min=0, max=10)\nneed check = button({{button}}, set($/at, $/v), icon=\"Check\")\n",
  "compare": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n$/v = {{mark}}\ndata_view = {{main}}\nneed card = card({{cardTitle}}, {{cardText}})\ndata_source = Text({{source}}, variant=\"source\")\ndata_wait = Divider({{wait}})\nroot = Column([{{top}}])\n",
  "items": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n$/items := [{{items}}]\n$/now := find($/items, $label == $/v)\nneed picture = drawing({{title}}, 300, 300, [{{shapes}}])\n$/v = {{held}}\nneed v = input(\"choice\", {{label}}, {{start}}, options={{options}}, variant=\"inline\")\nneed caption = content({{caption}}, variant=\"caption\")\n",
  "nodata": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\nneed card = card({{cardTitle}}, {{cardText}}, icon=\"Search\")\ndata_source = Text({{source}}, variant=\"source\")\ndata_wait = Divider({{wait}})\nroot = Column([{{top}}])\n",
+ "predict": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n$/t = {{from}}\n$/pick = \"\"\n$/ran = \"\"\n{{lines}}\nneed picture = drawing({{title}}, 300, 300, [{{shapes}}])\nneed task = content({{title}}, variant=\"task\")\nneed caption = content($/ran != \"\" && $/ran == $/pick && {{ended}} ? ($/pick == {{right}} ? {{rightText}} : {{wrongText}}) : {{hint}}, variant=\"caption\")\n$/v = {{held}}\nneed v = input(\"slider\", {{label}}, {{start}}, min={{min}}, max={{max}}, step={{step}})\nneed v = input(\"choice\", {{label}}, {{start}}, options={{options}})\nneed pick = answers({{question}}, {{answers}})\nneed go = button({{button}}, [set($/ran, $/pick), set($/t, {{from}}), animate($/t, {{to}}, max(0.5, min(120, {{seconds}})) * 1000)], icon=\"Flask\", enabled={{ready}})\n",
  "scene": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n{{lines}}\nneed picture = drawing({{title}}, 300, 300, [{{shapes}}])\n$/v = {{held}}\nneed v = input(\"slider\", {{label}}, {{start}}, min={{min}}, max={{max}}, step={{step}})\nneed v = input(\"choice\", {{label}}, {{start}}, options={{options}}, variant=\"inline\")\nneed v = input(\"choice\", {{label}}, {{start}}, options={{steps}}, variant=\"stepper\")\nneed t = {{play}}\nneed caption = content({{caption}}, variant=\"caption\")\n",
  "table": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n$/v = {{mark}}\ndata_view = {{main}}\nneed card = card({{cardTitle}}, {{cardText}})\ndata_source = Text({{source}}, variant=\"source\")\ndata_wait = Divider({{wait}})\nroot = Column([{{top}}])\n"
 };
@@ -5229,7 +5252,7 @@ const ITEMS = {
        * The list of the items and the chosen item, the drawing of its sign and label, the labels as the options of the inline choice (also
        * for a steps control, stage A, J3), and the caption.
        */
-      fill: (parts, { call }) => ({
+      fill: (parts) => ({
         items: parts.map(({ tree: { args: [label, sign, text] } }) => `{label: ${show(label)}, sign: ${show(sign)}, text: ${show(text)}}`).join(", "),
         // The sign is large when it is one or two characters, and smaller for a word, so a sign at 1.25 times its cap fits the 300 px of the drawing.
         // A preview with no item yet draws nothing, so the first item only adds to the picture.
@@ -5439,11 +5462,124 @@ const NODATA = {
 
 return { NODATA };
 })();
+// ../templates/collect.js
+const { COLLECT } = (() => {
+// The line table of the ready plan collect.plan (kit/README.md, section "Ready plans"; ready plans plan, stage B, B2): a task to collect a
+// count. The picture has a place for each piece of the target, in rows of five, and a ball with a gradient for each piece that the counter
+// gives. The counter (less and more) and the check button are in the ready plan, so the reply gives only the target and the texts. The caption
+// is the hint (the narration sentence) until a check, then the right or the wrong text of the checked count. A change of the count after a
+// check shows the hint again.
+
+
+
+
+
+/** The most places and pieces: two rows of five. */
+const MOST = 10;
+const text = (what) => ({ type: "text", what, cap: BUDGET.caption, long: true });
+
+const COLLECT = {
+  word: "collect",
+  text: "target, check, and say",
+  values: [],
+  whole: { line: "target", count: 1, fault: "collect: the picture needs a line target = target(COUNT) with no fault" },
+  lines: [
+    { name: "target", holds: "parts", form: `the target is target(COUNT) or target(COUNT, START) with whole numbers: COUNT from 2 to ${MOST}, and START (the pieces at the start, 0 by default) from 0 to ${MOST}`,
+      forms: { target: [{ type: "whole", what: "COUNT", least: 2, most: MOST }, { type: "whole", what: "START", least: 0, most: MOST, optional: true }] } },
+    { name: "check", holds: "card", owner: "caption", form: "the check is check(RIGHT_TEXT, WRONG_TEXT)",
+      forms: { check: [text("the right text"), text("the wrong text")] } },
+    NARRATION,
+  ],
+  /**
+   * Each slot comes from the lines so far, and a missing line gives an empty value: so the frame of the first line has each part of the
+   * screen in its place (B5), and a later line only fills it. The button label is the kit's word in the language of the screen.
+   */
+  fill({ line, lang }) {
+    const [count, start] = line("target")?.tree.args ?? [], check = line("check")?.tree.args ?? [], target = count ? show(count) : "0";
+    // The rows of places and the count under them stand in the middle of the box (fix round 1, L5): one row at 125, two rows at 95 and 161.
+    const two = Number(target) > 5, top = two ? 95 : 125;
+    return { target, start: start ? show(start) : "0", top: String(top), count: String(top + (two ? 66 : 0) + 62), right: check[0] ? show(check[0]) : '""',
+      wrong: check[1] ? show(check[1]) : '""', hint: narrationText(line("say")) ?? '""', button: JSON.stringify(wordOf(lang, "Check")) };
+  },
+};
+
+return { COLLECT };
+})();
+// ../templates/predict.js
+const { PREDICT } = (() => {
+// The line table of the ready plan predict.plan (kit/README.md, section "Ready plans"; ready plans plan, stage B, B3): a task to predict, then
+// test. The picture is shapes that read the value of the control $/v and the run value $/t. The person changes the control, selects an answer
+// of the question, and presses the button, which runs $/t from FROM to TO once. The button is ready only after a selection. The caption is the
+// hint (the narration sentence) until a run ends, then the right or the wrong text of the answer of that run. A new selection shows the hint again.
+
+
+
+
+
+const CONTROL = "slider(LABEL, MIN, MAX, STEP, START) with numbers, or choice(LABEL, [OPTION, …], START)";
+const RUN = "run(LABEL, FROM, TO, SECONDS): the button LABEL runs $/t from FROM to TO in SECONDS, once. SECONDS is a number or a formula of $/v";
+/** The longest run in seconds. */
+const RUN_SECONDS = 120;
+const number = (slot) => ({ slot, type: "number" });
+const text = (what, cap = BUDGET.caption) => ({ type: "text", what, cap, long: cap === BUDGET.caption });
+/** The cap of the question, which stands above its answers. */
+const QUESTION = 48;
+
+/** The fault of the run line: FROM and TO are numbers, and SECONDS is a number above 0 and at most RUN_SECONDS, or a formula of $/v. */
+function runFault(tree) {
+  const args = tree.args ?? [], [label, from, to, seconds] = args;
+  if (tree.k !== "call" || tree.name !== "run" || Object.keys(tree.named).length || args.length !== 4 || numberOf(from) === undefined || numberOf(to) === undefined) return `the run line is ${RUN}`;
+  if (numberOf(from) === numberOf(to)) return "FROM and TO of run are the same number, so nothing moves";
+  const time = numberOf(seconds), other = (node) => isText(node) || (node.k === "path" && !(node.abs && node.segs.length === 1 && node.segs[0] === "v"));
+  if (time !== undefined ? !(time > 0 && time <= RUN_SECONDS) : nodesIn(seconds, other).length) return `SECONDS of run is a number above 0 and at most ${RUN_SECONDS}, or a formula of $/v such as 8 / $/v`;
+  return textFault("the label", label, BUDGET.control);
+}
+
+const PREDICT = {
+  word: "predict",
+  text: `control, ask, run, s1 to s${BUDGET.shapes} (at most ${BUDGET.shapes} shapes), and say`,
+  values: [CONTROL_VALUE, { name: "t", what: "the value of run", line: "run" }],
+  whole: { line: "s", count: 1, fault: "predict: the picture needs a shape with no fault" },
+  // The control, the question, and the button come with the first lines after the first line, so the first frame waits for the run line (R6).
+  first: "run",
+  owner: "control",
+  lines: [
+    { ...CONTROL_LINE, form: `the control of predict is ${CONTROL}`,
+      forms: { slider: [CONTROL_LABEL, number("min"), number("max"), number("step"), number("start")],
+        choice: [CONTROL_LABEL, { slot: "options", type: "list", what: "choice control", word: "option", least: 2, most: BUDGET.options }, { slot: "start", type: "word", optional: true }] },
+      unread: { forms: ["slider", "choice"], fault: "the control changes nothing on the screen, because no line reads $/v. Make a shape read $/v, such as a size or a place" } },
+    { name: "ask", owner: "pick", form: "the question is ask(QUESTION, [ANSWER, …], RIGHT, RIGHT_TEXT, WRONG_TEXT) with 2 to 4 answers, and RIGHT is one of them",
+      forms: { ask: [text("the question", QUESTION), { type: "list", what: "question", word: "answer", least: 2, most: 4 }, { type: "word" }, text("the right text"), text("the wrong text")] },
+      check: (tree) => (tree.args[1].items.some((item) => item.v === tree.args[2].v) ? null : `RIGHT ${show(tree.args[2])} is not one of the answers`) },
+    { name: "run", sets: "t", merge: 2, owner: "go", fault: runFault },
+    SHAPES,
+    NARRATION,
+  ],
+  start: controlStart,
+  /**
+   * The slots of the question, the run, and the hint from the lines so far. A missing question or run leaves out its part, which comes after
+   * the parts before it, and the caption is in its place from the first line with empty texts (B5).
+   */
+  fill({ line }) {
+    const ask = line("ask")?.tree.args, run = line("run")?.tree.args, slot = (node) => (node ? show(node) : undefined);
+    return { question: slot(ask?.[0]), answers: slot(ask?.[1]), right: slot(ask?.[2]) ?? '""', rightText: slot(ask?.[3]) ?? '""', wrongText: slot(ask?.[4]) ?? '""',
+      button: slot(run?.[0]), from: slot(run?.[1]), to: slot(run?.[2]), seconds: slot(run?.[3]), hint: narrationText(line("say")) ?? '""',
+      // B3: the verdict comes when the run ends at TO. With no run line, no run starts and nothing sets $/t, so the caption reads no $/t.
+      ended: run?.[2] ? `$/t == ${show(run[2])}` : "false",
+      // With no question, the button is ready at once, so a fault of the question leaves the run line on the screen.
+      ready: ask ? '$/pick != ""' : "true" };
+  },
+};
+
+return { PREDICT };
+})();
 // ready.js
 const { READY, register, DATA_WORDS, TEMPLATE_HEAD, DATA_HEAD } = (() => {
 // The registry of the ready plans (kit/README.md, section "Ready plans"): each template is a ready plan (kit/templates/WORD.plan, in the module
 // plans.js that kit/build.js writes) and its line table (kit/templates/WORD.js). template.js reads, merges, fills, and builds a template file
 // with the entry of its word. A test can add a ready plan with register.
+
+
 
 
 
@@ -5461,8 +5597,8 @@ function register(table, plan) {
   READY[table.word] = { ...table, plan };
   return READY[table.word];
 }
-// The explain family first, then the data family.
-for (const table of [SCENE, ITEMS, CELLS, COMPARE, TABLE, CHART, NODATA]) register(table, PLANS[table.word]);
+// The explain family first, then the data family, then the tasks (stage B): placeOf takes the first table that names a line.
+for (const table of [SCENE, ITEMS, CELLS, COMPARE, TABLE, CHART, NODATA, COLLECT, PREDICT]) register(table, PLANS[table.word]);
 
 /** The words of the data family. */
 const DATA_WORDS = new Set(Object.values(READY).filter((entry) => entry.family === "data").map((entry) => entry.word));
@@ -5769,8 +5905,11 @@ function buildTemplate(text, stored, build, preview = false) {
   // The first line's own fault is in faults already.
   const whole = () => {
     if (!read.lines[0].tree) return faults[0];
-    if (preview) return null;
-    const ready = READY[read.word], { line: name, count, fault } = ready.whole, entry = ready.lines.find((one) => one.name === name);
+    const ready = READY[read.word];
+    // A template with parts that come with later lines gives its first preview frame only when those lines are read (first), so each part of the
+    // screen is in its place from the first frame and none moves when a later line comes (stage B, fix round 1, R6).
+    if (preview) return ready.first && !read.lines.some((line) => line.name === ready.first && line.tree) ? `${read.word}: the preview waits for the line ${ready.first}` : null;
+    const { line: name, count, fault } = ready.whole, entry = ready.lines.find((one) => one.name === name);
     return read.lines.filter((line) => line.tree?.k === "call" && !leftOut.has(line.name) && entryNamed(ready, line.name) === entry).length >= count ? null : fault;
   };
   read = readTemplate(text);

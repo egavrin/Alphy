@@ -35,6 +35,7 @@ import com.alpha.assistant.voice.LiveVoiceSession
 import com.alpha.assistant.voice.SpokenAnswer
 import com.alpha.assistant.voice.UserTurn
 import com.alpha.assistant.voice.spokenAnswer
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -55,17 +56,31 @@ import org.json.JSONObject
  * [state]. Null when the screen has no such text.
  */
 internal fun stepText(ui: JSONObject, state: JSONObject): String? {
-    fun nodes(node: JSONObject): List<JSONObject> = listOf(node) + node.optJSONArray("children")?.let { children ->
-        List(children.length()) { children.getJSONObject(it) }.flatMap(::nodes) }.orEmpty()
-    fun text(node: JSONObject) = node.optString("bind").takeIf { node.optString("type") == "text" && it.isNotEmpty() }
-        ?.let { runCatching { ToolUiCatalog.value(state, it) }.getOrNull()?.takeIf { value -> value != JSONObject.NULL }?.toString() }
-        ?: node.optString("text")
-    val all = nodes(ui)
+    val all = uiNodes(ui)
     val card = all.lastOrNull { it.optString("type") == "card" && it.optString("variant") != "hero" }
-    val texts = if (card != null) nodes(card).drop(1).map(::text).filter { it.isNotBlank() }.let { it.drop(1).ifEmpty { it } }
-        else all.filter { it.optString("type") == "text" && it.optJSONObject("style")?.optString("emphasis") == "caption" }.map(::text)
+    val texts = if (card != null) uiNodes(card).drop(1).map { shownText(it, state) }.filter { it.isNotBlank() }.let { it.drop(1).ifEmpty { it } }
+        else all.filter { emphasis(it) == "caption" }.map { shownText(it, state) }
     return texts.joinToString(" ").takeIf { it.isNotBlank() }
 }
+
+/**
+ * The caption of a task screen (stage B, B4): its texts with the emphasis caption, when the screen has a text with the emphasis task. Null
+ * for each other screen. A bound text gives its value in [state].
+ */
+internal fun taskCaption(ui: JSONObject, state: JSONObject): String? {
+    val all = uiNodes(ui)
+    if (all.none { emphasis(it) == "task" }) return null
+    return all.filter { emphasis(it) == "caption" }.joinToString(" ") { shownText(it, state) }
+}
+
+private fun uiNodes(node: JSONObject): List<JSONObject> = listOf(node) + node.optJSONArray("children")?.let { children ->
+    List(children.length()) { children.getJSONObject(it) }.flatMap(::uiNodes) }.orEmpty()
+
+private fun emphasis(node: JSONObject) = node.optJSONObject("style")?.optString("emphasis")?.takeIf { node.optString("type") == "text" }
+
+private fun shownText(node: JSONObject, state: JSONObject) = node.optString("bind").takeIf { node.optString("type") == "text" && it.isNotEmpty() }
+    ?.let { runCatching { ToolUiCatalog.value(state, it) }.getOrNull()?.takeIf { value -> value != JSONObject.NULL }?.toString() }
+    ?: node.optString("text")
 
 /**
  * The chat side of the voice mode (spec 5.5 to 5.8). Each hand-off goes to the chat agent as a normal message, and its result goes
@@ -135,6 +150,16 @@ internal class LiveVoiceBridge(
      */
     private val expected = ArrayDeque<Pair<SceneAction, Long>>()
     private var lastTapMs = 0L
+    /**
+     * The revision, the state version, and the task caption ([taskCaption]) of the watched stage app, the who of the last input change, and
+     * the wait of a spoken press for the caption that it changes (stage B, B4).
+     */
+    private var watchedVersion = 0 to 0
+    private var watchedCaption: String? = null
+    private var changedBy: String? = null
+    private var feedback: CompletableDeferred<String?>? = null
+    /** The newest feedback that came while the voice spoke (fix round 1, R4): said when the voice stops, if the screen still shows it. */
+    private var heldFeedback: String? = null
     /** The new scene of a hand-off whose start waits for its narration call or for the list of tools (decision 14). */
     private var sceneWaits: String? = null
 
@@ -244,6 +269,22 @@ internal class LiveVoiceBridge(
     }
 
     /**
+     * Runs the spoken press [control] of the stage app [toolId] ([press]), and gives the words of the voice for it: [PRESS_FAILED] when no stage
+     * ran it, the sentence of a step ([stepSentence]), the caption of a task that the press changed (stage B, B4), or null for the routing
+     * text. The list of tools shows the commit of the press a little later, so a task waits for it for at most [FEEDBACK_WAIT_MS].
+     */
+    suspend fun answerPress(toolId: String, control: ShownControl): String? {
+        val wait = CompletableDeferred<String?>().also { feedback = it }
+        try {
+            if (!press(toolId, control)) return PRESS_FAILED
+            stepSentence(toolId, control)?.let { return it }
+            val record = model.tools.tools.find { it.id == toolId } ?: return null
+            if (runCatching { taskCaption(JSONObject(record.ui), JSONObject(record.state)) }.getOrNull() == null) return null
+            return withTimeoutOrNull(FEEDBACK_WAIT_MS) { wait.await() }
+        } finally { if (feedback === wait) feedback = null }
+    }
+
+    /**
      * The sentence that the voice says for a press of a step of the stepped scene [toolId] by [control] («Дальше», decision 16), or null for
      * any other press. A press of a step stops a walk.
      */
@@ -286,6 +327,8 @@ internal class LiveVoiceBridge(
     /**
      * The watcher of the stage app (decision 10). Each change of an input is one action: of the who of an own press, else a tap. Changes of
      * one control by tap less than 1 s apart replace the last action, so a slider drag is one action. A new stage app adds no action.
+     * A commit of the state of a task that changes its caption is the feedback of a press (stage B, B4): a new revision or a saved
+     * narration changes no state version, so it says nothing.
      */
     private fun observe(record: ToolRecord?) {
         syncSceneItem()
@@ -294,10 +337,46 @@ internal class LiveVoiceBridge(
         sceneWaits?.takeIf { it == record.id }?.let { beginScene(it) }
         val screen = ShownScreen.of(record) ?: return
         val values = screen.values.toMap()
-        if (record.id != watchedTool) { watchedTool = record.id; watchedValues = values; recent.clear(); expected.clear(); return }
+        val caption = runCatching { taskCaption(JSONObject(record.ui), JSONObject(record.state)) }.getOrNull()
+        val version = record.revision to record.stateVersion
+        if (record.id != watchedTool) {
+            watchedTool = record.id; watchedValues = values; recent.clear(); expected.clear()
+            watchedVersion = version; watchedCaption = caption; heldFeedback = null
+            return
+        }
         val previous = watchedValues
-        watchedValues = values
+        val committed = version.first == watchedVersion.first && version.second > watchedVersion.second
+        val said = watchedCaption
+        watchedValues = values; watchedVersion = version; watchedCaption = caption
+        changedBy = null
         for ((label, value) in values) if (previous.containsKey(label) && previous[label] != value) changed(record, screen, label, value)
+        if (committed) feedback(caption.takeIf { it != said && !it.isNullOrBlank() }, values.keys)
+    }
+
+    /**
+     * B4: the who of the commit is the who of its input change, else of the oldest own press of a button, which changes no input, else a tap.
+     * A spoken press that waits gets the changed [caption] as its answer (or null). Else a tap or a press of the follow call says the caption
+     * while the voice is silent, and a press of a walk says nothing more. A caption that comes while the voice speaks waits for its end (R4).
+     */
+    private fun feedback(caption: String?, inputs: Set<String>) {
+        val now = SystemClock.uptimeMillis()
+        expected.removeAll { now - it.second >= EXPECT_MS }
+        fun input(action: SceneAction) = inputs.any { action.control == it || action.control.startsWith("$it: ") }
+        val button = expected.firstOrNull { !input(it.first) }?.takeIf { changedBy == null }?.also(expected::remove)
+        val who = changedBy ?: button?.first?.who ?: "tap"
+        val wait = feedback
+        if (who == "voice" && wait != null) { wait.complete(caption); return }
+        if (caption == null || who == "narrator") return
+        heldFeedback = caption.takeIf { session.speaksNow }
+        if (heldFeedback == null) session.thinking(spoken(LiveProtocol.MARK, caption))
+    }
+
+    /** R4: when the voice stops, says the held feedback if the stage app still shows that caption. */
+    private fun sayHeldFeedback() {
+        val held = heldFeedback?.takeIf { !session.speaksNow } ?: return
+        heldFeedback = null
+        val record = watchedTool?.let { id -> model.tools.tools.find { it.id == id } } ?: return
+        if (runCatching { taskCaption(JSONObject(record.ui), JSONObject(record.state)) }.getOrNull() == held) session.thinking(spoken(LiveProtocol.MARK, held))
     }
 
     private fun changed(record: ToolRecord, screen: ShownScreen, label: String, value: Any?) {
@@ -308,6 +387,7 @@ internal class LiveVoiceBridge(
         val own = expected.firstOrNull { mine(it.first) && it.first.value == value } ?: expected.firstOrNull { mine(it.first) }
         own?.let(expected::remove)
         val who = own?.first?.who ?: "tap"
+        changedBy = who
         if (who == "tap" && now - lastTapMs < TAP_MERGE_MS && recent.lastOrNull()?.let { it.who == "tap" && it.control == label } == true) recent.removeLast()
         recent.addLast(SceneAction(who, label, value, own?.first?.cause))
         while (recent.size > ShownScreen.MAX_ACTIONS) recent.removeFirst()
@@ -366,6 +446,7 @@ internal class LiveVoiceBridge(
             assistantInvocation?.let { id -> launch { snapshotFlow { AssistantCapture.isOpen(id) }.first { !it }; session.stop() } }
             // The stage app that the person and the voice change (plan "one scene", decision 10).
             launch { snapshotFlow { model.stageToolId?.let { id -> model.tools.tools.find { it.id == id } } }.collect(::observe) }
+            launch { snapshotFlow { session.phase }.collect { sayHeldFeedback() } }
             snapshotFlow { model.snapshot to model.agent.plan }.collect { report() }
         }
     }
@@ -874,6 +955,8 @@ internal class LiveVoiceBridge(
         fun alreadyShown(language: String?) = ALREADY_SHOWN.getValue(if (language?.substringBefore('-') == "ru") "ru" else "en")
         /** The time for the stage to run or refuse a press. A loaded phone can need some frames, and the voice waits only on a failure. */
         const val PRESS_WAIT_MS = 2_000L
+        /** The longest wait of a spoken press of a task for the commit of its state in the list of tools (stage B, B4). */
+        const val FEEDBACK_WAIT_MS = 1_500L
         /** The longest time of a step press that waits for the ready stage, and the time between two tries (stage 7, fix list 2, H2). */
         const val STEP_PRESS_MS = 4_000L
         const val RETRY_MS = 100L

@@ -49,11 +49,12 @@ class StageTemplateFitTest {
             // A form of the data family has no picture and no control on the stage: a tap on its rows or points marks one (block 2 plan, D3).
             val data = name.substringAfterLast('/').substringBefore('-') in DATA_FORMS
             try {
-                shell.live(talk) { scenario, model, _ ->
+                shell.live(talk) { scenario, model, phases ->
                     val faults = mutableListOf<String>()
                     // A nodata file gets the narration line of its card, so its stored file starts with the reply.
                     val stored = shell.finalFile(model, shell.screen(model).id)
-                    if (if (data) stored?.startsWith(file.trimEnd()) != true else stored != file) faults += "the stored app file is not the reply"
+                    if (if (data) stored?.startsWith(file.trimEnd()) != true else stored != file) faults += "the stored app file is not the reply: " +
+                        "${stored?.lines()?.size} of ${file.lines().size} lines, narration phases ${phases.filter { it.startsWith("narration") }}"
                     val template = if (free == null) Template(file) else null
                     if (template != null) robot.waitUntil(30_000) {
                         (data || stageParts(scenario).any { it.isCanvasOf(template.title) }) && robot.composedTextIn(scenario, STAGE, template.caption.first())

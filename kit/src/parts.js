@@ -489,10 +489,15 @@ const PARTS = {
       lines.push(`${name}_plus = Button(${show(opt.addText)}, action=${up}, icon=${opt.icon ? show(opt.icon) : q("Plus")}, variant="filled")`,
         `${name}_reset = Button(${caption("resetText", "Reset")}, action=set($/${name}, ${start}), icon="Refresh", variant="text")`, `${name}_view = Row([${name}_plus, ${name}_reset])`);
     } else {
-      lines.push(`${name}_minus = Button(${caption("lessText", "Less")}, action=${down}, icon="Minus", variant="outlined")`,
-        `${name}_value = Text($/${name}, emphasis="display", align="center", weight=1)`, `${name}_plus = Button(${caption("moreText", "More")}, action=${up}, icon="Plus", variant="filled")`,
+      // An empty title, such as the counter of a task screen (stage B, B2), gives a row of two round icon buttons with the value between them
+      // and no section title. The labels stay the accessible names of the buttons (stage B, fix round 1, L1).
+      const bare = title?.k === "lit" && title.v === "";
+      lines.push(`${name}_minus = Button(${caption("lessText", "Less")}, action=${down}, icon="Minus", variant=${bare ? '"tonalIcon"' : '"outlined"'})`,
+        `${name}_value = Text($/${name}, emphasis="display", align="center", weight=1)`,
+        `${name}_plus = Button(${caption("moreText", "More")}, action=${up}, icon="Plus", variant=${bare ? '"tonalIcon"' : '"filled"'})`,
         // One group of at most 360 dp: on a wide screen the buttons stay beside the value. The content of a phone is about 346 dp wide, so there nothing moves (L1 item 8).
-        `${name}_view = Section(${show(title)}, [Row([${name}_minus, ${name}_value, ${name}_plus], max=360)])`);
+        bare ? `${name}_view = Row([${name}_minus, ${name}_value, ${name}_plus])`
+          : `${name}_view = Section(${show(title)}, [Row([${name}_minus, ${name}_value, ${name}_plus], max=360)])`);
     }
     return { lines, top: [`${name}_view`], note };
   },
@@ -631,11 +636,25 @@ const PARTS = {
     };
   },
 
+  // need pick = answers("How does the speed change?", ["Faster", "Slower", "The same"]): a question with a button for each answer. $/NAME is
+  // the selected answer, "" before a selection, so a later button can be ready only after one (ready plans, stage B, B3: predict).
+  answers(name, need) {
+    const [title, list] = need.args, options = list?.k === "list" ? list.items : [], at = `$/${name}`, keys = options.map((_, index) => `${name}_opt${index}`);
+    if (options.length < 2) throw new DslError('answers needs a question and at least 2 answers: answers("Text", ["Yes", "No"])');
+    return {
+      lines: [`${at} = ""`, `${name}_text = Text(${show(title)}, emphasis="label")`,
+        ...options.map((option, index) => `${keys[index]} = Button(${show(option)}, action=set(${at}, ${show(option)}), selected=${at} == ${show(option)})`),
+        `${name}_view = Column([${name}_text, Row([${keys.join(", ")}])], gap="small")`],
+      top: [`${name}_view`],
+    };
+  },
+
   // need intro = content("Shown as text")
   // A ready plan gives variant="caption" to the caption of an explain screen (stage A, K1). It becomes the muted caption emphasis, so the
   // run-time needs no style of its own and the definitions of other apps stay the same.
   content(name, need) {
-    const variant = need.named.variant, look = !variant ? "" : variant.v === "caption" ? ', emphasis="caption", tone="muted"' : `, variant=${show(variant)}`;
+    // variant="task" is the title of a task screen (stage B, B5): the stage draws it as the title of the panel at the right, and only there.
+    const variant = need.named.variant, look = !variant ? "" : variant.v === "caption" ? ', emphasis="caption", tone="muted"' : variant.v === "task" ? ', emphasis="task"' : `, variant=${show(variant)}`;
     return { lines: [`${name}_view = Text(${show(need.args[0])}${look})`], top: [`${name}_view`] };
   },
 
@@ -654,7 +673,7 @@ const OPTIONS = {
   steps: ["back", "next", "finish", "done"], tabs: ["title"], progress: [], counter: ["step", "min", "max", "lessText", "moreText", "addText", "icon", "resetText"],
   timer: ["alert", "rounds", "rest", "cycle", "start", "pause", "reset", "done", "workText", "restText"], picture: ["found", "caption", "credit", "tag"], drawing: [],
   model3d: ["turn", "parts", "explode", "joinText", "explodeText"], card: ["eyebrow", "icon"], link: ["note"], lesson: ["next", "back", "stepText"],
-  question: ["options", "right", "rightText", "wrongText"], content: ["variant"], hole: [],
+  question: ["options", "right", "rightText", "wrongText"], answers: [], content: ["variant"], hole: [],
 };
 /** The options that each kind of input uses. A number kind is a number field or a slider, and a kind that is not here is a fault of the need. */
 const NUMBER_USES = ["min", "max", "step", "icon"];

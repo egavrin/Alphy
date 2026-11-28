@@ -20,7 +20,7 @@ Then it runs the app (state, formulas, actions, and the component tree) and chec
 | `src/change.js` | The next state of a change: `nextState` gives the definition and the state of a changed app from the stored app of the person (section "Changes of an app"), and `BLOCKS` and `MISMATCH` are the texts of its faults. Only the compile step uses it. |
 | `src/form-base.js` | What each line table uses (section "Ready plans"): `BUDGET`, `COLOR_NAMES`, the drawing size `WIDTH` and `HEIGHT`, `INSIDE`, `SENTENCE_END`, `cut` and `cutLong` (the cut of a long text), `textFault`, `optionFault` (the cap of an option by the number of options), `namedColor` and `toneColor` (a color name with a tone), `headFault` (the first line), `formFault` and `cutOf` (the check and the cut of a value by the forms of its entry), `cutTexts` (the cut of each text of a value), the entries and arguments that most line tables share (such as `CONTROL_LINE`, `CAPTION`, and `NARRATION`), `colored` and `colorFault` (the colors of a shape), and the tree helpers `isText`, `numberOf`, and `nodesIn`. |
 | `src/form-data.js` | What the line tables of the data family use (section "The data family"): `DATA_BUDGET`, the faults of a row and a mark, the context faults, the fill of a data form (`dataFill`), the card line of a data form (`cardLine`), `tableLine`, and the host check (`checkSource`). |
-| `templates/` | The ready plans and their line tables (section "Ready plans"). `WORD.plan` holds the app file lines of the screen of the template `WORD` with `{{name}}` slots, and `WORD.js` holds its line table (`SCENE`, `ITEMS`, `CELLS`, `COMPARE`, `TABLE`, `CHART`, and `NODATA`). `scene.js` also exports `SHAPES` (the shape lines), `partFault`, `diagramOf`, and `controlStart`. |
+| `templates/` | The ready plans and their line tables (section "Ready plans"). `WORD.plan` holds the app file lines of the screen of the template `WORD` with `{{name}}` slots, and `WORD.js` holds its line table (`SCENE`, `ITEMS`, `CELLS`, `COMPARE`, `TABLE`, `CHART`, `NODATA`, `COLLECT`, and `PREDICT`). `scene.js` also exports `SHAPES` (the shape lines), `partFault`, `diagramOf`, and `controlStart`. |
 | `src/ready.js` | The registry of the ready plans: `READY` holds the line table and the ready plan of each template by its word, and `register` adds one. It gives `TEMPLATE_HEAD`, `DATA_WORDS`, and `DATA_HEAD` from the templates that the app ships. `build.js` writes `src/plans.js` (`PLANS`, the text of each ready plan) from `templates/`. |
 | `src/template.js` | The engine of the template files of a screen of the voice mode (section "Template files"): `isTemplateFile`, `readTemplate` (the lines in the order of the line table and the fault of each line), `mergeTemplate` (the merge of a reply by line name), `expandTemplate` (the app file: the ready plan with its slots filled), `buildTemplate` (the compile of a template file with the compile of `compile.js`), and `checkData`. It names no template and no line of one: it reads the entry of `src/ready.js`. It exports `BUDGET` of `form-base.js` and `TEMPLATE_HEAD` of `ready.js` again. |
 | `src/compile.js` | The compile `compileAppFile(text, previous?)`: an app file in; the faults and notes of the report, the definition, `hole`, the flags `blockedBySavedData` and `savedDataMismatch`, and `state` out. With `previous`, `state` is the next state of a change (`src/change.js`), else `null`. `hole` is true when the file has a need of kind `hole`, also with faults, so the plan step of the app gives that plan to its loop. A result with a definition also has `frame` (section "The preview step"). A template file also gives `template`, `kept`, `expanded`, and `leftOut` (section "Template files"). The merge `patchAppFile(plan, reply)`: the plan text after a repair reply (section "Repair replies"). The reader `readPlanReply(text)`: `{kind: "outside", word}` for a reply of the one line `outside("word")`, with a word of 1 to 16 small Latin letters or digits, such as `3d`. Each other reply is `{kind: "plan", text}`: its lines with no empty line and no markdown fence line, and a final newline. Prose stays, and the compile reports it. The step `compileStep({text, plan, read, previous, cap})`: the sandbox entry, one step of the host with these three (section "The step of the host"). The step `previewStep({text, plan, previous})`: the second sandbox entry, the frame of the complete lines of a reply so far (section "The preview step"). |
@@ -98,7 +98,7 @@ caption = "Полый корабль вытесняет достаточно в�
 
 The lines of a template file (the narration lines are optional):
 
-- The first line names the template: `scene(TITLE, lang=CODE, palette=NAME)`, or `items(…)` or `cells(…)` with the same arguments.
+- The first line names the template: `scene(TITLE, lang=CODE, palette=NAME)`, or `items(…)`, `cells(…)`, `collect(…)`, or `predict(…)` with the same arguments (section "Task templates" for the last two).
   `isTemplateFile` finds the word of a ready plan of `READY` on the first line that is not empty, so it tells a template file from an app file. `TEMPLATE_HEAD` is the same pattern for the templates that the app ships.
   `lang=` is a code of two small letters. `palette=` is optional: `teal`, `green`, `blue` (the default), `amber`, `orange`, `red`, `pink`, `purple`, `indigo`, `brown`, or `graphite`.
 - The control line `control = …`:
@@ -160,7 +160,7 @@ Each template is a ready plan and a line table (`templates/`, `src/ready.js`). T
 - The line table `templates/WORD.js` is plain data: one entry for each line of the template file, in the fixed order of `readTemplate`.
   A function of a template gives what a list of arguments cannot state: the marks of a diagram, the caption of a walk, the rows and the mark of a data form, the cells of `cells`, the play line (FROM and TO differ), and the two cuts of a data label and of a nodata card. The engine holds no function of one template.
 - `build.js` writes `src/plans.js` from the ready plans, as it writes `src/catalog.js`, so the bundle stays one plain script.
-- `test/ready.test.js` adds the task screens `predict` and `collect` of `test/fixtures/ready/` to the registry with `register`. Each one is a ready plan and a line table with no line of engine code. The app does not ship them.
+- The task templates `collect` and `predict` (section "Task templates") are ready plans and line tables of `templates/` with no line of engine code, as the other templates.
 
 The fields of a line table:
 
@@ -172,6 +172,7 @@ The fields of a line table:
 | `values` | The values that a line can read, such as `$/v`, the value of the control. A value with `line` is readable only beside that line, such as `$/t` beside `play`. |
 | `lines` | The entries of the lines. |
 | `whole` | The whole rule: the file needs `count` lines of the entry `line` with no fault, else the whole fault `fault`. |
+| `first` | Optional. The line that a stream needs before its first preview frame, so each part of the screen is in its place from that frame (`predict`: `run`). |
 | `owner` | The line that gets the faults of the first line and the control alone (section "Faults by line"). |
 | `voice` | A line and an argument whose text the voice says when the file has no narration line, such as the card text of `nodata`. |
 | `start`, `context`, `fill`, `check` | The functions for what needs more than one line: the start of the held value, the faults that need more than one line, the slots of the whole file, and the host check of a searched form (`checkData`). |
@@ -190,6 +191,28 @@ The fields of an entry:
 | `owner` | The needs whose faults belong to the line, such as `v` of the control. |
 | `unread`, `walk` | The forms of a control that changes nothing when no line reads its value, with the fault, and the count of steps of a walk for the narration lines. |
 | `narration` | The narration lines `say` and `say1` to `sayN`. |
+
+### Task templates
+
+A task is a screen where the person does a thing and the screen checks it (plan "Ready plans", stage B). The caption of a task is its feedback. The fixtures `test/fixtures/template/collect-stones.plan` and `predict-cart.plan` show each line.
+
+- `collect(TITLE, lang=CODE, palette=NAME)` makes a count of pieces:
+  - `target = target(COUNT, START)`: COUNT places from 2 to 10 in rows of five, and START pieces at the start (0 to 10, optional, 0 by default).
+  - `check = check(RIGHT_TEXT, WRONG_TEXT)`: the texts after a press of the check button, each at most 110 characters.
+  - `say = TEXT`: the hint. The caption shows it before a check, and the voice says it once.
+  - The picture has a ring for each place, a ball with a radial gradient for each piece, and the count «K / COUNT» directly under the rows. An empty place has the color `surface@60`, so it reads as empty in the light and in the dark theme. The ready plan adds a counter (0 to 10: two round icon buttons with the value between them, and their labels as accessible names) and the check button (the kit word `Check`, «Проверить»).
+  - Before a check, the caption is the hint. After a check, it is RIGHT_TEXT when the count is COUNT, else WRONG_TEXT. A change of the count after a check shows the hint again.
+- `predict(TITLE, lang=CODE, palette=NAME)` asks for a prediction and then runs the experiment:
+  - `control = slider(…)` or `choice(…)`, as the control of `scene`. A shape must read `$/v`.
+  - `ask = ask(QUESTION, [ANSWER, …], RIGHT, RIGHT_TEXT, WRONG_TEXT)`: 2 to 4 answers, and RIGHT is one of them. The part `answers` (`src/parts.js`) shows the answers as a row of buttons, and the selected answer is filled.
+  - `run = run(LABEL, FROM, TO, SECONDS)`: the button LABEL runs `$/t` from FROM to TO once. SECONDS is a number above 0 and at most 120, or a formula of `$/v`, such as `1 + $/v`, so the run shows the effect of the control.
+  - `s1` to `s20`: the shapes of `scene`, which read `$/v` and `$/t`. `say = TEXT`: the hint.
+  - The button is ready only after a selection. The press starts the run, and the caption stays the hint while the run goes. When the run ends at TO, the caption becomes RIGHT_TEXT or WRONG_TEXT for the selected answer. A new selection shows the hint again.
+  - The button has the icon `Flask`: the host reads a `Play` or `Pause` icon as the motion state of a scene.
+- A task screen has the title of the screen again as a text with the emphasis `task`. That text only marks the screen for the stage, which shows the title of the screen above the picture (`docs/voice-integration.md`, section "Availability").
+- The first preview frame of `predict` comes with its run line (`first`), so the control, the question, and the button are in their places from that frame.
+- The prompt asks for `outside("learn")` for a practice request that fits no task, such as a quiz, a test, a timer, a list, a form, or a game.
+- Sets J (12 tuning requests) and K (14 held-out requests) of `modelcheck.js` check the choice of a task, and of `outside` for other practice.
 
 ### Budget and colors
 

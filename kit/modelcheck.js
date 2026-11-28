@@ -20,6 +20,9 @@
 //                                                              SET G (parts tuning) or H (parts held-out) is the check of the part names that the model
 //                                                              gives (stage 7b, R3): diagrams of things with no ready object and of ready objects in
 //                                                              languages with no names in the entry, library arm.
+//                                                              SET J (task tuning) or K (task held-out) is the check of the task templates collect and
+//                                                              predict (ready plans, stage B, B7): practice requests that fit a task, and practice
+//                                                              requests that stay outside("learn"), library arm. word of an item names its task.
 //   bun kit/modelcheck.js table LABEL...                       the numbers of each label, from its records; one line for a label of the template check
 // The key is OPENAI_API_KEY, else its line in ~/.env. The script sends it only to api.openai.com, and writes it nowhere.
 // Each call is counted in evidence/modelcheck/spend.json before it is sent. The count never passes LIMIT, and the calls of the labels
@@ -90,9 +93,9 @@ const TEMPLATE_SETS = { T: "template-tuning.json", U: "template-holdout.json", V
   X: "template-data-tuning.json", Y: "template-data-final.json",
   L: "template-library-tuning.json", M: "template-library-final.json", N: "template-library-final.json", O: "template-library-none.json",
   P: "template-motion-tuning.json", Q: "template-motion-final.json", S: "template-same.json",
-  G: "template-parts-tuning.json", H: "template-parts-final.json" };
+  G: "template-parts-tuning.json", H: "template-parts-final.json", J: "template-tasks-tuning.json", K: "template-tasks-final.json" };
 /** The arm of each set of the library check (stage 6, M1): "library" sends the candidates of the catalog in the host line, "free" sends none. */
-export const LIBRARY_ARMS = { L: "library", M: "library", N: "free", O: "library", P: "library", Q: "library", G: "library", H: "library" };
+export const LIBRARY_ARMS = { L: "library", M: "library", N: "free", O: "library", P: "library", Q: "library", G: "library", H: "library", J: "library", K: "library" };
 const isChangeSet = (set) => set === "V" || set === "W" || set === "S";
 export const isDataSet = (set) => set === "X" || set === "Y";
 /** The expect of a screen item that names only its type, as the items of set U do (stage templates plan, Task 7). */

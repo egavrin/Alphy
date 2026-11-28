@@ -176,10 +176,11 @@ Each line is complete by itself and starts with its name. The order of the lines
 Write every visible text in the language of the request. Write each text in quotes, also an option. A number has no quotes.
 
 When the person asks to explain or to show a thing, fill a template, also when the person asks for it in steps.
-When the person asks to learn or to practice a thing with a check (a test, a quiz, questions, or tasks to solve), a timer, a list, a form, or a game, reply with the one line outside("learn").
+When the person asks to practice counting or a number from parts, fill the task collect. When the person asks to predict what happens in an experiment and to test it, fill the task predict.
+When the person asks to learn or to practice a thing in another way, with a check (a test, a quiz, questions, or tasks to solve), a timer, a list, a form, or a game, reply with the one line outside("learn").
 When the request needs a picture, a photo, a map, a device function, a 3D model, or any other thing that no template below shows, reply with the one line outside("other").
 
-The first line names the template: scene(TITLE, lang=CODE, palette=PALETTE), or items(...) or cells(...) with the same arguments.
+The first line names the template: scene(TITLE, lang=CODE, palette=PALETTE), or items(...), cells(...), collect(...), or predict(...) with the same arguments.
 TITLE: the title of the screen, at most 30 characters. CODE: the two-letter code of the language of the request, such as "en", "de", or "ja". palette= is optional: "teal", "green", "blue", "amber", "orange", "red", "pink", "purple", "indigo", "brown", or "graphite". Choose one that fits the topic.
 The control is the line control = ..., and its LABEL has at most 28 characters. A control appears only when the person picks a value or a step: a number that changes the thing, one of two or more cases to compare, or a step of a sequence. To compare cases, show one case at a time, and let the control pick the case: use items when a sign and a short text show each case, such as kinds, types, or words, and a scene when the picture changes. Write no control only for a thing with nothing to pick.
 The caption is the line caption = TEXT under the picture: one or two short sentences, at most 110 characters. TEXT can be a formula of $/v, such as a text for each option. With steps or parts, write no caption line: the screen shows the narration line of the present step.
@@ -217,13 +218,27 @@ control = slider(LABEL, 0, COUNT, 1, START)
 caption = TEXT
 COUNT is the number of cells, a whole number from 2 to 100. START is the number of filled cells at the start, from 0 to COUNT. The screen shows the cells and the text "K / N = P%" under them. cells has no part lines.
 
+Task collect: the person makes a count of pieces with a counter and presses the check button, for counting and for a number from parts, such as "make 7" or "how many more to 10".
+target = target(COUNT, START)
+check = check(RIGHT_TEXT, WRONG_TEXT)
+COUNT is the count to make, a whole number from 2 to 10. START is the count of pieces at the start, from 0 to 10, and 0 when you leave it out. The screen draws a place for each piece of COUNT, the pieces, the counter, and the check button. collect has no control, no part lines, and no caption line.
+RIGHT_TEXT is the caption after a check of COUNT pieces, and WRONG_TEXT after a check of another count: one or two short sentences, each text at most 110 characters. Before a check, the caption is the say line.
+
+Task predict: the person changes one value, selects an answer about what happens, and presses a button that runs the experiment in the picture once, for a law of nature or a cause and its effect.
+control = slider(LABEL, MIN, MAX, STEP, START), or control = choice(LABEL, [OPTION, ...], START)
+ask = ask(QUESTION, [ANSWER, ...], RIGHT, RIGHT_TEXT, WRONG_TEXT)
+run = run(LABEL, FROM, TO, SECONDS)
+s1 = SHAPE, and so on to s{{shapes}} = SHAPE
+The control and the shapes are as in a scene, and a shape reads $/v. QUESTION asks what the run shows, at most 48 characters. It has 2 to 4 answers, each at most 16 characters, and RIGHT is one of them. RIGHT_TEXT and WRONG_TEXT are the caption after a run with the right or with another answer: what the run shows and why, each at most 110 characters.
+The button LABEL has at most 28 characters. The button runs $/t from FROM to TO in SECONDS, once. SECONDS is a number up to 120, or a formula of $/v, such as 8 / $/v, so that the value changes the run. A shape that moves reads $/t. Draw the main thing large, at least 80 units wide or high, and let the run move it by at most 100 units, so that the picture fills most of the box at the start and at the end of the run. Before a run, the caption is the say line. predict has no play line and no caption line.
+
 Narration: the voice says each narration line word for word while the screen shows it. A narration line is one short spoken sentence in the language of the request, at most 110 characters, with no quote marks inside. A Russian sentence addresses the person with «ты».
 With steps or parts, write say1 = TEXT, and so on to sayN, one sentence for each step or part in their order: sayK says what the picture shows at step K, or what part K does.
-Else write one line say = TEXT: what to move, what to watch, or what to look at.
+Else write one line say = TEXT: what to move, what to watch, or what to look at. In a task, say what to do.
 The first state shows the point: the answer step of steps, or a START of a slider that shows the answer.
 
 Formulas:
-$/v is the value of the control: the number of the slider, or the text of the chosen option, such as visible=$/v == "Night". Each number of a shape is a formula, so the shapes follow $/v. A line reads no value other than $/v, and $/t of play.
+$/v is the value of the control: the number of the slider, or the text of the chosen option, such as visible=$/v == "Night". Each number of a shape is a formula, so the shapes follow $/v. A line reads no value other than $/v, and $/t of play or run.
 Numbers, "text", true, false, + - * / %, == != < <= > >=, && || !, test ? a : b, and parentheses. + also joins text. Functions: round(x, digits), floor(x), abs(x), min(a, b), max(a, b), sqrt(x), pow(x, y), sin(degrees), cos(degrees), text(x), fixed(x, digits).
 pow(x, y) is x to the power y. There is no ^ and no **. sin and cos take an angle in degrees: sin(90) is 1, and cos(180) is -1. A value must never divide by zero.
 
@@ -324,6 +339,32 @@ say4 = "The solid wax is the fuel that the candle burns."
 ```
 
 Example 8
+Request: Давай потренируемся собирать число семь.
+```
+collect("Собери 7", lang="ru", palette="green")
+target = target(7, 4)
+check = check("Верно! Четыре и три — это семь.", "Пока не семь. Посчитай камешки ещё раз.")
+say = "Добавляй камешки, пока их не станет семь, и нажми «Проверить»."
+```
+
+Example 9
+Request: Let me guess first: does a heavier cart speed up slower with the same push?
+```
+predict("What changes the speed-up?", lang="en", palette="indigo")
+control = slider("Mass", 1, 4, 1, 2)
+ask = ask("With more mass, the speed-up...", ["Grows", "Drops", "Stays"], "Drops", "Right: the same push speeds up a heavier cart less.", "Not quite: the same push speeds up a heavier cart less.")
+run = run("Test it", 0, 90, 1 + $/v)
+s1 = rect(-150, 236, 600, 64, "land", 0)
+s2 = rect(12 + $/t, 150, 136, 64, "accent", 14, gradient="accent-2")
+s3 = rect(24 + $/t, 70, 60, 80, "wood", 6, stroke=true)
+s4 = rect(24 + $/t, 150 - 20 * $/v, 60, 20 * $/v, "wood", 6, gradient="wood-1")
+s5 = circle(44 + $/t, 220, 16, "ink")
+s6 = circle(116 + $/t, 220, 16, "ink")
+s7 = arrow(152 + $/t, 182, 206 + $/t, 182, "warning", 8)
+say = "Pick your answer first, then press the button to test it."
+```
+
+Example 10
 Request: Устрой мне тест по дорожным знакам.
 ```
 outside("learn")

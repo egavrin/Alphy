@@ -20,6 +20,7 @@ import com.alpha.assistant.cloud.CloudSession
 import androidx.lifecycle.viewModelScope
 import com.alpha.assistant.data.Draft
 import com.alpha.assistant.tools.AgentScriptProvider
+import com.alpha.assistant.tools.STAGE_PICTURE_TAG
 import com.alpha.assistant.tools.SceneNarration
 import com.alpha.assistant.tools.ShownScreen
 import com.alpha.assistant.tools.ToolRecord
@@ -448,6 +449,66 @@ class StageStreamWorkflowTest {
         }
     }
 
+    /**
+     * Fix round 1, R6: a task streams line by line on the phone size (each line as two deltas), then the shell stores it. No part that is on
+     * the stage moves from its first frame to the stored screen, and the picture does not get smaller.
+     */
+    @Test fun aPredictStreamMovesNoPart() = taskStream("template/predict-cart")
+
+    @Test fun aCollectStreamMovesNoPart() = taskStream("template/collect-stones")
+
+    private fun taskStream(task: String) {
+        val text = appFilePlan(task)
+        shell.live(StreamTalk(listOf(Streamed(halves(text), gapMs = 150)))) { _, model, _ ->
+            socket.say(SCREEN_REQUEST, "d1", 100)
+            val samples = mutableListOf<Map<String, Rect>>()
+            val end = SystemClock.uptimeMillis() + 60_000
+            while (!(model.stageToolId != null && !model.tools.busy)) {
+                check(SystemClock.uptimeMillis() < end) { "$task: the app was not stored within 60 s" }
+                stageParts().takeIf { "picture" in it }?.let(samples::add)
+                SystemClock.sleep(30)
+            }
+            // The preview frames came before the store, and the first of them already has each control of the task.
+            assertTrue("$task: ${samples.size} preview samples with a picture", samples.size >= 3)
+            val first = samples.first()
+            assertTrue("$task: the first frame has the controls: ${first.keys}", first.keys.count { it.startsWith("press ") } >= 3 &&
+                (!task.endsWith("predict-cart") || "slider" in first))
+            assertEquals(text, appFileOf(shell.shown(model)))
+            during(1_000) { stageParts().takeIf { "picture" in it }?.let(samples::add) }
+            val tolerance = fixture.context.resources.displayMetrics.density.roundToInt()
+            samples.flatMap { it.keys }.distinct().forEach { name ->
+                val places = samples.mapNotNull { it[name] }.distinct()
+                assertTrue("$task: $name moved: $places", places.all { near(it, places.first(), tolerance) })
+            }
+            val heights = samples.map { checkNotNull(it["picture"]).height() }
+            assertTrue("$task: the picture got smaller: ${heights.distinct()}", heights.zipWithNext().all { (before, after) -> after >= before - tolerance })
+            // The stored screen has each control of the task.
+            assertTrue("$task: ${samples.last().keys}", samples.last().keys.count { it.startsWith("press ") } >= 3)
+        }
+    }
+
+    /**
+     * The window bounds of each part of the stage by its name: the picture card, each slider, each node with a click action by the texts and
+     * the accessible names in it, and each other text by its text.
+     */
+    private fun stageParts(): Map<String, Rect> = readStage(robot) { nodes ->
+        fun label(node: SemanticsNode): String = (node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + node.children.map(::label)).filter { it.isNotBlank() }.joinToString(" ")
+        val presses = nodes.filter { SemanticsActions.OnClick in it.config }
+        nodes.mapNotNull { node ->
+            val name = when {
+                node.config.getOrNull(SemanticsProperties.TestTag) == STAGE_PICTURE_TAG -> "picture"
+                node.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo) != null -> "slider"
+                node in presses -> "press ${label(node)}"
+                // A text inside a press is part of its name, and an empty caption holds the place of its later text.
+                presses.any { press -> generateSequence(node.parent) { it.parent }.any { it.id == press.id } } -> null
+                else -> node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }?.takeIf { it.isNotBlank() }?.let { "text $it" }
+            } ?: return@mapNotNull null
+            val at = node.positionInWindow
+            name to Rect(at.x.roundToInt(), at.y.roundToInt(), (at.x + node.size.width).roundToInt(), (at.y + node.size.height).roundToInt())
+        }.toMap()
+    }
+
     /** Fix list item 6: the host check of a clean head fails, so the run falls back, and the fallback stops the narration call at its gate. */
     @Test fun aFallbackAfterACleanHeadStopsTheNarration() {
         val gate = CompletableDeferred<Unit>()
@@ -606,6 +667,9 @@ internal const val CONTINUE_LABEL = "Продолжить по шагам"
 /** «Дальше» presses the step after the shown step of [STEPPED], and «Продолжай» presses [CONTINUE_LABEL], as the routing model does. */
 internal const val NEXT_REQUEST = "Дальше"
 internal const val CONTINUE_REQUEST = "Продолжай"
+/** Spoken presses of a collect task (stage B, B4): the routing model reads them as presses of «Больше» and of «Проверить». */
+internal const val MORE_REQUEST = "Добавь ещё один"
+internal const val CHECK_REQUEST = "Проверь"
 /** The sentence of each step of [STEPPED]. */
 internal val SAYS = listOf("Корабль полый, и вода держит его.", "$NAIL сплошной, и он тонет.", "Лодка тоже полая и плавает.")
 internal val NARRATION_LINES: List<String> get() = SAYS.mapIndexed { index, say -> "say${index + 1} = \"$say\"" }
@@ -691,7 +755,7 @@ internal class Streamed(val parts: List<String>, private val gapMs: Long = 300, 
  * A talk whose template calls stream. Each template call answers from [templates] in its order, and each other generation call from
  * [plans]; the first plan call waits for [planGate]. The routing call with the index i waits for [routes] i when it exists, then gives a
  * screen that the person asked to see for [SCREEN_REQUEST], an app for "Сделай калькулятор чаевых", a change of the shown app for
- * [TemplateTalk.CHANGE_REQUEST], and a spoken answer for each other request.
+ * [TemplateTalk.CHANGE_REQUEST], a press for each press request (such as [CHECK_REQUEST]), and a spoken answer for each other request.
  * [calls] holds each generation call in its order.
  */
 internal class StreamTalk(private val templates: List<Streamed>, private val plans: AgentScriptProvider = AgentScriptProvider(appFilePlan("calc")),
@@ -734,6 +798,8 @@ internal class StreamTalk(private val templates: List<Streamed>, private val pla
             TemplateTalk.CHANGE_REQUEST -> chatDecision("refine", "Готово.", TemplateTalk.CHANGE_BRIEF)
             NEXT_REQUEST -> chatDecision("press", "Готово.", "$STEP_CONTROL: ${nextStep(request)}")
             CONTINUE_REQUEST -> chatDecision("press", "Готово.", CONTINUE_LABEL)
+            MORE_REQUEST -> chatDecision("press", "Готово.", "Больше")
+            CHECK_REQUEST -> chatDecision("press", "Готово.", "Проверить")
             AS_TABLE_REQUEST -> JSONObject(chatDecision("refine", "Показываю таблицей.", "The planets as a table")).put("family", "data").toString()
             else -> chatDecision("answer", "Fixture response")
         }, false))

@@ -1,0 +1,14 @@
+[
+  {"id": "j-apples", "word": "collect", "expect": "template", "lang": "ru", "request": "Давай потренируемся считать: собери пять яблок."},
+  {"id": "j-ten", "word": "collect", "expect": "template", "lang": "ru", "request": "Помоги дочке потренироваться: сколько не хватает до десяти, если у неё шесть?"},
+  {"id": "j-eight", "word": "collect", "expect": "template", "lang": "en", "request": "Let's practice counting to eight with my son."},
+  {"id": "j-steine", "word": "collect", "expect": "template", "lang": "de", "request": "Lass uns üben: sammle sieben Steine."},
+  {"id": "j-pendulum", "word": "predict", "expect": "template", "lang": "ru", "request": "Сначала я угадаю, а потом проверим: что будет с качанием маятника, если нить длиннее?"},
+  {"id": "j-fall", "word": "predict", "expect": "template", "lang": "en", "request": "I want to predict first, then test it: does a heavier ball fall faster than a light one?"},
+  {"id": "j-slope", "word": "predict", "expect": "template", "lang": "ru", "request": "Хочу угадать, а потом проверить опытом: как наклон горки меняет скорость шайбы?"},
+  {"id": "j-brake", "word": "predict", "expect": "template", "lang": "es", "request": "Primero adivino y luego lo probamos: ¿qué pasa con la frenada si el coche va más rápido?"},
+  {"id": "j-spring", "word": "predict", "expect": "template", "lang": "ru", "request": "Сначала предскажу, потом проверим: как масса груза меняет растяжение пружины?"},
+  {"id": "j-fractions", "word": null, "expect": "outside", "lang": "ru", "request": "Устрой мне контрольную по дробям из пяти вопросов."},
+  {"id": "j-battleship", "word": null, "expect": "outside", "lang": "ru", "request": "Давай сыграем в морской бой."},
+  {"id": "j-planets", "word": null, "expect": "outside", "lang": "en", "request": "Quiz me on the planets of the solar system."}
+]

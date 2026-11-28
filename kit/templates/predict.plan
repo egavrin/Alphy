@@ -1,0 +1,13 @@
+app({{title}}, lang={{lang}}, preset="clean", palette={{palette}})
+$/t = {{from}}
+$/pick = ""
+$/ran = ""
+{{lines}}
+need picture = drawing({{title}}, 300, 300, [{{shapes}}])
+need task = content({{title}}, variant="task")
+need caption = content($/ran != "" && $/ran == $/pick && {{ended}} ? ($/pick == {{right}} ? {{rightText}} : {{wrongText}}) : {{hint}}, variant="caption")
+$/v = {{held}}
+need v = input("slider", {{label}}, {{start}}, min={{min}}, max={{max}}, step={{step}})
+need v = input("choice", {{label}}, {{start}}, options={{options}})
+need pick = answers({{question}}, {{answers}})
+need go = button({{button}}, [set($/ran, $/pick), set($/t, {{from}}), animate($/t, {{to}}, max(0.5, min(120, {{seconds}})) * 1000)], icon="Flask", enabled={{ready}})

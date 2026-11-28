@@ -1,0 +1,8 @@
+app({{title}}, lang={{lang}}, preset="clean", palette={{palette}})
+$/at = -1
+need picture = drawing({{title}}, 300, 300, [each({{target}}, circle(34 + $index % 5 * 58, {{top}} + floor($index / 5) * 66, 25, "surface@60")), each({{target}}, circle(34 + $index % 5 * 58, {{top}} + floor($index / 5) * 66, 25, "accent+1", stroke=true)), each($/v, circle(34 + $index % 5 * 58, {{top}} + floor($index / 5) * 66, 19, "accent+1", gradient="accent-2", radial=1)), text(150, {{count}}, text($/v) + " / {{target}}", "ink", 28, visible={{target}} > 0)])
+need task = content({{title}}, variant="task")
+need caption = content($/at == $/v ? ($/v == {{target}} ? {{right}} : {{wrong}}) : {{hint}}, variant="caption")
+$/v = {{start}}
+need v = counter("", {{start}}, step=1, min=0, max=10)
+need check = button({{button}}, set($/at, $/v), icon="Check")

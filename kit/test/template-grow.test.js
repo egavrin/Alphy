@@ -6,7 +6,7 @@ import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileStep, previewStep } from "../src/compile.js";
 import { plansIn } from "../build.js";
-import { DATA_WORDS } from "../src/ready.js";
+import { DATA_WORDS, READY } from "../src/ready.js";
 import "./helpers.js";
 
 /** The saved template files: the examples and the cap files, and the change bases when they exist. */
@@ -35,10 +35,12 @@ test("eachLongerPrefixKeepsTheUiAndTheDrawingOfTheShorter", async () => {
   expect(files.length).toBeGreaterThanOrEqual(9);
   for (const path of files) {
     const text = readFileSync(path, "utf8"), name = basename(path), lines = text.split("\n").filter((line) => line.trim()), frames = [];
+    // A template with a first line (kit/src/ready.js) gives no frame before that line.
+    const first = READY[/^\s*(\w+)/.exec(lines[0])[1]]?.first, start = first ? lines.findIndex((line) => line.startsWith(`${first} =`)) + 1 : 1;
     for (let k = 1; k <= lines.length; k++) {
       const step = await previewStep({ text: lines.slice(0, k).join("\n") + "\n", plan: null, previous: null });
-      expect([name, k, step.kind]).toEqual([name, k, "preview"]);
-      frames.push(step.frame);
+      expect([name, k, step.kind]).toEqual([name, k, k < start ? "none" : "preview"]);
+      if (step.kind === "preview") frames.push(step.frame);
     }
     // The picture card has its size from the first line. A data form has no picture.
     const data = DATA_WORDS.has(/^\s*(\w+)/.exec(lines[0])[1]);

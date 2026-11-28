@@ -2138,12 +2138,12 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     val control = record?.let { ShownScreen.of(it, continueLabel = continueLabel) }?.controls?.singleOrNull { it.label == decoded.brief }
                     val bridge = liveBridge?.takeIf { liveVoice.active }
                     // The voice speaks the text when the message completes, after the press (ruling OD-D3): the routing text only after a tap that ran.
-                    // A step of a stepped scene says its sentence, and «Продолжай» walks the rest of the steps (plan "one scene", decision 16).
+                    // A step of a stepped scene says its sentence, and «Продолжай» walks the rest of the steps (plan "one scene", decision 16). A
+                    // task says the caption that the press changed (stage B, B4).
                     val text = when {
                         control == null || bridge == null -> LiveVoiceBridge.PRESS_MISSING
                         control.actionId == ShownScreen.CONTINUE_ACTION -> bridge.rest(checkNotNull(record).id) ?: decoded.text
-                        bridge.press(checkNotNull(record).id, control) -> bridge.stepSentence(record.id, control) ?: decoded.text
-                        else -> LiveVoiceBridge.PRESS_FAILED
+                        else -> bridge.answerPress(checkNotNull(record).id, control) ?: decoded.text
                     }
                     updateMessage(request, assistant.id) { it.copy(text = text, status = "complete", provenance = replyProvenance) }
                 } else if (!decoded.isMiniApp) {

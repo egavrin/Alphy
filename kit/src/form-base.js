@@ -187,6 +187,8 @@ export const CAPTION = { name: "caption", slot: "caption", holds: "card", owner:
   fault: (tree) => textFault("the caption", tree, BUDGET.caption, true) };
 /** The narration lines: say for one sentence, and say1 to sayN for the steps of a walk. They draw nothing, so they have no fault. */
 export const NARRATION = { name: "say", narration: true };
+/** The sentence of a kept narration line (template.js keeps it as say = "<JSON string>") as a text in quotes of the app file, else null. */
+export const narrationText = (line) => (line?.tree ? line.raw.slice(line.raw.indexOf("=") + 1).trim() : null);
 
 /** The values of a color: the color, or each value of a choice (test ? a : b, or if(test, a, b)), as choices in parts.js reads them. map gives each value again. */
 const colorValues = (node, map) => node?.k === "if" ? { ...node, yes: colorValues(node.yes, map), no: colorValues(node.no, map) }

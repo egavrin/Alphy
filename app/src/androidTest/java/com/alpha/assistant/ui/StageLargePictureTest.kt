@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -18,6 +19,7 @@ import com.alpha.assistant.tools.ToolSpec
 import com.alpha.assistant.tools.appfile.plan as appFilePlan
 import com.alpha.assistant.tools.kitPreview
 import com.alpha.assistant.tools.withPlanStep
+import com.alpha.assistant.ui.TemplateTalk.Companion.SCREEN_REQUEST
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -79,6 +81,101 @@ class StageLargePictureTest {
                     assertTrue("$name: the choice $choice is at most 440 dp wide", choice.width() <= dp(441))
                     assertTrue("$name: the choice $choice is in the center of $page", abs(choice.centerX() - page.centerX()) <= dp(1))
                 }
+            }
+        }
+    }
+
+    /**
+     * Stage B, TB3 (B5, fix round 1, L1 to L3): the task screens collect and predict. The title of the screen stands once, above the picture.
+     * The counter of collect is two icon buttons with the number between them, which touches neither, and no label text. The answers of
+     * predict have equal widths, in one row or one in each row, never 2 + 1.
+     * On a compact width, as TH1: the picture card is as wide as the stage less its padding, and the hint is under it. The counter and the
+     * button share one row, and the button, the last part, ends at most 24 dp over the stage bottom.
+     * On a wide stage, the picture is at the left, and one panel at the right of the height of the picture starts with the hint and holds the
+     * controls and the button. The counter row stands over the button, which is as wide as the panel, and each answer has its own row.
+     */
+    @Test fun aTaskScreenFillsTheStageAndHasItsPanelAtTheRightOnAWideStage() {
+        val tasks = listOf(Triple("template/collect-stones", COLLECT_HINT, "Собери 5") to COLLECT_BUTTON,
+            Triple("template/predict-cart", PREDICT_HINT, "Что меняет разгон?") to PREDICT_BUTTON)
+        val frames = tasks.map { (task, button) -> Triple(newUi(frame(appFilePlan(task.first)), task.second, "whole"), task, button) }
+        previews { scenario, model ->
+            frames.forEach { (frame, task, button) ->
+                val (_, hint, title) = task
+                show(model, frame)
+                runCatching { robot.waitUntil(30_000) { picture() != null && stageBounds(robot, hint) != null && stageBounds(robot, button) != null } }
+                    .onFailure { throw AssertionError("$title: picture ${picture()}, texts ${readStage(robot) { nodes ->
+                        nodes.mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString { text -> text.text } } }}", it) }
+                robot.awaitFrames(5)
+                val page = robot.composedBounds(scenario, STAGE).first
+                val wide = page.width() / density >= 600
+                val inset = dp(if (wide) 16 else 8)
+                val picture = checkNotNull(picture())
+                val text = checkNotNull(stageBounds(robot, hint))
+                val press = checkNotNull(pressBounds(button))
+                assertTrue("$title: the button $press ends inside the stage $page", press.bottom <= page.bottom)
+                assertTrue("$title: the picture $picture starts $inset px from the stage $page", abs(picture.left - page.left - inset) <= dp(1))
+                assertEquals("$title: one title on the screen", 1, stageTexts(robot).count { it == title })
+                val heading = checkNotNull(stageBounds(robot, title))
+                assertTrue("$title: the title $heading is above the picture $picture", heading.bottom <= picture.top)
+                val counter = COUNTER.map { name -> readStage(robot) { nodes -> nodes.firstOrNull { it.description() == name }
+                    ?.let { node -> generateSequence(node) { it.parent }.firstOrNull { SemanticsActions.OnClick in it.config } }?.bounds() } }
+                    .takeIf { buttons -> buttons.all { it != null } }?.map { checkNotNull(it) }
+                if (counter != null) {
+                    val (minus, plus) = counter
+                    val number = checkNotNull(stageBounds(robot, "3")) { "$title: no number in the counter" }
+                    assertTrue("$title: no label text on the counter: ${stageTexts(robot)}", COUNTER.none { stageHasText(robot, it) })
+                    assertTrue("$title: the number $number is between $minus and $plus with room at each side",
+                        number.left - minus.right >= dp(4) && plus.left - number.right >= dp(4))
+                    assertTrue("$title: round icon buttons $minus and $plus", listOf(minus, plus).all { abs(it.width() - it.height()) <= dp(1) })
+                }
+                val answers = PREDICT_ANSWERS.mapNotNull { pressBounds(it) }
+                if (answers.isNotEmpty()) {
+                    assertEquals("$title: each answer", PREDICT_ANSWERS.size, answers.size)
+                    assertTrue("$title: the answers $answers have equal widths", answers.all { abs(it.width() - answers[0].width()) <= dp(2) })
+                    val rows = answers.map { it.top }.distinct().size
+                    assertTrue("$title: the answers $answers stand in one row or one in each row", rows == 1 || rows == answers.size)
+                    if (wide) assertEquals("$title: one answer in each row of the panel: $answers", answers.size, rows)
+                    // The three short answers of predict-cart fit in one row of a phone, so the picture keeps its height (L7).
+                    else assertEquals("$title: the answers $answers stand in one row on a phone", 1, rows)
+                }
+                if (wide) {
+                    val panel = checkNotNull(readStage(robot) { nodes -> nodes.firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == PANEL }?.bounds() }) {
+                        "$title: no task panel"
+                    }
+                    assertTrue("$title: the panel $panel is at the right of the picture $picture", panel.left >= picture.right)
+                    assertTrue("$title: the panel $panel has the top and the height of the picture $picture",
+                        abs(panel.top - picture.top) <= dp(2) && abs(panel.height() - picture.height()) <= dp(2))
+                    listOf(text, press).forEach { assertTrue("$title: $it is in the panel $panel", panel.contains(it)) }
+                    assertTrue("$title: the hint $text starts the panel $panel", text.top - panel.top <= dp(24))
+                    (counter.orEmpty() + answers).forEach { assertTrue("$title: the control $it is between the hint $text and the button $press", it.top >= text.bottom && it.bottom <= press.top) }
+                    if (counter != null) assertTrue("$title: the button $press is as wide as the panel $panel less its padding", abs(press.width() - (panel.width() - dp(40))) <= dp(2))
+                } else {
+                    assertTrue("$title: the picture $picture is the stage $page less $inset px at each side", abs(page.right - picture.right - inset) <= dp(1))
+                    assertTrue("$title: the hint $text is under the picture $picture", text.top >= picture.bottom)
+                    assertTrue("$title: the button $press ends at most 24 dp over the stage bottom ${page.bottom}", page.bottom - press.bottom <= dp(24))
+                    counter?.let { (minus, plus) ->
+                        assertTrue("$title: the counter $minus..$plus and the button $press share one row", press.left >= plus.right && press.top < minus.bottom && minus.top < press.bottom)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Stage B, X3: on a wide stage, an inline choice of four long options takes more than 440 dp, up to its column, and keeps one row. */
+    @Test fun fourLongOptionsKeepOneRowOnAWideStage() {
+        val frame = newUi(frame(LONG_CHOICE), holds = "whole")
+        previews { scenario, model ->
+            show(model, frame)
+            robot.waitUntil(30_000) { picture() != null && LONG_OPTIONS.all { stageBounds(robot, it) != null } }
+            robot.awaitFrames(5)
+            val page = robot.composedBounds(scenario, STAGE).first
+            val choice = checkNotNull(readStage(robot) { nodes -> nodes.firstOrNull { it.description() == CHOICE }?.bounds() })
+            assertTrue("the choice $choice is inside the stage $page", choice.left >= page.left && choice.right <= page.right)
+            if (page.width() / density >= 600) {
+                val tops = LONG_OPTIONS.map { checkNotNull(stageBounds(robot, it)).top }
+                assertTrue("the options are in one row: $tops", tops.all { abs(it - tops.first()) <= dp(2) })
+                assertTrue("the choice $choice is wider than 440 dp", choice.width() > dp(441))
+                assertTrue("the choice $choice is in the center of $page", abs(choice.centerX() - page.centerX()) <= dp(1))
             }
         }
     }
@@ -276,6 +373,69 @@ class StageLargePictureTest {
         }
     }
 
+    /**
+     * Fix round 1, L7: the look pictures of a stored task with live controls. With `-e lookTask NAME`, the voice mode makes the task of
+     * library-plans/NAME.plan in the external files directory, and the test saves each state as look/NAME-<theme>-<size>-<state>.png:
+     * collect before the check, with the wrong caption, and with the right caption, and predict before a selection, with a wrong selection,
+     * during the run, after it, and after a run of the right answer. With `-e lookStates first`, only the first state. With no
+     * `-e lookTask` the test is skipped, so the full suite stays green. The taps use the labels of the Russian fixtures.
+     */
+    @Test fun aStoredTaskGivesItsLookPictures() {
+        val arguments = InstrumentationRegistry.getArguments()
+        val name = arguments.getString("lookTask")
+        assumeTrue("no -e lookTask", name != null)
+        val text = File(context.getExternalFilesDir(null), "library-plans/$name.plan").readText()
+        val out = File(context.getExternalFilesDir(null), "look").apply { mkdirs() }
+        val theme = if ((context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES) "dark" else "light"
+        val size = if (context.resources.configuration.smallestScreenWidthDp < 600) "phone" else "fold"
+        fun quoted(line: String) = Regex("\"([^\"]*)\"").findAll(text.lines().first { it.startsWith("$line =") }).map { it.groupValues[1] }.toList()
+        val shell = TemplateShell(stage.fixture, robot, stage.socket)
+        shell.live(StreamTalk(listOf(Streamed(halves(text), gapMs = 30)))) { _, model, _ ->
+            stage.socket.say(SCREEN_REQUEST, "d1", 100)
+            shell.shown(model)
+            robot.waitUntil(30_000) { picture() != null }
+            fun shot(state: String) {
+                robot.awaitFrames(30)
+                val shot = checkNotNull(robot.automation.takeScreenshot())
+                try { File(out, "$name-$theme-$size-$state.png").outputStream().use { check(shot.compress(Bitmap.CompressFormat.PNG, 100, it)) } } finally { shot.recycle() }
+            }
+            shot("before")
+            if (arguments.getString("lookStates") == "first") return@live
+            // A tap of the enabled control on the stage with the text or the accessible name [label]: the window can hold a chat card too.
+            fun tap(label: String) = waitFor({ "a tap on $label" }) { readStage(robot) { nodes -> nodes.firstOrNull { it.description() == label || robot.hasText(label)(it.config) }
+                ?.let { node -> generateSequence(node) { it.parent }.firstOrNull { SemanticsActions.OnClick in it.config } }
+                ?.takeIf { SemanticsProperties.Disabled !in it.config }?.let { checkNotNull(it.config[SemanticsActions.OnClick].action).invoke() } == true } }
+            if (text.startsWith("collect(")) {
+                val (right, wrong) = quoted("check")
+                tap(COLLECT_BUTTON)
+                waitFor({ "the wrong caption" }) { stageHasText(robot, wrong) }
+                shot("wrong")
+                tap(COUNTER[1])
+                waitFor({ "the count 4" }) { stageHasText(robot, "4") }
+                tap(COUNTER[1])
+                waitFor({ "the count 5" }) { stageHasText(robot, "5") }
+                tap(COLLECT_BUTTON)
+                waitFor({ "the right caption" }) { stageHasText(robot, right) }
+                shot("right")
+            } else {
+                val ask = quoted("ask")
+                val (rightAnswer, rightText, wrongText) = ask.takeLast(3)
+                tap(PREDICT_ANSWERS.first { it != rightAnswer })
+                shot("selected")
+                tap(PREDICT_BUTTON)
+                SystemClock.sleep(1_200)
+                shot("running")
+                robot.waitUntil(15_000) { stageHasText(robot, wrongText) }
+                shot("wrong")
+                tap(rightAnswer)
+                robot.awaitFrames(5)
+                tap(PREDICT_BUTTON)
+                robot.waitUntil(15_000) { stageHasText(robot, rightText) }
+                shot("right")
+            }
+        }
+    }
+
     /** The voice mode with no request, for the previews that the tests show on its stage. */
     private fun previews(test: (androidx.test.core.app.ActivityScenario<com.alpha.assistant.CloudTestActivity>, ShellViewModel) -> Unit) {
         stage.fixture.install(chat = stage.provider(SHIP), liveVoice = stage.fixture.liveVoice(stage.socket, stage.audio))
@@ -292,6 +452,10 @@ class StageLargePictureTest {
 
     /** The bounds of the large picture card on the stage (its testTag), or null. */
     private fun picture(): Rect? = readStage(robot) { nodes -> nodes.firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == PICTURE }?.bounds() }
+
+    /** The bounds of the button with the text [text]: its nearest node with a click action, not its text line. */
+    private fun pressBounds(text: String): Rect? = readStage(robot) { nodes -> nodes.firstOrNull { robot.hasText(text)(it.config) }
+        ?.let { node -> generateSequence(node) { it.parent }.firstOrNull { SemanticsActions.OnClick in it.config } }?.bounds() }
 
     /** The bounds of the box of the drawing: the canvas whose label has the text of the drawing, so its first picture came. */
     private fun box(): Rect? = readStage(robot) { nodes -> nodes.firstOrNull { node ->
@@ -343,6 +507,24 @@ class StageLargePictureTest {
         const val LONG_CAPTION = "Полый корабль вытесняет много воды, и вода давит на его дно снизу вверх сильнее, чем весит сам корабль."
         const val CHOICE = "Предмет"
         const val WATER = "Вода"
+        /** The hints and the buttons of the task fixtures collect-stones and predict-cart (stage B). */
+        const val COLLECT_HINT = "Добавляй камешки, пока не станет пять, и нажми «Проверить»."
+        const val COLLECT_BUTTON = "Проверить"
+        const val PREDICT_HINT = "Сила та же. Сначала ответь, потом проверь в опыте."
+        const val PREDICT_BUTTON = "Проверить в опыте"
+        val PREDICT_ANSWERS = listOf("Увеличится", "Уменьшится", "Не изменится")
+        /** The accessible names of the minus and the plus button of a counter with no label. */
+        val COUNTER = listOf("Меньше", "Больше")
+        const val PANEL = "stage_task_panel"
+        /** A choice of four long options (stage B, X3). */
+        val LONG_OPTIONS = listOf("Деревянный плот", "Железный гвоздь", "Пластиковый мяч", "Стеклянный шарик")
+        val LONG_CHOICE = """
+            scene("Что плавает в воде?", lang="ru", palette="blue")
+            control = choice("$CHOICE", [${LONG_OPTIONS.joinToString { "\"$it\"" }}])
+            s1 = rect(-150, 160, 600, 300, "water", 0)
+            s2 = circle(150, 120, 30, "wood", visible=${'$'}/v == "${LONG_OPTIONS[0]}")
+            caption = "Дерево и пластик легче воды, а железо и стекло тяжелее."
+        """.trimIndent() + "\n"
         val SHIP: String by lazy { appFilePlan("template/ship") }
         /** A ship scene with no card whose water reaches 150 units past the box at each side (the background of AK5). */
         val WIDE_WATER = """

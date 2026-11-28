@@ -257,6 +257,72 @@ class StageTapRehearsalTest {
         assertEquals(listOf(MARK + SAYS[0], MARK + SAYS[2]), rig.thinkings())
     }
 
+    /**
+     * Stage B, B4 and X2: the feedback of a task is its caption. A tap on the check button at once after the task came, with the right count,
+     * shows the right text, and the voice gets it after the mark. A spoken press says the caption that it changed as the answer of its
+     * hand-off, and sends no thinking. A press that leaves the caption gives the routing text.
+     */
+    @Test fun aTaskSaysTheCaptionThatAPressChanged() = live(StreamTalk(listOf(Streamed(halves(TASK), gapMs = 30)))) { model, talk ->
+        socket.say(SCREEN_REQUEST, "d1", 100)
+        val task = shell.shown(model)
+        robot.click(TASK_CHECK)
+        robot.waitUntil { rig.thinkings().size == 2 }
+        // The scene says its narration line (the hint) once, and the tap says the right text.
+        assertEquals(listOf(MARK + TASK_HINT, MARK + TASK_RIGHT), rig.thinkings())
+        assertTrue(stageTexts(robot).toString(), TASK_RIGHT in stageTexts(robot))
+        ask(talk, MORE_REQUEST, "d2", 3_000)
+        robot.waitUntil(30_000) { "d2" to MARK + TASK_HINT in socket.commentary() }
+        ask(talk, CHECK_REQUEST, "d3", 6_000)
+        robot.waitUntil(30_000) { "d3" to MARK + TASK_WRONG in socket.commentary() }
+        assertTrue(stageTexts(robot).toString(), TASK_WRONG in stageTexts(robot))
+        ask(talk, CHECK_REQUEST, "d4", 9_000)
+        robot.waitUntil(30_000) { "d4" to "${MARK}Готово." in socket.commentary() }
+        assertEquals(2, rig.thinkings().size)
+        assertEquals(task.revision, shell.stored(model, task.id).revision)
+    }
+
+    /** Fix round 1, R4: a feedback that comes while the voice speaks waits for its end, and then the voice gets it, as the screen still shows it. */
+    @Test fun aFeedbackWhileTheVoiceSpeaksComesWhenItStops() = live(StreamTalk(listOf(Streamed(halves(TASK), gapMs = 30)))) { model, _ ->
+        socket.say(SCREEN_REQUEST, "d1", 100)
+        shell.shown(model)
+        robot.waitUntil(30_000) { rig.thinkings() == listOf(MARK + TASK_HINT) }
+        val voice = thread {
+            socket.emit(outputDelta("Сейчас посмотрим.", 2_000, 2_600))
+            repeat(30) { socket.emit(outputAudio(5, CHUNK_100)); SystemClock.sleep(100) }
+        }
+        robot.waitUntil { model.liveVoice.speaksNow }
+        robot.click(TASK_CHECK)
+        robot.waitUntil { TASK_RIGHT in stageTexts(robot) }
+        while (voice.isAlive) { assertEquals(listOf(MARK + TASK_HINT), rig.thinkings()); SystemClock.sleep(50) }
+        robot.waitUntil(10_000) { rig.thinkings().size == 2 }
+        assertEquals(listOf(MARK + TASK_HINT, MARK + TASK_RIGHT), rig.thinkings())
+    }
+
+    /**
+     * Fix round 1, R3 (B3): the verdict of predict comes when its run ends. A tap on the answer and on the run button sends no caption to the
+     * voice while the run goes, and the end of the run gives the verdict after the mark.
+     */
+    @Test fun theVerdictOfAPredictTaskComesWhenItsRunEnds() = live(StreamTalk(listOf(Streamed(halves(PREDICT), gapMs = 30)))) { model, _ ->
+        socket.say(SCREEN_REQUEST, "d1", 100)
+        shell.shown(model)
+        robot.waitUntil(30_000) { rig.thinkings() == listOf(MARK + PREDICT_HINT) }
+        robot.click(PREDICT_RIGHT_ANSWER)
+        robot.waitUntil { pressable(PREDICT_RUN) }
+        robot.click(PREDICT_RUN)
+        val start = SystemClock.uptimeMillis()
+        robot.waitUntil(15_000) { rig.thinkings().size == 2 }
+        val waited = SystemClock.uptimeMillis() - start
+        assertEquals(listOf(MARK + PREDICT_HINT, MARK + PREDICT_RIGHT), rig.thinkings())
+        assertTrue("the verdict came $waited ms after the press of a run of 3 s", waited >= 2_500)
+        assertTrue(stageTexts(robot).toString(), PREDICT_RIGHT in stageTexts(robot))
+    }
+
+    /** True when the stage has an enabled node with a click action that holds [text]. */
+    private fun pressable(text: String) = readStage(robot) { nodes ->
+        nodes.any { node -> robot.hasText(text)(node.config) && generateSequence(node) { it.parent }.any {
+            androidx.compose.ui.semantics.SemanticsActions.OnClick in it.config && androidx.compose.ui.semantics.SemanticsProperties.Disabled !in it.config } }
+    }
+
     private fun live(talk: StreamTalk = StreamTalk(listOf(stepped())), test: (ShellViewModel, StreamTalk) -> Unit) =
         rig.live(talk) { model, _, _ -> test(model, talk) }
 
@@ -314,5 +380,26 @@ class StageTapRehearsalTest {
         const val CHUNK_100 = LIVE_RATE / 10
         /** The reply gap of the default timing of the session, with a margin. */
         const val REPLY_END_MS = 1_300L
+        /** A collect task (stage B) whose start count is its target, so a check at once is right. Its hint is its narration line. */
+        const val TASK_RIGHT = "Верно! Здесь три камешка."
+        const val TASK_WRONG = "Пока не три. Посчитай ещё раз."
+        const val TASK_HINT = "Собери три камешка и нажми «Проверить»."
+        const val TASK_CHECK = "Проверить"
+        const val TASK = "collect(\"Собери 3\", lang=\"ru\", palette=\"green\")\ntarget = target(3, 3)\n" +
+            "check = check(\"$TASK_RIGHT\", \"$TASK_WRONG\")\nsay = \"$TASK_HINT\"\n"
+        /** A predict task (stage B) whose run takes 3 s, so the end of the run comes well after the press. */
+        const val PREDICT_HINT = "Сначала ответь, потом проверь в опыте."
+        const val PREDICT_RIGHT = "Верно: тяжёлая тележка разгоняется слабее."
+        const val PREDICT_RIGHT_ANSWER = "Уменьшится"
+        const val PREDICT_RUN = "Проверить в опыте"
+        val PREDICT = """
+            predict("Что меняет разгон?", lang="ru", palette="indigo")
+            control = slider("Масса", 1, 4, 1, 2)
+            ask = ask("Как изменится разгон?", ["Увеличится", "$PREDICT_RIGHT_ANSWER"], "$PREDICT_RIGHT_ANSWER", "$PREDICT_RIGHT", "Нет: тяжёлая тележка разгоняется слабее.")
+            run = run("$PREDICT_RUN", 0, 160, 3)
+            s1 = rect(30 + ${'$'}/t, 160, 80, 36, "accent", 8)
+            s2 = rect(40 + ${'$'}/t, 160 - 16 * ${'$'}/v, 34, 16 * ${'$'}/v, "wood", 3)
+            say = "$PREDICT_HINT"
+        """.trimIndent() + "\n"
     }
 }

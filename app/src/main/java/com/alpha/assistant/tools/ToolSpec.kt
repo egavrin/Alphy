@@ -43,6 +43,9 @@ internal fun <T> validateTool(category: ToolValidationCategory, details: ToolVal
 
 internal fun validAppLanguageTag(tag: String) = tag.length in 2..3 && tag.all { it in 'a'..'z' }
 
+/** The first line of the app file of a kit template of the stage with a drawing that moves (ToolSpec.kitScene). */
+private val KIT_STAGE = Regex("^(?:scene|collect|predict)\\s*\\(")
+
 /** Generated data describes native controls. Generated code never runs in the host process. */
 @ConsistentCopyVisibility
 data class ToolSpec private constructor(val json: String, val title: String, val description: String, val source: String,
@@ -53,8 +56,11 @@ data class ToolSpec private constructor(val json: String, val title: String, val
     internal val threeScene: Boolean, internal val sceneAssets: List<ThreeSceneAssetRef>,
     internal val generatedImages: List<GeneratedImage>, internal val lessonImageIntent: ImageIntent?, internal val appFile: String?) {
     internal val canQueueLocalButtons: Boolean get() = !threeScene && capabilities.isEmpty() && collections.length() == 0 && surfaces.isEmpty()
-    /** True for the app file of a kit scene (`scene(`): a template of the dialogue stage (block 2 plan, stage 7). */
-    internal val kitScene: Boolean get() = appFile?.trimStart()?.startsWith("scene(") == true
+    /**
+     * True for the app file of a kit scene (`scene(`, block 2 plan, stage 7) or a task screen (`collect(` and `predict(`, ready plans, stage B):
+     * a template of the dialogue stage with a drawing that moves.
+     */
+    internal val kitScene: Boolean get() = appFile?.trimStart()?.let(KIT_STAGE::containsMatchIn) == true
     /** Typed device results, durable records, navigation, and owned calendar data stay local: the store marks such an app private for good. */
     internal val privateResults: Boolean get() = capabilityResults || collections.length() > 0 ||
         capabilities.any { it in NavigationContract.ids || it in OwnedCalendarContract.ids }

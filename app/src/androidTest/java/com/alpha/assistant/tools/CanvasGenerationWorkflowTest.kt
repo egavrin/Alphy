@@ -84,6 +84,49 @@ class CanvasGenerationWorkflowTest {
         }
     }
 
+    /**
+     * Failure case (stage B, X2, the lost tap of J7): the UI sends a tap with the state version of its last composition. The start of the drawing
+     * committed the live state the UI already showed (version 1 to 2), and the host refused the tap: "The mini-app data changed. Reopen it."
+     * A commit of the shown state must not refuse a tap. A tap shown before a committed press stays refused.
+     */
+    @Test fun aTapShownBeforeTheCommitOfTheShownStateApplies(): Unit = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val name = "canvas-tap-${UUID.randomUUID()}.db"
+        val provider = object : ChatProvider {
+            override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) = error("Offline")
+        }
+        val spec = ToolSpec.parse(JSONObject("""
+            {"formatVersion":3,"title":"Taps","description":"","capabilities":[],"stateSchema":{"taps":"number","started":"boolean"},
+            "initialState":{"taps":0,"started":false},"surfaces":[{"id":"main","width":64,"height":64}],
+            "ui":{"type":"column","children":[{"type":"canvas","text":"Board","surfaces":["main"]},{"type":"button","text":"Tap","action":"go"}]}}
+        """.trimIndent()).put("source", """
+            const s = input.state, e = input.event;
+            if (e.type === 'start') s.started = true;
+            if (e.type === 'action' && e.actionId === 'go') s.taps++;
+            return {state: s, surfaces: {main: {commands: [{type: 'circle', x: 32, y: 32, radius: 4 + s.taps, color: 'accent'}]}}};
+        """.trimIndent()).toString())
+        try {
+            ToolStore(context, name).use { store ->
+                val tool = ToolRecord("taps", 1, 1, spec.json, spec.initialState, spec.ui.toString(), null, true)
+                store.saveTool(tool, true)
+                val engine = ToolEngine(store, ToolGenerationService(provider, SandboxClient(context)))
+                try {
+                    val opened = engine.openArtifact(tool)
+                    engine.artifactEvent(tool.id, 1, GraphicsContract.event("start", surfaceId = "main"), opened.sessionGeneration)
+                    assertEquals(2, checkNotNull(store.tool(tool.id)).stateVersion)
+                    val pressed = engine.interact(tool.id, 1, 1, "go", null)
+                    assertEquals(1, JSONObject(pressed.state).getInt("taps"))
+                    val refused = runCatching { engine.interact(tool.id, 1, 1, "go", null) }.exceptionOrNull()
+                    assertEquals("The mini-app data changed. Reopen it.", refused?.message)
+                } finally {
+                    engine.closeArtifacts()
+                }
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
     private fun definition() = JSONObject("""
         {"formatVersion":3,"title":"Shapes","description":"","capabilities":[],"stateSchema":{"ready":"boolean"},"initialState":{"ready":true},
         "surfaces":[{"id":"a","width":64,"height":64},{"id":"b","width":64,"height":64},

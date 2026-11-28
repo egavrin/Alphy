@@ -36,6 +36,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -778,7 +779,7 @@ private fun verticalArrangement(style: JSONObject?,gap: Dp): Arrangement.Vertica
     val selectable=enabled && node.optBoolean("selectable")
     val caption=style?.optString("emphasis") == "caption"
     // A caption on a wide stage stands in the center (Stage A, AH6).
-    val centered=caption && LocalLiveUi.current?.stage == true && LocalConfiguration.current.smallestScreenWidthDp >= DIALOGUE_WIDE_DP
+    val centered=caption && LocalLiveUi.current?.stage == true && LocalConfiguration.current.smallestScreenWidthDp >= DIALOGUE_WIDE_DP && !LocalTaskPanel.current
     val textModifier=(if(selectable) Modifier else modifier).then(if(centered) Modifier.fillMaxWidth() else Modifier)
     // A short text in a row, such as a name beside a stepper, shrinks so that no word breaks. Other text keeps its size and wraps.
     val short=LocalFixedRow.current && label.length <= COMPACT_METRIC_LENGTH
@@ -791,8 +792,9 @@ private fun verticalArrangement(style: JSONObject?,gap: Dp): Arrangement.Vertica
             textAlign=if(centered) TextAlign.Center else textAlignOf(style),
             maxLines=if(caption) captionLines() + 1 else node.optInt("maxLines",Int.MAX_VALUE),softWrap=node.optBoolean("softWrap",true),
             // Under the large picture, a caption keeps its room of captionLines() lines, as the stream keeps it (AH9): the picture does not change its
-            // height when the caption comes or when a choice gives a caption of other length (stage A, join).
-            minLines=if(caption && LocalLargeStage.current) captionLines() else 1,
+            // height when the caption comes or when a choice gives a caption of other length (stage A, join). In a task panel the controls under
+            // the caption keep their place when the feedback comes (stage B, B5).
+            minLines=if(caption && (LocalLargeStage.current || LocalTaskPanel.current)) captionLines() else 1,
             overflow=if(caption || node.optString("overflow") == "ellipsis") TextOverflow.Ellipsis else TextOverflow.Clip,
             lineHeight=if(node.has("lineHeight")) node.getDouble("lineHeight").sp else androidx.compose.ui.unit.TextUnit.Unspecified,
             autoSize=if(display) WholeWordAutoSize(12.sp,base.fontSize,oneLineFirst=true) else if(short) WholeWordAutoSize(10.sp,base.fontSize) else null)
@@ -805,10 +807,12 @@ internal const val DIALOGUE_WIDE_DP = 600
 /**
  * The parts of an app on the dialogue stage by their role (plan D, Da2): indices of the children of the column under the theme root.
  * [drawing] is true when the main visual is a drawing (a canvas, or a card that holds only canvases), which can take the height that the
- * other parts leave (stage 6, F1). [play] is the index of the play row of a moving scene in [main] (playRow), or null.
+ * other parts leave (stage 6, F1). [play] is the index of the play row of a moving scene in [main] (playRow), or null. [panel] is the index
+ * in [main] of the title of a task screen (a text with the emphasis task, stage B, B5): each part after it forms the task panel. [joined] is
+ * the index of the row of controls of a task screen that shares one row with the button after it on a compact width (fix round 1, L1).
  */
 internal data class DialogueSplit(val leading: List<Int>, val main: List<Int>, val side: List<Int>, val drawing: Boolean = false,
-    val play: Int? = null)
+    val play: Int? = null, val panel: Int? = null, val joined: Int? = null)
 
 /**
  * The mark of the stage height in a bound (stage 6, F1): the phone stage measures its column with a maximum height of its own height plus
@@ -826,6 +830,22 @@ internal val LocalPictureFloor = staticCompositionLocalOf { 0.dp }
 
 /** True inside the column of the large stage picture (Stage A): an inline choice there is at most 440 dp wide, in the center (F3). */
 private val LocalLargeStage = staticCompositionLocalOf { false }
+
+/** True inside the panel of a task screen on a wide stage (stage B, B5): its caption stands at the start, and its answers stand one in each row. */
+private val LocalTaskPanel = staticCompositionLocalOf { false }
+
+/** True inside a task screen on the stage (stage B): its answers have equal widths (fix round 1, L3). */
+private val LocalTaskScreen = staticCompositionLocalOf { false }
+
+/**
+ * The padding of an answer of a task in a row of answers. The side padding of a Material 3 button (24 dp) let three short answers of the
+ * phone, such as «Не изменится», fit in no row, and the picture of the screen got about half as high (fix round 1, L7).
+ */
+private val ANSWER_SIDE = 8.dp
+private val ANSWER_ROW_PADDING = PaddingValues(horizontal = ANSWER_SIDE, vertical = 8.dp)
+
+/** True for an answer of a task in a row of answers: the button has [ANSWER_ROW_PADDING]. */
+private val LocalAnswerRow = staticCompositionLocalOf { false }
 
 /**
  * The lines of room of a caption (Stage A, F2): 3 on a compact width, 2 on a wide stage. A caption at the kit cap of 110 characters with wide
@@ -847,6 +867,9 @@ private val LocalOverPicture = staticCompositionLocalOf { false }
 
 /** The test tag of the large stage picture card. */
 internal const val STAGE_PICTURE_TAG = "stage_picture"
+
+/** The test tag of the panel of a task screen on a wide stage (stage B, B5). */
+internal const val STAGE_TASK_PANEL_TAG = "stage_task_panel"
 
 /**
  * The height that a bound with STAGE_FIT_MARK leaves, at least 0, or null for another bound. The paddings and the parts inside the mark can
@@ -881,7 +904,12 @@ internal fun dialogueSplit(root: JSONObject): DialogueSplit? {
         (start until items.size).takeWhile { it == start || items[it].optString("type") !in setOf("card", "list") }
     }.orEmpty()
     val drawing = main.firstOrNull()?.let { items[it].optString("type") != "section" } == true
-    return DialogueSplit(leading, main, (leading.size until items.size).filter { it !in main }, drawing, main.drop(1).firstOrNull { playRow(items[it]) })
+    val panel = main.drop(1).firstOrNull { items[it].optString("type") == "text" && items[it].optJSONObject("style")?.optString("emphasis") == "task" }
+        ?.takeIf { drawing }
+    val joined = panel?.let { main.zipWithNext().lastOrNull() }
+        ?.takeIf { (row, button) -> items[row].optString("type") == "row" && items[button].optString("type") == "button" }?.first
+    return DialogueSplit(leading, main, (leading.size until items.size).filter { it !in main }, drawing, main.drop(1).firstOrNull { playRow(items[it]) },
+        panel, joined)
 }
 
 /**
@@ -928,24 +956,35 @@ private fun mainVisual(node: JSONObject): Boolean {
 @Composable private fun DialogueColumns(modifier: Modifier, split: DialogueSplit, title: String?, gap: Dp, padding: Dp,
     renderChild: @Composable (Int, Modifier) -> Unit) {
     BoxWithConstraints(modifier) {
-        val pair = split.main.isNotEmpty() && split.side.isNotEmpty() && maxWidth >= DIALOGUE_WIDE_DP.dp &&
-            LocalConfiguration.current.smallestScreenWidthDp >= DIALOGUE_WIDE_DP && LocalDensity.current.fontScale <= 1.3f
+        val wide = maxWidth >= DIALOGUE_WIDE_DP.dp && LocalConfiguration.current.smallestScreenWidthDp >= DIALOGUE_WIDE_DP && LocalDensity.current.fontScale <= 1.3f
+        val pair = split.main.isNotEmpty() && split.side.isNotEmpty() && wide
         val large = split.drawing && split.side.isEmpty()
         // The height that the stage leaves for this column (STAGE_FIT_MARK), or null: then the parts stand in an unbounded column.
         val space = if (split.drawing && !pair) fitSpace(constraints.maxHeight) else null
-        // While a preview streams, the room of one control row and a whole caption under the picture (AH9, F2).
-        val reserve = if (large && LocalStageStream.current) 48.dp + gap * 2 + with(LocalDensity.current) { MaterialTheme.typography.bodyLarge.lineHeight.toDp() } * captionLines()
-            else 0.dp
+        if (split.panel != null && large && wide && space != null) {
+            CompositionLocalProvider(LocalTaskScreen provides true) { TaskColumns(split, title, gap, padding, space, renderChild) }
+            return@BoxWithConstraints
+        }
+        // While a preview streams, the room of one control row and a whole caption under the picture (AH9, F2). A task needs none: each of its
+        // parts is in its place from the first frame of its stream (kit `first`, fix round 1, R6).
+        val reserve = if (!large || !LocalStageStream.current || split.panel != null) 0.dp
+            else 48.dp + gap * 2 + with(LocalDensity.current) { MaterialTheme.typography.bodyLarge.lineHeight.toDp() } * captionLines()
         val floor = minOf(maxWidth, with(LocalDensity.current) { (space ?: 0).toDp() }) * 0.6f
-        if (space != null) FittedColumn(space, gap, if (large) padding else 0.dp, reserve) { CompositionLocalProvider(LocalLargeStage provides large) {
+        if (space != null) FittedColumn(space, gap, if (large) padding else 0.dp, reserve) {
+            CompositionLocalProvider(LocalLargeStage provides large, LocalTaskScreen provides (split.panel != null)) {
             split.leading.forEach { renderChild(it, Modifier) }
             title?.let { DialogueTitle(it) }
-            (split.main + split.side).sorted().forEach {
+            // The title of a task shows only as the title of the screen. Its controls row and its button share one row (fix round 1, L1).
+            (split.main + split.side).sorted().filter { it != split.panel && (split.joined == null || it != split.joined + 1) }.forEach {
                 when {
                     it == split.main.first() -> CompositionLocalProvider(LocalPictureFloor provides floor, LocalStagePicture provides large) {
                         renderChild(it, Modifier.layoutId(DRAWING))
                     }
                     large && it == split.play -> CompositionLocalProvider(LocalOverPicture provides true) { renderChild(it, Modifier.layoutId(PLAY)) }
+                    it == split.joined -> Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+                        renderChild(it, Modifier.weight(1f))
+                        renderChild(it + 1, Modifier.weight(1f))
+                    }
                     else -> renderChild(it, Modifier)
                 }
             }
@@ -959,6 +998,43 @@ private fun mainVisual(node: JSONObject): Boolean {
         }
     }
 }
+
+/**
+ * A task screen on a wide stage (stage B, B5): the title of the screen over both columns, as on each other stage screen (fix round 1, L2).
+ * Under it, the picture at the left (3/5) in the height that the stage leaves, and one panel at the right (2/5) of the height of the picture
+ * with the hint, the controls, and the button. The panel is in its place from the first frame of a stream, so no part moves when a later line
+ * comes. The picture keeps the rules of the large picture (Stage A): it fills its column, and the row reaches [padding] past the column at
+ * each side to the gutter of the stage.
+ */
+@Composable private fun TaskColumns(split: DialogueSplit, title: String?, gap: Dp, padding: Dp, space: Int, renderChild: @Composable (Int, Modifier) -> Unit) =
+    FittedColumn(space, gap, padding, 0.dp) {
+        split.leading.forEach { renderChild(it, Modifier) }
+        title?.let { DialogueTitle(it) }
+        Layout({
+            BoxWithConstraints {
+                val left = fitSpace(constraints.maxHeight) ?: 0
+                val floor = minOf(maxWidth, with(LocalDensity.current) { left.toDp() }) * 0.6f
+                FittedColumn(left, gap, 0.dp, 0.dp) {
+                    CompositionLocalProvider(LocalPictureFloor provides floor, LocalStagePicture provides true) {
+                        renderChild(split.main.first(), Modifier.layoutId(DRAWING))
+                    }
+                }
+            }
+            Surface(Modifier.testTag(STAGE_TASK_PANEL_TAG), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
+                    CompositionLocalProvider(LocalTaskPanel provides true) { split.main.drop(1).filter { it != split.panel }.forEach { renderChild(it, Modifier) } }
+                }
+            }
+        }, Modifier.layoutId(DRAWING)) { (picture, panel), constraints ->
+            val gapPx = gap.roundToPx()
+            val width = constraints.maxWidth
+            val left = (width - gapPx) * 3 / 5
+            val drawn = picture.measure(Constraints(minWidth = left, maxWidth = left, maxHeight = constraints.maxHeight))
+            val side = panel.measure(Constraints(minWidth = width - gapPx - left, maxWidth = width - gapPx - left, minHeight = drawn.height))
+            layout(width, maxOf(drawn.height, side.height)) { drawn.placeRelative(0, 0); side.placeRelative(left + gapPx, 0) }
+        }
+    }
 
 private const val DRAWING = "drawing"
 private const val PLAY = "play"
@@ -1211,6 +1287,31 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                             secondaryButton = index in secondary,event=event)
                     } }
                 }
+            } else if(type == "flowRow" && LocalTaskScreen.current && List(items.length(), items::getJSONObject).all { it.optString("type") == "button" }) {
+                // The answers of a task have equal widths (fix round 1, L3): 2 or 3 answers stand in one row when each label fits on one line in
+                // its share, and each other set, also each set in the wide panel, stands one answer in each row. Never a ragged wrap.
+                val measurer = rememberTextMeasurer()
+                val labelStyle = MaterialTheme.typography.labelLarge
+                val density = LocalDensity.current
+                val stacked = LocalTaskPanel.current
+                BoxWithConstraints(modifier.fillMaxWidth()) {
+                    val count = items.length()
+                    val share = (maxWidth - gap * (count - 1)) / count
+                    val oneRow = !stacked && count <= 3 && List(count) { items.getJSONObject(it).optString("text") }.all { label ->
+                        with(density) { measurer.measure(label, labelStyle, maxLines = 1).size.width.toDp() } + ANSWER_SIDE * 2 <= share
+                    }
+                    if (oneRow) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        CompositionLocalProvider(LocalAnswerRow provides true) { repeat(count) { index ->
+                            NativeNode(items.getJSONObject(index),state,enabled,imageVersion,imageLoader,imageAvailable,calendarHost,true,heading,
+                                placement=Modifier.weight(1f),secondaryButton = index in secondary,event=event)
+                        } }
+                    } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                        repeat(count) { index ->
+                            NativeNode(items.getJSONObject(index),state,enabled,imageVersion,imageLoader,imageAvailable,calendarHost,true,heading,
+                                placement=Modifier.fillMaxWidth(),secondaryButton = index in secondary,event=event)
+                        }
+                    }
+                }
             } else FlowRow(modifier,horizontalArrangement=horizontalArrangement(style,gap),verticalArrangement=Arrangement.spacedBy(gap)) {
                 repeat(items.length()) {index ->
                     NativeNode(items.getJSONObject(index),state,enabled,imageVersion,imageLoader,imageAvailable,calendarHost,true,heading,
@@ -1388,6 +1489,8 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                         Text(label, style = MaterialTheme.typography.labelLarge.copy(textAlign = align))
                     }
                 }
+            } else if(type == "text" && style?.optString("emphasis") == "task") {
+                // The title of a task screen (stage B, B5) only marks the screen: the title of the screen above the picture shows the same text (fix round 1, L2).
             } else if(type == "metric" && node.has("bind")) Column(modifier,verticalArrangement=Arrangement.spacedBy(4.dp),
                 horizontalAlignment = if (LocalCenteredContent.current && style?.has("align") != true) Alignment.CenterHorizontally else alignment(style)) {
                 val icon = node.optString("icon")
@@ -1449,10 +1552,11 @@ private fun courseSceneSlot(root: JSONObject): Int? {
             val click={event(action,null)}
             val buttonModifier=modifier.heightIn(min=48.dp)
             val fallback = if (secondaryButton) "outlined" else "filled"
+            val padding = if (LocalAnswerRow.current) ANSWER_ROW_PADDING else ButtonDefaults.ContentPadding
             when(node.optString("variant", fallback)) {
-                "outlined" -> OutlinedButton(click,buttonModifier,enabled=enabled) {label()}
+                "outlined" -> OutlinedButton(click,buttonModifier,enabled=enabled,contentPadding=padding) {label()}
                 "text" -> TextButton(click,buttonModifier,enabled=enabled) {label()}
-                "tonal" -> FilledTonalButton(click,buttonModifier,enabled=enabled) {label()}
+                "tonal" -> FilledTonalButton(click,buttonModifier,enabled=enabled,contentPadding=padding) {label()}
                 // Over the stage picture the tonal container has the tint of the picture card, so the button takes the surface color (AH5).
                 "tonalIcon" -> FilledTonalIconButton(click,modifier.size(48.dp).semantics {contentDescription=text},enabled=enabled,
                     colors=if(LocalOverPicture.current) IconButtonDefaults.filledTonalIconButtonColors(MaterialTheme.colorScheme.surface,MaterialTheme.colorScheme.onSurface)
@@ -1462,7 +1566,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                     if(node.getString("variant")=="fab") FloatingActionButton(click,modifier.semantics {contentDescription=text}) {ToolGlyph(node.getString("icon"))}
                     else ExtendedFloatingActionButton(click,buttonModifier) {label()}
                 } else FilledTonalButton(click,buttonModifier,enabled=false) {label()}
-                else -> Button(click,buttonModifier,enabled=enabled) {label()}
+                else -> Button(click,buttonModifier,enabled=enabled,contentPadding=padding) {label()}
             }
         }
         "actionChip" -> if(node.optString("variant")=="suggestion") SuggestionChip(onClick={event(action,null)},label={Text(text)},enabled=enabled,modifier=modifier.heightIn(min=48.dp))
@@ -2529,10 +2633,13 @@ internal fun rootThemeColors(ui: String, shellDark: Boolean): ColorScheme? =
         NativeSpeedChip(node.getString("text"), values, enabled, modifier, ::selected, ::choose)
         return
     }
-    // In the large picture layout an inline choice is at most 440 dp wide, in the center, as the stepper (Stage A, F3).
+    // In the large picture layout an inline choice is at most 440 dp wide, in the center, as the stepper (Stage A, F3). Options that do not fit
+    // one row of 440 dp take the width of one row, up to the column, before they wrap (stage B, X3: 4 long options wrapped 3 and 1).
     if (inline && LocalLargeStage.current) {
+        val row = with(LocalDensity.current) { (values.size * (widestLabel(values, MaterialTheme.typography.labelLarge) +
+            (SegmentedButtonDefaults.IconSize + 8.dp).roundToPx())).toDp() }
         Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            CompositionLocalProvider(LocalLargeStage provides false) { NativeChoices(node, state, enabled, Modifier.widthIn(max = 440.dp), namedByTitle, event) }
+            CompositionLocalProvider(LocalLargeStage provides false) { NativeChoices(node, state, enabled, Modifier.widthIn(max = maxOf(440.dp, row)), namedByTitle, event) }
         }
         return
     }

@@ -292,8 +292,11 @@ export function buildTemplate(text, stored, build, preview = false) {
   // The first line's own fault is in faults already.
   const whole = () => {
     if (!read.lines[0].tree) return faults[0];
-    if (preview) return null;
-    const ready = READY[read.word], { line: name, count, fault } = ready.whole, entry = ready.lines.find((one) => one.name === name);
+    const ready = READY[read.word];
+    // A template with parts that come with later lines gives its first preview frame only when those lines are read (first), so each part of the
+    // screen is in its place from the first frame and none moves when a later line comes (stage B, fix round 1, R6).
+    if (preview) return ready.first && !read.lines.some((line) => line.name === ready.first && line.tree) ? `${read.word}: the preview waits for the line ${ready.first}` : null;
+    const { line: name, count, fault } = ready.whole, entry = ready.lines.find((one) => one.name === name);
     return read.lines.filter((line) => line.tree?.k === "call" && !leftOut.has(line.name) && entryNamed(ready, line.name) === entry).length >= count ? null : fault;
   };
   read = readTemplate(text);

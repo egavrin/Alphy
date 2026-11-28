@@ -364,7 +364,7 @@ const LOOKS = {
   variant: { Button: ["filled", "outlined", "text", "tonal", "tonalIcon"], Text: ["muted", "eyebrow", "source"], Card: ["hero"], CheckBox: ["circle"], Progress: ["bar", "dots"],
     Segmented: ["inline", "stepper"], Select: ["inline", "stepper"] },
   size: { Emoji: SIZES },
-  emphasis: { Text: ["body", "title", "headline", "label", "number", "display", "caption"], Metric: ["display", "number"] },
+  emphasis: { Text: ["body", "title", "headline", "label", "number", "display", "caption", "task"], Metric: ["display", "number"] },
   align: { Text: ALIGNS, Row: ALIGNS },
   tone: { Text: TONES, Metric: TONES, Badge: TONES, Notice: TONES },
   gap: { Row: GAPS, Column: GAPS },

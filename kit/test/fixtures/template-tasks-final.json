@@ -1,0 +1,16 @@
+[
+  {"id": "k-stars", "word": "collect", "expect": "template", "lang": "ru", "request": "Мы учимся считать: собери на экране девять звёздочек."},
+  {"id": "k-seven", "word": "collect", "expect": "template", "lang": "ru", "request": "Сколько нужно добавить к трём, чтобы получилось семь? Давай потренируемся."},
+  {"id": "k-make-ten", "word": "collect", "expect": "template", "lang": "en", "request": "Practice with me: make ten with counters, I already have four."},
+  {"id": "k-sei", "word": "collect", "expect": "template", "lang": "it", "request": "Aiutami a esercitarmi a contare fino a sei."},
+  {"id": "k-load", "word": "predict", "expect": "template", "lang": "ru", "request": "Как думаешь, что будет с пружиной под грузом тяжелее? Я сначала отвечу, потом проверим."},
+  {"id": "k-ramp", "word": "predict", "expect": "template", "lang": "en", "request": "Let me guess, then test: does a steeper ramp make a ball roll faster?"},
+  {"id": "k-pendel", "word": "predict", "expect": "template", "lang": "de", "request": "Erst raten, dann testen: Wie ändert die Länge des Pendels seine Schwingung?"},
+  {"id": "k-puck", "word": "predict", "expect": "template", "lang": "ru", "request": "Сначала угадаю, потом проверим: если толкнуть шайбу сильнее, дальше ли она укатится?"},
+  {"id": "k-friction", "word": "predict", "expect": "template", "lang": "en", "request": "I'll predict, then we test: does a block slide farther on ice or on sand?"},
+  {"id": "k-times-seven", "word": null, "expect": "outside", "lang": "ru", "request": "Проверь, как я знаю таблицу умножения на семь: задавай примеры по одному."},
+  {"id": "k-typing", "word": null, "expect": "outside", "lang": "ru", "request": "Сделай мне тренажёр слепой печати."},
+  {"id": "k-tictactoe", "word": null, "expect": "outside", "lang": "en", "request": "Let's play tic-tac-toe."},
+  {"id": "k-warmup", "word": null, "expect": "outside", "lang": "ru", "request": "Поставь таймер на пять минут для разминки."},
+  {"id": "k-motion-tasks", "word": null, "expect": "outside", "lang": "ru", "request": "Дай мне три задачи на движение и потом проверь мои ответы."}
+]

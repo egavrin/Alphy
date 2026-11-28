@@ -47,10 +47,22 @@ test("the library check has 10 tuning, 20 final, and 10 no-entry requests, and i
   expect([tuning.length, final.length, none.length]).toEqual([10, 20, 10]);
   expect(free.map(({ id, request }) => [id, request])).toEqual(final.map(({ id, request }) => [id, request]));
   // The motion sets P and Q of stage 7, and the parts sets G and H of stage 7b, send the candidates too.
-  expect(LIBRARY_ARMS).toEqual({ L: "library", M: "library", N: "free", O: "library", P: "library", Q: "library", G: "library", H: "library" });
+  expect(LIBRARY_ARMS).toEqual({ L: "library", M: "library", N: "free", O: "library", P: "library", Q: "library", G: "library", H: "library", J: "library", K: "library" });
   const all = [...tuning, ...final, ...none];
   expect(new Set(all.map(({ id }) => id)).size).toBe(40);
   expect(new Set(all.map(({ request }) => request.trim())).size).toBe(40);
   for (const { id, expect: wanted, request } of all) expect([id, wanted, words(request) >= 4 && words(request) <= 20]).toEqual([id, "template", true]);
   expect(libraryNames('s1 = use("heart", 90, 150, 160)\ns2 = circle(1, 2, 3, "ink")\ns3 = use("formula", 150, 270, 160, label="x")')).toEqual(["heart", "formula"]);
+});
+
+test("the task sets hold practice requests of both tasks and practice requests that stay outside, and none is a request of the other set or the prompt", async () => {
+  // Ready plans, stage B, B7: counting and a number from parts (ages 5 to 7), a prediction and its test (ages 12 to 18), and outside("learn").
+  const { templateSet } = await import("../modelcheck.js"), { PROMPT } = await import("../prompt.js");
+  const [tuning, final] = ["J", "K"].map(templateSet), count = (items, word) => items.filter((item) => item.word === word).length;
+  expect([tuning, final].map((items) => [count(items, "collect"), count(items, "predict"), count(items, null)])).toEqual([[4, 5, 3], [4, 5, 5]]);
+  for (const item of [...tuning, ...final]) expect([item.id, item.expect]).toEqual([item.id, item.word ? "template" : "outside"]);
+  const examples = [...PROMPT.Template.matchAll(/^Request: (.*)$/gm)].map(([, request]) => request), all = [...tuning, ...final];
+  expect(all.filter((item) => examples.includes(item.request) || tuning.some((one) => one !== item && one.request === item.request))).toEqual([]);
+  expect(new Set(all.map((item) => item.id)).size).toBe(26);
+  expect(new Set(final.filter((item) => item.word).map((item) => item.lang))).toEqual(new Set(["ru", "en", "it", "de"]));
 });

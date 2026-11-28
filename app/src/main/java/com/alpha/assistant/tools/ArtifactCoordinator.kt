@@ -83,7 +83,10 @@ internal class ArtifactCoordinator private constructor() {
         }
         return checkNotNull(live)
     }
-    /** True when only timer or frame ticks committed after [stateVersion], so an action that the UI showed at it still applies. */
+    /**
+     * True when only timer or frame ticks, or the flush of the live state that the UI showed at [stateVersion], committed after it,
+     * so an action that the UI showed at it still applies.
+     */
     fun ticksOnlySince(store: ToolStore,id: String,stateVersion: Int): Boolean {
         val saved=store.tool(id) ?: return false
         return durable==saved && stateVersion in quietVersion..saved.stateVersion
@@ -510,9 +513,9 @@ internal class ArtifactCoordinator private constructor() {
         if (!publishAllowed()) throw CancellationException("The native input session ended.")
         publish(old.copy(state=result.state,ui=result.ui),result,event.getString("type"))
         // A step of the motion of a kit scene writes no record (stage 7, fix list 1, F1): the write took 40 to 140 ms of each step.
-        // A press (also the pause) and the close of the stage write the state.
+        // A press (also the pause), the close of the stage, and the step that ends a run (stage B, B3: its caption) write the state.
         val type=event.getString("type")
-        if(type=="timer" && templateScene(old.spec)) Unit
+        if(type=="timer" && templateScene(old.spec) && event.getString("timerId") in timers) Unit
         else if(type in setOf("frame", "sensor") || type=="pointer" && event.getString("phase")=="move")scheduleFlush(store) else flush(store)
         return snapshot(store)
     }
@@ -535,7 +538,8 @@ internal class ArtifactCoordinator private constructor() {
         val old=checkNotNull(durable);val next=checkNotNull(live).copy(stateVersion=old.stateVersion+1)
         check(!store.artifactWorkPending(old.id)) {"A native result must finish before local state can commit."}
         store.commitTool(next,old,false,autonomous=true);durable=next;live=next
-        if(quietControl!=controlVersion) {quietVersion=next.stateVersion;quietControl=controlVersion}
+        // The UI showed this live state with the old version, so a tap with the old version stays valid (stage B, X2: the lost tap of J7).
+        if(quietControl!=controlVersion) {quietVersion=old.stateVersion;quietControl=controlVersion}
         updateInputView()
     }
     /**
