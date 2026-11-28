@@ -44,6 +44,9 @@ class StageDiagramWalkRehearsalTest {
             assertEquals(MARK + say, rig.thinkings()[index])
             rig.speak(say, marker = index + 1, atMs = 2_000L + index * 1_000)
             waitStep(model, scene, index + 1) { it?.index == index + 1 }
+            // The trace of this scene starts with its first picture. A read before it sees no trace, or the stopped trace of the scene of a
+            // test before, and then the count of the new trace starts from zero inside the 700 ms.
+            robot.waitUntil(10_000) { SurfaceFrameMetrics.snapshot()?.status == "RUNNING" }
             val first = SurfaceFrameMetrics.snapshot()
             val before = first?.pictures ?: 0L
             SystemClock.sleep(700)
