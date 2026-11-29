@@ -1,0 +1,49 @@
+{
+ "id": "world.food.boiled_egg",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "варёное яйцо"
+  ],
+  "en": [
+   "boiled egg"
+  ]
+ },
+ "line": {
+  "ru": "У половинки варёного яйца видны белок и жёлтый желток.",
+  "en": "A boiled egg half shows the white and the yellow yolk inside."
+ },
+ "words": {
+  "ru": [
+   "белок",
+   "желток",
+   "половинка",
+   "варить"
+  ],
+  "en": [
+   "egg white",
+   "yolk",
+   "half",
+   "cooked"
+  ]
+ },
+ "topics": [
+  "world.heating_cooling"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One boiled egg cut in half, white with a yellow yolk, with a grey edge line. Show exactly one half with the cut face visible and a thin gray edge against white. No text, letters, digits, or logos.",
+ "box": [
+  84.1,
+  76.3
+ ]
+}

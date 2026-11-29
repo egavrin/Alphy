@@ -1,0 +1,49 @@
+{
+ "id": "world.things.velcro_strap",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "липучка"
+  ],
+  "en": [
+   "hook-and-loop strap"
+  ]
+ },
+ "line": {
+  "ru": "У застёжки-липучки крючки цепляются за маленькие петельки.",
+  "en": "The small hooks of the strap catch on tiny fabric loops."
+ },
+ "words": {
+  "ru": [
+   "застёжка",
+   "крючки",
+   "петельки",
+   "лента"
+  ],
+  "en": [
+   "fastener",
+   "hooks",
+   "loops",
+   "fabric"
+  ]
+ },
+ "topics": [
+  "world.animal_bodies"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One fabric strap with a hook-and-loop fastener, half open so both sides show. No text, letters, digits, or logos.",
+ "box": [
+  87.5,
+  70.8
+ ]
+}

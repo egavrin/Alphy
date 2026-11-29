@@ -1,0 +1,49 @@
+{
+ "id": "world.music.flute",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "флейта"
+  ],
+  "en": [
+   "flute"
+  ]
+ },
+ "line": {
+  "ru": "Флейта звучит, когда музыкант дует в отверстие у края.",
+  "en": "A flute makes a sound when a player blows across its opening."
+ },
+ "words": {
+  "ru": [
+   "музыка",
+   "духовой инструмент",
+   "клапаны",
+   "звук"
+  ],
+  "en": [
+   "music",
+   "wind instrument",
+   "keys",
+   "sound"
+  ]
+ },
+ "topics": [
+  "arts.music_listening"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One silver flute lying diagonally, with a darker edge. Show the mouth opening and the silver keys. Use gray shading along the long outside edge. No text, letters, digits, or logos.",
+ "box": [
+  93.2,
+  93.2
+ ]
+}

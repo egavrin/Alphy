@@ -1,0 +1,49 @@
+{
+ "id": "world.things.bookmark",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "закладка"
+  ],
+  "en": [
+   "bookmark"
+  ]
+ },
+ "line": {
+  "ru": "Закладка помогает найти страницу, на которой ты остановился.",
+  "en": "A bookmark shows where you stopped reading."
+ },
+ "words": {
+  "ru": [
+   "страница",
+   "книга",
+   "лента",
+   "кисточка"
+  ],
+  "en": [
+   "page",
+   "book",
+   "ribbon",
+   "tassel"
+  ]
+ },
+ "topics": [
+  "language.books_library"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One bright ribbon bookmark with a tassel, lying diagonally, no text. Make the ribbon plain with no decoration that resembles writing. No text, letters, digits, or logos.",
+ "box": [
+  86.2,
+  91.1
+ ]
+}

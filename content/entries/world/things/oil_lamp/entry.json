@@ -1,0 +1,49 @@
+{
+ "id": "world.things.oil_lamp",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "старинная лампа"
+  ],
+  "en": [
+   "old oil lamp"
+  ]
+ },
+ "line": {
+  "ru": "У старинной лампы из сказки длинный носик и ручка.",
+  "en": "The old lamp from a tale has a long spout and a handle."
+ },
+ "words": {
+  "ru": [
+   "лампа",
+   "сказка",
+   "носик",
+   "ручка"
+  ],
+  "en": [
+   "lamp",
+   "fairy tale",
+   "spout",
+   "handle"
+  ]
+ },
+ "topics": [
+  "language.folk_tales_fables"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One old brass oil lamp with a curved spout and a handle, side view. Use a simple embossed border pattern without letters. No text, letters, digits, or logos.",
+ "box": [
+  95.8,
+  69.8
+ ]
+}

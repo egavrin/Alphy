@@ -1,0 +1,49 @@
+{
+ "id": "world.transport.early_plane",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "первый самолёт"
+  ],
+  "en": [
+   "early aeroplane"
+  ]
+ },
+ "line": {
+  "ru": "У старого биплана крылья расположены друг над другом, а спереди есть винт.",
+  "en": "An early biplane has stacked wings and a propeller in front."
+ },
+ "words": {
+  "ru": [
+   "самолёт",
+   "биплан",
+   "крыло",
+   "винт"
+  ],
+  "en": [
+   "airplane",
+   "biplane",
+   "wings",
+   "propeller"
+  ]
+ },
+ "topics": [
+  "people.long_ago"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One early biplane of wood and cloth with two wings and a propeller, side view. Show both levels of wings and all of the propeller, with plain cloth surfaces and no decals or flags. No text, letters, digits, or logos.",
+ "box": [
+  98.2,
+  64.1
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "id": "world.plants.cactus",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кактус"
+  ],
+  "en": [
+   "cactus"
+  ]
+ },
+ "line": {
+  "ru": "На зелёном кактусе вместо широких листьев видны колючки.",
+  "en": "The green cactus has short spines along its stem and arms."
+ },
+ "words": {
+  "ru": [
+   "колючки",
+   "стебель",
+   "пустыня",
+   "растение"
+  ],
+  "en": [
+   "spines",
+   "stem",
+   "desert",
+   "plant"
+  ]
+ },
+ "topics": [
+  "world.habitats_needs"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One tall green cactus with two arms and short spines, no pot. No text, letters, digits, or logos.",
+ "box": [
+  77.3,
+  98.2
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "id": "world.toys.toy_wagon",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "игрушечная тележка"
+  ],
+  "en": [
+   "toy wagon"
+  ]
+ },
+ "line": {
+  "ru": "Игрушечную тележку можно тянуть за длинную ручку.",
+  "en": "A toy wagon rolls when you pull its long handle."
+ },
+ "words": {
+  "ru": [
+   "колёса",
+   "ручка",
+   "игрушка",
+   "тянуть"
+  ],
+  "en": [
+   "wheels",
+   "handle",
+   "toy",
+   "pull"
+  ]
+ },
+ "topics": [
+  "world.push_pull"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One red toy wagon with four wheels and a long pull handle, side view. Use a slight three-quarter side view to show the whole wagon and handle. No text, letters, digits, or logos.",
+ "box": [
+  98.4,
+  79.2
+ ]
+}

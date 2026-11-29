@@ -1,0 +1,49 @@
+{
+ "id": "world.music.violin",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "скрипка"
+  ],
+  "en": [
+   "violin"
+  ]
+ },
+ "line": {
+  "ru": "Скрипка звучит, когда по её струнам ведут смычком.",
+  "en": "A violin sounds when its bow moves over the strings."
+ },
+ "words": {
+  "ru": [
+   "смычок",
+   "струны",
+   "музыка",
+   "скрипач"
+  ],
+  "en": [
+   "bow",
+   "strings",
+   "music",
+   "violinist"
+  ]
+ },
+ "topics": [
+  "arts.music_listening"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One violin with its bow beside it, front view. Keep the whole violin and its slender bow in the same compact grouping. No text, letters, digits, or logos.",
+ "box": [
+  53.6,
+  96.9
+ ]
+}

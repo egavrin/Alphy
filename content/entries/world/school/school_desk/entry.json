@@ -1,0 +1,49 @@
+{
+ "id": "world.school.school_desk",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "парта"
+  ],
+  "en": [
+   "school desk"
+  ]
+ },
+ "line": {
+  "ru": "За партой ученик сидит на стуле и работает на столешнице.",
+  "en": "A pupil can sit at the desk to write or draw."
+ },
+ "words": {
+  "ru": [
+   "столешница",
+   "стул",
+   "ученик",
+   "класс"
+  ],
+  "en": [
+   "pupil",
+   "chair",
+   "desktop",
+   "classroom"
+  ]
+ },
+ "topics": [
+  "people.school_life"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One pupil's desk with a chair, wooden top, three-quarter view, nothing on it. A simple matching desk and chair form one set. Show the empty desktop and the whole chair. No text, letters, digits, or logos.",
+ "box": [
+  85.2,
+  91.4
+ ]
+}

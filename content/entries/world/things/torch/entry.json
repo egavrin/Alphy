@@ -1,0 +1,49 @@
+{
+ "id": "world.things.torch",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "фонарик"
+  ],
+  "en": [
+   "torch"
+  ]
+ },
+ "line": {
+  "ru": "Фонарик светит вперёд и помогает видеть в темноте.",
+  "en": "A torch shines a beam to help you see in the dark."
+ },
+ "words": {
+  "ru": [
+   "светить",
+   "свет",
+   "луч",
+   "темнота"
+  ],
+  "en": [
+   "flashlight",
+   "light",
+   "beam",
+   "dark"
+  ]
+ },
+ "topics": [
+  "world.light_sound_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One handheld torch that shines a short soft beam, side view. Show a short attached pale gold beam that remains visible against white. No text, letters, digits, or logos.",
+ "box": [
+  90.6,
+  38
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "id": "world.school.blackboard",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "школьная доска"
+  ],
+  "en": [
+   "chalkboard"
+  ]
+ },
+ "line": {
+  "ru": "На школьной доске можно писать мелом, а потом стирать написанное.",
+  "en": "You can write on a chalkboard with chalk and wipe it clean."
+ },
+ "words": {
+  "ru": [
+   "доска",
+   "мел",
+   "рамка",
+   "урок"
+  ],
+  "en": [
+   "board",
+   "chalk",
+   "frame",
+   "lesson"
+  ]
+ },
+ "topics": [
+  "people.school_life"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One green chalkboard in a wooden frame with a chalk ledge, blank, front view. The green board and the ledge are empty. Keep the wood frame and the blank surface clearly visible. No text, letters, digits, or logos.",
+ "box": [
+  96.9,
+  69.8
+ ]
+}

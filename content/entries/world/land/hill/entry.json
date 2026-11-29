@@ -1,0 +1,49 @@
+{
+ "id": "world.land.hill",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "холм"
+  ],
+  "en": [
+   "hill"
+  ]
+ },
+ "line": {
+  "ru": "Холм поднимается над землёй пологими склонами.",
+  "en": "A hill rises gently above the land around it."
+ },
+ "words": {
+  "ru": [
+   "склон",
+   "возвышенность",
+   "трава",
+   "вершина"
+  ],
+  "en": [
+   "slope",
+   "mound",
+   "grass",
+   "top"
+  ]
+ },
+ "topics": [
+  "world.land_water"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One low round grassy hill, alone, side view. Use a clean cutout with a shallow base and no surrounding landscape. No text, letters, digits, or logos.",
+ "box": [
+  88,
+  35.2
+ ]
+}

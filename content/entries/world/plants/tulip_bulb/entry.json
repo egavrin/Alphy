@@ -1,0 +1,49 @@
+{
+ "id": "world.plants.tulip_bulb",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "луковица"
+  ],
+  "en": [
+   "flower bulb"
+  ]
+ },
+ "line": {
+  "ru": "У цветочной луковицы снизу растут корни, а сверху появляется росток.",
+  "en": "A flower bulb grows roots below and a shoot above."
+ },
+ "words": {
+  "ru": [
+   "луковица тюльпана",
+   "корни",
+   "росток",
+   "выращивать"
+  ],
+  "en": [
+   "tulip bulb",
+   "roots",
+   "shoot",
+   "grow"
+  ]
+ },
+ "topics": [
+  "world.plants_growth"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One flower bulb with thin roots below and a green sprout on top. Expose the entire bulb and all the thin attached roots. No text, letters, digits, or logos.",
+ "box": [
+  40.9,
+  96.6
+ ]
+}

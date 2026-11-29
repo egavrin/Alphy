@@ -1,0 +1,49 @@
+{
+ "id": "world.animals.ground_squirrel",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "суслик"
+  ],
+  "en": [
+   "ground squirrel"
+  ]
+ },
+ "line": {
+  "ru": "Суслик встал на задние лапки и смотрит вперёд.",
+  "en": "A ground squirrel stands on its hind legs and looks ahead."
+ },
+ "words": {
+  "ru": [
+   "грызун",
+   "лапы",
+   "нора",
+   "хвост"
+  ],
+  "en": [
+   "rodent",
+   "hind legs",
+   "burrow",
+   "tail"
+  ]
+ },
+ "topics": [
+  "world.hot_cold_lands"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One ground squirrel standing upright on its back legs, front view. No text, letters, digits, or logos.",
+ "box": [
+  66.7,
+  95.3
+ ]
+}

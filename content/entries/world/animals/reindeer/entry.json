@@ -1,0 +1,49 @@
+{
+ "id": "world.animals.reindeer",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "северный олень"
+  ],
+  "en": [
+   "reindeer"
+  ]
+ },
+ "line": {
+  "ru": "У северного оленя густая шерсть и широкие ветвистые рога.",
+  "en": "This reindeer has thick fur and wide branching antlers."
+ },
+ "words": {
+  "ru": [
+   "олень",
+   "рога",
+   "копыто",
+   "север"
+  ],
+  "en": [
+   "deer",
+   "antlers",
+   "hoof",
+   "Arctic"
+  ]
+ },
+ "topics": [
+  "world.hot_cold_lands"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One reindeer with wide antlers and a thick coat, side view. Keep the widest antler tips in frame with a clear margin. No text, letters, digits, or logos.",
+ "box": [
+  91.7,
+  97.4
+ ]
+}

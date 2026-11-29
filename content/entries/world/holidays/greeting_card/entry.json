@@ -1,0 +1,49 @@
+{
+ "id": "world.holidays.greeting_card",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "открытка"
+  ],
+  "en": [
+   "greeting card"
+  ]
+ },
+ "line": {
+  "ru": "Складную открытку с цветком можно подарить на праздник.",
+  "en": "A folded card with a flower can be a holiday gift."
+ },
+ "words": {
+  "ru": [
+   "праздник",
+   "поздравление",
+   "подарок",
+   "цветок"
+  ],
+  "en": [
+   "holiday",
+   "greeting",
+   "gift",
+   "flower"
+  ]
+ },
+ "topics": [
+  "people.holidays_customs"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One folded greeting card standing open a little, a flower on its front and no text. One simple flower on the cover. The rest of the cover and inside are blank. No text, letters, digits, or logos.",
+ "box": [
+  59.9,
+  91.4
+ ]
+}

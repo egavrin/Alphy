@@ -1,0 +1,50 @@
+{
+ "id": "world.household.broom",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "веник"
+  ],
+  "en": [
+   "broom"
+  ]
+ },
+ "line": {
+  "ru": "Веником сметают пыль и мусор с пола.",
+  "en": "A broom sweeps dust and crumbs off the floor."
+ },
+ "words": {
+  "ru": [
+   "подметать",
+   "ручка",
+   "солома",
+   "уборка"
+  ],
+  "en": [
+   "sweep",
+   "handle",
+   "straw",
+   "cleaning"
+  ]
+ },
+ "topics": [
+  "people.family_traditions",
+  "feelings.responsibility"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One broom with a wooden handle and straw bristles, upright. No text, letters, digits, or logos.",
+ "box": [
+  41.4,
+  97.4
+ ]
+}

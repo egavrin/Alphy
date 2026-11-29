@@ -1,0 +1,49 @@
+{
+ "id": "world.art.still_life",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "натюрморт"
+  ],
+  "en": [
+   "still life"
+  ]
+ },
+ "line": {
+  "ru": "На натюрморте художник изобразил кувшин и фрукты.",
+  "en": "The still life shows a jug and fruit on a cloth."
+ },
+ "words": {
+  "ru": [
+   "живопись",
+   "кувшин",
+   "фрукты",
+   "картина"
+  ],
+  "en": [
+   "painting",
+   "jug",
+   "fruit",
+   "artwork"
+  ]
+ },
+ "topics": [
+  "arts.artists_artworks"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One framed painting of a jug, two apples and a pear on a cloth, front view, no signature. No text, letters, digits, or logos.",
+ "box": [
+  84.6,
+  84.4
+ ]
+}

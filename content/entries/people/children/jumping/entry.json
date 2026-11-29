@@ -1,0 +1,50 @@
+{
+ "id": "people.children.jumping",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ребёнок прыгает"
+  ],
+  "en": [
+   "jumping child"
+  ]
+ },
+ "line": {
+  "ru": "Ребёнок прыгнул, поднял руки и оторвал обе ноги от земли.",
+  "en": "The child jumps with both arms up and both feet in the air."
+ },
+ "words": {
+  "ru": [
+   "прыжок",
+   "прыгать",
+   "руки",
+   "ноги"
+  ],
+  "en": [
+   "jump",
+   "leap",
+   "arms",
+   "feet"
+  ]
+ },
+ "topics": [
+  "language.word_kinds_early",
+  "body.healthy_habits"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Soft 3D child figure in the look of people.children.wave: a child jumps up with both arms raised and both feet off the ground, front view. Show one child with both arms raised and knees slightly bent. Both open palms face forward. Both shoes are off the ground. Use soft rounded features, warm expressive eyes, matte plain clothing, and rounded closed shoes. Keep full figures in frame with a margin. Each visible hand has one thumb and four fingers. No flags. No text, letters, digits, or logos.",
+ "box": [
+  70.3,
+  98.4
+ ]
+}

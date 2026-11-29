@@ -1,0 +1,49 @@
+{
+ "id": "world.things.sponge",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "губка"
+  ],
+  "en": [
+   "sponge"
+  ]
+ },
+ "line": {
+  "ru": "В мягкой губке много маленьких дырочек, куда попадает вода.",
+  "en": "A sponge has many small holes that soak up water."
+ },
+ "words": {
+  "ru": [
+   "поры",
+   "вода",
+   "мягкий",
+   "впитывать"
+  ],
+  "en": [
+   "pores",
+   "water",
+   "soft",
+   "absorb"
+  ]
+ },
+ "topics": [
+  "world.materials_properties"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One yellow kitchen sponge with visible holes, three-quarter view. No text, letters, digits, or logos.",
+ "box": [
+  87.2,
+  64.6
+ ]
+}

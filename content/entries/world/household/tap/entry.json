@@ -1,0 +1,49 @@
+{
+ "id": "world.household.tap",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "водопроводный кран"
+  ],
+  "en": [
+   "water tap"
+  ]
+ },
+ "line": {
+  "ru": "Из носика крана капает одна капля воды.",
+  "en": "One drop of water hangs from the spout of the tap."
+ },
+ "words": {
+  "ru": [
+   "кран",
+   "вода",
+   "капля",
+   "носик"
+  ],
+  "en": [
+   "faucet",
+   "water",
+   "drop",
+   "spout"
+  ]
+ },
+ "topics": [
+  "world.protect_nature"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One shiny water tap with one drop at its spout, side view. Keep the tap outline and the water drop visible on white. No text, letters, digits, or logos.",
+ "box": [
+  87,
+  89.1
+ ]
+}

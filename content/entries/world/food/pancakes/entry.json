@@ -1,0 +1,49 @@
+{
+ "id": "world.food.pancakes",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "блины"
+  ],
+  "en": [
+   "pancakes"
+  ]
+ },
+ "line": {
+  "ru": "На тарелке лежит стопка тонких золотистых блинов.",
+  "en": "Thin golden pancakes sit in a stack on a plate."
+ },
+ "words": {
+  "ru": [
+   "блинчики",
+   "стопка",
+   "тарелка",
+   "тесто"
+  ],
+  "en": [
+   "thin pancakes",
+   "stack",
+   "plate",
+   "batter"
+  ]
+ },
+ "topics": [
+  "people.holidays_customs"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One short stack of five paper-thin round golden blini on a simple plate with a colored rim. Show the pale brown spots, very thin individual layers, and gently irregular crepe edges in a low three-quarter view. The height of the entire stack is small relative to its diameter. No toppings, butter, syrup, or utensils. No text, letters, digits, or logos.",
+ "box": [
+  98.2,
+  58.1
+ ]
+}

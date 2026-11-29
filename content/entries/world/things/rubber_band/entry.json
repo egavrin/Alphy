@@ -1,0 +1,49 @@
+{
+ "id": "world.things.rubber_band",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "резинка"
+  ],
+  "en": [
+   "rubber band"
+  ]
+ },
+ "line": {
+  "ru": "Резинка растягивается, а потом снова становится короче.",
+  "en": "A rubber band stretches and then shrinks when you let go."
+ },
+ "words": {
+  "ru": [
+   "петля",
+   "резина",
+   "тянуть",
+   "упругость"
+  ],
+  "en": [
+   "loop",
+   "rubber",
+   "stretch",
+   "elastic"
+  ]
+ },
+ "topics": [
+  "world.materials_properties"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One stretched rubber band in bright red, pulled into a long loop. Show only the elongated loop. No hands, hooks, or other objects. No text, letters, digits, or logos.",
+ "box": [
+  93.8,
+  59.9
+ ]
+}

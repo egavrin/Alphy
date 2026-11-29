@@ -1,0 +1,50 @@
+{
+ "id": "world.things.umbrella",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "зонт"
+  ],
+  "en": [
+   "umbrella"
+  ]
+ },
+ "line": {
+  "ru": "Раскрытый зонт закрывает от дождя, а за ручку его держат.",
+  "en": "An open umbrella has a canopy for rain and a handle to hold."
+ },
+ "words": {
+  "ru": [
+   "дождь",
+   "купол",
+   "ручка",
+   "спицы"
+  ],
+  "en": [
+   "rain",
+   "canopy",
+   "handle",
+   "ribs"
+  ]
+ },
+ "topics": [
+  "world.materials_properties",
+  "world.sunlight_warmth"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One open umbrella with a curved handle, blue canopy, three-quarter view. No text, letters, digits, or logos.",
+ "box": [
+  90.6,
+  92.2
+ ]
+}

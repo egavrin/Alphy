@@ -1,0 +1,50 @@
+{
+ "id": "world.animals.camel",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "верблюд"
+  ],
+  "en": [
+   "camel"
+  ]
+ },
+ "line": {
+  "ru": "У этого верблюда на спине два горба.",
+  "en": "This camel has two humps on its back."
+ },
+ "words": {
+  "ru": [
+   "горб",
+   "пустыня",
+   "шерсть",
+   "копыто"
+  ],
+  "en": [
+   "hump",
+   "desert",
+   "fur",
+   "hoof"
+  ]
+ },
+ "topics": [
+  "world.habitats_needs",
+  "world.hot_cold_lands"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One camel with two humps standing, side view. Show the full muzzle, four legs, both humps, and tail. No text, letters, digits, or logos.",
+ "box": [
+  95.6,
+  88.3
+ ]
+}

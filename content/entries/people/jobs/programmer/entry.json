@@ -1,0 +1,49 @@
+{
+ "id": "people.jobs.programmer",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "программист"
+  ],
+  "en": [
+   "programmer"
+  ]
+ },
+ "line": {
+  "ru": "Программист сидит за ноутбуком и составляет команды для компьютера.",
+  "en": "A programmer sits at a laptop and writes instructions for a computer."
+ },
+ "words": {
+  "ru": [
+   "компьютер",
+   "ноутбук",
+   "код",
+   "программа"
+  ],
+  "en": [
+   "computer",
+   "laptop",
+   "code",
+   "program"
+  ]
+ },
+ "topics": [
+  "people.jobs_work"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Soft 3D adult figure in the look of people.jobs.doctor: a programmer sits at a laptop with a blank screen, three-quarter view. A friendly adult sits at one open laptop. Position it at an angle so the blank screen and the person's face can both be seen. Show the whole seated figure and blank keys. Use soft rounded features, warm expressive eyes, matte plain clothing, and rounded closed shoes. Keep full figures in frame with a margin. Each visible hand has one thumb and four fingers. No flags. No text, letters, digits, or logos.",
+ "box": [
+  85.4,
+  98.4
+ ]
+}

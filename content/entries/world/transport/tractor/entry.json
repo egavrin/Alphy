@@ -1,0 +1,49 @@
+{
+ "id": "world.transport.tractor",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "трактор"
+  ],
+  "en": [
+   "tractor"
+  ]
+ },
+ "line": {
+  "ru": "У трактора большие задние колёса для работы в поле.",
+  "en": "A farm tractor has large back wheels for work in a field."
+ },
+ "words": {
+  "ru": [
+   "ферма",
+   "поле",
+   "колесо",
+   "техника"
+  ],
+  "en": [
+   "farm",
+   "field",
+   "wheel",
+   "machine"
+  ]
+ },
+ "topics": [
+  "people.jobs_work"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One green farm tractor with big back wheels, side view, no logo. One unbranded tractor with blank panels and no number plate. No text, letters, digits, or logos.",
+ "box": [
+  97.4,
+  79.7
+ ]
+}

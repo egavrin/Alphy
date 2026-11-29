@@ -1,0 +1,49 @@
+{
+ "id": "people.jobs.farmer",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "фермер"
+  ],
+  "en": [
+   "farmer"
+  ]
+ },
+ "line": {
+  "ru": "Фермер в рабочих сапогах несёт корзину с овощами.",
+  "en": "A farmer in work boots carries a basket of vegetables."
+ },
+ "words": {
+  "ru": [
+   "ферма",
+   "урожай",
+   "сапоги",
+   "овощи"
+  ],
+  "en": [
+   "farm",
+   "harvest",
+   "boots",
+   "vegetables"
+  ]
+ },
+ "topics": [
+  "people.jobs_work"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Soft 3D adult figure in the look of people.jobs.doctor: a farmer in boots and work clothes holds a basket of vegetables, front view. A friendly adult in plain field clothes with one basket held in front. Keep the figure, the basket, and both boots entirely in view. Use soft rounded features, warm expressive eyes, matte plain clothing, and rounded closed shoes. Keep full figures in frame with a margin. Each visible hand has one thumb and four fingers. No flags. No text, letters, digits, or logos.",
+ "box": [
+  47.1,
+  98.4
+ ]
+}

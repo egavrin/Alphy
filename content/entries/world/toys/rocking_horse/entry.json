@@ -1,0 +1,49 @@
+{
+ "id": "world.toys.rocking_horse",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лошадка-качалка"
+  ],
+  "en": [
+   "rocking horse"
+  ]
+ },
+ "line": {
+  "ru": "Деревянная лошадка качается на изогнутых полозьях.",
+  "en": "A wooden rocking horse rocks on its curved runners."
+ },
+ "words": {
+  "ru": [
+   "лошадка",
+   "полозья",
+   "грива",
+   "качаться"
+  ],
+  "en": [
+   "horse",
+   "rockers",
+   "mane",
+   "wooden toy"
+  ]
+ },
+ "topics": [
+  "people.long_ago"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One wooden rocking horse with a painted mane on curved rockers, side view. No text, letters, digits, or logos.",
+ "box": [
+  91.4,
+  86.5
+ ]
+}

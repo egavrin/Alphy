@@ -1,0 +1,50 @@
+{
+ "id": "world.animals.snail",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "улитка"
+  ],
+  "en": [
+   "snail"
+  ]
+ },
+ "line": {
+  "ru": "У садовой улитки спиральная раковина и глаза на двух длинных щупальцах.",
+  "en": "A garden snail has a spiral shell and eyes on two long stalks."
+ },
+ "words": {
+  "ru": [
+   "раковина",
+   "спираль",
+   "щупальце",
+   "ползти"
+  ],
+  "en": [
+   "shell",
+   "spiral",
+   "eye stalk",
+   "crawl"
+  ]
+ },
+ "topics": [
+  "world.living_nonliving",
+  "world.habitats_needs"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One garden snail with a spiral brown shell and two eye stalks, side view. No text, letters, digits, or logos.",
+ "box": [
+  89.8,
+  68
+ ]
+}

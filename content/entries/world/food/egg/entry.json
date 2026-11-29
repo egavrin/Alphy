@@ -1,0 +1,50 @@
+{
+ "id": "world.food.egg",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "куриное яйцо"
+  ],
+  "en": [
+   "hen egg"
+  ]
+ },
+ "line": {
+  "ru": "Снаружи целое куриное яйцо защищает скорлупа.",
+  "en": "A whole hen egg has a shell on the outside."
+ },
+ "words": {
+  "ru": [
+   "яйцо",
+   "курица",
+   "скорлупа",
+   "яичко"
+  ],
+  "en": [
+   "egg",
+   "hen",
+   "eggshell",
+   "brown"
+  ]
+ },
+ "topics": [
+  "world.young_and_parents",
+  "world.heating_cooling"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole brown hen egg lying on its side, with a soft shadow edge. No text, letters, digits, or logos.",
+ "box": [
+  85.9,
+  75
+ ]
+}

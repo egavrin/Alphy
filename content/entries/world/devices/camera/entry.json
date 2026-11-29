@@ -1,0 +1,49 @@
+{
+ "id": "world.devices.camera",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "фотоаппарат"
+  ],
+  "en": [
+   "camera"
+  ]
+ },
+ "line": {
+  "ru": "Объектив фотоаппарата собирает свет, чтобы получился снимок.",
+  "en": "A camera lens gathers light to make a picture."
+ },
+ "words": {
+  "ru": [
+   "фотография",
+   "объектив",
+   "снимок",
+   "снимать"
+  ],
+  "en": [
+   "photograph",
+   "lens",
+   "snapshot",
+   "take a picture"
+  ]
+ },
+ "topics": [
+  "making.digital_devices"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One compact camera with a round lens, front three-quarter view, no logo. The camera body and every button are unmarked. No text, letters, digits, or logos.",
+ "box": [
+  89.1,
+  77.1
+ ]
+}

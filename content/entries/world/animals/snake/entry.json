@@ -1,0 +1,49 @@
+{
+ "id": "world.animals.snake",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "змея"
+  ],
+  "en": [
+   "snake"
+  ]
+ },
+ "line": {
+  "ru": "Змея свернула длинное тело кольцами и подняла голову.",
+  "en": "The snake coils its long body and raises its head."
+ },
+ "words": {
+  "ru": [
+   "чешуя",
+   "рептилия",
+   "кольцо",
+   "ползти"
+  ],
+  "en": [
+   "scales",
+   "reptile",
+   "coil",
+   "slither"
+  ]
+ },
+ "topics": [
+  "world.animal_groups"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One friendly green snake coiled loosely, head raised, no fangs shown. No text, letters, digits, or logos.",
+ "box": [
+  82,
+  95.1
+ ]
+}

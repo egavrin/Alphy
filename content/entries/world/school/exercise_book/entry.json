@@ -1,0 +1,49 @@
+{
+ "id": "world.school.exercise_book",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "тетрадь"
+  ],
+  "en": [
+   "exercise book"
+  ]
+ },
+ "line": {
+  "ru": "В школьной тетради записывают задания и делают упражнения.",
+  "en": "An exercise book holds notes and schoolwork."
+ },
+ "words": {
+  "ru": [
+   "обложка",
+   "страницы",
+   "тетрадка",
+   "задание"
+  ],
+  "en": [
+   "notebook",
+   "cover",
+   "pages",
+   "schoolwork"
+  ]
+ },
+ "topics": [
+  "people.school_life"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One closed exercise book with a plain blue cover and no text, lying at an angle. The closed cover and spine are unmarked solid blue. No text, letters, digits, or logos.",
+ "box": [
+  93.2,
+  82.3
+ ]
+}

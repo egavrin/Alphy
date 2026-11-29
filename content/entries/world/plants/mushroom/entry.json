@@ -1,0 +1,49 @@
+{
+ "id": "world.plants.mushroom",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "гриб"
+  ],
+  "en": [
+   "mushroom"
+  ]
+ },
+ "line": {
+  "ru": "У лесного гриба коричневая шляпка и светлая ножка.",
+  "en": "The forest mushroom has a brown cap and a pale stem."
+ },
+ "words": {
+  "ru": [
+   "шляпка",
+   "ножка",
+   "лес",
+   "грибок"
+  ],
+  "en": [
+   "cap",
+   "stem",
+   "forest",
+   "fungus"
+  ]
+ },
+ "topics": [
+  "numbers.word_problems_early"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One brown-capped forest mushroom with a thick white stem and a darker edge, side view. No text, letters, digits, or logos.",
+ "box": [
+  81,
+  89.1
+ ]
+}

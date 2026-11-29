@@ -1,0 +1,49 @@
+{
+ "id": "world.land.island",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "остров"
+  ],
+  "en": [
+   "island"
+  ]
+ },
+ "line": {
+  "ru": "У острова со всех сторон вода.",
+  "en": "An island is land with water all around it."
+ },
+ "words": {
+  "ru": [
+   "суша",
+   "берег",
+   "вода",
+   "пальма"
+  ],
+  "en": [
+   "land",
+   "shore",
+   "water",
+   "palm"
+  ]
+ },
+ "topics": [
+  "world.land_water"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small sandy island with two palm trees in a ring of blue water, seen from above at an angle. No text, letters, digits, or logos.",
+ "box": [
+  86.7,
+  90.9
+ ]
+}

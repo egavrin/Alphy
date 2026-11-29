@@ -1,0 +1,49 @@
+{
+ "id": "world.music.trumpet",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "труба"
+  ],
+  "en": [
+   "trumpet"
+  ]
+ },
+ "line": {
+  "ru": "Музыкант нажимает на три клапана трубы, чтобы менять ноты.",
+  "en": "A trumpet player presses three valves to change notes."
+ },
+ "words": {
+  "ru": [
+   "клапан",
+   "музыка",
+   "раструб",
+   "духовой инструмент"
+  ],
+  "en": [
+   "valve",
+   "music",
+   "bell",
+   "brass"
+  ]
+ },
+ "topics": [
+  "arts.music_listening"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One brass trumpet with three valves, side view. No text, letters, digits, or logos.",
+ "box": [
+  95.8,
+  42.2
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "id": "people.children.handshake",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "рукопожатие"
+  ],
+  "en": [
+   "handshake"
+  ]
+ },
+ "line": {
+  "ru": "Двое детей улыбаются и пожимают друг другу руки при встрече.",
+  "en": "Two children smile and shake hands to greet each other."
+ },
+ "words": {
+  "ru": [
+   "пожать руку",
+   "приветствие",
+   "встреча",
+   "вежливость"
+  ],
+  "en": [
+   "shake hands",
+   "greeting",
+   "meeting",
+   "polite"
+  ]
+ },
+ "topics": [
+  "feelings.respect_manners"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Soft 3D child figure in the look of people.children.wave: two children shake hands and smile, side view. One compact group of exactly two children facing each other, with one normal handshake between them and a relaxed free arm on each child. Use soft rounded features, warm expressive eyes, matte plain clothing, and rounded closed shoes. Keep full figures in frame with a margin. Each visible hand has one thumb and four fingers. No flags. No text, letters, digits, or logos.",
+ "box": [
+  88.3,
+  98.4
+ ]
+}

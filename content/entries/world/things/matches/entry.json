@@ -1,0 +1,49 @@
+{
+ "id": "world.things.matches",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "спички"
+  ],
+  "en": [
+   "matches"
+  ]
+ },
+ "line": {
+  "ru": "У спички есть деревянная палочка и цветная головка.",
+  "en": "A match has a small wooden stick with a colored tip."
+ },
+ "words": {
+  "ru": [
+   "коробок",
+   "головка",
+   "палочка",
+   "безопасность"
+  ],
+  "en": [
+   "matchbox",
+   "tip",
+   "stick",
+   "safety"
+  ]
+ },
+ "topics": [
+  "body.safety_roads_home"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small open box of matches with three matches beside it, no text. A plain unmarked box and its unlit matches form one group. No flame or smoke. No text, letters, digits, or logos.",
+ "box": [
+  90.6,
+  80.7
+ ]
+}

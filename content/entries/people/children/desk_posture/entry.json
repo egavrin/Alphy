@@ -1,0 +1,51 @@
+{
+ "id": "people.children.desk_posture",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ребёнок сидит за партой"
+  ],
+  "en": [
+   "child sitting at a desk"
+  ]
+ },
+ "line": {
+  "ru": "За партой ребёнок держит спину прямо и ставит ноги на пол.",
+  "en": "At the desk, the child sits with a straight back and both feet flat."
+ },
+ "words": {
+  "ru": [
+   "парта",
+   "осанка",
+   "спина",
+   "сидеть"
+  ],
+  "en": [
+   "desk",
+   "posture",
+   "back",
+   "sit"
+  ]
+ },
+ "topics": [
+  "language.handwriting",
+  "people.school_life",
+  "body.body_senses"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Soft 3D child figure in the look of people.children.wave: a child sits upright at a small desk, feet flat, side view, a blank sheet on the desk. Full side view with the back straight, both shoes on the same level, and one blank sheet only. A simple desk and chair form the setting. Use soft rounded features, warm expressive eyes, matte plain clothing, and rounded closed shoes. Keep full figures in frame with a margin. Each visible hand has one thumb and four fingers. No flags. No text, letters, digits, or logos.",
+ "box": [
+  75.3,
+  96.4
+ ]
+}

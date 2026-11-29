@@ -1,0 +1,49 @@
+{
+ "id": "world.things.flying_carpet",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ковёр-самолёт"
+  ],
+  "en": [
+   "flying carpet"
+  ]
+ },
+ "line": {
+  "ru": "В сказке волшебный ковёр может летать.",
+  "en": "A flying carpet floats through the air in a tale."
+ },
+ "words": {
+  "ru": [
+   "ковёр",
+   "сказка",
+   "узор",
+   "бахрома"
+  ],
+  "en": [
+   "rug",
+   "fairy tale",
+   "pattern",
+   "tassels"
+  ]
+ },
+ "topics": [
+  "language.folk_tales_fables"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small rug with a woven pattern and tassels, floating with a gentle wave, three-quarter view. No text, letters, digits, or logos.",
+ "box": [
+  95.1,
+  71.6
+ ]
+}

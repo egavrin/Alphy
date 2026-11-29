@@ -1,0 +1,49 @@
+{
+ "id": "people.children.alone",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ребёнок сидит один"
+  ],
+  "en": [
+   "child sitting alone"
+  ]
+ },
+ "line": {
+  "ru": "Ребёнок сидит один, обнял колени и грустит.",
+  "en": "The child sits alone, hugs their knees, and looks sad."
+ },
+ "words": {
+  "ru": [
+   "один",
+   "грусть",
+   "колени",
+   "дружба"
+  ],
+  "en": [
+   "alone",
+   "sad",
+   "knees",
+   "friendship"
+  ]
+ },
+ "topics": [
+  "feelings.friendship_conflict"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Soft 3D child figure in the look of people.children.wave: a child sits alone on the floor hugging the knees, sad face. One child sits with both shoes in view and wraps relaxed arms around their knees. Keep their downturned mouth and brows visible. Use soft rounded features, warm expressive eyes, matte plain clothing, and rounded closed shoes. Keep full figures in frame with a margin. Each visible hand has one thumb and four fingers. No flags. No text, letters, digits, or logos.",
+ "box": [
+  48.2,
+  97.7
+ ]
+}

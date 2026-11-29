@@ -1,0 +1,49 @@
+{
+ "id": "people.jobs.school_teacher",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "учитель"
+  ],
+  "en": [
+   "school teacher"
+  ]
+ },
+ "line": {
+  "ru": "Учитель держит закрытую книгу и поднимает палец, чтобы обратить внимание на важное.",
+  "en": "The teacher holds a closed book and raises a finger to point out something important."
+ },
+ "words": {
+  "ru": [
+   "школа",
+   "книга",
+   "урок",
+   "объяснять"
+  ],
+  "en": [
+   "school",
+   "book",
+   "lesson",
+   "explain"
+  ]
+ },
+ "topics": [
+  "people.school_life"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Soft 3D adult figure in the look of people.jobs.doctor: a school teacher holds a closed book and points up with one hand, front view. A full adult figure with one plain closed book in one hand. The other hand has one raised index finger, one thumb, and three fingers curled normally. Use soft rounded features, warm expressive eyes, matte plain clothing, and rounded closed shoes. Keep full figures in frame with a margin. Each visible hand has one thumb and four fingers. No flags. No text, letters, digits, or logos.",
+ "box": [
+  43,
+  98.2
+ ]
+}

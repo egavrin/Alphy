@@ -1,0 +1,101 @@
+{
+ "id": "world.plants.plant_parts",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "растение с корнем"
+  ],
+  "en": [
+   "whole plant"
+  ]
+ },
+ "line": {
+  "ru": "У цветущего растения видны корень, стебель, листья и цветок.",
+  "en": "The flowering plant has a visible root, stem, leaves, and flower."
+ },
+ "words": {
+  "ru": [
+   "корни",
+   "стебель",
+   "лист",
+   "цветок",
+   "растение"
+  ],
+  "en": [
+   "roots",
+   "stem",
+   "leaf",
+   "flower",
+   "plant"
+  ]
+ },
+ "topics": [
+  "world.plants_growth"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One flowering plant out of the soil; parts: root, stem, leaf, flower. Show the entire plant upright and front-on. Keep the root, exposed central stem, broad side leaf, and flower separate enough to mark. No text, letters, digits, or logos.",
+ "box": [
+  57.8,
+  97.7
+ ],
+ "parts": [
+  {
+   "id": "root",
+   "names": {
+    "ru": "корень",
+    "en": "root"
+   },
+   "label": [
+    -1.7,
+    34.1
+   ],
+   "ring": 14
+  },
+  {
+   "id": "stem",
+   "names": {
+    "ru": "стебель",
+    "en": "stem"
+   },
+   "label": [
+    -2.4,
+    11.3
+   ],
+   "ring": 5.5
+  },
+  {
+   "id": "leaf",
+   "names": {
+    "ru": "лист",
+    "en": "leaf"
+   },
+   "label": [
+    15.7,
+    0
+   ],
+   "ring": 12.2
+  },
+  {
+   "id": "flower",
+   "names": {
+    "ru": "цветок",
+    "en": "flower"
+   },
+   "label": [
+    -1.5,
+    -28.9
+   ],
+   "ring": 19.5
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "id": "world.places.castle",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "сказочный замок"
+  ],
+  "en": [
+   "fairy-tale castle"
+  ]
+ },
+ "line": {
+  "ru": "У сказочного замка круглые башни с острыми крышами и большие ворота.",
+  "en": "A fairy-tale castle has round towers, pointed roofs, and a gate."
+ },
+ "words": {
+  "ru": [
+   "башня",
+   "ворота",
+   "крыша",
+   "сказка"
+  ],
+  "en": [
+   "tower",
+   "gate",
+   "roof",
+   "fairy tale"
+  ]
+ },
+ "topics": [
+  "language.folk_tales_fables"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small fairy-tale castle with round towers, pointed roofs and a gate, three-quarter view, no flag. No text, letters, digits, or logos.",
+ "box": [
+  82.8,
+  96.9
+ ]
+}

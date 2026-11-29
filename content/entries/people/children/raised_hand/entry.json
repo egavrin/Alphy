@@ -1,0 +1,49 @@
+{
+ "id": "people.children.raised_hand",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ребёнок поднял руку"
+  ],
+  "en": [
+   "child with a raised hand"
+  ]
+ },
+ "line": {
+  "ru": "Ребёнок сидит и поднимает одну руку, чтобы задать вопрос.",
+  "en": "The seated child raises one hand to ask a question."
+ },
+ "words": {
+  "ru": [
+   "вопрос",
+   "поднять руку",
+   "ответ",
+   "очередь"
+  ],
+  "en": [
+   "question",
+   "raise a hand",
+   "answer",
+   "turn"
+  ]
+ },
+ "topics": [
+  "language.speaking_group"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Soft 3D child figure in the look of people.children.wave: a child sits and raises one hand high to ask a question, front view. Show one child seated on a small plain stool. The raised open palm clearly shows one thumb and four fingers. The other hand rests on a knee. Use soft rounded features, warm expressive eyes, matte plain clothing, and rounded closed shoes. Keep full figures in frame with a margin. Each visible hand has one thumb and four fingers. No flags. No text, letters, digits, or logos.",
+ "box": [
+  57.3,
+  95.6
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "id": "world.food.apple_half",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "яблоко в разрезе"
+  ],
+  "en": [
+   "apple cut in half"
+  ]
+ },
+ "line": {
+  "ru": "На срезе яблока видны сердцевина и тёмные семечки.",
+  "en": "The cut surface of the apple shows its core and dark seeds."
+ },
+ "words": {
+  "ru": [
+   "яблоко",
+   "сердцевина",
+   "семечки",
+   "разрез"
+  ],
+  "en": [
+   "apple",
+   "core",
+   "seeds",
+   "cut surface"
+  ]
+ },
+ "topics": [
+  "world.seeds_pollination"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One red apple cut in half from top to bottom, showing the core and dark seeds. Show one half only, with the flat cut face turned toward the viewer. No text, letters, digits, or logos.",
+ "box": [
+  81.5,
+  92.4
+ ]
+}

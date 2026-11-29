@@ -1,0 +1,49 @@
+{
+ "id": "world.things.magic_wand",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "волшебная палочка"
+  ],
+  "en": [
+   "magic wand"
+  ]
+ },
+ "line": {
+  "ru": "На конце волшебной палочки из сказки сияет звезда.",
+  "en": "A fairy-tale magic wand has a shining star at its tip."
+ },
+ "words": {
+  "ru": [
+   "сказка",
+   "звезда",
+   "искра",
+   "волшебство"
+  ],
+  "en": [
+   "fairy tale",
+   "star",
+   "sparkle",
+   "magic"
+  ]
+ },
+ "topics": [
+  "language.folk_tales_fables"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One thin magic wand with a gold star at its tip and a few soft sparkles. No text, letters, digits, or logos.",
+ "box": [
+  56,
+  85.9
+ ]
+}

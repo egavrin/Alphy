@@ -1,0 +1,49 @@
+{
+ "id": "world.animals.eagle",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "орёл"
+  ],
+  "en": [
+   "eagle"
+  ]
+ },
+ "line": {
+  "ru": "Орёл расправил широкие крылья, и видны его когти.",
+  "en": "The eagle spreads its broad wings and shows its claws."
+ },
+ "words": {
+  "ru": [
+   "птица",
+   "крыло",
+   "клюв",
+   "когти"
+  ],
+  "en": [
+   "bird",
+   "wing",
+   "beak",
+   "claws"
+  ]
+ },
+ "topics": [
+  "world.hot_cold_lands"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One brown eagle with spread wings and hooked beak, claws visible, side view. Fit both wings and both feet wholly in frame. No text, letters, digits, or logos.",
+ "box": [
+  97.4,
+  87.5
+ ]
+}

@@ -1,0 +1,50 @@
+{
+ "id": "world.devices.tablet",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "планшет"
+  ],
+  "en": [
+   "tablet"
+  ]
+ },
+ "line": {
+  "ru": "Планшетом можно управлять, касаясь его экрана.",
+  "en": "A tablet responds when you touch its screen."
+ },
+ "words": {
+  "ru": [
+   "экран",
+   "касание",
+   "устройство",
+   "сенсор"
+  ],
+  "en": [
+   "touchscreen",
+   "display",
+   "device",
+   "tap"
+  ]
+ },
+ "topics": [
+  "making.digital_devices",
+  "feelings.online_safety_early"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One compact tablet with a blank dark charcoal screen and a clean medium-blue metallic frame, in front three-quarter view. Make the frame light enough to show the entire outline on dark ground, with a modest visible rim on all sides. No reflections or interface. No text, letters, digits, or logos.",
+ "box": [
+  69.5,
+  87.5
+ ]
+}

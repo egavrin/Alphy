@@ -1,0 +1,49 @@
+{
+ "id": "people.children.drawing",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ребёнок рисует"
+  ],
+  "en": [
+   "drawing child"
+  ]
+ },
+ "line": {
+  "ru": "Ребёнок стоит на коленях и рисует мелком на листе бумаги.",
+  "en": "The child kneels and draws with a crayon on a sheet of paper."
+ },
+ "words": {
+  "ru": [
+   "рисовать",
+   "мелок",
+   "бумага",
+   "колени"
+  ],
+  "en": [
+   "draw",
+   "crayon",
+   "paper",
+   "kneel"
+  ]
+ },
+ "topics": [
+  "language.word_kinds_early"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One kneeling child with large warm eyes, a rounded friendly face, a plain purple shirt, and closed shoes, in three-quarter view. She holds one red crayon just above a completely blank white sheet of paper, about to make the first mark. Her other hand steadies the paper naturally. Show the full figure and sheet, and keep the paper completely unmarked. Each hand has one thumb and four fingers. No text, letters, digits, or logos.",
+ "box": [
+  87.8,
+  98.4
+ ]
+}

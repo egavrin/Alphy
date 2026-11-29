@@ -1,0 +1,49 @@
+{
+ "id": "world.things.microphone",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "микрофон"
+  ],
+  "en": [
+   "microphone"
+  ]
+ },
+ "line": {
+  "ru": "У микрофона есть ручка и круглая сетка, в которую говорят.",
+  "en": "A microphone has a handle and a mesh head to speak into."
+ },
+ "words": {
+  "ru": [
+   "голос",
+   "звук",
+   "ручка",
+   "сетка"
+  ],
+  "en": [
+   "voice",
+   "sound",
+   "handle",
+   "mesh"
+  ]
+ },
+ "topics": [
+  "language.speaking_group"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One handheld microphone with a round mesh head and a dark handle, at a slight angle. No text, letters, digits, or logos.",
+ "box": [
+  72.1,
+  95.6
+ ]
+}

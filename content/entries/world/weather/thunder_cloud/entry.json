@@ -1,0 +1,49 @@
+{
+ "id": "world.weather.thunder_cloud",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "грозовая туча"
+  ],
+  "en": [
+   "thunder cloud"
+  ]
+ },
+ "line": {
+  "ru": "Из тёмной грозовой тучи сверкает молния.",
+  "en": "A bolt of lightning flashes below a dark storm cloud."
+ },
+ "words": {
+  "ru": [
+   "гроза",
+   "молния",
+   "облако",
+   "погода"
+  ],
+  "en": [
+   "storm",
+   "lightning",
+   "cloud",
+   "weather"
+  ]
+ },
+ "topics": [
+  "world.weather_seasons"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One dark grey storm cloud with one yellow lightning bolt below. One stylized cloud with one connected lightning bolt. No text, letters, digits, or logos.",
+ "box": [
+  82.8,
+  88.5
+ ]
+}

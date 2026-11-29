@@ -1,0 +1,49 @@
+{
+ "id": "world.things.plastic_bottle",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пластиковая бутылка"
+  ],
+  "en": [
+   "plastic bottle"
+  ]
+ },
+ "line": {
+  "ru": "У лёгкой пластиковой бутылки есть крышка и прозрачные стенки.",
+  "en": "A plastic bottle has a cap and clear walls."
+ },
+ "words": {
+  "ru": [
+   "бутылка",
+   "пластик",
+   "крышка",
+   "переработка"
+  ],
+  "en": [
+   "bottle",
+   "plastic",
+   "cap",
+   "recycling"
+  ]
+ },
+ "topics": [
+  "world.protect_nature"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One empty clear plastic bottle with a blue cap, with a light blue edge, no label. Outline the empty bottle with light blue contour shading. No label or embossed lettering. No text, letters, digits, or logos.",
+ "box": [
+  39.8,
+  95.3
+ ]
+}

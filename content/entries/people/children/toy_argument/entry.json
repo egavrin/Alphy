@@ -1,0 +1,49 @@
+{
+ "id": "people.children.toy_argument",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дети спорят из-за игрушки"
+  ],
+  "en": [
+   "children arguing over a toy"
+  ]
+ },
+ "line": {
+  "ru": "Двое детей нахмурились и тянут одного мишку каждый к себе.",
+  "en": "Two children frown and pull the same teddy bear toward themselves."
+ },
+ "words": {
+  "ru": [
+   "спор",
+   "игрушка",
+   "мишка",
+   "договориться"
+  ],
+  "en": [
+   "argument",
+   "toy",
+   "teddy bear",
+   "sharing"
+  ]
+ },
+ "topics": [
+  "feelings.friendship_conflict"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Soft 3D child figure in the look of people.children.wave: two children pull one teddy bear from both sides, cross faces. Exactly two children and one small teddy between them. Show two distinct grips, relaxed free arms, and both full figures, with no other objects. Use soft rounded features, warm expressive eyes, matte plain clothing, and rounded closed shoes. Keep full figures in frame with a margin. Each visible hand has one thumb and four fingers. No flags. No text, letters, digits, or logos.",
+ "box": [
+  99,
+  75.3
+ ]
+}

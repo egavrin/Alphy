@@ -1,0 +1,49 @@
+{
+ "id": "world.art.easel",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "мольберт"
+  ],
+  "en": [
+   "easel"
+  ]
+ },
+ "line": {
+  "ru": "Мольберт держит холст, пока художник рисует.",
+  "en": "An easel holds a canvas while an artist paints."
+ },
+ "words": {
+  "ru": [
+   "холст",
+   "подставка",
+   "художник",
+   "рисовать"
+  ],
+  "en": [
+   "canvas",
+   "stand",
+   "artist",
+   "paint"
+  ]
+ },
+ "topics": [
+  "arts.artists_artworks"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One wooden easel with a blank canvas on it, three-quarter view. No text, letters, digits, or logos.",
+ "box": [
+  65.6,
+  96.6
+ ]
+}

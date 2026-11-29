@@ -1,0 +1,49 @@
+{
+ "id": "world.things.piggy_bank",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "копилка"
+  ],
+  "en": [
+   "piggy bank"
+  ]
+ },
+ "line": {
+  "ru": "В копилку опускают монеты через щель на спинке.",
+  "en": "A piggy bank has a slot on its back for coins."
+ },
+ "words": {
+  "ru": [
+   "монета",
+   "щель",
+   "свинка",
+   "копить"
+  ],
+  "en": [
+   "coin",
+   "slot",
+   "pig",
+   "save"
+  ]
+ },
+ "topics": [
+  "numbers.money_early"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One pink ceramic piggy bank with a coin slot on its back, side view, no coins. Show the slot with a slightly raised side view. The surface is plain. No text, letters, digits, or logos.",
+ "box": [
+  95.1,
+  72.4
+ ]
+}

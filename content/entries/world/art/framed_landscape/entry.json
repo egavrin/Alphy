@@ -1,0 +1,49 @@
+{
+ "id": "world.art.framed_landscape",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пейзаж в раме"
+  ],
+  "en": [
+   "framed landscape"
+  ]
+ },
+ "line": {
+  "ru": "На картине в раме видны зелёные холмы, река и небо.",
+  "en": "A framed landscape shows green hills, a river, and the sky."
+ },
+ "words": {
+  "ru": [
+   "картина",
+   "холм",
+   "река",
+   "рама"
+  ],
+  "en": [
+   "painting",
+   "hills",
+   "river",
+   "frame"
+  ]
+ },
+ "topics": [
+  "arts.artists_artworks"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One framed painting of green hills, a river and a sky, front view, no signature. No text, letters, digits, or logos.",
+ "box": [
+  89.1,
+  77.9
+ ]
+}

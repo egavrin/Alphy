@@ -1,0 +1,49 @@
+{
+ "id": "world.transport.sailing_ship",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "парусник"
+  ],
+  "en": [
+   "sailing ship"
+  ]
+ },
+ "line": {
+  "ru": "Ветер наполняет паруса и двигает корабль по воде.",
+  "en": "Wind fills the sails and moves the ship through the water."
+ },
+ "words": {
+  "ru": [
+   "корабль",
+   "парус",
+   "мачта",
+   "ветер"
+  ],
+  "en": [
+   "ship",
+   "sail",
+   "mast",
+   "wind"
+  ]
+ },
+ "topics": [
+  "people.long_ago"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One old wooden sailing ship with three masts and white sails with a grey edge, side view. Keep the three masts and all sail tips in frame. Use gray sail edges. No sails carry insignia or flags. No text, letters, digits, or logos.",
+ "box": [
+  95.3,
+  89.1
+ ]
+}

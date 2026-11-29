@@ -1,0 +1,49 @@
+{
+ "id": "world.things.encyclopedia",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "энциклопедия"
+  ],
+  "en": [
+   "encyclopedia"
+  ]
+ },
+ "line": {
+  "ru": "В энциклопедии можно найти сведения о разных вещах.",
+  "en": "An encyclopedia has facts about many subjects."
+ },
+ "words": {
+  "ru": [
+   "справочник",
+   "книга",
+   "обложка",
+   "знания"
+  ],
+  "en": [
+   "reference book",
+   "book",
+   "cover",
+   "facts"
+  ]
+ },
+ "topics": [
+  "language.books_library"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One thick large book, closed, with a plain dark blue cover and no text, three-quarter view. Use an entirely plain spine and cover. No text, letters, digits, or logos.",
+ "box": [
+  94,
+  73.7
+ ]
+}

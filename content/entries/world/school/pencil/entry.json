@@ -1,0 +1,50 @@
+{
+ "id": "world.school.pencil",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "карандаш"
+  ],
+  "en": [
+   "pencil"
+  ]
+ },
+ "line": {
+  "ru": "У карандаша заострённый кончик для рисования и ластик на другом конце.",
+  "en": "A pencil has a sharp drawing point and an eraser at the other end."
+ },
+ "words": {
+  "ru": [
+   "грифель",
+   "ластик",
+   "рисовать",
+   "писать"
+  ],
+  "en": [
+   "graphite",
+   "eraser",
+   "drawing",
+   "writing"
+  ]
+ },
+ "topics": [
+  "numbers.measuring",
+  "people.school_life"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One sharpened yellow pencil with an eraser end, lying diagonally. The shaft and eraser band are plain. No text, letters, digits, or logos.",
+ "box": [
+  88.3,
+  88
+ ]
+}

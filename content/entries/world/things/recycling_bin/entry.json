@@ -1,0 +1,49 @@
+{
+ "id": "world.things.recycling_bin",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "контейнер для сортировки"
+  ],
+  "en": [
+   "recycling bin"
+  ]
+ },
+ "line": {
+  "ru": "На контейнере для сортировки стрелки образуют замкнутый круг.",
+  "en": "A recycling bin has arrows that form a loop."
+ },
+ "words": {
+  "ru": [
+   "мусор",
+   "переработка",
+   "стрелки",
+   "контейнер"
+  ],
+  "en": [
+   "sorting",
+   "rubbish",
+   "arrows",
+   "recycling"
+  ]
+ },
+ "topics": [
+  "world.protect_nature"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One green lidded bin with a white arrow loop mark and no text, three-quarter view. The loop of recycling arrows is the only mark. No text, letters, digits, or logos.",
+ "box": [
+  72.9,
+  89.3
+ ]
+}

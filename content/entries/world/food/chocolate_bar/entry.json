@@ -1,0 +1,49 @@
+{
+ "id": "world.food.chocolate_bar",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "плитка шоколада"
+  ],
+  "en": [
+   "chocolate bar"
+  ]
+ },
+ "line": {
+  "ru": "Плитка шоколада разделена на небольшие квадратики.",
+  "en": "A chocolate bar has small squares that can break apart."
+ },
+ "words": {
+  "ru": [
+   "шоколад",
+   "плитка",
+   "квадратик",
+   "сладость"
+  ],
+  "en": [
+   "chocolate",
+   "squares",
+   "treat",
+   "break"
+  ]
+ },
+ "topics": [
+  "world.heating_cooling"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One bar of brown chocolate in squares with no wrapper and no text. The plain unwrapped squares have no stamped marks. No text, letters, digits, or logos.",
+ "box": [
+  62.5,
+  91.4
+ ]
+}

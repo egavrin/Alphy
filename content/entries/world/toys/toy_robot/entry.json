@@ -1,0 +1,50 @@
+{
+ "id": "world.toys.toy_robot",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "игрушечный робот"
+  ],
+  "en": [
+   "toy robot"
+  ]
+ },
+ "line": {
+  "ru": "Игрушечный робот ездит на колёсах, а стрелки показывают направления.",
+  "en": "The toy robot has wheels and arrow buttons for directions."
+ },
+ "words": {
+  "ru": [
+   "игрушка",
+   "колёса",
+   "стрелка",
+   "направление"
+  ],
+  "en": [
+   "toy",
+   "wheels",
+   "arrows",
+   "directions"
+  ]
+ },
+ "topics": [
+  "numbers.directions_turns",
+  "making.algorithms"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small wheeled toy robot with a square head, round eyes and arrow buttons with no text. Use simple raised arrow shapes on the buttons only. No text, letters, digits, or logos.",
+ "box": [
+  74.2,
+  97.7
+ ]
+}

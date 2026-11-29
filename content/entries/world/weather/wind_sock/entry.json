@@ -1,0 +1,49 @@
+{
+ "id": "world.weather.wind_sock",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ветроуказатель"
+  ],
+  "en": [
+   "wind sock"
+  ]
+ },
+ "line": {
+  "ru": "Ветер наполняет полосатый рукав, и тот показывает направление ветра.",
+  "en": "A wind sock fills with air and shows which way the wind blows."
+ },
+ "words": {
+  "ru": [
+   "ветровой рукав",
+   "полоски",
+   "ветер",
+   "направление"
+  ],
+  "en": [
+   "windsock",
+   "stripes",
+   "wind",
+   "direction"
+  ]
+ },
+ "topics": [
+  "world.weather_seasons"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One red and white striped wind sock on a short pole, filled by wind. Give the white stripes subtle gray edges. The pole and sock form one object. No text, letters, digits, or logos.",
+ "box": [
+  82.3,
+  79.9
+ ]
+}

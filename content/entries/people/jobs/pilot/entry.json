@@ -1,0 +1,49 @@
+{
+ "id": "people.jobs.pilot",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лётчик"
+  ],
+  "en": [
+   "pilot"
+  ]
+ },
+ "line": {
+  "ru": "Лётчик управляет самолётом и носит гарнитуру для связи.",
+  "en": "A pilot flies a plane and uses a headset to talk to others."
+ },
+ "words": {
+  "ru": [
+   "пилот",
+   "самолёт",
+   "форма",
+   "гарнитура"
+  ],
+  "en": [
+   "aviator",
+   "airplane",
+   "uniform",
+   "headset"
+  ]
+ },
+ "topics": [
+  "people.jobs_work"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One full, friendly adult pilot in a plain white uniform shirt, dark trousers, dark shoes, and an unmarked cap, front view. One hand holds a plain headset by its band. The free hand hangs beside the thigh with its open palm turned partly toward us and a little space between its four relaxed fingers and thumb. Rounded features, large warm eyes, matte clothing. No flags or badges. No text, letters, digits, or logos.",
+ "box": [
+  50.8,
+  99
+ ]
+}

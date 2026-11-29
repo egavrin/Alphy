@@ -1,0 +1,49 @@
+{
+ "id": "world.plants.maple_seed",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "крылатка клёна"
+  ],
+  "en": [
+   "maple seed"
+  ]
+ },
+ "line": {
+  "ru": "У семян клёна есть широкие крылышки.",
+  "en": "Maple seeds have wings that help them travel through the air."
+ },
+ "words": {
+  "ru": [
+   "клён",
+   "семена",
+   "крылышко",
+   "лететь"
+  ],
+  "en": [
+   "maple",
+   "samara",
+   "wings",
+   "seeds"
+  ]
+ },
+ "topics": [
+  "world.seeds_pollination"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One pair of maple seeds with wings, brown and green, lying flat. Show one joined pair of winged seeds on a transparent background. No text, letters, digits, or logos.",
+ "box": [
+  94.5,
+  61.7
+ ]
+}

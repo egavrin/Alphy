@@ -1,0 +1,49 @@
+{
+ "id": "world.household.bookshelf",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "книжная полка"
+  ],
+  "en": [
+   "bookshelf"
+  ]
+ },
+ "line": {
+  "ru": "Книги на полках стоят корешками наружу.",
+  "en": "The books stand on the shelf with their spines facing out."
+ },
+ "words": {
+  "ru": [
+   "книги",
+   "полка",
+   "корешок",
+   "библиотека"
+  ],
+  "en": [
+   "books",
+   "shelf",
+   "spines",
+   "library"
+  ]
+ },
+ "topics": [
+  "language.books_library"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One wooden bookshelf with three shelves of colourful books, blank spines, front view. Each book spine is plain solid color. Leave the shelf and every spine free of marks. No text, letters, digits, or logos.",
+ "box": [
+  73.4,
+  92.2
+ ]
+}

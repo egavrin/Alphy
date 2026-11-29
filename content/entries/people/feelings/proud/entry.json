@@ -1,0 +1,49 @@
+{
+ "id": "people.feelings.proud",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "гордость"
+  ],
+  "en": [
+   "proud"
+  ]
+ },
+ "line": {
+  "ru": "Ребёнок выпрямился, широко улыбается и радуется тому, что у него получилось.",
+  "en": "The child stands tall and smiles proudly about something they did."
+ },
+ "words": {
+  "ru": [
+   "гордиться",
+   "радость",
+   "улыбка",
+   "получилось"
+  ],
+  "en": [
+   "pride",
+   "smile",
+   "pleased",
+   "achievement"
+  ]
+ },
+ "topics": [
+  "feelings.emotions_words"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Soft 3D child figure in the look of people.children.wave: a child stands tall with a wide smile and hands on hips, proud face, front view. Show a proud child with chin up and two naturally placed hands on their hips. Keep the full front-facing pose visible. Use soft rounded features, warm expressive eyes, matte plain clothing, and rounded closed shoes. Keep full figures in frame with a margin. Each visible hand has one thumb and four fingers. No flags. No text, letters, digits, or logos.",
+ "box": [
+  46.4,
+  98.4
+ ]
+}

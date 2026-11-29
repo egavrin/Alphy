@@ -1,0 +1,49 @@
+{
+ "id": "world.things.tin_can",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "жестяная банка"
+  ],
+  "en": [
+   "tin can"
+  ]
+ },
+ "line": {
+  "ru": "У пустой жестяной банки видны металлические стенки и открытый верх.",
+  "en": "An empty tin can has metal sides and an open top."
+ },
+ "words": {
+  "ru": [
+   "металл",
+   "банка",
+   "рёбра",
+   "переработка"
+  ],
+  "en": [
+   "metal",
+   "can",
+   "ridges",
+   "recycling"
+  ]
+ },
+ "topics": [
+  "world.protect_nature"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One empty open tin can with ridges, no label, three-quarter view. The bare metal has medium-gray edge accents and no tag. No text, letters, digits, or logos.",
+ "box": [
+  62.2,
+  88.8
+ ]
+}

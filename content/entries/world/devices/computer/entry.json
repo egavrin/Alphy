@@ -1,0 +1,87 @@
+{
+ "id": "world.devices.computer",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "компьютер"
+  ],
+  "en": [
+   "computer"
+  ]
+ },
+ "line": {
+  "ru": "У настольного компьютера есть экран, клавиатура и мышь.",
+  "en": "A desktop computer has a screen, a keyboard, and a mouse."
+ },
+ "words": {
+  "ru": [
+   "монитор",
+   "клавиатура",
+   "мышь",
+   "экран"
+  ],
+  "en": [
+   "monitor",
+   "keyboard",
+   "mouse",
+   "screen"
+  ]
+ },
+ "topics": [
+  "making.digital_devices"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One desktop computer with a blank monitor, a keyboard with blank keys and a mouse; parts: monitor, keyboard, mouse. One compact desktop set in front three-quarter view: monitor centered behind a full keyboard, with a clearly separate mouse just to its right. Show the whole screen, every edge of the keyboard, and the entire mouse. The screen is a plain dark surface. Keys are entirely blank. No text, letters, digits, or logos.",
+ "box": [
+  94.3,
+  87.2
+ ],
+ "parts": [
+  {
+   "id": "monitor",
+   "names": {
+    "ru": "монитор",
+    "en": "monitor"
+   },
+   "label": [
+    -2,
+    -16
+   ],
+   "ring": 23
+  },
+  {
+   "id": "keyboard",
+   "names": {
+    "ru": "клавиатура",
+    "en": "keyboard"
+   },
+   "label": [
+    -8,
+    31
+   ],
+   "ring": 11.4
+  },
+  {
+   "id": "mouse",
+   "names": {
+    "ru": "мышь",
+    "en": "mouse"
+   },
+   "label": [
+    38.2,
+    32.9
+   ],
+   "ring": 8.6
+  }
+ ]
+}

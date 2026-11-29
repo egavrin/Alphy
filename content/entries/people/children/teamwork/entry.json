@@ -1,0 +1,49 @@
+{
+ "id": "people.children.teamwork",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дети работают вместе"
+  ],
+  "en": [
+   "children working together"
+  ]
+ },
+ "line": {
+  "ru": "Двое детей улыбаются и вместе несут одну большую коробку.",
+  "en": "Two children smile as they carry one large box together."
+ },
+ "words": {
+  "ru": [
+   "вместе",
+   "помощь",
+   "коробка",
+   "сотрудничество"
+  ],
+  "en": [
+   "together",
+   "help",
+   "box",
+   "cooperation"
+  ]
+ },
+ "topics": [
+  "feelings.friendship_conflict"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Soft 3D child figure in the look of people.children.wave: two children carry one big box together and smile. One group of exactly two children holding opposite ends of one unmarked cardboard box. Both faces, both sets of shoes, and the two supporting grips are visible. Use soft rounded features, warm expressive eyes, matte plain clothing, and rounded closed shoes. Keep full figures in frame with a margin. Each visible hand has one thumb and four fingers. No flags. No text, letters, digits, or logos.",
+ "box": [
+  96.6,
+  94.5
+ ]
+}

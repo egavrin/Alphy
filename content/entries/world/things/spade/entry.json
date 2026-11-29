@@ -1,0 +1,51 @@
+{
+ "id": "world.things.spade",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лопата"
+  ],
+  "en": [
+   "spade"
+  ]
+ },
+ "line": {
+  "ru": "Садовой лопатой копают землю и вынимают её широкой металлической частью.",
+  "en": "A garden spade digs soil with its wide metal blade."
+ },
+ "words": {
+  "ru": [
+   "сад",
+   "копать",
+   "земля",
+   "лезвие",
+   "черенок"
+  ],
+  "en": [
+   "garden",
+   "dig",
+   "soil",
+   "blade",
+   "handle"
+  ]
+ },
+ "topics": [
+  "world.protect_nature"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One garden spade with a wooden handle and a metal blade, upright. No text, letters, digits, or logos.",
+ "box": [
+  34.1,
+  97.1
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "id": "world.school.pencil_case",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пенал"
+  ],
+  "en": [
+   "pencil case"
+  ]
+ },
+ "line": {
+  "ru": "У пенала есть молния, чтобы карандаши не выпадали.",
+  "en": "A pencil case has a zipper to keep pencils inside."
+ },
+ "words": {
+  "ru": [
+   "карандаши",
+   "молния",
+   "школа",
+   "футляр"
+  ],
+  "en": [
+   "pencils",
+   "zipper",
+   "school",
+   "case"
+  ]
+ },
+ "topics": [
+  "people.school_life"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One zipped fabric pencil case, closed, three-quarter view, no text. The fabric is plain. Show only the closed case. No text, letters, digits, or logos.",
+ "box": [
+  93.8,
+  64.3
+ ]
+}

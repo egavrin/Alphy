@@ -1,0 +1,49 @@
+{
+ "id": "world.household.hand_mirror",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ручное зеркало"
+  ],
+  "en": [
+   "hand mirror"
+  ]
+ },
+ "line": {
+  "ru": "В ручное зеркало можно посмотреть, держа его за ручку.",
+  "en": "You can look into a hand mirror while holding its handle."
+ },
+ "words": {
+  "ru": [
+   "зеркало",
+   "стекло",
+   "ручка",
+   "отражение"
+  ],
+  "en": [
+   "mirror",
+   "glass",
+   "handle",
+   "reflection"
+  ]
+ },
+ "topics": [
+  "world.light_sound_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One round hand mirror with a coloured frame and a light blue glass edge, no reflection. Show the whole handle and a distinct colored rim. The pale blue mirror surface shows no person or scene. No text, letters, digits, or logos.",
+ "box": [
+  60.2,
+  94.5
+ ]
+}

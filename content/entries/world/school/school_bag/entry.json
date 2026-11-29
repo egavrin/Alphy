@@ -1,0 +1,49 @@
+{
+ "id": "world.school.school_bag",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "школьный рюкзак"
+  ],
+  "en": [
+   "school bag"
+  ]
+ },
+ "line": {
+  "ru": "У школьного рюкзака две лямки и передний карман.",
+  "en": "A school backpack has two straps and a front pocket."
+ },
+ "words": {
+  "ru": [
+   "ранец",
+   "лямки",
+   "карман",
+   "школа"
+  ],
+  "en": [
+   "backpack",
+   "straps",
+   "pocket",
+   "school"
+  ]
+ },
+ "topics": [
+  "people.school_life"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One child's school backpack with two straps and a front pocket, no logo. A slight three-quarter view shows the pocket and parts of both straps. No text, letters, digits, or logos.",
+ "box": [
+  81.3,
+  91.4
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "id": "people.jobs.factory_worker",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "рабочий на заводе"
+  ],
+  "en": [
+   "factory worker"
+  ]
+ },
+ "line": {
+  "ru": "Рабочий на заводе носит защитные очки и держит гаечный ключ.",
+  "en": "A factory worker wears safety glasses and holds a wrench."
+ },
+ "words": {
+  "ru": [
+   "завод",
+   "рабочий",
+   "очки",
+   "перчатки",
+   "ключ"
+  ],
+  "en": [
+   "factory",
+   "overalls",
+   "goggles",
+   "gloves",
+   "wrench"
+  ]
+ },
+ "topics": [
+  "people.jobs_work"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Soft 3D adult figure in the look of people.jobs.doctor: a factory worker in overalls, safety glasses and gloves holds a wrench, front view. Show plain work overalls, clear eye protection, and one wrench. One hand holds the tool and the other hangs free. The work gloves are plain. Use soft rounded features, warm expressive eyes, matte plain clothing, and rounded closed shoes. Keep full figures in frame with a margin. Each visible hand has one thumb and four fingers. No flags. No text, letters, digits, or logos.",
+ "box": [
+  53.4,
+  98.4
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "id": "people.children.stretching",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ребёнок делает зарядку"
+  ],
+  "en": [
+   "child stretching"
+  ]
+ },
+ "line": {
+  "ru": "Ребёнок встал на носочки и потянулся обеими руками вверх.",
+  "en": "The child stands on tiptoe and stretches both arms upward."
+ },
+ "words": {
+  "ru": [
+   "зарядка",
+   "потянуться",
+   "носочки",
+   "гимнастика"
+  ],
+  "en": [
+   "stretch",
+   "exercise",
+   "tiptoe",
+   "warm-up"
+  ]
+ },
+ "topics": [
+  "body.healthy_habits"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One full child figure in front view with both arms reaching high overhead, stretching up on tiptoe. Both knees are straight and both heels are lifted well above the ends of the blue shoes. Turn one foot slightly outward so its heel and the downward slope toward the toes are clear. Both toes are at the same height. Warm eyes, matte plain clothes, and five digits on each visible hand. No text, letters, digits, or logos.",
+ "box": [
+  47.7,
+  98.7
+ ]
+}

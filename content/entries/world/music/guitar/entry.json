@@ -1,0 +1,49 @@
+{
+ "id": "world.music.guitar",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "гитара"
+  ],
+  "en": [
+   "guitar"
+  ]
+ },
+ "line": {
+  "ru": "У акустической гитары шесть струн и отверстие в корпусе.",
+  "en": "An acoustic guitar has six strings and a hole in its body."
+ },
+ "words": {
+  "ru": [
+   "струна",
+   "музыка",
+   "гриф",
+   "аккорд"
+  ],
+  "en": [
+   "string",
+   "music",
+   "neck",
+   "chord"
+  ]
+ },
+ "topics": [
+  "world.light_sound_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole natural wood acoustic guitar with a round sound hole, in front view, fitted with six color-coded learner strings. Across the dark hole the six separate thin strands, in order left to right, are red, orange, yellow, green, blue, and violet. All six run from separate tuning pegs to the bridge. Leave a generous transparent margin on every side. No text, letters, digits, or logos.",
+ "box": [
+  42.2,
+  94
+ ]
+}

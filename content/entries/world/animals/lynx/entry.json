@@ -1,0 +1,49 @@
+{
+ "id": "world.animals.lynx",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "рысь"
+  ],
+  "en": [
+   "lynx"
+  ]
+ },
+ "line": {
+  "ru": "Рысь можно узнать по кисточкам на ушах и короткому хвосту.",
+  "en": "A lynx has tufted ears and a short tail."
+ },
+ "words": {
+  "ru": [
+   "кисточки",
+   "ухо",
+   "пятна",
+   "дикая кошка"
+  ],
+  "en": [
+   "tufts",
+   "ear",
+   "spots",
+   "wild cat"
+  ]
+ },
+ "topics": [
+  "world.hot_cold_lands"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One lynx with tufted ears, a short tail and a spotted coat, side view. No text, letters, digits, or logos.",
+ "box": [
+  93.2,
+  99.2
+ ]
+}

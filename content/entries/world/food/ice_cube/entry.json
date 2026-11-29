@@ -1,0 +1,50 @@
+{
+ "id": "world.food.ice_cube",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кубик льда"
+  ],
+  "en": [
+   "ice cube"
+  ]
+ },
+ "line": {
+  "ru": "Кубик льда твёрдый, а в тепле он тает.",
+  "en": "An ice cube is solid and melts when it warms."
+ },
+ "words": {
+  "ru": [
+   "лёд",
+   "холод",
+   "таять",
+   "вода"
+  ],
+  "en": [
+   "ice",
+   "cold",
+   "melting",
+   "water"
+  ]
+ },
+ "topics": [
+  "world.heating_cooling",
+  "world.observe_test"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One ice cube with light blue edges and a soft shine, three-quarter view. Outline the transparent ice with solid light-blue edges. Keep all corners readable against white. No text, letters, digits, or logos.",
+ "box": [
+  79.7,
+  81.8
+ ]
+}

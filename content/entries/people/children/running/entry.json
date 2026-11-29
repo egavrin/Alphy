@@ -1,0 +1,50 @@
+{
+ "id": "people.children.running",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ребёнок бежит"
+  ],
+  "en": [
+   "running child"
+  ]
+ },
+ "line": {
+  "ru": "Ребёнок бежит вправо, согнув руки в локтях.",
+  "en": "The child runs to the right with bent arms."
+ },
+ "words": {
+  "ru": [
+   "бежать",
+   "бег",
+   "движение",
+   "спорт"
+  ],
+  "en": [
+   "run",
+   "running",
+   "motion",
+   "exercise"
+  ]
+ },
+ "topics": [
+  "language.word_kinds_early",
+  "people.school_life"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Soft 3D child figure in the look of people.children.wave: a child runs to the right, arms bent, one foot off the ground, side view. A single complete running silhouette, facing right. One shoe lifts behind the child and the forward foot is clear. Use naturally curled hands. Use soft rounded features, warm expressive eyes, matte plain clothing, and rounded closed shoes. Keep full figures in frame with a margin. Each visible hand has one thumb and four fingers. No flags. No text, letters, digits, or logos.",
+ "box": [
+  77.1,
+  97.4
+ ]
+}

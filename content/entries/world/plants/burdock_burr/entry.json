@@ -1,0 +1,50 @@
+{
+ "id": "world.plants.burdock_burr",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "репейник"
+  ],
+  "en": [
+   "burr"
+  ]
+ },
+ "line": {
+  "ru": "Крошечные крючки репейника цепляются за одежду и шерсть.",
+  "en": "The burr has tiny hooks that catch on clothes and fur."
+ },
+ "words": {
+  "ru": [
+   "лопух",
+   "крючки",
+   "колючка",
+   "семена"
+  ],
+  "en": [
+   "burdock",
+   "hooks",
+   "spines",
+   "seeds"
+  ]
+ },
+ "topics": [
+  "world.seeds_pollination",
+  "world.animal_bodies"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One round burdock burr with many small hooked spines, brown and green. No text, letters, digits, or logos.",
+ "box": [
+  81.3,
+  83.6
+ ]
+}

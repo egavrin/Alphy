@@ -1,0 +1,49 @@
+{
+ "id": "world.animals.lizard",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ящерица"
+  ],
+  "en": [
+   "lizard"
+  ]
+ },
+ "line": {
+  "ru": "У ящерицы четыре лапы и длинный хвост.",
+  "en": "A lizard has four legs and a long tail."
+ },
+ "words": {
+  "ru": [
+   "рептилия",
+   "лапа",
+   "чешуя",
+   "хвост"
+  ],
+  "en": [
+   "reptile",
+   "foot",
+   "scales",
+   "tail"
+  ]
+ },
+ "topics": [
+  "world.animal_groups"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One green lizard with a long tail and four legs, side view. Keep all four legs and the full tail in frame. No text, letters, digits, or logos.",
+ "box": [
+  95.3,
+  42.7
+ ]
+}

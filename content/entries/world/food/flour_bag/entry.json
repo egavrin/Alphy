@@ -1,0 +1,49 @@
+{
+ "id": "world.food.flour_bag",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "мешок муки"
+  ],
+  "en": [
+   "bag of flour"
+  ]
+ },
+ "line": {
+  "ru": "Муку из мешка добавляют в тесто для хлеба.",
+  "en": "Flour from the sack goes into bread dough."
+ },
+ "words": {
+  "ru": [
+   "мука",
+   "мешок",
+   "хлеб",
+   "тесто"
+  ],
+  "en": [
+   "flour",
+   "sack",
+   "bread",
+   "dough"
+  ]
+ },
+ "topics": [
+  "people.jobs_work"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One tied cloth sack of flour with a little flour on top, no text. Use a warm tan cloth with no mark, badge, or lettering. Keep the small patch of flour attached to the top. No text, letters, digits, or logos.",
+ "box": [
+  79.9,
+  87.5
+ ]
+}

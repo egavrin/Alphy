@@ -1,0 +1,49 @@
+{
+ "id": "world.land.mountain",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "гора"
+  ],
+  "en": [
+   "mountain"
+  ]
+ },
+ "line": {
+  "ru": "У горы крутые склоны, а на вершине лежит снег.",
+  "en": "The mountain has steep rocky sides and a snowy peak."
+ },
+ "words": {
+  "ru": [
+   "склон",
+   "вершина",
+   "скала",
+   "снег"
+  ],
+  "en": [
+   "slope",
+   "peak",
+   "rock",
+   "snow"
+  ]
+ },
+ "topics": [
+  "world.land_water"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One tall rocky mountain with a snowy peak with a grey edge, alone. Keep the snow edge clear against white. No text, letters, digits, or logos.",
+ "box": [
+  91.1,
+  88.8
+ ]
+}

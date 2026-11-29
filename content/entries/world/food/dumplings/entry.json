@@ -1,0 +1,49 @@
+{
+ "id": "world.food.dumplings",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пельмени"
+  ],
+  "en": [
+   "dumplings"
+  ]
+ },
+ "line": {
+  "ru": "На тарелке лежат пельмени из теста с начинкой.",
+  "en": "The plate holds small dumplings with filling inside their dough."
+ },
+ "words": {
+  "ru": [
+   "тесто",
+   "начинка",
+   "тарелка",
+   "еда"
+  ],
+  "en": [
+   "dough",
+   "filling",
+   "plate",
+   "food"
+  ]
+ },
+ "topics": [
+  "people.holidays_customs"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One dark blue plate with six small cooked Eastern European pelmeni, in three-quarter view. Each dumpling is a low pale crescent with a rounded filling in the middle and two pinched ends joined to form a small ear shape. Show smooth tops with no upright folds or top knots. No garnish, forks, or extra dishes. No text, letters, digits, or logos.",
+ "box": [
+  96.6,
+  71.1
+ ]
+}

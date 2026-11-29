@@ -1,0 +1,50 @@
+{
+ "id": "people.children.sleeping",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ребёнок спит"
+  ],
+  "en": [
+   "sleeping child"
+  ]
+ },
+ "line": {
+  "ru": "Ребёнок спит на боку, положив голову на подушку и укрывшись одеялом.",
+  "en": "The child sleeps on their side with their head on a pillow under a blanket."
+ },
+ "words": {
+  "ru": [
+   "сон",
+   "подушка",
+   "одеяло",
+   "закрытые глаза"
+  ],
+  "en": [
+   "sleep",
+   "pillow",
+   "blanket",
+   "closed eyes"
+  ]
+ },
+ "topics": [
+  "language.word_kinds_early",
+  "body.healthy_habits"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Soft 3D child figure in the look of people.children.wave: a child sleeps on one side under a blanket with the head on a pillow, eyes closed. One whole curled silhouette under a small blanket with the peaceful face visible. Show the complete pillow and blanket as one compact grouping. Use soft rounded features, warm expressive eyes, matte plain clothing, and rounded closed shoes. Keep full figures in frame with a margin. Each visible hand has one thumb and four fingers. No flags. No text, letters, digits, or logos.",
+ "box": [
+  94.5,
+  74.2
+ ]
+}

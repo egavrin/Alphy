@@ -1,0 +1,49 @@
+{
+ "id": "world.animals.earthworm",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дождевой червь"
+  ],
+  "en": [
+   "earthworm"
+  ]
+ },
+ "line": {
+  "ru": "У дождевого червя длинное мягкое тело с колечками.",
+  "en": "An earthworm has a long soft body with little rings."
+ },
+ "words": {
+  "ru": [
+   "червь",
+   "почва",
+   "кольца",
+   "ползти"
+  ],
+  "en": [
+   "worm",
+   "soil",
+   "segments",
+   "crawl"
+  ]
+ },
+ "topics": [
+  "world.habitats_needs"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One pink earthworm in a soft S curve, side view. No text, letters, digits, or logos.",
+ "box": [
+  95.8,
+  32.8
+ ]
+}

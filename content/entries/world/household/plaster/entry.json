@@ -1,0 +1,49 @@
+{
+ "id": "world.household.plaster",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пластырь"
+  ],
+  "en": [
+   "plaster"
+  ]
+ },
+ "line": {
+  "ru": "У пластыря есть мягкая подушечка посередине и липкие концы.",
+  "en": "A sticking plaster has a soft pad and two sticky ends."
+ },
+ "words": {
+  "ru": [
+   "повязка",
+   "липкий",
+   "подушечка",
+   "царапина"
+  ],
+  "en": [
+   "adhesive bandage",
+   "sticky ends",
+   "pad",
+   "scrape"
+  ]
+ },
+ "topics": [
+  "body.safety_roads_home"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One sticking plaster with a light tan colour and a darker edge, lying flat. Use a darker warm tan rim. The bandage has no cross, printed marks, or wrapper. No text, letters, digits, or logos.",
+ "box": [
+  93.5,
+  36.7
+ ]
+}

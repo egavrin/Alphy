@@ -1,0 +1,49 @@
+{
+ "id": "world.school.eraser",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ластик"
+  ],
+  "en": [
+   "eraser"
+  ]
+ },
+ "line": {
+  "ru": "Ластиком можно стереть след от карандаша.",
+  "en": "An eraser can rub out pencil marks."
+ },
+ "words": {
+  "ru": [
+   "резинка",
+   "карандаш",
+   "стирать",
+   "рисунок"
+  ],
+  "en": [
+   "rubber",
+   "pencil",
+   "rub out",
+   "drawing"
+  ]
+ },
+ "topics": [
+  "people.school_life"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small two-colour eraser block, three-quarter view, no text. A plain two-tone block without a wrapper, stamp, or text. No text, letters, digits, or logos.",
+ "box": [
+  86.7,
+  66.4
+ ]
+}

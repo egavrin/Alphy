@@ -1,0 +1,50 @@
+{
+ "id": "world.plants.wheat",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "колос пшеницы"
+  ],
+  "en": [
+   "ear of wheat"
+  ]
+ },
+ "line": {
+  "ru": "На длинном стебле пшеницы растёт колос с зёрнами.",
+  "en": "A wheat stem holds an ear full of grains."
+ },
+ "words": {
+  "ru": [
+   "пшеница",
+   "зерно",
+   "колос",
+   "стебель"
+  ],
+  "en": [
+   "wheat",
+   "grain",
+   "ear",
+   "stem"
+  ]
+ },
+ "topics": [
+  "people.jobs_work",
+  "people.holidays_customs"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One golden ear of wheat on its long stem, upright. No text, letters, digits, or logos.",
+ "box": [
+  34.9,
+  96.6
+ ]
+}

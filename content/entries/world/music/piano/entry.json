@@ -1,0 +1,49 @@
+{
+ "id": "world.music.piano",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пианино"
+  ],
+  "en": [
+   "piano"
+  ]
+ },
+ "line": {
+  "ru": "У пианино есть длинный ряд белых и чёрных клавиш.",
+  "en": "An upright piano has a row of white and black keys."
+ },
+ "words": {
+  "ru": [
+   "клавиша",
+   "клавиатура",
+   "музыка",
+   "крышка"
+  ],
+  "en": [
+   "keys",
+   "keyboard",
+   "music",
+   "lid"
+  ]
+ },
+ "topics": [
+  "arts.music_listening"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One upright piano with the lid open and black and white keys, three-quarter view. Show only the piano with its keyboard lid lifted. No bench, sheet music, or brand mark. No text, letters, digits, or logos.",
+ "box": [
+  94.5,
+  90.1
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "id": "world.things.wallet",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кошелёк"
+  ],
+  "en": [
+   "wallet"
+  ]
+ },
+ "line": {
+  "ru": "В кошельке хранят деньги, а застёжка держит его закрытым.",
+  "en": "A clasp holds the wallet closed so it can carry money."
+ },
+ "words": {
+  "ru": [
+   "деньги",
+   "застёжка",
+   "кожа",
+   "портмоне"
+  ],
+  "en": [
+   "money",
+   "clasp",
+   "leather",
+   "purse"
+  ]
+ },
+ "topics": [
+  "numbers.money_early"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One closed leather wallet with a clasp, three-quarter view, no money in view. No text, letters, digits, or logos.",
+ "box": [
+  83.1,
+  75.3
+ ]
+}

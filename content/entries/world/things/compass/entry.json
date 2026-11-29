@@ -1,0 +1,49 @@
+{
+ "id": "world.things.compass",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "компас"
+  ],
+  "en": [
+   "compass"
+  ]
+ },
+ "line": {
+  "ru": "Стрелка компаса помогает узнать, где север.",
+  "en": "A compass needle helps you find north."
+ },
+ "words": {
+  "ru": [
+   "стрелка",
+   "север",
+   "направление",
+   "ориентир"
+  ],
+  "en": [
+   "needle",
+   "north",
+   "direction",
+   "navigation"
+  ]
+ },
+ "topics": [
+  "people.local_maps"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One round hand compass with a red and white needle and no letters, top view. The dial has short tick marks only. No cardinal letters, digits, or words. No text, letters, digits, or logos.",
+ "box": [
+  76,
+  98.4
+ ]
+}

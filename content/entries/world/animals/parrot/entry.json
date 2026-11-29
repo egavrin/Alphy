@@ -1,0 +1,50 @@
+{
+ "id": "world.animals.parrot",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "попугай"
+  ],
+  "en": [
+   "parrot"
+  ]
+ },
+ "line": {
+  "ru": "У попугая яркие перья и загнутый клюв.",
+  "en": "A parrot has bright feathers and a curved beak."
+ },
+ "words": {
+  "ru": [
+   "птица",
+   "перья",
+   "клюв",
+   "ветка"
+  ],
+  "en": [
+   "bird",
+   "feathers",
+   "beak",
+   "perch"
+  ]
+ },
+ "topics": [
+  "world.hot_cold_lands",
+  "world.animal_bodies"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One red and blue parrot with a curved beak, perched sideways on a short twig. No text, letters, digits, or logos.",
+ "box": [
+  76.6,
+  96.4
+ ]
+}

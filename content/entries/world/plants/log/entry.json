@@ -1,0 +1,49 @@
+{
+ "id": "world.plants.log",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "старое бревно"
+  ],
+  "en": [
+   "fallen log"
+  ]
+ },
+ "line": {
+  "ru": "На упавшем бревне растёт мох, а с одного конца видно дупло.",
+  "en": "Moss grows on the fallen log, and one end is hollow."
+ },
+ "words": {
+  "ru": [
+   "дерево",
+   "мох",
+   "кора",
+   "дупло"
+  ],
+  "en": [
+   "tree",
+   "moss",
+   "bark",
+   "hollow"
+  ]
+ },
+ "topics": [
+  "world.habitats_needs"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One fallen hollow log with rough brown bark and a few attached green moss patches. Three-quarter side view with the opening visible at one end. Show only the log and the attached moss, with no mushrooms, shoots, nearby plants, or ground. No text, letters, digits, or logos.",
+ "box": [
+  94,
+  58.9
+ ]
+}

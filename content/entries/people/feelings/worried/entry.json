@@ -1,0 +1,49 @@
+{
+ "id": "people.feelings.worried",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "тревога"
+  ],
+  "en": [
+   "worried"
+  ]
+ },
+ "line": {
+  "ru": "Ребёнок хмурится, чуть поднимает брови и держит руки вместе от волнения.",
+  "en": "The child raises their brows a little and holds their hands together in worry."
+ },
+ "words": {
+  "ru": [
+   "волноваться",
+   "беспокойство",
+   "брови",
+   "чувство"
+  ],
+  "en": [
+   "worry",
+   "concern",
+   "brows",
+   "emotion"
+  ]
+ },
+ "topics": [
+  "feelings.emotions_words"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Soft 3D child figure in the look of people.children.wave: a child with raised brows and hands held together, worried face, front view. One child looks concerned, with slightly raised inner brows and a small downturned mouth. The two hands rest gently together at the waist. Use soft rounded features, warm expressive eyes, matte plain clothing, and rounded closed shoes. Keep full figures in frame with a margin. Each visible hand has one thumb and four fingers. No flags. No text, letters, digits, or logos.",
+ "box": [
+  39.6,
+  96.9
+ ]
+}
