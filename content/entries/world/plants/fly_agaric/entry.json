@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.fly_agaric",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "мухомор"
+  ],
+  "en": [
+   "fly agaric"
+  ]
+ },
+ "line": {
+  "ru": "У мухомора красная шляпка с белыми пятнами. Такой гриб не трогают.",
+  "en": "This fly agaric has white spots on a red cap. Leave it alone."
+ },
+ "words": {
+  "ru": [
+   "гриб",
+   "ядовитый гриб",
+   "красная шляпка"
+  ],
+  "en": [
+   "mushroom",
+   "poisonous mushroom",
+   "red cap"
+  ]
+ },
+ "topics": [
+  "world.classification"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://www.cdph.ca.gov/Programs/CCDPHP/DEODC/EHIB/pages/eis/poisonous-mushrooms.aspx"
+ },
+ "recipe": "One red fly agaric with raised white spots and a white stalk with a ring, viewed from the side. No words, digits, labels, logos, or background.",
+ "box": [
+  84.1,
+  93.5
+ ]
+}

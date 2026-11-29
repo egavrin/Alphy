@@ -1,0 +1,47 @@
+{
+ "id": "space.sky.jupiter",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Юпитер"
+  ],
+  "en": [
+   "Jupiter"
+  ]
+ },
+ "line": {
+  "ru": "Юпитер покрыт облачными полосами. Красное пятно — огромная буря.",
+  "en": "Jupiter has striped clouds and a huge storm called the Great Red Spot."
+ },
+ "words": {
+  "ru": [
+   "планета",
+   "газовый гигант",
+   "Большое Красное Пятно"
+  ],
+  "en": [
+   "planet",
+   "gas giant",
+   "Great Red Spot"
+  ]
+ },
+ "topics": [
+  "world.earth_space"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://science.nasa.gov/solar-system/planets/"
+ },
+ "recipe": "One complete Jupiter globe with cream and tan cloud bands and one oval brick-red storm slightly south of the equator. No words, digits, labels, logos, or background.",
+ "box": [
+  85.9,
+  88
+ ]
+}

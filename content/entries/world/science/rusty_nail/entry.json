@@ -1,0 +1,47 @@
+{
+ "id": "world.science.rusty_nail",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ржавый гвоздь"
+  ],
+  "en": [
+   "rusty nail"
+  ]
+ },
+ "line": {
+  "ru": "Рыжая ржавчина покрывает железный гвоздь.",
+  "en": "One iron nail covered with orange-brown rust, side view."
+ },
+ "words": {
+  "ru": [
+   "гвоздь",
+   "ржавчина",
+   "железо"
+  ],
+  "en": [
+   "nail",
+   "rust",
+   "iron"
+  ]
+ },
+ "topics": [
+  "world.material_changes"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One iron nail covered with orange-brown rust, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  92.7,
+  33.6
+ ]
+}

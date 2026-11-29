@@ -1,0 +1,47 @@
+{
+ "id": "world.animals.chameleon",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "хамелеон"
+  ],
+  "en": [
+   "chameleon"
+  ]
+ },
+ "line": {
+  "ru": "У хамелеона цепкий хвост и глаза, которые могут смотреть в разные стороны.",
+  "en": "One green chameleon with a curled tail, side view."
+ },
+ "words": {
+  "ru": [
+   "ящерица",
+   "хвост",
+   "маскировка"
+  ],
+  "en": [
+   "lizard",
+   "tail",
+   "camouflage"
+  ]
+ },
+ "topics": [
+  "world.adaptation_endangered"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One green chameleon with a curled tail, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  90.9,
+  62.2
+ ]
+}

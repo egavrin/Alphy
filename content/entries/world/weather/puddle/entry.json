@@ -1,0 +1,47 @@
+{
+ "id": "world.weather.puddle",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лужа"
+  ],
+  "en": [
+   "puddle"
+  ]
+ },
+ "line": {
+  "ru": "Вода собралась в неглубокую лужу на земле.",
+  "en": "One shallow puddle of water on bare ground, seen at an angle."
+ },
+ "words": {
+  "ru": [
+   "вода",
+   "дождь",
+   "испарение"
+  ],
+  "en": [
+   "water",
+   "rain",
+   "evaporation"
+  ]
+ },
+ "topics": [
+  "world.states_of_matter"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One shallow puddle of water on bare ground, seen at an angle. No words, digits, labels, logos, or background.",
+ "box": [
+  92.4,
+  40.4
+ ]
+}

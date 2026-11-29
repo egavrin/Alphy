@@ -1,0 +1,48 @@
+{
+ "id": "world.household.kitchen_scale",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кухонные весы"
+  ],
+  "en": [
+   "kitchen scale"
+  ]
+ },
+ "line": {
+  "ru": "Кухонные весы показывают массу того, что лежит на чаше.",
+  "en": "One kitchen scale with a flat pan and a round dial with plain marks, no digits."
+ },
+ "words": {
+  "ru": [
+   "масса",
+   "измерение",
+   "шкала"
+  ],
+  "en": [
+   "mass",
+   "measure",
+   "dial"
+  ]
+ },
+ "topics": [
+  "world.mixtures_solutions",
+  "world.science_enquiry"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One kitchen scale with a flat pan and a round dial with plain marks, no digits. No words, digits, labels, logos, or background.",
+ "box": [
+  78.9,
+  91.7
+ ]
+}

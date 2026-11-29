@@ -1,0 +1,48 @@
+{
+ "id": "world.food.sugar_cubes",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кусочки сахара"
+  ],
+  "en": [
+   "sugar cubes"
+  ]
+ },
+ "line": {
+  "ru": "Четыре белых кусочка сахара сложены в маленькую горку.",
+  "en": "Four white sugar cubes in a small heap."
+ },
+ "words": {
+  "ru": [
+   "сахар",
+   "кубики",
+   "раствор"
+  ],
+  "en": [
+   "sugar",
+   "cubes",
+   "dissolve"
+  ]
+ },
+ "topics": [
+  "world.mixtures_solutions",
+  "body.nutrition"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Four white sugar cubes in a small heap. No words, digits, labels, logos, or background.",
+ "box": [
+  84.9,
+  85.4
+ ]
+}

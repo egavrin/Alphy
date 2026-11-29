@@ -1,0 +1,48 @@
+{
+ "id": "world.energy.wind_turbine",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ветряк"
+  ],
+  "en": [
+   "wind turbine"
+  ]
+ },
+ "line": {
+  "ru": "Ветер крутит три лопасти этой установки.",
+  "en": "One white wind turbine with three blades on a tall tower."
+ },
+ "words": {
+  "ru": [
+   "ветрогенератор",
+   "ветер",
+   "лопасти"
+  ],
+  "en": [
+   "wind power",
+   "blades",
+   "tower"
+  ]
+ },
+ "topics": [
+  "world.energy",
+  "world.environment_resources"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One white wind turbine with three blades on a tall tower. No words, digits, labels, logos, or background.",
+ "box": [
+  66.4,
+  94.5
+ ]
+}

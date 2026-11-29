@@ -1,0 +1,48 @@
+{
+ "id": "world.clothes.sunglasses",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "солнцезащитные очки"
+  ],
+  "en": [
+   "sunglasses"
+  ]
+ },
+ "line": {
+  "ru": "Тёмные линзы солнцезащитных очков уменьшают яркий свет.",
+  "en": "One pair of sunglasses with dark lenses, front view."
+ },
+ "words": {
+  "ru": [
+   "очки",
+   "линзы",
+   "солнечный свет"
+  ],
+  "en": [
+   "glasses",
+   "lenses",
+   "sunlight"
+  ]
+ },
+ "topics": [
+  "world.light_shadows",
+  "body.health_prevention"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One pair of sunglasses with dark lenses, front view. No words, digits, labels, logos, or background.",
+ "box": [
+  94,
+  47.4
+ ]
+}

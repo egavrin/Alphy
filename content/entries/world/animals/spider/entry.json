@@ -1,0 +1,47 @@
+{
+ "id": "world.animals.spider",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "паук"
+  ],
+  "en": [
+   "spider"
+  ]
+ },
+ "line": {
+  "ru": "У паука восемь ног. Он относится к паукообразным.",
+  "en": "A spider has eight legs."
+ },
+ "words": {
+  "ru": [
+   "паукообразное",
+   "паутина",
+   "восемь ног"
+  ],
+  "en": [
+   "arachnid",
+   "web",
+   "eight legs"
+  ]
+ },
+ "topics": [
+  "world.classification"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://naturalhistory.si.edu/education/teaching-resources/life-science/what-insect"
+ },
+ "recipe": "One brown and gold garden orb-weaver spider seen directly from above, with exactly eight distinct legs, four on each side. Two small grouped body sections and no antennae. No words, digits, labels, logos, or background.",
+ "box": [
+  97.4,
+  94.5
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "id": "world.science.paper_clips",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "скрепки"
+  ],
+  "en": [
+   "paper clips"
+  ]
+ },
+ "line": {
+  "ru": "Три скрепки сделаны из гнутой металлической проволоки.",
+  "en": "Three silver paper clips in a small heap."
+ },
+ "words": {
+  "ru": [
+   "скрепка",
+   "проволока",
+   "металл"
+  ],
+  "en": [
+   "paper clip",
+   "wire",
+   "metal"
+  ]
+ },
+ "topics": [
+  "world.material_changes",
+  "world.magnets"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Three silver paper clips in a small heap. No words, digits, labels, logos, or background.",
+ "box": [
+  85.9,
+  76.3
+ ]
+}

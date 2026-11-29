@@ -1,0 +1,47 @@
+{
+ "id": "world.household.sieve",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "сито"
+  ],
+  "en": [
+   "sieve"
+  ]
+ },
+ "line": {
+  "ru": "Мелкие частицы проходят сквозь сетку сита.",
+  "en": "One round kitchen sieve with a fine metal mesh and a handle."
+ },
+ "words": {
+  "ru": [
+   "сетка",
+   "разделение",
+   "мука"
+  ],
+  "en": [
+   "mesh",
+   "strain",
+   "filter"
+  ]
+ },
+ "topics": [
+  "world.mixtures_solutions"
+ ],
+ "ages": [
+  9,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One round kitchen sieve with a fine metal mesh and a handle. No words, digits, labels, logos, or background.",
+ "box": [
+  92.2,
+  81.3
+ ]
+}

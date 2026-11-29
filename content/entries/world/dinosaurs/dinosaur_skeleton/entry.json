@@ -1,0 +1,47 @@
+{
+ "id": "world.dinosaurs.dinosaur_skeleton",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "скелет динозавра"
+  ],
+  "en": [
+   "dinosaur skeleton"
+  ]
+ },
+ "line": {
+  "ru": "По окаменевшим костям можно узнать форму скелета динозавра.",
+  "en": "One fossil skeleton of a long-necked dinosaur, side view, with no stand and no text."
+ },
+ "words": {
+  "ru": [
+   "динозавр",
+   "окаменелость",
+   "кости"
+  ],
+  "en": [
+   "fossil",
+   "bones",
+   "sauropod"
+  ]
+ },
+ "topics": [
+  "world.inheritance_fossils"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One fossil skeleton of a long-necked dinosaur, side view, with no stand and no text. No words, digits, labels, logos, or background.",
+ "box": [
+  96.9,
+  76
+ ]
+}

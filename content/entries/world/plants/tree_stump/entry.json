@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.tree_stump",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пень"
+  ],
+  "en": [
+   "tree stump"
+  ]
+ },
+ "line": {
+  "ru": "На срезе пня видны годичные кольца дерева.",
+  "en": "One cut tree stump with year rings on top, side view."
+ },
+ "words": {
+  "ru": [
+   "годичные кольца",
+   "дерево",
+   "срез"
+  ],
+  "en": [
+   "tree rings",
+   "wood",
+   "cut trunk"
+  ]
+ },
+ "topics": [
+  "world.adaptation_endangered"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One cut tree stump with year rings on top, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  95.1,
+  71.9
+ ]
+}

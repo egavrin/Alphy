@@ -1,0 +1,48 @@
+{
+ "id": "world.science.electric_motor",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "электромотор"
+  ],
+  "en": [
+   "electric motor"
+  ]
+ },
+ "line": {
+  "ru": "На корпусе маленького мотора видны вал и два контакта.",
+  "en": "One small toy electric motor with a metal case, a shaft and two contact tabs."
+ },
+ "words": {
+  "ru": [
+   "двигатель",
+   "электричество",
+   "вал"
+  ],
+  "en": [
+   "motor",
+   "electricity",
+   "shaft"
+  ]
+ },
+ "topics": [
+  "world.energy",
+  "making.robots"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small toy electric motor with a metal case, a shaft and two contact tabs. No words, digits, labels, logos, or background.",
+ "box": [
+  94,
+  72.4
+ ]
+}

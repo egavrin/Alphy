@@ -1,0 +1,47 @@
+{
+ "id": "world.science.funnel_filter",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "воронка с фильтром"
+  ],
+  "en": [
+   "funnel with filter paper"
+  ]
+ },
+ "line": {
+  "ru": "В воронке лежит сложенный бумажный фильтр.",
+  "en": "One glass funnel with a folded white filter paper inside, side view."
+ },
+ "words": {
+  "ru": [
+   "воронка",
+   "бумага",
+   "фильтрация"
+  ],
+  "en": [
+   "funnel",
+   "filter paper",
+   "filtration"
+  ]
+ },
+ "topics": [
+  "world.mixtures_solutions"
+ ],
+ "ages": [
+  9,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One glass funnel with a folded white filter paper inside, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  74,
+  87.5
+ ]
+}

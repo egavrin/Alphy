@@ -1,0 +1,47 @@
+{
+ "id": "world.science.rain_gauge",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дождемер"
+  ],
+  "en": [
+   "rain gauge"
+  ]
+ },
+ "line": {
+  "ru": "Количество осадков видно по уровню воды в дождемере.",
+  "en": "One clear rain gauge cylinder with plain marks and some water inside, no digits."
+ },
+ "words": {
+  "ru": [
+   "осадки",
+   "дождь",
+   "шкала"
+  ],
+  "en": [
+   "rainfall",
+   "rain",
+   "graduations"
+  ]
+ },
+ "topics": [
+  "world.weather_climate"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One clear rain gauge cylinder with plain marks and some water inside, no digits. No words, digits, labels, logos, or background.",
+ "box": [
+  41.7,
+  95.8
+ ]
+}

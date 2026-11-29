@@ -1,0 +1,47 @@
+{
+ "id": "world.toys.toy_parachute",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "игрушечный парашют"
+  ],
+  "en": [
+   "toy parachute"
+  ]
+ },
+ "line": {
+  "ru": "Стропы соединяют круглый купол парашюта с маленьким грузом.",
+  "en": "One toy parachute with a round canopy and strings to a small weight."
+ },
+ "words": {
+  "ru": [
+   "парашют",
+   "воздух",
+   "купол"
+  ],
+  "en": [
+   "parachute",
+   "air",
+   "canopy"
+  ]
+ },
+ "topics": [
+  "world.forces"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One toy parachute with a round canopy and strings to a small weight. No words, digits, labels, logos, or background.",
+ "box": [
+  71.6,
+  91.7
+ ]
+}

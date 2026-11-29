@@ -1,0 +1,47 @@
+{
+ "id": "world.rocks.granite",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "гранит"
+  ],
+  "en": [
+   "granite"
+  ]
+ },
+ "line": {
+  "ru": "В граните видны зёрна разных минералов.",
+  "en": "One grey-pink granite stone with speckled grains."
+ },
+ "words": {
+  "ru": [
+   "камень",
+   "минерал",
+   "зёрна"
+  ],
+  "en": [
+   "rock",
+   "mineral",
+   "grains"
+  ]
+ },
+ "topics": [
+  "world.rocks_soil"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One grey-pink granite stone with speckled grains. No words, digits, labels, logos, or background.",
+ "box": [
+  86.7,
+  66.7
+ ]
+}

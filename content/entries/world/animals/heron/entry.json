@@ -1,0 +1,48 @@
+{
+ "id": "world.animals.heron",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "цапля"
+  ],
+  "en": [
+   "heron"
+  ]
+ },
+ "line": {
+  "ru": "У цапли длинные ноги и острый клюв. Она может ловить рыбу на мелководье.",
+  "en": "One grey heron with a long pointed beak and long legs, side view."
+ },
+ "words": {
+  "ru": [
+   "птица",
+   "река",
+   "клюв"
+  ],
+  "en": [
+   "bird",
+   "wetland",
+   "beak"
+  ]
+ },
+ "topics": [
+  "world.food_chains",
+  "world.inheritance_fossils"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One grey heron with a long pointed beak and long legs, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  74.7,
+  97.4
+ ]
+}

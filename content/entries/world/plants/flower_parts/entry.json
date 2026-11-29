@@ -1,0 +1,113 @@
+{
+ "id": "world.plants.flower_parts",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "цветок в разрезе"
+  ],
+  "en": [
+   "flower cross-section"
+  ]
+ },
+ "line": {
+  "ru": "В разрезе цветка видны лепестки, тычинки, пестик и чашелистики.",
+  "en": "The cutaway shows petals, stamens, a pistil, sepals, and the stem."
+ },
+ "words": {
+  "ru": [
+   "лепесток",
+   "тычинка",
+   "пестик",
+   "чашелистик",
+   "стебель"
+  ],
+  "en": [
+   "petal",
+   "stamen",
+   "pistil",
+   "sepal",
+   "stem"
+  ]
+ },
+ "topics": [
+  "world.plant_life"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://ucanr.edu/site/uc-master-gardener-program-contra-costa-county/article/appendix2-principal-parts-flower"
+ },
+ "recipe": "One enlarged flower cut vertically through its center, as a simple unlabelled botanical model. Broad purple petals surround a single tall ivory pistil. Yellow anthers on fine stalks stand on both sides. Clear green leaflike sepals cup the base above the visible green stem. All five types of parts are visible and distinct. No words, digits, labels, logos, or background.",
+ "box": [
+  96.1,
+  97.9
+ ],
+ "parts": [
+  {
+   "id": "petal",
+   "names": {
+    "ru": "лепесток",
+    "en": "petal"
+   },
+   "label": [
+    28,
+    -20
+   ],
+   "ring": 11
+  },
+  {
+   "id": "stamen",
+   "names": {
+    "ru": "тычинка",
+    "en": "stamen"
+   },
+   "label": [
+    -21,
+    -17
+   ],
+   "ring": 6
+  },
+  {
+   "id": "pistil",
+   "names": {
+    "ru": "пестик",
+    "en": "pistil"
+   },
+   "label": [
+    0,
+    -20
+   ],
+   "ring": 9
+  },
+  {
+   "id": "sepal",
+   "names": {
+    "ru": "чашелистик",
+    "en": "sepal"
+   },
+   "label": [
+    13,
+    19
+   ],
+   "ring": 8
+  },
+  {
+   "id": "stem",
+   "names": {
+    "ru": "стебель",
+    "en": "stem"
+   },
+   "label": [
+    0,
+    39
+   ],
+   "ring": 5
+  }
+ ]
+}

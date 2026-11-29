@@ -1,0 +1,48 @@
+{
+ "id": "world.science.magnet",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "подковообразный магнит"
+  ],
+  "en": [
+   "horseshoe magnet"
+  ]
+ },
+ "line": {
+  "ru": "У подковообразного магнита два полюса на концах.",
+  "en": "One red horseshoe magnet with silver tips, no letters on it."
+ },
+ "words": {
+  "ru": [
+   "подкова",
+   "полюса",
+   "притяжение"
+  ],
+  "en": [
+   "horseshoe magnet",
+   "poles",
+   "attract"
+  ]
+ },
+ "topics": [
+  "world.material_changes",
+  "world.magnets"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One red horseshoe magnet with silver tips, no letters on it. No words, digits, labels, logos, or background.",
+ "box": [
+  78.1,
+  85.9
+ ]
+}

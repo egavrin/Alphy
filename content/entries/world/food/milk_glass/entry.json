@@ -1,0 +1,48 @@
+{
+ "id": "world.food.milk_glass",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "стакан молока"
+  ],
+  "en": [
+   "glass of milk"
+  ]
+ },
+ "line": {
+  "ru": "Молоко — белая жидкость. Оно принимает форму стакана.",
+  "en": "One glass of milk, side view."
+ },
+ "words": {
+  "ru": [
+   "молоко",
+   "жидкость",
+   "стакан"
+  ],
+  "en": [
+   "milk",
+   "liquid",
+   "glass"
+  ]
+ },
+ "topics": [
+  "world.states_of_matter",
+  "world.energy"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One glass of milk, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  59.4,
+  85.9
+ ]
+}

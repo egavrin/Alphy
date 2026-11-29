@@ -1,0 +1,48 @@
+{
+ "id": "world.plants.palm_tree",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пальма"
+  ],
+  "en": [
+   "palm tree"
+  ]
+ },
+ "line": {
+  "ru": "У кокосовой пальмы длинный ствол и листья наверху.",
+  "en": "One coconut palm tree with a curved trunk."
+ },
+ "words": {
+  "ru": [
+   "кокос",
+   "тропики",
+   "дерево"
+  ],
+  "en": [
+   "coconut",
+   "tropics",
+   "tree"
+  ]
+ },
+ "topics": [
+  "world.plant_life",
+  "world.natural_zones"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One coconut palm tree with a curved trunk. No words, digits, labels, logos, or background.",
+ "box": [
+  82,
+  96.1
+ ]
+}

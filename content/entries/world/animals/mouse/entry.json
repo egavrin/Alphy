@@ -1,0 +1,47 @@
+{
+ "id": "world.animals.mouse",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "мышь"
+  ],
+  "en": [
+   "mouse"
+  ]
+ },
+ "line": {
+  "ru": "У полевой мыши длинный тонкий хвост и небольшие округлые уши.",
+  "en": "One field mouse, side view."
+ },
+ "words": {
+  "ru": [
+   "грызун",
+   "поле",
+   "хвост"
+  ],
+  "en": [
+   "field mouse",
+   "rodent",
+   "tail"
+  ]
+ },
+ "topics": [
+  "world.food_chains"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One field mouse, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  96.6,
+  66.7
+ ]
+}

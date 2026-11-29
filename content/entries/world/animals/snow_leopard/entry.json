@@ -1,0 +1,47 @@
+{
+ "id": "world.animals.snow_leopard",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "снежный барс"
+  ],
+  "en": [
+   "snow leopard"
+  ]
+ },
+ "line": {
+  "ru": "У снежного барса пятнистый мех и длинный пушистый хвост.",
+  "en": "One snow leopard with grey spotted fur and a long thick tail, side view."
+ },
+ "words": {
+  "ru": [
+   "ирбис",
+   "горы",
+   "пятна"
+  ],
+  "en": [
+   "irbis",
+   "mountains",
+   "spotted fur"
+  ]
+ },
+ "topics": [
+  "world.adaptation_endangered"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One snow leopard with grey spotted fur and a long thick tail, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  98.4,
+  66.9
+ ]
+}

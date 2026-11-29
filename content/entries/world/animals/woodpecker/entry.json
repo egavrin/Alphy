@@ -1,0 +1,47 @@
+{
+ "id": "world.animals.woodpecker",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дятел"
+  ],
+  "en": [
+   "woodpecker"
+  ]
+ },
+ "line": {
+  "ru": "Дятел стучит по стволу дерева крепким прямым клювом.",
+  "en": "One woodpecker with a strong straight beak, side view."
+ },
+ "words": {
+  "ru": [
+   "птица",
+   "лес",
+   "клюв"
+  ],
+  "en": [
+   "bird",
+   "tree",
+   "beak"
+  ]
+ },
+ "topics": [
+  "world.inheritance_fossils"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One woodpecker with a strong straight beak, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  82,
+  94.5
+ ]
+}

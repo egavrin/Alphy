@@ -1,0 +1,47 @@
+{
+ "id": "space.sky.mars",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Марс"
+  ],
+  "en": [
+   "Mars"
+  ]
+ },
+ "line": {
+  "ru": "На рыжем Марсе видны светлые полярные шапки.",
+  "en": "The planet Mars, a red-orange ball with white poles."
+ },
+ "words": {
+  "ru": [
+   "планета",
+   "красная планета",
+   "полярная шапка"
+  ],
+  "en": [
+   "planet",
+   "red planet",
+   "polar ice cap"
+  ]
+ },
+ "topics": [
+  "world.earth_space"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://science.nasa.gov/solar-system/planets/"
+ },
+ "recipe": "The planet Mars, a red-orange ball with white poles. No words, digits, labels, logos, or background.",
+ "box": [
+  82.3,
+  83.9
+ ]
+}
