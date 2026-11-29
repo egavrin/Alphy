@@ -89,8 +89,10 @@ class LibrarySearchTest {
         val found = LibrarySearch.within(search.query("сердце", this))
         val waited = SystemClock.elapsedRealtime() - start
         assertTrue("waited $waited ms", waited < LIBRARY_WAIT_MS + 100)
-        // A late search gives the word match at once (fix list 4, K1).
-        assertEquals(listOf("body.human.heart") to "1 words", found.entries.map { it.id } to found.mark)
+        // A late search gives the word match at once (fix list 4, K1): the entry with the word in its name first. Other entries of the base can
+        // have the word in their line, so the count of the matches grows with the base.
+        assertEquals("body.human.heart", found.entries.first().id)
+        assertTrue(found.mark, found.mark.endsWith(" words"))
         // A ready search gives its candidates, and the host line names each one with its parts.
         val ready = LibrarySearch.within(LibrarySearch(catalog, Letters(), store()).query("сердце", this))
         assertEquals("body.human.heart" to LibraryFound.VECTORS, ready.entries.first().id to ready.source)
@@ -145,7 +147,7 @@ class LibrarySearchTest {
 
     @Test fun noModelGivesTheWordMatchOnly() = runBlocking {
         val found = LibrarySearch(all, Letters(fail = true), store()).candidates("Нарисуй сердце")
-        assertEquals(listOf("body.human.heart"), found.map { it.id }.filter { it in catalog.map(LibraryEntry::id) })
+        assertEquals("body.human.heart", found.map { it.id }.first { it in catalog.map(LibraryEntry::id) })
         assertTrue(found.map { it.id }.toString(), found.isNotEmpty() && found.size < all.size)
         assertEquals(emptyList<LibraryEntry>(), LibrarySearch(all, null, null).candidates("Спой мне колыбельную песню"))
     }
