@@ -1,0 +1,250 @@
+{
+ "id": "body.human.circulation",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кровеносная система"
+  ],
+  "en": [
+   "blood circulation"
+  ]
+ },
+ "line": {
+  "ru": "Сердце гонит кровь по артериям, а вены несут её обратно к сердцу.",
+  "en": "The heart pumps blood through arteries. Veins bring blood back to the heart."
+ },
+ "words": {
+  "ru": [
+   "кровеносная система",
+   "кровь",
+   "сердце",
+   "артерия",
+   "вена"
+  ],
+  "en": [
+   "circulatory system",
+   "blood",
+   "heart",
+   "artery",
+   "vein"
+  ]
+ },
+ "topics": [
+  "body.heart_lungs"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "vector",
+  "credit": "",
+  "link": "https://www.nhlbi.nih.gov/health/heart/blood-flow"
+ },
+ "recipe": "Vector entry with layers, not the image model: a plain child outline with the heart and red and blue vessels; parts heart, arteries, veins.",
+ "box": [
+  76,
+  100
+ ],
+ "layers": [
+  {
+   "role": "sand",
+   "tone": 2,
+   "circle": [
+    0,
+    -41,
+    8
+   ]
+  },
+  {
+   "role": "sand",
+   "tone": 2,
+   "path": [
+    -4,
+    -33,
+    -15,
+    -26,
+    -32,
+    1,
+    -27,
+    3,
+    -13,
+    -9,
+    -10,
+    42,
+    -4,
+    47,
+    0,
+    15,
+    4,
+    47,
+    10,
+    42,
+    13,
+    -9,
+    27,
+    3,
+    32,
+    1,
+    15,
+    -26,
+    4,
+    -33
+   ]
+  },
+  {
+   "part": "veins",
+   "role": "water",
+   "tone": 0,
+   "path": [
+    -3,
+    -30,
+    -3,
+    -14,
+    -3,
+    8,
+    -9,
+    42
+   ],
+   "line": true,
+   "open": true,
+   "width": 2.3
+  },
+  {
+   "part": "veins",
+   "role": "water",
+   "tone": 0,
+   "path": [
+    11,
+    42,
+    5,
+    15,
+    -3,
+    8
+   ],
+   "line": true,
+   "open": true,
+   "width": 2.0
+  },
+  {
+   "part": "veins",
+   "role": "water",
+   "tone": 0,
+   "path": [
+    -29,
+    1,
+    -3,
+    -14,
+    29,
+    1
+   ],
+   "line": true,
+   "open": true,
+   "width": 2.0
+  },
+  {
+   "part": "arteries",
+   "role": "error",
+   "tone": -1,
+   "path": [
+    1,
+    -31,
+    5,
+    -17,
+    1,
+    7,
+    8,
+    40
+   ],
+   "line": true,
+   "open": true,
+   "width": 2.6
+  },
+  {
+   "part": "arteries",
+   "role": "error",
+   "tone": -1,
+   "path": [
+    1,
+    7,
+    -6,
+    40
+   ],
+   "line": true,
+   "open": true,
+   "width": 2.0
+  },
+  {
+   "part": "arteries",
+   "role": "error",
+   "tone": -1,
+   "path": [
+    -29,
+    -1,
+    5,
+    -17,
+    29,
+    -1
+   ],
+   "line": true,
+   "open": true,
+   "width": 2.4
+  },
+  {
+   "part": "heart",
+   "role": "error",
+   "tone": 1,
+   "path": [
+    -6,
+    -13,
+    3,
+    -16,
+    9,
+    -11,
+    7,
+    -4,
+    2,
+    1,
+    -6,
+    -6
+   ],
+   "smooth": true
+  }
+ ],
+ "parts": [
+  {
+   "id": "heart",
+   "names": {
+    "ru": "сердце",
+    "en": "heart"
+   },
+   "label": [
+    3,
+    -8
+   ]
+  },
+  {
+   "id": "arteries",
+   "names": {
+    "ru": "артерии",
+    "en": "arteries"
+   },
+   "label": [
+    19,
+    -8
+   ]
+  },
+  {
+   "id": "veins",
+   "names": {
+    "ru": "вены",
+    "en": "veins"
+   },
+   "label": [
+    -17,
+    -6
+   ]
+  }
+ ]
+}

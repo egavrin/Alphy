@@ -1,0 +1,47 @@
+{
+ "id": "world.places.hill_fort",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "городище"
+  ],
+  "en": [
+   "hill fort"
+  ]
+ },
+ "line": {
+  "ru": "На холме стоят деревянная ограда и ворота.",
+  "en": "One wooden palisade with a gate on top of a round hill."
+ },
+ "words": {
+  "ru": [
+   "холм",
+   "укрепление",
+   "частокол"
+  ],
+  "en": [
+   "hill",
+   "fort",
+   "palisade"
+  ]
+ },
+ "topics": [
+  "people.prehistory"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One wooden palisade with a gate on top of a round hill. No words, digits, labels, logos, or background.",
+ "box": [
+  92.7,
+  74.2
+ ]
+}

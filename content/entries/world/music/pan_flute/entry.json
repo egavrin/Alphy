@@ -1,0 +1,47 @@
+{
+ "id": "world.music.pan_flute",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "флейта Пана"
+  ],
+  "en": [
+   "pan flute"
+  ]
+ },
+ "line": {
+  "ru": "Флейта Пана состоит из трубок разной длины.",
+  "en": "One pan flute of bamboo tubes in a row."
+ },
+ "words": {
+  "ru": [
+   "духовой инструмент",
+   "трубки",
+   "музыка"
+  ],
+  "en": [
+   "wind instrument",
+   "tubes",
+   "music"
+  ]
+ },
+ "topics": [
+  "arts.music_from_the_world"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One pan flute of bamboo tubes in a row. No words, digits, labels, logos, or background.",
+ "box": [
+  83.6,
+  87.5
+ ]
+}

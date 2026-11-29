@@ -1,0 +1,47 @@
+{
+ "id": "world.sport.flame_torch",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "факел"
+  ],
+  "en": [
+   "flaming torch"
+  ]
+ },
+ "line": {
+  "ru": "У факела над металлической ручкой горит пламя.",
+  "en": "One flaming torch with a metal handle, no logo."
+ },
+ "words": {
+  "ru": [
+   "огонь",
+   "факел",
+   "спорт"
+  ],
+  "en": [
+   "flame",
+   "torch",
+   "sport"
+  ]
+ },
+ "topics": [
+  "body.sport_history"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One flaming torch with a metal handle, no logo. No words, digits, labels, logos, or background.",
+ "box": [
+  40.1,
+  95.1
+ ]
+}

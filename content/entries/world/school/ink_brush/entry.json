@@ -1,0 +1,47 @@
+{
+ "id": "world.school.ink_brush",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кисть для каллиграфии"
+  ],
+  "en": [
+   "calligraphy brush"
+  ]
+ },
+ "line": {
+  "ru": "У кисти бамбуковая ручка и чёрный заострённый кончик.",
+  "en": "One calligraphy brush with a bamboo handle and a black pointed tip, no characters."
+ },
+ "words": {
+  "ru": [
+   "кисть",
+   "письмо",
+   "чернила"
+  ],
+  "en": [
+   "brush",
+   "writing",
+   "ink"
+  ]
+ },
+ "topics": [
+  "language.handwriting_fluent"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One calligraphy brush with a bamboo handle and a black pointed tip, no characters. No words, digits, labels, logos, or background.",
+ "box": [
+  81.5,
+  93
+ ]
+}

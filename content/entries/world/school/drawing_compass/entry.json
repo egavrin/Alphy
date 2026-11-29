@@ -1,0 +1,47 @@
+{
+ "id": "world.school.drawing_compass",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "циркуль"
+  ],
+  "en": [
+   "drawing compass"
+  ]
+ },
+ "line": {
+  "ru": "Одна ножка циркуля держит центр, другая рисует окружность.",
+  "en": "One drawing compass with two metal legs, a needle point and a pencil lead, legs a little apart."
+ },
+ "words": {
+  "ru": [
+   "окружность",
+   "чертёж",
+   "карандаш"
+  ],
+  "en": [
+   "circle",
+   "geometry",
+   "pencil"
+  ]
+ },
+ "topics": [
+  "numbers.geometry_drawing"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One drawing compass with two metal legs, a needle point and a pencil lead, legs a little apart. No words, digits, labels, logos, or background.",
+ "box": [
+  52.9,
+  96.4
+ ]
+}

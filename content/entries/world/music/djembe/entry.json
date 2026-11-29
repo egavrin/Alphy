@@ -1,0 +1,47 @@
+{
+ "id": "world.music.djembe",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "джембе"
+  ],
+  "en": [
+   "djembe"
+  ]
+ },
+ "line": {
+  "ru": "У барабана джембе корпус в форме чаши и натянутая кожа сверху.",
+  "en": "One djembe drum with a goblet shape and a skin top."
+ },
+ "words": {
+  "ru": [
+   "барабан",
+   "музыка",
+   "ударный инструмент"
+  ],
+  "en": [
+   "drum",
+   "music",
+   "percussion"
+  ]
+ },
+ "topics": [
+  "arts.music_from_the_world"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One djembe drum with a goblet shape and a skin top. No words, digits, labels, logos, or background.",
+ "box": [
+  67.2,
+  95.3
+ ]
+}

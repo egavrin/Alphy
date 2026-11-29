@@ -1,0 +1,49 @@
+{
+ "id": "world.places.skyscraper",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "небоскрёб"
+  ],
+  "en": [
+   "skyscraper"
+  ]
+ },
+ "line": {
+  "ru": "У небоскрёба много этажей со стеклянными окнами.",
+  "en": "One tall glass skyscraper of no real city, front view."
+ },
+ "words": {
+  "ru": [
+   "высокое здание",
+   "город",
+   "этаж"
+  ],
+  "en": [
+   "high-rise",
+   "city",
+   "floor"
+  ]
+ },
+ "topics": [
+  "people.regions_cities",
+  "people.settlements_trade",
+  "arts.architecture"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One tall glass skyscraper of no real city, front view. No words, digits, labels, logos, or background.",
+ "box": [
+  39.8,
+  97.7
+ ]
+}

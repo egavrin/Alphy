@@ -1,0 +1,48 @@
+{
+ "id": "world.places.cave",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пещера"
+  ],
+  "en": [
+   "cave"
+  ]
+ },
+ "line": {
+  "ru": "Пещера открывается в склоне холма.",
+  "en": "One rocky cave entrance in a hillside."
+ },
+ "words": {
+  "ru": [
+   "скала",
+   "вход",
+   "холм"
+  ],
+  "en": [
+   "rock",
+   "entrance",
+   "hill"
+  ]
+ },
+ "topics": [
+  "people.prehistory",
+  "arts.architecture"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One rocky cave entrance in a hillside. No words, digits, labels, logos, or background.",
+ "box": [
+  96.6,
+  68.8
+ ]
+}

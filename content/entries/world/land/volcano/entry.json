@@ -1,0 +1,47 @@
+{
+ "id": "world.land.volcano",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "вулкан"
+  ],
+  "en": [
+   "volcano"
+  ]
+ },
+ "line": {
+  "ru": "На вершине вулкана виден кратер.",
+  "en": "One cone-shaped volcano with a crater and a light plume of smoke."
+ },
+ "words": {
+  "ru": [
+   "гора",
+   "кратер",
+   "лава"
+  ],
+  "en": [
+   "mountain",
+   "crater",
+   "lava"
+  ]
+ },
+ "topics": [
+  "world.landforms_waters"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One cone-shaped volcano with a crater and a light plume of smoke. No words, digits, labels, logos, or background.",
+ "box": [
+  85.2,
+  94.3
+ ]
+}

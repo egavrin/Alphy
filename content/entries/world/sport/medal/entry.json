@@ -1,0 +1,47 @@
+{
+ "id": "world.sport.medal",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "медаль"
+  ],
+  "en": [
+   "medal"
+  ]
+ },
+ "line": {
+  "ru": "Золотистая медаль висит на ленте.",
+  "en": "One gold medal on a ribbon, no text and no logo."
+ },
+ "words": {
+  "ru": [
+   "медаль",
+   "лента",
+   "награда"
+  ],
+  "en": [
+   "medal",
+   "ribbon",
+   "prize"
+  ]
+ },
+ "topics": [
+  "body.sport_history"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One gold medal on a ribbon, no text and no logo. No words, digits, labels, logos, or background.",
+ "box": [
+  53.6,
+  94.5
+ ]
+}

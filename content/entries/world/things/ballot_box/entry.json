@@ -1,0 +1,47 @@
+{
+ "id": "world.things.ballot_box",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "урна для голосования"
+  ],
+  "en": [
+   "ballot box"
+  ]
+ },
+ "line": {
+  "ru": "Сложенный лист опускают в прорезь прозрачного ящика.",
+  "en": "One clear ballot box with a slot and a folded blank paper going in, no text."
+ },
+ "words": {
+  "ru": [
+   "голосование",
+   "выборы",
+   "ящик"
+  ],
+  "en": [
+   "vote",
+   "election",
+   "box"
+  ]
+ },
+ "topics": [
+  "people.state_citizens"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One clear ballot box with a slot and a folded blank paper going in, no text. No words, digits, labels, logos, or background.",
+ "box": [
+  74.2,
+  88.3
+ ]
+}

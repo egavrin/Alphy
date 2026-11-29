@@ -1,0 +1,125 @@
+{
+ "id": "body.human.digestive_system",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пищеварительная система"
+  ],
+  "en": [
+   "digestive system"
+  ]
+ },
+ "line": {
+  "ru": "Пища проходит через рот, пищевод, желудок и кишечник.",
+  "en": "The digestive system breaks down food as it moves through the body."
+ },
+ "words": {
+  "ru": [
+   "пищеварение",
+   "пищевод",
+   "желудок",
+   "печень",
+   "кишечник"
+  ],
+  "en": [
+   "digestion",
+   "esophagus",
+   "stomach",
+   "liver",
+   "intestine"
+  ]
+ },
+ "topics": [
+  "body.digestion_teeth"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works"
+ },
+ "recipe": "An isolated educational tabletop model of digestive organs alone, with no visible person or human figure. From the top, a simple oval pink mouth opening without a head joins a narrow pale tube. The tube leads into one curved stomach on the viewer’s right. Show the warm brown liver next to it on the left. Below, a thick colon frames thin small-intestine coils. One unobstructed front view, with no arrows or labels.",
+ "box": [
+  52.1,
+  96.9
+ ],
+ "parts": [
+  {
+   "id": "mouth",
+   "names": {
+    "ru": "рот",
+    "en": "mouth"
+   },
+   "label": [
+    0,
+    -43
+   ],
+   "ring": 5
+  },
+  {
+   "id": "gullet",
+   "names": {
+    "ru": "пищевод",
+    "en": "gullet"
+   },
+   "label": [
+    1,
+    -25
+   ],
+   "ring": 5
+  },
+  {
+   "id": "stomach",
+   "names": {
+    "ru": "желудок",
+    "en": "stomach"
+   },
+   "label": [
+    12,
+    -7
+   ],
+   "ring": 11
+  },
+  {
+   "id": "liver",
+   "names": {
+    "ru": "печень",
+    "en": "liver"
+   },
+   "label": [
+    -12,
+    -8
+   ],
+   "ring": 10
+  },
+  {
+   "id": "small_intestine",
+   "names": {
+    "ru": "тонкая кишка",
+    "en": "small intestine"
+   },
+   "label": [
+    0,
+    17
+   ],
+   "ring": 11
+  },
+  {
+   "id": "large_intestine",
+   "names": {
+    "ru": "толстая кишка",
+    "en": "large intestine"
+   },
+   "label": [
+    21,
+    19
+   ],
+   "ring": 5
+  }
+ ]
+}

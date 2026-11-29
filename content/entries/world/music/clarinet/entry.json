@@ -1,0 +1,47 @@
+{
+ "id": "world.music.clarinet",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кларнет"
+  ],
+  "en": [
+   "clarinet"
+  ]
+ },
+ "line": {
+  "ru": "У кларнета длинный корпус и клавиши для пальцев.",
+  "en": "One black clarinet, side view."
+ },
+ "words": {
+  "ru": [
+   "духовой инструмент",
+   "клавиши",
+   "музыка"
+  ],
+  "en": [
+   "woodwind",
+   "keys",
+   "music"
+  ]
+ },
+ "topics": [
+  "arts.music_genres_composers"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One black clarinet, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  96.1,
+  26.8
+ ]
+}

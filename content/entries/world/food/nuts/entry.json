@@ -1,0 +1,47 @@
+{
+ "id": "world.food.nuts",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "орехи"
+  ],
+  "en": [
+   "nuts"
+  ]
+ },
+ "line": {
+  "ru": "В горке лежат грецкие орехи и фундук.",
+  "en": "A small heap of walnuts and hazelnuts."
+ },
+ "words": {
+  "ru": [
+   "орехи",
+   "фундук",
+   "грецкий орех"
+  ],
+  "en": [
+   "nuts",
+   "hazelnut",
+   "walnut"
+  ]
+ },
+ "topics": [
+  "body.nutrition"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A small heap of walnuts and hazelnuts. No words, digits, labels, logos, or background.",
+ "box": [
+  96.1,
+  74.2
+ ]
+}

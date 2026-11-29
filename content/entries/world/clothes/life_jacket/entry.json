@@ -1,0 +1,47 @@
+{
+ "id": "world.clothes.life_jacket",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "спасательный жилет"
+  ],
+  "en": [
+   "life jacket"
+  ]
+ },
+ "line": {
+  "ru": "У спасательного жилета есть ремни и застёжки.",
+  "en": "One orange life jacket with straps, front view."
+ },
+ "words": {
+  "ru": [
+   "жилет",
+   "вода",
+   "ремни"
+  ],
+  "en": [
+   "jacket",
+   "water",
+   "straps"
+  ]
+ },
+ "topics": [
+  "body.safety_8_10"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One orange life jacket with straps, front view. No words, digits, labels, logos, or background.",
+ "box": [
+  79.7,
+  91.1
+ ]
+}

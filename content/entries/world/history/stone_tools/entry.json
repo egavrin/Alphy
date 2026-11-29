@@ -1,0 +1,47 @@
+{
+ "id": "world.history.stone_tools",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "каменные орудия"
+  ],
+  "en": [
+   "stone tools"
+  ]
+ },
+ "line": {
+  "ru": "Два орудия сделаны из кремня.",
+  "en": "These prehistoric tools were made from flint."
+ },
+ "words": {
+  "ru": [
+   "кремень",
+   "скребок",
+   "каменный век"
+  ],
+  "en": [
+   "flint",
+   "scraper",
+   "Stone Age"
+  ]
+ },
+ "topics": [
+  "people.prehistory"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A small set of two prehistoric stone tools: a short oval flint chopping tool and a flat flint scraper, shown as museum specimens side by side. No handle or other object. No words, digits, labels, logos, or background.",
+ "box": [
+  93.2,
+  63.5
+ ]
+}

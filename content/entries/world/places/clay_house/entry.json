@@ -1,0 +1,47 @@
+{
+ "id": "world.places.clay_house",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "глинобитный дом"
+  ],
+  "en": [
+   "clay house"
+  ]
+ },
+ "line": {
+  "ru": "У глиняного дома плоская крыша и небольшие окна.",
+  "en": "One flat-roofed clay house with small windows."
+ },
+ "words": {
+  "ru": [
+   "дом",
+   "глина",
+   "крыша"
+  ],
+  "en": [
+   "house",
+   "clay",
+   "roof"
+  ]
+ },
+ "topics": [
+  "people.world_cultures"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One flat-roofed clay house with small windows. No words, digits, labels, logos, or background.",
+ "box": [
+  93,
+  66.7
+ ]
+}

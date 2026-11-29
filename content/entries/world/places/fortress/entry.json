@@ -1,0 +1,48 @@
+{
+ "id": "world.places.fortress",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "крепость"
+  ],
+  "en": [
+   "fortress"
+  ]
+ },
+ "line": {
+  "ru": "У каменной крепости толстые стены и круглые башни.",
+  "en": "One stone fortress of no real place, with walls and round towers, no flags."
+ },
+ "words": {
+  "ru": [
+   "крепость",
+   "стена",
+   "башня"
+  ],
+  "en": [
+   "fortification",
+   "wall",
+   "tower"
+  ]
+ },
+ "topics": [
+  "people.country_history",
+  "arts.architecture"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One stone fortress of no real place, with walls and round towers, no flags. No words, digits, labels, logos, or background.",
+ "box": [
+  96.6,
+  84.4
+ ]
+}

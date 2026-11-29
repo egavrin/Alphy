@@ -1,0 +1,47 @@
+{
+ "id": "world.things.gavel",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "судейский молоток"
+  ],
+  "en": [
+   "gavel"
+  ]
+ },
+ "line": {
+  "ru": "Судейский молоток лежит на деревянной подставке.",
+  "en": "One wooden judge's gavel on a round wooden block."
+ },
+ "words": {
+  "ru": [
+   "суд",
+   "молоток",
+   "дерево"
+  ],
+  "en": [
+   "court",
+   "hammer",
+   "wood"
+  ]
+ },
+ "topics": [
+  "people.state_citizens"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One wooden judge's gavel on a round wooden block. No words, digits, labels, logos, or background.",
+ "box": [
+  93.2,
+  70.8
+ ]
+}

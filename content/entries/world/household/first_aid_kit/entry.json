@@ -1,0 +1,47 @@
+{
+ "id": "world.household.first_aid_kit",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "аптечка"
+  ],
+  "en": [
+   "first aid kit"
+  ]
+ },
+ "line": {
+  "ru": "В этой коробке хранят принадлежности для первой помощи.",
+  "en": "One white first aid box with a plain green square on the lid, no cross, no letters."
+ },
+ "words": {
+  "ru": [
+   "первая помощь",
+   "коробка",
+   "набор"
+  ],
+  "en": [
+   "first aid",
+   "box",
+   "kit"
+  ]
+ },
+ "topics": [
+  "body.safety_8_10"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One white first aid box with a plain green square on the lid, no cross, no letters. No words, digits, labels, logos, or background.",
+ "box": [
+  85.2,
+  81.8
+ ]
+}

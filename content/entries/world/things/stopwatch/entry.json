@@ -1,0 +1,47 @@
+{
+ "id": "world.things.stopwatch",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "секундомер"
+  ],
+  "en": [
+   "stopwatch"
+  ]
+ },
+ "line": {
+  "ru": "Секундомер помогает измерить, сколько длилось событие.",
+  "en": "One round stopwatch with a button on top and a face with plain marks, no digits."
+ },
+ "words": {
+  "ru": [
+   "время",
+   "секунды",
+   "измерение"
+  ],
+  "en": [
+   "time",
+   "seconds",
+   "measure"
+  ]
+ },
+ "topics": [
+  "world.science_enquiry"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One round stopwatch with a button on top and a face with plain marks, no digits. No words, digits, labels, logos, or background.",
+ "box": [
+  76,
+  92.7
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "id": "world.places.factory",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "завод"
+  ],
+  "en": [
+   "factory"
+  ]
+ },
+ "line": {
+  "ru": "У здания завода видны две трубы.",
+  "en": "One factory building with two chimneys and light smoke."
+ },
+ "words": {
+  "ru": [
+   "завод",
+   "труба",
+   "производство"
+  ],
+  "en": [
+   "factory",
+   "chimney",
+   "industry"
+  ]
+ },
+ "topics": [
+  "world.environment_resources",
+  "people.settlements_trade",
+  "making.technology_jobs"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One factory building with two chimneys and light smoke. No words, digits, labels, logos, or background.",
+ "box": [
+  85.4,
+  94.8
+ ]
+}

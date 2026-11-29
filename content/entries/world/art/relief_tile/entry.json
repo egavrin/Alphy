@@ -1,0 +1,49 @@
+{
+ "id": "world.art.relief_tile",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "рельеф"
+  ],
+  "en": [
+   "relief tile"
+  ]
+ },
+ "line": {
+  "ru": "Лист на этой каменной плитке выступает над поверхностью.",
+  "en": "One square stone tile with a raised leaf relief."
+ },
+ "words": {
+  "ru": [
+   "рельеф",
+   "плитка",
+   "камень",
+   "лист"
+  ],
+  "en": [
+   "relief",
+   "tile",
+   "stone",
+   "leaf"
+  ]
+ },
+ "topics": [
+  "arts.sculpture_monuments"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One square stone tile with a raised leaf relief. No words, digits, labels, logos, or background.",
+ "box": [
+  77.6,
+  78.1
+ ]
+}

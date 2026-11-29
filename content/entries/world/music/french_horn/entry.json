@@ -1,0 +1,47 @@
+{
+ "id": "world.music.french_horn",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "валторна"
+  ],
+  "en": [
+   "French horn"
+  ]
+ },
+ "line": {
+  "ru": "У валторны свёрнутая трубка и широкий раструб.",
+  "en": "One brass French horn, side view."
+ },
+ "words": {
+  "ru": [
+   "духовой инструмент",
+   "трубка",
+   "музыка"
+  ],
+  "en": [
+   "brass",
+   "bell",
+   "music"
+  ]
+ },
+ "topics": [
+  "arts.music_genres_composers"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One brass French horn, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  97.9,
+  78.1
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "world.places.museum",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "музей"
+  ],
+  "en": [
+   "museum"
+  ]
+ },
+ "line": {
+  "ru": "К дверям этого музея ведут ступени между колоннами.",
+  "en": "One museum building of no real city, with columns and steps, no letters."
+ },
+ "words": {
+  "ru": [
+   "музей",
+   "здание",
+   "колонны"
+  ],
+  "en": [
+   "museum",
+   "building",
+   "columns"
+  ]
+ },
+ "topics": [
+  "arts.great_artists"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One museum building of no real city, with columns and steps, no letters. No words, digits, labels, logos, or background.",
+ "box": [
+  96.1,
+  80.2
+ ]
+}

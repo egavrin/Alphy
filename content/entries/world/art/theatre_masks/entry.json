@@ -1,0 +1,49 @@
+{
+ "id": "world.art.theatre_masks",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "театральные маски"
+  ],
+  "en": [
+   "theatre masks"
+  ]
+ },
+ "line": {
+  "ru": "Две театральные маски показывают разные выражения лица.",
+  "en": "Two theatre masks side by side, one smiling and one sad."
+ },
+ "words": {
+  "ru": [
+   "маска",
+   "театр",
+   "сцена",
+   "эмоции"
+  ],
+  "en": [
+   "mask",
+   "theatre",
+   "stage",
+   "expression"
+  ]
+ },
+ "topics": [
+  "arts.theatre_opera_film"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Two theatre masks side by side, one smiling and one sad. No words, digits, labels, logos, or background.",
+ "box": [
+  93.8,
+  67.2
+ ]
+}

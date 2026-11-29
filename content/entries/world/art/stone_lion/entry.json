@@ -1,0 +1,49 @@
+{
+ "id": "world.art.stone_lion",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "каменный лев"
+  ],
+  "en": [
+   "stone lion statue"
+  ]
+ },
+ "line": {
+  "ru": "Лев вырезан из камня и лежит на подставке.",
+  "en": "One stone lion statue of no real place, lying on a plain plinth, no inscription."
+ },
+ "words": {
+  "ru": [
+   "скульптура",
+   "статуя",
+   "лев",
+   "камень"
+  ],
+  "en": [
+   "sculpture",
+   "statue",
+   "lion",
+   "stone"
+  ]
+ },
+ "topics": [
+  "arts.sculpture_monuments"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One stone lion statue of no real place, lying on a plain plinth, no inscription. No words, digits, labels, logos, or background.",
+ "box": [
+  91.7,
+  96.9
+ ]
+}

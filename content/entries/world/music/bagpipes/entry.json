@@ -1,0 +1,49 @@
+{
+ "id": "world.music.bagpipes",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "волынка"
+  ],
+  "en": [
+   "bagpipes"
+  ]
+ },
+ "line": {
+  "ru": "У этой волынки есть мешок и три длинные трубки для постоянных звуков.",
+  "en": "This set of bagpipes has a bag and three drones."
+ },
+ "words": {
+  "ru": [
+   "волынка",
+   "мешок",
+   "трубки",
+   "музыка"
+  ],
+  "en": [
+   "bagpipe",
+   "bag",
+   "drones",
+   "music"
+  ]
+ },
+ "topics": [
+  "arts.music_from_the_world"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One set of bagpipes: dark plain bag, one blowpipe, one downward chanter, and exactly three drone pipes rising together. No tartan, people or inscriptions. No words, digits, labels, logos, or background.",
+ "box": [
+  63.8,
+  95.8
+ ]
+}
