@@ -1,0 +1,19 @@
+scene("Длина тени", lang="ru", palette="amber")
+control = slider("Высота солнца", 1, 6, 1, 4)
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = rect(0, 0, 300, 185, "water+2", 0, gradient="surface")
+s3 = rect(0, 185, 300, 115, "land+1", 0)
+s4 = path([125, 236, 154 + (6 - $/v) * 21, 230, 182 + (6 - $/v) * 20, 236, 154 + (6 - $/v) * 21, 243], "#506D34", smooth=true, closed=true)
+s5 = use("world.plants.oak", 126, 169, 135)
+s6 = use("space.sky.sun", 58 + $/v * 12, 135 - $/v * 17, 63)
+say = "Чем выше солнце, тем короче тень."
+
+scene("Shadow length", lang="en", palette="amber")
+control = slider("Sun height", 1, 6, 1, 4)
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = rect(0, 0, 300, 185, "water+2", 0, gradient="surface")
+s3 = rect(0, 185, 300, 115, "land+1", 0)
+s4 = path([125, 236, 154 + (6 - $/v) * 21, 230, 182 + (6 - $/v) * 20, 236, 154 + (6 - $/v) * 21, 243], "#506D34", smooth=true, closed=true)
+s5 = use("world.plants.oak", 126, 169, 135)
+s6 = use("space.sky.sun", 58 + $/v * 12, 135 - $/v * 17, 63)
+say = "A higher Sun casts a shorter shadow."

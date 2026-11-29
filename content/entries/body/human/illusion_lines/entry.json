@@ -1,0 +1,42 @@
+{
+ "id": "body.human.illusion_lines",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Обман зрения"
+  ],
+  "en": [
+   "An optical illusion"
+  ]
+ },
+ "line": {
+  "ru": "Проверь две линии по отметкам.",
+  "en": "Use the guides to compare the two lines."
+ },
+ "words": {
+  "ru": [
+   "обман",
+   "зрения"
+  ],
+  "en": [
+   "an",
+   "optical",
+   "illusion"
+  ]
+ },
+ "topics": [
+  "body.senses_nerves"
+ ],
+ "ages": [
+  9,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://pmc.ncbi.nlm.nih.gov/articles/PMC544622/"
+ },
+ "recipe": "Ask: which line is longer? Run: helper lines appear and show both lines are equal.",
+ "file": "screen.plan"
+}

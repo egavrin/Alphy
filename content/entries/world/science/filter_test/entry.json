@@ -1,0 +1,43 @@
+{
+ "id": "world.science.filter_test",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Сито или фильтр"
+  ],
+  "en": [
+   "Sieve or filter"
+  ]
+ },
+ "line": {
+  "ru": "Сравни фильтр и сито на одной смеси.",
+  "en": "Compare a filter and a sieve with the same mixture."
+ },
+ "words": {
+  "ru": [
+   "сито",
+   "или",
+   "фильтр"
+  ],
+  "en": [
+   "sieve",
+   "or",
+   "filter"
+  ]
+ },
+ "topics": [
+  "world.mixtures_solutions"
+ ],
+ "ages": [
+  9,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://acswebcontent.acs.org/iyckit/pdf/Lesson3_TeacherGuide.pdf"
+ },
+ "recipe": "Ask: what keeps the sand, a sieve or a filter paper? Run: muddy water goes through each; only the filter keeps the fine sand. Pictures: world.science.funnel_filter, world.household.sieve.",
+ "file": "screen.plan"
+}

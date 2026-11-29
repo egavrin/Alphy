@@ -1,0 +1,42 @@
+{
+ "id": "world.land.river_path",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Путь реки"
+  ],
+  "en": [
+   "A river’s path"
+  ]
+ },
+ "line": {
+  "ru": "Проследи реку от истока до устья.",
+  "en": "Follow a river from its source to its mouth."
+ },
+ "words": {
+  "ru": [
+   "путь",
+   "реки"
+  ],
+  "en": [
+   "a",
+   "river’s",
+   "path"
+  ]
+ },
+ "topics": [
+  "world.landforms_waters"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.usgs.gov/water-science-school/science/rivers-and-landscape"
+ },
+ "recipe": "Steps: source in the hills, stream, tributary, wide river, mouth at the sea; the river is drawn with kit paths.",
+ "file": "screen.plan"
+}

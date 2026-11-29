@@ -1,0 +1,21 @@
+scene("Вода в растении", lang="ru", palette="green")
+control = steps("Корни", ["Корни", "Стебель", "Листья", "Рост"], "Корни")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = use("world.plants.plant_parts", 150, 142, 220 + 18 * (($/v == "Корни" ? 0 : $/v == "Стебель" ? 1 : $/v == "Листья" ? 2 : 3) == 3 ? 1 : 0))
+s3 = circle(at([143, 150, 179, 179], ($/v == "Корни" ? 0 : $/v == "Стебель" ? 1 : $/v == "Листья" ? 2 : 3)), at([217, 150, 109, 94], ($/v == "Корни" ? 0 : $/v == "Стебель" ? 1 : $/v == "Листья" ? 2 : 3)), 8, "water")
+s4 = text(150, 274, at(["Корни", "Стебель", "Листья", "Рост"], ($/v == "Корни" ? 0 : $/v == "Стебель" ? 1 : $/v == "Листья" ? 2 : 3)), "ink", 24)
+say1 = "Корни берут воду из почвы."
+say2 = "Вода поднимается по стеблю."
+say3 = "Листья используют свет."
+say4 = "Свет и вода помогают растению расти."
+
+scene("Water in a plant", lang="en", palette="green")
+control = steps("Roots", ["Roots", "Stem", "Leaves", "Growth"], "Roots")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = use("world.plants.plant_parts", 150, 142, 220 + 18 * (($/v == "Roots" ? 0 : $/v == "Stem" ? 1 : $/v == "Leaves" ? 2 : 3) == 3 ? 1 : 0))
+s3 = circle(at([143, 150, 179, 179], ($/v == "Roots" ? 0 : $/v == "Stem" ? 1 : $/v == "Leaves" ? 2 : 3)), at([217, 150, 109, 94], ($/v == "Roots" ? 0 : $/v == "Stem" ? 1 : $/v == "Leaves" ? 2 : 3)), 8, "water")
+s4 = text(150, 274, at(["Roots", "Stem", "Leaves", "Growth"], ($/v == "Roots" ? 0 : $/v == "Stem" ? 1 : $/v == "Leaves" ? 2 : 3)), "ink", 24)
+say1 = "Roots take up water from the soil."
+say2 = "Water moves up the stem."
+say3 = "The leaves use light."
+say4 = "Light and water help the plant grow."

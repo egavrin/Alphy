@@ -1,0 +1,42 @@
+{
+ "id": "world.weather.water_cycle",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Круговорот воды"
+  ],
+  "en": [
+   "The water cycle"
+  ]
+ },
+ "line": {
+  "ru": "Проследи путь воды из моря и обратно.",
+  "en": "Follow water from the sea and back."
+ },
+ "words": {
+  "ru": [
+   "круговорот",
+   "воды"
+  ],
+  "en": [
+   "the",
+   "water",
+   "cycle"
+  ]
+ },
+ "topics": [
+  "world.states_of_matter"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.usgs.gov/water-science-school/water-cycle"
+ },
+ "recipe": "Steps: the sun warms the sea, vapour rises, a cloud forms, rain falls, a river flows back; one drop moves along. Pictures: space.sky.sun, world.weather.cloud, world.weather.rain_cloud.",
+ "file": "screen.plan"
+}

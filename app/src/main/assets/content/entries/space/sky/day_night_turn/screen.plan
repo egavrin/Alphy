@@ -1,0 +1,23 @@
+scene("Как сменяются день и ночь", lang="ru", palette="indigo")
+play = play("Вращение", 0, 360, 8)
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = rect(0, 0, 300, 300, "#142542", 0)
+s3 = use("space.sky.sun", 45, 128, 70)
+s4 = use("space.sky.earth", 186, 142, 164)
+s5 = path([186, 60, 217, 67, 244, 84, 262, 111, 268, 142, 262, 173, 244, 200, 217, 217, 186, 224], "#AE0A1326", closed=true)
+s6 = circle(186 - 72 * cos($/t), 147 - 7 * sin($/t), 10, "sun")
+s7 = polygon([180 - 72 * cos($/t), 144 - 7 * sin($/t), 192 - 72 * cos($/t), 144 - 7 * sin($/t), 186 - 72 * cos($/t), 137 - 7 * sin($/t)], "wood")
+s8 = text(150, 268, cos($/t) >= 0 ? "День" : "Ночь", "white", 24)
+say = "Земля поворачивается: один и тот же дом бывает на свету и в тени."
+
+scene("Why day turns to night", lang="en", palette="indigo")
+play = play("Rotation", 0, 360, 8)
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = rect(0, 0, 300, 300, "#142542", 0)
+s3 = use("space.sky.sun", 45, 128, 70)
+s4 = use("space.sky.earth", 186, 142, 164)
+s5 = path([186, 60, 217, 67, 244, 84, 262, 111, 268, 142, 262, 173, 244, 200, 217, 217, 186, 224], "#AE0A1326", closed=true)
+s6 = circle(186 - 72 * cos($/t), 147 - 7 * sin($/t), 10, "sun")
+s7 = polygon([180 - 72 * cos($/t), 144 - 7 * sin($/t), 192 - 72 * cos($/t), 144 - 7 * sin($/t), 186 - 72 * cos($/t), 137 - 7 * sin($/t)], "wood")
+s8 = text(150, 268, cos($/t) >= 0 ? "Day" : "Night", "white", 24)
+say = "The same house moves into and out of sunlight as Earth turns."

@@ -1,0 +1,43 @@
+{
+ "id": "world.science.bulb_circuit",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Цепь с лампой"
+  ],
+  "en": [
+   "Light bulb circuit"
+  ]
+ },
+ "line": {
+  "ru": "Замкни цепь в модели, чтобы лампа загорелась.",
+  "en": "Close the path in the model to light the bulb."
+ },
+ "words": {
+  "ru": [
+   "цепь",
+   "с",
+   "лампой"
+  ],
+  "en": [
+   "light",
+   "bulb",
+   "circuit"
+  ]
+ },
+ "topics": [
+  "world.electricity"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www1.eere.energy.gov/education/pdfs/basics_intermediateenergyinfobook.pdf"
+ },
+ "recipe": "Choice of switch: open or closed; the bulb glows only when the circuit is closed; one more cell makes it brighter. Pictures: world.science.battery, world.science.light_bulb.",
+ "file": "screen.plan"
+}

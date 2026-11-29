@@ -1,0 +1,43 @@
+{
+ "id": "body.human.skeleton_walk",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Кости скелета"
+  ],
+  "en": [
+   "Bones of the skeleton"
+  ]
+ },
+ "line": {
+  "ru": "Рассмотри пять частей скелета.",
+  "en": "Explore five parts of the skeleton."
+ },
+ "words": {
+  "ru": [
+   "кости",
+   "скелета"
+  ],
+  "en": [
+   "bones",
+   "of",
+   "the",
+   "skeleton"
+  ]
+ },
+ "topics": [
+  "body.skeleton_muscles"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://openstax.org/books/anatomy-and-physiology/pages/6-1-the-functions-of-the-skeletal-system"
+ },
+ "recipe": "Parts walk on the skeleton: skull, rib cage, spine, pelvis, thigh bone; each step says what the bone does. Pictures: body.human.skeleton.",
+ "file": "screen.plan"
+}

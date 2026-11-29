@@ -1,0 +1,44 @@
+{
+ "id": "world.plants.water_path",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Вода в растении"
+  ],
+  "en": [
+   "Water in a plant"
+  ]
+ },
+ "line": {
+  "ru": "Вода движется от корней к листьям.",
+  "en": "Water moves from the roots to the leaves."
+ },
+ "words": {
+  "ru": [
+   "вода",
+   "в",
+   "растении"
+  ],
+  "en": [
+   "water",
+   "in",
+   "a",
+   "plant"
+  ]
+ },
+ "topics": [
+  "world.plant_life"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.usgs.gov/water-science-school/science/evapotranspiration-and-water-cycle"
+ },
+ "recipe": "Steps: roots take water, water moves up the stem, leaves use light, the plant grows; one drop moves on the plant picture. Pictures: world.plants.plant_parts.",
+ "file": "screen.plan"
+}

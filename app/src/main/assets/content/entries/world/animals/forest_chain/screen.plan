@@ -1,0 +1,33 @@
+scene("Пищевая цепь леса", lang="ru", palette="green")
+control = steps("Солнце", ["Солнце", "Дуб", "Белка", "Лиса", "Гриб"], "Солнце")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = use("space.sky.sun", 150, 140, 180, visible=$/v == "Солнце")
+s3 = use("world.plants.oak", 150, 140, 180, visible=$/v == "Дуб")
+s4 = use("world.animals.squirrel", 150, 140, 180, visible=$/v == "Белка")
+s5 = use("world.animals.fox", 150, 140, 180, visible=$/v == "Лиса")
+s6 = use("world.plants.mushroom", 150, 140, 180, visible=$/v == "Гриб")
+s7 = text(150, 248, at(["Солнце", "Дуб", "Белка", "Лиса", "Гриб"], ($/v == "Солнце" ? 0 : $/v == "Дуб" ? 1 : $/v == "Белка" ? 2 : $/v == "Лиса" ? 3 : 4)), "ink", 24)
+s8 = use("straight_arrow", 150, 278, 42, [0], color="accent", visible=($/v == "Солнце" ? 0 : $/v == "Дуб" ? 1 : $/v == "Белка" ? 2 : $/v == "Лиса" ? 3 : 4) < 3)
+s9 = text(228, 278, at(["Дуб", "Белка", "Лиса", "", ""], ($/v == "Солнце" ? 0 : $/v == "Дуб" ? 1 : $/v == "Белка" ? 2 : $/v == "Лиса" ? 3 : 4)), "ink", 15)
+say1 = "Солнце даёт свет дубу."
+say2 = "Дуб использует свет и растит жёлуди."
+say3 = "Белка ест жёлуди дуба."
+say4 = "Лиса может поймать белку."
+say5 = "Гриб питается мёртвыми остатками."
+
+scene("Forest food chain", lang="en", palette="green")
+control = steps("Sun", ["Sun", "Oak", "Squirrel", "Fox", "Fungus"], "Sun")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = use("space.sky.sun", 150, 140, 180, visible=$/v == "Sun")
+s3 = use("world.plants.oak", 150, 140, 180, visible=$/v == "Oak")
+s4 = use("world.animals.squirrel", 150, 140, 180, visible=$/v == "Squirrel")
+s5 = use("world.animals.fox", 150, 140, 180, visible=$/v == "Fox")
+s6 = use("world.plants.mushroom", 150, 140, 180, visible=$/v == "Fungus")
+s7 = text(150, 248, at(["Sun", "Oak", "Squirrel", "Fox", "Fungus"], ($/v == "Sun" ? 0 : $/v == "Oak" ? 1 : $/v == "Squirrel" ? 2 : $/v == "Fox" ? 3 : 4)), "ink", 24)
+s8 = use("straight_arrow", 150, 278, 42, [0], color="accent", visible=($/v == "Sun" ? 0 : $/v == "Oak" ? 1 : $/v == "Squirrel" ? 2 : $/v == "Fox" ? 3 : 4) < 3)
+s9 = text(228, 278, at(["Oak", "Squirrel", "Fox", "", ""], ($/v == "Sun" ? 0 : $/v == "Oak" ? 1 : $/v == "Squirrel" ? 2 : $/v == "Fox" ? 3 : 4)), "ink", 15)
+say1 = "Sunlight reaches the oak."
+say2 = "The oak uses light and grows acorns."
+say3 = "The squirrel eats acorns from the oak."
+say4 = "A fox can catch a squirrel."
+say5 = "A fungus feeds on dead material."

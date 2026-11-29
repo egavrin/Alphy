@@ -1,0 +1,39 @@
+scene("Цепь с лампой", lang="ru", palette="amber")
+control = steps("Разомкнута", ["Разомкнута", "Замкнута", "Две батарейки"], "Разомкнута")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = path([56, 247, 56, 93, 137, 93], "ink", 4)
+s3 = path([161, 93, 248, 93, 248, 176], "ink", 4)
+s4 = path([56, 247, 150, 247], "ink", 4, visible=($/v == "Разомкнута" ? 0 : $/v == "Замкнута" ? 1 : 2) < 2)
+s5 = path([150, 176, 248, 176], "ink", 4, visible=($/v == "Разомкнута" ? 0 : $/v == "Замкнута" ? 1 : 2) < 2)
+s6 = path([56, 247, 107, 247], "ink", 4, visible=($/v == "Разомкнута" ? 0 : $/v == "Замкнута" ? 1 : 2) == 2)
+s7 = path([107, 176, 144, 176, 162, 247, 194, 247], "ink", 4, visible=($/v == "Разомкнута" ? 0 : $/v == "Замкнута" ? 1 : 2) == 2)
+s8 = path([194, 176, 248, 176], "ink", 4, visible=($/v == "Разомкнута" ? 0 : $/v == "Замкнута" ? 1 : 2) == 2)
+s9 = line(137, 93, 161, 93 - (1 - clamp(($/v == "Разомкнута" ? 0 : $/v == "Замкнута" ? 1 : 2), 0, 1)) * 16, "ink", 4)
+s10 = use("world.science.battery", (($/v == "Разомкнута" ? 0 : $/v == "Замкнута" ? 1 : 2) == 2 ? 107 : 150), 212, 84)
+s11 = use("world.science.battery", 194, 212, 84, visible=$/v == "Две батарейки")
+s12 = circle(196, 94, 20 + ($/v == "Разомкнута" ? 0 : $/v == "Замкнута" ? 1 : 2) * 11, "sun@60", visible=($/v == "Разомкнута" ? 0 : $/v == "Замкнута" ? 1 : 2) > 0)
+s13 = use("world.science.light_bulb", 196, 94, 80)
+s14 = text(150, 271, at(["Разомкнута", "Замкнута", "Две батарейки"], ($/v == "Разомкнута" ? 0 : $/v == "Замкнута" ? 1 : 2)), "ink", 20)
+say1 = "Цепь разомкнута, и лампа не горит."
+say2 = "Ток идёт по замкнутой цепи, и лампа горит."
+say3 = "В этой модели две батарейки делают лампу ярче."
+
+scene("Light bulb circuit", lang="en", palette="amber")
+control = steps("Open", ["Open", "Closed", "Two cells"], "Open")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = path([56, 247, 56, 93, 137, 93], "ink", 4)
+s3 = path([161, 93, 248, 93, 248, 176], "ink", 4)
+s4 = path([56, 247, 150, 247], "ink", 4, visible=($/v == "Open" ? 0 : $/v == "Closed" ? 1 : 2) < 2)
+s5 = path([150, 176, 248, 176], "ink", 4, visible=($/v == "Open" ? 0 : $/v == "Closed" ? 1 : 2) < 2)
+s6 = path([56, 247, 107, 247], "ink", 4, visible=($/v == "Open" ? 0 : $/v == "Closed" ? 1 : 2) == 2)
+s7 = path([107, 176, 144, 176, 162, 247, 194, 247], "ink", 4, visible=($/v == "Open" ? 0 : $/v == "Closed" ? 1 : 2) == 2)
+s8 = path([194, 176, 248, 176], "ink", 4, visible=($/v == "Open" ? 0 : $/v == "Closed" ? 1 : 2) == 2)
+s9 = line(137, 93, 161, 93 - (1 - clamp(($/v == "Open" ? 0 : $/v == "Closed" ? 1 : 2), 0, 1)) * 16, "ink", 4)
+s10 = use("world.science.battery", (($/v == "Open" ? 0 : $/v == "Closed" ? 1 : 2) == 2 ? 107 : 150), 212, 84)
+s11 = use("world.science.battery", 194, 212, 84, visible=$/v == "Two cells")
+s12 = circle(196, 94, 20 + ($/v == "Open" ? 0 : $/v == "Closed" ? 1 : 2) * 11, "sun@60", visible=($/v == "Open" ? 0 : $/v == "Closed" ? 1 : 2) > 0)
+s13 = use("world.science.light_bulb", 196, 94, 80)
+s14 = text(150, 271, at(["Open", "Closed", "Two cells"], ($/v == "Open" ? 0 : $/v == "Closed" ? 1 : 2)), "ink", 20)
+say1 = "The path is open, so the bulb is off."
+say2 = "Current flows in the closed path and lights the bulb."
+say3 = "In this model the second cell makes the bulb brighter."

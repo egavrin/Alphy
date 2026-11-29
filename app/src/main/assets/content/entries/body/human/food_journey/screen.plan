@@ -1,0 +1,21 @@
+scene("Путь пищи в теле", lang="ru", palette="teal")
+control = parts("Органы")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = use("body.human.digestive_system", 150, 150, 271)
+say1 = "Зубы измельчают еду во рту."
+say2 = "Пищевод передвигает пищу к желудку."
+say3 = "Желудок перемешивает пищу с желудочным соком."
+say4 = "Печень вырабатывает желчь для переваривания жиров."
+say5 = "Тонкая кишка всасывает большую часть питательных веществ."
+say6 = "Толстая кишка забирает воду из остатков пищи."
+
+scene("Food’s path through the body", lang="en", palette="teal")
+control = parts("Organs")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = use("body.human.digestive_system", 150, 150, 271)
+say1 = "Teeth break up food in the mouth."
+say2 = "The gullet moves food to the stomach."
+say3 = "The stomach mixes food with digestive juices."
+say4 = "The liver makes bile to help digest fats."
+say5 = "The small intestine absorbs most nutrients."
+say6 = "The large intestine absorbs water from what remains."

@@ -1,0 +1,43 @@
+{
+ "id": "world.animals.forest_chain",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Пищевая цепь леса"
+  ],
+  "en": [
+   "Forest food chain"
+  ]
+ },
+ "line": {
+  "ru": "Проследи путь энергии в лесу.",
+  "en": "Follow the path of energy in a forest."
+ },
+ "words": {
+  "ru": [
+   "пищевая",
+   "цепь",
+   "леса"
+  ],
+  "en": [
+   "forest",
+   "food",
+   "chain"
+  ]
+ },
+ "topics": [
+  "world.food_chains"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://education.nationalgeographic.org/resource/food-chain/"
+ },
+ "recipe": "Steps: sun, oak, squirrel, fox, mushroom; an arrow shows where the energy goes at each step. Pictures: space.sky.sun, world.plants.oak, world.animals.squirrel, world.animals.fox, world.plants.mushroom.",
+ "file": "screen.plan"
+}

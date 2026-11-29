@@ -1,0 +1,47 @@
+{
+ "id": "space.sky.day_night_turn",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Как сменяются день и ночь"
+  ],
+  "en": [
+   "Why day turns to night"
+  ]
+ },
+ "line": {
+  "ru": "Вращение Земли меняет день и ночь.",
+  "en": "Earth turns, bringing day and night."
+ },
+ "words": {
+  "ru": [
+   "как",
+   "сменяются",
+   "день",
+   "и",
+   "ночь"
+  ],
+  "en": [
+   "why",
+   "day",
+   "turns",
+   "to",
+   "night"
+  ]
+ },
+ "topics": [
+  "world.earth_space"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-earth/"
+ },
+ "recipe": "Play line: the Earth turns in the light of the Sun; a small house on the Earth goes from day to night. Pictures: space.sky.earth, space.sky.sun.",
+ "file": "screen.plan"
+}

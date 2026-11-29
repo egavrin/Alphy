@@ -1,0 +1,41 @@
+{
+ "id": "making.tools.paper_bridge",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Бумажный мост"
+  ],
+  "en": [
+   "Paper bridge"
+  ]
+ },
+ "line": {
+  "ru": "Сравни три формы бумажного моста в модели.",
+  "en": "Compare three paper bridge shapes in this model."
+ },
+ "words": {
+  "ru": [
+   "бумажный",
+   "мост"
+  ],
+  "en": [
+   "paper",
+   "bridge"
+  ]
+ },
+ "topics": [
+  "making.design_technology"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.sciencebuddies.org/teacher-resources/lesson-plans/paper-bridge-design"
+ },
+ "recipe": "Choice of paper shape: flat, folded, rolled; run: coins are added one by one; the folded shape holds most.",
+ "file": "screen.plan"
+}

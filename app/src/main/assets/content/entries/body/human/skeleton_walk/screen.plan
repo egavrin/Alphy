@@ -1,0 +1,19 @@
+scene("Кости скелета", lang="ru", palette="teal")
+control = parts("Кости")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = use("body.human.skeleton", 150, 150, 271)
+say1 = "Череп защищает мозг."
+say2 = "Рёбра защищают сердце и лёгкие."
+say3 = "Позвоночник поддерживает тело и защищает спинной мозг."
+say4 = "Таз соединяет туловище с ногами."
+say5 = "Бедренная кость помогает ноге держать вес тела."
+
+scene("Bones of the skeleton", lang="en", palette="teal")
+control = parts("Bones")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = use("body.human.skeleton", 150, 150, 271)
+say1 = "The skull protects the brain."
+say2 = "The ribs protect the heart and lungs."
+say3 = "The spine supports the body and protects the spinal cord."
+say4 = "The pelvis connects the trunk to the legs."
+say5 = "The thigh bone helps the leg carry the body’s weight."
