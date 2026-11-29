@@ -92,7 +92,13 @@
    "world.clothes.mittens",
    "world.clothes.sun_hat",
    "world.clothes.rubber_boots"
-  ]
+  ],
+  "with_ages_8_10": [
+   "world.weather.hurricane",
+   "world.weather.puddle",
+   "world.science.rain_gauge"
+  ],
+  "note": "The three entries of with_ages_8_10 are in the picture list of ages 8 to 10 (fill-8-10/pictures.json), so this plan does not make them again. A screen uses the rain gauge by the id world.science.rain_gauge."
  },
  "pictures_to_make": [
   {
@@ -145,31 +151,6 @@
    "line": "A leaf with white frost on its edge.",
    "topics": [
     "world.weather-seasons"
-   ],
-   "first_age": 5
-  },
-  {
-   "id": "world.weather.puddle",
-   "line": "A puddle with rain rings.",
-   "topics": [
-    "world.seasons-weather-early"
-   ],
-   "first_age": 3
-  },
-  {
-   "id": "world.weather.hurricane",
-   "line": "A spiral storm cloud seen from above.",
-   "topics": [
-    "world.weather-climate"
-   ],
-   "first_age": 8
-  },
-  {
-   "id": "world.weather.rain_gauge",
-   "line": "A clear rain gauge with marks and some water.",
-   "topics": [
-    "world.weather-seasons",
-    "world.weather-climate"
    ],
    "first_age": 5
   },

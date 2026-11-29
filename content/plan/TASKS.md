@@ -57,10 +57,10 @@ Alphy is an Android app with a voice mode for children of 3 to 10 years. A child
 | 26 | `prompts/math-screens-1.md` | 5 ready screens of simple notation and graphs for ages 7 to 10: a fraction, a mixed number, a square number, a pie chart, a line of points. | nothing | none |
 | 27 | `prompts/backgrounds-1.md` | 3 sample backgrounds for the look of the owner, with the style text of a background and scenes that show them. | nothing | 6 image calls |
 | 28 | `prompts/backgrounds-2.md` | The other 21 backgrounds, and the kit change that lets a background fill the card, as code with tests. | stage 27 merged, and the owner accepted the look of the samples | 26 image calls and 200 model check calls |
-| 29 | `prompts/weather-1.md` | 10 weather pictures and 6 ready screens of the weather. | nothing | 14 image calls |
+| 29 | `prompts/weather-1.md` | 7 weather pictures and 6 ready screens of the weather. | stage 17 merged | 10 image calls |
 | 30 | `prompts/board-1.md` | The first lessons of chess and checkers: 2 boards and the pieces as vector pictures, and 9 ready screens. | nothing | none |
 
-Stages 1 to 7 and the stages 13, 17, 19, 26, 27, 29, and 30 can start now. The stages 6, 7, 12, 21, 22, 23, and 28 change code. Do the code stages one after the other, and not at the same time as each other.
+Stages 1 to 7 and the stages 13, 17, 19, 26, 27, and 30 can start now. The stages 6, 7, 12, 21, 22, 23, and 28 change code. Do the code stages one after the other, and not at the same time as each other.
 
 ## Stage 8: the sounds that wait for stage 1
 
