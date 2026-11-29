@@ -1,0 +1,48 @@
+{
+ "id": "ru.holidays.snegurochka",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Снегурочка"
+  ],
+  "en": [
+   "Snegurochka"
+  ]
+ },
+ "line": {
+  "ru": "В русской новогодней традиции Снегурочка приходит вместе с Дедом Морозом.",
+  "en": "Snegurochka joins Ded Moroz in the Russian New Year tradition."
+ },
+ "words": {
+  "ru": [
+   "Снежная девочка",
+   "Новый год",
+   "Россия"
+  ],
+  "en": [
+   "Snow Maiden",
+   "Russian New Year",
+   "braid"
+  ]
+ },
+ "topics": [
+  "people.holidays_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://ar.culture.ru/ru/subject/snegurochka-3"
+ },
+ "recipe": "One cheerful girl with a long golden braid, seen full length from the front. A long light blue coat and a matching hat trimmed with white fur. Round soft 3D forms, simple face and matte cloth. No text, letters, numbers, badges, or logos.",
+ "box": [
+  43.8,
+  99
+ ],
+ "country": "ru"
+}

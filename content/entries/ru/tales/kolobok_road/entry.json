@@ -1,0 +1,50 @@
+{
+ "id": "ru.tales.kolobok_road",
+ "kind": "screen",
+ "status": "checked",
+ "country": "ru",
+ "names": {
+  "ru": [
+   "путь Колобка из русской сказки"
+  ],
+  "en": [
+   "Kolobok’s path in a Russian tale"
+  ]
+ },
+ "line": {
+  "ru": "Посмотри, кого Колобок встретил по дороге.",
+  "en": "See who Kolobok meets along the way."
+ },
+ "words": {
+  "ru": [
+   "Колобок",
+   "русская сказка",
+   "заяц",
+   "волк",
+   "медведь",
+   "лиса"
+  ],
+  "en": [
+   "Kolobok",
+   "Russian folk tale",
+   "hare",
+   "wolf",
+   "bear",
+   "fox"
+  ]
+ },
+ "topics": [
+  "language.stories_retelling"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.culture.ru/events/992176/spektakl-kolobok"
+ },
+ "recipe": "Show ru.tales.kolobok with each animal in turn. Use world.animals.hare, world.animals.wolf, world.animals.bear, world.animals.fox."
+}

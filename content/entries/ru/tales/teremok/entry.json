@@ -1,0 +1,48 @@
+{
+ "id": "ru.tales.teremok",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "теремок"
+  ],
+  "en": [
+   "Teremok tale house"
+  ]
+ },
+ "line": {
+  "ru": "В русской сказке звери находят маленький домик.",
+  "en": "In the Russian tale, animals find a little house."
+ },
+ "words": {
+  "ru": [
+   "деревянный домик",
+   "русская сказка",
+   "дом зверей"
+  ],
+  "en": [
+   "little wooden house",
+   "Russian tale",
+   "carved porch"
+  ]
+ },
+ "topics": [
+  "language.stories_retelling"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://skazki.irlc.msu.ru/russkie-narodnyie-skazki/teremok"
+ },
+ "recipe": "One little wooden house from an old folk tale, with one carved window, decorative roof edges and a small front step. Three-quarter view, whole house in view. The house stands alone with no animals or landscape. No text, letters, numbers, badges, or logos.",
+ "box": [
+  91.7,
+  91.7
+ ],
+ "country": "ru"
+}
