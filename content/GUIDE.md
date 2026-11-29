@@ -22,6 +22,8 @@ content/
 
 - The id of an entry is `AREA.TOPIC.NAME`, the path of its folder with dots, such as `body.human.heart`.
   Each segment starts with a small letter and has only small letters, digits, and `_`.
+- The folder `AREA/TOPIC` groups the things of one kind, such as `world/animals` or `world/food`. The field `topics` lists the topics of the plan that the entry serves.
+  An entry writes a plan topic with `_` in place of `-`, such as `world.farm_animals` for the plan topic `world.farm-animals`.
 - The build copies the index and the file of each checked entry to `app/src/main/assets/content/`. Do not edit that folder.
 - The test pictures of the kit are a separate base in `kit/test/fixtures/content/`, which the app does not ship (section "Test pictures").
 
@@ -42,12 +44,12 @@ The build changes only the value of `status` in `entry.json`. A `filled` or `che
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `id` | yes | `AREA.TOPIC.NAME`, equal to the path of the folder. |
-| `kind` | yes | `picture`. (`sound` and `screen` come in later stages.) |
+| `kind` | yes | `picture`, or `screen` for a planned screen (section "Planned screens"). (`sound` comes in a later stage.) |
 | `status` | yes | `planned`, `filled`, or `checked`. |
 | `names` | yes | The names of the thing in each language, such as `{"ru": ["кошка", "кот"], "en": ["cat"]}`. The search reads them first. |
 | `line` | yes | One line about the thing in each language, 3 to 160 characters. The model reads it in the list under the request. |
 | `words` | no | Other words of the search in each language: parts, actions, and close words. |
-| `topics` | yes | The topics of the entry, such as `world.animals`. |
+| `topics` | yes | The plan topics of the entry, with `_` in place of `-`, such as `world.pets` and `world.farm_animals`. |
 | `ages` | yes | The youngest and the oldest age of the person, from 3 to 18. |
 | `file` | after the fill | `picture.webp`. A planned entry has no file. |
 | `source` | yes | `made` (`image model`, `drawn`, `photo`, or `vector`), `credit` (the author and the licence, at most 80 characters), and `link` (empty or `https://...`). |
@@ -73,7 +75,7 @@ Give `credit` and `link` for each file from outside, such as a photo with a lice
 The alpha channel of the file sets how the screen shows it:
 
 - A cut-out has alpha: the thing on a transparent background. The screen puts it on the tint of the card and keeps all of it in view.
-  The objects of the world from the image model are cut-outs. Set `box` to the part of the square that the thing covers.
+  The objects of the world from the image model are cut-outs. `box` is the part of the square that the thing covers. The generator sets it (section "The generator").
 - A photo has no alpha. On the large picture card, it covers the card, keeps its ratio, and the card cuts its sides.
   Set `focus` when the main thing is not at the center, so the cut keeps it.
 
@@ -97,11 +99,53 @@ The owner states the budget of each paid batch. Do not write a key in any file.
 
 The heart of Alpha 22 gives 41,586 bytes with the command of step 2.
 
+### The generator
+
+`content/pictures.js` makes the picture of each planned entry of the image model. It names no entry and no topic.
+
+```
+bun content/pictures.js --limit N --cap N [--model MODEL] [--dry] [PREFIX]
+```
+
+1. It takes each entry with the kind `picture`, the status `planned`, and `source.made` `image model`. A PREFIX, such as `world.food.` or one id, narrows the set.
+2. The prompt is the one style text of this guide, a space, and the `recipe` of the entry. `--dry` prints each id and its prompt, and makes no call.
+3. It calls the OpenAI image API with the settings of the pictures of Alpha 22: the model `gpt-image-2.6-sunburst`, 1024 x 1024, a transparent background, PNG, and the quality `medium`. At most 4 calls run at the same time.
+4. It keeps each PNG outside Git, in `evidence/content/png/ID.png`. When that PNG exists, it makes no call for the entry.
+5. It converts the PNG with the command of step 2 of "Make the WebP file".
+6. It sets `box` from the bounds of the alpha channel: a pixel with an alpha above 16 is a part of the thing. The box is symmetric about the center, because the kit puts the box at the center of the square.
+7. It adds `"file": "picture.webp"` and `box`, and sets the status `filled`. Then, run `bun content/build.js`.
+
+The cap of the calls:
+
+- `--limit N` is required. It is the largest count of calls in this run.
+- `--cap N` is required. It is the largest count of calls in all runs. The file `evidence/content/picture-calls.json` (outside Git) counts each call before the script sends it, and keeps the `usage` of the reply. The script makes no call when the total is equal to the cap.
+- The owner states the cap of each paid batch.
+
+The script reads the key from `OPENAI_API_KEY`, else from its line in `~/.env`, as `kit/modelcheck.js` does. It sends the key only to `api.openai.com`, and it writes the key nowhere.
+
+The line of an entry ends with `EDGE` when the thing touches an edge of the image. Then, the model probably cut the thing.
+Look at each picture (step 4 of "Make the WebP file"). To make a faulty picture again, do these steps:
+
+1. Change the `recipe` of the entry.
+2. Remove `file`, `box`, and `picture.webp`, and set the status `planned`.
+3. Move the PNG out of `evidence/content/png/`.
+4. Run the generator with the id as PREFIX.
+
 ### Parts
 
 - Give the parts that a lesson names and that the picture shows clearly, at most 8.
 - Put `label` on the part, in the units of the box: x from -w/2 to w/2 and y from -h/2 to h/2, with y down.
 - Set `ring` so the mark ring covers the part. The label point and its ring must stay inside the box.
+
+## Planned screens
+
+A screen entry (`kind` `screen`) describes a ready screen that stage 3 of the plan makes.
+Until then, the entry stays `planned` with no file, and the build puts no planned entry into the index.
+
+- `source` is `{"made": "written", "credit": "", "link": ""}`.
+- `recipe` tells what the screen shows, what the person does on it, and which screen kind of today fits it: a scene with a walk, motion, `collect`, `predict`, `compare`, or a chart.
+- `recipe` names the pictures of the base that the screen uses by their ids, such as `world.animals.frog`.
+- The other fields are the fields of a picture. An example is `entries/world/animals/butterfly_growth/entry.json`.
 
 ## The build command
 
@@ -172,6 +216,12 @@ The test `kit/test/content.test.js` (T2) does these steps in a copy of the base,
 
 ## Test pictures
 
-- The six test pictures (cat, fish, owl, ladybug, sunflower, and kite) are drawn fixtures in `kit/test/fixtures/content/`, with no paid call.
+- The five test pictures are drawn fixtures in `kit/test/fixtures/content/`, with no paid call:
+  - the fish and the kite: cut-outs.
+  - the sunflower: a photo with no source line.
+  - the house: a 3:2 photo with a credit and a link.
+  - the lighthouse: a 2:3 photo with `focus`.
+- A test picture shows a thing that the base does not have, so each request of the stand and of the device tests has one right entry.
+  When a real entry of the same thing comes into the base, remove the test picture, and give its test role to a test picture of a different thing.
 - `bun kit/build.js` builds this base with the entries of `content/` into `app/src/androidTest/assets/content/`, which only the device tests read.
 - Do not put a test picture into `content/entries/`.

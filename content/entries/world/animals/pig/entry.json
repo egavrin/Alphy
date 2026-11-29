@@ -1,0 +1,61 @@
+{
+ "id": "world.animals.pig",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "свинья",
+   "свинка",
+   "хрюшка"
+  ],
+  "en": [
+   "pig",
+   "piggy"
+  ]
+ },
+ "line": {
+  "ru": "Свинья — животное фермы, которое ищет еду своим пятачком.",
+  "en": "A pig is a farm animal that uses its snout to find food."
+ },
+ "words": {
+  "ru": [
+   "пятачок",
+   "копытца",
+   "хвостик",
+   "уши",
+   "хрю",
+   "поросёнок",
+   "овощи",
+   "свинарник"
+  ],
+  "en": [
+   "snout",
+   "hooves",
+   "curly tail",
+   "ears",
+   "oink",
+   "piglet",
+   "vegetables",
+   "sty"
+  ]
+ },
+ "topics": [
+  "world.farm_animals",
+  "world.animal_groups"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole pale pink pig in a three-quarter view, with all four legs, both ears and its curly tail fully visible. Give it a round snout with two clear nostrils and small dark hooves.",
+ "box": [
+  94,
+  87.2
+ ]
+}

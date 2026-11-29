@@ -1,0 +1,61 @@
+{
+ "id": "world.animals.wolf",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "волк",
+   "волчок"
+  ],
+  "en": [
+   "wolf",
+   "gray wolf"
+  ]
+ },
+ "line": {
+  "ru": "Волк — дикое животное, которое воем зовёт свою стаю.",
+  "en": "A wolf is a wild animal that howls to call its pack."
+ },
+ "words": {
+  "ru": [
+   "лапы",
+   "уши",
+   "хвост",
+   "ау-у",
+   "волчонок",
+   "логово",
+   "мясо",
+   "стая"
+  ],
+  "en": [
+   "paws",
+   "ears",
+   "tail",
+   "howl",
+   "pup",
+   "den",
+   "meat",
+   "pack"
+  ]
+ },
+ "topics": [
+  "world.forest_animals",
+  "world.animal_homes",
+  "world.animal_food"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole gray wolf in a three-quarter view, with all four legs, both upright ears and its straight bushy tail fully visible. Give it a long muzzle, a pale chest and darker gray fur along its back.",
+ "box": [
+  93.8,
+  89.6
+ ]
+}

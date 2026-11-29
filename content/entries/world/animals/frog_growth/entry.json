@@ -1,0 +1,55 @@
+{
+ "id": "world.animals.frog_growth",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "как растёт лягушка",
+   "из головастика в лягушку"
+  ],
+  "en": [
+   "frog life cycle",
+   "tadpole to frog"
+  ]
+ },
+ "line": {
+  "ru": "Посмотри, как у головастика вырастают лапы и он становится лягушкой.",
+  "en": "Watch a tadpole grow legs and become a frog."
+ },
+ "words": {
+  "ru": [
+   "икра",
+   "головастик",
+   "лапки",
+   "хвост",
+   "рост",
+   "пруд",
+   "земноводное",
+   "превращение"
+  ],
+  "en": [
+   "spawn",
+   "tadpole",
+   "legs",
+   "tail",
+   "growth",
+   "pond",
+   "amphibian",
+   "metamorphosis"
+  ]
+ },
+ "topics": [
+  "world.life_cycles",
+  "world.animal_babies"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A motion screen shows an egg, a tadpole, a tadpole with legs and an adult frog. The person uses a play control to run the growth over time, pauses to inspect the legs and shrinking tail, and restarts the sequence. Use world.animals.frog for the adult and simple screen drawings for the egg and tadpole stages."
+}

@@ -1,0 +1,63 @@
+{
+ "id": "world.animals.turtle",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "морская черепаха",
+   "черепаха",
+   "черепашка"
+  ],
+  "en": [
+   "sea turtle",
+   "turtle"
+  ]
+ },
+ "line": {
+  "ru": "Морская черепаха — рептилия с панцирем, которая гребёт ластами.",
+  "en": "A sea turtle is a reptile with a shell that paddles with flippers."
+ },
+ "words": {
+  "ru": [
+   "панцирь",
+   "ласты",
+   "хвост",
+   "клюв",
+   "плавает",
+   "водоросли",
+   "черепашонок",
+   "океан"
+  ],
+  "en": [
+   "shell",
+   "flippers",
+   "tail",
+   "beak",
+   "swims",
+   "seagrass",
+   "hatchling",
+   "ocean"
+  ]
+ },
+ "topics": [
+  "world.sea_animals",
+  "world.animal_groups",
+  "world.endangered",
+  "world.animal_bodies"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole green sea turtle floating alone in a three-quarter view from slightly above, with all four flippers, its head and its short tail fully visible. Give it an olive-brown oval shell with broad polygon plates and pale green limbs.",
+ "box": [
+  95.1,
+  73.2
+ ]
+}

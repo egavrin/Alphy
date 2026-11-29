@@ -1,0 +1,56 @@
+{
+ "id": "world.food.seed_to_fruit",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "от семечка до плода",
+   "как вырастает помидор"
+  ],
+  "en": [
+   "seed to fruit",
+   "how a tomato grows"
+  ]
+ },
+ "line": {
+  "ru": "Пройди путь от семечка до помидора и узнай, зачем растению цветок.",
+  "en": "Follow a seed as it grows into a tomato plant whose flower becomes a fruit."
+ },
+ "words": {
+  "ru": [
+   "семя",
+   "росток",
+   "корень",
+   "стебель",
+   "лист",
+   "цветок",
+   "помидор",
+   "рост"
+  ],
+  "en": [
+   "seed",
+   "sprout",
+   "root",
+   "stem",
+   "leaf",
+   "flower",
+   "tomato",
+   "growth"
+  ]
+ },
+ "topics": [
+  "world.plant_growth",
+  "world.life_cycles",
+  "world.plants_parts"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A scene with a walk shows seed, sprout, tomato plant, flower and ripe tomato in order. The person steps through the stages with next and back controls and selects roots, stem, leaves, flower and fruit to see their roles. Use world.food.tomato for the ripe fruit and screen drawings for the plant stages. Finish by showing the seeds inside the fruit and the return to the first stage."
+}

@@ -1,0 +1,61 @@
+{
+ "id": "world.animals.polar_bear",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "белый медведь",
+   "полярный мишка"
+  ],
+  "en": [
+   "polar bear",
+   "white bear"
+  ]
+ },
+ "line": {
+  "ru": "Белый медведь — полярное животное, которому густая шерсть помогает сохранять тепло.",
+  "en": "A polar bear is a polar animal whose thick fur helps it stay warm."
+ },
+ "words": {
+  "ru": [
+   "шерсть",
+   "лапы",
+   "когти",
+   "нос",
+   "плавает",
+   "медвежонок",
+   "тюлени",
+   "арктика"
+  ],
+  "en": [
+   "fur",
+   "paws",
+   "claws",
+   "nose",
+   "swims",
+   "cub",
+   "seals",
+   "arctic"
+  ]
+ },
+ "topics": [
+  "world.arctic_animals",
+  "world.endangered",
+  "world.habitats"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole polar bear in a three-quarter view, with all four legs, both round ears and its short tail fully visible. Use warm white fur, a long neck, broad paws and a black nose.",
+ "box": [
+  81.5,
+  96.1
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "id": "world.animals.cat",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кошка",
+   "кот",
+   "киса",
+   "котик"
+  ],
+  "en": [
+   "cat",
+   "kitty"
+  ]
+ },
+ "line": {
+  "ru": "Кошка — домашнее животное, которое умеет мурлыкать.",
+  "en": "A cat is a pet that can purr."
+ },
+ "words": {
+  "ru": [
+   "усы",
+   "лапы",
+   "хвост",
+   "шерсть",
+   "мяу",
+   "мурлычет",
+   "котёнок",
+   "мясо"
+  ],
+  "en": [
+   "whiskers",
+   "paws",
+   "tail",
+   "fur",
+   "meow",
+   "purr",
+   "kitten",
+   "meat"
+  ]
+ },
+ "topics": [
+  "world.pets",
+  "world.animal_groups",
+  "world.animal_babies",
+  "world.animal_bodies",
+  "world.animal_sounds",
+  "numbers.more_fewer",
+  "language.first_sounds"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole orange tabby cat in a three-quarter view, with all four legs, both ears and its curved tail fully visible. Dark orange stripes and long white whiskers make its face easy to recognize.",
+ "box": [
+  89.3,
+  89.8
+ ]
+}

@@ -1,0 +1,61 @@
+{
+ "id": "world.animals.squirrel",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "белка",
+   "белочка"
+  ],
+  "en": [
+   "squirrel",
+   "red squirrel"
+  ]
+ },
+ "line": {
+  "ru": "Белка — лесной грызун, который прячет орехи про запас.",
+  "en": "A squirrel is a forest rodent that hides nuts for later."
+ },
+ "words": {
+  "ru": [
+   "хвост",
+   "кисточки",
+   "лапки",
+   "прыгает",
+   "бельчонок",
+   "дупло",
+   "орехи",
+   "семена"
+  ],
+  "en": [
+   "tail",
+   "ear tufts",
+   "paws",
+   "leaps",
+   "kitten",
+   "tree hollow",
+   "nuts",
+   "seeds"
+  ]
+ },
+ "topics": [
+  "world.forest_animals",
+  "world.animal_homes",
+  "world.animal_food"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole red squirrel in a three-quarter view, with all four legs, both tufted ears and its large curled tail fully visible. Use russet fur and a cream belly, with the tail arched beside its body.",
+ "box": [
+  95.3,
+  94.5
+ ]
+}

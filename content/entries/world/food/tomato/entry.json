@@ -1,0 +1,65 @@
+{
+ "id": "world.food.tomato",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "помидор",
+   "томат",
+   "помидорчик"
+  ],
+  "en": [
+   "tomato",
+   "red tomato"
+  ]
+ },
+ "line": {
+  "ru": "Помидор — сочный плод с семенами, который мы едим как овощ.",
+  "en": "A tomato is a juicy fruit with seeds that we eat as a vegetable."
+ },
+ "words": {
+  "ru": [
+   "кожица",
+   "мякоть",
+   "семена",
+   "чашелистики",
+   "красный",
+   "сочный",
+   "куст",
+   "грядка"
+  ],
+  "en": [
+   "skin",
+   "flesh",
+   "seeds",
+   "sepals",
+   "red",
+   "juicy",
+   "plant",
+   "vegetable patch"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables",
+  "world.plants_parts",
+  "world.plant_growth",
+  "world.life_cycles",
+  "people.food_sources",
+  "body.healthy_food"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole tomato in a three-quarter view, entirely in view with its short green stem and star-shaped green calyx. Use a round red body with gentle lobes at the top.",
+ "box": [
+  82.6,
+  83.6
+ ]
+}

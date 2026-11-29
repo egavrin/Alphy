@@ -1,0 +1,61 @@
+{
+ "id": "world.animals.ladybug",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "божья коровка",
+   "жучок в горошек"
+  ],
+  "en": [
+   "ladybug",
+   "ladybird"
+  ]
+ },
+ "line": {
+  "ru": "Божья коровка — маленький жук, который ест тлю и помогает растениям.",
+  "en": "A ladybug is a small beetle that eats aphids and helps plants."
+ },
+ "words": {
+  "ru": [
+   "пятнышки",
+   "надкрылья",
+   "лапки",
+   "усики",
+   "летает",
+   "тля",
+   "личинка",
+   "сад"
+  ],
+  "en": [
+   "spots",
+   "wing cases",
+   "legs",
+   "antennae",
+   "flies",
+   "aphids",
+   "larva",
+   "garden"
+  ]
+ },
+ "topics": [
+  "world.insects",
+  "world.animal_groups",
+  "world.animal_food"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole ladybug in a three-quarter view from above, with all six legs, both antennae and both closed wing cases fully visible. Give it red wing cases with large black spots and a small black head with cream cheek patches.",
+ "box": [
+  93,
+  85.2
+ ]
+}

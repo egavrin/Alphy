@@ -1,0 +1,63 @@
+{
+ "id": "world.animals.fox",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лиса",
+   "лисичка",
+   "лисица"
+  ],
+  "en": [
+   "fox",
+   "red fox"
+  ]
+ },
+ "line": {
+  "ru": "Лиса — лесное животное с пушистым хвостом и очень чутким слухом.",
+  "en": "A fox is a forest animal with a bushy tail and very sharp hearing."
+ },
+ "words": {
+  "ru": [
+   "хвост",
+   "уши",
+   "лапы",
+   "нюхает",
+   "лисенок",
+   "нора",
+   "мыши",
+   "хищник"
+  ],
+  "en": [
+   "tail",
+   "ears",
+   "paws",
+   "sniffs",
+   "cub",
+   "den",
+   "mice",
+   "predator"
+  ]
+ },
+ "topics": [
+  "world.forest_animals",
+  "world.animal_homes",
+  "world.animal_needs",
+  "world.food_chains"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole red fox in a three-quarter view, with all four legs, both pointed ears and its bushy tail fully visible. Use orange-red fur, dark lower legs and a white chest and tail tip.",
+ "box": [
+  93,
+  90.4
+ ]
+}

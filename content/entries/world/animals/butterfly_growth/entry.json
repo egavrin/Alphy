@@ -1,0 +1,55 @@
+{
+ "id": "world.animals.butterfly_growth",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "как растёт бабочка",
+   "превращение бабочки"
+  ],
+  "en": [
+   "butterfly life cycle",
+   "how a butterfly grows"
+  ]
+ },
+ "line": {
+  "ru": "Узнай, как из яйца появляется гусеница, а потом бабочка.",
+  "en": "Explore how a butterfly grows from an egg through caterpillar and pupa stages."
+ },
+ "words": {
+  "ru": [
+   "яйцо",
+   "гусеница",
+   "куколка",
+   "крылья",
+   "рост",
+   "этапы",
+   "насекомое",
+   "превращение"
+  ],
+  "en": [
+   "egg",
+   "caterpillar",
+   "pupa",
+   "wings",
+   "growth",
+   "stages",
+   "insect",
+   "metamorphosis"
+  ]
+ },
+ "topics": [
+  "world.life_cycles",
+  "world.insects"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A scene with a walk shows egg, caterpillar, pupa and adult butterfly in order. The person steps through the four stages with next and back controls and sees what changes at each stage. Use world.animals.butterfly for the adult and simple screen drawings for the earlier stages."
+}

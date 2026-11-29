@@ -1,0 +1,61 @@
+{
+ "id": "world.animals.penguin",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пингвин",
+   "пингвинчик"
+  ],
+  "en": [
+   "penguin",
+   "little penguin"
+  ]
+ },
+ "line": {
+  "ru": "Пингвин — птица, которая не летает, зато отлично плавает.",
+  "en": "A penguin is a bird that cannot fly but is a great swimmer."
+ },
+ "words": {
+  "ru": [
+   "клюв",
+   "крылья",
+   "перья",
+   "лапы",
+   "плавает",
+   "птенец",
+   "рыба",
+   "антарктика"
+  ],
+  "en": [
+   "beak",
+   "wings",
+   "feathers",
+   "feet",
+   "swims",
+   "chick",
+   "fish",
+   "antarctic"
+  ]
+ },
+ "topics": [
+  "world.arctic_animals",
+  "world.birds",
+  "world.animal_bodies"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole emperor penguin standing alone in a three-quarter view, with both legs, both flipper-like wings and its short tail fully visible. Give it a black back, a white belly and golden patches beside its neck.",
+ "box": [
+  56.5,
+  96.9
+ ]
+}

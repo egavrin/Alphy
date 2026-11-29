@@ -1,0 +1,62 @@
+{
+ "id": "world.food.grapes",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "виноград",
+   "виноградик"
+  ],
+  "en": [
+   "grapes",
+   "bunch of grapes"
+  ]
+ },
+ "line": {
+  "ru": "Виноград — сочные ягоды, которые растут вместе в грозди.",
+  "en": "Grapes are juicy fruits that grow together in a bunch."
+ },
+ "words": {
+  "ru": [
+   "гроздь",
+   "ягоды",
+   "лоза",
+   "косточки",
+   "кожица",
+   "сок",
+   "сладкий",
+   "фиолетовый"
+  ],
+  "en": [
+   "cluster",
+   "berries",
+   "vine",
+   "seeds",
+   "skin",
+   "juice",
+   "sweet",
+   "purple"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables",
+  "body.healthy_food",
+  "numbers.more_fewer",
+  "numbers.count_to_ten"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole bunch of purple grapes in a three-quarter view, entirely in view including its short green stem. Use distinct round berries in a compact tapered cluster.",
+ "box": [
+  64.6,
+  90.4
+ ]
+}

@@ -1,0 +1,66 @@
+{
+ "id": "world.animals.dog",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "собака",
+   "собачка",
+   "пёс",
+   "пёсик"
+  ],
+  "en": [
+   "dog",
+   "doggy"
+  ]
+ },
+ "line": {
+  "ru": "Собака — домашнее животное, которое узнаёт тебя по запаху.",
+  "en": "A dog is a pet that can recognize you by your smell."
+ },
+ "words": {
+  "ru": [
+   "лапы",
+   "хвост",
+   "уши",
+   "гав",
+   "щенок",
+   "будка",
+   "мясо",
+   "поводок"
+  ],
+  "en": [
+   "paws",
+   "tail",
+   "ears",
+   "woof",
+   "puppy",
+   "kennel",
+   "meat",
+   "leash"
+  ]
+ },
+ "topics": [
+  "world.pets",
+  "world.animal_groups",
+  "world.animal_babies",
+  "world.animal_homes",
+  "world.animal_sounds",
+  "language.syllables"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole golden-brown dog in a three-quarter view, with all four legs, both floppy ears and its raised tail fully visible. Give it a cream muzzle and a large dark nose.",
+ "box": [
+  88.8,
+  92.7
+ ]
+}

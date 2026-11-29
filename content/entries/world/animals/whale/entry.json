@@ -1,0 +1,63 @@
+{
+ "id": "world.animals.whale",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кит",
+   "китик",
+   "горбатый кит"
+  ],
+  "en": [
+   "whale",
+   "humpback whale"
+  ]
+ },
+ "line": {
+  "ru": "Кит — морское млекопитающее, а горбатые киты поют длинные песни.",
+  "en": "A whale is a sea mammal, and humpback whales sing long songs."
+ },
+ "words": {
+  "ru": [
+   "плавники",
+   "хвост",
+   "дыхало",
+   "песня",
+   "плавает",
+   "китёнок",
+   "криль",
+   "океан"
+  ],
+  "en": [
+   "flippers",
+   "tail",
+   "blowhole",
+   "song",
+   "swims",
+   "calf",
+   "krill",
+   "ocean"
+  ]
+ },
+ "topics": [
+  "world.arctic_animals",
+  "world.sea_animals",
+  "world.animal_groups",
+  "world.habitats"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole humpback whale floating alone in a three-quarter view, with both long pectoral flippers, its small dorsal fin and both tail flukes fully visible. Use blue-gray above, cream below and clear throat grooves.",
+ "box": [
+  99,
+  64.8
+ ]
+}

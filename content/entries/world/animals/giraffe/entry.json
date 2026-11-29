@@ -1,0 +1,61 @@
+{
+ "id": "world.animals.giraffe",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "жираф",
+   "жирафик"
+  ],
+  "en": [
+   "giraffe",
+   "tall giraffe"
+  ]
+ },
+ "line": {
+  "ru": "Жираф, самое высокое животное саванны",
+  "en": "A giraffe, the tallest animal of the savanna"
+ },
+ "words": {
+  "ru": [
+   "длинная шея",
+   "пятна",
+   "рожки",
+   "копыта",
+   "хвост",
+   "листья",
+   "жирафёнок",
+   "высота"
+  ],
+  "en": [
+   "long neck",
+   "spots",
+   "horns",
+   "hooves",
+   "tail",
+   "leaves",
+   "calf",
+   "height"
+  ]
+ },
+ "topics": [
+  "world.wild_africa",
+  "world.animal_bodies",
+  "numbers.measure_length"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole giraffe in a three-quarter view, with all four long legs, both ears, both small horns and its tufted tail fully visible. Give it a very long neck and large brown patches on a golden coat.",
+ "box": [
+  53.6,
+  99
+ ]
+}

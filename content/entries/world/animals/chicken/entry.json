@@ -1,0 +1,63 @@
+{
+ "id": "world.animals.chicken",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "курица",
+   "курочка"
+  ],
+  "en": [
+   "hen",
+   "chicken"
+  ]
+ },
+ "line": {
+  "ru": "Курица — домашняя птица, которая несёт яйца и кудахчет.",
+  "en": "A hen is a farm bird that lays eggs and clucks."
+ },
+ "words": {
+  "ru": [
+   "клюв",
+   "перья",
+   "крылья",
+   "ко-ко",
+   "цыплёнок",
+   "зерно",
+   "курятник",
+   "яйцо"
+  ],
+  "en": [
+   "beak",
+   "feathers",
+   "wings",
+   "cluck",
+   "chick",
+   "grain",
+   "coop",
+   "egg"
+  ]
+ },
+ "topics": [
+  "world.farm_animals",
+  "world.birds",
+  "world.animal_babies",
+  "world.life_cycles",
+  "people.food_sources"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole brown hen standing alone in a three-quarter view, with both legs, both folded wings and its short tail fully visible. Give it a small red comb and a yellow beak, with no rooster tail plumes.",
+ "box": [
+  67.4,
+  95.6
+ ]
+}

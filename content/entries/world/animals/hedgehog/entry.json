@@ -1,0 +1,60 @@
+{
+ "id": "world.animals.hedgehog",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ёж",
+   "ёжик"
+  ],
+  "en": [
+   "hedgehog",
+   "little hedgehog"
+  ]
+ },
+ "line": {
+  "ru": "Ёж — маленькое животное, которое сворачивается в колючий клубок.",
+  "en": "A hedgehog is a small animal that curls into a spiky ball."
+ },
+ "words": {
+  "ru": [
+   "иголки",
+   "нос",
+   "лапки",
+   "сворачивается",
+   "фыркает",
+   "ежонок",
+   "насекомые",
+   "лес"
+  ],
+  "en": [
+   "spines",
+   "nose",
+   "paws",
+   "curls",
+   "snuffle",
+   "hoglet",
+   "insects",
+   "forest"
+  ]
+ },
+ "topics": [
+  "world.forest_animals",
+  "world.animal_bodies"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole hedgehog in a three-quarter view, with all four short legs, both small ears and its tiny tail fully visible. Give it rounded brown spines across its back and a cream pointed face with a dark nose.",
+ "box": [
+  89.3,
+  77.6
+ ]
+}

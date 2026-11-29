@@ -1,0 +1,64 @@
+{
+ "id": "world.animals.butterfly",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "бабочка",
+   "бабочка-красавица"
+  ],
+  "en": [
+   "butterfly",
+   "pretty butterfly"
+  ]
+ },
+ "line": {
+  "ru": "Бабочка — насекомое с яркими крыльями, которое раньше было гусеницей.",
+  "en": "A butterfly is an insect with bright wings that was once a caterpillar."
+ },
+ "words": {
+  "ru": [
+   "крылья",
+   "усики",
+   "лапки",
+   "хоботок",
+   "нектар",
+   "гусеница",
+   "куколка",
+   "цветок"
+  ],
+  "en": [
+   "wings",
+   "antennae",
+   "legs",
+   "proboscis",
+   "nectar",
+   "caterpillar",
+   "pupa",
+   "flower"
+  ]
+ },
+ "topics": [
+  "world.insects",
+  "world.animal_groups",
+  "world.life_cycles",
+  "world.flowers",
+  "numbers.symmetry",
+  "language.syllables"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole butterfly flying alone in a view from above, with all four spread wings, all six legs, both antennae and its entire body fully visible. Use orange wings with bold black borders and matching cream spots on both sides.",
+ "box": [
+  97.9,
+  71.9
+ ]
+}

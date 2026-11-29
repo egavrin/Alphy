@@ -1,0 +1,62 @@
+{
+ "id": "world.dinosaurs.velociraptor",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "велоцираптор",
+   "раптор"
+  ],
+  "en": [
+   "velociraptor",
+   "raptor"
+  ]
+ },
+ "line": {
+  "ru": "Велоцираптор — небольшой пернатый динозавр с изогнутым когтем на каждой задней лапе.",
+  "en": "A velociraptor was a small feathered dinosaur with a curved claw on each hind foot."
+ },
+ "words": {
+  "ru": [
+   "перья",
+   "когти",
+   "хвост",
+   "зубы",
+   "ноги",
+   "мясо",
+   "яйцо",
+   "мел"
+  ],
+  "en": [
+   "feathers",
+   "claws",
+   "tail",
+   "teeth",
+   "legs",
+   "meat",
+   "egg",
+   "cretaceous"
+  ]
+ },
+ "topics": [
+  "world.dinosaurs",
+  "world.animal_food",
+  "people.long_ago",
+  "numbers.measure_length"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole small feathered velociraptor in a three-quarter view, with both hind legs, both feathered arms and its entire long tail fully visible. Use russet and cream feathers, a narrow snout and one raised curved claw on each hind foot.",
+ "box": [
+  98.2,
+  80.7
+ ]
+}

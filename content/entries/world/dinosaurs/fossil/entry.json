@@ -1,0 +1,63 @@
+{
+ "id": "world.dinosaurs.fossil",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "окаменелость",
+   "аммонит",
+   "каменная ракушка"
+  ],
+  "en": [
+   "fossil",
+   "ammonite",
+   "fossil shell"
+  ]
+ },
+ "line": {
+  "ru": "Аммонит — древнее морское животное, чья спиральная раковина сохранилась в камне.",
+  "en": "An ammonite was an ancient sea animal whose spiral shell remains as a fossil in stone."
+ },
+ "words": {
+  "ru": [
+   "спираль",
+   "раковина",
+   "камень",
+   "рёбра",
+   "отпечаток",
+   "слои",
+   "раскопки",
+   "древний"
+  ],
+  "en": [
+   "spiral",
+   "shell",
+   "stone",
+   "ribs",
+   "imprint",
+   "layers",
+   "dig",
+   "ancient"
+  ]
+ },
+ "topics": [
+  "world.dinosaurs",
+  "world.rocks_soil",
+  "people.long_ago"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole ammonite fossil embedded in a small oval piece of stone in a front view, with the entire stone and shell in view. Use warm gray stone and a tan spiral shell with clear raised ribs and a tight central coil.",
+ "box": [
+  89.3,
+  89.8
+ ]
+}

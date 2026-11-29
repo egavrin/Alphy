@@ -1,0 +1,55 @@
+{
+ "id": "world.dinosaurs.plant_or_meat_eater",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "что ел динозавр",
+   "растения или мясо"
+  ],
+  "en": [
+   "dinosaur diets",
+   "plants or meat"
+  ]
+ },
+ "line": {
+  "ru": "Рассмотри зубы динозавра и угадай, помогали ли они есть растения или мясо.",
+  "en": "Look at dinosaur teeth and guess whether they helped it eat plants or meat."
+ },
+ "words": {
+  "ru": [
+   "зубы",
+   "челюсти",
+   "острые",
+   "плоские",
+   "листья",
+   "хищник",
+   "травоядный",
+   "выбор"
+  ],
+  "en": [
+   "teeth",
+   "jaws",
+   "sharp",
+   "flat",
+   "leaves",
+   "carnivore",
+   "herbivore",
+   "choice"
+  ]
+ },
+ "topics": [
+  "world.dinosaurs",
+  "world.animal_food"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A predict screen uses world.dinosaurs.tyrannosaurus, world.dinosaurs.velociraptor, world.dinosaurs.triceratops and world.dinosaurs.brachiosaurus with enlarged screen drawings of their teeth. The person chooses plants or meat before the answer appears. Show sharp cutting teeth for the meat eaters, grinding tooth rows for triceratops and leaf-stripping teeth for brachiosaurus, with a brief explanation of each shape."
+}

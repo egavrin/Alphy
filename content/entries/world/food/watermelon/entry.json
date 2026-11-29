@@ -1,0 +1,62 @@
+{
+ "id": "world.food.watermelon",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "арбуз",
+   "арбузик"
+  ],
+  "en": [
+   "watermelon",
+   "big watermelon"
+  ]
+ },
+ "line": {
+  "ru": "Арбуз — большой сочный плод с красной мякотью под полосатой коркой.",
+  "en": "A watermelon is a large juicy fruit with red flesh inside a striped rind."
+ },
+ "words": {
+  "ru": [
+   "корка",
+   "мякоть",
+   "семечки",
+   "полосы",
+   "долька",
+   "сладкий",
+   "бахча",
+   "лето"
+  ],
+  "en": [
+   "rind",
+   "flesh",
+   "seeds",
+   "stripes",
+   "slice",
+   "sweet",
+   "vine",
+   "summer"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables",
+  "body.healthy_food",
+  "world.plants_parts",
+  "numbers.halves_quarters"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole watermelon and one triangular slice beside it in a three-quarter view, both entirely in view. Give the melon dark green stripes on light green and the slice red flesh with black seeds and a pale inner rind.",
+ "box": [
+  88.5,
+  86.5
+ ]
+}

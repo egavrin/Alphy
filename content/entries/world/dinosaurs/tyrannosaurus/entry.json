@@ -1,0 +1,64 @@
+{
+ "id": "world.dinosaurs.tyrannosaurus",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "тираннозавр",
+   "ти-рекс",
+   "рекс"
+  ],
+  "en": [
+   "tyrannosaurus",
+   "t. rex",
+   "t-rex"
+  ]
+ },
+ "line": {
+  "ru": "Тираннозавр — огромный хищный динозавр с мощными челюстями и маленькими передними лапами.",
+  "en": "A tyrannosaurus was a huge meat-eating dinosaur with strong jaws and tiny arms."
+ },
+ "words": {
+  "ru": [
+   "зубы",
+   "челюсти",
+   "хвост",
+   "ноги",
+   "когти",
+   "мясо",
+   "яйцо",
+   "мел"
+  ],
+  "en": [
+   "teeth",
+   "jaws",
+   "tail",
+   "legs",
+   "claws",
+   "meat",
+   "egg",
+   "cretaceous"
+  ]
+ },
+ "topics": [
+  "world.dinosaurs",
+  "world.animal_food",
+  "people.long_ago",
+  "numbers.measure_length"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole tyrannosaurus in a three-quarter view, with both hind legs, both tiny two-fingered arms and its entire long tail fully visible. Use earthy green skin, a large deep head and strong jaws with a few visible ivory teeth.",
+ "box": [
+  97.7,
+  87.2
+ ]
+}

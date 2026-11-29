@@ -1,0 +1,60 @@
+{
+ "id": "world.animals.zebra",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "зебра",
+   "зеброчка"
+  ],
+  "en": [
+   "zebra",
+   "stripy zebra"
+  ]
+ },
+ "line": {
+  "ru": "Зебра — дикое животное, у которого у каждой свой узор полос.",
+  "en": "A zebra is a wild animal with its own special pattern of stripes."
+ },
+ "words": {
+  "ru": [
+   "полосы",
+   "грива",
+   "копыта",
+   "хвост",
+   "бегает",
+   "трава",
+   "жеребёнок",
+   "саванна"
+  ],
+  "en": [
+   "stripes",
+   "mane",
+   "hooves",
+   "tail",
+   "runs",
+   "grass",
+   "foal",
+   "savanna"
+  ]
+ },
+ "topics": [
+  "world.wild_africa",
+  "world.animal_groups"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole zebra in a three-quarter view, with all four legs, both ears and its tufted tail fully visible. Use bold black stripes on white and a short upright striped mane.",
+ "box": [
+  83.1,
+  99
+ ]
+}

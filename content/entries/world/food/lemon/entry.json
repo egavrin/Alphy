@@ -1,0 +1,61 @@
+{
+ "id": "world.food.lemon",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лимон",
+   "лимончик"
+  ],
+  "en": [
+   "lemon",
+   "yellow lemon"
+  ]
+ },
+ "line": {
+  "ru": "Лимон — жёлтый цитрусовый плод с очень кислым соком.",
+  "en": "A lemon is a yellow citrus fruit with very sour juice."
+ },
+ "words": {
+  "ru": [
+   "кожура",
+   "дольки",
+   "сок",
+   "косточки",
+   "кислый",
+   "цитрус",
+   "аромат",
+   "дерево"
+  ],
+  "en": [
+   "peel",
+   "segments",
+   "juice",
+   "seeds",
+   "sour",
+   "citrus",
+   "scent",
+   "tree"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables",
+  "body.healthy_food",
+  "body.five_senses"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole lemon in a three-quarter view, entirely in view with one attached green leaf. Use bright yellow dimpled peel, an oval body and a small pointed tip at each end.",
+ "box": [
+  67.7,
+  84.9
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "id": "world.animals.goat",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "коза",
+   "козочка"
+  ],
+  "en": [
+   "goat",
+   "nanny goat"
+  ]
+ },
+ "line": {
+  "ru": "Коза — животное фермы, которое ловко взбирается на камни.",
+  "en": "A goat is a farm animal that can climb rocks with ease."
+ },
+ "words": {
+  "ru": [
+   "рога",
+   "бородка",
+   "копыта",
+   "хвост",
+   "ме",
+   "козлёнок",
+   "листья",
+   "хлев"
+  ],
+  "en": [
+   "horns",
+   "beard",
+   "hooves",
+   "tail",
+   "bleat",
+   "kid",
+   "leaves",
+   "barn"
+  ]
+ },
+ "topics": [
+  "world.farm_animals",
+  "world.animal_groups"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole white goat in a three-quarter view, with all four legs, both ears, both backward-curved horns and its short raised tail fully visible. Give it a small beard and tan patches on its face.",
+ "box": [
+  88,
+  98.2
+ ]
+}

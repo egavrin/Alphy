@@ -1,0 +1,63 @@
+{
+ "id": "world.food.carrot",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "морковь",
+   "морковка"
+  ],
+  "en": [
+   "carrot",
+   "orange carrot"
+  ]
+ },
+ "line": {
+  "ru": "Морковь — хрустящий овощ, чей оранжевый корень растёт под землёй.",
+  "en": "A carrot is a crunchy vegetable whose orange root grows underground."
+ },
+ "words": {
+  "ru": [
+   "корень",
+   "ботва",
+   "оранжевая",
+   "хрустит",
+   "сладкая",
+   "грядка",
+   "почва",
+   "овощ"
+  ],
+  "en": [
+   "root",
+   "leafy top",
+   "orange",
+   "crunch",
+   "sweet",
+   "vegetable patch",
+   "soil",
+   "vegetable"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables",
+  "world.plants_parts",
+  "people.food_sources",
+  "body.healthy_food",
+  "body.five_senses"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole carrot in a three-quarter view, entirely in view from its green feathery top to its tapered root tip. Use a bright orange root with a few shallow horizontal ridges.",
+ "box": [
+  81.5,
+  95.3
+ ]
+}

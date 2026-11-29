@@ -1,0 +1,61 @@
+{
+ "id": "world.animals.octopus",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "осьминог",
+   "осьминожек"
+  ],
+  "en": [
+   "octopus",
+   "little octopus"
+  ]
+ },
+ "line": {
+  "ru": "Осьминог — морское животное с восемью гибкими руками и присосками.",
+  "en": "An octopus is a sea animal with eight flexible arms and suckers."
+ },
+ "words": {
+  "ru": [
+   "руки",
+   "присоски",
+   "мантия",
+   "чернила",
+   "ползает",
+   "крабы",
+   "яйца",
+   "море"
+  ],
+  "en": [
+   "arms",
+   "suckers",
+   "mantle",
+   "ink",
+   "crawls",
+   "crabs",
+   "eggs",
+   "sea"
+  ]
+ },
+ "topics": [
+  "world.sea_animals",
+  "world.animal_bodies",
+  "world.animal_food"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole coral-orange octopus floating alone in a three-quarter view, with all eight arms fully visible and spread apart. Give it a rounded mantle and pale circular suckers along the curved arms.",
+ "box": [
+  95.1,
+  89.6
+ ]
+}

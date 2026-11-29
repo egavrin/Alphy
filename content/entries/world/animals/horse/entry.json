@@ -1,0 +1,63 @@
+{
+ "id": "world.animals.horse",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лошадь",
+   "лошадка",
+   "конь"
+  ],
+  "en": [
+   "horse",
+   "horsie"
+  ]
+ },
+ "line": {
+  "ru": "Лошадь — сильное животное фермы, которое быстро скачет.",
+  "en": "A horse is a strong farm animal that can gallop fast."
+ },
+ "words": {
+  "ru": [
+   "грива",
+   "копыта",
+   "хвост",
+   "скачет",
+   "иго-го",
+   "жеребёнок",
+   "сено",
+   "конюшня"
+  ],
+  "en": [
+   "mane",
+   "hooves",
+   "tail",
+   "gallop",
+   "neigh",
+   "foal",
+   "hay",
+   "stable"
+  ]
+ },
+ "topics": [
+  "world.farm_animals",
+  "world.animal_homes",
+  "world.animal_sounds",
+  "people.long_ago"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole chestnut horse in a three-quarter view, with all four legs, both ears and its long tail fully visible. Give it a dark brown mane and a white stripe down its face.",
+ "box": [
+  84.9,
+  96.6
+ ]
+}

@@ -1,0 +1,66 @@
+{
+ "id": "world.animals.frog",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лягушка",
+   "лягушечка",
+   "квакушка"
+  ],
+  "en": [
+   "frog",
+   "froggy"
+  ]
+ },
+ "line": {
+  "ru": "Лягушка — земноводное, которое начинает жизнь головастиком.",
+  "en": "A frog is an amphibian that begins life as a tadpole."
+ },
+ "words": {
+  "ru": [
+   "лапы",
+   "перепонки",
+   "язык",
+   "ква",
+   "головастик",
+   "икра",
+   "насекомые",
+   "пруд"
+  ],
+  "en": [
+   "legs",
+   "webbed feet",
+   "tongue",
+   "ribbit",
+   "tadpole",
+   "spawn",
+   "insects",
+   "pond"
+  ]
+ },
+ "topics": [
+  "world.animal_groups",
+  "world.animal_babies",
+  "world.animal_homes",
+  "world.animal_sounds",
+  "world.life_cycles",
+  "numbers.count_to_ten",
+  "numbers.add_within_ten"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole green adult frog in a three-quarter view, with all four legs and every webbed foot fully visible. Give it a pale cream belly, large raised eyes and long folded hind legs.",
+ "box": [
+  90.4,
+  82
+ ]
+}

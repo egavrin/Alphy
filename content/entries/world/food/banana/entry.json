@@ -1,0 +1,62 @@
+{
+ "id": "world.food.banana",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "банан",
+   "бананчик"
+  ],
+  "en": [
+   "banana",
+   "yellow banana"
+  ]
+ },
+ "line": {
+  "ru": "Банан — сладкий плод с мягкой мякотью под жёлтой кожурой.",
+  "en": "A banana is a sweet fruit with soft flesh inside a yellow peel."
+ },
+ "words": {
+  "ru": [
+   "кожура",
+   "мякоть",
+   "жёлтый",
+   "изогнутый",
+   "сладкий",
+   "чистить",
+   "тропики",
+   "плод"
+  ],
+  "en": [
+   "peel",
+   "flesh",
+   "yellow",
+   "curved",
+   "sweet",
+   "unpeel",
+   "tropics",
+   "fruit"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables",
+  "body.healthy_food",
+  "language.syllables",
+  "numbers.charts_graphs"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole unpeeled banana in a side view, with both ends fully in view. Use a clear crescent curve, a warm yellow peel and small brown tips.",
+ "box": [
+  92.2,
+  63.3
+ ]
+}

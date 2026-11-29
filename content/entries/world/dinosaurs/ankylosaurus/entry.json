@@ -1,0 +1,61 @@
+{
+ "id": "world.dinosaurs.ankylosaurus",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "анкилозавр",
+   "бронированный динозавр"
+  ],
+  "en": [
+   "ankylosaurus",
+   "armored dinosaur"
+  ]
+ },
+ "line": {
+  "ru": "Анкилозавр — растительноядный динозавр с костяной бронёй и тяжёлой булавой на хвосте.",
+  "en": "An ankylosaurus was a plant-eating dinosaur with bony armor and a heavy tail club."
+ },
+ "words": {
+  "ru": [
+   "броня",
+   "пластины",
+   "булава",
+   "хвост",
+   "ноги",
+   "растения",
+   "яйцо",
+   "мел"
+  ],
+  "en": [
+   "armor",
+   "plates",
+   "club",
+   "tail",
+   "legs",
+   "plants",
+   "egg",
+   "cretaceous"
+  ]
+ },
+ "topics": [
+  "world.dinosaurs",
+  "world.animal_food",
+  "people.long_ago"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole ankylosaurus in a three-quarter view, with all four legs, its small head and its entire club-ended tail fully visible. Use ochre-brown skin, broad low body armor and a large rounded tail club.",
+ "box": [
+  97.4,
+  60.7
+ ]
+}

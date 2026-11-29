@@ -1,0 +1,62 @@
+{
+ "id": "world.animals.rabbit",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кролик",
+   "кроличек"
+  ],
+  "en": [
+   "rabbit",
+   "bunny"
+  ]
+ },
+ "line": {
+  "ru": "Кролик — пушистое животное, которое прыгает на сильных задних лапах.",
+  "en": "A rabbit is a furry animal that hops on strong back legs."
+ },
+ "words": {
+  "ru": [
+   "длинные уши",
+   "лапы",
+   "хвостик",
+   "прыгает",
+   "нора",
+   "сено",
+   "крольчонок",
+   "зубы"
+  ],
+  "en": [
+   "long ears",
+   "paws",
+   "short tail",
+   "hops",
+   "burrow",
+   "hay",
+   "kit",
+   "teeth"
+  ]
+ },
+ "topics": [
+  "world.pets",
+  "world.animal_homes",
+  "world.animal_needs",
+  "world.food_chains"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole cream rabbit in a three-quarter view, with all four legs, both long upright ears and its round tail fully visible. The inner ears are pale pink and the hind feet are large.",
+ "box": [
+  86.5,
+  98.2
+ ]
+}

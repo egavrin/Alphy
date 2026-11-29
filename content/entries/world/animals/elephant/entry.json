@@ -1,0 +1,61 @@
+{
+ "id": "world.animals.elephant",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "слон",
+   "слоник"
+  ],
+  "en": [
+   "elephant",
+   "big elephant"
+  ]
+ },
+ "line": {
+  "ru": "Слон — огромное животное, которое берёт еду хоботом.",
+  "en": "An elephant is a huge animal that picks up food with its trunk."
+ },
+ "words": {
+  "ru": [
+   "хобот",
+   "бивни",
+   "уши",
+   "ноги",
+   "трубит",
+   "слонёнок",
+   "листья",
+   "саванна"
+  ],
+  "en": [
+   "trunk",
+   "tusks",
+   "ears",
+   "legs",
+   "trumpet",
+   "calf",
+   "leaves",
+   "savanna"
+  ]
+ },
+ "topics": [
+  "world.wild_africa",
+  "world.animal_bodies",
+  "language.syllables"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole gray African elephant in a three-quarter view, with all four legs, both broad ears, both ivory tusks, its trunk and its tail fully visible. Curve the trunk gently upward.",
+ "box": [
+  94.5,
+  85.2
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "id": "world.animals.who_eats_what",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "кто что ест",
+   "накорми животных"
+  ],
+  "en": [
+   "who eats what",
+   "feed the animals"
+  ]
+ },
+ "line": {
+  "ru": "Подбери животным еду и узнай, кто любит траву, мясо или нектар.",
+  "en": "Match animals to their food and discover who eats grass, meat or nectar."
+ },
+ "words": {
+  "ru": [
+   "лев",
+   "корова",
+   "медведь",
+   "пчела",
+   "трава",
+   "мясо",
+   "нектар",
+   "пищевая цепь"
+  ],
+  "en": [
+   "lion",
+   "cow",
+   "bear",
+   "bee",
+   "grass",
+   "meat",
+   "nectar",
+   "food chain"
+  ]
+ },
+ "topics": [
+  "world.animal_food",
+  "world.food_chains"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A collect screen shows world.animals.lion, world.animals.cow, world.animals.bear and world.animals.bee beside food groups drawn on the screen. The person puts each animal by its food: lion by meat, cow by grass, bear by berries and fish, bee by flower nectar. Each match reveals an eaten-by arrow from the food to the animal and a short explanation."
+}

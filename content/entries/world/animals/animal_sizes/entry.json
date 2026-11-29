@@ -1,0 +1,55 @@
+{
+ "id": "world.animals.animal_sizes",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "рост животных",
+   "кто выше всех"
+  ],
+  "en": [
+   "animal heights",
+   "who is tallest"
+  ]
+ },
+ "line": {
+  "ru": "Сравни рост животных и ребёнка по одной шкале в метрах.",
+  "en": "Compare the heights of animals and a child on one scale in meters."
+ },
+ "words": {
+  "ru": [
+   "жираф",
+   "слон",
+   "лошадь",
+   "кошка",
+   "ребёнок",
+   "метры",
+   "шкала",
+   "сравнение"
+  ],
+  "en": [
+   "giraffe",
+   "elephant",
+   "horse",
+   "cat",
+   "child",
+   "meters",
+   "scale",
+   "comparison"
+  ]
+ },
+ "topics": [
+  "world.wild_africa",
+  "numbers.measure_length"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A compare screen places world.animals.giraffe, world.animals.elephant, world.animals.horse and world.animals.cat beside a drawn child on a common meter scale. The person selects each figure to see its approximate height and compares taller and shorter. Label giraffe height to the head, elephant, horse and cat height to the shoulder, and child height to the head, so the measurements remain clear."
+}

@@ -19,7 +19,9 @@ import { indexEntries } from "../../content/build.js";
 
 /** The entries of the content base (content/index/catalog.json), and each ready object by its short name, as a scene names it. */
 const entries = indexEntries();
-const OBJECTS = Object.fromEntries(entries.map((entry) => [entry.alias, entry]));
+/** The 28 objects that moved from the library of Alpha 26: only they have a short name (alias). */
+const moved = entries.filter((entry) => entry.alias);
+const OBJECTS = Object.fromEntries(moved.map((entry) => [entry.alias, entry]));
 /** Runs work with the entries list as the entries of the kit, and gives the kit its entries back after it. */
 async function withEntries(list, work) {
   const before = [...new Set(LIBRARY.entries.values())];
@@ -272,7 +274,7 @@ test("the candidates of a request are one line each, with the id, the kind, the 
 const names = JSON.parse(readFileSync(new URL("./fixtures/library-names.json", import.meta.url), "utf8")).entries;
 
 test("catalog: each name is unique across the objects, the elements, and the names of the spec list", () => {
-  const ids = entries.map((entry) => entry.alias);
+  const ids = moved.map((entry) => entry.alias);
   expect(new Set([...ids, ...Object.keys(ELEMENTS)]).size).toBe(ids.length + Object.keys(ELEMENTS).length);
   for (const lang of ["ru", "en"]) {
     const all = entries.flatMap((entry) => entry.names[lang]);
@@ -280,7 +282,7 @@ test("catalog: each name is unique across the objects, the elements, and the nam
   }
   const listed = names.map((entry) => entry.name);
   expect(new Set(listed).size).toBe(listed.length);
-  for (const entry of entries) expect([entry.id, listed.includes(entry.alias) || entry.alias === "water_molecule"]).toEqual([entry.id, true]);
+  for (const entry of moved) expect([entry.id, listed.includes(entry.alias) || entry.alias === "water_molecule"]).toEqual([entry.id, true]);
 });
 
 test("I1, I4, I5: an image entry compiles to a node with its image, its box, its labels, and its mark, keeps its colors, and a missing image is a miss", async () => {
@@ -309,10 +311,10 @@ test("I1, I4, I5: an image entry compiles to a node with its image, its box, its
 test("catalog: each entry has at most 40 segments, roles and tone steps only, and a label point inside its box for each part", () => {
   const steps = (layer) => [layer.tone, layer.outline, ...(layer.gradient ?? []).slice(0, 2)].filter((step) => step !== undefined);
   for (const entry of entries) {
-    const [w, h] = entry.box, parts = entry.parts.map((part) => part.id);
+    const [w, h] = entry.box, parts = (entry.parts ?? []).map((part) => part.id);
     expect([entry.id, segmentsOfEntry(entry) <= SEGMENTS, Boolean(entry.file) !== Boolean(entry.layers)]).toEqual([entry.id, true, true]);
     // An entry with a picture file: its label points and its mark rings lie inside its box (I1, I3).
-    if (entry.file) for (const part of entry.parts) {
+    if (entry.file) for (const part of entry.parts ?? []) {
       const [x, y] = part.label;
       expect([entry.id, part.id, part.ring > 0 && Math.abs(x) + part.ring <= w / 2 + 0.01 && Math.abs(y) + part.ring <= h / 2 + 0.01]).toEqual([entry.id, part.id, true]);
     }
@@ -321,7 +323,7 @@ test("catalog: each entry has at most 40 segments, roles and tone steps only, an
       expect([entry.id, steps(layer).every((step) => Number.isInteger(step) && Math.abs(step) <= 3)]).toEqual([entry.id, true]);
       if (layer.part) expect([entry.id, layer.part, parts.includes(layer.part)]).toEqual([entry.id, layer.part, true]);
     }
-    for (const part of entry.parts) {
+    for (const part of entry.parts ?? []) {
       const [x, y] = part.label;
       expect([entry.id, part.id, Math.abs(x) <= w / 2 && Math.abs(y) <= h / 2, Boolean(part.names.ru && part.names.en)]).toEqual([entry.id, part.id, true, true]);
       if (entry.layers) expect([entry.id, part.id, entry.layers.some((layer) => layer.part === part.id)]).toEqual([entry.id, part.id, true]);
@@ -331,9 +333,9 @@ test("catalog: each entry has at most 40 segments, roles and tone steps only, an
 });
 
 test("catalog: the base holds the 28 moved objects, 20 pictures and 8 vector entries, each with its short name", () => {
-  expect([entries.length, entries.filter((entry) => entry.file).length, entries.filter((entry) => !entry.file).map((entry) => entry.id)]).toEqual([28, 20, ["chem.molecules.water_molecule",
+  expect([moved.length, moved.filter((entry) => entry.file).length, moved.filter((entry) => !entry.file).map((entry) => entry.id)]).toEqual([28, 20, ["chem.molecules.water_molecule",
     "math.figures.circle_radius", "math.figures.cone", "math.figures.coordinate_plane", "math.figures.cube", "math.figures.cylinder", "math.figures.right_triangle", "math.figures.square_grid"]]);
-  expect(entries.every((entry) => entry.alias === entry.id.split(".")[2])).toBe(true);
+  expect(moved.every((entry) => entry.alias === entry.id.split(".")[2])).toBe(true);
 });
 
 test("catalog: the checks hold for 27 more objects", async () => {

@@ -216,13 +216,13 @@ A task is a screen where the person does a thing and the screen checks it (plan 
 
 ### The template show
 
-`show` puts one picture of the content base on the large picture card (plan "content base", C1.7). The fixtures `test/fixtures/template/show-cat.plan` (a photo), `show-owl.plan`, and `show-fish.plan` show each line:
+`show` puts one picture of the content base on the large picture card (plan "content base", C1.7). The fixtures `test/fixtures/template/show-house.plan` (a photo), `show-lighthouse.plan`, and `show-fish.plan` show each line:
 
 ```
-show("Кошка", lang="ru", palette="amber")
-picture = picture("test.animals.cat")
-caption = "Кошка сидит на траве. Усы помогают ей чувствовать, что рядом."
-say = "Посмотри на рыжую кошку."
+show("Домик", lang="ru", palette="amber")
+picture = picture("test.things.house")
+caption = "Домик стоит на лугу. Красная крыша укрывает его от дождя."
+say = "Посмотри на домик с красной крышей."
 ```
 
 - `picture = picture(ID)`: the id of a picture entry of the list under the request. An id that the call has no entry of is a fault that names it, and a whole fault, because the screen has no other part.
@@ -330,7 +330,7 @@ The checks of `content/build.js` and `test/content.test.js` hold for each entry:
 element name, at most 40 path segments (`SEGMENTS`), roles and tone steps only, a label point and a mark ring inside the box for each part, and
 for each file its format and limits. `test/fixtures/library-names.json` holds the names of spec 12.5 for the search gate of the host.
 
-The stand of the base (plan "content base", C1.9) is the sets A (12 tuning requests) and B (12 held-out requests) of `modelcheck.js`, in Russian
+The stand of the base (plan "content base", C1.9) is the sets A (24 tuning requests) and B (24 held-out requests) of `modelcheck.js`, in Russian
 and English, as small children ask: `test/fixtures/template-stand-tuning.json` and `template-stand-final.json`. Each request names its right
 entry, or none. `LibrarySearchTest#theStandRequestsFindTheirEntries` runs the real search of the device for each request and writes the
 found ids to `stand-found.json`, which the job pulls to `test/fixtures/template-stand-found.json`. A run of A or B sends these candidates, and
@@ -672,6 +672,7 @@ The kit has no dependencies and no install step.
   It also writes the test base (the entries of `content/` and of `test/fixtures/content/`) to `app/src/androidTest/assets/content/`, and the stand requests of sets A and B to `app/src/androidTest/assets/library/stand.json`.
 - `bun kit/build.js --check` writes nothing. It exits 1 when one of these files differs from what the build writes, and it prints the version of Bun that ran.
 - `bun content/build.js` checks the content base and writes its index and app assets (`content/GUIDE.md`). Run it before `bun kit/build.js` after a change of the base.
+- `bun content/pictures.js --limit N --cap N [PREFIX]` makes the picture of each planned entry of the image model with the OpenAI image API (`content/GUIDE.md`, section "The generator"). `--dry` prints the prompts with no call.
 
 The minifier of Bun makes the run-time text, so the bundle depends on the version of Bun.
 Bun 1.3.9 wrote the checked-in bundle, and the first line of the bundle names that version.

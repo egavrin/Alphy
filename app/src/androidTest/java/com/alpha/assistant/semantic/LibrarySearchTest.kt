@@ -163,7 +163,7 @@ class LibrarySearchTest {
     }
 
     /**
-     * The stand of the content base (content base plan, C1.9, and test T2): the search of the test base (the base and the six test pictures) with
+     * The stand of the content base (content base plan, C1.9, and test T2): the search of the test base (the base and the five test pictures) with
      * the model of the app finds the entries of each request of sets A and B of kit/modelcheck.js. The test writes them, best first, to
      * stand-found.json in the external files directory, and the job pulls it to kit/test/fixtures/template-stand-found.json. The right
      * entry of each request with one, such as the new test picture of the kite, is among the candidates.
@@ -187,7 +187,7 @@ class LibrarySearchTest {
         }
         java.io.File(context.getExternalFilesDir(null), "stand-found.json").writeText(JSONObject()
             .put("about", "The entries that LibrarySearch found with the model of the app for each request of the stand (sets A and B of kit/modelcheck.js), " +
-                "over the test base: the content base and the six test pictures. Written by LibrarySearchTest#theStandRequestsFindTheirEntries.")
+                "over the test base: the content base and the five test pictures. Written by LibrarySearchTest#theStandRequestsFindTheirEntries.")
             .put("signature", VECTOR_SIGNATURE).put("entries", test.size).put("requests", out).toString(1) + "\n")
         assertEquals("right entries not found", emptyList<String>(), misses)
     }

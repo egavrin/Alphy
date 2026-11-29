@@ -1,0 +1,62 @@
+{
+ "id": "world.animals.lion",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лев",
+   "лёвушка"
+  ],
+  "en": [
+   "lion",
+   "big lion"
+  ]
+ },
+ "line": {
+  "ru": "Лев — большая дикая кошка с гривой и громким рыком.",
+  "en": "A lion is a big wild cat with a mane and a loud roar."
+ },
+ "words": {
+  "ru": [
+   "грива",
+   "лапы",
+   "хвост",
+   "р-р-р",
+   "львёнок",
+   "мясо",
+   "саванна",
+   "хищник"
+  ],
+  "en": [
+   "mane",
+   "paws",
+   "tail",
+   "roar",
+   "cub",
+   "meat",
+   "savanna",
+   "predator"
+  ]
+ },
+ "topics": [
+  "world.wild_africa",
+  "world.animal_food",
+  "world.animal_sounds",
+  "world.food_chains"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole male lion in a three-quarter view, with all four legs, both ears and its tufted tail fully visible. Its golden coat and large rounded dark brown mane make a clear silhouette.",
+ "box": [
+  96.6,
+  97.7
+ ]
+}

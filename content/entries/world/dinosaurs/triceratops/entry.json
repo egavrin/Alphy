@@ -1,0 +1,62 @@
+{
+ "id": "world.dinosaurs.triceratops",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "трицератопс",
+   "трёхрогий динозавр"
+  ],
+  "en": [
+   "triceratops",
+   "three-horned dinosaur"
+  ]
+ },
+ "line": {
+  "ru": "Трицератопс — растительноядный динозавр с тремя рогами и костяным воротником.",
+  "en": "A triceratops was a plant-eating dinosaur with three horns and a bony neck frill."
+ },
+ "words": {
+  "ru": [
+   "рога",
+   "воротник",
+   "клюв",
+   "ноги",
+   "хвост",
+   "листья",
+   "яйцо",
+   "мел"
+  ],
+  "en": [
+   "horns",
+   "frill",
+   "beak",
+   "legs",
+   "tail",
+   "leaves",
+   "egg",
+   "cretaceous"
+  ]
+ },
+ "topics": [
+  "world.dinosaurs",
+  "world.animal_food",
+  "people.long_ago",
+  "numbers.measure_length"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole triceratops in a three-quarter view, with all four legs, its tail and all three horns fully visible. Use muted teal skin, two long ivory brow horns, one short nose horn and a broad rounded neck frill.",
+ "box": [
+  96.9,
+  79.4
+ ]
+}

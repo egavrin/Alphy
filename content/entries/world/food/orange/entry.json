@@ -1,0 +1,62 @@
+{
+ "id": "world.food.orange",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "апельсин",
+   "апельсинчик"
+  ],
+  "en": [
+   "orange",
+   "sweet orange"
+  ]
+ },
+ "line": {
+  "ru": "Апельсин — сочный цитрусовый плод, который делится на дольки.",
+  "en": "An orange is a juicy citrus fruit that comes apart in segments."
+ },
+ "words": {
+  "ru": [
+   "кожура",
+   "дольки",
+   "сок",
+   "косточки",
+   "цитрус",
+   "круглый",
+   "дерево",
+   "аромат"
+  ],
+  "en": [
+   "peel",
+   "segments",
+   "juice",
+   "seeds",
+   "citrus",
+   "round",
+   "tree",
+   "scent"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables",
+  "body.healthy_food",
+  "numbers.halves_quarters",
+  "numbers.charts_graphs"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole orange in a three-quarter view, entirely in view with one attached green leaf. Give the round orange peel a fine dimpled texture and a small stem at the top.",
+ "box": [
+  79.9,
+  84.9
+ ]
+}

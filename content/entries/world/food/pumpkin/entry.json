@@ -1,0 +1,63 @@
+{
+ "id": "world.food.pumpkin",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "тыква",
+   "тыковка"
+  ],
+  "en": [
+   "pumpkin",
+   "orange pumpkin"
+  ]
+ },
+ "line": {
+  "ru": "Тыква — большой плод с толстой коркой и множеством семечек внутри.",
+  "en": "A pumpkin is a large fruit with a thick rind and many seeds inside."
+ },
+ "words": {
+  "ru": [
+   "корка",
+   "мякоть",
+   "семечки",
+   "хвостик",
+   "рёбра",
+   "оранжевая",
+   "осень",
+   "огород"
+  ],
+  "en": [
+   "rind",
+   "flesh",
+   "seeds",
+   "stem",
+   "ribs",
+   "orange",
+   "autumn",
+   "garden"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables",
+  "world.seasons",
+  "world.plants_parts",
+  "people.food_sources",
+  "body.healthy_food"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole pumpkin in a three-quarter view, entirely in view with its thick curved green-brown stem. Use a broad round orange body with deep simple ribs and an intact uncarved rind.",
+ "box": [
+  88.5,
+  92.7
+ ]
+}

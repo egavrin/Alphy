@@ -1,0 +1,62 @@
+{
+ "id": "world.animals.bear",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "медведь",
+   "мишка",
+   "бурый медведь"
+  ],
+  "en": [
+   "brown bear",
+   "bear"
+  ]
+ },
+ "line": {
+  "ru": "Бурый медведь — лесное животное, которое ест и ягоды, и рыбу.",
+  "en": "A brown bear is a forest animal that eats both berries and fish."
+ },
+ "words": {
+  "ru": [
+   "лапы",
+   "когти",
+   "шерсть",
+   "рычит",
+   "медвежонок",
+   "берлога",
+   "ягоды",
+   "рыба"
+  ],
+  "en": [
+   "paws",
+   "claws",
+   "fur",
+   "growl",
+   "cub",
+   "den",
+   "berries",
+   "fish"
+  ]
+ },
+ "topics": [
+  "world.forest_animals",
+  "world.animal_homes",
+  "world.animal_food"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole brown bear in a three-quarter view, with all four legs, both rounded ears and its short tail fully visible. Give it a broad body, a small shoulder hump and a lighter tan muzzle.",
+ "box": [
+  94,
+  76.3
+ ]
+}

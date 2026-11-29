@@ -1,0 +1,62 @@
+{
+ "id": "world.dinosaurs.brachiosaurus",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "брахиозавр",
+   "длинношеий динозавр"
+  ],
+  "en": [
+   "brachiosaurus",
+   "long-necked dinosaur"
+  ]
+ },
+ "line": {
+  "ru": "Брахиозавр — огромный динозавр, чья длинная шея помогала доставать высокие листья.",
+  "en": "A brachiosaurus was a huge dinosaur whose long neck helped it reach high leaves."
+ },
+ "words": {
+  "ru": [
+   "шея",
+   "голова",
+   "ноги",
+   "хвост",
+   "листья",
+   "растительноядный",
+   "яйцо",
+   "юра"
+  ],
+  "en": [
+   "neck",
+   "head",
+   "legs",
+   "tail",
+   "leaves",
+   "herbivore",
+   "egg",
+   "jurassic"
+  ]
+ },
+ "topics": [
+  "world.dinosaurs",
+  "world.animal_food",
+  "people.long_ago",
+  "numbers.measure_length"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole brachiosaurus in a three-quarter view, with all four legs, its entire upright neck, small head and long tail fully visible. Use blue-gray skin and a pale belly, with front legs longer than the hind legs and high shoulders.",
+ "box": [
+  93.8,
+  95.3
+ ]
+}

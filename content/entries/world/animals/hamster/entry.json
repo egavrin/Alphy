@@ -1,0 +1,60 @@
+{
+ "id": "world.animals.hamster",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "хомяк",
+   "хомячок"
+  ],
+  "en": [
+   "hamster",
+   "pet hamster"
+  ]
+ },
+ "line": {
+  "ru": "Хомяк — маленький грызун, который носит еду за щеками.",
+  "en": "A hamster is a small rodent that carries food inside its cheeks."
+ },
+ "words": {
+  "ru": [
+   "щёки",
+   "усы",
+   "лапки",
+   "шерсть",
+   "семечки",
+   "клетка",
+   "пищит",
+   "хомячата"
+  ],
+  "en": [
+   "cheeks",
+   "whiskers",
+   "paws",
+   "fur",
+   "seeds",
+   "cage",
+   "squeak",
+   "pup"
+  ]
+ },
+ "topics": [
+  "world.pets",
+  "world.animal_groups"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole golden hamster in a three-quarter view, with all four short legs, both round ears and its tiny tail fully visible. Give it a cream belly and plump cheeks.",
+ "box": [
+  93.8,
+  77.9
+ ]
+}

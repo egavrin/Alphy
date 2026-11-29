@@ -1,0 +1,60 @@
+{
+ "id": "world.animals.sheep",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "овца",
+   "овечка"
+  ],
+  "en": [
+   "sheep",
+   "woolly sheep"
+  ]
+ },
+ "line": {
+  "ru": "Овца — животное фермы с густой шерстью, из которой делают тёплую одежду.",
+  "en": "A sheep is a farm animal with thick wool that people use to make warm clothes."
+ },
+ "words": {
+  "ru": [
+   "шерсть",
+   "копыта",
+   "уши",
+   "хвост",
+   "бе",
+   "ягнёнок",
+   "трава",
+   "хлев"
+  ],
+  "en": [
+   "wool",
+   "hooves",
+   "ears",
+   "tail",
+   "baa",
+   "lamb",
+   "grass",
+   "barn"
+  ]
+ },
+ "topics": [
+  "world.farm_animals",
+  "world.animal_babies"
+ ],
+ "ages": [
+  3,
+  7
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole hornless sheep in a three-quarter view, with all four legs, both ears and its short tail fully visible. Its rounded cream fleece contrasts with its gray face and dark hooves.",
+ "box": [
+  93.8,
+  90.9
+ ]
+}

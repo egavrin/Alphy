@@ -1,0 +1,55 @@
+{
+ "id": "world.animals.animal_homes",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "где живут животные",
+   "чей домик"
+  ],
+  "en": [
+   "animal homes",
+   "whose home is this"
+  ]
+ },
+ "line": {
+  "ru": "Выбери дом для животного и узнай, кому подходят нора, улей или пруд.",
+  "en": "Choose a home for each animal and discover who uses a burrow, hive or pond."
+ },
+ "words": {
+  "ru": [
+   "гнездо",
+   "нора",
+   "улей",
+   "берлога",
+   "пруд",
+   "укрытие",
+   "выбор",
+   "среда обитания"
+  ],
+  "en": [
+   "nest",
+   "burrow",
+   "hive",
+   "den",
+   "pond",
+   "shelter",
+   "choice",
+   "habitat"
+  ]
+ },
+ "topics": [
+  "world.animal_homes",
+  "world.habitats"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A predict screen shows world.animals.duck, world.animals.rabbit, world.animals.bee, world.animals.bear and world.animals.frog one at a time. The person chooses among screen drawings of a nest, burrow, hive, den and pond, then sees the matching home. Pair duck with nest, rabbit with burrow, bee with hive, bear with den and frog with pond. Explain that a nesting home and a wider habitat can differ."
+}

@@ -1,0 +1,56 @@
+{
+ "id": "world.food.fruit_chart",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "диаграмма фруктов",
+   "посчитай фрукты в корзине"
+  ],
+  "en": [
+   "fruit bar chart",
+   "count the fruit basket"
+  ]
+ },
+ "line": {
+  "ru": "Считай фрукты в корзине и смотри, как растут столбики диаграммы.",
+  "en": "Count the fruit in a basket and watch the chart bars grow."
+ },
+ "words": {
+  "ru": [
+   "яблоки",
+   "бананы",
+   "апельсины",
+   "корзина",
+   "счёт",
+   "столбики",
+   "больше",
+   "меньше"
+  ],
+  "en": [
+   "apples",
+   "bananas",
+   "oranges",
+   "basket",
+   "counting",
+   "bars",
+   "more",
+   "fewer"
+  ]
+ },
+ "topics": [
+  "numbers.charts_graphs",
+  "world.fruit_vegetables",
+  "numbers.count_to_ten"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A chart screen shows a drawn basket with three apples, two bananas and four oranges, using world.food.apple, world.food.banana and world.food.orange. The person taps each fruit once to count it; a counted mark prevents double counting and the matching bar grows by one. Three labeled bars share a zero baseline and a scale from zero to ten. The final bars show 3, 2 and 4, with prompts to compare the counts."
+}

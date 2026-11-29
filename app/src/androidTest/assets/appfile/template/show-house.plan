@@ -1,0 +1,4 @@
+show("Домик", lang="ru", palette="amber")
+picture = picture("test.things.house")
+caption = "Домик стоит на лугу. Красная крыша укрывает его от дождя."
+say = "Посмотри на домик с красной крышей."

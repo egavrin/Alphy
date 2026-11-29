@@ -1,0 +1,62 @@
+{
+ "id": "world.animals.shark",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "акула",
+   "акулка"
+  ],
+  "en": [
+   "shark",
+   "reef shark"
+  ]
+ },
+ "line": {
+  "ru": "Акула — морская рыба, у которой новые зубы сменяют выпавшие.",
+  "en": "A shark is a sea fish that grows new teeth to replace lost ones."
+ },
+ "words": {
+  "ru": [
+   "плавники",
+   "жабры",
+   "зубы",
+   "хвост",
+   "плавает",
+   "акулёнок",
+   "рыба",
+   "океан"
+  ],
+  "en": [
+   "fins",
+   "gills",
+   "teeth",
+   "tail",
+   "swims",
+   "pup",
+   "fish",
+   "ocean"
+  ]
+ },
+ "topics": [
+  "world.sea_animals",
+  "world.animal_groups",
+  "world.animal_bodies",
+  "world.animal_food"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole gray reef shark floating alone in a three-quarter view, with every fin and its entire uneven tail fully visible. Give it a white belly, a tall triangular dorsal fin and five clear gill slits on each side.",
+ "box": [
+  97.7,
+  62.8
+ ]
+}

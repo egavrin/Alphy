@@ -1,0 +1,55 @@
+{
+ "id": "world.dinosaurs.fossil_forming",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "как образуется окаменелость",
+   "история каменной ракушки"
+  ],
+  "en": [
+   "how a fossil forms",
+   "a shell becomes a fossil"
+  ]
+ },
+ "line": {
+  "ru": "Посмотри, как раковину древнего животного укрывают слои, а потом находят в камне.",
+  "en": "Watch layers bury an ancient shell before someone finds its fossil in stone."
+ },
+ "words": {
+  "ru": [
+   "аммонит",
+   "раковина",
+   "ил",
+   "слои",
+   "камень",
+   "минералы",
+   "миллионы лет",
+   "раскопки"
+  ],
+  "en": [
+   "ammonite",
+   "shell",
+   "mud",
+   "layers",
+   "stone",
+   "minerals",
+   "millions of years",
+   "dig"
+  ]
+ },
+ "topics": [
+  "world.dinosaurs",
+  "world.rocks_soil"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A motion screen follows an ammonite: the animal dies, its shell sinks into mud, more layers cover it, sediment hardens and minerals preserve the shell over millions of years. A final dig reveals world.dinosaurs.fossil. Use simple screen drawings for the living animal, mud, rock layers and dig. The person uses a play control to run time, pauses at each stage and restarts. Explain that only some remains become fossils."
+}

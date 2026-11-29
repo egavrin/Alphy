@@ -1,0 +1,4 @@
+show("Маяк", lang="ru", palette="indigo")
+picture = picture("test.things.lighthouse")
+caption = "Маяк светит ночью. Корабли видят его огонь издалека."
+say = "Посмотри на маяк у моря."

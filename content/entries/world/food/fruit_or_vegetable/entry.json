@@ -1,0 +1,55 @@
+{
+ "id": "world.food.fruit_or_vegetable",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "фрукты или овощи",
+   "разложи урожай"
+  ],
+  "en": [
+   "fruit or vegetable",
+   "sort the harvest"
+  ]
+ },
+ "line": {
+  "ru": "Разложи еду на фрукты и овощи, как мы называем их на кухне.",
+  "en": "Sort foods into fruits and vegetables by the names we use in the kitchen."
+ },
+ "words": {
+  "ru": [
+   "яблоко",
+   "банан",
+   "апельсин",
+   "морковь",
+   "помидор",
+   "огурец",
+   "группы",
+   "сортировка"
+  ],
+  "en": [
+   "apple",
+   "banana",
+   "orange",
+   "carrot",
+   "tomato",
+   "cucumber",
+   "groups",
+   "sorting"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables",
+  "numbers.sorting"
+ ],
+ "ages": [
+  3,
+  6
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A collect screen shows world.food.apple, world.food.banana, world.food.orange, world.food.carrot, world.food.tomato and world.food.cucumber. The person puts each into fruit or vegetables, then sees the group name. Use kitchen groups: apple, banana and orange are fruit; carrot, tomato and cucumber are vegetables. Explain that tomato and cucumber are plant fruits but count as vegetables in this kitchen activity."
+}

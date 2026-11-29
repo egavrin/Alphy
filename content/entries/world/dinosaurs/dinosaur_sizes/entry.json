@@ -1,0 +1,55 @@
+{
+ "id": "world.dinosaurs.dinosaur_sizes",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "размеры динозавров",
+   "динозавр рядом с автобусом"
+  ],
+  "en": [
+   "dinosaur sizes",
+   "dinosaurs beside a bus"
+  ]
+ },
+ "line": {
+  "ru": "Сравни размеры динозавров, ребёнка и автобуса по одной шкале в метрах.",
+  "en": "Compare dinosaurs, a child and a bus on the same scale in meters."
+ },
+ "words": {
+  "ru": [
+   "брахиозавр",
+   "тираннозавр",
+   "трицератопс",
+   "велоцираптор",
+   "ребёнок",
+   "автобус",
+   "длина",
+   "метры"
+  ],
+  "en": [
+   "brachiosaurus",
+   "tyrannosaurus",
+   "triceratops",
+   "velociraptor",
+   "child",
+   "bus",
+   "length",
+   "meters"
+  ]
+ },
+ "topics": [
+  "world.dinosaurs",
+  "numbers.measure_length"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A compare screen shows world.dinosaurs.brachiosaurus, world.dinosaurs.tyrannosaurus, world.dinosaurs.triceratops and world.dinosaurs.velociraptor beside a drawn child and bus at one scale. The person selects figures and compares approximate lengths in meters, with measurement arrows. Measure dinosaurs from snout to tail and the bus end to end; show the child's full body length beside a height arrow. Keep the small feathered velociraptor visibly much smaller than the bus."
+}

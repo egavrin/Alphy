@@ -1,0 +1,62 @@
+{
+ "id": "world.animals.monkey",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "обезьяна",
+   "обезьянка",
+   "мартышка"
+  ],
+  "en": [
+   "monkey",
+   "little monkey"
+  ]
+ },
+ "line": {
+  "ru": "Обезьяна — ловкое животное, которое держится за ветки руками и ногами.",
+  "en": "A monkey is a nimble animal that grips with its hands and feet."
+ },
+ "words": {
+  "ru": [
+   "хвост",
+   "руки",
+   "ноги",
+   "уши",
+   "лазает",
+   "фрукты",
+   "детёныш",
+   "тропический лес"
+  ],
+  "en": [
+   "tail",
+   "hands",
+   "feet",
+   "ears",
+   "climbs",
+   "fruit",
+   "infant",
+   "rainforest"
+  ]
+ },
+ "topics": [
+  "world.animal_groups",
+  "world.habitats",
+  "language.new_words"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole brown monkey in a three-quarter view, with both arms, both legs, both ears and its long curved tail fully visible. Give it a cream face and rounded hands with clear fingers.",
+ "box": [
+  88.8,
+  97.9
+ ]
+}

@@ -1,0 +1,61 @@
+{
+ "id": "world.animals.dolphin",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дельфин",
+   "дельфинчик"
+  ],
+  "en": [
+   "dolphin",
+   "bottlenose dolphin"
+  ]
+ },
+ "line": {
+  "ru": "Дельфин — морское млекопитающее, которое находит дорогу с помощью эха.",
+  "en": "A dolphin is a sea mammal that uses echoes to find its way."
+ },
+ "words": {
+  "ru": [
+   "плавники",
+   "хвост",
+   "дыхало",
+   "щелчки",
+   "эхо",
+   "дельфинёнок",
+   "рыба",
+   "море"
+  ],
+  "en": [
+   "flippers",
+   "tail",
+   "blowhole",
+   "clicks",
+   "echo",
+   "calf",
+   "fish",
+   "sea"
+  ]
+ },
+ "topics": [
+  "world.sea_animals",
+  "world.animal_groups",
+  "world.animal_bodies"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole bottlenose dolphin floating alone in a three-quarter view, with both pectoral flippers, its curved dorsal fin and both tail flukes fully visible. Use gray-blue above and pale gray below, with a short rounded beak.",
+ "box": [
+  91.4,
+  86.2
+ ]
+}

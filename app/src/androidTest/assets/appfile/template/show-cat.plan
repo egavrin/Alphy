@@ -1,4 +1,0 @@
-show("Кошка", lang="ru", palette="amber")
-picture = picture("test.animals.cat")
-caption = "Кошка сидит на траве. Усы помогают ей чувствовать, что рядом."
-say = "Посмотри на рыжую кошку."

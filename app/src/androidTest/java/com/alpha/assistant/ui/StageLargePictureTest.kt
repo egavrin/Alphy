@@ -271,14 +271,14 @@ class StageLargePictureTest {
         try { robot.waitUntil(10_000) { check() } } catch (failure: AssertionError) { throw AssertionError("${what()}: ${stageTexts(robot)}", failure) }
 
     /**
-     * Content base plan, T4 (C1.7): the show screens of the test base. The photo of the cat (3:2) and of the owl (2:3) covers the whole picture
+     * Content base plan, T4 (C1.7): the show screens of the test base. The photo of the house (3:2) and of the lighthouse (2:3) covers the whole picture
      * card and keeps its ratio, and the cut-out fish stands in its square box on the tint of the card. The source line of each picture stands under
-     * the card, over the caption: the credit, and the site of the link of the cat. The kit test show.test.js holds an entry with no source line. Each screen goes to large-picture/show-<name>-<size>.png.
+     * the card, over the caption: the credit, and the site of the link of the house. The kit test show.test.js holds an entry with no source line. Each screen goes to large-picture/show-<name>-<size>.png.
      */
     @Test fun aShowScreenCoversTheCardWithAPhotoAndKeepsACutOutOnTheTint() {
         ContentBase.use(testContentBase())
         try {
-            val shows = listOf(Triple("show-cat", "Кошка", 1024f / 683), Triple("show-owl", "Сова", 683f / 1024), Triple("show-fish", "Fish", 1f))
+            val shows = listOf(Triple("show-house", "Домик", 1024f / 683), Triple("show-lighthouse", "Маяк", 683f / 1024), Triple("show-fish", "Fish", 1f))
                 .map { (name, title, ratio) -> Triple(name to title, ratio, newUi(frame(appFilePlan("template/$name")), holds = "whole")) }
             previews { scenario, model ->
                 for ((named, ratio, frame) in shows) {
@@ -557,10 +557,9 @@ class StageLargePictureTest {
         const val HEART_CAPTION = "Полая вена приносит в сердце кровь от тела."
         const val LONG_CAPTION = "Полый корабль вытесняет много воды, и вода давит на его дно снизу вверх сильнее, чем весит сам корабль."
         const val CHOICE = "Предмет"
-        /** The source line of the test photo of the cat, and the captions of the show fixtures (kit/test/fixtures/template). */
-        /** The source line of each test picture: its credit, and the site of its link (only the cat has one). */
-        val SOURCES = mapOf("show-cat" to "Alphy test drawing · example.org", "show-owl" to "Alphy test drawing", "show-fish" to "Alphy test drawing")
-        val CAPTIONS = mapOf("show-cat" to "Кошка сидит на траве. Усы помогают ей чувствовать, что рядом.", "show-owl" to "Сова охотится ночью. Большие глаза видят в темноте.",
+        /** The source line of each test picture: its credit, and the site of its link (only the house has one), and the captions of the show fixtures (kit/test/fixtures/template). */
+        val SOURCES = mapOf("show-house" to "Alphy test drawing · example.org", "show-lighthouse" to "Alphy test drawing", "show-fish" to "Alphy test drawing")
+        val CAPTIONS = mapOf("show-house" to "Домик стоит на лугу. Красная крыша укрывает его от дождя.", "show-lighthouse" to "Маяк светит ночью. Корабли видят его огонь издалека.",
             "show-fish" to "A fish swims with its tail and steers with its fins.")
         const val WATER = "Вода"
         /** The hints and the buttons of the task fixtures collect-stones and predict-cart (stage B). */

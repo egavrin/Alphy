@@ -1,0 +1,62 @@
+{
+ "id": "world.animals.owl",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "сова",
+   "совушка"
+  ],
+  "en": [
+   "owl",
+   "tawny owl"
+  ]
+ },
+ "line": {
+  "ru": "Сова — птица, которая летает почти бесшумно и хорошо слышит ночью.",
+  "en": "An owl is a bird that flies almost silently and hears well at night."
+ },
+ "words": {
+  "ru": [
+   "клюв",
+   "крылья",
+   "когти",
+   "перья",
+   "ух-ух",
+   "совёнок",
+   "мыши",
+   "дупло"
+  ],
+  "en": [
+   "beak",
+   "wings",
+   "talons",
+   "feathers",
+   "hoot",
+   "owlet",
+   "mice",
+   "tree hollow"
+  ]
+ },
+ "topics": [
+  "world.forest_animals",
+  "world.birds",
+  "world.animal_bodies",
+  "world.animal_sounds"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole tawny owl standing alone in a front view, with both legs, both folded wings and its short tail fully visible. Use warm brown feathers, a cream round facial disc and two large dark eyes.",
+ "box": [
+  62,
+  98.2
+ ]
+}

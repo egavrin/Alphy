@@ -1,0 +1,64 @@
+{
+ "id": "world.animals.duck",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "утка",
+   "уточка"
+  ],
+  "en": [
+   "duck",
+   "ducky"
+  ]
+ },
+ "line": {
+  "ru": "Утка — птица, которой перепонки на лапах помогают плавать.",
+  "en": "A duck is a bird whose webbed feet help it swim."
+ },
+ "words": {
+  "ru": [
+   "клюв",
+   "крылья",
+   "перепонки",
+   "кря",
+   "утёнок",
+   "пруд",
+   "семена",
+   "гнездо"
+  ],
+  "en": [
+   "beak",
+   "wings",
+   "webbed feet",
+   "quack",
+   "duckling",
+   "pond",
+   "seeds",
+   "nest"
+  ]
+ },
+ "topics": [
+  "world.farm_animals",
+  "world.birds",
+  "world.animal_babies",
+  "world.animal_bodies",
+  "world.animal_sounds",
+  "numbers.count_to_ten"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole white domestic duck standing alone in a three-quarter view, with both legs, both folded wings and its short tail fully visible. Give it a broad orange bill and large orange webbed feet.",
+ "box": [
+  70.6,
+  97.4
+ ]
+}

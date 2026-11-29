@@ -1,0 +1,63 @@
+{
+ "id": "world.food.potato",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "картофель",
+   "картошка",
+   "картошечка"
+  ],
+  "en": [
+   "potato",
+   "spud"
+  ]
+ },
+ "line": {
+  "ru": "Картофель — овощ, чьи клубни растут под землёй и хранят запас еды для растения.",
+  "en": "A potato is a vegetable whose underground tuber stores food for the plant."
+ },
+ "words": {
+  "ru": [
+   "клубень",
+   "глазки",
+   "кожура",
+   "ростки",
+   "крахмал",
+   "почва",
+   "грядка",
+   "варить"
+  ],
+  "en": [
+   "tuber",
+   "eyes",
+   "skin",
+   "sprouts",
+   "starch",
+   "soil",
+   "vegetable patch",
+   "boil"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables",
+  "world.plants_parts",
+  "people.food_sources",
+  "body.healthy_food"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole potato in a three-quarter view, entirely in view. Give it an irregular oval shape, warm tan skin and a few shallow dark eyes, without sprouts.",
+ "box": [
+  80.2,
+  72.7
+ ]
+}

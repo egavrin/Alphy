@@ -4,7 +4,7 @@ Written by `bun content/build.js`. Do not edit.
 
 | Topic | Kind | Planned | Filled | Checked |
 | --- | --- | --- | --- | --- |
-| test.animals | picture | 0 | 0 | 4 |
+| test.animals | picture | 0 | 0 | 1 |
 | test.plants | picture | 0 | 0 | 1 |
-| test.things | picture | 0 | 0 | 1 |
-| All | | 0 | 0 | 6 |
+| test.things | picture | 0 | 0 | 3 |
+| All | | 0 | 0 | 5 |

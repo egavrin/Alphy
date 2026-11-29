@@ -1,0 +1,62 @@
+{
+ "id": "world.animals.hippo",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "бегемот",
+   "бегемотик",
+   "гиппопотам"
+  ],
+  "en": [
+   "hippopotamus",
+   "hippo"
+  ]
+ },
+ "line": {
+  "ru": "Бегемот — большое животное Африки, которое проводит день в реке.",
+  "en": "A hippo is a large African animal that spends the day in a river."
+ },
+ "words": {
+  "ru": [
+   "пасть",
+   "ноздри",
+   "уши",
+   "ноги",
+   "хвост",
+   "трава",
+   "детёныш",
+   "река"
+  ],
+  "en": [
+   "mouth",
+   "nostrils",
+   "ears",
+   "legs",
+   "tail",
+   "grass",
+   "calf",
+   "river"
+  ]
+ },
+ "topics": [
+  "world.wild_africa",
+  "world.animal_groups",
+  "world.habitats"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole gray-purple hippopotamus in a three-quarter view, with all four short legs, both small ears and its short tail fully visible. Give it a broad rounded muzzle and high-set eyes.",
+ "box": [
+  94.8,
+  80.7
+ ]
+}

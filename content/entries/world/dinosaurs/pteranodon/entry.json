@@ -1,0 +1,61 @@
+{
+ "id": "world.dinosaurs.pteranodon",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "птеранодон",
+   "летающий ящер"
+  ],
+  "en": [
+   "pteranodon",
+   "flying reptile"
+  ]
+ },
+ "line": {
+  "ru": "Птеранодон — летающая рептилия времён динозавров с длинным гребнем на голове.",
+  "en": "A pteranodon was a flying reptile of the time of the dinosaurs, with a long head crest."
+ },
+ "words": {
+  "ru": [
+   "крылья",
+   "перепонка",
+   "клюв",
+   "гребень",
+   "парит",
+   "рыба",
+   "яйцо",
+   "мел"
+  ],
+  "en": [
+   "wings",
+   "membrane",
+   "beak",
+   "crest",
+   "glides",
+   "fish",
+   "egg",
+   "cretaceous"
+  ]
+ },
+ "topics": [
+  "world.dinosaurs",
+  "world.animal_food",
+  "people.long_ago"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole pteranodon flying alone in a three-quarter view, with both broad membrane wings, both hind legs and its tiny tail fully visible. Use muted blue-gray skin, tan wing membranes, a long toothless beak and a backward-pointing head crest.",
+ "box": [
+  97.4,
+  64.6
+ ]
+}

@@ -17,15 +17,15 @@ function screenOf(result) {
 }
 
 test("show: a photo fills a drawing box with the ratio of its file, with the caption and the source line of its credit and link", async () => {
-  const { result } = await step(read("./fixtures/template/show-cat.plan"));
+  const { result } = await step(read("./fixtures/template/show-house.plan"));
   expect([result.template, result.faults, result.leftOut]).toEqual(["show", [], []]);
   const { drawing, node, caption, source } = screenOf(result);
-  // The cat is 1024 x 683 pixels, so the box is 300 x 200, and the image fills it.
-  expect([node.width, node.height, drawing.commands]).toEqual([300, 200, [{ type: "image", id: "test.animals.cat", x: 0, y: 0, width: 300, height: 200 }]]);
-  expect([caption.text, source.text, source.style.tone]).toEqual(["Кошка сидит на траве. Усы помогают ей чувствовать, что рядом.", "Alphy test drawing · example.org", "muted"]);
-  // A portrait photo keeps its ratio too: the owl is 683 x 1024 pixels.
-  const owl = screenOf((await step(read("./fixtures/template/show-owl.plan"))).result);
-  expect([owl.node.width, owl.node.height]).toEqual([200, 300]);
+  // The house is 1024 x 683 pixels, so the box is 300 x 200, and the image fills it.
+  expect([node.width, node.height, drawing.commands]).toEqual([300, 200, [{ type: "image", id: "test.things.house", x: 0, y: 0, width: 300, height: 200 }]]);
+  expect([caption.text, source.text, source.style.tone]).toEqual(["Домик стоит на лугу. Красная крыша укрывает его от дождя.", "Alphy test drawing · example.org", "muted"]);
+  // A portrait photo keeps its ratio too: the lighthouse is 683 x 1024 pixels.
+  const tall = screenOf((await step(read("./fixtures/template/show-lighthouse.plan"))).result);
+  expect([tall.node.width, tall.node.height]).toEqual([200, 300]);
 });
 
 test("show: an entry with no credit and no link has no source line, and a vector entry draws its layers in a square box", async () => {
@@ -40,8 +40,8 @@ test("show: an entry with no credit and no link has no source line, and a vector
 });
 
 test("show: an id that the base lacks, a line of another form, and an element are faults that name the list, and the screen waits for the picture", async () => {
-  for (const [line, fault] of [['picture("world.animals.giraffe")', 'the base has no picture "world.animals.giraffe"'], ['picture("thermometer")', 'the base has no picture "thermometer"'],
-    ['use("test.animals.cat", 150, 150, 200)', "the picture is picture(ID)"]]) {
+  for (const [line, fault] of [['picture("world.animals.unicorn")', 'the base has no picture "world.animals.unicorn"'], ['picture("thermometer")', 'the base has no picture "thermometer"'],
+    ['use("test.things.house", 150, 150, 200)', "the picture is picture(ID)"]]) {
     const { result } = await step(show("x").replace('picture("x")', line));
     expect([line, result.faults[0]?.includes(fault), result.leftOut]).toEqual([line, true, ["picture"]]);
   }

@@ -1,0 +1,63 @@
+{
+ "id": "world.animals.bee",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пчела",
+   "пчёлка"
+  ],
+  "en": [
+   "bee",
+   "honeybee"
+  ]
+ },
+ "line": {
+  "ru": "Пчела — насекомое, которое собирает нектар и помогает цветам давать семена.",
+  "en": "A bee is an insect that gathers nectar and helps flowers make seeds."
+ },
+ "words": {
+  "ru": [
+   "крылья",
+   "усики",
+   "лапки",
+   "ж-ж-ж",
+   "улей",
+   "нектар",
+   "пыльца",
+   "личинка"
+  ],
+  "en": [
+   "wings",
+   "antennae",
+   "legs",
+   "buzz",
+   "hive",
+   "nectar",
+   "pollen",
+   "larva"
+  ]
+ },
+ "topics": [
+  "world.insects",
+  "world.animal_groups",
+  "world.animal_homes",
+  "world.animal_food",
+  "world.flowers"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole honeybee flying alone in a three-quarter view, with all six legs, all four wings, both antennae and its entire abdomen fully visible. Give it a golden fuzzy thorax, black-and-gold abdominal bands and pale translucent wings.",
+ "box": [
+  89.8,
+  85.7
+ ]
+}

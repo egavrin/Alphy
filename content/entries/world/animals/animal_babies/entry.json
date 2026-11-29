@@ -1,0 +1,54 @@
+{
+ "id": "world.animals.animal_babies",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "малыши и родители",
+   "найди маму малышу"
+  ],
+  "en": [
+   "animal babies and parents",
+   "match babies to parents"
+  ]
+ },
+ "line": {
+  "ru": "Найди каждому детёнышу родителя, даже если малыш совсем на него не похож.",
+  "en": "Find each baby its parent, even when the baby looks very different."
+ },
+ "words": {
+  "ru": [
+   "котёнок",
+   "щенок",
+   "телёнок",
+   "цыплёнок",
+   "головастик",
+   "пары",
+   "семья",
+   "детёныш"
+  ],
+  "en": [
+   "kitten",
+   "puppy",
+   "calf",
+   "chick",
+   "tadpole",
+   "pairs",
+   "family",
+   "offspring"
+  ]
+ },
+ "topics": [
+  "world.animal_babies"
+ ],
+ "ages": [
+  3,
+  7
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A collect screen shows parents from world.animals.cat, world.animals.dog, world.animals.cow, world.animals.chicken and world.animals.frog, with screen drawings of their babies. The person puts kitten with cat, puppy with dog, calf with cow, chick with hen and tadpole with frog. A correct pair reveals the baby name and one shared feature or a change during growth."
+}

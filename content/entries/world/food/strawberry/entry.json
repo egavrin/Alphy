@@ -1,0 +1,61 @@
+{
+ "id": "world.food.strawberry",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "клубника",
+   "клубничка"
+  ],
+  "en": [
+   "strawberry",
+   "red strawberry"
+  ]
+ },
+ "line": {
+  "ru": "Клубника — сладкая ягода с маленькими зёрнышками снаружи.",
+  "en": "A strawberry is a sweet fruit with tiny seed-like dots on the outside."
+ },
+ "words": {
+  "ru": [
+   "зёрнышки",
+   "листочки",
+   "красная",
+   "сочная",
+   "сладкая",
+   "грядка",
+   "цветок",
+   "аромат"
+  ],
+  "en": [
+   "seeds",
+   "green top",
+   "red",
+   "juicy",
+   "sweet",
+   "garden",
+   "flower",
+   "scent"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables",
+  "world.plants_parts",
+  "body.healthy_food"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole strawberry in a three-quarter view, entirely in view with its green leafy top. Use a bright red heart-like shape with small golden seed dots across its surface.",
+ "box": [
+  68,
+  92.2
+ ]
+}

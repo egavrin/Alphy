@@ -1,0 +1,61 @@
+{
+ "id": "world.food.cucumber",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "огурец",
+   "огурчик"
+  ],
+  "en": [
+   "cucumber",
+   "green cucumber"
+  ]
+ },
+ "line": {
+  "ru": "Огурец — хрустящий овощ, в котором очень много воды.",
+  "en": "A cucumber is a crunchy vegetable that contains lots of water."
+ },
+ "words": {
+  "ru": [
+   "кожура",
+   "семена",
+   "мякоть",
+   "зелёный",
+   "длинный",
+   "хрустит",
+   "плеть",
+   "грядка"
+  ],
+  "en": [
+   "skin",
+   "seeds",
+   "flesh",
+   "green",
+   "long",
+   "crunch",
+   "vine",
+   "vegetable patch"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables",
+  "people.food_sources",
+  "body.healthy_food"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole cucumber in a side view, with both rounded ends entirely in view. Use a long slightly curved dark green body with small pale bumps and faint lengthwise stripes.",
+ "box": [
+  93.2,
+  32.8
+ ]
+}

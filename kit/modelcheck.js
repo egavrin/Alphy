@@ -46,6 +46,7 @@ import { indexEntries } from "../content/build.js";
 import { entryOf } from "./src/library.js";
 import { numbersIn } from "./src/form-data.js";
 import { ELEMENTS } from "./src/elements.js";
+import { openAiKey as key } from "./key.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const EVIDENCE = ROOT + "evidence/modelcheck/";
@@ -455,14 +456,6 @@ export async function checkTemplateChange(item, options) {
 
 // ---- The API call: the only place that sends a request to an outside service.
 
-function key() {
-  if (process.env.OPENAI_API_KEY) return process.env.OPENAI_API_KEY;
-  for (const line of readFileSync(process.env.HOME + "/.env", "utf8").split("\n")) {
-    const match = /^\s*(?:export\s+)?OPENAI_API_KEY\s*=\s*(.*)$/.exec(line);
-    if (match) return match[1].trim().replace(/^(['"])(.*)\1$/, "$2");
-  }
-  throw new Error("no OPENAI_API_KEY");
-}
 const SPEND = EVIDENCE + "spend.json";
 const spent = () => (existsSync(SPEND) ? JSON.parse(readFileSync(SPEND, "utf8")) : { calls: 0, log: [] });
 const isTemplateLabel = (label) => label.startsWith("tpl-");

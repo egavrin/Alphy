@@ -1,0 +1,61 @@
+{
+ "id": "world.animals.tiger",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "тигр",
+   "тигрик"
+  ],
+  "en": [
+   "tiger",
+   "stripy tiger"
+  ]
+ },
+ "line": {
+  "ru": "Тигр — большая дикая кошка, чьи полосы помогают прятаться.",
+  "en": "A tiger is a big wild cat whose stripes help it hide."
+ },
+ "words": {
+  "ru": [
+   "полосы",
+   "лапы",
+   "хвост",
+   "усы",
+   "рычит",
+   "тигрёнок",
+   "мясо",
+   "лес"
+  ],
+  "en": [
+   "stripes",
+   "paws",
+   "tail",
+   "whiskers",
+   "growl",
+   "cub",
+   "meat",
+   "forest"
+  ]
+ },
+ "topics": [
+  "world.endangered",
+  "world.animal_food",
+  "world.habitats"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole orange tiger in a three-quarter view, with all four legs, both round ears and its long tail fully visible. Use bold black stripes and a white muzzle and belly.",
+ "box": [
+  97.7,
+  87.8
+ ]
+}

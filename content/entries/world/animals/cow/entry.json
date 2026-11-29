@@ -1,0 +1,64 @@
+{
+ "id": "world.animals.cow",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "корова",
+   "коровка",
+   "бурёнка"
+  ],
+  "en": [
+   "cow",
+   "moo cow"
+  ]
+ },
+ "line": {
+  "ru": "Корова — животное фермы, которое жуёт траву и даёт молоко.",
+  "en": "A cow is a farm animal that chews grass and gives milk."
+ },
+ "words": {
+  "ru": [
+   "рога",
+   "копыта",
+   "вымя",
+   "хвост",
+   "му",
+   "телёнок",
+   "трава",
+   "хлев"
+  ],
+  "en": [
+   "horns",
+   "hooves",
+   "udder",
+   "tail",
+   "moo",
+   "calf",
+   "grass",
+   "barn"
+  ]
+ },
+ "topics": [
+  "world.farm_animals",
+  "world.animal_babies",
+  "world.animal_food",
+  "world.animal_sounds",
+  "people.food_sources"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole black-and-white dairy cow in a three-quarter view, with all four legs, both ears, both short horns and its tail fully visible. Give it large black patches and a small pink udder.",
+ "box": [
+  96.9,
+  91.9
+ ]
+}

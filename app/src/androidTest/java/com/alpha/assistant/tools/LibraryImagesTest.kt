@@ -41,7 +41,8 @@ class LibraryImagesTest {
     @Test fun eachPictureOfTheBaseLoadsAndDrawsPixels() {
         val base = ContentBase.of(context.assets)
         val pictures = base.entries.filter { it.has("file") }
-        assertEquals(20, pictures.size)
+        // The 20 pictures of Alpha 22 are the moved objects with a file. A fill adds entries with no alias, so this count stays.
+        assertEquals(20, pictures.count { it.has("alias") })
         for (entry in pictures) {
             val id = entry.getString("id")
             val file = entry.getJSONObject("file")
@@ -51,10 +52,10 @@ class LibraryImagesTest {
             val count = drawn(base, id)
             assertTrue("$id draws $count of 4096 pixels", count > 4096 / 8)
         }
-        // The six test pictures of the test base load too, and an opaque photo covers each pixel of its box.
+        // The five test pictures of the test base load too, and an opaque photo covers each pixel of its box.
         val test = testContentBase()
-        for (id in listOf("test.animals.cat", "test.animals.owl", "test.plants.sunflower")) assertEquals(id, 4096, drawn(test, id))
-        for (id in listOf("test.animals.fish", "test.animals.ladybug", "test.things.kite")) assertTrue(id, drawn(test, id) in 4096 / 8 until 4096)
+        for (id in listOf("test.things.house", "test.things.lighthouse", "test.plants.sunflower")) assertEquals(id, 4096, drawn(test, id))
+        for (id in listOf("test.animals.fish", "test.things.kite")) assertTrue(id, drawn(test, id) in 4096 / 8 until 4096)
         // A picture that is not decoded yet draws nothing, and a command that names no entry id is a fault of the contract.
         val empty = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
         drawSurfaceFrame(Canvas(empty), ToolSurface("main", 16, 16), checked(image("body.human.heart", 16)), 16f, 16f, emptyMap())
@@ -80,19 +81,19 @@ class LibraryImagesTest {
     /** A photo that fills its whole box covers the large card, with its focus, and a cut-out or a drawing with more commands does not. */
     @Test fun onlyAnOpaquePhotoThatFillsItsBoxCoversTheCard() {
         val base = testContentBase()
-        assertEquals(0.5f to 0.5f, LibraryImages.cover(base, JSONArray().put(image("test.animals.cat", 300, 200)), 300, 200))
+        assertEquals(0.5f to 0.5f, LibraryImages.cover(base, JSONArray().put(image("test.things.house", 300, 200)), 300, 200))
         assertNull(LibraryImages.cover(base, JSONArray().put(image("test.animals.fish", 300)), 300, 300))
-        assertNull(LibraryImages.cover(base, JSONArray().put(image("test.animals.cat", 200, 100)), 300, 200))
-        assertNull(LibraryImages.cover(base, JSONArray().put(image("test.animals.cat", 300, 200)).put(image("test.animals.owl", 10)), 300, 200))
-        assertNotNull(base.cover("test.animals.owl"))
+        assertNull(LibraryImages.cover(base, JSONArray().put(image("test.things.house", 200, 100)), 300, 200))
+        assertNull(LibraryImages.cover(base, JSONArray().put(image("test.things.house", 300, 200)).put(image("test.things.lighthouse", 10)), 300, 200))
+        assertNotNull(base.cover("test.things.lighthouse"))
     }
 
     /** The base gives the kit no entry whose file it cannot open, so a show of it and a scene of it are faults that the repair call gets. */
     @Test fun aPictureWhoseFileTheBaseCannotOpenIsAFaultOfTheKit() = runBlocking {
-        val missing = testContentBase { path -> "test/animals/cat" !in path && "body/human/eye" !in path }
+        val missing = testContentBase { path -> "test/things/house" !in path && "body/human/eye" !in path }
         val compiler = AppFileCompiler(context, SandboxClient(context)) { missing }
-        val show = compiler.compileReply(plan("template/show-cat")) as AppFileRead.Plan
-        assertTrue(show.compilation.faults.toString(), show.compilation.faults.first().contains("the base has no picture \"test.animals.cat\""))
+        val show = compiler.compileReply(plan("template/show-house")) as AppFileRead.Plan
+        assertTrue(show.compilation.faults.toString(), show.compilation.faults.first().contains("the base has no picture \"test.things.house\""))
         val scene = """
             scene("Eye", lang="en", palette="blue")
             control = slider("Size", 1, 10, 1, 5)
@@ -105,7 +106,7 @@ class LibraryImagesTest {
         val faults = compiler.compile(scene).faults
         assertTrue(faults.toString(), faults.first().contains("the library has no \"eye\". Draw it with shapes, or with an emoji"))
         // The show of a photo whose file opens has no fault.
-        val shown = AppFileCompiler(context, SandboxClient(context)) { testContentBase() }.compileReply(plan("template/show-cat")) as AppFileRead.Plan
+        val shown = AppFileCompiler(context, SandboxClient(context)) { testContentBase() }.compileReply(plan("template/show-house")) as AppFileRead.Plan
         assertEquals(emptyList<String>(), shown.compilation.faults)
     }
 }

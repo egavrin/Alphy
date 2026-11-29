@@ -1,0 +1,49 @@
+{
+ "id": "test.things.house",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "домик",
+   "дом"
+  ],
+  "en": [
+   "house",
+   "little house"
+  ]
+ },
+ "line": {
+  "ru": "Домик с красной крышей стоит на лугу",
+  "en": "A little house with a red roof stands in a meadow"
+ },
+ "words": {
+  "ru": [
+   "крыша",
+   "дверь",
+   "окно",
+   "труба",
+   "луг"
+  ],
+  "en": [
+   "roof",
+   "door",
+   "window",
+   "chimney",
+   "meadow"
+  ]
+ },
+ "topics": [
+  "test.things"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "drawn",
+  "credit": "Alphy test drawing",
+  "link": "https://example.org/test-house"
+ },
+ "recipe": "One small house with a red roof in a meadow, front view, the whole house in the middle."
+}
