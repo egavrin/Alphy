@@ -1,0 +1,43 @@
+{
+ "id": "math.tools.negative_line",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "числа ниже нуля"
+  ],
+  "en": [
+   "numbers below zero"
+  ]
+ },
+ "line": {
+  "ru": "Термометр и точка идут вверх и вниз вместе.",
+  "en": "The thermometer and the point move up and down together."
+ },
+ "words": {
+  "ru": [
+   "числа",
+   "ниже",
+   "нуля"
+  ],
+  "en": [
+   "numbers",
+   "below",
+   "zero"
+  ]
+ },
+ "topics": [
+  "numbers.negative_numbers"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Slider -10 to 10: a thermometer column and a point on an upright number line move together; below zero blue, above red, the number large.",
+ "file": "screen.plan"
+}

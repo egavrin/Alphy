@@ -1,0 +1,45 @@
+{
+ "id": "math.tools.rounding_hill",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "округление до десятков"
+  ],
+  "en": [
+   "round to the nearest ten"
+  ]
+ },
+ "line": {
+  "ru": "Шарик скатывается к ближайшему десятку.",
+  "en": "The ball rolls to the nearest ten."
+ },
+ "words": {
+  "ru": [
+   "округление",
+   "до",
+   "десятков"
+  ],
+  "en": [
+   "round",
+   "to",
+   "the",
+   "nearest",
+   "ten"
+  ]
+ },
+ "topics": [
+  "numbers.rounding_estimating"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Slider 0 to 100: a ball on a number line between two tens; hills peak at each 5, and the ball rolls to the nearest ten, which stands large.",
+ "file": "screen.plan"
+}

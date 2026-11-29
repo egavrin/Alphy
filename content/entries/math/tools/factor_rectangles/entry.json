@@ -1,0 +1,45 @@
+{
+ "id": "math.tools.factor_rectangles",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "прямоугольники из 12 клеток"
+  ],
+  "en": [
+   "rectangles of twelve squares"
+  ]
+ },
+ "line": {
+  "ru": "Размести 12 квадратов тремя способами.",
+  "en": "Arrange twelve squares in three ways."
+ },
+ "words": {
+  "ru": [
+   "прямоугольники",
+   "из",
+   "12",
+   "клеток"
+  ],
+  "en": [
+   "rectangles",
+   "of",
+   "twelve",
+   "squares"
+  ]
+ },
+ "topics": [
+  "numbers.factors_primes"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Choice 1 x 12, 2 x 6, 3 x 4: twelve squares move into the rectangle of the chosen factor pair.",
+ "file": "screen.plan"
+}

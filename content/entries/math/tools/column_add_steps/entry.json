@@ -1,0 +1,42 @@
+{
+ "id": "math.tools.column_add_steps",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "сложение столбиком"
+  ],
+  "en": [
+   "add in columns"
+  ]
+ },
+ "line": {
+  "ru": "Сложи 478 и 356 от единиц к сотням.",
+  "en": "Add 478 and 356 from the ones to the hundreds."
+ },
+ "words": {
+  "ru": [
+   "сложение",
+   "столбиком"
+  ],
+  "en": [
+   "add",
+   "in",
+   "columns"
+  ]
+ },
+ "topics": [
+  "numbers.add_sub_written"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Steps: 478 + 356 in columns; each step writes one digit of the sum and its carry, the ones first.",
+ "file": "screen.plan"
+}

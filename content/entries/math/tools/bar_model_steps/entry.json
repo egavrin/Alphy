@@ -1,0 +1,44 @@
+{
+ "id": "math.tools.bar_model_steps",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "цена книг и сдача"
+  ],
+  "en": [
+   "books and change"
+  ]
+ },
+ "line": {
+  "ru": "Узнай цену трёх книг и сдачу с пятисот.",
+  "en": "Find the cost of three books and the change from five hundred."
+ },
+ "words": {
+  "ru": [
+   "цена",
+   "книг",
+   "и",
+   "сдача"
+  ],
+  "en": [
+   "books",
+   "and",
+   "change"
+  ]
+ },
+ "topics": [
+  "numbers.word_problems"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Steps: a two-step problem (3 books at 120 and the change from 500) as a bar model filled part by part.",
+ "file": "screen.plan"
+}

@@ -1,0 +1,41 @@
+{
+ "id": "math.tools.function_machine",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "машина чисел"
+  ],
+  "en": [
+   "number machine"
+  ]
+ },
+ "line": {
+  "ru": "Машина умножает число на три и прибавляет один.",
+  "en": "The machine triples its input and adds one."
+ },
+ "words": {
+  "ru": [
+   "машина",
+   "чисел"
+  ],
+  "en": [
+   "number",
+   "machine"
+  ]
+ },
+ "topics": [
+  "numbers.number_patterns"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Slider 0 to 10: a number goes into a machine with the rule x 3 + 1; the output stands large, and a table keeps four pairs. Show three examples and the current pair.",
+ "file": "screen.plan"
+}

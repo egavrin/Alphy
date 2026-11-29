@@ -1,0 +1,44 @@
+{
+ "id": "math.tools.area_model",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "умножение площадью"
+  ],
+  "en": [
+   "multiply with an area model"
+  ]
+ },
+ "line": {
+  "ru": "Разложи 23 × 14 на четыре произведения.",
+  "en": "Split 23 × 14 into four products."
+ },
+ "words": {
+  "ru": [
+   "умножение",
+   "площадью"
+  ],
+  "en": [
+   "multiply",
+   "with",
+   "an",
+   "area",
+   "model"
+  ]
+ },
+ "topics": [
+  "numbers.written_multiply_divide"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Steps: 23 x 14 as a rectangle cut into 20 x 10, 20 x 4, 3 x 10 and 3 x 4, then the sum 322.",
+ "file": "screen.plan"
+}
