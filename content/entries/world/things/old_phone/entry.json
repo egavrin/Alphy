@@ -1,0 +1,47 @@
+{
+ "id": "world.things.old_phone",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "старый телефон"
+  ],
+  "en": [
+   "old telephone"
+  ]
+ },
+ "line": {
+  "ru": "На старом телефоне номер набирали круглым диском.",
+  "en": "People used to dial numbers with the round dial."
+ },
+ "words": {
+  "ru": [
+   "диск",
+   "трубка",
+   "звонок"
+  ],
+  "en": [
+   "dial",
+   "handset",
+   "call"
+  ]
+ },
+ "topics": [
+  "people.then_now"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One old dial telephone with a handset and a cord, with no numbers on the dial. No text, letters, digits, or logos.",
+ "box": [
+  95.3,
+  83.6
+ ]
+}

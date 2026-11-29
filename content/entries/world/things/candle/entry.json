@@ -1,0 +1,47 @@
+{
+ "id": "world.things.candle",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "свеча"
+  ],
+  "en": [
+   "candle"
+  ]
+ },
+ "line": {
+  "ru": "На фитиле горит маленькое пламя.",
+  "en": "A small flame burns on the wick."
+ },
+ "words": {
+  "ru": [
+   "фитиль",
+   "пламя",
+   "свет"
+  ],
+  "en": [
+   "wick",
+   "flame",
+   "light"
+  ]
+ },
+ "topics": [
+  "people.then_now"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One lit candle in a simple holder. No text, letters, digits, or logos.",
+ "box": [
+  72.1,
+  94.8
+ ]
+}

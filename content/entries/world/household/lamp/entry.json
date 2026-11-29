@@ -1,0 +1,47 @@
+{
+ "id": "world.household.lamp",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лампа"
+  ],
+  "en": [
+   "lamp"
+  ]
+ },
+ "line": {
+  "ru": "Лампа освещает стол.",
+  "en": "A lamp lights up the table."
+ },
+ "words": {
+  "ru": [
+   "свет",
+   "абажур",
+   "лампочка"
+  ],
+  "en": [
+   "light",
+   "shade",
+   "bulb"
+  ]
+ },
+ "topics": [
+  "people.then_now"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One table lamp with a lit bulb under a shade. No text, letters, digits, or logos.",
+ "box": [
+  66.9,
+  94.5
+ ]
+}

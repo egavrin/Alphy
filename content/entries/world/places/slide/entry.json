@@ -1,0 +1,47 @@
+{
+ "id": "world.places.slide",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "горка"
+  ],
+  "en": [
+   "slide"
+  ]
+ },
+ "line": {
+  "ru": "У горки есть ступеньки и спуск.",
+  "en": "A slide has steps up and a slope down."
+ },
+ "words": {
+  "ru": [
+   "площадка",
+   "ступеньки",
+   "кататься"
+  ],
+  "en": [
+   "playground",
+   "steps",
+   "sliding"
+  ]
+ },
+ "topics": [
+  "people.home_place"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One playground slide with steps, side view. No text, letters, digits, or logos.",
+ "box": [
+  95.3,
+  70.6
+ ]
+}

@@ -1,0 +1,19 @@
+scene("Части тела", lang="ru", palette="teal")
+control = parts("Часть тела")
+s1 = use("people.children.child_front", 150, 150, 276)
+say1 = "На голове у тебя глаза, уши, нос и рот."
+say2 = "Руку можно согнуть в локте."
+say3 = "Кистью ты держишь игрушку."
+say4 = "Живот находится спереди, ниже груди."
+say5 = "Ногу можно согнуть в колене."
+say6 = "Ступня опирается на пол, когда ты стоишь."
+
+scene("Body parts", lang="en", palette="teal")
+control = parts("Body part")
+s1 = use("people.children.child_front", 150, 150, 276)
+say1 = "Your head has your eyes, ears, nose, and mouth."
+say2 = "You can bend your arm at the elbow."
+say3 = "You hold a toy with your hand."
+say4 = "Your tummy sits below your chest."
+say5 = "You can bend your leg at the knee."
+say6 = "Your foot rests on the floor when you stand."

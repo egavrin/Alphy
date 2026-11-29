@@ -1,0 +1,47 @@
+{
+ "id": "world.things.smartphone",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "смартфон"
+  ],
+  "en": [
+   "smartphone"
+  ]
+ },
+ "line": {
+  "ru": "У смартфона есть экран, которого можно коснуться.",
+  "en": "A smartphone has a screen you can touch."
+ },
+ "words": {
+  "ru": [
+   "телефон",
+   "экран",
+   "позвонить"
+  ],
+  "en": [
+   "phone",
+   "screen",
+   "call"
+  ]
+ },
+ "topics": [
+  "people.then_now"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One smartphone in front view with an entirely blank dark screen, no icons, with only the whole case and blank screen visible. No text, letters, digits, or logos.",
+ "box": [
+  55.2,
+  94.5
+ ]
+}

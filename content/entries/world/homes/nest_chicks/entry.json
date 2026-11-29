@@ -1,0 +1,47 @@
+{
+ "id": "world.homes.nest_chicks",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "птенцы в гнезде"
+  ],
+  "en": [
+   "chicks in a nest"
+  ]
+ },
+ "line": {
+  "ru": "Птенцы в гнезде раскрывают клювы.",
+  "en": "The chicks open their beaks in the nest."
+ },
+ "words": {
+  "ru": [
+   "птенчик",
+   "веточки",
+   "клюв"
+  ],
+  "en": [
+   "nestling",
+   "twigs",
+   "beak"
+  ]
+ },
+ "topics": [
+  "world.animal_babies"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One round twig nest with three small chicks that open their beaks upward; no adult bird. No text, letters, digits, or logos.",
+ "box": [
+  93,
+  80.5
+ ]
+}

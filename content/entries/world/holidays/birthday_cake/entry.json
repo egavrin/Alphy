@@ -1,0 +1,48 @@
+{
+ "id": "world.holidays.birthday_cake",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "торт на день рождения"
+  ],
+  "en": [
+   "birthday cake"
+  ]
+ },
+ "line": {
+  "ru": "На праздничном торте стоят свечи.",
+  "en": "Candles stand on the birthday cake."
+ },
+ "words": {
+  "ru": [
+   "свечи",
+   "праздник",
+   "задуть"
+  ],
+  "en": [
+   "candles",
+   "party",
+   "blow"
+  ]
+ },
+ "topics": [
+  "people.holidays_early",
+  "body.food_sleep_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One round birthday cake with candles, no text and no number. No text, letters, digits, or logos.",
+ "box": [
+  78.1,
+  92.7
+ ]
+}

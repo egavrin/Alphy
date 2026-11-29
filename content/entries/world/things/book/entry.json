@@ -1,0 +1,50 @@
+{
+ "id": "world.things.book",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "книжка"
+  ],
+  "en": [
+   "book"
+  ]
+ },
+ "line": {
+  "ru": "Под обложкой книжки находятся страницы.",
+  "en": "A book has pages inside its cover."
+ },
+ "words": {
+  "ru": [
+   "обложка",
+   "страница",
+   "читать"
+  ],
+  "en": [
+   "cover",
+   "page",
+   "read"
+  ]
+ },
+ "topics": [
+  "language.stories_retelling",
+  "language.print_awareness",
+  "numbers.shapes_early",
+  "body.food_sleep_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One closed picture book with a plain coloured cover, with no letters, no words and no picture of letters. No text, letters, digits, or logos.",
+ "box": [
+  90.9,
+  78.9
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "people.feelings.scared",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "страх"
+  ],
+  "en": [
+   "scared"
+  ]
+ },
+ "line": {
+  "ru": "Когда тебе страшно, ты можешь широко открыть глаза.",
+  "en": "Your eyes might open wide when you feel scared."
+ },
+ "words": {
+  "ru": [
+   "бояться",
+   "испуг",
+   "глаза"
+  ],
+  "en": [
+   "fear",
+   "fright",
+   "eyes"
+  ]
+ },
+ "topics": [
+  "feelings.emotions_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One child's head and shoulders with a scared face and wide eyes. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. No text, letters, digits, or logos.",
+ "box": [
+  71.1,
+  97.4
+ ]
+}

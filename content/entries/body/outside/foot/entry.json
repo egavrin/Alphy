@@ -1,0 +1,45 @@
+{
+ "id": "body.outside.foot",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ступня"
+  ],
+  "en": [
+   "foot"
+  ]
+ },
+ "line": {
+  "ru": "На ступне пять пальцев.",
+  "en": "A foot has five toes."
+ },
+ "words": {
+  "ru": [
+   "пальцы",
+   "пятка"
+  ],
+  "en": [
+   "toes",
+   "heel"
+  ]
+ },
+ "topics": [
+  "body.my_body"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One bare child's foot with exactly five toes, top view. No text, letters, digits, or logos.",
+ "box": [
+  54.7,
+  96.9
+ ]
+}

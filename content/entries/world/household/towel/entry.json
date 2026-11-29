@@ -1,0 +1,47 @@
+{
+ "id": "world.household.towel",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "полотенце"
+  ],
+  "en": [
+   "towel"
+  ]
+ },
+ "line": {
+  "ru": "Полотенцем вытирают мокрые руки.",
+  "en": "A towel dries wet hands."
+ },
+ "words": {
+  "ru": [
+   "вытирать",
+   "вода",
+   "руки"
+  ],
+  "en": [
+   "dry",
+   "water",
+   "hands"
+  ]
+ },
+ "topics": [
+  "body.self_care"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One folded soft towel. No text, letters, digits, or logos.",
+ "box": [
+  94.3,
+  69.3
+ ]
+}

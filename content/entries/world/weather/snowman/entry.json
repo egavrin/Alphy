@@ -1,0 +1,48 @@
+{
+ "id": "world.weather.snowman",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "снеговик"
+  ],
+  "en": [
+   "snowman"
+  ]
+ },
+ "line": {
+  "ru": "Этого снеговика слепили из трёх снежных комов.",
+  "en": "This snowman is made of three snowballs."
+ },
+ "words": {
+  "ru": [
+   "снег",
+   "морковка",
+   "зима"
+  ],
+  "en": [
+   "snow",
+   "carrot",
+   "winter"
+  ]
+ },
+ "topics": [
+  "language.telling_about",
+  "world.seasons_weather_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One snowman of three snow balls, with a carrot nose, coal eyes, a bucket hat and two stick arms. No text, letters, digits, or logos.",
+ "box": [
+  71.1,
+  99
+ ]
+}

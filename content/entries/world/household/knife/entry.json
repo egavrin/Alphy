@@ -1,0 +1,47 @@
+{
+ "id": "world.household.knife",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "нож"
+  ],
+  "en": [
+   "knife"
+  ]
+ },
+ "line": {
+  "ru": "У столового ножа на картинке закруглённый кончик.",
+  "en": "The table knife shown here has a rounded tip."
+ },
+ "words": {
+  "ru": [
+   "столовый нож",
+   "ручка",
+   "прибор"
+  ],
+  "en": [
+   "table knife",
+   "handle",
+   "cutlery"
+  ]
+ },
+ "topics": [
+  "body.safety_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One table knife with a blunt rounded tip and a plain handle, flat side view. No text, letters, digits, or logos.",
+ "box": [
+  95.1,
+  17.2
+ ]
+}

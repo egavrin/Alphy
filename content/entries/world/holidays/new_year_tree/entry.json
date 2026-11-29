@@ -1,0 +1,47 @@
+{
+ "id": "world.holidays.new_year_tree",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "новогодняя ёлка"
+  ],
+  "en": [
+   "New Year tree"
+  ]
+ },
+ "line": {
+  "ru": "На новогодней ёлке висят шары и огоньки.",
+  "en": "Balls and lights decorate the New Year tree."
+ },
+ "words": {
+  "ru": [
+   "ёлочка",
+   "шары",
+   "Новый год"
+  ],
+  "en": [
+   "fir",
+   "ornaments",
+   "New Year"
+  ]
+ },
+ "topics": [
+  "people.holidays_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One fir tree with bright balls, lights and a star on top, no religious sign. No text, letters, digits, or logos. Leave at least a clear twelve percent margin above the point of the star and below the base of the tree. The complete shape fits well inside the square.",
+ "box": [
+  59.1,
+  84.1
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "id": "world.things.bird_feeder",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кормушка"
+  ],
+  "en": [
+   "bird feeder"
+  ]
+ },
+ "line": {
+  "ru": "В кормушку насыпают семена для птиц.",
+  "en": "Seeds in a feeder give birds food."
+ },
+ "words": {
+  "ru": [
+   "птицы",
+   "семена",
+   "корм"
+  ],
+  "en": [
+   "birds",
+   "seeds",
+   "feed"
+  ]
+ },
+ "topics": [
+  "world.birds_insects_fish",
+  "world.care_for_nature_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small wooden bird feeder with a roof and seeds inside, no bird. No text, letters, digits, or logos.",
+ "box": [
+  78.9,
+  96.9
+ ]
+}

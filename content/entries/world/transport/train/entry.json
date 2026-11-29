@@ -1,0 +1,49 @@
+{
+ "id": "world.transport.train",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "поезд"
+  ],
+  "en": [
+   "train"
+  ]
+ },
+ "line": {
+  "ru": "Локомотив тянет вагон по рельсам.",
+  "en": "The engine pulls a carriage along the rails."
+ },
+ "words": {
+  "ru": [
+   "вагон",
+   "рельсы",
+   "локомотив"
+  ],
+  "en": [
+   "carriage",
+   "rails",
+   "engine"
+  ]
+ },
+ "topics": [
+  "language.speech_sounds",
+  "people.transport",
+  "body.senses_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One short passenger train with an engine and one carriage, side view, no text. No text, letters, digits, or logos.",
+ "box": [
+  94,
+  47.7
+ ]
+}

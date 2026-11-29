@@ -1,0 +1,47 @@
+{
+ "id": "world.household.toothpaste",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "зубная паста"
+  ],
+  "en": [
+   "toothpaste"
+  ]
+ },
+ "line": {
+  "ru": "Зубную пасту выдавливают из тюбика на щётку.",
+  "en": "You squeeze toothpaste from its tube onto a toothbrush."
+ },
+ "words": {
+  "ru": [
+   "тюбик",
+   "щётка",
+   "зубы"
+  ],
+  "en": [
+   "tube",
+   "toothbrush",
+   "teeth"
+  ]
+ },
+ "topics": [
+  "body.self_care"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One plain toothpaste tube with a blank, logo-free surface, angled slightly, with a short dab of paste at its opening. No text, letters, digits, or logos.",
+ "box": [
+  92.2,
+  84.1
+ ]
+}

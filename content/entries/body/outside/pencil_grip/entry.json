@@ -1,0 +1,47 @@
+{
+ "id": "body.outside.pencil_grip",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "рука с карандашом"
+  ],
+  "en": [
+   "hand with a pencil"
+  ]
+ },
+ "line": {
+  "ru": "Карандаш можно держать тремя пальцами.",
+  "en": "Three fingers can hold a pencil."
+ },
+ "words": {
+  "ru": [
+   "карандаш",
+   "пальцы",
+   "рисовать"
+  ],
+  "en": [
+   "pencil",
+   "fingers",
+   "draw"
+  ]
+ },
+ "topics": [
+  "language.early_writing"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One child's hand that holds a pencil in a tripod grip, side view. No text, letters, digits, or logos.",
+ "box": [
+  94.5,
+  74.5
+ ]
+}

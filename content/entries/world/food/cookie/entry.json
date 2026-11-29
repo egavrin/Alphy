@@ -1,0 +1,45 @@
+{
+ "id": "world.food.cookie",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "печенье"
+  ],
+  "en": [
+   "cookie"
+  ]
+ },
+ "line": {
+  "ru": "У этого круглого печенья сверху крупинки сахара.",
+  "en": "This round cookie has sugar crystals on top."
+ },
+ "words": {
+  "ru": [
+   "сахар",
+   "выпечка"
+  ],
+  "en": [
+   "sugar",
+   "baking"
+  ]
+ },
+ "topics": [
+  "numbers.more_fewer"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One round golden cookie with a few small sugar crystals, seen from above at a slight angle. No text, letters, digits, or logos.",
+ "box": [
+  85.2,
+  82.6
+ ]
+}

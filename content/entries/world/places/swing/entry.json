@@ -1,0 +1,47 @@
+{
+ "id": "world.places.swing",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "качели"
+  ],
+  "en": [
+   "swing"
+  ]
+ },
+ "line": {
+  "ru": "Сиденье качелей движется вперёд и назад.",
+  "en": "A swing seat moves back and forth."
+ },
+ "words": {
+  "ru": [
+   "площадка",
+   "сиденье",
+   "качаться"
+  ],
+  "en": [
+   "playground",
+   "seat",
+   "sway"
+  ]
+ },
+ "topics": [
+  "people.home_place"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One playground swing on a frame, three-quarter view. No text, letters, digits, or logos.",
+ "box": [
+  93.5,
+  84.4
+ ]
+}

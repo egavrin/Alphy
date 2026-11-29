@@ -1,0 +1,47 @@
+{
+ "id": "people.feelings.angry",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "злость"
+  ],
+  "en": [
+   "angry"
+  ]
+ },
+ "line": {
+  "ru": "Когда ты злишься, ты можешь нахмурить брови.",
+  "en": "You might frown when you feel angry."
+ },
+ "words": {
+  "ru": [
+   "сердиться",
+   "брови",
+   "нахмуриться"
+  ],
+  "en": [
+   "anger",
+   "frown",
+   "eyebrows"
+  ]
+ },
+ "topics": [
+  "feelings.emotions_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One child's head and shoulders with an angry face and frowned brows. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. No text, letters, digits, or logos.",
+ "box": [
+  71.4,
+  97.7
+ ]
+}
