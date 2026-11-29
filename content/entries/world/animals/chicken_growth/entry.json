@@ -1,0 +1,45 @@
+{
+ "id": "world.animals.chicken_growth",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "рост курицы"
+  ],
+  "en": [
+   "chicken growth"
+  ]
+ },
+ "line": {
+  "ru": "Выбери этап и проследи путь от яйца до взрослой курицы.",
+  "en": "Follow a chicken from egg to adult."
+ },
+ "words": {
+  "ru": [
+   "яйцо",
+   "цыплёнок",
+   "вылупление",
+   "курица"
+  ],
+  "en": [
+   "egg",
+   "chick",
+   "hatch",
+   "hen"
+  ]
+ },
+ "topics": [
+  "world.young_and_parents"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Show egg, hatching chick, chick and adult hen Use world.food.egg, world.animals.chick, world.animals.chicken."
+}

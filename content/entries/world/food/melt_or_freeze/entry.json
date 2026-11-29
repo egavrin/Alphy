@@ -1,0 +1,45 @@
+{
+ "id": "world.food.melt_or_freeze",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "таяние и замерзание"
+  ],
+  "en": [
+   "melting and freezing"
+  ]
+ },
+ "line": {
+  "ru": "Сравни лёд, шоколад и яйцо до и после нагрева.",
+  "en": "Compare ice, chocolate, and an egg before and after heating."
+ },
+ "words": {
+  "ru": [
+   "лёд",
+   "шоколад",
+   "яйцо",
+   "нагрев"
+  ],
+  "en": [
+   "ice",
+   "chocolate",
+   "egg",
+   "heat"
+  ]
+ },
+ "topics": [
+  "world.heating_cooling"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Compare two states of three materials and label whether cooling reverses the change Use world.food.ice_cube, world.food.chocolate_bar, world.food.egg, world.food.boiled_egg."
+}

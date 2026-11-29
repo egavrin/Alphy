@@ -1,0 +1,45 @@
+{
+ "id": "world.animals.hot_cold_lands",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "животные разных мест"
+  ],
+  "en": [
+   "animals and habitats"
+  ]
+ },
+ "line": {
+  "ru": "Выбери место и посмотри, кто там живёт.",
+  "en": "Choose a habitat to see one animal that lives there."
+ },
+ "words": {
+  "ru": [
+   "пустыня",
+   "тундра",
+   "тайга",
+   "тропики"
+  ],
+  "en": [
+   "desert",
+   "tundra",
+   "taiga",
+   "rainforest"
+  ]
+ },
+ "topics": [
+  "world.hot_cold_lands"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.fws.gov/locations/arctic-national-wildlife-refuge/about-us"
+ },
+ "recipe": "Match five animals to their habitats by changing the landscape Use world.animals.camel, world.animals.polar_bear, world.animals.reindeer, world.animals.lynx, world.animals.parrot."
+}
