@@ -1,0 +1,48 @@
+{
+ "id": "people.family.baby",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "малыш"
+  ],
+  "en": [
+   "baby"
+  ]
+ },
+ "line": {
+  "ru": "Малыш сидит и смотрит вперёд.",
+  "en": "The baby sits and looks ahead."
+ },
+ "words": {
+  "ru": [
+   "ребёнок",
+   "семья",
+   "сидеть"
+  ],
+  "en": [
+   "infant",
+   "family",
+   "sit"
+  ]
+ },
+ "topics": [
+  "people.my_family",
+  "people.then_now"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One seated, smiling baby about one year old in a purple romper with soft socks, with a full front view. Same rounded cheeks, warm brown hair, and warm brown eyes as the rest of the family. No text, letters, digits, or logos.",
+ "box": [
+  61.2,
+  99
+ ]
+}

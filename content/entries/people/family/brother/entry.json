@@ -1,0 +1,47 @@
+{
+ "id": "people.family.brother",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "брат"
+  ],
+  "en": [
+   "brother"
+  ]
+ },
+ "line": {
+  "ru": "Брат и сестра могут играть вместе.",
+  "en": "You can play with your brother."
+ },
+ "words": {
+  "ru": [
+   "мальчик",
+   "семья",
+   "родные"
+  ],
+  "en": [
+   "boy",
+   "family",
+   "sibling"
+  ]
+ },
+ "topics": [
+  "people.my_family"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One smiling boy of about 8 years, full figure, standing, front view. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. One family: warm brown eyes, warm skin tone, rounded cheeks and simple casual clothing. No text, letters, digits, or logos.",
+ "box": [
+  33.6,
+  97.4
+ ]
+}

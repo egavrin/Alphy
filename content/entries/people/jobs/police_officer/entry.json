@@ -1,0 +1,48 @@
+{
+ "id": "people.jobs.police_officer",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "полицейский"
+  ],
+  "en": [
+   "police officer"
+  ]
+ },
+ "line": {
+  "ru": "Полицейский помогает людям, когда нужна помощь.",
+  "en": "A police officer helps people who need help."
+ },
+ "words": {
+  "ru": [
+   "полиция",
+   "форма",
+   "помощь"
+  ],
+  "en": [
+   "police",
+   "uniform",
+   "help"
+  ]
+ },
+ "topics": [
+  "people.jobs_early",
+  "body.safety_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One friendly police officer in a plain uniform, full figure, front view, with no text and no badge sign. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. No text, letters, digits, or logos.",
+ "box": [
+  42.2,
+  98.7
+ ]
+}

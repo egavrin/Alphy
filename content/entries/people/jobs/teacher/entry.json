@@ -1,0 +1,47 @@
+{
+ "id": "people.jobs.teacher",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "воспитатель"
+  ],
+  "en": [
+   "teacher"
+  ]
+ },
+ "line": {
+  "ru": "Воспитатель читает детям книжки с картинками.",
+  "en": "A preschool teacher reads picture books with children."
+ },
+ "words": {
+  "ru": [
+   "детский сад",
+   "книга",
+   "учить"
+  ],
+  "en": [
+   "preschool",
+   "book",
+   "teach"
+  ]
+ },
+ "topics": [
+  "people.jobs_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One teacher with a picture book, full figure, front view, with no letters. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. No text, letters, digits, or logos.",
+ "box": [
+  40.4,
+  98.4
+ ]
+}

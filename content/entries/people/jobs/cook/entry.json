@@ -1,0 +1,47 @@
+{
+ "id": "people.jobs.cook",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "повар"
+  ],
+  "en": [
+   "cook"
+  ]
+ },
+ "line": {
+  "ru": "Повар готовит еду и разливает суп половником.",
+  "en": "A cook makes food and serves soup with a ladle."
+ },
+ "words": {
+  "ru": [
+   "еда",
+   "половник",
+   "фартук"
+  ],
+  "en": [
+   "food",
+   "ladle",
+   "apron"
+  ]
+ },
+ "topics": [
+  "people.jobs_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One cook in a white hat and apron with a ladle, full figure, front view. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. No text, letters, digits, or logos.",
+ "box": [
+  43.8,
+  98.7
+ ]
+}

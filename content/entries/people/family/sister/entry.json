@@ -1,0 +1,47 @@
+{
+ "id": "people.family.sister",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "сестра"
+  ],
+  "en": [
+   "sister"
+  ]
+ },
+ "line": {
+  "ru": "С сестрой можно вместе играть или читать.",
+  "en": "You can play or read with your sister."
+ },
+ "words": {
+  "ru": [
+   "девочка",
+   "семья",
+   "родные"
+  ],
+  "en": [
+   "girl",
+   "family",
+   "sibling"
+  ]
+ },
+ "topics": [
+  "people.my_family"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One smiling girl of about 8 years, full figure, standing, front view. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. One family: warm brown eyes, warm skin tone, rounded cheeks and simple casual clothing. No text, letters, digits, or logos.",
+ "box": [
+  38.8,
+  98.2
+ ]
+}
