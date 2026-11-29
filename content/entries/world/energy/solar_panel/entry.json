@@ -1,0 +1,48 @@
+{
+ "id": "world.energy.solar_panel",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "солнечная батарея"
+  ],
+  "en": [
+   "solar panel"
+  ]
+ },
+ "line": {
+  "ru": "Солнечная панель превращает часть света в электричество.",
+  "en": "One blue solar panel on a small stand, tilted to the light."
+ },
+ "words": {
+  "ru": [
+   "солнечная панель",
+   "энергия",
+   "электричество"
+  ],
+  "en": [
+   "photovoltaic",
+   "energy",
+   "electricity"
+  ]
+ },
+ "topics": [
+  "world.energy",
+  "world.environment_resources"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One blue solar panel on a small stand, tilted to the light. No words, digits, labels, logos, or background.",
+ "box": [
+  89.1,
+  81.5
+ ]
+}

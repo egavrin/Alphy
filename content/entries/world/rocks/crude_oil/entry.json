@@ -1,0 +1,49 @@
+{
+ "id": "world.rocks.crude_oil",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "нефть"
+  ],
+  "en": [
+   "crude oil"
+  ]
+ },
+ "line": {
+  "ru": "В колбе тёмная сырая нефть.",
+  "en": "One small glass flask filled with black crude oil, no label."
+ },
+ "words": {
+  "ru": [
+   "топливо",
+   "нефтепродукты",
+   "колба"
+  ],
+  "en": [
+   "petroleum",
+   "fuel",
+   "flask"
+  ]
+ },
+ "topics": [
+  "world.rocks_soil",
+  "world.energy",
+  "world.environment_resources"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small glass flask filled with black crude oil, no label. No words, digits, labels, logos, or background.",
+ "box": [
+  62,
+  85.7
+ ]
+}

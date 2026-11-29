@@ -1,0 +1,47 @@
+{
+ "id": "world.animals.kittens_litter",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "котята одного помёта"
+  ],
+  "en": [
+   "litter of kittens"
+  ]
+ },
+ "line": {
+  "ru": "Из одного помёта могут родиться котята разного окраса.",
+  "en": "Three kittens of one litter with different coat colours, sitting side by side."
+ },
+ "words": {
+  "ru": [
+   "котята",
+   "семья",
+   "наследственность"
+  ],
+  "en": [
+   "kittens",
+   "litter",
+   "inheritance"
+  ]
+ },
+ "topics": [
+  "world.inheritance_fossils"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Three kittens of one litter with different coat colours, sitting side by side. No words, digits, labels, logos, or background.",
+ "box": [
+  95.3,
+  67.7
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "world.rocks.mine_cart",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "вагонетка"
+  ],
+  "en": [
+   "mine cart"
+  ]
+ },
+ "line": {
+  "ru": "Вагонетка на рельсах везёт добытую руду.",
+  "en": "One mine cart on a short piece of rail, full of dark ore."
+ },
+ "words": {
+  "ru": [
+   "шахта",
+   "рельсы",
+   "руда"
+  ],
+  "en": [
+   "mine",
+   "rail",
+   "ore"
+  ]
+ },
+ "topics": [
+  "world.rocks_soil"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One mine cart on a short piece of rail, full of dark ore. No words, digits, labels, logos, or background.",
+ "box": [
+  86.5,
+  95.3
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "people.children.slouching",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ребёнок сутулится"
+  ],
+  "en": [
+   "slouching child"
+  ]
+ },
+ "line": {
+  "ru": "Ребёнок сидит за партой, наклонив спину и плечи вперёд.",
+  "en": "One child slouched over a desk with a bent back, side view."
+ },
+ "words": {
+  "ru": [
+   "осанка",
+   "парта",
+   "спина"
+  ],
+  "en": [
+   "posture",
+   "desk",
+   "back"
+  ]
+ },
+ "topics": [
+  "body.skeleton_muscles"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One child slouched over a desk with a bent back, side view. Soft rounded features, warm expression, plain matte clothes, whole pose with visible hands and shoes. No words, digits, labels, logos, or background.",
+ "box": [
+  80.2,
+  95.3
+ ]
+}

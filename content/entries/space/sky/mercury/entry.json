@@ -1,0 +1,47 @@
+{
+ "id": "space.sky.mercury",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Меркурий"
+  ],
+  "en": [
+   "Mercury"
+  ]
+ },
+ "line": {
+  "ru": "Скалистая поверхность Меркурия покрыта кратерами.",
+  "en": "The planet Mercury, a grey cratered ball."
+ },
+ "words": {
+  "ru": [
+   "планета",
+   "кратер",
+   "Солнце"
+  ],
+  "en": [
+   "planet",
+   "crater",
+   "rocky"
+  ]
+ },
+ "topics": [
+  "world.earth_space"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://science.nasa.gov/solar-system/planets/"
+ },
+ "recipe": "The planet Mercury, a grey cratered ball. No words, digits, labels, logos, or background.",
+ "box": [
+  89.3,
+  90.4
+ ]
+}

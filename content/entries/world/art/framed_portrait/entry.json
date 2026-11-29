@@ -1,0 +1,49 @@
+{
+ "id": "world.art.framed_portrait",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "портрет в раме"
+  ],
+  "en": [
+   "framed portrait"
+  ]
+ },
+ "line": {
+  "ru": "Портрет показывает лицо и плечи вымышленной женщины.",
+  "en": "One framed painting of an invented smiling woman, head and shoulders, no signature."
+ },
+ "words": {
+  "ru": [
+   "портрет",
+   "картина",
+   "лицо",
+   "рама"
+  ],
+  "en": [
+   "portrait",
+   "painting",
+   "face",
+   "frame"
+  ]
+ },
+ "topics": [
+  "arts.great_artists"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One framed painting of an invented smiling woman, head and shoulders, no signature. No words, digits, labels, logos, or background.",
+ "box": [
+  78.1,
+  97.1
+ ]
+}

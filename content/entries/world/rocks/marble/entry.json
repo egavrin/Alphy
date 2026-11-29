@@ -1,0 +1,47 @@
+{
+ "id": "world.rocks.marble",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "мрамор"
+  ],
+  "en": [
+   "marble"
+  ]
+ },
+ "line": {
+  "ru": "В белом мраморе видны серые прожилки.",
+  "en": "One white polished marble block with grey veins."
+ },
+ "words": {
+  "ru": [
+   "камень",
+   "порода",
+   "прожилки"
+  ],
+  "en": [
+   "stone",
+   "rock",
+   "veins"
+  ]
+ },
+ "topics": [
+  "world.rocks_soil"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One white polished marble block with grey veins. No words, digits, labels, logos, or background.",
+ "box": [
+  85.9,
+  74.7
+ ]
+}

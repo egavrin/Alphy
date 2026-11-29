@@ -1,0 +1,47 @@
+{
+ "id": "world.toys.string_phone",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "телефон из стаканчиков"
+  ],
+  "en": [
+   "string telephone"
+  ]
+ },
+ "line": {
+  "ru": "Натянутая нитка соединяет два бумажных стаканчика.",
+  "en": "Two paper cups joined by a tight string, side view."
+ },
+ "words": {
+  "ru": [
+   "стаканчики",
+   "нитка",
+   "звук"
+  ],
+  "en": [
+   "cups",
+   "string",
+   "sound"
+  ]
+ },
+ "topics": [
+  "world.sound"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Two paper cups joined by a tight string, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  94,
+  35.2
+ ]
+}

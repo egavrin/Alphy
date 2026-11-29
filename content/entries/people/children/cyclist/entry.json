@@ -1,0 +1,47 @@
+{
+ "id": "people.children.cyclist",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ребёнок на велосипеде в шлеме"
+  ],
+  "en": [
+   "child cycling in a helmet"
+  ]
+ },
+ "line": {
+  "ru": "Ребёнок в шлеме едет на велосипеде.",
+  "en": "One child riding a bicycle and wearing a helmet, side view."
+ },
+ "words": {
+  "ru": [
+   "велосипед",
+   "шлем",
+   "езда"
+  ],
+  "en": [
+   "bicycle",
+   "helmet",
+   "riding"
+  ]
+ },
+ "topics": [
+  "body.safety_8_10"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One child riding a bicycle and wearing a helmet, side view. Soft rounded features, warm expression, plain matte clothes, whole pose with visible hands and shoes. No words, digits, labels, logos, or background.",
+ "box": [
+  87.2,
+  99.7
+ ]
+}

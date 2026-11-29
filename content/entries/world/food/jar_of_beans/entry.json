@@ -1,0 +1,47 @@
+{
+ "id": "world.food.jar_of_beans",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "банка с фасолью"
+  ],
+  "en": [
+   "jar of beans"
+  ]
+ },
+ "line": {
+  "ru": "В высокой прозрачной банке лежит сухая фасоль.",
+  "en": "One tall glass jar full of brown and white dry beans, closed with a lid, front view."
+ },
+ "words": {
+  "ru": [
+   "банка",
+   "фасоль",
+   "оценка количества"
+  ],
+  "en": [
+   "jar",
+   "beans",
+   "estimate"
+  ]
+ },
+ "topics": [
+  "numbers.rounding_estimating"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One tall glass jar full of brown and white dry beans, closed with a lid, front view. No words, digits, labels, logos, or background.",
+ "box": [
+  56,
+  93.5
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "world.rocks.chalk",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "мел"
+  ],
+  "en": [
+   "chalk"
+  ]
+ },
+ "line": {
+  "ru": "Природный мел светлый и легко крошится.",
+  "en": "One white lump of natural chalk, soft and powdery."
+ },
+ "words": {
+  "ru": [
+   "порода",
+   "мягкий камень",
+   "известняк"
+  ],
+  "en": [
+   "rock",
+   "soft stone",
+   "limestone"
+  ]
+ },
+ "topics": [
+  "world.rocks_soil"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One irregular piece of natural chalk rock, not a stick. Cream-white top with clear blue-gray lower planes and a darker blue-gray edge. Give it enough readable side shading and clear silhouette to stay legible on a white tile at 56 pixels. One soft three-dimensional object, transparent ground, no text.",
+ "box": [
+  83.9,
+  76.6
+ ]
+}

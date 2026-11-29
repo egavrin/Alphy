@@ -1,0 +1,48 @@
+{
+ "id": "world.history.amphora",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "амфора"
+  ],
+  "en": [
+   "amphora"
+  ]
+ },
+ "line": {
+  "ru": "Амфора — глиняный сосуд с двумя ручками.",
+  "en": "One plain clay amphora with two handles, no painting on it."
+ },
+ "words": {
+  "ru": [
+   "сосуд",
+   "кувшин",
+   "глина"
+  ],
+  "en": [
+   "jar",
+   "pottery",
+   "handles"
+  ]
+ },
+ "topics": [
+  "people.ancient_civilisations",
+  "body.sport_history"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One plain clay amphora with two handles, no painting on it. No words, digits, labels, logos, or background.",
+ "box": [
+  76.3,
+  93.8
+ ]
+}

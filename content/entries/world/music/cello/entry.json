@@ -1,0 +1,48 @@
+{
+ "id": "world.music.cello",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "виолончель"
+  ],
+  "en": [
+   "cello"
+  ]
+ },
+ "line": {
+  "ru": "На виолончели четыре струны. На них играют смычком.",
+  "en": "A cello has four strings to play with a bow."
+ },
+ "words": {
+  "ru": [
+   "струнный инструмент",
+   "смычок",
+   "музыка"
+  ],
+  "en": [
+   "string instrument",
+   "bow",
+   "music"
+  ]
+ },
+ "topics": [
+  "world.sound",
+  "arts.music_genres_composers"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://www.metmuseum.org/art/collection/search/501552"
+ },
+ "recipe": "One cello shown from the front with exactly four distinct narrow strings from the tailpiece over one bridge to four tuning pegs, plus a single bow tilted beside it without covering the strings. No words, digits, labels, logos, or background.",
+ "box": [
+  62.5,
+  98.4
+ ]
+}

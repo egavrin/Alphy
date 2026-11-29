@@ -1,0 +1,47 @@
+{
+ "id": "people.arts.opera_singer",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "оперный певец"
+  ],
+  "en": [
+   "opera singer"
+  ]
+ },
+ "line": {
+  "ru": "Оперный певец поёт стоя, с открытым ртом и поднятой рукой.",
+  "en": "One opera singer in a dark suit singing with an open mouth and one hand raised."
+ },
+ "words": {
+  "ru": [
+   "пение",
+   "опера",
+   "сцена"
+  ],
+  "en": [
+   "singing",
+   "opera",
+   "stage"
+  ]
+ },
+ "topics": [
+  "arts.theatre_opera_film"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One adult opera singer in full-body soft three-dimensional style, singing with an open mouth and relaxed hands. Tailcoat in richly saturated navy blue with clear blue-lit edges, shoulders, lapels, and folds. Pale blue waistcoat and white shirt. Coat silhouette readable on dark gray. No stage, props or text.",
+ "box": [
+  73.7,
+  98.4
+ ]
+}

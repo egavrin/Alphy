@@ -1,0 +1,47 @@
+{
+ "id": "people.jobs.engineer",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "инженер"
+  ],
+  "en": [
+   "engineer"
+  ]
+ },
+ "line": {
+  "ru": "У инженера в каске в руке свёрнутый чертёж.",
+  "en": "One engineer in a hard hat holding a rolled drawing."
+ },
+ "words": {
+  "ru": [
+   "чертёж",
+   "изобретение",
+   "каска"
+  ],
+  "en": [
+   "plan",
+   "invention",
+   "hard hat"
+  ]
+ },
+ "topics": [
+  "making.technology_jobs"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One engineer in a hard hat holding a rolled drawing. Soft rounded features, warm expression, plain matte clothes, whole pose with visible hands and shoes. No words, digits, labels, logos, or background.",
+ "box": [
+  48.4,
+  98.2
+ ]
+}

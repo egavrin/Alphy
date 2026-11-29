@@ -1,0 +1,47 @@
+{
+ "id": "world.animals.beetle",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "жук"
+  ],
+  "en": [
+   "beetle"
+  ]
+ },
+ "line": {
+  "ru": "У жука шесть ног и твёрдые надкрылья, которые защищают крылья.",
+  "en": "A beetle has six legs and hard wing cases that protect its wings."
+ },
+ "words": {
+  "ru": [
+   "насекомое",
+   "надкрылья",
+   "усики"
+  ],
+  "en": [
+   "insect",
+   "wing cases",
+   "antennae"
+  ]
+ },
+ "topics": [
+  "world.classification"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://naturalhistory.si.edu/education/teaching-resources/life-science/what-insect"
+ },
+ "recipe": "One brown beetle from directly above with exactly six fully visible legs, three on each side, two slender antennae, and a seam between the two closed shell-like wing cases. No words, digits, labels, logos, or background.",
+ "box": [
+  85.2,
+  95.3
+ ]
+}

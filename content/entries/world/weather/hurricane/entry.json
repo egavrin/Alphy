@@ -1,0 +1,47 @@
+{
+ "id": "world.weather.hurricane",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ураган"
+  ],
+  "en": [
+   "hurricane"
+  ]
+ },
+ "line": {
+  "ru": "Сверху видны спиральные облака и глаз урагана.",
+  "en": "One spiral storm cloud with a clear eye in the middle, seen from above."
+ },
+ "words": {
+  "ru": [
+   "шторм",
+   "облака",
+   "глаз бури"
+  ],
+  "en": [
+   "storm",
+   "clouds",
+   "storm eye"
+  ]
+ },
+ "topics": [
+  "world.weather_climate"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One spiral storm cloud with a clear eye in the middle, seen from above. No words, digits, labels, logos, or background.",
+ "box": [
+  92.2,
+  92.7
+ ]
+}

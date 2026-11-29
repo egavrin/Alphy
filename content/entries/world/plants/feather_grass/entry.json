@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.feather_grass",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ковыль"
+  ],
+  "en": [
+   "feather grass"
+  ]
+ },
+ "line": {
+  "ru": "У ковыля длинные тонкие листья и пушистые серебристые кисточки.",
+  "en": "One tuft of silvery feather grass."
+ },
+ "words": {
+  "ru": [
+   "трава",
+   "степь",
+   "ковыль"
+  ],
+  "en": [
+   "grass",
+   "steppe",
+   "feathery"
+  ]
+ },
+ "topics": [
+  "world.natural_zones"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One tuft of silvery feather grass. No words, digits, labels, logos, or background.",
+ "box": [
+  79.7,
+  96.6
+ ]
+}

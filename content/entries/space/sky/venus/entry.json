@@ -1,0 +1,47 @@
+{
+ "id": "space.sky.venus",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Венера"
+  ],
+  "en": [
+   "Venus"
+  ]
+ },
+ "line": {
+  "ru": "Венеру окружает плотный слой светлых облаков.",
+  "en": "The planet Venus, a pale yellow cloudy ball."
+ },
+ "words": {
+  "ru": [
+   "планета",
+   "облака",
+   "солнечная система"
+  ],
+  "en": [
+   "planet",
+   "clouds",
+   "solar system"
+  ]
+ },
+ "topics": [
+  "world.earth_space"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://science.nasa.gov/solar-system/planets/"
+ },
+ "recipe": "The planet Venus, a pale yellow cloudy ball. No words, digits, labels, logos, or background.",
+ "box": [
+  84.1,
+  84.1
+ ]
+}

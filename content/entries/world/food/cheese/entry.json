@@ -1,0 +1,47 @@
+{
+ "id": "world.food.cheese",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "сыр"
+  ],
+  "en": [
+   "cheese"
+  ]
+ },
+ "line": {
+  "ru": "У этого куска сыра видны круглые отверстия.",
+  "en": "One wedge of yellow cheese with holes."
+ },
+ "words": {
+  "ru": [
+   "сыр",
+   "молоко",
+   "еда"
+  ],
+  "en": [
+   "cheese",
+   "milk",
+   "food"
+  ]
+ },
+ "topics": [
+  "body.nutrition"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One wedge of yellow cheese with holes. No words, digits, labels, logos, or background.",
+ "box": [
+  81.8,
+  72.1
+ ]
+}

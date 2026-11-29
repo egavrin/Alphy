@@ -1,0 +1,47 @@
+{
+ "id": "world.food.oil_bottle",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "растительное масло"
+  ],
+  "en": [
+   "cooking oil"
+  ]
+ },
+ "line": {
+  "ru": "В бутылке налито жёлтое растительное масло.",
+  "en": "One bottle of yellow cooking oil, no label."
+ },
+ "words": {
+  "ru": [
+   "масло",
+   "бутылка",
+   "еда"
+  ],
+  "en": [
+   "oil",
+   "bottle",
+   "food"
+  ]
+ },
+ "topics": [
+  "body.nutrition"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One bottle of yellow cooking oil, no label. No words, digits, labels, logos, or background.",
+ "box": [
+  40.1,
+  96.1
+ ]
+}

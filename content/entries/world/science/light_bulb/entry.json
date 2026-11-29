@@ -1,0 +1,50 @@
+{
+ "id": "world.science.light_bulb",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лампочка"
+  ],
+  "en": [
+   "light bulb"
+  ]
+ },
+ "line": {
+  "ru": "В стеклянной лампочке видна тонкая нить.",
+  "en": "One clear glass light bulb with a thin filament and a screw base, not lit."
+ },
+ "words": {
+  "ru": [
+   "лампа",
+   "нить накала",
+   "электричество"
+  ],
+  "en": [
+   "lamp",
+   "filament",
+   "electricity"
+  ]
+ },
+ "topics": [
+  "world.electricity",
+  "world.energy",
+  "world.environment_resources",
+  "making.robots"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One clear glass light bulb with a thin filament and a screw base, not lit. No words, digits, labels, logos, or background.",
+ "box": [
+  59.9,
+  94.3
+ ]
+}

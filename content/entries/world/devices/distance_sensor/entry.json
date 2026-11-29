@@ -1,0 +1,47 @@
+{
+ "id": "world.devices.distance_sensor",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "датчик расстояния"
+  ],
+  "en": [
+   "distance sensor"
+  ]
+ },
+ "line": {
+  "ru": "Два круглых элемента помогают датчику измерять расстояние.",
+  "en": "One small robot distance sensor board with two round silver eyes."
+ },
+ "words": {
+  "ru": [
+   "робот",
+   "расстояние",
+   "датчик"
+  ],
+  "en": [
+   "robot",
+   "distance",
+   "sensor"
+  ]
+ },
+ "topics": [
+  "making.robots"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small robot distance sensor board with two round silver eyes. No words, digits, labels, logos, or background.",
+ "box": [
+  90.1,
+  71.9
+ ]
+}

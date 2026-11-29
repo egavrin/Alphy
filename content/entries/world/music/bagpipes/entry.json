@@ -1,0 +1,49 @@
+{
+ "id": "world.music.bagpipes",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "волынка"
+  ],
+  "en": [
+   "bagpipes"
+  ]
+ },
+ "line": {
+  "ru": "У этой волынки есть мешок и три длинные трубки для постоянных звуков.",
+  "en": "This set of bagpipes has a bag and three drones."
+ },
+ "words": {
+  "ru": [
+   "волынка",
+   "мешок",
+   "трубки",
+   "музыка"
+  ],
+  "en": [
+   "bagpipe",
+   "bag",
+   "drones",
+   "music"
+  ]
+ },
+ "topics": [
+  "arts.music_from_the_world"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One complete Scottish bagpipe set with a plain saturated burgundy red cloth-covered air bag. Exactly three upright parallel dark wood drones rising from the bag, with light trim and clear space between the three tops. One separate low chanter, one short mouthpiece. Show the full instrument unobstructed. No tartan, player, emblem or text.",
+ "box": [
+  69.5,
+  95.3
+ ]
+}

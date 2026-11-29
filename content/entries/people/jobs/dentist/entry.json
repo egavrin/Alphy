@@ -1,0 +1,47 @@
+{
+ "id": "people.jobs.dentist",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "стоматолог"
+  ],
+  "en": [
+   "dentist"
+  ]
+ },
+ "line": {
+  "ru": "Стоматолог держит небольшое зубное зеркальце.",
+  "en": "One dentist with a mask on the chin and a small mirror tool."
+ },
+ "words": {
+  "ru": [
+   "зубы",
+   "врач",
+   "зеркальце"
+  ],
+  "en": [
+   "teeth",
+   "doctor",
+   "dental mirror"
+  ]
+ },
+ "topics": [
+  "body.digestion_teeth"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One dentist with a mask on the chin and a small mirror tool. Soft rounded features, warm expression, plain matte clothes, whole pose with visible hands and shoes. No words, digits, labels, logos, or background.",
+ "box": [
+  48.4,
+  97.9
+ ]
+}

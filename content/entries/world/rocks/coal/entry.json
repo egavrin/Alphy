@@ -1,0 +1,49 @@
+{
+ "id": "world.rocks.coal",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "каменный уголь"
+  ],
+  "en": [
+   "coal"
+  ]
+ },
+ "line": {
+  "ru": "Каменный уголь — чёрная горная порода.",
+  "en": "One black shiny lump of coal."
+ },
+ "words": {
+  "ru": [
+   "топливо",
+   "порода",
+   "чёрный"
+  ],
+  "en": [
+   "fuel",
+   "rock",
+   "black"
+  ]
+ },
+ "topics": [
+  "world.rocks_soil",
+  "world.energy",
+  "world.environment_resources"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One compact coal rock lump, irregular, close three-quarter view. Charcoal black with broad gray and light slate reflective facets, a continuous subtle gray rim, readable on a dark blue-gray tile. This is coal without crystals. Soft shaded three-dimensional educational object, transparent ground, no text.",
+ "box": [
+  90.4,
+  84.1
+ ]
+}

@@ -1,0 +1,90 @@
+{
+ "id": "body.human.jaw",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "зубы в челюсти"
+  ],
+  "en": [
+   "teeth in a jaw"
+  ]
+ },
+ "line": {
+  "ru": "В первом наборе зубов снизу есть резцы, клыки и коренные зубы.",
+  "en": "This lower jaw shows the incisors, canines, and molars of the first set of teeth."
+ },
+ "words": {
+  "ru": [
+   "зубы",
+   "нижняя челюсть",
+   "молочные зубы",
+   "резец",
+   "клык"
+  ],
+  "en": [
+   "teeth",
+   "lower jaw",
+   "primary teeth",
+   "incisor",
+   "canine",
+   "molar"
+  ]
+ },
+ "topics": [
+  "body.digestion_teeth"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://www.ada.org/-/media/project/ada-organization/ada/ada-org/files/resources/public-programs/give-kids-a-smile/ada_primary_permanent_toothdev_eng.pdf"
+ },
+ "recipe": "One isolated child lower dental arch in top view. Ten clearly separated primary teeth: four narrow incisors along the front, one pointed canine on each side, and two wider molars behind each canine. Symmetric open U shape with pale pink gums. No words, digits, labels, logos, or background.",
+ "box": [
+  96.6,
+  67.2
+ ],
+ "parts": [
+  {
+   "id": "incisors",
+   "names": {
+    "ru": "резцы",
+    "en": "incisors"
+   },
+   "label": [
+    0,
+    21
+   ],
+   "ring": 8
+  },
+  {
+   "id": "canines",
+   "names": {
+    "ru": "клыки",
+    "en": "canines"
+   },
+   "label": [
+    -26,
+    8
+   ],
+   "ring": 6
+  },
+  {
+   "id": "molars",
+   "names": {
+    "ru": "коренные зубы",
+    "en": "molars"
+   },
+   "label": [
+    -36,
+    -19
+   ],
+   "ring": 8
+  }
+ ]
+}

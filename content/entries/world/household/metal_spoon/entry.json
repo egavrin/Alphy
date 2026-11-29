@@ -1,0 +1,48 @@
+{
+ "id": "world.household.metal_spoon",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "металлическая ложка"
+  ],
+  "en": [
+   "metal spoon"
+  ]
+ },
+ "line": {
+  "ru": "Эта блестящая ложка сделана из металла.",
+  "en": "One shiny metal spoon, top view."
+ },
+ "words": {
+  "ru": [
+   "металл",
+   "ложка",
+   "проводник"
+  ],
+  "en": [
+   "metal",
+   "spoon",
+   "conductor"
+  ]
+ },
+ "topics": [
+  "world.material_changes",
+  "world.electricity"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One shiny metal spoon, top view. No words, digits, labels, logos, or background.",
+ "box": [
+  32,
+  97.1
+ ]
+}

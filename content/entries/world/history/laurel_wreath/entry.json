@@ -1,0 +1,48 @@
+{
+ "id": "world.history.laurel_wreath",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лавровый венок"
+  ],
+  "en": [
+   "laurel wreath"
+  ]
+ },
+ "line": {
+  "ru": "Венок сделан из веточек с листьями лавра.",
+  "en": "One green laurel wreath."
+ },
+ "words": {
+  "ru": [
+   "лавр",
+   "венок",
+   "листья"
+  ],
+  "en": [
+   "laurel",
+   "leaves",
+   "wreath"
+  ]
+ },
+ "topics": [
+  "people.ancient_civilisations",
+  "body.sport_history"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One green laurel wreath. No words, digits, labels, logos, or background.",
+ "box": [
+  93.8,
+  91.4
+ ]
+}

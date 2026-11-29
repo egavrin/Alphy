@@ -1,0 +1,47 @@
+{
+ "id": "world.sport.podium",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пьедестал"
+  ],
+  "en": [
+   "winners' podium"
+  ]
+ },
+ "line": {
+  "ru": "Три ступени пьедестала стоят на разной высоте.",
+  "en": "One three-step winners' podium in white, no numbers."
+ },
+ "words": {
+  "ru": [
+   "пьедестал",
+   "спорт",
+   "ступени"
+  ],
+  "en": [
+   "podium",
+   "sport",
+   "steps"
+  ]
+ },
+ "topics": [
+  "body.sport_history"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One single sports winner podium with exactly three distinct step heights. Middle block tallest, left block middle height, right block shortest. Solid cyan blue side faces, deep navy top of each step, slightly rounded edges. Clean three-quarter view shows all three tops at small size. No digit, no lettering, no medals, no people.",
+ "box": [
+  91.9,
+  64.1
+ ]
+}

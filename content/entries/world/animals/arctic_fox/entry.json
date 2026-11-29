@@ -1,0 +1,48 @@
+{
+ "id": "world.animals.arctic_fox",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "песец"
+  ],
+  "en": [
+   "arctic fox"
+  ]
+ },
+ "line": {
+  "ru": "У песца густой белый зимний мех и маленькие уши.",
+  "en": "One white arctic fox, side view."
+ },
+ "words": {
+  "ru": [
+   "Арктика",
+   "белая лиса",
+   "зимний мех"
+  ],
+  "en": [
+   "Arctic",
+   "white fox",
+   "winter coat"
+  ]
+ },
+ "topics": [
+  "world.adaptation_endangered",
+  "world.natural_zones"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small compact Arctic fox in its thick white winter coat, Vulpes lagopus. Small short rounded ears barely project above its broad forehead. It has a short blunt muzzle, short legs and a full thick curled tail. Entire body in side view facing left. No text, letters, digits or logos.",
+ "box": [
+  95.1,
+  61.7
+ ]
+}

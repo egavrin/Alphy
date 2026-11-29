@@ -1,0 +1,47 @@
+{
+ "id": "world.science.microscope",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "микроскоп"
+  ],
+  "en": [
+   "microscope"
+  ]
+ },
+ "line": {
+  "ru": "У микроскопа есть окуляр, предметный столик и зеркало.",
+  "en": "One school microscope with an eyepiece, a stage and a small mirror, side view."
+ },
+ "words": {
+  "ru": [
+   "окуляр",
+   "увеличение",
+   "предметный столик"
+  ],
+  "en": [
+   "eyepiece",
+   "magnification",
+   "stage"
+  ]
+ },
+ "topics": [
+  "world.classification"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One school microscope with an eyepiece, a stage and a small mirror, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  67.4,
+  99.2
+ ]
+}

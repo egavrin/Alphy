@@ -1,0 +1,49 @@
+{
+ "id": "world.art.wood_carving",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "деревянная скульптура"
+  ],
+  "en": [
+   "wood carving"
+  ]
+ },
+ "line": {
+  "ru": "Фигурку медведя вырезали из дерева.",
+  "en": "One carved wooden bear figure with chisel marks."
+ },
+ "words": {
+  "ru": [
+   "дерево",
+   "резьба",
+   "медведь",
+   "скульптура"
+  ],
+  "en": [
+   "wood",
+   "carving",
+   "bear",
+   "sculpture"
+  ]
+ },
+ "topics": [
+  "arts.sculpture_monuments"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One carved wooden bear figure with chisel marks. No words, digits, labels, logos, or background.",
+ "box": [
+  68.2,
+  97.9
+ ]
+}

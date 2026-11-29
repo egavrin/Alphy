@@ -1,0 +1,47 @@
+{
+ "id": "world.music.clarinet",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кларнет"
+  ],
+  "en": [
+   "clarinet"
+  ]
+ },
+ "line": {
+  "ru": "У кларнета длинный корпус и клавиши для пальцев.",
+  "en": "One black clarinet, side view."
+ },
+ "words": {
+  "ru": [
+   "духовой инструмент",
+   "клавиши",
+   "музыка"
+  ],
+  "en": [
+   "woodwind",
+   "keys",
+   "music"
+  ]
+ },
+ "topics": [
+  "arts.music_genres_composers"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One full black B-flat clarinet from lower-left to upper-right, strong diagonal that fills most of the square with a little margin at its tips. Large bell is lower-left. Show the silver keys and a continuous pale blue-gray highlight along the dark body so it reads on dark. No broken parts, no case, no text, no other instrument.",
+ "box": [
+  94.8,
+  97.7
+ ]
+}

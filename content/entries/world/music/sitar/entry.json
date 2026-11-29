@@ -1,0 +1,47 @@
+{
+ "id": "world.music.sitar",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ситар"
+  ],
+  "en": [
+   "sitar"
+  ]
+ },
+ "line": {
+  "ru": "У ситара длинный гриф, струны и округлый корпус.",
+  "en": "One sitar with a long neck and a round gourd body."
+ },
+ "words": {
+  "ru": [
+   "струнный инструмент",
+   "гриф",
+   "музыка"
+  ],
+  "en": [
+   "string instrument",
+   "neck",
+   "music"
+  ]
+ },
+ "topics": [
+  "arts.music_from_the_world"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One sitar with a long neck and a round gourd body. No words, digits, labels, logos, or background.",
+ "box": [
+  84.4,
+  98.4
+ ]
+}

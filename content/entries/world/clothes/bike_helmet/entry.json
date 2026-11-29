@@ -1,0 +1,47 @@
+{
+ "id": "world.clothes.bike_helmet",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "велошлем"
+  ],
+  "en": [
+   "bicycle helmet"
+  ]
+ },
+ "line": {
+  "ru": "У велосипедного шлема есть отверстия для воздуха и ремешок.",
+  "en": "One bicycle helmet with air vents and a strap, side view."
+ },
+ "words": {
+  "ru": [
+   "шлем",
+   "велосипед",
+   "ремешок"
+  ],
+  "en": [
+   "helmet",
+   "bicycle",
+   "strap"
+  ]
+ },
+ "topics": [
+  "body.safety_8_10"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One bicycle helmet with air vents and a strap, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  91.9,
+  93.2
+ ]
+}

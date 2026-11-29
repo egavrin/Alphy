@@ -1,0 +1,49 @@
+{
+ "id": "world.household.sunscreen",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "солнцезащитный крем"
+  ],
+  "en": [
+   "sun cream"
+  ]
+ },
+ "line": {
+  "ru": "Солнцезащитный крем продаётся в тюбике с крышкой.",
+  "en": "One tube of sun cream with a cap, no letters or signs."
+ },
+ "words": {
+  "ru": [
+   "солнце",
+   "кожа",
+   "крем",
+   "тюбик"
+  ],
+  "en": [
+   "sun",
+   "skin",
+   "cream",
+   "tube"
+  ]
+ },
+ "topics": [
+  "body.health_prevention"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One soft matte pale orange tube of sun cream with a small dark amber cap. The entire tube has one flat plain color, with no graphic, symbol, illustration, mark, label, text or logo. Front view of the whole tube.",
+ "box": [
+  48.7,
+  89.1
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.lichen",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лишайник"
+  ],
+  "en": [
+   "lichen"
+  ]
+ },
+ "line": {
+  "ru": "Серо-зелёный лишайник растёт на камне.",
+  "en": "One grey-green lichen patch on a small stone."
+ },
+ "words": {
+  "ru": [
+   "лишайник",
+   "камень",
+   "тундра"
+  ],
+  "en": [
+   "lichen",
+   "rock",
+   "tundra"
+  ]
+ },
+ "topics": [
+  "world.natural_zones"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One grey-green lichen patch on a small stone. No words, digits, labels, logos, or background.",
+ "box": [
+  84.1,
+  69.8
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "id": "world.science.iron_nail",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "железный гвоздь"
+  ],
+  "en": [
+   "iron nail"
+  ]
+ },
+ "line": {
+  "ru": "У железного гвоздя есть шляпка и острый конец.",
+  "en": "One grey iron nail, side view."
+ },
+ "words": {
+  "ru": [
+   "гвоздь",
+   "железо",
+   "магнит"
+  ],
+  "en": [
+   "nail",
+   "iron",
+   "magnet"
+  ]
+ },
+ "topics": [
+  "world.material_changes",
+  "world.magnets",
+  "world.electricity"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One grey iron nail, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  90.6,
+  25.5
+ ]
+}

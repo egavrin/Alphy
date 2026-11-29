@@ -1,0 +1,47 @@
+{
+ "id": "world.music.balalaika",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "балалайка"
+  ],
+  "en": [
+   "balalaika"
+  ]
+ },
+ "line": {
+  "ru": "У балалайки треугольный корпус и три струны.",
+  "en": "A balalaika has a triangular body and three strings."
+ },
+ "words": {
+  "ru": [
+   "музыка",
+   "струны",
+   "треугольник"
+  ],
+  "en": [
+   "music",
+   "strings",
+   "triangle"
+  ]
+ },
+ "topics": [
+  "arts.music_from_the_world"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One wooden balalaika from the front with a distinctive triangular body and exactly three distinct strings and three tuning pegs. No words, digits, labels, logos, or background.",
+ "box": [
+  66.1,
+  98.4
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "world.rocks.iron_ore",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "железная руда"
+  ],
+  "en": [
+   "iron ore"
+  ]
+ },
+ "line": {
+  "ru": "В такой руде есть минералы, из которых получают железо.",
+  "en": "One reddish-brown heavy lump of iron ore."
+ },
+ "words": {
+  "ru": [
+   "руда",
+   "железо",
+   "минерал"
+  ],
+  "en": [
+   "ore",
+   "iron",
+   "mineral"
+  ]
+ },
+ "topics": [
+  "world.rocks_soil"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One reddish-brown heavy lump of iron ore. No words, digits, labels, logos, or background.",
+ "box": [
+  90.6,
+  75.8
+ ]
+}

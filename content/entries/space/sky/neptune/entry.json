@@ -1,0 +1,47 @@
+{
+ "id": "space.sky.neptune",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Нептун"
+  ],
+  "en": [
+   "Neptune"
+  ]
+ },
+ "line": {
+  "ru": "У Нептуна голубые облака. Он немного синее Урана.",
+  "en": "Neptune is pale blue and a little bluer than Uranus."
+ },
+ "words": {
+  "ru": [
+   "планета",
+   "ледяной гигант",
+   "голубой"
+  ],
+  "en": [
+   "planet",
+   "ice giant",
+   "blue"
+  ]
+ },
+ "topics": [
+  "world.earth_space"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://science.nasa.gov/neptune/neptune-facts/"
+ },
+ "recipe": "One planet Neptune in natural visible color, isolated on transparent. The globe is light misty blue like pale blue-gray painted porcelain, with soft very pale cloud bands. No cobalt blue, electric blue, high-saturation or extra objects. No text, letters, digits or logos.",
+ "box": [
+  85.7,
+  85.2
+ ]
+}

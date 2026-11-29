@@ -1,0 +1,48 @@
+{
+ "id": "world.science.battery",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "батарейка"
+  ],
+  "en": [
+   "battery"
+  ]
+ },
+ "line": {
+  "ru": "У этой цилиндрической батарейки один конец плоский, другой выступает.",
+  "en": "One cylinder battery with a flat end and a raised end, no letters or signs."
+ },
+ "words": {
+  "ru": [
+   "батарея",
+   "электричество",
+   "контакты"
+  ],
+  "en": [
+   "cell",
+   "electricity",
+   "terminals"
+  ]
+ },
+ "topics": [
+  "world.electricity",
+  "making.robots"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One cylinder battery with a flat end and a raised end, no letters or signs. No words, digits, labels, logos, or background.",
+ "box": [
+  41.4,
+  89.3
+ ]
+}

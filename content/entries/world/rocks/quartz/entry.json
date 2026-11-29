@@ -1,0 +1,47 @@
+{
+ "id": "world.rocks.quartz",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кварц"
+  ],
+  "en": [
+   "quartz crystal"
+  ]
+ },
+ "line": {
+  "ru": "У кристаллов кварца видны плоские грани и острые вершины.",
+  "en": "One clear quartz crystal cluster with pointed six-sided tips."
+ },
+ "words": {
+  "ru": [
+   "минерал",
+   "кристалл",
+   "грани"
+  ],
+  "en": [
+   "mineral",
+   "crystal",
+   "facets"
+  ]
+ },
+ "topics": [
+  "world.rocks_soil"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One clear quartz crystal cluster with pointed six-sided tips. No words, digits, labels, logos, or background.",
+ "box": [
+  75,
+  94.8
+ ]
+}

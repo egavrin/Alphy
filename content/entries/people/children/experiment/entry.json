@@ -1,0 +1,47 @@
+{
+ "id": "people.children.experiment",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ребёнок ставит опыт"
+  ],
+  "en": [
+   "child doing an experiment"
+  ]
+ },
+ "line": {
+  "ru": "Ребёнок в защитных очках переливает воду из кувшина в банку.",
+  "en": "One child in safety glasses pouring water from a jug into a jar."
+ },
+ "words": {
+  "ru": [
+   "опыт",
+   "вода",
+   "защитные очки"
+  ],
+  "en": [
+   "experiment",
+   "water",
+   "safety glasses"
+  ]
+ },
+ "topics": [
+  "world.science_enquiry"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One child in safety glasses pouring water from a jug into a jar. Soft rounded features, warm expression, plain matte clothes, whole pose with visible hands and shoes. No words, digits, labels, logos, or background.",
+ "box": [
+  57.6,
+  98.4
+ ]
+}

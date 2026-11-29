@@ -1,0 +1,47 @@
+{
+ "id": "space.sky.uranus",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Уран"
+  ],
+  "en": [
+   "Uranus"
+  ]
+ },
+ "line": {
+  "ru": "Бледно-голубой Уран окружён тонкими тёмными кольцами.",
+  "en": "Pale blue Uranus has thin dark rings."
+ },
+ "words": {
+  "ru": [
+   "планета",
+   "ледяной гигант",
+   "кольца"
+  ],
+  "en": [
+   "planet",
+   "ice giant",
+   "rings"
+  ]
+ },
+ "topics": [
+  "world.earth_space"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://science.nasa.gov/Uranus/facts/"
+ },
+ "recipe": "One pale cyan Uranus sphere with its faint narrow charcoal rings tilted steeply, nearly vertical. No large bright Saturn rings. No words, digits, labels, logos, or background.",
+ "box": [
+  64.8,
+  94.8
+ ]
+}

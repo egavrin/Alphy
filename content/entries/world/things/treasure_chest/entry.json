@@ -1,0 +1,47 @@
+{
+ "id": "world.things.treasure_chest",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "сундук с сокровищами"
+  ],
+  "en": [
+   "treasure chest"
+  ]
+ },
+ "line": {
+  "ru": "В открытом сундуке лежат золотистые монеты.",
+  "en": "One small wooden treasure chest with metal bands, the lid open, gold coins of no country inside."
+ },
+ "words": {
+  "ru": [
+   "сундук",
+   "сокровище",
+   "монеты"
+  ],
+  "en": [
+   "chest",
+   "treasure",
+   "coins"
+  ]
+ },
+ "topics": [
+  "numbers.grid_coordinates"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small wooden treasure chest with metal bands, the lid open, gold coins of no country inside. No words, digits, labels, logos, or background.",
+ "box": [
+  83.6,
+  87.5
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "world.places.market_stall",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "рыночный прилавок"
+  ],
+  "en": [
+   "market stall"
+  ]
+ },
+ "line": {
+  "ru": "Под навесом на рыночном прилавке лежат овощи и фрукты.",
+  "en": "One market stall with an awning and boxes of fruit and vegetables."
+ },
+ "words": {
+  "ru": [
+   "рынок",
+   "торговля",
+   "прилавок"
+  ],
+  "en": [
+   "market",
+   "trade",
+   "stall"
+  ]
+ },
+ "topics": [
+  "people.world_cultures"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One market stall with an awning and boxes of fruit and vegetables. No words, digits, labels, logos, or background.",
+ "box": [
+  92.2,
+  91.4
+ ]
+}

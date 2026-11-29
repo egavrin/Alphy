@@ -1,0 +1,47 @@
+{
+ "id": "world.history.grindstone",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "зернотёрка"
+  ],
+  "en": [
+   "grinding stone"
+  ]
+ },
+ "line": {
+  "ru": "Камнями можно было растирать зёрна.",
+  "en": "One flat stone with a round grinding stone on it and a little grain."
+ },
+ "words": {
+  "ru": [
+   "зерно",
+   "камень",
+   "мельница"
+  ],
+  "en": [
+   "grain",
+   "stone",
+   "grind"
+  ]
+ },
+ "topics": [
+  "people.prehistory"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One flat stone with a round grinding stone on it and a little grain. No words, digits, labels, logos, or background.",
+ "box": [
+  91.7,
+  71.4
+ ]
+}

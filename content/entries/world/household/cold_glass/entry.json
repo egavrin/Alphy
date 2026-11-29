@@ -1,0 +1,47 @@
+{
+ "id": "world.household.cold_glass",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "запотевший стакан"
+  ],
+  "en": [
+   "glass with condensation"
+  ]
+ },
+ "line": {
+  "ru": "На холодном стакане снаружи собрались капли воды.",
+  "en": "One glass of ice water with water drops on the outside."
+ },
+ "words": {
+  "ru": [
+   "конденсат",
+   "вода",
+   "лёд"
+  ],
+  "en": [
+   "condensation",
+   "water",
+   "ice"
+  ]
+ },
+ "topics": [
+  "world.states_of_matter"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One straight-sided transparent glass of ice water. Show lots of rounded condensation beads clearly on the OUTSIDE front wall of the glass, larger and glossier than dust. Some beads form drops on the front down toward the base. Three ice cubes are visible INSIDE. Whole glass with small clear margin. No text, letters, digits or logos.",
+ "box": [
+  64.3,
+  91.1
+ ]
+}

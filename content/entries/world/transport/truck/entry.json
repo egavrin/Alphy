@@ -1,0 +1,47 @@
+{
+ "id": "world.transport.truck",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "грузовик"
+  ],
+  "en": [
+   "truck"
+  ]
+ },
+ "line": {
+  "ru": "Самосвал везёт песок в открытом кузове.",
+  "en": "One large dump truck of no brand with a full load of sand in its tipper body, side view."
+ },
+ "words": {
+  "ru": [
+   "грузовик",
+   "самосвал",
+   "песок"
+  ],
+  "en": [
+   "lorry",
+   "dump truck",
+   "sand"
+  ]
+ },
+ "topics": [
+  "numbers.units_convert"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One large dump truck of no brand with a full load of sand in its tipper body, side view. No words, digits, labels, logos, or background.",
+ "box": [
+  97.4,
+  70.3
+ ]
+}

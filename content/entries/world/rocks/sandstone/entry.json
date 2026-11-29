@@ -1,0 +1,47 @@
+{
+ "id": "world.rocks.sandstone",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "песчаник"
+  ],
+  "en": [
+   "sandstone"
+  ]
+ },
+ "line": {
+  "ru": "На этом куске песчаника видны слои.",
+  "en": "One yellow-brown sandstone block with fine layers."
+ },
+ "words": {
+  "ru": [
+   "песок",
+   "порода",
+   "слои"
+  ],
+  "en": [
+   "sand",
+   "rock",
+   "layers"
+  ]
+ },
+ "topics": [
+  "world.rocks_soil"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One yellow-brown sandstone block with fine layers. No words, digits, labels, logos, or background.",
+ "box": [
+  89.8,
+  71.9
+ ]
+}

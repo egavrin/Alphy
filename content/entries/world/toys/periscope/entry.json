@@ -1,0 +1,47 @@
+{
+ "id": "world.toys.periscope",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "перископ"
+  ],
+  "en": [
+   "periscope"
+  ]
+ },
+ "line": {
+  "ru": "Два зеркала в перископе помогают увидеть то, что находится выше.",
+  "en": "One cardboard periscope tube bent at both ends, with a small mirror in each end."
+ },
+ "words": {
+  "ru": [
+   "зеркало",
+   "свет",
+   "отражение"
+  ],
+  "en": [
+   "mirror",
+   "light",
+   "reflection"
+  ]
+ },
+ "topics": [
+  "world.light_shadows"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One cardboard periscope tube bent at both ends, with a small mirror in each end. No words, digits, labels, logos, or background.",
+ "box": [
+  55.2,
+  92.7
+ ]
+}
