@@ -1,0 +1,44 @@
+{
+ "id": "ru.art.morning_pine_forest",
+ "kind": "picture",
+ "status": "checked",
+ "country": "ru",
+ "names": {
+  "ru": [
+   "Утро в сосновом лесу (Россия)"
+  ],
+  "en": [
+   "Morning in a Pine Forest (Russia)"
+  ]
+ },
+ "line": {
+  "ru": "Иван Шишкин и Константин Савицкий изобразили медведей в сосновом лесу (в России).",
+  "en": "Ivan Shishkin and Konstantin Savitsky painted bears in a pine forest (in Russia)."
+ },
+ "words": {
+  "ru": [
+   "Россия"
+  ],
+  "en": [
+   "Russia"
+  ]
+ },
+ "topics": [
+  "arts.artists_artworks"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "photo",
+  "credit": "I. Shishkin and K. Savitsky · public domain · resized",
+  "link": "https://commons.wikimedia.org/wiki/File:Shishkin%2C_Ivan_-_Morning_in_a_Pine_Forest.jpg"
+ },
+ "recipe": "Licensed photo or faithful reproduction from the original Commons file. Fact checked against https://shop.tretyakovgallery.ru/items/11622.",
+ "file": "picture.webp",
+ "focus": [
+  0.5,
+  0.5
+ ]
+}

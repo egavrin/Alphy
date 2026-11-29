@@ -1,0 +1,40 @@
+{
+ "id": "ru.safety.call_112",
+ "kind": "screen",
+ "status": "checked",
+ "country": "ru",
+ "names": {
+  "ru": [
+   "112 в России"
+  ],
+  "en": [
+   "Call 112 in Russia"
+  ]
+ },
+ "line": {
+  "ru": "112 — номер экстренных служб (в России).",
+  "en": "112 reaches emergency services (in Russia)."
+ },
+ "words": {
+  "ru": [
+   "Россия"
+  ],
+  "en": [
+   "Russia"
+  ]
+ },
+ "topics": [
+  "body.safety_roads_home"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://23.mchs.gov.ru/uploads/news/2023-10-03/0f4a45840b8ab2ddb172bdebda9b4589.pdf"
+ },
+ "file": "screen.plan",
+ "recipe": "Learn the emergency number and the four parts of a real emergency call."
+}

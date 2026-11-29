@@ -1,0 +1,40 @@
+{
+ "id": "ru.waste.bin_colours",
+ "kind": "screen",
+ "status": "checked",
+ "country": "ru",
+ "names": {
+  "ru": [
+   "Цвета контейнеров в России"
+  ],
+  "en": [
+   "Bin colors in Russia"
+  ]
+ },
+ "line": {
+  "ru": "Выбери отходы и найди контейнер (в России).",
+  "en": "Choose a type of waste and find its bin (in Russia)."
+ },
+ "words": {
+  "ru": [
+   "Россия"
+  ],
+  "en": [
+   "Russia"
+  ]
+ },
+ "topics": [
+  "world.protect_nature"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://xn--90aivcdt6dxbc.xn--p1ai/articles/news/pravitelstvo-rossii-utverdilo-novye-pravila-obrashcheniya-s-tverdymi-kommunalnymi-otkhodami/"
+ },
+ "file": "screen.plan",
+ "recipe": "Mark the bin colors for plastic, glass, food, and mixed waste. Show the effective year."
+}

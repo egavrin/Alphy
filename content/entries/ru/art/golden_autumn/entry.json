@@ -1,0 +1,44 @@
+{
+ "id": "ru.art.golden_autumn",
+ "kind": "picture",
+ "status": "checked",
+ "country": "ru",
+ "names": {
+  "ru": [
+   "Золотая осень Левитана (Россия)"
+  ],
+  "en": [
+   "Levitan’s Golden Autumn (Russia)"
+  ]
+ },
+ "line": {
+  "ru": "Исаак Левитан написал эту картину в 1895 году (в России).",
+  "en": "Isaac Levitan painted Golden Autumn in 1895 (in Russia)."
+ },
+ "words": {
+  "ru": [
+   "Россия"
+  ],
+  "en": [
+   "Russia"
+  ]
+ },
+ "topics": [
+  "arts.artists_artworks"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "photo",
+  "credit": "Isaac Levitan · public domain · resized",
+  "link": "https://commons.wikimedia.org/wiki/File:Levitan_Zolotaya_Osen.jpg"
+ },
+ "recipe": "Licensed photo or faithful reproduction from the original Commons file. Fact checked against https://shop.tretyakovgallery.ru/items/15020.",
+ "file": "picture.webp",
+ "focus": [
+  0.5,
+  0.5
+ ]
+}

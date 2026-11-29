@@ -1,0 +1,40 @@
+{
+ "id": "ru.tales.heroes_set",
+ "kind": "screen",
+ "status": "checked",
+ "country": "ru",
+ "names": {
+  "ru": [
+   "Герои сказок России"
+  ],
+  "en": [
+   "Folk tales of Russia"
+  ]
+ },
+ "line": {
+  "ru": "Узнай героев четырёх картинок (в России).",
+  "en": "Meet the characters in the four pictures (in Russia)."
+ },
+ "words": {
+  "ru": [
+   "Россия"
+  ],
+  "en": [
+   "Russia"
+  ]
+ },
+ "topics": [
+  "language.folk_tales_fables"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.culture.ru/events/992176/spektakl-kolobok"
+ },
+ "file": "screen.plan",
+ "recipe": "Select a picture and read its short caption."
+}

@@ -1,0 +1,11 @@
+set("Места России", lang="ru", palette="teal")
+i1 = picture("ru.places.moscow_kremlin", "Кремль", "Кремль стоит в Москве, столице России.")
+i2 = picture("ru.places.lake_baikal", "Байкал", "Байкал — самое глубокое озеро в мире.")
+control = choice("Картинка")
+say = "Выбери место."
+
+set("Landmarks in Russia", lang="en", palette="teal")
+i1 = picture("ru.places.moscow_kremlin", "Kremlin", "The Kremlin stands in Moscow, the capital of Russia.")
+i2 = picture("ru.places.lake_baikal", "Baikal", "Lake Baikal is the deepest lake in the world.")
+control = choice("Picture")
+say = "Choose a place."

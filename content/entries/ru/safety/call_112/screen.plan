@@ -1,0 +1,25 @@
+scene("112 в России", lang="ru", palette="teal")
+control = steps("Шаг", ["Набери", "Что", "Где", "Жди"], "Набери")
+s1 = rect(69, 23, 162, 241, "ink", 21)
+s2 = rect(80, 42, 140, 199, "surface", 12)
+s3 = text(150, 104, "112", "ink", 46)
+s4 = text(150, 154, at(["Набери", "Что", "Где", "Жди"], ($/v == "Набери" ? 0 : $/v == "Что" ? 1 : $/v == "Где" ? 2 : 3)), "ink", 22)
+s5 = circle(150, 201, 17, at(["accent", "sun", "land", "water"], ($/v == "Набери" ? 0 : $/v == "Что" ? 1 : $/v == "Где" ? 2 : 3)))
+s6 = circle(150, 251, 4, "surface")
+say1 = "При экстренной ситуации в России набери 112."
+say2 = "Расскажи, что произошло."
+say3 = "Назови адрес, а если не знаешь, опиши место."
+say4 = "Оставайся на линии и отвечай на вопросы."
+
+scene("Call 112 in Russia", lang="en", palette="teal")
+control = steps("Step", ["Dial", "What", "Where", "Stay"], "Dial")
+s1 = rect(69, 23, 162, 241, "ink", 21)
+s2 = rect(80, 42, 140, 199, "surface", 12)
+s3 = text(150, 104, "112", "ink", 46)
+s4 = text(150, 154, at(["Dial", "What", "Where", "Stay"], ($/v == "Dial" ? 0 : $/v == "What" ? 1 : $/v == "Where" ? 2 : 3)), "ink", 22)
+s5 = circle(150, 201, 17, at(["accent", "sun", "land", "water"], ($/v == "Dial" ? 0 : $/v == "What" ? 1 : $/v == "Where" ? 2 : 3)))
+s6 = circle(150, 251, 4, "surface")
+say1 = "Call 112 in a real emergency in Russia."
+say2 = "Tell the operator what happened."
+say3 = "Give the address or describe where you are."
+say4 = "Stay on the line and answer the questions."

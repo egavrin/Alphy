@@ -1,0 +1,44 @@
+{
+ "id": "ru.places.lake_baikal",
+ "kind": "picture",
+ "status": "checked",
+ "country": "ru",
+ "names": {
+  "ru": [
+   "Озеро Байкал (Россия)"
+  ],
+  "en": [
+   "Lake Baikal (Russia)"
+  ]
+ },
+ "line": {
+  "ru": "Байкал — самое глубокое озеро в мире (в России).",
+  "en": "Lake Baikal is the deepest lake in the world (in Russia)."
+ },
+ "words": {
+  "ru": [
+   "Россия"
+  ],
+  "en": [
+   "Russia"
+  ]
+ },
+ "topics": [
+  "people.my_country"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "photo",
+  "credit": "Vyacheslav Argenberg · CC BY 4.0 · resized",
+  "link": "https://commons.wikimedia.org/wiki/File:Olkhon_Island%2C_Bay%2C_Baikal_Lake%2C_Russia.jpg"
+ },
+ "recipe": "Licensed photo or faithful reproduction from the original Commons file. Fact checked against https://whc.unesco.org/en/list/754/.",
+ "file": "picture.webp",
+ "focus": [
+  0.5,
+  0.5
+ ]
+}

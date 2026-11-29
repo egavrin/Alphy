@@ -1,0 +1,40 @@
+{
+ "id": "ru.roads.signs",
+ "kind": "screen",
+ "status": "checked",
+ "country": "ru",
+ "names": {
+  "ru": [
+   "Дорожные знаки России"
+  ],
+  "en": [
+   "Road signs in Russia"
+  ]
+ },
+ "line": {
+  "ru": "Сравни три знака (в России).",
+  "en": "Compare three road signs (in Russia)."
+ },
+ "words": {
+  "ru": [
+   "Россия"
+  ],
+  "en": [
+   "Russia"
+  ]
+ },
+ "topics": [
+  "body.safety_roads_home"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.mos.ru/upload/content/files/72710e1bb2104dfcb41f93ac3544ab8e/1090-PPRFot23101993_Opravilahdoroj_dvij%28sizmna16072025deistvs01092025po28022029%29.pdf"
+ },
+ "file": "screen.plan",
+ "recipe": "Show simple drawings of 5.19.1, 1.23, and 4.5.1."
+}
