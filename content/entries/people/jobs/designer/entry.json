@@ -1,0 +1,47 @@
+{
+ "id": "people.jobs.designer",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дизайнер"
+  ],
+  "en": [
+   "designer"
+  ]
+ },
+ "line": {
+  "ru": "Дизайнер рисует стилусом на планшете.",
+  "en": "One designer at a drawing tablet with a stylus."
+ },
+ "words": {
+  "ru": [
+   "рисунок",
+   "планшет",
+   "стилус"
+  ],
+  "en": [
+   "drawing",
+   "tablet",
+   "stylus"
+  ]
+ },
+ "topics": [
+  "making.technology_jobs"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One designer at a drawing tablet with a stylus. Soft rounded features, warm expression, plain matte clothes, whole pose with visible hands and shoes. No words, digits, labels, logos, or background.",
+ "box": [
+  67.4,
+  99.5
+ ]
+}

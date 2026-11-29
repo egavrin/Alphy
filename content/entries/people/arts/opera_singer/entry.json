@@ -1,0 +1,47 @@
+{
+ "id": "people.arts.opera_singer",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "оперный певец"
+  ],
+  "en": [
+   "opera singer"
+  ]
+ },
+ "line": {
+  "ru": "Оперный певец поёт стоя, с открытым ртом и поднятой рукой.",
+  "en": "One opera singer in a dark suit singing with an open mouth and one hand raised."
+ },
+ "words": {
+  "ru": [
+   "пение",
+   "опера",
+   "сцена"
+  ],
+  "en": [
+   "singing",
+   "opera",
+   "stage"
+  ]
+ },
+ "topics": [
+  "arts.theatre_opera_film"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One opera singer in a dark suit singing with an open mouth and one hand raised. Soft rounded features, warm expression, plain matte clothes, whole pose with visible hands and shoes. No words, digits, labels, logos, or background.",
+ "box": [
+  70.6,
+  98.4
+ ]
+}

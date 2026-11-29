@@ -1,0 +1,47 @@
+{
+ "id": "people.arts.ballet_dancer",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "балерина"
+  ],
+  "en": [
+   "ballet dancer"
+  ]
+ },
+ "line": {
+  "ru": "Балерина подняла руки и стоит на носках в пуантах.",
+  "en": "One ballet dancer on her toes with arms raised."
+ },
+ "words": {
+  "ru": [
+   "танец",
+   "балет",
+   "пуанты"
+  ],
+  "en": [
+   "dance",
+   "ballet",
+   "pointe shoes"
+  ]
+ },
+ "topics": [
+  "arts.theatre_opera_film"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One ballet dancer on her toes with arms raised. Soft rounded features, warm expression, plain matte clothes, whole pose with visible hands and shoes. No words, digits, labels, logos, or background.",
+ "box": [
+  41.7,
+  96.6
+ ]
+}
