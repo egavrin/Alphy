@@ -36,6 +36,8 @@ Alphy is an Android app with a voice mode for children of 3 to 10 years. A child
 | 7 | `prompts/games-1.md` | The game templates `pick` and `sort` (code with tests, a paid model check, look sheets). | nothing | 400 model check calls |
 | 8 | this file, "Stage 8" | 10 sounds of ages 3 to 5 whose pictures come with stage 1. | stage 1 merged | 18 sound calls |
 | 9 | this file, "Stage 9" | The 4 planned ready screens that wait for pictures of stage 1. | stage 1 merged | none |
+| 10 | `prompts/country-2.md` | The rest of the version of Russia: money and road signs as kit drawings, the emergency number, places and paintings as photos with a free licence, the holiday list. | stage 6 merged | 4 image calls |
+| 11 | `prompts/country-3.md` | The versions of the United States, the United Kingdom, and China, one pull request for each. Each fact is checked on an official page first. | stage 6 merged | 10 image calls for each country |
 
 Stages 1 to 7 can start now. Stages 6 and 7 change code. Do them one after the other, and not at the same time as each other.
 
@@ -62,7 +64,7 @@ These parts wait for a decision of the owner or for checked facts. Do not start 
 
 - The next game kinds: put in order, join pairs, continue a pattern, find the same shape or the shadow, find two equal cards, what is missing. They come after the owner accepted the look of stage 7.
 - Sounds or music inside a game.
-- The rest of Russia (money, road signs, the emergency number, holidays, places, paintings) and the versions of the United States, the United Kingdom, and China. Their plans are in `content/plan/country/`. Many of their facts have no opened official page yet, and nine points wait for the owner (days with a military side, religious days, persons on money, a coat of arms, a map with borders, religious buildings in a picture, folk costumes, folk heroes).
+- A thing of a country that the decisions of the owner leave out: a picture of a day with a military side or of a religious day, a person or a coat of arms on money, a map with borders, folk costumes, a painting with a religious building. `prompts/country-2.md` lists the decisions.
 - The work list of ages 8 to 10.
 
 ## At the end of each stage
