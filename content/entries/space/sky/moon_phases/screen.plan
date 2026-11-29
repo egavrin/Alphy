@@ -1,14 +1,14 @@
 scene("Фазы Луны", lang="ru", palette="indigo")
-control = steps("Фаза", ["Новолуние", "Серп", "Половина", "Полнолуние", "Убывание"], "Новолуние")
+control = steps("Фаза", ["Новолуние", "Растёт", "Половина", "Полнолуние", "Убывает"], "Новолуние")
 s1 = rect(-150, -150, 600, 600, "#111A36", 0)
 s2 = use("space.sky.star", 31, 50, 24)
 s3 = use("space.sky.star", 267, 53, 26)
 s4 = use("space.sky.star", 37, 248, 24)
 s5 = use("space.sky.moon", 150, 149, 211)
 s6 = circle(150, 149, 108, "#243555", visible=$/v == "Новолуние")
-s7 = circle(125, 149, 106, "#111A36", visible=$/v == "Серп")
+s7 = circle(125, 149, 106, "#111A36", visible=$/v == "Растёт")
 s8 = rect(43, 41, 107, 216, "#111A36", 0, visible=$/v == "Половина")
-s9 = circle(179, 149, 108, "#111A36", visible=$/v == "Убывание")
+s9 = circle(179, 149, 108, "#111A36", visible=$/v == "Убывает")
 say1 = "В новолуние яркая сторона Луны обращена от нас."
 say2 = "У растущей Луны виден тонкий светлый серп."
 say3 = "Теперь освещена половина видимого круга."
@@ -16,14 +16,14 @@ say4 = "В полнолуние весь видимый круг выгляди�
 say5 = "После полнолуния яркая часть снова уменьшается."
 
 scene("Moon phases", lang="en", palette="indigo")
-control = steps("Phase", ["New moon", "Crescent", "Half", "Full moon", "Waning"], "New moon")
+control = steps("Phase", ["New moon", "Waxing", "Half", "Full moon", "Waning"], "New moon")
 s1 = rect(-150, -150, 600, 600, "#111A36", 0)
 s2 = use("space.sky.star", 31, 50, 24)
 s3 = use("space.sky.star", 267, 53, 26)
 s4 = use("space.sky.star", 37, 248, 24)
 s5 = use("space.sky.moon", 150, 149, 211)
 s6 = circle(150, 149, 108, "#243555", visible=$/v == "New moon")
-s7 = circle(125, 149, 106, "#111A36", visible=$/v == "Crescent")
+s7 = circle(125, 149, 106, "#111A36", visible=$/v == "Waxing")
 s8 = rect(43, 41, 107, 216, "#111A36", 0, visible=$/v == "Half")
 s9 = circle(179, 149, 108, "#111A36", visible=$/v == "Waning")
 say1 = "At new moon the bright side faces away from us."
