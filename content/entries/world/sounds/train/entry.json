@@ -1,0 +1,44 @@
+{
+ "id": "world.sounds.train",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "гудок поезда"
+  ],
+  "en": [
+   "train whistle"
+  ]
+ },
+ "line": {
+  "ru": "Гудок поезда.",
+  "en": "Train whistle."
+ },
+ "words": {
+  "ru": [
+   "поезд",
+   "звук"
+  ],
+  "en": [
+   "train",
+   "sound"
+  ]
+ },
+ "topics": [
+  "language.speech_sounds",
+  "people.transport",
+  "body.senses_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "A short passenger train rolling on rails, softly and evenly, with no horn. For a young child. Start the sound immediately and let it end naturally in three seconds. No speech, background or other source.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}

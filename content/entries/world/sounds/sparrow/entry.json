@@ -1,0 +1,44 @@
+{
+ "id": "world.sounds.sparrow",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "чириканье воробья"
+  ],
+  "en": [
+   "sparrow chirp"
+  ]
+ },
+ "line": {
+  "ru": "Чириканье воробья.",
+  "en": "Sparrow chirp."
+ },
+ "words": {
+  "ru": [
+   "воробей",
+   "звук"
+  ],
+  "en": [
+   "sparrow",
+   "sound"
+  ]
+ },
+ "topics": [
+  "world.birds_insects_fish",
+  "arts.songs_listening_early",
+  "arts.beauty_around"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "Three light sparrow chirps from one bird. For a young child. Start the sound immediately and let it end naturally in three seconds. No speech, background or other source.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}

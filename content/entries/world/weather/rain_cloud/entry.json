@@ -44,5 +44,6 @@
  "box": [
   88,
   92.4
- ]
+ ],
+ "sound": "world.sounds.rain"
 }

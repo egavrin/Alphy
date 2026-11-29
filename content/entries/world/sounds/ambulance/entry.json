@@ -1,0 +1,42 @@
+{
+ "id": "world.sounds.ambulance",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "сирена скорой помощи"
+  ],
+  "en": [
+   "ambulance siren"
+  ]
+ },
+ "line": {
+  "ru": "Сирена скорой помощи.",
+  "en": "Ambulance siren."
+ },
+ "words": {
+  "ru": [
+   "скорая помощь",
+   "звук"
+  ],
+  "en": [
+   "ambulance",
+   "sound"
+  ]
+ },
+ "topics": [
+  "people.transport"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "A soft short ambulance siren alternating higher and lower tones, without traffic. For a young child. Start the sound immediately and let it end naturally in three seconds. No speech, background or other source.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}

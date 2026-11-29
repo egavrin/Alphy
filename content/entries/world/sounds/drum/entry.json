@@ -1,0 +1,43 @@
+{
+ "id": "world.sounds.drum",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дробь барабана"
+  ],
+  "en": [
+   "drum beat"
+  ]
+ },
+ "line": {
+  "ru": "Дробь барабана.",
+  "en": "Drum beat."
+ },
+ "words": {
+  "ru": [
+   "барабан",
+   "звук"
+  ],
+  "en": [
+   "drum",
+   "sound"
+  ]
+ },
+ "topics": [
+  "body.senses_early",
+  "arts.songs_listening_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "One short soft steady roll played on a small drum. Continuous gentle drumstick taps with no pause for three seconds. No voices, music, or other sounds. The first sound is audible within one tenth of a second. Keep the effect audible through most of the clip. Use several soft calls in natural succession, with only short pauses between them.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}
