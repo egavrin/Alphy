@@ -103,7 +103,7 @@
   "id": "RU-FOP-NOO",
   "country": "Russia",
   "title": "Федеральная образовательная программа начального общего образования (ФОП НОО): subject content read from the ten federal work programs (ФРП НОО) of primary general education, Москва – 2025",
-  "edition": "Ten subject ФРП НОО PDFs titled 'Москва – 2025', uploaded to edsoo.ru in 2025/07. They use the subject name 'Труд (технология)'. The ФРП text does not cite its approving order. The ФОП НОО itself (order of the Ministry of Enlightenment of Russia of 18.05.2023 No. 372, registered 12.07.2023 No. 74229) was NOT read: publication.pravo.gov.ru gave no response, and static.edsoo.ru/projects/upload/FOP_NOO.pdf refused or exceeded the 10 MB WebFetch limit. Amending orders to the ФОП НОО (listed on edsoo.ru, not read: attempts to fetch them failed or exceeded 10 MB) may postdate these 2025 files.",
+  "edition": "Ten subject ФРП НОО PDFs titled 'Москва – 2025', uploaded to edsoo.ru in 2025/07. They use the subject name 'Труд (технология)'. The ФРП text does not cite its approving order. The ФОП НОО itself (order of the Ministry of Enlightenment of Russia of 18.05.2023 No. 372, registered 12.07.2023 No. 74229) was NOT read: publication.pravo.gov.ru gave no response, and static.edsoo.ru/projects/upload/FOP_NOO.pdf refused the request or was larger than 10 MB. Amending orders to the ФОП НОО (listed on edsoo.ru, not read: attempts to fetch them failed or exceeded 10 MB) may postdate these 2025 files.",
   "ages": [
    7,
    10

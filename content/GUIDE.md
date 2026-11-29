@@ -98,12 +98,20 @@ A single object on a fully transparent background. Soft 3D render in a friendly 
 This text made the 20 pictures of Alpha 22 (`evidence/design-target-2026-11-22/library-images-1/gen.js`, OpenAI image API, 1024 x 1024, `background: "transparent"`, PNG output, `quality: "medium"`).
 The owner states the budget of each paid batch. Do not write a key in any file.
 
+### People
+
+- A person is a soft 3D figure in the look of `people.family.mother`, `people.jobs.doctor`, and `people.children.wave`. The owner accepted this look.
+- An adult reads as an adult beside a child of the base.
+- A person at work has one clear thing of the job, so a child can tell two jobs apart.
+- No picture shows a real person.
+
 ### Make the WebP file
 
 1. Make or get the PNG of the thing. Do not add the PNG to the repository.
 2. Convert a cut-out with `cwebp -q 80 -alpha_q 90 -resize 768 768 picture.png -o picture.webp`.
 3. Convert a photo with `cwebp -q 80 -noalpha -resize 1024 0 photo.png -o picture.webp`.
-4. Look at the file on a light and on a dark background. The thing must read at a size of 56 pixels.
+4. Look at the file on a light, a dark, and a white background. A screen with several pictures draws each one on a white tile. The thing must read at a size of 56 pixels.
+5. A white or a clear thing needs a visible edge or a color, so it does not fade on a white tile. A dark thing needs a part that reads on a dark background.
 
 The heart of Alpha 22 gives 41,586 bytes with the command of step 2.
 
@@ -183,7 +191,6 @@ The command `ffmpeg` must be on the path. The index holds the length only, with 
 The app plays a sound only from a button: a tap or a spoken press of it.
 While the sound plays in a voice talk, the app sends silence to the voice model.
 The sound then does not stop the voice of Alphy.
-See the job C2 live test (`.superpowers/sdd/2026-11-29-content-base/job-c2-report.md`).
 
 ## Planned screens
 
