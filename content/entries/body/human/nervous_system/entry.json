@@ -48,186 +48,277 @@
  "layers": [
   {
    "role": "sand",
-   "tone": 2,
-   "circle": [
+   "tone": 1,
+   "path": [
+    -10,
+    -22,
+    -26,
+    0
+   ],
+   "line": true,
+   "open": true,
+   "smooth": true,
+   "width": 10
+  },
+  {
+   "role": "sand",
+   "tone": 1,
+   "path": [
+    10,
+    -22,
+    26,
+    0
+   ],
+   "line": true,
+   "open": true,
+   "smooth": true,
+   "width": 10
+  },
+  {
+   "role": "sand",
+   "tone": 1,
+   "path": [
+    -6,
+    7,
+    -10,
+    43
+   ],
+   "line": true,
+   "open": true,
+   "smooth": true,
+   "width": 11
+  },
+  {
+   "role": "sand",
+   "tone": 1,
+   "path": [
+    6,
+    7,
+    10,
+    43
+   ],
+   "line": true,
+   "open": true,
+   "smooth": true,
+   "width": 11
+  },
+  {
+   "role": "sand",
+   "tone": 1,
+   "path": [
     0,
-    -41,
-    8
+    -32,
+    14,
+    -14,
+    0,
+    13,
+    -14,
+    -14
+   ],
+   "smooth": true,
+   "gradient": [
+    2,
+    1,
+    "radial"
    ]
   },
   {
    "role": "sand",
-   "tone": 2,
-   "path": [
-    -4,
-    -33,
-    -15,
-    -26,
+   "tone": 1,
+   "circle": [
+    0,
     -32,
-    1,
-    -27,
-    3,
-    -13,
-    -9,
-    -10,
-    42,
-    -4,
-    47,
+    4
+   ]
+  },
+  {
+   "role": "sand",
+   "tone": 1,
+   "circle": [
     0,
-    15,
-    4,
-    47,
-    10,
-    42,
-    13,
-    -9,
-    27,
-    3,
-    32,
-    1,
-    15,
-    -26,
-    4,
-    -33
-   ]
-  },
-  {
-   "part": "brain",
-   "role": "wood",
-   "tone": 1,
-   "circle": [
-    -2,
     -41,
-    4.4
-   ]
-  },
-  {
-   "part": "brain",
-   "role": "wood",
-   "tone": 1,
-   "circle": [
+    9
+   ],
+   "gradient": [
     2,
-    -41,
-    4.4
+    1,
+    "radial"
    ]
   },
   {
-   "part": "spinal_cord",
+   "role": "sand",
+   "tone": 1,
+   "circle": [
+    -26,
+    0,
+    5
+   ]
+  },
+  {
+   "role": "sand",
+   "tone": 1,
+   "circle": [
+    26,
+    0,
+    5
+   ]
+  },
+  {
+   "role": "sand",
+   "tone": 1,
+   "circle": [
+    -10,
+    43,
+    5.5
+   ]
+  },
+  {
+   "role": "sand",
+   "tone": 1,
+   "circle": [
+    10,
+    43,
+    5.5
+   ]
+  },
+  {
+   "role": "wood",
+   "tone": 1,
+   "circle": [
+    -2.8,
+    -42,
+    3.6
+   ],
+   "part": "brain"
+  },
+  {
+   "role": "wood",
+   "tone": 1,
+   "circle": [
+    2.8,
+    -42,
+    3.6
+   ],
+   "part": "brain"
+  },
+  {
    "role": "wood",
    "tone": -1,
    "path": [
     0,
-    -36,
-    0,
-    11
+    -37,
+    -0.7,
+    -17,
+    0.5,
+    10
    ],
    "line": true,
    "open": true,
-   "width": 2.5
+   "smooth": true,
+   "width": 2.5,
+   "part": "spinal_cord"
   },
   {
-   "part": "nerves",
    "role": "wood",
-   "tone": -1,
+   "tone": 0,
    "path": [
     0,
-    -23,
-    -13,
-    -21,
     -22,
-    -12,
-    -30,
-    0
-   ],
-   "line": true,
-   "open": true,
-   "width": 1.6
-  },
-  {
-   "part": "nerves",
-   "role": "wood",
-   "tone": -1,
-   "path": [
-    0,
-    -23,
-    13,
-    -21,
-    22,
-    -12,
-    30,
-    0
-   ],
-   "line": true,
-   "open": true,
-   "width": 1.6
-  },
-  {
-   "part": "nerves",
-   "role": "wood",
-   "tone": -1,
-   "path": [
-    0,
     -15,
+    -16,
+    -24,
+    -2
+   ],
+   "line": true,
+   "open": true,
+   "smooth": true,
+   "width": 1.6,
+   "part": "nerves"
+  },
+  {
+   "role": "wood",
+   "tone": 0,
+   "path": [
+    0,
+    -22,
+    15,
+    -16,
+    24,
+    -2
+   ],
+   "line": true,
+   "open": true,
+   "smooth": true,
+   "width": 1.6,
+   "part": "nerves"
+  },
+  {
+   "role": "wood",
+   "tone": 0,
+   "path": [
+    0,
     -11,
     -10,
-    -13,
-    0
+    -4,
+    -12,
+    6
    ],
    "line": true,
    "open": true,
-   "width": 1.3
+   "smooth": true,
+   "width": 1.2,
+   "part": "nerves"
   },
   {
-   "part": "nerves",
    "role": "wood",
-   "tone": -1,
+   "tone": 0,
    "path": [
     0,
-    -15,
-    11,
-    -10,
-    13,
-    0
-   ],
-   "line": true,
-   "open": true,
-   "width": 1.3
-  },
-  {
-   "part": "nerves",
-   "role": "wood",
-   "tone": -1,
-   "path": [
-    0,
-    8,
-    -7,
-    16,
-    -9,
-    29,
-    -10,
-    43
-   ],
-   "line": true,
-   "open": true,
-   "width": 1.6
-  },
-  {
-   "part": "nerves",
-   "role": "wood",
-   "tone": -1,
-   "path": [
-    0,
-    8,
-    7,
-    16,
-    9,
-    29,
+    -11,
     10,
-    43
+    -4,
+    12,
+    6
    ],
    "line": true,
    "open": true,
-   "width": 1.6
+   "smooth": true,
+   "width": 1.2,
+   "part": "nerves"
+  },
+  {
+   "role": "wood",
+   "tone": 0,
+   "path": [
+    0,
+    6,
+    -8,
+    22,
+    -10,
+    42
+   ],
+   "line": true,
+   "open": true,
+   "smooth": true,
+   "width": 1.3,
+   "part": "nerves"
+  },
+  {
+   "role": "wood",
+   "tone": 0,
+   "path": [
+    0,
+    6,
+    8,
+    22,
+    10,
+    42
+   ],
+   "line": true,
+   "open": true,
+   "smooth": true,
+   "width": 1.3,
+   "part": "nerves"
   }
  ],
  "parts": [
@@ -239,7 +330,7 @@
    },
    "label": [
     0,
-    -41
+    -42
    ]
   },
   {
@@ -249,7 +340,7 @@
     "en": "spinal cord"
    },
    "label": [
-    0,
+    -0.5,
     -3
    ]
   },
@@ -260,8 +351,8 @@
     "en": "nerves"
    },
    "label": [
-    18,
-    -16
+    16,
+    -15
    ]
   }
  ]
