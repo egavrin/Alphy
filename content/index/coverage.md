@@ -78,7 +78,7 @@ Written by `bun content/build.js`. Do not edit.
 | math.figures | picture | 0 | 0 | 7 |
 | numbers.add_subtract_20 | screen | 0 | 0 | 1 |
 | numbers.charts_graphs | screen | 0 | 0 | 1 |
-| numbers.clock_calendar | screen | 1 | 0 | 1 |
+| numbers.clock_calendar | screen | 0 | 0 | 2 |
 | numbers.compare_size | picture | 0 | 0 | 7 |
 | numbers.compare_size | screen | 0 | 0 | 1 |
 | numbers.count_to_ten | picture | 0 | 0 | 1 |
@@ -114,7 +114,7 @@ Written by `bun content/build.js`. Do not edit.
 | numbers.sorting_early | picture | 0 | 0 | 8 |
 | numbers.subitize | picture | 0 | 0 | 2 |
 | numbers.time_of_day | picture | 0 | 0 | 6 |
-| numbers.time_of_day | screen | 1 | 0 | 1 |
+| numbers.time_of_day | screen | 0 | 0 | 2 |
 | numbers.units_convert | picture | 0 | 0 | 1 |
 | numbers.word_problems_early | picture | 0 | 0 | 1 |
 | people.ancient_civilisations | picture | 0 | 0 | 2 |
@@ -236,4 +236,4 @@ Written by `bun content/build.js`. Do not edit.
 | world.wild_animals | sound | 0 | 0 | 2 |
 | world.young_and_parents | picture | 0 | 0 | 1 |
 | world.young_and_parents | screen | 0 | 0 | 1 |
-| All | | 3 | 0 | 879 |
+| All | | 1 | 0 | 881 |

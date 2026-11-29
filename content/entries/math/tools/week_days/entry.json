@@ -1,7 +1,7 @@
 {
  "id": "math.tools.week_days",
  "kind": "screen",
- "status": "planned",
+ "status": "checked",
  "names": {
   "ru": [
    "дни недели"
@@ -39,5 +39,6 @@
   "credit": "",
   "link": ""
  },
- "recipe": "Pick a day and name the day before and the day after it. Use seven selectable steps when the template supports them."
+ "recipe": "Move the day slider. Show the selected day and its two neighbors, including the change from Sunday to Monday.",
+ "file": "screen.plan"
 }
