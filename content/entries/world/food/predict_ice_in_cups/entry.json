@@ -1,0 +1,46 @@
+{
+ "id": "world.food.predict_ice_in_cups",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "в какой чашке лёд растает?"
+  ],
+  "en": [
+   "which ice melts first?"
+  ]
+ },
+ "line": {
+  "ru": "Сравни одинаковые кусочки льда в тёплой и прохладной воде.",
+  "en": "Compare equal pieces of ice in warm and cool water."
+ },
+ "words": {
+  "ru": [
+   "в",
+   "какой",
+   "чашке",
+   "лёд",
+   "растает?"
+  ],
+  "en": [
+   "which",
+   "ice",
+   "melts",
+   "first?"
+  ]
+ },
+ "topics": [
+  "world.observe_test"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.atmos.washington.edu/~durrand/demos/convection_conduction.htm"
+ },
+ "recipe": "Guesses in which cup the ice melts first, then runs the test. Use world.food.ice_cube, world.household.cup.",
+ "file": "screen.plan"
+}

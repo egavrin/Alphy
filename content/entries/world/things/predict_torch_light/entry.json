@@ -1,0 +1,44 @@
+{
+ "id": "world.things.predict_torch_light",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "что пропустит свет?"
+  ],
+  "en": [
+   "what lets light through?"
+  ]
+ },
+ "line": {
+  "ru": "Проверь, через какой предмет свет фонарика пройдёт лучше всего.",
+  "en": "Find which object lets the most torch light through."
+ },
+ "words": {
+  "ru": [
+   "что",
+   "пропустит",
+   "свет?"
+  ],
+  "en": [
+   "what",
+   "lets",
+   "light",
+   "through?"
+  ]
+ },
+ "topics": [
+  "world.light_sound_early"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://ssec.si.edu/sites/default/files/images/How%20to%20Win%20Flashlight%20Tag-.pdf"
+ },
+ "recipe": "Guesses which object lets the torch light through: clear, cloudy or solid. Use world.things.torch.",
+ "file": "screen.plan"
+}

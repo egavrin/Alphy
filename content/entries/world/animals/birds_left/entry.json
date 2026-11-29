@@ -1,0 +1,43 @@
+{
+ "id": "world.animals.birds_left",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "сколько птиц осталось?"
+  ],
+  "en": [
+   "how many birds stayed?"
+  ]
+ },
+ "line": {
+  "ru": "Пять птиц сидели на дереве. Две улетели. Сколько осталось?",
+  "en": "Five birds were in a tree. Two flew away. How many stayed?"
+ },
+ "words": {
+  "ru": [
+   "сколько",
+   "птиц",
+   "осталось?"
+  ],
+  "en": [
+   "how",
+   "many",
+   "birds",
+   "stayed?"
+  ]
+ },
+ "topics": [
+  "numbers.add_subtract_20"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Hears a story (5 birds, 2 fly away) and makes the count that is left; the screen checks it. Use world.animals.sparrow, world.plants.birch."
+}

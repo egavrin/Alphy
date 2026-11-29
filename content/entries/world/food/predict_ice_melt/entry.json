@@ -1,0 +1,45 @@
+{
+ "id": "world.food.predict_ice_melt",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "что будет со льдом?"
+  ],
+  "en": [
+   "what will ice do?"
+  ]
+ },
+ "line": {
+  "ru": "Угадай, что станет со льдом в тепле.",
+  "en": "Predict what ice will do in warmth."
+ },
+ "words": {
+  "ru": [
+   "что",
+   "будет",
+   "со",
+   "льдом?"
+  ],
+  "en": [
+   "what",
+   "will",
+   "ice",
+   "do?"
+  ]
+ },
+ "topics": [
+  "world.heating_cooling"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.atmos.washington.edu/~durrand/demos/convection_conduction.htm"
+ },
+ "recipe": "Guesses what happens to ice, chocolate or an egg in the heat, then runs it. Use world.food.ice_cube, world.food.chocolate_bar, world.food.egg.",
+ "file": "screen.plan"
+}

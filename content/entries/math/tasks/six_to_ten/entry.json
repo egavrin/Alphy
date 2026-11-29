@@ -1,0 +1,45 @@
+{
+ "id": "math.tasks.six_to_ten",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дополни шесть до десяти"
+  ],
+  "en": [
+   "make ten from six"
+  ]
+ },
+ "line": {
+  "ru": "В рамке шесть фишек. Дополни до десяти.",
+  "en": "There are six counters. Add enough to make ten."
+ },
+ "words": {
+  "ru": [
+   "дополни",
+   "шесть",
+   "до",
+   "десяти"
+  ],
+  "en": [
+   "make",
+   "ten",
+   "from",
+   "six"
+  ]
+ },
+ "topics": [
+  "numbers.number_bonds"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Sees 6 pieces and adds pieces to make 10; the screen checks it.",
+ "file": "screen.plan"
+}

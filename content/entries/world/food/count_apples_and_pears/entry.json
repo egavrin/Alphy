@@ -1,0 +1,44 @@
+{
+ "id": "world.food.count_apples_and_pears",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "яблоки и груши вместе"
+  ],
+  "en": [
+   "count apples and pears"
+  ]
+ },
+ "line": {
+  "ru": "Сосчитай яблоки и груши вместе.",
+  "en": "Count the apples and pears together."
+ },
+ "words": {
+  "ru": [
+   "яблоки",
+   "и",
+   "груши",
+   "вместе"
+  ],
+  "en": [
+   "count",
+   "apples",
+   "and",
+   "pears"
+  ]
+ },
+ "topics": [
+  "numbers.word_problems_early"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Hears a picture problem and makes the answer with pieces; the screen checks it. Use world.food.apple, world.food.pear."
+}

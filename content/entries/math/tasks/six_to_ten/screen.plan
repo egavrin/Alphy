@@ -1,0 +1,9 @@
+collect("Дополни шесть до десяти", lang="ru", palette="teal")
+target = target(10, 6)
+check = check("Рамка полна: шесть и ещё четыре дают десять.", "Посмотри, сколько ещё пустых мест.")
+say = "Добавишь к шести фишкам столько, чтобы стало десять?"
+
+collect("Make ten from six", lang="en", palette="teal")
+target = target(10, 6)
+check = check("The frame is full. Six and four make ten.", "Look at the empty places that remain.")
+say = "How many counters can you add to six to make ten?"

@@ -1,0 +1,44 @@
+{
+ "id": "world.clothes.predict_tshirt_warmth",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "какая футболка теплее?"
+  ],
+  "en": [
+   "which shirt gets warmer?"
+  ]
+ },
+ "line": {
+  "ru": "Сравни светлую и тёмную футболки из одной ткани на солнце.",
+  "en": "Compare light and dark shirts of the same fabric in sunlight."
+ },
+ "words": {
+  "ru": [
+   "какая",
+   "футболка",
+   "теплее?"
+  ],
+  "en": [
+   "which",
+   "shirt",
+   "gets",
+   "warmer?"
+  ]
+ },
+ "topics": [
+  "world.sunlight_warmth"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://science.nasa.gov/kids/earth/what-is-an-urban-heat-island/"
+ },
+ "recipe": "Guesses which heats more in the sun, a dark or a light shirt, then runs the time. Use world.clothes.tshirt.",
+ "file": "screen.plan"
+}

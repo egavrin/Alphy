@@ -1,0 +1,43 @@
+{
+ "id": "math.tasks.count_six_pieces",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "собери шесть фишек"
+  ],
+  "en": [
+   "collect six counters"
+  ]
+ },
+ "line": {
+  "ru": "Положи шесть фишек в рамку и проверь число.",
+  "en": "Put six pieces in the frame and check the number."
+ },
+ "words": {
+  "ru": [
+   "собери",
+   "шесть",
+   "фишек"
+  ],
+  "en": [
+   "collect",
+   "six",
+   "counters"
+  ]
+ },
+ "topics": [
+  "numbers.counting_to_10"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Puts as many pieces as the voice says, up to 10; the screen checks the count.",
+ "file": "screen.plan"
+}

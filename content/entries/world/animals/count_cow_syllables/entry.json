@@ -1,0 +1,43 @@
+{
+ "id": "world.animals.count_cow_syllables",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "слоги слова «корова»"
+  ],
+  "en": [
+   "count syllables in cow"
+  ]
+ },
+ "line": {
+  "ru": "Скажи слово «корова» по слогам и положи по фишке на каждый.",
+  "en": "Say cow by syllables and place one counter for each."
+ },
+ "words": {
+  "ru": [
+   "слоги",
+   "слова",
+   "«корова»"
+  ],
+  "en": [
+   "count",
+   "syllables",
+   "in",
+   "cow"
+  ]
+ },
+ "topics": [
+  "language.word_sounds_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Says a word by syllables with the voice and puts one piece for each syllable; the screen checks the count. Use world.animals.cow."
+}
