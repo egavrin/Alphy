@@ -8,7 +8,7 @@
    "конус"
   ],
   "en": [
-   "cone"
+   "geometric cone"
   ]
  },
  "line": {
@@ -21,7 +21,8 @@
   ],
   "en": [
    "apex",
-   "slant height"
+   "slant height",
+   "cone"
   ]
  },
  "topics": [

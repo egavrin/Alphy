@@ -4,15 +4,19 @@
  "status": "checked",
  "names": {
   "ru": [
+   "шишка",
+   "сосновая шишка",
    "еловая шишка"
   ],
   "en": [
+   "cone",
+   "pine cone",
    "fir cone"
   ]
  },
  "line": {
-  "ru": "У коричневой еловой шишки твёрдые чешуйки.",
-  "en": "A brown cone from a fir tree has hard woody scales."
+  "ru": "У шишки хвойного дерева твёрдые чешуйки, которые прикрывают семена.",
+  "en": "A conifer cone has woody scales that protect its seeds."
  },
  "words": {
   "ru": [

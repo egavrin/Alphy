@@ -346,8 +346,9 @@ test("catalog: the base holds the 28 moved objects, 20 pictures and 8 vector ent
 
 test("catalog: the checks hold for 27 more objects", async () => {
   // 27 copies of the samples under other ids stand for the first set of round 2: each one compiles by its id.
+  const pictures = entries.filter((entry) => entry.kind === "picture");
   const copies = Array.from({ length: 27 }, (_, index) => {
-    const entry = entries[index % entries.length], name = `copy_${index}`;
+    const entry = pictures[index % pictures.length], name = `copy_${index}`;
     return { ...entry, id: `test.copies.${name}`, alias: undefined, names: { ru: [`копия ${index}`], en: [`copy ${index}`] } };
   });
   await withEntries([...entries, ...copies], async () => {
