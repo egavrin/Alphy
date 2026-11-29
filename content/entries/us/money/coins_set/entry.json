@@ -1,0 +1,40 @@
+{
+ "id": "us.money.coins_set",
+ "kind": "screen",
+ "status": "checked",
+ "country": "us",
+ "names": {
+  "ru": [
+   "Монеты США"
+  ],
+  "en": [
+   "Coins of the United States"
+  ]
+ },
+ "line": {
+  "ru": "На монетах здесь показан номинал (в США).",
+  "en": "The drawings show each coin’s value (in the United States)."
+ },
+ "words": {
+  "ru": [
+   "США"
+  ],
+  "en": [
+   "the United States"
+  ]
+ },
+ "topics": [
+  "numbers.money_early"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.usmint.gov/learn/coins-and-medals/circulating-coins"
+ },
+ "file": "screen.plan",
+ "recipe": "Use plain round drawings with the denomination only."
+}

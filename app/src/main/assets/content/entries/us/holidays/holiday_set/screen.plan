@@ -1,0 +1,15 @@
+set("Праздники в США", lang="ru", palette="teal")
+i1 = picture("us.holidays.thanksgiving_table", "Ужин", "День благодарения в США — в четвёртый четверг ноября.")
+i2 = picture("us.holidays.fireworks", "Фейерверк", "День независимости США — 4 июля.")
+i3 = picture("world.holidays.birthday_cake", "Торт", "Вот торт на день рождения.")
+i4 = picture("world.holidays.gift", "Подарок", "Подарок можно завернуть в бумагу.")
+control = choice("Картинка")
+say = "Выбери картинку."
+
+set("Celebrations in the US", lang="en", palette="teal")
+i1 = picture("us.holidays.thanksgiving_table", "Dinner", "US Thanksgiving is the fourth Thursday in November.")
+i2 = picture("us.holidays.fireworks", "Fireworks", "US Independence Day is on July 4.")
+i3 = picture("world.holidays.birthday_cake", "Cake", "Here is a cake for a birthday.")
+i4 = picture("world.holidays.gift", "Gift", "You can wrap a gift in paper.")
+control = choice("Picture")
+say = "Choose a picture."

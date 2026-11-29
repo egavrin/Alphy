@@ -1,0 +1,44 @@
+{
+ "id": "us.holidays.fireworks",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Фейерверк на День независимости в США"
+  ],
+  "en": [
+   "Independence Day fireworks in the United States"
+  ]
+ },
+ "line": {
+  "ru": "В США День независимости отмечают 4 июля.",
+  "en": "US Independence Day is on July 4."
+ },
+ "words": {
+  "ru": [
+   "США"
+  ],
+  "en": [
+   "the United States"
+  ]
+ },
+ "topics": [
+  "people.holidays_early"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://uscode.house.gov/us/usc/119-136/t5/s6103/"
+ },
+ "recipe": "Three small stylized decorative bursts of red, pale blue and ivory celebration lights, drawn as rounded soft 3D rays around three centers. No launch equipment, no symbols, no dark sky background, no writing.",
+ "box": [
+  89.8,
+  90.1
+ ],
+ "country": "us"
+}

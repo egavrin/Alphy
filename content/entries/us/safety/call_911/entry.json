@@ -1,0 +1,40 @@
+{
+ "id": "us.safety.call_911",
+ "kind": "screen",
+ "status": "checked",
+ "country": "us",
+ "names": {
+  "ru": [
+   "911 в США"
+  ],
+  "en": [
+   "Call 911 in the United States"
+  ]
+ },
+ "line": {
+  "ru": "911 — номер экстренных служб (в США).",
+  "en": "911 reaches emergency services (in the United States)."
+ },
+ "words": {
+  "ru": [
+   "США"
+  ],
+  "en": [
+   "the United States"
+  ]
+ },
+ "topics": [
+  "body.safety_roads_home"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.911.gov/calling-911/"
+ },
+ "file": "screen.plan",
+ "recipe": "Learn the emergency number and the four parts of a real emergency call."
+}
