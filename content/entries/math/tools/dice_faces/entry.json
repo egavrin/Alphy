@@ -1,0 +1,44 @@
+{
+ "id": "math.tools.dice_faces",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "точки на кубике"
+  ],
+  "en": [
+   "dice faces"
+  ]
+ },
+ "line": {
+  "ru": "Увидь одно число на кубике и в ряду точек.",
+  "en": "See one number on a die and in a row of dots."
+ },
+ "words": {
+  "ru": [
+   "точки",
+   "на",
+   "кубике"
+  ],
+  "en": [
+   "dice",
+   "faces"
+  ]
+ },
+ "topics": [
+  "numbers.counting_to_10",
+  "numbers.subitize",
+  "numbers.number_bonds"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "See one number on a die and in a row of dots."
+}

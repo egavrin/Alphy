@@ -1,0 +1,43 @@
+{
+ "id": "math.tools.hundred_square",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "таблица чисел до ста"
+  ],
+  "en": [
+   "hundred square"
+  ]
+ },
+ "line": {
+  "ru": "Найди число и соседей на десять больше и меньше.",
+  "en": "Find the number and its neighbours ten more and ten less."
+ },
+ "words": {
+  "ru": [
+   "таблица",
+   "чисел",
+   "до",
+   "ста"
+  ],
+  "en": [
+   "hundred",
+   "square"
+  ]
+ },
+ "topics": [
+  "numbers.numbers_to_100"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Find the number and its neighbours ten more and ten less."
+}

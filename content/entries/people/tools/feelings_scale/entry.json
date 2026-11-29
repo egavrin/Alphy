@@ -1,0 +1,41 @@
+{
+ "id": "people.tools.feelings_scale",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "шкала чувств"
+  ],
+  "en": [
+   "feelings scale"
+  ]
+ },
+ "line": {
+  "ru": "Полоски показывают, насколько сильно чувство.",
+  "en": "The bars show how strong a feeling is."
+ },
+ "words": {
+  "ru": [
+   "шкала",
+   "чувств"
+  ],
+  "en": [
+   "feelings",
+   "scale"
+  ]
+ },
+ "topics": [
+  "feelings.emotions_words"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "The bars show how strong a feeling is."
+}

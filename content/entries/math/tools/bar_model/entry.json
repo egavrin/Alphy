@@ -1,0 +1,44 @@
+{
+ "id": "math.tools.bar_model",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "целое и части на полосках"
+  ],
+  "en": [
+   "bar model"
+  ]
+ },
+ "line": {
+  "ru": "У целой полоски длина десять. Две полоски показывают её части.",
+  "en": "The whole bar is ten units long. Two shorter bars show its parts."
+ },
+ "words": {
+  "ru": [
+   "целое",
+   "и",
+   "части",
+   "на",
+   "полосках"
+  ],
+  "en": [
+   "bar",
+   "model"
+  ]
+ },
+ "topics": [
+  "numbers.word_problems_early"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "The whole bar is ten units long. Two shorter bars show its parts."
+}
