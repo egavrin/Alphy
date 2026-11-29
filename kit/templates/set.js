@@ -35,21 +35,23 @@ const labelSize = (text, width, size) => Math.max(10, Math.min(size, Math.floor(
 
 /**
  * The drawing of the tiles: for each item, the ring of the selected tile, the tile, the picture inside a square of its tile by the ratio of its
- * file, and its label. Returns the width and the height of the drawing and its shapes.
+ * file, and its label. Returns the width and the height of the drawing, its shapes, and its tap regions: a tap on a tile selects its picture, as
+ * its option does.
  */
 function tiles(items) {
   const count = Math.max(items.length, 2), columns = columnsOf(count), rows = Math.ceil(count / columns), tile = tileOf(columns);
-  const height = tile + GRID.band - GRID.inset, side = tile - 2 * GRID.inset, size = columns === 2 ? 17 : 14;
+  const height = tile + GRID.band - GRID.inset, side = tile - 2 * GRID.inset, size = columns === 2 ? 17 : 14, taps = [];
   const shapes = items.flatMap(({ entry, label }, index) => {
     const row = Math.floor(index / columns), inRow = Math.min(columns, items.length - row * columns), left = (GRID.width - inRow * tile - (inRow - 1) * GRID.gap) / 2;
     const x = left + (index % columns) * (tile + GRID.gap), y = GRID.margin + row * (height + GRID.gap), on = `$/v == ${show(label)}`;
     const [w, h] = pictureBox(entry).map((part) => (part * side) / 100), fixed = (value) => Math.round(value * 10) / 10;
+    taps.push(`{x: ${fixed(x)}, y: ${y}, w: ${tile}, h: ${height}, value: ${show(label)}}`);
     return [`rect(${fixed(x - GRID.ring)}, ${fixed(y - GRID.ring)}, ${fixed(tile + 2 * GRID.ring)}, ${height + 2 * GRID.ring}, "accent", 16, visible=${on})`,
       `rect(${fixed(x)}, ${y}, ${fixed(tile)}, ${height}, "surface", 12)`,
       `image(${fixed(x + GRID.inset + (side - w) / 2)}, ${fixed(y + GRID.inset + (side - h) / 2)}, ${fixed(w)}, ${fixed(h)}, ${JSON.stringify(entry.id)})`,
       `text(${fixed(x + tile / 2)}, ${fixed(y + GRID.inset + side + (height - GRID.inset - side) / 2)}, ${show(label)}, ${on} ? "accent-1" : "ink", ${labelSize(label.v, tile, size)})`];
   });
-  return { width: String(GRID.width), height: String(2 * GRID.margin + rows * height + (rows - 1) * GRID.gap), shapes: shapes.join(", ") };
+  return { width: String(GRID.width), height: String(2 * GRID.margin + rows * height + (rows - 1) * GRID.gap), shapes: shapes.join(", "), taps: taps.join(", ") };
 }
 
 export const SET = {
@@ -74,8 +76,8 @@ export const SET = {
         return twin ? `the label ${show(tree.args[1])} is the label of ${twin.name} too. Each picture needs a label of its own: the choice shows the labels` : null;
       },
       /**
-       * The list of the items with the text and the sound of each, the tiles, the labels as the options of the inline choice, the caption, and the
-       * sound button when an entry has a sound. A preview with no item yet draws an empty drawing of two tiles.
+       * The list of the items with the text and the sound of each, the tiles and their tap regions, the labels as the options of the inline choice,
+       * the caption, and the sound button when an entry has a sound. A preview with no item yet draws an empty drawing of two tiles.
        */
       fill: (parts, { lang }) => {
         const items = parts.map(({ tree: { args: [id, label, text] } }) => ({ entry: entryOf(id.v).entry, label, text }));

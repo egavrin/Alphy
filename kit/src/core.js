@@ -27,7 +27,7 @@ export const CATALOG = {
   // The host's own countdown: it keeps its time and has its own buttons and alert (Alphy's foreground timer).
   Timer: ["label", "seconds"],
   // What the host draws from lines of data. The bound value of a Model3d is its turn angle in degrees. A Link only shows its address.
-  Drawing: ["label", "width", "height", "shapes"], Model3d: ["label", "bodies", "bind", "exploded", "selected"], Link: ["label", "url", "text"],
+  Drawing: ["label", "width", "height", "shapes", "bind", "taps"], Model3d: ["label", "bodies", "bind", "exploded", "selected"], Link: ["label", "url", "text"],
 };
 /**
  * The kit's icon names that Alphy has under a different name (ToolUiCatalog.icons). ArrowDown has no glyph of its own there.

@@ -648,7 +648,7 @@ test("emit: model3d.plan gives a surface, a canvas, three part buttons, two arro
     ["flowRow", ["icon", "Back", "−30°", "rover_left"], ["icon", "Chevron", "+30°", "rover_right"], ["button", "outlined", "Разобрать", "rover_explode"]]]);
   // The record of the part is a field of plain values, and the drag of the model is a field of the run-time.
   expect([definition.stateSchema.rover, definition.initialState.rover]).toEqual([{ type: "object", fields: { selected: "string", exploded: "boolean", turn: "number" } }, { selected: "", exploded: false, turn: 30 }]);
-  expect([definition.stateSchema.drag, definition.initialState.drag]).toEqual([{ type: "object", fields: { surface: "string", pointer: "number", x: "number" } }, { surface: "", pointer: 0, x: 0 }]);
+  expect([definition.stateSchema.drag, definition.initialState.drag]).toEqual([{ type: "object", fields: { surface: "string", pointer: "number", x: "number", y: "number" } }, { surface: "", pointer: 0, x: 0, y: 0 }]);
   // A model with no turn has no drag.
   const still = emit(await planned('app("Still", lang="en")\nneed m = model3d("M", [box("a", 0, 0, 0, 1, 1, 1, "ink")], turn=false)'));
   expect([still.faults, Object.keys(still.definition.stateSchema), still.definition.surfaces]).toEqual([[], ["m"], [{ id: "m_model", width: 320, height: 240 }]]);

@@ -176,8 +176,8 @@ export function emit(file) {
       try { kit.act(tree, {}); } catch (failure) { if (!(failure instanceof DslError)) throw failure; faults.push(`${owners.get(app.anim.field)}: ${failure.message}`); }
     }
   }
-  // A model with a turn gets the pointer events of its surface: the drag that runs (drag.js IDLE) is one field of the state.
-  const turned = file.of("component").find((entry) => entry.tree.k === "call" && entry.tree.name === "Model3d" && given(entry.tree).bind);
+  // A model with a turn and a drawing with bind= get the pointer events of their surfaces: the drag or the tap that runs (drag.js IDLE) is one field of the state.
+  const turned = file.of("component").find((entry) => entry.tree.k === "call" && ["Model3d", "Drawing"].includes(entry.tree.name) && given(entry.tree).bind);
   if (turned) {
     app.drag = name("drag", "drag");
     stateSchema[app.drag] = { type: "object", fields: Object.fromEntries(Object.entries(IDLE).map(([key, value]) => [key, typeof value])) };

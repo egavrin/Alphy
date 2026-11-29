@@ -442,12 +442,12 @@ test("run: a pointer drag of 50 pixels turns the model by 30 degrees", async () 
   const { file, definition, app } = await compiled(plan("model3d"));
   const send = (state, event) => handle(request(state, event), app);
   const down = send(definition.initialState, pointer("down", 100));
-  expect([down.state.rover, down.state.drag, down.ui, down.surfaces.rover_model.commands]).toEqual([{ selected: "", exploded: false, turn: 30 }, { surface: "rover_model", pointer: 0, x: 100 }, undefined, rover(new App(file))]);
+  expect([down.state.rover, down.state.drag, down.ui, down.surfaces.rover_model.commands]).toEqual([{ selected: "", exploded: false, turn: 30 }, { surface: "rover_model", pointer: 0, x: 100, y: 120 }, undefined, rover(new App(file))]);
   // 0.6 degrees for each pixel: 50 pixels to the right turn the model from 30 to 60 degrees. The kit's App draws the same model at 60.
   const moved = send(down.state, pointer("move", 150));
   const kit = new App(file);
   kit.input("rover_model", 60);
-  expect([moved.state.rover.turn, moved.state.drag, moved.ui, moved.surfaces.rover_model.commands]).toEqual([60, { surface: "rover_model", pointer: 0, x: 150 }, undefined, rover(kit)]);
+  expect([moved.state.rover.turn, moved.state.drag, moved.ui, moved.surfaces.rover_model.commands]).toEqual([60, { surface: "rover_model", pointer: 0, x: 150, y: 120 }, undefined, rover(kit)]);
   const up = send(moved.state, pointer("up", 150));
   expect([up.state.rover.turn, up.state.drag]).toEqual([60, IDLE]);
   // The up turns the model by its own way since the last move too, and a cancel ends the drag where it is.
@@ -474,7 +474,7 @@ test("run: a drag keeps the turn from 0 to 360, and a pointer that is not a drag
     expect(send(state, event)).toEqual({ state });
   }
   // A down of the same pointer starts its drag again at its own x.
-  expect(send(down, pointer("down", 200)).state.drag).toEqual({ surface: "rover_model", pointer: 0, x: 200 });
+  expect(send(down, pointer("down", 200)).state.drag).toEqual({ surface: "rover_model", pointer: 0, x: 200, y: 120 });
 });
 
 test("run: an open ends a drag, so a drag of pointer 1 that the state kept refuses no down of pointer 0", async () => {
@@ -487,6 +487,19 @@ test("run: an open ends a drag, so a drag of pointer 1 that the state kept refus
   expect([opened.drag, opened.rover.turn]).toEqual([IDLE, 30]);
   // A drag of pointer 0 from x 100 to x 150 turns the model by 30 degrees.
   expect(send(send(opened, pointer("down", 100)).state, pointer("move", 150)).state.rover.turn).toBe(60);
+});
+
+test("run: a drawing with bind= and taps= sets the bound value to the value of the region of a tap, and the last region that holds the point wins", async () => {
+  const { definition, app } = await compiled(['app("Taps", lang="en")', '$/pick = "none"',
+    'need board = drawing("Board", 200, 100, [rect(0, 0, 200, 100, "water")], bind=$/pick, taps=[{x: 0, y: 0, w: 120, h: 100, value: "left"}, {x: 100, y: 0, w: 100, h: 100, value: "right"}])'].join("\n"));
+  const send = (state, event) => handle(request(state, event), app);
+  const tap = (state, x, y) => send(send(state, { ...pointer("down", x, "board_view"), y }).state, { ...pointer("up", x, "board_view"), y }).state;
+  expect([definition.initialState.pick, definition.stateSchema.drag]).toEqual(["none", { type: "object", fields: { surface: "string", pointer: "number", x: "number", y: "number" } }]);
+  const left = tap(definition.initialState, 50, 50);
+  expect([left.pick, left.drag]).toEqual(["left", IDLE]);
+  // The regions overlap from x 100 to 120, and the later region wins there. A point outside each region starts no tap.
+  expect(tap(left, 110, 50).pick).toBe("right");
+  expect(send(left, { ...pointer("down", 50, "board_view"), y: 101 })).toEqual({ state: left });
 });
 
 test("run: the part buttons and the arrows give the values of the kit's App, and the arrows keep its turn past 0 and 360", async () => {

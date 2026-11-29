@@ -1,0 +1,8 @@
+set("Five things", lang="en", palette="teal")
+i1 = picture("test.animals.fish", "Fish", "A fish lives in water and swims with its tail and fins.")
+i2 = picture("test.things.house", "House", "A house has a door and a doorbell that rings.")
+i3 = picture("test.things.lighthouse", "Lighthouse", "A lighthouse shines at night and its horn warns the ships.")
+i4 = picture("test.things.kite", "Kite", "A kite flies high when the wind blows.")
+i5 = picture("test.plants.sunflower", "Sunflower", "A sunflower turns its flower to the sun.")
+control = choice("Picture")
+say = "Pick a picture and listen to its sound."

@@ -18,6 +18,7 @@ import com.alpha.assistant.tools.ContentSound
 import com.alpha.assistant.tools.ShownScreen
 import com.alpha.assistant.tools.appfile.plan as appFilePlan
 import com.alpha.assistant.ui.TemplateTalk.Companion.SCREEN_REQUEST
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,6 +27,7 @@ import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.math.roundToInt
 
 /**
  * Job C2 of the content base plan: the template set and the sound buttons on the stage of the voice mode, with the test base of the kit
@@ -33,6 +35,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  * sunflower, and the pictures of the shipped base have no sound. The controller runs the class at the phone size and the layout test at the
  * fold size too. With `-e lookShots true`, the layout tests and the show test save each state to look/<fixture>-<option>-<theme>-<size>.png
  * in the external files directory of the app, for the look sheets.
+ * A finger tap on a tile selects its picture.
  */
 class StageSetTest {
     private val rig = LiveStageRig("stage-set")
@@ -60,7 +63,11 @@ class StageSetTest {
      */
     @Test fun aSetOfTwoFillsTheCard() = set("set-2", listOf(true, false))
 
+    @Test fun aSetOfThreeFillsTheCard() = set("set-3", listOf(true, true, false))
+
     @Test fun aSetOfFourFillsTheCard() = set("set-4", listOf(true, true, true, false), listen = "Listen")
+
+    @Test fun aSetOfFiveFillsTheCard() = set("set-5", listOf(true, true, true, false, false), listen = "Listen")
 
     /** The test base has five pictures of things, so the set of 6 pictures takes farm animals of the shipped base. */
     @Test fun aSetOfSixFillsTheCard() = set("set-6", List(6) { false }, shipped = true)
@@ -93,6 +100,22 @@ class StageSetTest {
                 if (sounds.any { it }) robot.waitUntil { pressable(listen) == sounds[index] }
                 shot("$fixture-${index + 1}")
             }
+    }
+
+    /**
+     * A real finger on the center of a tile selects its picture as its option does: the caption, the selected option, and the sound
+     * button of the picture. The second tile comes directly after the first one.
+     */
+    @Test fun aFingerOnATileSelectsItsPicture() = live("set-4") { model, title, labels ->
+        shown(model)
+        robot.waitUntil(30_000) { stageCanvas(robot, title) != null }
+        for (index in listOf(2, 3, 2)) {
+            finger(tile(model, title, index))
+            robot.waitUntil { stageHasText(robot, labels[index].second) && selected(labels[index].first) }
+            robot.waitUntil { pressable("Listen") == (index != 3) }
+        }
+        tap("Listen")
+        robot.waitUntil { plays.toList() == listOf(FOGHORN to true) }
     }
 
     /**
@@ -212,6 +235,22 @@ class StageSetTest {
     /** One real finger tap on the center of the window rectangle [at]: the stage reports its touch to the voice talk, which a semantics click does not. */
     private fun finger(at: Rect) = robot.hold(scenario, at) {}
 
+    /** The window rectangle of tile [index] of the set: its tap region (taps= of the drawing line in the stored source) on the drawn canvas. */
+    private fun tile(model: ShellViewModel, title: String, index: Int): Rect {
+        val spec = JSONObject(shell.stored(model, checkNotNull(model.stageToolId)).spec)
+        val surface = spec.getJSONArray("surfaces").getJSONObject(0)
+        val lines = JSONObject(spec.getString("source").substringAfterLast("\nreturn handle(input, ").removeSuffix(");")).getString("lines")
+        val line = checkNotNull(lines.lineSequence().firstOrNull { "taps=" in it }) { "$title: no drawing line has taps=" }
+        val number = """(\d+(?:\.\d+)?)"""
+        val (x, y, w, h) = Regex("""\{x:\s*$number,\s*y:\s*$number,\s*w:\s*$number,\s*h:\s*$number,\s*value:""")
+            .findAll(line).map { it.groupValues.drop(1).map(String::toDouble) }.toList()[index]
+        val canvas = checkNotNull(stageCanvas(robot, title)) { "$title: the drawing canvas is missing" }
+        val scaleX = canvas.width() / surface.getDouble("width")
+        val scaleY = canvas.height() / surface.getDouble("height")
+        return Rect((canvas.left + x * scaleX).roundToInt(), (canvas.top + y * scaleY).roundToInt(),
+            (canvas.left + (x + w) * scaleX).roundToInt(), (canvas.top + (y + h) * scaleY).roundToInt())
+    }
+
     /** A tap of the enabled control on the stage with the text or the accessible name [label]. */
     private fun tap(label: String) = robot.waitUntil(10_000) { readStage(robot) { nodes -> clickable(nodes, label)
         ?.takeIf { SemanticsProperties.Disabled !in it.config }?.let { checkNotNull(it.config[SemanticsActions.OnClick].action).invoke() } == true } }
@@ -221,9 +260,14 @@ class StageSetTest {
 
     private fun pressBounds(label: String): Rect? = readStage(robot) { nodes -> clickable(nodes, label)?.bounds() }
 
-    /** The window bounds of the option [label] of the choice, not of the tile of the set with the same label. */
-    private fun option(label: String): Rect? = readStage(robot) { nodes -> nodes.filter { robot.hasText(label)(it.config) }.firstNotNullOfOrNull { node ->
-        generateSequence(node) { it.parent }.firstOrNull { it.config.getOrNull(SemanticsProperties.Role) == Role.RadioButton } }?.bounds() }
+    /** The option [label] of the choice, not the tile of the set with the same label. */
+    private fun radio(nodes: List<SemanticsNode>, label: String) = nodes.filter { robot.hasText(label)(it.config) }.firstNotNullOfOrNull { node ->
+        generateSequence(node) { it.parent }.firstOrNull { it.config.getOrNull(SemanticsProperties.Role) == Role.RadioButton } }
+
+    /** The window bounds of the option [label] of the choice. */
+    private fun option(label: String): Rect? = readStage(robot) { nodes -> radio(nodes, label)?.bounds() }
+
+    private fun selected(label: String): Boolean = readStage(robot) { nodes -> radio(nodes, label)?.config?.getOrNull(SemanticsProperties.Selected) == true }
 
     private fun clickable(nodes: List<SemanticsNode>, label: String) =
         nodes.firstOrNull { it.description() == label || robot.hasText(label)(it.config) }?.let { node -> generateSequence(node) { it.parent }.firstOrNull { SemanticsActions.OnClick in it.config } }

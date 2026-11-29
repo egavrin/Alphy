@@ -189,8 +189,9 @@ const NODES = {
   Chart: (n, at) => at.chart(),
   Table: (n, at) => at.table(),
   Tabs: (n, at) => at.tabs(),
-  // A canvas with one surface, which each reply draws again.
-  Drawing: (n, at) => at.canvas(commandsOf(n.props.shapes), sideOf(n.props.width), sideOf(n.props.height)),
+  // A canvas with one surface, which each reply draws again. A drawing with bind= gets the pointer events of its surface: a tap in a tap region
+  // (taps=) sets the bound value (drag.js).
+  Drawing: (n, at) => at.canvas(commandsOf(n.props.shapes), sideOf(n.props.width), sideOf(n.props.height), false, n.props.bind ? n : undefined, n.props.taps ?? []),
   // A 3D model on a surface of its own: the stage and the faces of its bodies. The kit's tree has the bodies taken apart already.
   // A model with a turn gets the pointer events of its surface: a drag turns it.
   Model3d: (n, at) => at.canvas([STAGE, ...polygonsOf(n.props.bodies ?? [], n.props.value ?? 30, false, n.props.selected, MODEL.width, MODEL.height, at.accent)],
@@ -370,10 +371,11 @@ export function screen(kit, app, first = false) {
         const need = !scope && timed.get(node.name);
         return need ? at.canvas(commandsOf(barOf(share, kit.state[need + "_resting"] ? "success" : "accent")), BAR_SURFACE.width, BAR_SURFACE.height, Boolean(kit.state[need + "_on"])) : null;
       },
-      // A canvas with one surface of its own, which the reply draws. model is the Model3d node whose turn a drag of the surface sets.
-      canvas: (commands, width, height, running = false, model = undefined) => {
+      // A canvas with one surface of its own, which the reply draws. model is the Model3d node whose turn a drag of the surface sets, or the Drawing
+      // node whose value a tap in one of its tap regions [taps] sets.
+      canvas: (commands, width, height, running = false, model = undefined, taps = undefined) => {
         const id = name("surface:" + key, wished(key));
-        drawn.push({ id, width, height, running, commands, line, model });
+        drawn.push({ id, width, height, running, commands, line, model, taps });
         return { type: "canvas", text: at.label(), surfaces: [id] };
       },
       // The color of "accent" on a surface: the accent of the palette of the app.
@@ -528,7 +530,7 @@ export function kitOf(app, state) {
  * A plain value of another type or a number that is not finite keeps its value from before the event, a bound number past its bounds comes back at
  * its bound, and a choice comes back into its options. The reply holds a new ui only when the screen differs from the screen of the state before the event.
  * An open and a timer event of a timer or a change that runs move each timer and each change to the clock of now. A pointer event
- * of the surface of a model turns the model (drag.js dragged), and an open ends a drag. A timer event of nothing that runs, also a late one after a pause or after
+ * of the surface of a model turns the model, a tap of a drawing with tap regions sets its value (drag.js dragged), and an open ends a drag. A timer event of nothing that runs, also a late one after a pause or after
  * the end of a change, and each other event of a surface give the state back as it is. The host sends a liveInput, never an action, for a live
  * control (a TextField or a Slider), so a liveInput sets only a live control and an action for one changes nothing. The reply to a liveInput holds no timers.
  */
