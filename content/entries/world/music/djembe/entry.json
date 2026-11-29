@@ -43,5 +43,6 @@
  "box": [
   67.2,
   95.3
- ]
+ ],
+ "sound": "world.sounds.djembe"
 }

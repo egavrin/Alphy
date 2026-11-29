@@ -45,5 +45,6 @@
  "box": [
   69.5,
   95.3
- ]
+ ],
+ "sound": "world.sounds.bagpipes"
 }

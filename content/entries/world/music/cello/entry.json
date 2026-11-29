@@ -44,5 +44,6 @@
  "box": [
   62.5,
   98.4
- ]
+ ],
+ "sound": "world.sounds.cello"
 }
