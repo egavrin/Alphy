@@ -70,6 +70,12 @@ The build changes only the value of `status` in `entry.json`. A `filled` or `che
 The screen writes the source line under the picture from `credit` and the site of `link`. With neither, the screen has no source line.
 Give `credit` and `link` for each file from outside, such as a photo with a licence.
 
+## Versions by country
+
+A country entry gives its lower-case ISO 3166-1 alpha-2 code in `country` and in the first part of its ID. For example, `ru.symbols.flag_bands` has `"country": "ru"`. A country screen can use pictures with that code and pictures for all children.
+
+Put search names in `content/countries/CODE.json` as word lists by language. The build puts the names in the catalog. The search uses the device region for a request with no country name. A named country overrides the region, and an exact entry name can find that entry from any region.
+
 ## Picture files
 
 ### The limits

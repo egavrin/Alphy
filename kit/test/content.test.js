@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PICTURE, SOUND, catalogEntries, checkEntries, indexEntries, oggInfo, outputs, sheetPages, writeOutputs } from "../../content/build.js";
+import { PICTURE, SOUND, catalogEntries, checkBase, checkEntries, indexEntries, oggInfo, outputs, sheetPages, writeOutputs } from "../../content/build.js";
 import "./helpers.js";
 import { compileStep } from "../src/compile.js";
 import { LIBRARY, useEntries } from "../src/library.js";
@@ -36,6 +36,52 @@ function base(...dirs) {
 }
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const write = (path, value) => writeFileSync(path, JSON.stringify(value, null, 1) + "\n");
+function copyEntry(root, template, fields) {
+  const folder = join(root, "entries", ...fields.id.split("."));
+  cpSync(join(TEST, template), folder, { recursive: true });
+  const path = join(folder, "entry.json");
+  write(path, { ...read(path), ...fields });
+  return folder;
+}
+
+test("a country entry uses its country folder and keeps its code in the catalog", () => {
+  const { root, assets } = base();
+  try {
+    for (const [id, country] of [["ru", "ru"], ["us", "ru"], ["jp", undefined], ["zz", "zz"]]) {
+      copyEntry(root, "things/kite", { id: id + ".things.kite", country });
+    }
+    const results = checkEntries(root);
+    const byId = new Map(results.map((row) => [row.entry.id, row]));
+    expect(byId.get("ru.things.kite")).toMatchObject({ faults: [], index: { country: "ru" } });
+    for (const id of ["us.things.kite", "jp.things.kite", "zz.things.kite"]) {
+      expect(byId.get(id).faults.some((fault) => fault.startsWith("country:")), id).toBe(true);
+      expect(byId.get(id).index).toBeNull();
+    }
+    mkdirSync(join(root, "countries"));
+    write(join(root, "countries/ru.json"), { ru: ["Россия"], en: ["Russia", "Russian"] });
+    writeOutputs(outputs(results, root, assets));
+    expect(read(join(assets, "catalog.json")).countries).toEqual({ ru: ["Russia", "Russian", "Россия"] });
+  } finally { rmSync(root, { recursive: true }); }
+});
+
+test("a country screen accepts global and local pictures and refuses a foreign picture or alias", async () => {
+  const { root } = base("things/kite");
+  try {
+    copyEntry(root, "things/kite", { id: "ru.things.kite", country: "ru", alias: "local_kite" });
+    copyEntry(root, "things/kite", { id: "jp.things.kite", country: "jp", alias: "foreign_kite" });
+    const folder = copyEntry(root, "screens/kite_wind", { id: "ru.screens.kite_wind", country: "ru" });
+    const plan = join(folder, "screen.plan"), original = readFileSync(plan, "utf8");
+    for (const name of ["test.things.kite", "ru.things.kite", "local_kite", "jp.things.kite", "foreign_kite"]) {
+      writeFileSync(plan, original.replaceAll('"test.things.kite"', JSON.stringify(name)));
+      const row = (await checkBase(root)).find((one) => one.entry.id === "ru.screens.kite_wind");
+      if (name === "jp.things.kite" || name === "foreign_kite") {
+        expect(row.index).toBeNull();
+        expect(row.faults.some((fault) => fault.includes(name)), name).toBe(true);
+      } else expect(row).toMatchObject({ faults: [], index: { country: "ru" } });
+    }
+  } finally { rmSync(root, { recursive: true }); }
+});
+
 /** The faults of the one entry of a base after a change of its entry.json. */
 function faultsAfter(change) {
   const { root, at } = base("things/house"), entry = read(at("things/house"));

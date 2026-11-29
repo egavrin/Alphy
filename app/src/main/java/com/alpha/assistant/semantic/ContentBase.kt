@@ -18,14 +18,22 @@ import org.json.JSONObject
 internal class ContentBase(catalog: String, private val files: (String) -> InputStream) {
     /** Each entry of the index, in the order of the ids. A catalog of another format version gives no entry. */
     val entries: List<JSONObject>
+    val countries: Map<String, List<Set<String>>>
     private val byName: Map<String, JSONObject>
     private val present = ConcurrentHashMap<String, Boolean>()
     private val texts = ConcurrentHashMap<String, String>()
 
     init {
         val json = try { JSONObject(catalog) } catch (_: JSONException) { JSONObject() }
+        val supported = json.optInt("format") == FORMAT
         val list = json.optJSONArray("entries")
-        val all = if (json.optInt("format") == FORMAT && list != null) List(list.length(), list::getJSONObject) else {
+        countries = (if (supported) json.optJSONObject("countries") else null)?.let { names ->
+            names.keys().asSequence().associateWith { code ->
+                val words = names.getJSONArray(code)
+                List(words.length()) { countryStems(words.getString(it)) }
+            }
+        }.orEmpty()
+        val all = if (supported && list != null) List(list.length(), list::getJSONObject) else {
             Log.w(TAG, "the content index has no entries of format $FORMAT")
             emptyList()
         }
