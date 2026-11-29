@@ -1,0 +1,45 @@
+{
+ "id": "world.plants.seed_travel",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "как путешествуют семена"
+  ],
+  "en": [
+   "how seeds travel"
+  ]
+ },
+ "line": {
+  "ru": "Семена путешествуют с ветром, животными и птицами.",
+  "en": "Seeds travel with the wind, on animals, or with birds."
+ },
+ "words": {
+  "ru": [
+   "семя",
+   "ветер",
+   "репейник",
+   "ягода"
+  ],
+  "en": [
+   "seed",
+   "wind",
+   "burr",
+   "berry"
+  ]
+ },
+ "topics": [
+  "world.seeds_pollination"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Choice: by wind, on fur and by a bird, with the maple seed and the dandelion, the burr, and the berries with a sparrow. Use world.plants.maple_seed, world.plants.dandelion, world.plants.burdock_burr, world.food.berries, world.animals.sparrow.",
+ "file": "screen.plan"
+}

@@ -1,0 +1,49 @@
+{
+ "id": "world.things.made_of",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "из чего сделаны вещи"
+  ],
+  "en": [
+   "what things are made of"
+  ]
+ },
+ "line": {
+  "ru": "Выбери вещь и узнай, что умеет её материал.",
+  "en": "Pick a thing and see what its material can do."
+ },
+ "words": {
+  "ru": [
+   "дерево",
+   "металл",
+   "пластик",
+   "стекло",
+   "бумага",
+   "ткань"
+  ],
+  "en": [
+   "wood",
+   "metal",
+   "plastic",
+   "glass",
+   "paper",
+   "fabric"
+  ]
+ },
+ "topics": [
+  "world.materials_properties"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Six things of six materials: wood, metal, plastic, glass, paper and fabric, each with one line on what the material can do. Use world.household.wooden_spoon, world.household.saucepan, world.toys.plastic_bucket, world.household.glass_jar, world.toys.paper_boat, world.household.towel.",
+ "file": "screen.plan"
+}

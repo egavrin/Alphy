@@ -1,0 +1,27 @@
+scene("Как семена путешествуют", lang="ru", palette="green")
+control = choice("Путь семени", ["Ветром", "На шерсти", "С птицей"], "Ветром")
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="land+2")
+s2 = rect(-150, 226, 600, 224, "land", 0, gradient="land-2")
+s3 = use("world.plants.dandelion", 84, 163, 150, visible=$/v == "Ветром")
+s4 = use("world.plants.maple_seed", 221, 98, 116, turn=14, visible=$/v == "Ветром")
+s5 = use("straight_arrow", 150, 82, 57, [0], color="teal-2", visible=$/v == "Ветром")
+s6 = use("world.animals.dog", 175, 141, 183, visible=$/v == "На шерсти")
+s7 = use("world.plants.burdock_burr", 128, 147, 55, visible=$/v == "На шерсти")
+s8 = use("world.food.berries", 84, 169, 118, visible=$/v == "С птицей")
+s9 = use("world.animals.sparrow", 212, 124, 131, visible=$/v == "С птицей")
+caption = $/v == "Ветром" ? "Ветер несёт лёгкие семена одуванчика и крылатые семена клёна." : $/v == "На шерсти" ? "Крючки репейника цепляются за шерсть животного." : "Птица ест ягоды и может унести семена далеко."
+say = "Выбери путь и посмотри, кто или что переносит семена."
+
+scene("How seeds travel", lang="en", palette="green")
+control = choice("Seed journey", ["By wind", "On fur", "With a bird"], "By wind")
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="land+2")
+s2 = rect(-150, 226, 600, 224, "land", 0, gradient="land-2")
+s3 = use("world.plants.dandelion", 84, 163, 150, visible=$/v == "By wind")
+s4 = use("world.plants.maple_seed", 221, 98, 116, turn=14, visible=$/v == "By wind")
+s5 = use("straight_arrow", 150, 82, 57, [0], color="teal-2", visible=$/v == "By wind")
+s6 = use("world.animals.dog", 175, 141, 183, visible=$/v == "On fur")
+s7 = use("world.plants.burdock_burr", 128, 147, 55, visible=$/v == "On fur")
+s8 = use("world.food.berries", 84, 169, 118, visible=$/v == "With a bird")
+s9 = use("world.animals.sparrow", 212, 124, 131, visible=$/v == "With a bird")
+caption = $/v == "By wind" ? "The wind carries dandelion seeds and winged maple seeds." : $/v == "On fur" ? "Burrs have hooks that catch on an animal’s fur." : "A bird eats berries and can carry their seeds far away."
+say = "Choose a journey and see what carries the seeds."
