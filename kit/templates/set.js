@@ -23,11 +23,11 @@ const tileOf = (columns) => Math.floor((GRID.width - 2 * GRID.margin - (columns 
 /** The id of the sound of a picture entry when the call has that sound with its file, else "". */
 const soundIdOf = (entry) => (soundOf(entry.sound) ? entry.sound : "");
 
-/** The fault of the id of an item: a picture entry of the call with a file. A drawing of shapes has no file to show in a tile. */
-function pictureFault(tree) {
+/** The fault of the id of an item: a picture entry of the call with a file. A drawing of shapes has no file to show in a tile. read takes it too. */
+export function pictureFault(tree, word = "set") {
   const id = tree.args[0].v, found = entryOf(id);
   if (found?.kind !== "object") return `the base has no picture ${JSON.stringify(id)}. Write the id of a picture of the list under the request`;
-  return found.entry.file ? null : `${id} is a drawing of shapes, and set shows picture files. Fill items or a scene for it`;
+  return found.entry.file ? null : `${id} is a drawing of shapes, and ${word} shows picture files${word === "set" ? ". Fill items or a scene for it" : ""}`;
 }
 
 /** The size of a label that fits the width of its tile: the size of the columns, and smaller for a long label, at least 10. */

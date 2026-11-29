@@ -1,7 +1,5 @@
 package com.alpha.assistant.ui
 
-import android.content.res.Configuration
-import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.SystemClock
 import androidx.compose.ui.semantics.Role
@@ -10,14 +8,12 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ActivityScenario
-import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.CloudTestActivity
 import com.alpha.assistant.semantic.ContentBase
 import com.alpha.assistant.semantic.testContentBase
 import com.alpha.assistant.tools.ContentSound
 import com.alpha.assistant.tools.ShownScreen
 import com.alpha.assistant.tools.appfile.plan as appFilePlan
-import com.alpha.assistant.ui.TemplateTalk.Companion.SCREEN_REQUEST
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -25,7 +21,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.roundToInt
 
@@ -42,7 +37,6 @@ class StageSetTest {
     private val robot = rig.robot
     private val socket = rig.socket
     private val shell = rig.shell
-    private val context get() = rig.fixture.context
     private val plays = CopyOnWriteArrayList<Pair<String, Boolean>>()
     private lateinit var scenario: ActivityScenario<CloudTestActivity>
 
@@ -81,7 +75,7 @@ class StageSetTest {
 
     /** The set of the fixture [fixture], with true in [sounds] for each picture that has a sound, in the order of its options, and the sound button [listen]. */
     private fun set(fixture: String, sounds: List<Boolean>, shipped: Boolean = false, listen: String = LISTEN) = live(fixture, shipped) { model, title, labels ->
-            val app = shown(model)
+            val app = rig.shownApp(model)
             robot.waitUntil(30_000) { stagePicture(robot) != null && stageCanvas(robot, title) != null }
             robot.awaitFrames(30)
             val card = checkNotNull(stagePicture(robot))
@@ -98,7 +92,7 @@ class StageSetTest {
                 try { robot.waitUntil { stageHasText(robot, caption) } }
                 catch (failure: AssertionError) { throw AssertionError("$fixture $label: ${model.tools.error} ${shell.stored(model, app).state.take(300)}", failure) }
                 if (sounds.any { it }) robot.waitUntil { pressable(listen) == sounds[index] }
-                shot("$fixture-${index + 1}")
+                rig.lookShot("$fixture-${index + 1}")
             }
     }
 
@@ -107,7 +101,7 @@ class StageSetTest {
      * button of the picture. The second tile comes directly after the first one.
      */
     @Test fun aFingerOnATileSelectsItsPicture() = live("set-4") { model, title, labels ->
-        shown(model)
+        rig.shownApp(model)
         robot.waitUntil(30_000) { stageCanvas(robot, title) != null }
         for (index in listOf(2, 3, 2)) {
             finger(tile(model, title, index))
@@ -123,7 +117,7 @@ class StageSetTest {
      * the time of the sound GPT-Live gets zero samples. The button of a picture with no sound is disabled, and its spoken press plays nothing.
      */
     @Test fun aTapAndASpokenPressPlayTheSoundAndTheVoiceHearsNone() = live("set-2") { model, _, _ ->
-        shown(model)
+        rig.shownApp(model)
         robot.waitUntil(30_000) { pressable(LISTEN) }
         assertTrue("the microphone sound goes out before a sound", heard())
         tap(LISTEN)
@@ -146,13 +140,13 @@ class StageSetTest {
 
     /** C2.4: a show screen of a picture with a sound has the sound button under its source line and over its caption, and a tap plays it. */
     @Test fun aShowScreenOfAPictureWithASoundPlaysIt() = live("show-house") { model, _, _ ->
-        shown(model)
+        rig.shownApp(model)
         robot.waitUntil(30_000) { pressable(LISTEN) && stageBounds(robot, HOUSE_SOURCE) != null }
         val button = checkNotNull(pressBounds(LISTEN))
         val source = checkNotNull(stageBounds(robot, HOUSE_SOURCE))
         val caption = checkNotNull(stageBounds(robot, HOUSE_CAPTION))
         assertTrue("the button $button stands under the source $source and over the caption $caption", button.top >= source.bottom && caption.top >= button.bottom)
-        shot("show-house")
+        rig.lookShot("show-house")
         tap(LISTEN)
         robot.waitUntil { plays.toList() == listOf(DOORBELL to true) }
     }
@@ -163,7 +157,7 @@ class StageSetTest {
      * samples until the end of the sound, and after the end and the tail the microphone sound goes out again.
      */
     @Test fun aFingerOnTheStageDoesNotCutTheGateOfASound() = live("set-4") { model, _, labels ->
-        shown(model)
+        rig.shownApp(model)
         tap(labels[2].first)
         robot.waitUntil { stageHasText(robot, labels[2].second) }
         robot.waitUntil(30_000) { pressable("Listen") }
@@ -183,30 +177,19 @@ class StageSetTest {
 
     /** C2.4 in English: the show screen of the fish has its sound button with the English name. */
     @Test fun anEnglishShowScreenOfAPictureWithASoundHasItsButton() = live("show-fish") { model, _, _ ->
-        shown(model)
+        rig.shownApp(model)
         robot.waitUntil(30_000) { pressable("Listen") }
-        shot("show-fish")
-    }
-
-    /**
-     * The id of the app on the stage after its narration lines were saved, as other stage tests wait for it, and after the live app replaced the
-     * last preview: the controls of a preview are off, and a tap of them reaches no app.
-     */
-    private fun shown(model: ShellViewModel): String = shell.shown(model).id.also { id ->
-        shell.finalFile(model, id)
-        robot.waitUntil(30_000) { model.tools.stagePreviews.current == null && !model.tools.busy }
+        rig.lookShot("show-fish")
     }
 
     /** The voice mode with the template reply of the fixture [name]: [test] gets the model, the title, and the label and the caption of each option. */
     private fun live(name: String, shipped: Boolean = false, test: (ShellViewModel, String, List<Pair<String, String>>) -> Unit) {
         ContentBase.use(if (shipped) null else testContentBase())
         val text = appFilePlan("template/$name")
-        val title = checkNotNull(Regex("^\\w+\\(\"([^\"]+)\"").find(text)).groupValues[1]
         val labels = Regex("""^i\d = picture\("[^"]+", "([^"]+)", "([^"]+)"""", RegexOption.MULTILINE).findAll(text).map { it.groupValues[1] to it.groupValues[2] }.toList()
         plays.clear()
-        shell.live(StreamTalk(listOf(Streamed(halves(text), gapMs = 30))), audio = rig.audio) { scenario, model, _ ->
+        rig.template(text) { scenario, model, title ->
             this.scenario = scenario
-            socket.say(SCREEN_REQUEST, "d1", 100)
             test(model, title, labels)
         }
     }
@@ -220,17 +203,6 @@ class StageSetTest {
 
     /** True when the microphone block that the test captures now goes to GPT-Live with its sound, false for zero samples. */
     private fun heard() = socket.heard(rig.audio, robot)
-
-    /** With `-e lookShots true`, the picture of the screen now as look/<name>-<theme>-<size>.png. */
-    private fun shot(name: String) {
-        if (InstrumentationRegistry.getArguments().getString("lookShots") != "true") return
-        robot.awaitFrames(30)
-        val theme = if ((context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES) "dark" else "light"
-        val size = if (context.resources.configuration.smallestScreenWidthDp < 600) "phone" else "fold"
-        val out = File(context.getExternalFilesDir(null), "look").apply { mkdirs() }
-        val shot = checkNotNull(robot.automation.takeScreenshot())
-        try { File(out, "$name-$theme-$size.png").outputStream().use { check(shot.compress(Bitmap.CompressFormat.PNG, 100, it)) } } finally { shot.recycle() }
-    }
 
     /** One real finger tap on the center of the window rectangle [at]: the stage reports its touch to the voice talk, which a semantics click does not. */
     private fun finger(at: Rect) = robot.hold(scenario, at) {}

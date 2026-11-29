@@ -1,0 +1,10 @@
+read("ไก่ กับ ม้า", lang="th", palette="green")
+picture = picture("world.animals.chicken")
+u1 = unit("ไก่")
+u2 = unit("กับ")
+u3 = unit("ม้า")
+control = steps("คำ")
+caption = "อ่านทีละคำ: ไก่ กับ ม้า."
+say1 = "ไก่."
+say2 = "กับ."
+say3 = "ม้า."

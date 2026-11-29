@@ -1,0 +1,8 @@
+read("母鸡", lang="zh", palette="pink")
+picture = picture("world.animals.chicken")
+u1 = unit("母", over="mǔ")
+u2 = unit("鸡", over="jī")
+control = steps("字")
+caption = "母鸡会下蛋。"
+say1 = "母，母亲的母。"
+say2 = "鸡，小鸡的鸡。"

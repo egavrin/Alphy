@@ -7,10 +7,8 @@ import com.alpha.assistant.tools.SceneStep
 import com.alpha.assistant.tools.ShownScreen
 import com.alpha.assistant.tools.ToolRecord
 import com.alpha.assistant.tools.appfile.plan as appFilePlan
-import com.alpha.assistant.voice.LiveProtocol.MARK
 import com.alpha.assistant.voice.inputDelta
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,21 +26,12 @@ class StageDiagramWalkRehearsalTest {
 
     /** G2: the walk of the heart gives the sentence of each part in order, and the stage marks that part when the voice says its sentence. */
     @Test fun aDiagramWalkSaysEachPartSentenceAndMarksThatPart() = walk("heart") { model, scene ->
-        HEART_SAYS.forEachIndexed { index, say ->
-            robot.waitUntil(10_000) { rig.thinkings().size == index + 1 }
-            assertEquals(MARK + say, rig.thinkings()[index])
-            rig.speak(say, marker = index + 1, atMs = 2_000L + index * 1_000)
-            waitStep(model, scene, index + 1) { it == SceneStep(index + 1, HEART_PARTS.size, HEART_PARTS[index]) }
-        }
-        assertEquals(HEART_SAYS.map { MARK + it }, rig.thinkings())
+        rig.walk(HEART_SAYS) { index -> waitStep(model, scene, index + 1) { it == SceneStep(index + 1, HEART_PARTS.size, HEART_PARTS[index]) } }
     }
 
     /** M7: in one walk of a scene with steps and motion, each step moves the stage, and the picture count grows in each step. */
     @Test fun aWalkOfStepsWithMotionDrawsNewPicturesInEachStep() = walk("m7") { model, scene ->
-        M7_SAYS.forEachIndexed { index, say ->
-            robot.waitUntil(10_000) { rig.thinkings().size == index + 1 }
-            assertEquals(MARK + say, rig.thinkings()[index])
-            rig.speak(say, marker = index + 1, atMs = 2_000L + index * 1_000)
+        rig.walk(M7_SAYS) { index ->
             waitStep(model, scene, index + 1) { it?.index == index + 1 }
             // The trace of this scene starts with its first picture. A read before it sees no trace, or the stopped trace of the scene of a
             // test before, and then the count of the new trace starts from zero inside the 700 ms.
@@ -55,7 +44,6 @@ class StageDiagramWalkRehearsalTest {
             assertTrue("step ${index + 1} drew $grown new pictures in 700 ms: generation ${first?.generation} ${first?.status} stopped ${first?.stoppedAtNs} " +
                 "then generation ${last?.generation} ${last?.status} stopped ${last?.stoppedAtNs}", grown >= 10)
         }
-        assertEquals(M7_SAYS.map { MARK + it }, rig.thinkings())
     }
 
     /** The follow call on a diagram: a question about a part and a free answer of the voice end in a follow press that marks that part. */

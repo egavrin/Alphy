@@ -1,0 +1,16 @@
+read("Rabbit", lang="en", palette="orange")
+picture = picture("world.animals.rabbit")
+u1 = unit("r")
+u2 = unit("a")
+u3 = unit("b")
+u4 = unit("b")
+u5 = unit("i")
+u6 = unit("t")
+control = steps("Letter")
+caption = "Rabbit has six letters and two b."
+say1 = "Rabbit starts like run."
+say2 = "Then a, as in apple."
+say3 = "Then b, as in bed."
+say4 = "One more b, as in bus."
+say5 = "Then i, as in it."
+say6 = "It ends like top."

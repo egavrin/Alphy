@@ -1,0 +1,17 @@
+read("Letters A to L", lang="en", palette="brown")
+picture = picture("world.animals.owl")
+u1 = unit("A a")
+u2 = unit("B b")
+u3 = unit("C c")
+u4 = unit("D d")
+u5 = unit("E e")
+u6 = unit("F f")
+u7 = unit("G g")
+u8 = unit("H h")
+u9 = unit("I i")
+u10 = unit("J j")
+u11 = unit("K k")
+u12 = unit("L l")
+control = steps("Letter")
+caption = "The owl knows the first twelve letters."
+say1 = "Apple starts with this letter."

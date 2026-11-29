@@ -48,7 +48,10 @@ test("the library check has 10 tuning, 20 final, and 10 no-entry requests, and i
   expect(free.map(({ id, request }) => [id, request])).toEqual(final.map(({ id, request }) => [id, request]));
   // The motion sets P and Q of stage 7, and the parts sets G and H of stage 7b, send the candidates too.
   expect(LIBRARY_ARMS).toEqual({ L: "library", M: "library", N: "free", O: "library", P: "library", Q: "library", G: "library", H: "library", J: "library", K: "library",
-    A: "stand", B: "stand" });
+    A: "stand", B: "stand", R: "library" });
+  // The reading check: 18 reading requests in Russian, English, Chinese, Japanese, Arabic, and Spanish, and 6 requests that must not give read.
+  const read = templateSet("R");
+  expect([read.length, read.filter((item) => item.word === "read").length, new Set(read.map(({ id }) => id)).size]).toEqual([24, 18, 24]);
   const all = [...tuning, ...final, ...none];
   expect(new Set(all.map(({ id }) => id)).size).toBe(40);
   expect(new Set(all.map(({ request }) => request.trim())).size).toBe(40);

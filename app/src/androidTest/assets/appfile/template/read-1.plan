@@ -1,0 +1,5 @@
+read("Буква К", lang="ru", palette="teal")
+picture = picture("world.animals.cat")
+u1 = unit("К к")
+caption = "Слово «кот» начинается с буквы К."
+say = "Это буква К, как в слове кот."

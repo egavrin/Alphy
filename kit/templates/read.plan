@@ -1,0 +1,6 @@
+app({{title}}, lang={{lang}}, preset="clean", palette={{palette}})
+$/units := [{{units}}]
+need picture = drawing({{title}}, 330, {{height}}, [{{shapes}}], bind=$/v, taps=$/units)
+$/v = {{held}}
+need v = input("choice", {{label}}, {{start}}, options={{options}}, variant="stepper")
+need caption = content({{caption}}, variant="caption")

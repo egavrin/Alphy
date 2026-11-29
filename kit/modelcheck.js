@@ -102,13 +102,13 @@ const TEMPLATE_SETS = { T: "template-tuning.json", U: "template-holdout.json", V
   L: "template-library-tuning.json", M: "template-library-final.json", N: "template-library-final.json", O: "template-library-none.json",
   P: "template-motion-tuning.json", Q: "template-motion-final.json", S: "template-same.json",
   G: "template-parts-tuning.json", H: "template-parts-final.json", J: "template-tasks-tuning.json", K: "template-tasks-final.json",
-  A: "template-stand-tuning.json", B: "template-stand-final.json" };
+  A: "template-stand-tuning.json", B: "template-stand-final.json", R: "template-read-tuning.json" };
 /**
  * The arm of each set of the library check (stage 6, M1): "library" sends each entry of the content base in the host line, "free" sends none, and
  * "stand" sends the entries that the search of the device found for the request (content base plan, C1.9).
  */
 export const LIBRARY_ARMS = { L: "library", M: "library", N: "free", O: "library", P: "library", Q: "library", G: "library", H: "library", J: "library", K: "library",
-  A: "stand", B: "stand" };
+  A: "stand", B: "stand", R: "library" };
 /** The entries of the content base (content/index/catalog.json). The base holds 28 entries, so the library arm sends each of them, as the search of 24 or more does. */
 const baseEntries = () => (baseEntries.items ??= indexEntries());
 /**
@@ -760,7 +760,7 @@ if (import.meta.main) {
     // A template run counts under its own cap only with a label that starts with tpl-, and a run of the free prompt never takes that cap.
     const template = [...set].filter((name) => Object.hasOwn(TEMPLATE_SETS, name));
     if (template.length ? template.length !== set.length || !isTemplateLabel(label) : isTemplateLabel(label)) {
-      console.log("refused: the template sets (T, U, V, W, X, Y, L, M, N, O, P, Q, S, G, H, J, K, A, and B) run alone, with a label that starts with tpl-, and only they take such a label"); process.exit(2);
+      console.log("refused: the template sets (T, U, V, W, X, Y, L, M, N, O, P, Q, S, G, H, J, K, A, B, and R) run alone, with a label that starts with tpl-, and only they take such a label"); process.exit(2);
     }
     const items = (template.length ? template.flatMap(templateSet) : [...(set.includes("C") ? corpus() : []), ...(set.includes("D") ? SET_D : []), ...(set.includes("E") ? SET_E : []), ...(set.includes("F") ? SET_F : [])])
       .filter((item) => !ids.length || ids.includes(item.id))

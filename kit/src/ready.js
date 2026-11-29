@@ -14,6 +14,7 @@ import { COLLECT } from "../templates/collect.js";
 import { PREDICT } from "../templates/predict.js";
 import { SHOW } from "../templates/show.js";
 import { SET } from "../templates/set.js";
+import { READ } from "../templates/read.js";
 
 /** The entry of each template by its word: its line table and its ready plan as plan. */
 export const READY = {};
@@ -22,8 +23,8 @@ export function register(table, plan) {
   READY[table.word] = { ...table, plan };
   return READY[table.word];
 }
-// The explain family first, then the data family, then the tasks (stage B), then show and set (content base): placeOf takes the first table that names a line.
-for (const table of [SCENE, ITEMS, CELLS, COMPARE, TABLE, CHART, NODATA, COLLECT, PREDICT, SHOW, SET]) register(table, PLANS[table.word]);
+// The explain family first, then the data family, then the tasks (stage B), then show, set, and read (content base): placeOf takes the first table that names a line.
+for (const table of [SCENE, ITEMS, CELLS, COMPARE, TABLE, CHART, NODATA, COLLECT, PREDICT, SHOW, SET, READ]) register(table, PLANS[table.word]);
 
 /** The words of the data family. */
 export const DATA_WORDS = new Set(Object.values(READY).filter((entry) => entry.family === "data").map((entry) => entry.word));

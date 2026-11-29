@@ -1,0 +1,11 @@
+read("Звуки в слове «кот»", lang="ru", palette="indigo")
+picture = picture("world.animals.cat")
+legend = ["согласный", "гласный"]
+u1 = unit("", kind=1)
+u2 = unit("", kind=2)
+u3 = unit("", kind=1)
+control = steps("Звук")
+caption = "В слове «кот» три звука: согласный, гласный и согласный."
+say1 = "Первый звук в слове кот — согласный."
+say2 = "Второй звук — гласный."
+say3 = "Третий звук снова согласный."

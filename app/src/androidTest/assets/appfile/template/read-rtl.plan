@@ -1,0 +1,10 @@
+read("هذا حصان كبير", lang="ar", palette="blue", dir="rtl")
+picture = picture("world.animals.horse")
+u1 = unit("هذا")
+u2 = unit("حصان")
+u3 = unit("كبير")
+control = steps("كلمة")
+caption = "نقرأ من اليمين إلى اليسار."
+say1 = "هذا."
+say2 = "حصان."
+say3 = "كبير."

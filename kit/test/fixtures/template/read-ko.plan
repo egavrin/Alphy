@@ -1,0 +1,10 @@
+read("고양이", lang="ko", palette="teal")
+picture = picture("world.animals.cat")
+u1 = unit("고")
+u2 = unit("양")
+u3 = unit("이")
+control = steps("글자")
+caption = "고양이는 세 글자예요."
+say1 = "고."
+say2 = "양."
+say3 = "이."

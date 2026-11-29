@@ -1,0 +1,8 @@
+read("बिल्ली", lang="hi", palette="amber")
+picture = picture("world.animals.cat")
+u1 = unit("बि")
+u2 = unit("ल्ली")
+control = steps("अक्षर")
+caption = "बिल्ली में दो अक्षर हैं।"
+say1 = "बि."
+say2 = "ल्ली."

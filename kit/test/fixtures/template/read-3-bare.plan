@@ -1,0 +1,9 @@
+read("Малина по слогам", lang="ru", palette="red")
+u1 = unit("ма")
+u2 = unit("ли", accent=true)
+u3 = unit("на")
+control = steps("Слог")
+caption = "Малина: три слога."
+say1 = "Ма."
+say2 = "Ли."
+say3 = "На."

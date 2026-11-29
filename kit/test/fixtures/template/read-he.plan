@@ -1,0 +1,10 @@
+read("זה כלב קטן", lang="he", palette="blue", dir="rtl")
+picture = picture("world.animals.dog")
+u1 = unit("זה")
+u2 = unit("כלב")
+u3 = unit("קטן")
+control = steps("מילה")
+caption = "קוראים מימין לשמאל."
+say1 = "זה."
+say2 = "כלב."
+say3 = "קטן."

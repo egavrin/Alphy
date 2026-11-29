@@ -1,0 +1,12 @@
+read("Sheep", lang="en", palette="green")
+picture = picture("world.animals.sheep")
+whole = "sheep"
+u1 = unit("sh")
+u2 = unit("ee")
+u3 = unit("p")
+control = steps("Sound")
+caption = "Three sounds make one word: sheep."
+say1 = "The word starts like ship."
+say2 = "Then comes the long sound of see."
+say3 = "It ends like cup."
+say4 = "Sheep."

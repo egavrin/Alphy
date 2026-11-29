@@ -18,6 +18,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.CloudTestActivity
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.AiProvider
@@ -32,6 +33,7 @@ import com.alpha.assistant.data.Source
 import com.alpha.assistant.tools.Scripted
 import com.alpha.assistant.tools.ShownScreen
 import com.alpha.assistant.tools.ToolSpec
+import com.alpha.assistant.tools.liveCheck
 import com.alpha.assistant.tools.send
 import com.alpha.assistant.tools.withPlanStep
 import com.alpha.assistant.voice.FakeLiveAudio
@@ -42,6 +44,7 @@ import com.alpha.assistant.voice.LiveListener
 import com.alpha.assistant.voice.LivePhase
 import com.alpha.assistant.voice.LiveTransport
 import com.alpha.assistant.voice.OUTPUT
+import com.alpha.assistant.voice.OkHttpLiveTransport
 import com.alpha.assistant.voice.WavFeeder
 import com.alpha.assistant.voice.wavSamples
 import kotlinx.coroutines.awaitCancellation
@@ -281,7 +284,16 @@ internal val DIALOGUES = listOf(
     Dialogue("c2-play", listOf(sound("c2-lions", "Расскажи, как живут львы.", "sound-foghorn"),
         sound("c2-elephants", "А как живут слоны?", "sound-doorbell"), sound("c2-giraffes", "А жирафы?", "sound-bubbles")),
         maxCalls = RESEARCH_CALLS, adaptive = true, voiceCapMs = C2_VOICE_MS, soundGate = true),
+    // The live probe of the reading screen: one request for a screen of read, then the voice walks its units. LiveReadTest gives the reply.
+    // The phrases are of the macOS voices Milena and Samantha.
+    Dialogue("read-syllables", listOf(probe("read-cow", "Покажи на экране, как читать слово корова по слогам.")), maxCalls = RESEARCH_CALLS,
+        adaptive = true, voiceCapMs = READ_VOICE_MS),
+    Dialogue("read-sounds", listOf(probe("read-sheep", "Show me on the screen how to read the word sheep, sound by sound.")),
+        maxCalls = RESEARCH_CALLS, adaptive = true, voiceCapMs = READ_VOICE_MS),
 ).associateBy { it.name }
+
+/** The cap of one paid talk of the reading probe (its brief: at most 60 s for each talk). */
+internal const val READ_VOICE_MS = 58_000L
 
 /** The cap of one paid talk of the sound test (job C2 brief: at most 90 s of voice for each talk). */
 internal const val C2_VOICE_MS = 88_000L
@@ -393,6 +405,27 @@ internal class ScriptedChat(private val steps: Map<Int, StepReplies>, private va
         const val NO_TEMPLATE = """outside("other")"""
     }
 }
+
+/**
+ * A real voice talk of the dialogue [name] with the scripted chat [replies], as the live check [test]. Only `run.py live-check` starts it.
+ * The shell holds only the fixture key, and the socket gets the key of the run. The report and `events.log` go to `live-check/<run id>/`.
+ */
+internal fun scriptedLiveTalk(test: String, name: String, replies: Map<Int, StepReplies>) {
+    val runId = InstrumentationRegistry.getArguments().getString("liveRunId")
+    val files = checkNotNull(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null))
+    liveCheck(test, missing = { account -> "Only OpenAI has GPT-Live.".takeIf { account.provider != AiProvider.OPENAI } },
+        model = { null }) { account, _ ->
+        val socket = OkHttpLiveTransport()
+        val transport = LiveTransport { url, key, listener -> check(key == FIXTURE_KEY); socket.connect(url, account.key, listener) }
+        lateinit var run: DialogueRun
+        run = DialogueRun(DIALOGUES.getValue(name), File(files, "live-check/$runId"), "live", "dialogue.json")
+        val report = run.run(transport, ScriptedChat(replies) { run.step }, Endpoints.PRODUCTION)
+        "${report.getJSONArray("steps").length()} steps, ${report.opt("voiceSeconds")} voice seconds"
+    }
+}
+
+/** The key that [ShellFixture.install] saves. */
+private const val FIXTURE_KEY = "alpha-test-only"
 
 /** The replies of each step of a stored run (`replay.json`), for a replay of its screens at another display size. */
 internal fun storedReplies(stored: JSONObject): Map<Int, StepReplies> = stored.getJSONArray("steps").let { steps ->

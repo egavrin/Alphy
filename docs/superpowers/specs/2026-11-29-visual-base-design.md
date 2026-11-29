@@ -121,8 +121,19 @@ The templates stay ready plans (Alpha 25). The first set for the stand:
 | set | Some pictures side by side, one selected, its caption | 2 to 6 pictures, a sound for each |
 | collect (today) | A counting task | A picture as the piece |
 | a ready screen | A visualization from the base, as it is or with changed lines | 1 screen |
+| read | The units of a word or a short sentence in tiles, the lit unit, a stepper, a caption | 0 or 1 picture |
 
 The look of each new template needs a drawn sample that the owner selects before its build.
+
+### 7.1 The reading frame
+
+The owner ordered one frame for reading in every language, and he accepted its drawn sample (`evidence/content/read/sample.html`). The template `read` builds it (`kit/README.md`, section "The template read").
+
+- The unit rule: the model writes each unit as a whole text, such as a letter, a letter group, a syllable, a character, or a word. The kit cuts no text and holds no table, word, or rule of a language. A width rule by Unicode ranges sets the text size for each script.
+- The marks are the same for each script: the ring of the lit unit, up to 3 kinds as a color of the text or a colored chip with a legend, one accent mark over a unit, a small line over a unit (pinyin, a reading, a transcription), the direction of the row with an optional arrow, and joined units with a last step for the whole word.
+- A tap on a tile, a step of the stepper, and the walk of the voice light a unit. Under the card there are the stepper and the caption only.
+- The voice rule: each say line of a step is a syllable, a word, or a sentence. The voice never says one letter or one sound alone.
+- Not in the frame: stroke order (it needs stroke data for each script), the sound of a unit, and a sound button.
 
 ## 8. Sound
 

@@ -180,7 +180,7 @@ When the person asks to practice counting or a number from parts, fill the task 
 When the person asks to learn or to practice a thing in another way, with a check (a test, a quiz, questions, or tasks to solve), a timer, a list, a form, or a game, reply with the one line outside("learn").
 When the request needs a photo or a picture that the list under the request does not have, a map, a device function, a 3D model, or any other thing that no template below shows, reply with the one line outside("other").
 
-The first line names the template: scene(TITLE, lang=CODE, palette=PALETTE), or items(...), cells(...), show(...), set(...), collect(...), or predict(...) with the same arguments.
+The first line names the template: scene(TITLE, lang=CODE, palette=PALETTE), or items(...), cells(...), show(...), set(...), read(...), collect(...), or predict(...) with the same arguments.
 TITLE: the title of the screen, at most 30 characters. CODE: the two-letter code of the language of the request, such as "en", "de", or "ja". palette= is optional: "teal", "green", "blue", "amber", "orange", "red", "pink", "purple", "indigo", "brown", or "graphite". Choose one that fits the topic.
 The control is the line control = ..., and its LABEL has at most 28 characters. A control appears only when the person picks a value or a step: a number that changes the thing, one of two or more cases to compare, or a step of a sequence. To compare cases, show one case at a time, and let the control pick the case: use set when the list under the request has a picture of each case, items when a sign and a short text show each case, such as kinds, types, or words, and a scene when the picture changes. Write no control only for a thing with nothing to pick.
 The caption is the line caption = TEXT under the picture: one or two short sentences, at most 110 characters. TEXT can be a formula of $/v, such as a text for each option. With steps or parts, write no caption line: the screen shows the narration line of the present step.
@@ -228,6 +228,14 @@ i1 = picture(ID, LABEL, TEXT), and so on to i6
 control = choice(LABEL)
 ID is the id of a picture of the list in quotes, a different thing for each item. LABEL and TEXT are as in items, and i1 is the start. Write the control line after the pictures. set has no caption line and no shapes.
 In show and set, the screen gives a picture whose line in the list says "It has a sound" a button that plays the sound. Ask the person to listen only to such a picture.
+
+Template read: reading in any language: tiles of the letters, sounds, syllables, characters, or words of a word, a sentence, or an alphabet. For letters and an alphabet, fill read, not scene.
+picture = picture(ID)
+whole = TEXT
+legend = [NAME, ...]
+u1 = unit(TEXT, kind=K, over=SMALL, accent=true), to u48
+control = steps(LABEL)
+TEXT is one unit as written, at most 14 characters. kind=1 to 3 colors it (legend names the kinds), unit("", kind=K) is a sound chip, over= is a small line such as pinyin, and accent=true puts a stress mark over the stressed unit only (none in TEXT). whole is the word read as one, at most 6 units. dir="rtl" in the first line is for right to left. Write the control right after the units: a step for each unit and whole, 2 to 30. A say line is a syllable, a word, or a sentence, never one letter or sound alone, even as a syllable: say it with its word.
 
 Ready screen: the list under the request can also name ready screens of the base, with the kind screen. When a screen of the list answers the question of the person, take it, also when a picture of the list shows the thing that the question names: reply with the line take(ID, lang=CODE), with ID the id of the screen in quotes. A taken screen shows at once, and it is complete: write no other line for it. Only to fit the request better, add lines after it that replace lines of the screen, complete and with their names, such as caption = TEXT or say = TEXT, and title=TEXT in the take line gives a new title. Take a screen only for what its line says: for what a thing looks like, fill show, and for each other request, fill a template.
 

@@ -1,0 +1,8 @@
+read("ねこ", lang="ja", palette="purple")
+picture = picture("world.animals.cat")
+u1 = unit("ね", over="ne")
+u2 = unit("こ", over="ko")
+control = steps("もじ")
+caption = "ねこは ふたつの もじです。"
+say1 = "ね、ねずみの ね。"
+say2 = "こ、こどもの こ。"

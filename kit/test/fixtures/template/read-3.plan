@@ -1,0 +1,10 @@
+read("Корова по слогам", lang="ru", palette="amber")
+picture = picture("world.animals.cow")
+u1 = unit("ко")
+u2 = unit("ро", accent=true)
+u3 = unit("ва")
+control = steps("Слог")
+caption = "В слове три слога. Ударный слог — ро."
+say1 = "Ко."
+say2 = "Ро."
+say3 = "Ва."

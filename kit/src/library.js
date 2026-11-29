@@ -151,8 +151,10 @@ function layerShapes(layer, paint, opacity) {
 
 /** The size of the text of a name chip, its side padding, its height, its gap to the ring of its part, and its margin to the edge of the picture. */
 export const LABEL = { size: 12, pad: 6, height: 20, gap: 4, margin: 4 };
-/** The width of a text line of a name chip: a wide letter (м, ю, m, w, a capital) takes 0.85 of the size, each other character 0.56. */
-export const lineWidth = (text) => [...text].reduce((sum, char) => sum + (/[мшщжюыфmw]/.test(char) || char !== char.toLowerCase() ? 0.85 : 0.56), 0) * LABEL.size;
+/** The width of one character as a part of the text size: a wide letter (м, ю, m, w, a capital) takes 0.85, each other character 0.56. */
+export const charWidth = (char) => (/[мшщжюыфmw]/.test(char) || char !== char.toLowerCase() ? 0.85 : 0.56);
+/** The width of a text line of a name chip (charWidth). */
+export const lineWidth = (text) => [...text].reduce((sum, char) => sum + charWidth(char), 0) * LABEL.size;
 /**
  * The name chip of a part (stage A, K3): a rounded box in the surface color with the name in the accent color on one line. It stands centered
  * above the ring of radius ring around the point [x, y] when it has room there, else under it, and it moves inside the picture [width, height].

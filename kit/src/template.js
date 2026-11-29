@@ -319,10 +319,12 @@ export function buildTemplate(text, stored, build, preview = false) {
     // A template with parts that come with later lines gives its first preview frame only when those lines are read (first), so each part of the
     // screen is in its place from the first frame and none moves when a later line comes (stage B, fix round 1, R6). With after, the first line
     // counts only after that many lines of that entry: a set reply with its choice before its pictures gets no frame until the end (job C2).
+    // first can name more lines: the first of them that comes gives the frame, such as the control or the caption of read.
     if (preview) {
-      const first = read.lines.find((line) => line.name === ready.first && line.tree), { line: before, count = 0 } = ready.after ?? {};
-      const firstRead = Boolean(first) && read.lines.filter((line) => line.tree && line.at < first.at && entryNamed(ready, line.name)?.name === before).length >= count;
-      return ready.first && !firstRead ? `${read.word}: the preview waits for the line ${ready.first}` : null;
+      const firsts = [ready.first ?? []].flat(), { line: before, count = 0 } = ready.after ?? {};
+      const firstRead = read.lines.some((first) => first.tree && firsts.includes(entryNamed(ready, first.name)?.name)
+        && read.lines.filter((line) => line.tree && line.at < first.at && entryNamed(ready, line.name)?.name === before).length >= count);
+      return firsts.length && !firstRead ? `${read.word}: the preview waits for the line ${firsts.join(" or ")}` : null;
     }
     const { line: name, count, fault } = ready.whole, entry = ready.lines.find((one) => one.name === name);
     return read.lines.filter((line) => line.tree?.k === "call" && !leftOut.has(line.name) && entryNamed(ready, line.name) === entry).length >= count ? null : fault;
