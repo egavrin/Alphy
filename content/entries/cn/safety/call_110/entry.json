@@ -1,0 +1,40 @@
+{
+ "id": "cn.safety.call_110",
+ "kind": "screen",
+ "status": "checked",
+ "country": "cn",
+ "names": {
+  "ru": [
+   "Экстренные номера Китая"
+  ],
+  "en": [
+   "Emergency numbers in China"
+  ]
+ },
+ "line": {
+  "ru": "В Китае у разных служб разные номера.",
+  "en": "China has separate numbers for different emergencies."
+ },
+ "words": {
+  "ru": [
+   "Китай"
+  ],
+  "en": [
+   "China"
+  ]
+ },
+ "topics": [
+  "body.safety_roads_home"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://english.shanghai.gov.cn/en-Editor'sPick-StudyinShanghai/20241128/531f6ea4dc424e239325515c31c7fbbe.html"
+ },
+ "file": "screen.plan",
+ "recipe": "Show world.things.smartphone and choose a fire, medical emergency, lost child, or road crash. Call details from https://english.shanghai.gov.cn/en-EmergencyNumbers/20241210/cbc5280b9f96440a93234bfc5e0c1023.html."
+}

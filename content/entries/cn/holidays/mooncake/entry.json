@@ -1,0 +1,44 @@
+{
+ "id": "cn.holidays.mooncake",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Лунный пряник в Китае"
+  ],
+  "en": [
+   "Mooncake in China"
+  ]
+ },
+ "line": {
+  "ru": "В Китае лунные пряники едят на Праздник середины осени.",
+  "en": "In China, mooncakes are eaten at the Mid-Autumn Festival."
+ },
+ "words": {
+  "ru": [
+   "Китай"
+  ],
+  "en": [
+   "China"
+  ]
+ },
+ "topics": [
+  "people.holidays_early"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://english.www.gov.cn/statecouncil/ministries/202208/11/content_WS62f4c58cc6d02e533532f149.html"
+ },
+ "recipe": "One small round golden-brown Chinese mooncake, with a fluted edge and a simple pressed flower pattern on the top. Slightly elevated three-quarter view, no text or Chinese characters, no plate.",
+ "box": [
+  83.9,
+  81.5
+ ],
+ "country": "cn"
+}

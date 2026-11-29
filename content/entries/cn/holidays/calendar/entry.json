@@ -1,0 +1,40 @@
+{
+ "id": "cn.holidays.calendar",
+ "kind": "screen",
+ "status": "checked",
+ "country": "cn",
+ "names": {
+  "ru": [
+   "Праздники Китая"
+  ],
+  "en": [
+   "Holidays in China"
+  ]
+ },
+ "line": {
+  "ru": "Календарь праздников с названиями и датами (в Китае).",
+  "en": "Read the names and dates of the holidays (in China)."
+ },
+ "words": {
+  "ru": [
+   "Китай"
+  ],
+  "en": [
+   "China"
+  ]
+ },
+ "topics": [
+  "people.holidays_customs"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.beijing.gov.cn/zhengce/gwywj/202411/t20241112_3939912.html"
+ },
+ "file": "screen.plan",
+ "recipe": "Show sourced names and dates as text on a calendar card."
+}

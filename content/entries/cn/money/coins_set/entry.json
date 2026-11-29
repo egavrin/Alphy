@@ -1,0 +1,40 @@
+{
+ "id": "cn.money.coins_set",
+ "kind": "screen",
+ "status": "checked",
+ "country": "cn",
+ "names": {
+  "ru": [
+   "Монеты Китая"
+  ],
+  "en": [
+   "Coins of China"
+  ]
+ },
+ "line": {
+  "ru": "На монетах здесь показан номинал (в Китае).",
+  "en": "The drawings show each coin’s value (in China)."
+ },
+ "words": {
+  "ru": [
+   "Китай"
+  ],
+  "en": [
+   "China"
+  ]
+ },
+ "topics": [
+  "numbers.money_early"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.pbc.gov.cn/rmyh/2019rmb/RMB2019.pdf"
+ },
+ "file": "screen.plan",
+ "recipe": "Use plain round drawings with the denomination only."
+}
