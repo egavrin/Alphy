@@ -1,0 +1,417 @@
+[
+ {
+  "id": "EN-EYFS-2026",
+  "country": "England",
+  "title": "Early years foundation stage statutory framework for group and school-based providers (DfE, from September 2026)",
+  "ages": [
+   3,
+   5
+  ],
+  "level": "early learning goal (ELG): one goal for each ELG bullet, 17 ELGs in 7 areas of learning",
+  "link": "https://assets.publishing.service.gov.uk/media/6a5f8e4fb00f3323bf1a23a1/EYFS_group_and_school_based_from_September_2026.pdf",
+  "read": true
+ },
+ {
+  "id": "EN-NC-2014",
+  "country": "England",
+  "title": "The national curriculum in England: primary curriculum (DfE framework document, statutory from September 2014)",
+  "ages": [
+   5,
+   11
+  ],
+  "level": "statutory requirements: one goal for each domain heading of a year (English, mathematics, science) or a key stage (other subjects)",
+  "link": "https://assets.publishing.service.gov.uk/media/5a81a9abe5274a2e8ab55319/PRIMARY_national_curriculum.pdf",
+  "read": true
+ },
+ {
+  "id": "EN-RSHE-2025",
+  "country": "England",
+  "title": "Relationships Education, Relationships and Sex Education (RSE) and Health Education: statutory guidance (DfE, July 2025)",
+  "ages": [
+   5,
+   11
+  ],
+  "level": "primary content heading (\"by the end of primary school\"): one goal for each heading",
+  "link": "https://assets.publishing.service.gov.uk/media/687a3d473f4bde279ef4528c/RSHE_statutory_guidance_-July_2025.pdf",
+  "read": true
+ },
+ {
+  "id": "US-CCSS",
+  "country": "United States",
+  "title": "Common Core State Standards for Mathematics, and for English Language Arts and Literacy (K-5 sections)",
+  "ages": [
+   5,
+   11
+  ],
+  "level": "mathematics: one goal for each domain of a grade (K at standard level); ELA: one goal for each strand of a grade (RF.K at standard level)",
+  "link": "https://corestandards.org/wp-content/uploads/2023/09/Math_Standards1.pdf",
+  "links": {
+   "math": "https://corestandards.org/wp-content/uploads/2023/09/Math_Standards1.pdf",
+   "ela": "https://corestandards.org/wp-content/uploads/2023/09/ELA_Standards1.pdf"
+  },
+  "read": true
+ },
+ {
+  "id": "US-NGSS",
+  "country": "United States",
+  "title": "Next Generation Science Standards, arranged by topics (K-5)",
+  "ages": [
+   5,
+   11
+  ],
+  "level": "performance expectation code (K-4 one goal for each code; grade 5 one goal for each code; engineering design K-2 and 3-5 as one goal each)",
+  "link": "https://www.nextgenscience.org/sites/default/files/AllTopic.pdf",
+  "read": true
+ },
+ {
+  "id": "CA-ON-K-2016",
+  "country": "Canada",
+  "title": "The Kindergarten Program 2016 (Ontario Ministry of Education)",
+  "ages": [
+   4,
+   6
+  ],
+  "level": "31 overall expectations (appendix, p.306-320)",
+  "link": "https://files.ontario.ca/books/kindergarten-program-en.pdf",
+  "read": true
+ },
+ {
+  "id": "JP-CS-2017",
+  "country": "Japan",
+  "title": "小学校学習指導要領（平成29年告示） Course of Study for Elementary School (MEXT, 2017)",
+  "ages": [
+   6,
+   12
+  ],
+  "level": "one content item (内容) or one content group for each grade or each two grades, as the subject arranges it",
+  "link": "https://www.mext.go.jp/content/1413522_001.pdf",
+  "read": true
+ },
+ {
+  "id": "RU-FOP-DO",
+  "country": "Russia",
+  "title": "Федеральная образовательная программа дошкольного образования (ФОП ДО), приказ Минпросвещения России от 25.11.2022 № 1028 (рег. Минюста 28.12.2022 № 71847); content for ages 3-7",
+  "ages": [
+   3,
+   7
+  ],
+  "level": "content sub-block per age group (area x age 3-4, 4-5, 5-6, 6-7) plus one planned-results record per age (4, 5, 6, 7)",
+  "link": "https://docs.google.com/document/d/1vP9e91OSsQsKL69kSkJhQ9MNmFGk9FYf/export?format=pdf",
+  "read": true
+ },
+ {
+  "id": "RU-FOP-NOO",
+  "country": "Russia",
+  "title": "Федеральная образовательная программа начального общего образования (ФОП НОО): subject content read from the ten federal work programs (ФРП НОО) of primary general education, Москва – 2025",
+  "edition": "Ten subject ФРП НОО PDFs titled 'Москва – 2025', uploaded to edsoo.ru in 2025/07. They use the subject name 'Труд (технология)'. The ФРП text does not cite its approving order. The ФОП НОО itself (order of the Ministry of Enlightenment of Russia of 18.05.2023 No. 372, registered 12.07.2023 No. 74229) was NOT read: publication.pravo.gov.ru gave no response, and static.edsoo.ru/projects/upload/FOP_NOO.pdf refused or exceeded the 10 MB WebFetch limit. Amending orders to the ФОП НОО (listed on edsoo.ru, not read: attempts to fetch them failed or exceeded 10 MB) may postdate these 2025 files.",
+  "ages": [
+   7,
+   10
+  ],
+  "level": "thematic section per grade",
+  "link": "https://edsoo.ru/rabochie-programmy/",
+  "links": {
+   "rus": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_russkij-yazyk_1-4.pdf",
+   "lit": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_literaturnoe-chtenie_1-4.pdf",
+   "eng": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_anglijskij-yazyk_2-4.pdf",
+   "math": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_matematika_1-4.pdf",
+   "world": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_okruzhayushhij-mir_1-4.pdf",
+   "orkse": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_orkse_4.pdf",
+   "art": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_izo_1-4.pdf",
+   "music": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_muzyka_1-4.pdf",
+   "trud": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_trud_1-4.pdf",
+   "pe": "https://edsoo.ru/wp-content/uploads/2025/07/2025_noo_frp_fizicheskaya-kultura_1-4.pdf"
+  },
+  "retrieved": "2026-11-29",
+  "read": true,
+  "read_scope": "The ten subject ФРП PDFs were read as local text (text layer present, no scan). The ФОП НОО PDF as such was not read. Assumption: the subject sections of the ФОП match the ФРП; test it by comparing one subject section with the ФОП PDF."
+ },
+ {
+  "id": "CN-GUIDE-2012",
+  "country": "China",
+  "title": "《3-6岁儿童学习与发展指南》 (Ministry of Education, 2012-09; notice 教基二〔2012〕4号)",
+  "ages": [
+   3,
+   6
+  ],
+  "level": "goal (目标) under sub-domain (方面) under 5 domains; 32 goals, each with typical behaviour for ages 3-4, 4-5, 5-6",
+  "link": "https://hudong.moe.gov.cn/ewebeditor/uploadfile/2012/10/15/20121015120541355.doc",
+  "read": true
+ },
+ {
+  "id": "CN-CS-2022-chinese",
+  "country": "China",
+  "title": "《义务教育语文课程标准（2022年版）》",
+  "ages": [
+   6,
+   12
+  ],
+  "level": "learning stage (学段, two grades) x content area or learning task group",
+  "link": "https://hudong.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582344386456.pdf",
+  "read": true
+ },
+ {
+  "id": "CN-CS-2022-math",
+  "country": "China",
+  "title": "《义务教育数学课程标准（2022年版）》",
+  "ages": [
+   6,
+   12
+  ],
+  "level": "learning stage (学段, two grades) x content area or learning task group",
+  "link": "https://hudong.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582346895190.pdf",
+  "read": true
+ },
+ {
+  "id": "CN-CS-2022-science",
+  "country": "China",
+  "title": "《义务教育科学课程标准（2022年版）》",
+  "ages": [
+   6,
+   12
+  ],
+  "level": "learning stage (学段, two grades) x content area or learning task group",
+  "link": "https://hudong.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582355009892.pdf",
+  "read": true
+ },
+ {
+  "id": "SG-PRI-MATH-2021",
+  "country": "Singapore",
+  "title": "Mathematics Syllabus Primary One to Six (2021 syllabus, edition Updated: Dec 2023), MOE Curriculum Planning and Development Division",
+  "ages": [
+   6,
+   11
+  ],
+  "level": "one sub-strand of one level (P1 to P5, Standard syllabus), with its content items paraphrased",
+  "link": "https://isomer-user-content.by.gov.sg/798/6308b7c3-f17a-4d53-9ff5-b2bf6fe138e4/2021_Primary_Mathematics_Syllabus_P1_to_P6.pdf",
+  "read": true
+ },
+ {
+  "id": "SG-PRI-SCI-2023",
+  "country": "Singapore",
+  "title": "Science Teaching and Learning Syllabus Primary Three to Six, Standard and Foundation (2023 syllabus), MOE",
+  "ages": [
+   8,
+   12
+  ],
+  "level": "one topic of one block (Lower Block P3-4 [8,10], Upper Block P5-6 [10,12])",
+  "link": "https://www.moe.gov.sg/-/media/files/primary/syllabus/primary-science-syllabus-2023_may24.pdf",
+  "read": false
+ },
+ {
+  "id": "SG-PRI-SS",
+  "country": "Singapore",
+  "title": "Social Studies Primary Teaching and Learning Syllabus (2020, updated July 2024), MOE",
+  "ages": [
+   6,
+   11
+  ],
+  "level": "one unit or strand of one level (P1 to P5)",
+  "link": "https://moe.gov.sg/-/media/files/syllabus/2020-social-studies-primary-teaching-and-learning-syllabus-updated-july-2024.pdf",
+  "read": false
+ },
+ {
+  "id": "SG-PRI-ENG-2020",
+  "country": "Singapore",
+  "title": "English Language Syllabus Primary (2020, Standard), MOE",
+  "ages": [
+   6,
+   11
+  ],
+  "level": "one strand or unit of one level or block",
+  "link": "https://www.moe.gov.sg/primary/curriculum/syllabus",
+  "read": false
+ },
+ {
+  "id": "AU-AC-V9-HASS",
+  "country": "Australia",
+  "title": "Australian Curriculum v9.0 Humanities and Social Sciences F-6: curriculum content",
+  "ages": [
+   5,
+   12
+  ],
+  "level": "one goal = a Knowledge and understanding sub-strand (History, Geography, Civics and Citizenship, Economics and Business) or a Skills sub-strand of a year, Foundation to Year 5",
+  "link": "https://www.australiancurriculum.edu.au/content/dam/en/curriculum/ac-version-9/downloads/humanities-and-social-sciences/hass-f-6/humanities-and-social-sciences-hass-f-6-curriculum-content-v9.docx",
+  "read": true
+ },
+ {
+  "id": "AU-AC-V9-ARTS-DANCE",
+  "country": "Australia",
+  "title": "Australian Curriculum v9.0 The Arts: Dance F-6 curriculum content",
+  "ages": [
+   5,
+   12
+  ],
+  "level": "one goal = one sub-strand (or strand where there is none) of one year level or band, Foundation to Year 5 (Years 5-6 band included). The Arts have strands only: four strands for each of five subjects",
+  "link": "https://www.australiancurriculum.edu.au/content/dam/en/curriculum/ac-version-9/downloads/the-arts/dance/the-arts-dance-curriculum-content-f-6-v9.docx",
+  "read": true
+ },
+ {
+  "id": "AU-AC-V9-ARTS-DRAMA",
+  "country": "Australia",
+  "title": "Australian Curriculum v9.0 The Arts: Drama F-6 curriculum content",
+  "ages": [
+   5,
+   12
+  ],
+  "level": "one goal = one sub-strand (or strand where there is none) of one year level or band, Foundation to Year 5 (Years 5-6 band included). The Arts have strands only: four strands for each of five subjects",
+  "link": "https://www.australiancurriculum.edu.au/content/dam/en/curriculum/ac-version-9/downloads/the-arts/drama/the-arts-drama-curriculum-content-f-6-v9.docx",
+  "read": true
+ },
+ {
+  "id": "AU-AC-V9-ARTS-MEDIA",
+  "country": "Australia",
+  "title": "Australian Curriculum v9.0 The Arts: Media Arts F-6 curriculum content",
+  "ages": [
+   5,
+   12
+  ],
+  "level": "one goal = one sub-strand (or strand where there is none) of one year level or band, Foundation to Year 5 (Years 5-6 band included). The Arts have strands only: four strands for each of five subjects",
+  "link": "https://www.australiancurriculum.edu.au/content/dam/en/curriculum/ac-version-9/downloads/the-arts/media-arts/the-arts-media-arts-curriculum-content-f-6-v9.docx",
+  "read": true
+ },
+ {
+  "id": "AU-AC-V9-ARTS-MUSIC",
+  "country": "Australia",
+  "title": "Australian Curriculum v9.0 The Arts: Music F-6 curriculum content",
+  "ages": [
+   5,
+   12
+  ],
+  "level": "one goal = one sub-strand (or strand where there is none) of one year level or band, Foundation to Year 5 (Years 5-6 band included). The Arts have strands only: four strands for each of five subjects",
+  "link": "https://www.australiancurriculum.edu.au/content/dam/en/curriculum/ac-version-9/downloads/the-arts/music/the-arts-music-curriculum-content-f-6-v9.docx",
+  "read": true
+ },
+ {
+  "id": "AU-AC-V9-ARTS-VISUAL",
+  "country": "Australia",
+  "title": "Australian Curriculum v9.0 The Arts: Visual Arts F-6 curriculum content",
+  "ages": [
+   5,
+   12
+  ],
+  "level": "one goal = one sub-strand (or strand where there is none) of one year level or band, Foundation to Year 5 (Years 5-6 band included). The Arts have strands only: four strands for each of five subjects",
+  "link": "https://www.australiancurriculum.edu.au/content/dam/en/curriculum/ac-version-9/downloads/the-arts/visual-arts/the-arts-visual-arts-curriculum-content-f-6-v9.docx",
+  "read": true
+ },
+ {
+  "id": "AU-AC-V9-TECH-DT",
+  "country": "Australia",
+  "title": "Australian Curriculum v9.0 Technologies: Design and Technologies F-6 curriculum content",
+  "ages": [
+   5,
+   12
+  ],
+  "level": "one goal = a Knowledge and understanding sub-strand or technologies context (technologies and society, engineering and materials, food and fibre) or a Processes and production skills sub-strand of Foundation, Years 1-2, 3-4 or 5-6; Years 1-2 materials and engineering share one context row in the file",
+  "link": "https://www.australiancurriculum.edu.au/content/dam/en/curriculum/ac-version-9/downloads/technologies/design-and-technologies/technologies-design-and-technologies-curriculum-content-f-6-v9.docx",
+  "read": true
+ },
+ {
+  "id": "AU-AC-V9-TECH-DIGT",
+  "country": "Australia",
+  "title": "Australian Curriculum v9.0 Technologies: Digital Technologies F-6 curriculum content",
+  "ages": [
+   5,
+   12
+  ],
+  "level": "one goal = Digital systems, Data representation, Privacy and security, or a Processes and production skills sub-strand of Foundation, Years 1-2, 3-4 or 5-6",
+  "link": "https://www.australiancurriculum.edu.au/content/dam/en/curriculum/ac-version-9/downloads/technologies/digital-technologies/technologies-digital-technologies-curriculum-content-f-6-v9.docx",
+  "read": true
+ },
+ {
+  "id": "AU-AC-V9-MATH",
+  "country": "Australia",
+  "title": "Australian Curriculum v9.0 Mathematics F-6: curriculum content",
+  "ages": [
+   5,
+   12
+  ],
+  "level": "one goal = strand (Number, Algebra, Measurement, Space, Statistics, Probability) of a year; v9 Mathematics has no sub-strands; Probability starts in Year 3",
+  "link": "https://www.australiancurriculum.edu.au/content/dam/en/curriculum/ac-version-9/downloads/mathematics/mathematics-curriculum-content-f-6-v9.docx",
+  "read": true
+ },
+ {
+  "id": "AU-AC-V9-SCI",
+  "country": "Australia",
+  "title": "Australian Curriculum v9.0 Science F-6: curriculum content",
+  "ages": [
+   5,
+   12
+  ],
+  "level": "one goal = a sub-strand of Science understanding, Science as a human endeavour or Science inquiry of a year, Foundation to Year 5",
+  "link": "https://www.australiancurriculum.edu.au/content/dam/en/curriculum/ac-version-9/downloads/science/science-curriculum-content-f-6-v9.docx",
+  "read": true
+ },
+ {
+  "id": "AU-AC-V9-HPE",
+  "country": "Australia",
+  "title": "Australian Curriculum v9.0 Health and Physical Education F-6: curriculum content",
+  "ages": [
+   5,
+   12
+  ],
+  "level": "one goal = sub-strand (3 of Personal, social and community health, 3 of Movement and physical activity) of Foundation, Years 1-2, 3-4, 5-6",
+  "link": "https://www.australiancurriculum.edu.au/content/dam/en/curriculum/ac-version-9/downloads/health-and-physical-education/health-and-physical-education-curriculum-content-f-6-v9.docx",
+  "read": true
+ },
+ {
+  "id": "AU-AC-V9-ENG",
+  "country": "Australia",
+  "title": "Australian Curriculum v9.0 English F-6: curriculum content",
+  "ages": [
+   5,
+   12
+  ],
+  "level": "one goal = sub-strand (12 across Language, Literature, Literacy) of a year, Foundation to Year 5",
+  "link": "https://www.australiancurriculum.edu.au/content/dam/en/curriculum/ac-version-9/downloads/english/english-curriculum-content-f-6-v9.docx",
+  "read": true
+ },
+ {
+  "id": "SG-NEL-2022",
+  "country": "Singapore",
+  "title": "Nurturing Early Learners Framework 2022 (Singapore MOE)",
+  "ages": [
+   4,
+   6
+  ],
+  "level": "none recorded",
+  "link": "https://nel.moe.edu.sg/la/overview/",
+  "read": false
+ },
+ {
+  "id": "IN-NCF-FS-2022",
+  "country": "India",
+  "title": "National Curriculum Framework for Foundational Stage 2022 (NCERT, India)",
+  "ages": [
+   3,
+   8
+  ],
+  "level": "none recorded",
+  "link": "https://ncert.nic.in/pdf/NCF_for_Foundational_Stage_20_October_2022.pdf",
+  "read": false
+ },
+ {
+  "id": "IB-PYP",
+  "country": "International",
+  "title": "International Baccalaureate Primary Years Programme",
+  "ages": [
+   3,
+   12
+  ],
+  "level": "none recorded",
+  "link": "https://www.ibo.org/programmes/primary-years-programme/",
+  "read": false
+ },
+ {
+  "id": "CA-ON-1-8",
+  "country": "Canada",
+  "title": "Ontario curriculum, grades 1-8 (Ontario Ministry of Education)",
+  "ages": [
+   6,
+   14
+  ],
+  "level": "none recorded",
+  "link": "https://www.dcp.edu.gov.on.ca/en/curriculum",
+  "read": false
+ }
+]

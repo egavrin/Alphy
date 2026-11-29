@@ -1,0 +1,55 @@
+# The content plan: topics to age 10
+
+This folder holds the plan of the content base: what a child of 3 to 10 years learns, and what the base must hold for it.
+A fill agent reads it with `content/GUIDE.md`. The app does not read these files.
+
+## The files
+
+| File | Content |
+| --- | --- |
+| `topics.json` | 275 topics in 8 areas. Each topic is in one age band: `3-5` (66), `5-7` (87), or `8-10` (122). |
+| `goals.json` | 1499 headings of school and preschool programs, each with its source, its place in the source, a link, and a short text in our own words. |
+| `sources.json` | 33 programs. 26 were read in the original, from 8 countries. `read: false` marks a program that was not read. |
+
+## A topic
+
+- `id`: `AREA.NAME`. An entry of the base writes it in its field `topics` with `_` in place of `-`.
+- `area`: `language`, `numbers`, `world`, `people`, `body`, `arts`, `making`, or `feelings`.
+- `band` and `ages`: the age band of the fill and the release, and the first and the last age of the topic.
+- `title` and `title_ru`: the name of the topic in English and in Russian.
+- `delivery`: `screen` (233 topics), `offline` (36, an activity with no screen), or `adult` (6, a talk with an adult).
+- `goals`: the ids of the program headings that ask for this topic.
+- `things`: what a screen of the topic shows or says. This list is a start for the pictures, the sounds, and the ready screens of the topic.
+- `generic` and `needs`: a topic of reading, writing, or grammar holds no word of one language. The model writes the words in the language of the request.
+  `needs` lists the script features that such a topic needs, such as `alphabet` or `letter-case`. An empty list fits each language.
+
+## The basis and its limits
+
+- Countries read: Australia, Canada, China, England, Japan, Russia, Singapore, and the United States.
+- Canada is the kindergarten program only. Singapore is mathematics only.
+- The China standards of 2022 are page scans. Their text comes from text recognition, and each number was compared with the page picture.
+- The Russian preschool program was read from a copy in a legal database, because the official sites did not open.
+- Each heading in `goals.json` has a topic, or it is one of 31 headings that no topic uses: 24 inquiry skills of the Australian humanities program, which are a method and not a topic, and 7 optional sport modules of the Russian program.
+- Arts for ages 5 to 10 rests on 4 countries. Three topics rest on one country: `numbers.roman-numerals`, `people.prehistory`, and `people.religious-cultures`.
+
+## The order of the fill
+
+The base is filled and released by age band: `3-5` first, then `5-7`, then `8-10`.
+
+## The work list of ages 3 to 5
+
+`fill-3-5/` is the work list for the 53 screen topics of the band `3-5`.
+
+| File | Content |
+| --- | --- |
+| `fill-3-5/plan.json` | One record for each topic: typical requests (`screens`) with the screen kind of each, the pictures that these screens need (`have`: an entry of the base, `new`: a picture to make), the ready screens and the sounds worth making, and what no screen kind can show yet (`gap`). |
+| `fill-3-5/pictures.json` | Each new picture one time: its id, its names, one line of what it shows, the topics that use it, its priority, and its batch. |
+
+- 150 new pictures in 4 batches: 43, 51, 42, and 14.
+- Batch 1 completes the topics that have no picture today. It holds three pictures of people as a sample of their look: `people.family.mother`, `people.jobs.doctor`, and `people.children.wave`.
+- Batch 4 holds 14 more pictures of people. It waits for a decision on the look of people. The pictures of people in batch 2 wait for it too.
+- 6 new ready screens. Two need only pictures of the base and of batch 1: `space.sky.day_parts` and `body.outside.five_senses`.
+- 25 sounds. The base has no sound and no sound generator yet, so no batch makes a sound.
+- The `line` of a new picture is the start of its `recipe`. A fill agent writes the entry by `content/GUIDE.md`.
+- The field `topics` of the entries before this plan holds topic ids of an earlier draft. A fill agent writes the ids of `topics.json` into each entry that it adds or that a record names under `have`.
+- `screens[].kind` `read` is a reading screen that the app does not have yet. No ready screen uses it.

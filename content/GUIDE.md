@@ -7,6 +7,9 @@ A fill agent adds an entry, makes its file, and runs one build command. The agen
 Job C1 of the plan "content base" (`docs/superpowers/plans/2026-11-29-content-base.md`) made the base and its picture entries.
 Job C2 adds sound entries and file checks. Job C3 adds ready screens as template files.
 
+The folder `content/plan/` holds the topics to age 10 and the work list of each age band (`content/plan/README.md`).
+A fill agent takes the ids, the names, and the lines of its batch from the work list.
+
 ## The folder
 
 ```

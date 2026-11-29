@@ -1,0 +1,2064 @@
+[
+ {
+  "id": "body.outside.face",
+  "names": {
+   "ru": "лицо",
+   "en": "face"
+  },
+  "line": "One child's face, front view; parts: eye, ear, nose, mouth.",
+  "topics": [
+   "language.speech-sounds",
+   "body.my-body",
+   "body.senses-early"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "body.outside.hand",
+  "names": {
+   "ru": "рука",
+   "en": "hand"
+  },
+  "line": "One open child's hand with exactly five fingers, palm view.",
+  "topics": [
+   "language.rhymes",
+   "body.my-body",
+   "body.senses-early",
+   "body.self-care"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "people.children.wave",
+  "names": {
+   "ru": "ребёнок машет рукой",
+   "en": "child waving"
+  },
+  "line": "One smiling child of about 5 years who waves one hand in greeting, full figure.",
+  "topics": [
+   "language.polite-talk"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "people.family.mother",
+  "names": {
+   "ru": "мама",
+   "en": "mother"
+  },
+  "line": "One smiling young woman, full figure, standing, front view.",
+  "topics": [
+   "people.my-family",
+   "people.then-now",
+   "body.safety-early"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "people.jobs.doctor",
+  "names": {
+   "ru": "врач",
+   "en": "doctor"
+  },
+  "line": "One doctor in a white coat with a stethoscope, full figure, front view.",
+  "topics": [
+   "people.jobs-early"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.clothes.dress",
+  "names": {
+   "ru": "платье",
+   "en": "dress"
+  },
+  "line": "One child's summer dress with short sleeves, front view, laid flat.",
+  "topics": [
+   "language.new-words"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.clothes.jacket",
+  "names": {
+   "ru": "куртка",
+   "en": "jacket"
+  },
+  "line": "One warm child's jacket with a hood and a zip, front view, no text and no logo.",
+  "topics": [
+   "language.new-words",
+   "body.self-care"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.clothes.mittens",
+  "names": {
+   "ru": "варежки",
+   "en": "mittens"
+  },
+  "line": "One pair of knitted wool mittens, side by side.",
+  "topics": [
+   "language.new-words",
+   "world.seasons-weather-early",
+   "world.materials-touch",
+   "people.children-world"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.clothes.rubber_boots",
+  "names": {
+   "ru": "резиновые сапоги",
+   "en": "rubber boots"
+  },
+  "line": "One pair of child's bright rubber boots, side view.",
+  "topics": [
+   "language.new-words",
+   "world.seasons-weather-early",
+   "body.self-care"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.clothes.sock",
+  "names": {
+   "ru": "носок",
+   "en": "sock"
+  },
+  "line": "One single striped child's sock, side view.",
+  "topics": [
+   "numbers.number-parts-early",
+   "body.self-care"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.clothes.trousers",
+  "names": {
+   "ru": "брюки",
+   "en": "trousers"
+  },
+  "line": "One pair of child's blue trousers, front view, laid flat.",
+  "topics": [
+   "language.new-words",
+   "body.self-care"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.clothes.winter_hat",
+  "names": {
+   "ru": "шапка",
+   "en": "winter hat"
+  },
+  "line": "One knitted winter hat with a pompom.",
+  "topics": [
+   "language.new-words",
+   "world.seasons-weather-early",
+   "people.children-world"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.food.candy",
+  "names": {
+   "ru": "конфета",
+   "en": "sweet"
+  },
+  "line": "One sweet in a bright twisted wrapper with no text and no logo.",
+  "topics": [
+   "numbers.number-parts-early",
+   "body.senses-early",
+   "body.food-sleep-early",
+   "body.safety-early"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.holidays.gift",
+  "names": {
+   "ru": "подарок",
+   "en": "gift"
+  },
+  "line": "One gift box with a ribbon and a bow, no text.",
+  "topics": [
+   "language.polite-talk",
+   "people.holidays-early"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.household.bed",
+  "names": {
+   "ru": "кровать",
+   "en": "bed"
+  },
+  "line": "One child's bed with a pillow and a blanket, three-quarter view.",
+  "topics": [
+   "language.new-words",
+   "numbers.time-of-day",
+   "body.food-sleep-early"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.household.box",
+  "names": {
+   "ru": "коробка",
+   "en": "box"
+  },
+  "line": "One open empty cardboard box, three-quarter view, with no text.",
+  "topics": [
+   "language.word-forms-early",
+   "numbers.position-words"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.household.chair",
+  "names": {
+   "ru": "стул",
+   "en": "chair"
+  },
+  "line": "One wooden chair with four legs and a back, three-quarter view.",
+  "topics": [
+   "language.new-words"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.household.clay_pot",
+  "names": {
+   "ru": "глиняный горшок",
+   "en": "clay pot"
+  },
+  "line": "One brown clay pot with no pattern.",
+  "topics": [
+   "world.materials-touch"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.household.cup",
+  "names": {
+   "ru": "чашка",
+   "en": "cup"
+  },
+  "line": "One empty cup with a handle, side view, plain with no pattern.",
+  "topics": [
+   "language.new-words",
+   "numbers.more-fewer",
+   "numbers.compare-size",
+   "body.self-care"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.household.glass_jar",
+  "names": {
+   "ru": "стеклянная банка",
+   "en": "glass jar"
+  },
+  "line": "One empty clear glass jar with no lid and no label.",
+  "topics": [
+   "world.materials-touch"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.household.kettle",
+  "names": {
+   "ru": "чайник",
+   "en": "kettle"
+  },
+  "line": "One kettle with a spout and a handle, side view, with a little steam.",
+  "topics": [
+   "language.new-words",
+   "body.safety-early"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.household.plate",
+  "names": {
+   "ru": "тарелка",
+   "en": "plate"
+  },
+  "line": "One empty round plate, seen from above at a slight angle.",
+  "topics": [
+   "language.new-words",
+   "numbers.more-fewer",
+   "numbers.number-parts-early",
+   "numbers.shapes-early",
+   "people.my-family",
+   "body.food-sleep-early",
+   "feelings.group-belonging"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.household.saucepan",
+  "names": {
+   "ru": "кастрюля",
+   "en": "saucepan"
+  },
+  "line": "One metal saucepan with two handles and a lid.",
+  "topics": [
+   "language.new-words",
+   "people.jobs-early"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.household.table",
+  "names": {
+   "ru": "стол",
+   "en": "table"
+  },
+  "line": "One wooden table with four legs, three-quarter view, with nothing on it.",
+  "topics": [
+   "language.new-words",
+   "people.my-family"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.household.toothbrush",
+  "names": {
+   "ru": "зубная щётка",
+   "en": "toothbrush"
+  },
+  "line": "One child's toothbrush with soft bristles, lying diagonally.",
+  "topics": [
+   "numbers.time-of-day",
+   "body.self-care",
+   "body.food-sleep-early"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.household.wardrobe",
+  "names": {
+   "ru": "шкаф",
+   "en": "wardrobe"
+  },
+  "line": "One wooden wardrobe with two closed doors, front view.",
+  "topics": [
+   "language.new-words"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.household.wooden_spoon",
+  "names": {
+   "ru": "деревянная ложка",
+   "en": "wooden spoon"
+  },
+  "line": "One plain wooden spoon with no pattern, lying diagonally.",
+  "topics": [
+   "language.new-words",
+   "arts.folk-toys-patterns"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.places.house",
+  "names": {
+   "ru": "дом",
+   "en": "house"
+  },
+  "line": "One small house with a roof, a door and two windows, three-quarter view, no text.",
+  "topics": [
+   "people.my-family",
+   "people.home-place"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.plants.birch",
+  "names": {
+   "ru": "берёза",
+   "en": "birch"
+  },
+  "line": "One whole summer birch tree with a white trunk with black marks and a light green crown; also the summer stage of birch_seasons.",
+  "topics": [
+   "numbers.position-words",
+   "world.plants-early",
+   "world.seasons-weather-early",
+   "people.home-place"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.plants.pine_cone",
+  "names": {
+   "ru": "еловая шишка",
+   "en": "fir cone"
+  },
+  "line": "One whole brown fir cone with rough woody scales, lying on its side.",
+  "topics": [
+   "world.materials-touch",
+   "body.senses-early"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.things.hammer",
+  "names": {
+   "ru": "молоток",
+   "en": "hammer"
+  },
+  "line": "One hammer with a wooden handle, lying diagonally.",
+  "topics": [
+   "people.jobs-early"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.things.key",
+  "names": {
+   "ru": "ключ",
+   "en": "key"
+  },
+  "line": "One metal key, lying diagonally.",
+  "topics": [
+   "world.water-sand-ice",
+   "world.materials-touch"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.things.pebble",
+  "names": {
+   "ru": "камешек",
+   "en": "pebble"
+  },
+  "line": "One smooth round grey pebble.",
+  "topics": [
+   "world.water-sand-ice",
+   "world.materials-touch"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.things.stethoscope",
+  "names": {
+   "ru": "стетоскоп",
+   "en": "stethoscope"
+  },
+  "line": "One doctor's stethoscope, coiled.",
+  "topics": [
+   "people.jobs-early"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.things.watering_can",
+  "names": {
+   "ru": "лейка",
+   "en": "watering can"
+  },
+  "line": "One plastic watering can with a long spout, side view.",
+  "topics": [
+   "world.care-for-nature-early",
+   "feelings.group-belonging"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.toys.ball",
+  "names": {
+   "ru": "мяч",
+   "en": "ball"
+  },
+  "line": "One bright rubber ball with two colours.",
+  "topics": [
+   "language.word-forms-early",
+   "language.polite-talk",
+   "numbers.counting-to-10",
+   "numbers.compare-size",
+   "numbers.shapes-early",
+   "numbers.sorting-early",
+   "world.water-sand-ice",
+   "people.then-now",
+   "body.self-care",
+   "feelings.i-can",
+   "feelings.kindness-rules"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.toys.block",
+  "names": {
+   "ru": "кубик",
+   "en": "toy block"
+  },
+  "line": "One wooden toy block, three-quarter view, with no letter and no number.",
+  "topics": [
+   "numbers.counting-to-10",
+   "numbers.shapes-early",
+   "numbers.sorting-early",
+   "world.water-sand-ice",
+   "world.materials-touch",
+   "feelings.i-can"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.toys.paper_boat",
+  "names": {
+   "ru": "бумажный кораблик",
+   "en": "paper boat"
+  },
+  "line": "One folded paper boat, side view.",
+  "topics": [
+   "world.water-sand-ice",
+   "world.materials-touch"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.toys.plastic_bucket",
+  "names": {
+   "ru": "ведёрко с лопаткой",
+   "en": "sand bucket"
+  },
+  "line": "One plastic sand bucket with a small spade.",
+  "topics": [
+   "world.water-sand-ice",
+   "world.materials-touch"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.toys.teddy_bear",
+  "names": {
+   "ru": "плюшевый мишка",
+   "en": "teddy bear"
+  },
+  "line": "One soft brown teddy bear sitting, front view.",
+  "topics": [
+   "language.telling-about",
+   "numbers.counting-to-10",
+   "numbers.compare-size",
+   "numbers.position-words",
+   "numbers.sorting-early",
+   "world.materials-touch",
+   "body.senses-early",
+   "body.self-care",
+   "feelings.i-can"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.toys.toy_car",
+  "names": {
+   "ru": "игрушечная машинка",
+   "en": "toy car"
+  },
+  "line": "One small plastic toy car with four wheels, side view.",
+  "topics": [
+   "numbers.counting-to-10",
+   "numbers.position-words",
+   "numbers.sorting-early",
+   "world.explore-why",
+   "feelings.i-can",
+   "feelings.kindness-rules"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.transport.car",
+  "names": {
+   "ru": "машина",
+   "en": "car"
+  },
+  "line": "One small family car, side view; parts: wheel, door, window, headlight.",
+  "topics": [
+   "language.new-words",
+   "people.transport",
+   "people.then-now"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.transport.fire_engine",
+  "names": {
+   "ru": "пожарная машина",
+   "en": "fire engine"
+  },
+  "line": "One red fire engine with a ladder, side view, no text.",
+  "topics": [
+   "people.jobs-early",
+   "people.transport"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "body.outside.foot",
+  "names": {
+   "ru": "ступня",
+   "en": "foot"
+  },
+  "line": "One bare child's foot with exactly five toes, top view.",
+  "topics": [
+   "body.my-body"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "body.outside.pencil_grip",
+  "names": {
+   "ru": "рука с карандашом",
+   "en": "hand with a pencil"
+  },
+  "line": "One child's hand that holds a pencil in a tripod grip, side view.",
+  "topics": [
+   "language.early-writing"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "people.children.child_front",
+  "names": {
+   "ru": "ребёнок",
+   "en": "child"
+  },
+  "line": "One child of about 5 years standing, front view, arms a little apart; parts: head, arm, hand, tummy, leg, foot.",
+  "topics": [
+   "people.then-now",
+   "body.my-body",
+   "body.safety-early",
+   "feelings.kindness-rules",
+   "feelings.group-belonging"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "people.children.child_wheelchair",
+  "names": {
+   "ru": "ребёнок в коляске",
+   "en": "child in a wheelchair"
+  },
+  "line": "One smiling child of about 5 years in a wheelchair, who holds a ball.",
+  "topics": [
+   "feelings.group-belonging"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "people.children.girl",
+  "names": {
+   "ru": "девочка",
+   "en": "girl"
+  },
+  "line": "One girl of about 5 years with dark curly hair and glasses, full figure, front view.",
+  "topics": [
+   "feelings.group-belonging"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "people.children.hug",
+  "names": {
+   "ru": "дети обнимаются",
+   "en": "children hugging"
+  },
+  "line": "Two children of about 5 years who hug, full figures, as one group.",
+  "topics": [
+   "feelings.emotions-early",
+   "feelings.kindness-rules"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "people.feelings.angry",
+  "names": {
+   "ru": "злость",
+   "en": "angry"
+  },
+  "line": "One child's head and shoulders with an angry face and frowned brows.",
+  "topics": [
+   "feelings.emotions-early"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "people.feelings.happy",
+  "names": {
+   "ru": "радость",
+   "en": "happy"
+  },
+  "line": "One child's head and shoulders with a happy smile.",
+  "topics": [
+   "feelings.emotions-early"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "people.feelings.sad",
+  "names": {
+   "ru": "грусть",
+   "en": "sad"
+  },
+  "line": "One child's head and shoulders with a sad face and one tear.",
+  "topics": [
+   "feelings.emotions-early"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "people.feelings.scared",
+  "names": {
+   "ru": "страх",
+   "en": "scared"
+  },
+  "line": "One child's head and shoulders with a scared face and wide eyes.",
+  "topics": [
+   "feelings.emotions-early"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "people.feelings.surprised",
+  "names": {
+   "ru": "удивление",
+   "en": "surprised"
+  },
+  "line": "One child's head and shoulders with a surprised face and an open mouth.",
+  "topics": [
+   "feelings.emotions-early"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.animals.ant",
+  "names": {
+   "ru": "муравей",
+   "en": "ant"
+  },
+  "line": "One whole red-brown ant in a three-quarter view from above, with six legs, two antennae and three body parts.",
+  "topics": [
+   "world.birds-insects-fish"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.animals.crow",
+  "names": {
+   "ru": "ворона",
+   "en": "crow"
+  },
+  "line": "One whole grey-and-black hooded crow standing in a side view, with a strong black beak and both legs.",
+  "topics": [
+   "world.birds-insects-fish"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.animals.duckling",
+  "names": {
+   "ru": "утёнок",
+   "en": "duckling"
+  },
+  "line": "One whole fluffy yellow duckling standing in a side view, with a small orange beak and orange webbed feet.",
+  "topics": [
+   "world.animal-babies"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.animals.hare",
+  "names": {
+   "ru": "заяц",
+   "en": "hare"
+  },
+  "line": "One whole grey-brown hare sitting in a side view, with long upright ears, long hind legs and a short white tail.",
+  "topics": [
+   "language.speech-sounds",
+   "language.stories-retelling",
+   "world.wild-animals",
+   "arts.songs-listening-early"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.animals.sparrow",
+  "names": {
+   "ru": "воробей",
+   "en": "sparrow"
+  },
+  "line": "One whole brown sparrow standing in a side view, with a short beak, both legs and folded wings.",
+  "topics": [
+   "world.birds-insects-fish",
+   "world.care-for-nature-early",
+   "arts.songs-listening-early",
+   "arts.beauty-around"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.clothes.sneaker",
+  "names": {
+   "ru": "кроссовка со шнурками",
+   "en": "sneaker with laces"
+  },
+  "line": "One child's sneaker with untied laces, side view, no logo.",
+  "topics": [
+   "feelings.i-can"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.clothes.tshirt",
+  "names": {
+   "ru": "футболка",
+   "en": "T-shirt"
+  },
+  "line": "One plain child's T-shirt with short sleeves and no print, front view, laid flat.",
+  "topics": [
+   "body.self-care"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.food.cookie",
+  "names": {
+   "ru": "печенье",
+   "en": "cookie"
+  },
+  "line": "One round golden cookie with a few small sugar crystals, seen from above at a slight angle.",
+  "topics": [
+   "numbers.more-fewer"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.food.pear",
+  "names": {
+   "ru": "груша",
+   "en": "pear"
+  },
+  "line": "One whole ripe yellow-green pear with a short brown stem and one leaf.",
+  "topics": [
+   "numbers.more-fewer",
+   "world.fruit-vegetables"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.food.porridge",
+  "names": {
+   "ru": "каша",
+   "en": "porridge"
+  },
+  "line": "One bowl of warm oat porridge with a few berries on top and a spoon in it.",
+  "topics": [
+   "numbers.time-of-day",
+   "body.food-sleep-early"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.holidays.birthday_cake",
+  "names": {
+   "ru": "торт на день рождения",
+   "en": "birthday cake"
+  },
+  "line": "One round birthday cake with candles, no text and no number.",
+  "topics": [
+   "people.holidays-early",
+   "body.food-sleep-early"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.holidays.lantern",
+  "names": {
+   "ru": "праздничный фонарик",
+   "en": "festival lantern"
+  },
+  "line": "One round red paper lantern with a warm light inside, no text.",
+  "topics": [
+   "people.holidays-early"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.holidays.new_year_tree",
+  "names": {
+   "ru": "новогодняя ёлка",
+   "en": "New Year tree"
+  },
+  "line": "One fir tree with bright balls, lights and a star on top, no religious sign.",
+  "topics": [
+   "people.holidays-early"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.homes.nest_chicks",
+  "names": {
+   "ru": "птенцы в гнезде",
+   "en": "chicks in a nest"
+  },
+  "line": "One round twig nest with three small chicks that open their beaks upward; no adult bird.",
+  "topics": [
+   "world.animal-babies"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.household.iron",
+  "names": {
+   "ru": "утюг",
+   "en": "iron"
+  },
+  "line": "One electric iron with a little steam, side view.",
+  "topics": [
+   "body.safety-early"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.household.knife",
+  "names": {
+   "ru": "нож",
+   "en": "knife"
+  },
+  "line": "One kitchen knife with a sharp blade, lying flat.",
+  "topics": [
+   "body.safety-early"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.household.lamp",
+  "names": {
+   "ru": "лампа",
+   "en": "lamp"
+  },
+  "line": "One table lamp with a lit bulb under a shade.",
+  "topics": [
+   "people.then-now"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.household.medicine",
+  "names": {
+   "ru": "лекарство",
+   "en": "medicine"
+  },
+  "line": "One small bottle of medicine beside two pills, with no text and no label.",
+  "topics": [
+   "body.safety-early"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.household.saucer",
+  "names": {
+   "ru": "блюдце",
+   "en": "saucer"
+  },
+  "line": "One empty round saucer, seen from above at a slight angle.",
+  "topics": [
+   "numbers.more-fewer"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.household.scissors",
+  "names": {
+   "ru": "ножницы",
+   "en": "scissors"
+  },
+  "line": "One pair of open scissors with coloured handles.",
+  "topics": [
+   "body.safety-early"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.household.soap",
+  "names": {
+   "ru": "мыло",
+   "en": "soap"
+  },
+  "line": "One bar of soap with a few soap bubbles.",
+  "topics": [
+   "body.self-care"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.household.toothpaste",
+  "names": {
+   "ru": "зубная паста",
+   "en": "toothpaste"
+  },
+  "line": "One plain tube of toothpaste with no text and no logo, with a small line of paste.",
+  "topics": [
+   "body.self-care"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.household.towel",
+  "names": {
+   "ru": "полотенце",
+   "en": "towel"
+  },
+  "line": "One folded soft towel.",
+  "topics": [
+   "body.self-care"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.places.sandbox",
+  "names": {
+   "ru": "песочница",
+   "en": "sandbox"
+  },
+  "line": "One square wooden sandbox with sand in it.",
+  "topics": [
+   "people.home-place"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.places.shop",
+  "names": {
+   "ru": "магазин",
+   "en": "shop"
+  },
+  "line": "One small shop building with a striped awning and a window with fruit, no text and no sign.",
+  "topics": [
+   "people.home-place"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.places.slide",
+  "names": {
+   "ru": "горка",
+   "en": "slide"
+  },
+  "line": "One playground slide with steps, side view.",
+  "topics": [
+   "people.home-place"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.places.swing",
+  "names": {
+   "ru": "качели",
+   "en": "swing"
+  },
+  "line": "One playground swing on a frame, three-quarter view.",
+  "topics": [
+   "people.home-place"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.things.bird_feeder",
+  "names": {
+   "ru": "кормушка",
+   "en": "bird feeder"
+  },
+  "line": "One small wooden bird feeder with a roof and seeds inside, no bird.",
+  "topics": [
+   "world.birds-insects-fish",
+   "world.care-for-nature-early"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.things.book",
+  "names": {
+   "ru": "книжка",
+   "en": "book"
+  },
+  "line": "One closed picture book with a plain coloured cover, with no letters, no words and no picture of letters.",
+  "topics": [
+   "language.stories-retelling",
+   "language.print-awareness",
+   "numbers.shapes-early",
+   "body.food-sleep-early"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.things.candle",
+  "names": {
+   "ru": "свеча",
+   "en": "candle"
+  },
+  "line": "One lit candle in a simple holder.",
+  "topics": [
+   "people.then-now"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.things.old_phone",
+  "names": {
+   "ru": "старый телефон",
+   "en": "old telephone"
+  },
+  "line": "One old dial telephone with a handset and a cord, with no numbers on the dial.",
+  "topics": [
+   "people.then-now"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.things.smartphone",
+  "names": {
+   "ru": "смартфон",
+   "en": "smartphone"
+  },
+  "line": "One smartphone with a plain coloured screen, with no text and no icons.",
+  "topics": [
+   "people.then-now"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.toys.clay_whistle",
+  "names": {
+   "ru": "глиняная свистулька",
+   "en": "clay whistle toy"
+  },
+  "line": "One painted clay whistle toy in the shape of a bird, with dots and circles.",
+  "topics": [
+   "arts.folk-toys-patterns"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.toys.dala_horse",
+  "names": {
+   "ru": "далекарлийская лошадка",
+   "en": "Dala horse"
+  },
+  "line": "One red painted Swedish wooden Dala horse with a flower pattern on its back.",
+  "topics": [
+   "arts.folk-toys-patterns"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.toys.kokeshi",
+  "names": {
+   "ru": "кокэси",
+   "en": "kokeshi doll"
+  },
+  "line": "One painted Japanese wooden kokeshi doll with a round head and a flower pattern.",
+  "topics": [
+   "arts.folk-toys-patterns"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.toys.matryoshka",
+  "names": {
+   "ru": "матрёшка",
+   "en": "nesting doll"
+  },
+  "line": "One painted wooden nesting doll with a flower pattern on her apron.",
+  "topics": [
+   "arts.folk-toys-patterns"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.toys.toy_box",
+  "names": {
+   "ru": "ящик для игрушек",
+   "en": "toy box"
+  },
+  "line": "One open wooden toy box, empty, three-quarter view.",
+  "topics": [
+   "body.self-care"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.transport.old_car",
+  "names": {
+   "ru": "старинная машина",
+   "en": "old car"
+  },
+  "line": "One old car of about 1920 with big round lamps and spoked wheels, side view.",
+  "topics": [
+   "people.then-now"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.transport.train",
+  "names": {
+   "ru": "поезд",
+   "en": "train"
+  },
+  "line": "One short passenger train with an engine and one carriage, side view, no text.",
+  "topics": [
+   "language.speech-sounds",
+   "people.transport",
+   "body.senses-early"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.weather.snowman",
+  "names": {
+   "ru": "снеговик",
+   "en": "snowman"
+  },
+  "line": "One snowman of three snow balls, with a carrot nose, coal eyes, a bucket hat and two stick arms.",
+  "topics": [
+   "language.telling-about",
+   "world.seasons-weather-early"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.clothes.sandals",
+  "names": {
+   "ru": "сандалии",
+   "en": "sandals"
+  },
+  "line": "One pair of child's summer sandals with straps, side view.",
+  "topics": [
+   "world.seasons-weather-early",
+   "people.children-world"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.clothes.sun_hat",
+  "names": {
+   "ru": "панама",
+   "en": "sun hat"
+  },
+  "line": "One child's cotton sun hat with a soft brim.",
+  "topics": [
+   "world.seasons-weather-early",
+   "people.children-world"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.food.bread",
+  "names": {
+   "ru": "хлеб",
+   "en": "bread"
+  },
+  "line": "One whole round loaf of brown bread with a golden crust.",
+  "topics": [
+   "people.children-world",
+   "body.senses-early",
+   "body.food-sleep-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.food.cabbage",
+  "names": {
+   "ru": "капуста",
+   "en": "cabbage"
+  },
+  "line": "One whole round head of green cabbage with a few loose outer leaves.",
+  "topics": [
+   "world.fruit-vegetables"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.food.flatbread",
+  "names": {
+   "ru": "лепёшка",
+   "en": "flatbread"
+  },
+  "line": "One round golden flatbread with a pattern of small dots pressed into its center.",
+  "topics": [
+   "people.children-world"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.food.glass_of_water",
+  "names": {
+   "ru": "стакан воды",
+   "en": "glass of water"
+  },
+  "line": "One clear glass full of clean water.",
+  "topics": [
+   "body.food-sleep-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.food.noodles",
+  "names": {
+   "ru": "лапша",
+   "en": "noodles"
+  },
+  "line": "One bowl of noodle soup with a few green leaves on top.",
+  "topics": [
+   "people.children-world"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.food.rice_bowl",
+  "names": {
+   "ru": "миска риса",
+   "en": "bowl of rice"
+  },
+  "line": "One bowl of white rice with a pair of chopsticks on the rim.",
+  "topics": [
+   "people.children-world"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.food.sweet_drink",
+  "names": {
+   "ru": "сладкая газировка",
+   "en": "sweet fizzy drink"
+  },
+  "line": "One glass of bright orange fizzy drink with bubbles and a straw, with no bottle and no label.",
+  "topics": [
+   "body.food-sleep-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.household.pet_bowl",
+  "names": {
+   "ru": "миска для питомца",
+   "en": "pet bowl"
+  },
+  "line": "One pet bowl with dry food, seen from above at a slight angle, no text.",
+  "topics": [
+   "world.care-for-nature-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.household.salt_shaker",
+  "names": {
+   "ru": "солонка",
+   "en": "salt shaker"
+  },
+  "line": "One salt shaker with a little white salt beside it, no text.",
+  "topics": [
+   "body.senses-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.music.bell",
+  "names": {
+   "ru": "колокольчик",
+   "en": "bell"
+  },
+  "line": "One small brass hand bell with a handle.",
+  "topics": [
+   "arts.songs-listening-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.music.drum",
+  "names": {
+   "ru": "барабан",
+   "en": "drum"
+  },
+  "line": "One child's drum with two drumsticks.",
+  "topics": [
+   "body.senses-early",
+   "arts.songs-listening-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.places.log_house",
+  "names": {
+   "ru": "деревянная изба",
+   "en": "log house"
+  },
+  "line": "One log house with carved window frames, three-quarter view, no people.",
+  "topics": [
+   "people.children-world"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.places.stilt_house",
+  "names": {
+   "ru": "дом на сваях",
+   "en": "stilt house"
+  },
+  "line": "One wooden house on tall stilts with a ladder, three-quarter view, no people.",
+  "topics": [
+   "people.children-world"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.places.yurt",
+  "names": {
+   "ru": "юрта",
+   "en": "yurt"
+  },
+  "line": "One round white felt yurt with a wooden door, three-quarter view, no people.",
+  "topics": [
+   "people.children-world"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.plants.birch_autumn",
+  "names": {
+   "ru": "берёза осенью",
+   "en": "birch in autumn"
+  },
+  "line": "The same birch tree in autumn: a yellow crown, a few yellow leaves in the air, white trunk with black marks.",
+  "topics": [
+   "world.seasons-weather-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.plants.birch_spring",
+  "names": {
+   "ru": "берёза весной",
+   "en": "birch in spring"
+  },
+  "line": "The same birch tree in spring: small light green leaves and hanging catkins, white trunk with black marks.",
+  "topics": [
+   "world.seasons-weather-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.plants.birch_winter",
+  "names": {
+   "ru": "берёза зимой",
+   "en": "birch in winter"
+  },
+  "line": "The same birch tree in winter: bare thin branches with white snow on them, white trunk with black marks.",
+  "topics": [
+   "world.seasons-weather-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.plants.bush",
+  "names": {
+   "ru": "куст",
+   "en": "bush"
+  },
+  "line": "One whole round green bush with many thin stems from the ground and no trunk.",
+  "topics": [
+   "world.plants-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.plants.daisy",
+  "names": {
+   "ru": "ромашка",
+   "en": "daisy"
+  },
+  "line": "One whole daisy flower with white petals and a yellow center, on a green stem with thin leaves.",
+  "topics": [
+   "world.plants-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.plants.dandelion",
+  "names": {
+   "ru": "одуванчик",
+   "en": "dandelion"
+  },
+  "line": "One whole yellow dandelion flower on a hollow stem, with toothed green leaves at the base.",
+  "topics": [
+   "world.plants-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.plants.fir",
+  "names": {
+   "ru": "ель",
+   "en": "fir tree"
+  },
+  "line": "One whole tall dark green fir tree in a cone shape, with a short brown trunk and no decorations.",
+  "topics": [
+   "world.plants-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.plants.garden_bed",
+  "names": {
+   "ru": "грядка",
+   "en": "garden bed"
+  },
+  "line": "One raised garden bed of dark soil with a row of carrot tops and two cabbage heads growing in it.",
+  "topics": [
+   "world.fruit-vegetables"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.plants.leaf_birch",
+  "names": {
+   "ru": "берёзовый лист",
+   "en": "birch leaf"
+  },
+  "line": "One small green birch leaf, a toothed oval with a pointed tip and a short stalk, seen from above.",
+  "topics": [
+   "world.plants-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.plants.leaf_maple",
+  "names": {
+   "ru": "кленовый лист",
+   "en": "maple leaf"
+  },
+  "line": "One bright orange-red autumn maple leaf with five pointed lobes and a stalk, seen from above.",
+  "topics": [
+   "world.plants-early",
+   "arts.beauty-around"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.plants.leaf_oak",
+  "names": {
+   "ru": "дубовый лист",
+   "en": "oak leaf"
+  },
+  "line": "One green oak leaf with round lobes and a short stalk, flat, seen from above.",
+  "topics": [
+   "world.plants-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.plants.oak",
+  "names": {
+   "ru": "дуб",
+   "en": "oak"
+  },
+  "line": "One whole wide oak tree with a thick brown trunk and a round dark green crown of lobed leaves.",
+  "topics": [
+   "world.plants-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.plants.potted_plant",
+  "names": {
+   "ru": "цветок в горшке",
+   "en": "potted plant"
+  },
+  "line": "One green house plant with a few red flowers in a plain clay pot, with no pattern and no text.",
+  "topics": [
+   "world.care-for-nature-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.things.litter_bin",
+  "names": {
+   "ru": "мусорная урна",
+   "en": "litter bin"
+  },
+  "line": "One street litter bin with a lid, no text.",
+  "topics": [
+   "world.care-for-nature-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.things.magnifier",
+  "names": {
+   "ru": "лупа",
+   "en": "magnifying glass"
+  },
+  "line": "One magnifying glass with a round lens and a handle.",
+  "topics": [
+   "world.explore-why"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.toys.hand_puppet",
+  "names": {
+   "ru": "кукла на руку",
+   "en": "hand puppet"
+  },
+  "line": "One soft hand puppet of a fox, front view, with no hand in it.",
+  "topics": [
+   "language.stories-retelling"
+  ],
+  "priority": 3,
+  "batch": 3
+ },
+ {
+  "id": "world.toys.spinning_top",
+  "names": {
+   "ru": "юла",
+   "en": "spinning top"
+  },
+  "line": "One wooden spinning top with painted stripes.",
+  "topics": [
+   "people.then-now"
+  ],
+  "priority": 3,
+  "batch": 3
+ },
+ {
+  "id": "world.toys.toy_phone",
+  "names": {
+   "ru": "игрушечный телефон",
+   "en": "toy phone"
+  },
+  "line": "One bright toy telephone with a handset and big round buttons, with no numbers.",
+  "topics": [
+   "language.listening-talk"
+  ],
+  "priority": 3,
+  "batch": 3
+ },
+ {
+  "id": "world.transport.ambulance",
+  "names": {
+   "ru": "скорая помощь",
+   "en": "ambulance"
+  },
+  "line": "One white ambulance with a red stripe and a blue light, side view, no text.",
+  "topics": [
+   "people.transport"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.transport.bicycle",
+  "names": {
+   "ru": "велосипед",
+   "en": "bicycle"
+  },
+  "line": "One child's bicycle with a bell, side view.",
+  "topics": [
+   "people.transport"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.transport.plane",
+  "names": {
+   "ru": "самолёт",
+   "en": "plane"
+  },
+  "line": "One passenger plane flying, three-quarter view, no text and no logo.",
+  "topics": [
+   "people.transport"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.transport.ship",
+  "names": {
+   "ru": "корабль",
+   "en": "ship"
+  },
+  "line": "One passenger ship on a little water, side view, no text.",
+  "topics": [
+   "people.transport"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.weather.cloud",
+  "names": {
+   "ru": "облако",
+   "en": "cloud"
+  },
+  "line": "One white fluffy cloud with soft round puffs.",
+  "topics": [
+   "world.seasons-weather-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.weather.rain_cloud",
+  "names": {
+   "ru": "дождевая туча",
+   "en": "rain cloud"
+  },
+  "line": "One dark grey cloud with blue rain drops that fall from it.",
+  "topics": [
+   "world.seasons-weather-early",
+   "arts.beauty-around"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.weather.rainbow",
+  "names": {
+   "ru": "радуга",
+   "en": "rainbow"
+  },
+  "line": "One rainbow arc in seven colours, with a small white cloud at each end.",
+  "topics": [
+   "world.seasons-weather-early",
+   "arts.colours"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "world.weather.snowflake",
+  "names": {
+   "ru": "снежинка",
+   "en": "snowflake"
+  },
+  "line": "One large white-blue snowflake with six branched arms.",
+  "topics": [
+   "world.seasons-weather-early",
+   "arts.beauty-around"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.children.child_back",
+  "names": {
+   "ru": "ребёнок со спины",
+   "en": "child from the back"
+  },
+  "line": "One child of about 5 years standing, seen from the back, arms a little apart; parts: left hand, right hand.",
+  "topics": [
+   "numbers.position-words"
+  ],
+  "priority": 1,
+  "batch": 4
+ },
+ {
+  "id": "people.family.baby",
+  "names": {
+   "ru": "малыш",
+   "en": "baby"
+  },
+  "line": "One baby of about 1 year sitting, front view.",
+  "topics": [
+   "people.my-family",
+   "people.then-now"
+  ],
+  "priority": 1,
+  "batch": 4
+ },
+ {
+  "id": "people.family.brother",
+  "names": {
+   "ru": "брат",
+   "en": "brother"
+  },
+  "line": "One smiling boy of about 8 years, full figure, standing, front view.",
+  "topics": [
+   "people.my-family"
+  ],
+  "priority": 1,
+  "batch": 4
+ },
+ {
+  "id": "people.family.father",
+  "names": {
+   "ru": "папа",
+   "en": "father"
+  },
+  "line": "One smiling young man, full figure, standing, front view.",
+  "topics": [
+   "people.my-family"
+  ],
+  "priority": 1,
+  "batch": 4
+ },
+ {
+  "id": "people.family.grandfather",
+  "names": {
+   "ru": "дедушка",
+   "en": "grandfather"
+  },
+  "line": "One smiling grandfather with grey hair, full figure, standing, front view.",
+  "topics": [
+   "people.my-family"
+  ],
+  "priority": 1,
+  "batch": 4
+ },
+ {
+  "id": "people.family.grandmother",
+  "names": {
+   "ru": "бабушка",
+   "en": "grandmother"
+  },
+  "line": "One smiling grandmother with grey hair, full figure, standing, front view.",
+  "topics": [
+   "people.my-family"
+  ],
+  "priority": 1,
+  "batch": 4
+ },
+ {
+  "id": "people.family.sister",
+  "names": {
+   "ru": "сестра",
+   "en": "sister"
+  },
+  "line": "One smiling girl of about 8 years, full figure, standing, front view.",
+  "topics": [
+   "people.my-family"
+  ],
+  "priority": 1,
+  "batch": 4
+ },
+ {
+  "id": "people.jobs.builder",
+  "names": {
+   "ru": "строитель",
+   "en": "builder"
+  },
+  "line": "One builder in a hard hat and work clothes with a hammer, full figure, front view.",
+  "topics": [
+   "people.jobs-early"
+  ],
+  "priority": 1,
+  "batch": 4
+ },
+ {
+  "id": "people.jobs.cook",
+  "names": {
+   "ru": "повар",
+   "en": "cook"
+  },
+  "line": "One cook in a white hat and apron with a ladle, full figure, front view.",
+  "topics": [
+   "people.jobs-early"
+  ],
+  "priority": 1,
+  "batch": 4
+ },
+ {
+  "id": "people.jobs.driver",
+  "names": {
+   "ru": "водитель",
+   "en": "driver"
+  },
+  "line": "One bus driver in a uniform cap, full figure, front view, no text.",
+  "topics": [
+   "people.jobs-early"
+  ],
+  "priority": 1,
+  "batch": 4
+ },
+ {
+  "id": "people.jobs.firefighter",
+  "names": {
+   "ru": "пожарный",
+   "en": "firefighter"
+  },
+  "line": "One firefighter in a helmet and a protective suit, full figure, front view, no text.",
+  "topics": [
+   "people.jobs-early"
+  ],
+  "priority": 1,
+  "batch": 4
+ },
+ {
+  "id": "people.jobs.police_officer",
+  "names": {
+   "ru": "полицейский",
+   "en": "police officer"
+  },
+  "line": "One friendly police officer in a plain uniform, full figure, front view, with no text and no badge sign.",
+  "topics": [
+   "people.jobs-early",
+   "body.safety-early"
+  ],
+  "priority": 1,
+  "batch": 4
+ },
+ {
+  "id": "people.jobs.shop_assistant",
+  "names": {
+   "ru": "продавец",
+   "en": "shop assistant"
+  },
+  "line": "One shop assistant in an apron with a basket of fruit, full figure, front view.",
+  "topics": [
+   "people.jobs-early"
+  ],
+  "priority": 1,
+  "batch": 4
+ },
+ {
+  "id": "people.jobs.teacher",
+  "names": {
+   "ru": "воспитатель",
+   "en": "teacher"
+  },
+  "line": "One teacher with a picture book, full figure, front view, with no letters.",
+  "topics": [
+   "people.jobs-early"
+  ],
+  "priority": 1,
+  "batch": 4
+ }
+]
