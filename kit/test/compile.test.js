@@ -316,7 +316,8 @@ test("build (K1 fix 1): a copy of the sources at a different path gives the same
     const same = (path, text) => (Buffer.isBuffer(text) ? text.equals(ours.get(path)) : ours.get(path) === text);
     expect([theirs.length, theirs.filter(([path, text]) => !same(path, text)).map(([path]) => path)]).toEqual([ours.size, []]);
   } finally { rmSync(dirname(dirname(dirname(copy))), { recursive: true }); }
-});
+// The copy holds each file of the content base, so its time grows with the base: 418 entries took 5.1 s.
+}, 60000);
 
 const APP = 'app("T", lang="en")', WORK = `: the app needs more than ${STEPS} steps of work`;
 /** The hostile plans of item 9 of the final review, each with a part of the fault that names its line and what is too large. */
