@@ -1,0 +1,43 @@
+{
+ "id": "space.sky.moon_phases",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "фазы луны"
+  ],
+  "en": [
+   "moon phases"
+  ]
+ },
+ "line": {
+  "ru": "Освещённая часть Луны выглядит по-разному в разные дни.",
+  "en": "The lit part of the Moon looks different on different days."
+ },
+ "words": {
+  "ru": [
+   "луна",
+   "полнолуние",
+   "месяц"
+  ],
+  "en": [
+   "moon",
+   "crescent",
+   "full moon"
+  ]
+ },
+ "topics": [
+  "world.sky_patterns"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://science.nasa.gov/moon/moon-phases/"
+ },
+ "recipe": "Shade the Moon differently for five points of its cycle Use space.sky.moon, space.sky.star."
+}

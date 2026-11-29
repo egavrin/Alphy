@@ -1,0 +1,27 @@
+scene("Как растёт курица", lang="ru", palette="amber")
+control = steps("Этап", ["Яйцо", "Вылупление", "Цыплёнок", "Курица"], "Яйцо")
+s1 = rect(-150, -150, 600, 600, "land+2", 0, gradient="sun+2")
+s2 = rect(-150, 229, 600, 221, "sand", 0, gradient="sand-1")
+s3 = use("world.food.egg", 150, 151, 205, visible=$/v == "Яйцо")
+s4 = use("world.animals.chick", 150, 142, 161, visible=$/v == "Вылупление")
+s5 = polygon([76, 166, 112, 185, 132, 167, 152, 185, 172, 169, 194, 184, 224, 171, 211, 214, 178, 238, 122, 238, 89, 213], "sand+2", visible=$/v == "Вылупление")
+s6 = use("world.animals.chick", 150, 142, 220, visible=$/v == "Цыплёнок")
+s7 = use("world.animals.chicken", 150, 142, 223, visible=$/v == "Курица")
+say1 = "Цыплёнок растёт внутри яйца."
+say2 = "Цыплёнок пробивает скорлупу и выходит из яйца."
+say3 = "Маленький цыплёнок уже стоит на лапках."
+say4 = "Цыплёнок вырос во взрослую курицу."
+
+scene("How a hen grows", lang="en", palette="amber")
+control = steps("Stage", ["Egg", "Hatching", "Chick", "Hen"], "Egg")
+s1 = rect(-150, -150, 600, 600, "land+2", 0, gradient="sun+2")
+s2 = rect(-150, 229, 600, 221, "sand", 0, gradient="sand-1")
+s3 = use("world.food.egg", 150, 151, 205, visible=$/v == "Egg")
+s4 = use("world.animals.chick", 150, 142, 161, visible=$/v == "Hatching")
+s5 = polygon([76, 166, 112, 185, 132, 167, 152, 185, 172, 169, 194, 184, 224, 171, 211, 214, 178, 238, 122, 238, 89, 213], "sand+2", visible=$/v == "Hatching")
+s6 = use("world.animals.chick", 150, 142, 220, visible=$/v == "Chick")
+s7 = use("world.animals.chicken", 150, 142, 223, visible=$/v == "Hen")
+say1 = "A chick grows inside the egg."
+say2 = "The chick breaks through the shell and hatches."
+say3 = "The little chick can stand on its feet."
+say4 = "The chick has grown into an adult hen."

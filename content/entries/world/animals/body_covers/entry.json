@@ -1,0 +1,45 @@
+{
+ "id": "world.animals.body_covers",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "покровы животных"
+  ],
+  "en": [
+   "animal body coverings"
+  ]
+ },
+ "line": {
+  "ru": "Покровы животных бывают разными.",
+  "en": "Animals have different body coverings."
+ },
+ "words": {
+  "ru": [
+   "шерсть",
+   "перья",
+   "чешуя",
+   "кожа"
+  ],
+  "en": [
+   "fur",
+   "feathers",
+   "scales",
+   "skin"
+  ]
+ },
+ "topics": [
+  "world.animal_groups"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Show one animal at a time and highlight its covering Use world.animals.bear, world.animals.owl, world.animals.fish, world.animals.frog."
+}

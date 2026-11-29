@@ -1,0 +1,29 @@
+scene("Покровы животных", lang="ru", palette="teal")
+control = choice("Покров", ["Шерсть", "Перья", "Чешуя", "Кожа"], "Шерсть")
+s1 = rect(-150, -150, 600, 600, "land+2", 0, gradient="water+2")
+s2 = rect(-150, 237, 600, 213, "land", 0, gradient="land-1")
+s3 = use("world.animals.bear", 150, 144, 238, visible=$/v == "Шерсть")
+s4 = use("world.animals.owl", 150, 141, 213, visible=$/v == "Перья")
+s5 = use("world.animals.fish", 150, 148, 250, visible=$/v == "Чешуя")
+s6 = use("world.animals.frog", 150, 142, 223, visible=$/v == "Кожа")
+s7 = circle(182, 122, 34, "amber@42", visible=$/v == "Шерсть")
+s8 = circle(177, 146, 30, "amber@42", visible=$/v == "Перья")
+s9 = circle(155, 130, 30, "amber@42", visible=$/v == "Чешуя")
+s10 = circle(177, 127, 28, "amber@42", visible=$/v == "Кожа")
+caption = $/v == "Шерсть" ? "У медведя густая шерсть." : $/v == "Перья" ? "Крылья и тело совы покрыты перьями." : $/v == "Чешуя" ? "На боку рыбы видны чешуйки." : "У лягушки гладкая голая кожа."
+say = "Выбери покров и посмотри, чем покрыто тело животного."
+
+scene("Animal body coverings", lang="en", palette="teal")
+control = choice("Covering", ["Fur", "Feathers", "Scales", "Skin"], "Fur")
+s1 = rect(-150, -150, 600, 600, "land+2", 0, gradient="water+2")
+s2 = rect(-150, 237, 600, 213, "land", 0, gradient="land-1")
+s3 = use("world.animals.bear", 150, 144, 238, visible=$/v == "Fur")
+s4 = use("world.animals.owl", 150, 141, 213, visible=$/v == "Feathers")
+s5 = use("world.animals.fish", 150, 148, 250, visible=$/v == "Scales")
+s6 = use("world.animals.frog", 150, 142, 223, visible=$/v == "Skin")
+s7 = circle(182, 122, 34, "amber@42", visible=$/v == "Fur")
+s8 = circle(177, 146, 30, "amber@42", visible=$/v == "Feathers")
+s9 = circle(155, 130, 30, "amber@42", visible=$/v == "Scales")
+s10 = circle(177, 127, 28, "amber@42", visible=$/v == "Skin")
+caption = $/v == "Fur" ? "The bear has thick fur." : $/v == "Feathers" ? "Feathers cover the owl’s body and wings." : $/v == "Scales" ? "You can see scales on the fish’s side." : "The frog has smooth bare skin."
+say = "Choose a covering and look at the animal."
