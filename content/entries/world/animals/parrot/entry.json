@@ -46,5 +46,6 @@
  "box": [
   76.6,
   96.4
- ]
+ ],
+ "sound": "world.sounds.parrot"
 }

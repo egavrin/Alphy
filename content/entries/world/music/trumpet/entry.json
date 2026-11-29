@@ -45,5 +45,6 @@
  "box": [
   95.8,
   42.2
- ]
+ ],
+ "sound": "world.sounds.trumpet"
 }

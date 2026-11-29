@@ -1,0 +1,42 @@
+{
+ "id": "world.sounds.trumpet",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "звуки трубы"
+  ],
+  "en": [
+   "trumpet call"
+  ]
+ },
+ "line": {
+  "ru": "Звуки трубы.",
+  "en": "Trumpet call."
+ },
+ "words": {
+  "ru": [
+   "труба",
+   "звук"
+  ],
+  "en": [
+   "trumpet",
+   "sound"
+  ]
+ },
+ "topics": [
+  "arts.music_listening"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "One muted-sounding trumpet playing four soft distinct notes in a short phrase. For a young child. Start the sound immediately and let it end naturally in three seconds. No speech, background or other source.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}

@@ -1,0 +1,42 @@
+{
+ "id": "world.sounds.flute",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "мелодия флейты"
+  ],
+  "en": [
+   "flute tune"
+  ]
+ },
+ "line": {
+  "ru": "Мелодия флейты.",
+  "en": "Flute tune."
+ },
+ "words": {
+  "ru": [
+   "флейта",
+   "звук"
+  ],
+  "en": [
+   "flute",
+   "sound"
+  ]
+ },
+ "topics": [
+  "arts.music_listening"
+ ],
+ "ages": [
+  4,
+  10
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "One solo flute playing four light distinct notes in one short phrase. For a young child. Start the sound immediately and let it end naturally in three seconds. No speech, background or other source. The first sound is audible within one tenth of a second. Keep the effect audible through most of the clip.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}

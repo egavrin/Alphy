@@ -45,5 +45,6 @@
  "box": [
   82.8,
   88.5
- ]
+ ],
+ "sound": "world.sounds.thunder"
 }
