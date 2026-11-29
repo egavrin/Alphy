@@ -1,0 +1,47 @@
+{
+ "id": "world.food.bread_path",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "путь хлеба"
+  ],
+  "en": [
+   "how bread gets to the shop"
+  ]
+ },
+ "line": {
+  "ru": "Проследи путь хлеба от пшеницы до магазина.",
+  "en": "Follow the path of bread from wheat to the shop."
+ },
+ "words": {
+  "ru": [
+   "хлеб",
+   "пшеница",
+   "урожай",
+   "мука",
+   "магазин"
+  ],
+  "en": [
+   "bread",
+   "wheat",
+   "harvest",
+   "flour",
+   "shop"
+  ]
+ },
+ "topics": [
+  "people.jobs_work"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Steps: wheat in a field, a tractor at the harvest, flour, bread, and the shop. Use world.plants.wheat, world.transport.tractor, world.food.flour_bag, world.food.bread, world.places.shop.",
+ "file": "screen.plan"
+}

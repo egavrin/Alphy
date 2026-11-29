@@ -1,0 +1,33 @@
+scene("Путь хлеба", lang="ru", palette="amber")
+control = steps("Шаг", ["Поле", "Урожай", "Мука", "Хлеб", "Магазин"], "Поле")
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="sun+2")
+s2 = rect(-150, 213, 600, 240, "wood+1", 0, gradient="wood")
+s3 = use("world.plants.wheat", 150, 143, 163, visible=$/v == "Поле")
+s4 = use("world.transport.tractor", 150, 143, 224, visible=$/v == "Урожай")
+s5 = use("world.food.flour_bag", 150, 143, 208, visible=$/v == "Мука")
+s6 = use("world.food.bread", 150, 143, 225, visible=$/v == "Хлеб")
+s7 = use("world.places.shop", 150, 143, 220, visible=$/v == "Магазин")
+s8 = use("world.plants.wheat", 225, 168, 102, visible=$/v == "Поле" || $/v == "Урожай")
+s9 = use("world.food.bread", 76, 203, 84, visible=$/v == "Магазин")
+say1 = "Пшеница растёт на поле."
+say2 = "Трактор помогает на уборке урожая."
+say3 = "На мельнице зерно мелют в муку."
+say4 = "Из муки делают тесто и пекут хлеб."
+say5 = "Готовый хлеб привозят в магазин."
+
+scene("How bread gets to the shop", lang="en", palette="amber")
+control = steps("Step", ["Field", "Harvest", "Flour", "Bread", "Shop"], "Field")
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="sun+2")
+s2 = rect(-150, 213, 600, 240, "wood+1", 0, gradient="wood")
+s3 = use("world.plants.wheat", 150, 143, 163, visible=$/v == "Field")
+s4 = use("world.transport.tractor", 150, 143, 224, visible=$/v == "Harvest")
+s5 = use("world.food.flour_bag", 150, 143, 208, visible=$/v == "Flour")
+s6 = use("world.food.bread", 150, 143, 225, visible=$/v == "Bread")
+s7 = use("world.places.shop", 150, 143, 220, visible=$/v == "Shop")
+s8 = use("world.plants.wheat", 225, 168, 102, visible=$/v == "Field" || $/v == "Harvest")
+s9 = use("world.food.bread", 76, 203, 84, visible=$/v == "Shop")
+say1 = "Wheat grows in a field."
+say2 = "A tractor helps with the harvest."
+say3 = "A mill grinds the grain into flour."
+say4 = "Bakers make dough with the flour and bake it."
+say5 = "The baked bread goes to the shop."

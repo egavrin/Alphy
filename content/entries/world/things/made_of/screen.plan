@@ -1,0 +1,19 @@
+set("Из чего сделаны вещи", lang="ru", palette="teal")
+i1 = picture("world.household.wooden_spoon", "Дерево", "Твёрдое дерево можно вырезать в форме ложки.")
+i2 = picture("world.household.saucepan", "Металл", "Металл хорошо передаёт тепло от плиты к кастрюле.")
+i3 = picture("world.toys.plastic_bucket", "Пластик", "Пластиковое ведро лёгкое и удерживает воду.")
+i4 = picture("world.household.glass_jar", "Стекло", "Через прозрачное стекло видно, что в банке.")
+i5 = picture("world.toys.paper_boat", "Бумага", "Лист бумаги можно сложить в кораблик.")
+i6 = picture("world.household.towel", "Ткань", "Ткань полотенца впитывает воду.")
+control = choice("Материал")
+say = "Выбери материал и узнай, что он умеет."
+
+set("What things are made of", lang="en", palette="teal")
+i1 = picture("world.household.wooden_spoon", "Wood", "Hard wood can be carved into a spoon.")
+i2 = picture("world.household.saucepan", "Metal", "Metal carries heat from the stove to the pan.")
+i3 = picture("world.toys.plastic_bucket", "Plastic", "A plastic bucket is light and holds water.")
+i4 = picture("world.household.glass_jar", "Glass", "Clear glass lets you see what is in the jar.")
+i5 = picture("world.toys.paper_boat", "Paper", "A sheet of paper can fold into a little boat.")
+i6 = picture("world.household.towel", "Fabric", "Towel fabric soaks up water.")
+control = choice("Material")
+say = "Choose a material and find out what it can do."

@@ -1,0 +1,46 @@
+{
+ "id": "world.plants.birch_seasons",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "берёза в разные времена года"
+  ],
+  "en": [
+   "birch through the seasons"
+  ]
+ },
+ "line": {
+  "ru": "Сравни одну берёзу зимой, весной, летом и осенью.",
+  "en": "Compare one birch tree in winter, spring, summer, and autumn."
+ },
+ "words": {
+  "ru": [
+   "берёза",
+   "зима",
+   "весна",
+   "лето",
+   "осень"
+  ],
+  "en": [
+   "birch",
+   "winter",
+   "spring",
+   "summer",
+   "autumn"
+  ]
+ },
+ "topics": [
+  "world.seasons_weather_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Steps: winter, spring, summer and autumn, with the same birch in each season. Use world.plants.birch_winter, world.plants.birch_spring, world.plants.birch, world.plants.birch_autumn."
+}
