@@ -1,0 +1,43 @@
+{
+ "id": "math.tools.week_days",
+ "kind": "screen",
+ "status": "planned",
+ "names": {
+  "ru": [
+   "дни недели"
+  ],
+  "en": [
+   "days of the week"
+  ]
+ },
+ "line": {
+  "ru": "Выбери день недели и назови день до него и после него.",
+  "en": "Pick a day and name the day before and the day after it."
+ },
+ "words": {
+  "ru": [
+   "дни",
+   "недели"
+  ],
+  "en": [
+   "days",
+   "of",
+   "the",
+   "week"
+  ]
+ },
+ "topics": [
+  "numbers.clock_calendar",
+  "numbers.time_of_day"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Pick a day and name the day before and the day after it. Use seven selectable steps when the template supports them."
+}

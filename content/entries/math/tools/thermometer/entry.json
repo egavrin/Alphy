@@ -1,0 +1,44 @@
+{
+ "id": "math.tools.thermometer",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "как меняется тепло"
+  ],
+  "en": [
+   "warm and cold"
+  ]
+ },
+ "line": {
+  "ru": "Измени тепло и посмотри на столбик термометра и землю.",
+  "en": "Change the warmth and watch the thermometer and the ground."
+ },
+ "words": {
+  "ru": [
+   "как",
+   "меняется",
+   "тепло"
+  ],
+  "en": [
+   "warm",
+   "and",
+   "cold"
+  ]
+ },
+ "topics": [
+  "world.weather_seasons",
+  "world.heating_cooling"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Change the warmth and watch the thermometer and the ground. Use the scene template and its existing controls.",
+ "file": "screen.plan"
+}

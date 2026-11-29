@@ -1,0 +1,46 @@
+{
+ "id": "math.tools.number_line_10",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "числовая прямая до 10"
+  ],
+  "en": [
+   "number line to 10"
+  ]
+ },
+ "line": {
+  "ru": "Передвигай точку по числовой прямой от нуля до 10.",
+  "en": "Move a point along the number line from zero to 10."
+ },
+ "words": {
+  "ru": [
+   "числовая",
+   "прямая",
+   "до",
+   "10"
+  ],
+  "en": [
+   "number",
+   "line",
+   "to",
+   "10"
+  ]
+ },
+ "topics": [
+  "numbers.counting_to_10",
+  "numbers.more_fewer"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Move a point along the number line from zero to 10. Use the scene template and its existing controls.",
+ "file": "screen.plan"
+}

@@ -1,0 +1,33 @@
+scene("Весы", lang="ru", palette="teal")
+control = slider("Груз справа", 1, 9, 1, 5)
+s1 = rect(-150, -150, 600, 600, "land+2", 0, gradient="surface")
+s2 = polygon([121, 230, 150, 129, 179, 230], "wood")
+s3 = line(52, 129 - 6 * ($/v - 5), 248, 129 + 6 * ($/v - 5), "ink", 8)
+s4 = line(52, 129 - 6 * ($/v - 5), 52, 174 - 6 * ($/v - 5), "ink", 3)
+s5 = line(248, 129 + 6 * ($/v - 5), 248, 174 + 6 * ($/v - 5), "ink", 3)
+s6 = rect(13, 174 - 6 * ($/v - 5), 78, 8, "ink", 4)
+s7 = rect(209, 174 + 6 * ($/v - 5), 78, 8, "ink", 4)
+s8 = rect(28, 139 - 6 * ($/v - 5), 48, 34, "teal", 8, gradient="teal-2")
+s9 = rect(224, 139 + 6 * ($/v - 5), 48, 34, "amber", 8, gradient="amber-2")
+s10 = text(52, 156 - 6 * ($/v - 5), "5", "#FAFCFF", 20)
+s11 = text(248, 156 + 6 * ($/v - 5), text($/v), "#FAFCFF", 20)
+s12 = circle(150, 129, 6, "ink")
+caption = $/v < 5 ? "Левая чаша тяжелее." : $/v == 5 ? "Весы в равновесии." : "Правая чаша тяжелее."
+say = "Измени груз справа и посмотри, куда наклонятся весы."
+
+scene("Balance scale", lang="en", palette="teal")
+control = slider("Right weight", 1, 9, 1, 5)
+s1 = rect(-150, -150, 600, 600, "land+2", 0, gradient="surface")
+s2 = polygon([121, 230, 150, 129, 179, 230], "wood")
+s3 = line(52, 129 - 6 * ($/v - 5), 248, 129 + 6 * ($/v - 5), "ink", 8)
+s4 = line(52, 129 - 6 * ($/v - 5), 52, 174 - 6 * ($/v - 5), "ink", 3)
+s5 = line(248, 129 + 6 * ($/v - 5), 248, 174 + 6 * ($/v - 5), "ink", 3)
+s6 = rect(13, 174 - 6 * ($/v - 5), 78, 8, "ink", 4)
+s7 = rect(209, 174 + 6 * ($/v - 5), 78, 8, "ink", 4)
+s8 = rect(28, 139 - 6 * ($/v - 5), 48, 34, "teal", 8, gradient="teal-2")
+s9 = rect(224, 139 + 6 * ($/v - 5), 48, 34, "amber", 8, gradient="amber-2")
+s10 = text(52, 156 - 6 * ($/v - 5), "5", "#FAFCFF", 20)
+s11 = text(248, 156 + 6 * ($/v - 5), text($/v), "#FAFCFF", 20)
+s12 = circle(150, 129, 6, "ink")
+caption = $/v < 5 ? "The left pan is heavier." : $/v == 5 ? "The balance is level." : "The right pan is heavier."
+say = "Change the weight on the right and watch which way the beam tilts."

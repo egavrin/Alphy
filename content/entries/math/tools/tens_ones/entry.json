@@ -1,0 +1,43 @@
+{
+ "id": "math.tools.tens_ones",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "десятки и единицы"
+  ],
+  "en": [
+   "tens and ones"
+  ]
+ },
+ "line": {
+  "ru": "Покажи число десятками и отдельными кубиками.",
+  "en": "Show a number with tens rods and single cubes."
+ },
+ "words": {
+  "ru": [
+   "десятки",
+   "и",
+   "единицы"
+  ],
+  "en": [
+   "tens",
+   "and",
+   "ones"
+  ]
+ },
+ "topics": [
+  "numbers.numbers_to_100"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Show a number with tens rods and single cubes. Use the scene template and its existing controls.",
+ "file": "screen.plan"
+}

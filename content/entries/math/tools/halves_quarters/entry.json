@@ -1,0 +1,43 @@
+{
+ "id": "math.tools.halves_quarters",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "половины и четверти"
+  ],
+  "en": [
+   "halves and quarters"
+  ]
+ },
+ "line": {
+  "ru": "Раздели круг и квадрат на равные части.",
+  "en": "Split a circle and a square into equal parts."
+ },
+ "words": {
+  "ru": [
+   "половины",
+   "и",
+   "четверти"
+  ],
+  "en": [
+   "halves",
+   "and",
+   "quarters"
+  ]
+ },
+ "topics": [
+  "numbers.halves_quarters"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Split a circle and a square into equal parts. Use the scene template and its existing controls.",
+ "file": "screen.plan"
+}

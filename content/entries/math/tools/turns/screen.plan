@@ -1,0 +1,21 @@
+scene("Повороты стрелки", lang="ru", palette="amber")
+control = choice("Поворот", ["Влево ¼", "Вправо ¼", "Пол-оборота", "Влево круг", "Вправо круг"], "Влево ¼")
+s1 = circle(150, 141, 107, "water+1", gradient="surface", radial=1)
+s2 = line(150, 141, 150, 48, "ink@25", 3)
+s3 = arc(150, 141, 91, 90, ($/v == "Влево ¼" ? 90 : $/v == "Вправо ¼" ? -90 : $/v == "Пол-оборота" ? 180 : $/v == "Влево круг" ? 360 : -360), "amber", 9)
+s4 = arrow(150, 141, 150 + 82 * cos(90 + ($/v == "Влево ¼" ? 90 : $/v == "Вправо ¼" ? -90 : $/v == "Пол-оборота" ? 180 : $/v == "Влево круг" ? 360 : -360)), 141 - 82 * sin(90 + ($/v == "Влево ¼" ? 90 : $/v == "Вправо ¼" ? -90 : $/v == "Пол-оборота" ? 180 : $/v == "Влево круг" ? 360 : -360)), "teal", 13)
+s5 = arrow($/v == "Влево круг" ? 176 : 124, 50, $/v == "Влево круг" ? 124 : 176, 50, "amber", 7, visible=$/v == "Влево круг" || $/v == "Вправо круг")
+s6 = circle(150, 141, 8, "ink")
+caption = "Дуга показывает, как далеко повернулась стрелка."
+say = "Выбери поворот и проследи дугу от начальной линии до стрелки."
+
+scene("Turn the arrow", lang="en", palette="amber")
+control = choice("Turn", ["Left quarter", "Right ¼", "Half turn", "Left full", "Right full"], "Left quarter")
+s1 = circle(150, 141, 107, "water+1", gradient="surface", radial=1)
+s2 = line(150, 141, 150, 48, "ink@25", 3)
+s3 = arc(150, 141, 91, 90, ($/v == "Left quarter" ? 90 : $/v == "Right ¼" ? -90 : $/v == "Half turn" ? 180 : $/v == "Left full" ? 360 : -360), "amber", 9)
+s4 = arrow(150, 141, 150 + 82 * cos(90 + ($/v == "Left quarter" ? 90 : $/v == "Right ¼" ? -90 : $/v == "Half turn" ? 180 : $/v == "Left full" ? 360 : -360)), 141 - 82 * sin(90 + ($/v == "Left quarter" ? 90 : $/v == "Right ¼" ? -90 : $/v == "Half turn" ? 180 : $/v == "Left full" ? 360 : -360)), "teal", 13)
+s5 = arrow($/v == "Left full" ? 176 : 124, 50, $/v == "Left full" ? 124 : 176, 50, "amber", 7, visible=$/v == "Left full" || $/v == "Right full")
+s6 = circle(150, 141, 8, "ink")
+caption = "The arc shows how far the arrow turned."
+say = "Choose a turn and follow the arc from the start line to the arrow."

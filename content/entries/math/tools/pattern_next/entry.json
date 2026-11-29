@@ -1,0 +1,45 @@
+{
+ "id": "math.tools.pattern_next",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "что дальше в узоре?"
+  ],
+  "en": [
+   "what comes next?"
+  ]
+ },
+ "line": {
+  "ru": "Выбери следующую фигуру в ряду из кругов и квадратов.",
+  "en": "Choose the next shape in a row of circles and squares."
+ },
+ "words": {
+  "ru": [
+   "что",
+   "дальше",
+   "в",
+   "узоре?"
+  ],
+  "en": [
+   "what",
+   "comes",
+   "next?"
+  ]
+ },
+ "topics": [
+  "numbers.patterns_early",
+  "numbers.patterns_sequences"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Choose the next shape in a row of circles and squares. Use the predict template and its existing controls.",
+ "file": "screen.plan"
+}
