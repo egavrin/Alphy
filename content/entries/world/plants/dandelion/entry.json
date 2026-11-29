@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.dandelion",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "одуванчик"
+  ],
+  "en": [
+   "dandelion"
+  ]
+ },
+ "line": {
+  "ru": "У одуванчика яркий жёлтый цветок.",
+  "en": "A dandelion has a bright yellow flower."
+ },
+ "words": {
+  "ru": [
+   "цветок",
+   "стебель",
+   "лист"
+  ],
+  "en": [
+   "flower",
+   "stem",
+   "leaf"
+  ]
+ },
+ "topics": [
+  "world.plants_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole yellow dandelion flower on a hollow stem, with toothed green leaves at the base. No text, letters, digits, or logos.",
+ "box": [
+  84.1,
+  95.1
+ ]
+}

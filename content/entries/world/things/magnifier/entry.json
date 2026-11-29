@@ -1,0 +1,47 @@
+{
+ "id": "world.things.magnifier",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лупа"
+  ],
+  "en": [
+   "magnifying glass"
+  ]
+ },
+ "line": {
+  "ru": "Через лупу мелкие детали выглядят крупнее.",
+  "en": "A magnifying glass makes tiny details look bigger."
+ },
+ "words": {
+  "ru": [
+   "линза",
+   "увеличить",
+   "рассмотреть"
+  ],
+  "en": [
+   "lens",
+   "magnify",
+   "details"
+  ]
+ },
+ "topics": [
+  "world.explore_why"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One magnifying glass with a round lens and a handle. No text, letters, digits, or logos.",
+ "box": [
+  87.2,
+  88
+ ]
+}

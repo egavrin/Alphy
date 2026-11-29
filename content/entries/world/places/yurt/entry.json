@@ -1,0 +1,47 @@
+{
+ "id": "world.places.yurt",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "юрта"
+  ],
+  "en": [
+   "yurt"
+  ]
+ },
+ "line": {
+  "ru": "Юрта круглая, а её стены могут быть из войлока.",
+  "en": "A yurt is round and can have walls made of felt."
+ },
+ "words": {
+  "ru": [
+   "войлок",
+   "жилище",
+   "круглая"
+  ],
+  "en": [
+   "felt",
+   "dwelling",
+   "round"
+  ]
+ },
+ "topics": [
+  "people.children_world"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One round white felt yurt with a wooden door, three-quarter view, no people. Show only the subject, with no people or flags. No text, letters, digits, or logos.",
+ "box": [
+  92.2,
+  77.6
+ ]
+}

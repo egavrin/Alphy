@@ -1,0 +1,49 @@
+{
+ "id": "world.food.bread",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "хлеб"
+  ],
+  "en": [
+   "bread"
+  ]
+ },
+ "line": {
+  "ru": "У буханки хлеба золотистая корочка.",
+  "en": "The loaf has a golden crust."
+ },
+ "words": {
+  "ru": [
+   "буханка",
+   "корочка",
+   "печь"
+  ],
+  "en": [
+   "loaf",
+   "crust",
+   "bake"
+  ]
+ },
+ "topics": [
+  "people.children_world",
+  "body.senses_early",
+  "body.food_sleep_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole round loaf of brown bread with a golden crust. No text, letters, digits, or logos.",
+ "box": [
+  86.5,
+  78.4
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "world.places.log_house",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "деревянная изба"
+  ],
+  "en": [
+   "log house"
+  ]
+ },
+ "line": {
+  "ru": "Стены деревянной избы сложены из брёвен.",
+  "en": "Logs form the walls of a log house."
+ },
+ "words": {
+  "ru": [
+   "бревно",
+   "жилище",
+   "окно"
+  ],
+  "en": [
+   "logs",
+   "home",
+   "window"
+  ]
+ },
+ "topics": [
+  "people.children_world"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One log house with carved window frames, three-quarter view, no people. Show only the subject, with no people or flags. No text, letters, digits, or logos.",
+ "box": [
+  98.2,
+  89.3
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.potted_plant",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "цветок в горшке"
+  ],
+  "en": [
+   "potted plant"
+  ]
+ },
+ "line": {
+  "ru": "Корни комнатного растения растут в земле в горшке.",
+  "en": "The plant's roots grow in the soil in the pot."
+ },
+ "words": {
+  "ru": [
+   "растение",
+   "горшок",
+   "земля"
+  ],
+  "en": [
+   "houseplant",
+   "pot",
+   "soil"
+  ]
+ },
+ "topics": [
+  "world.care_for_nature_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One green house plant with a few red flowers in a plain clay pot, with no pattern and no text. No text, letters, digits, or logos.",
+ "box": [
+  75,
+  92.2
+ ]
+}

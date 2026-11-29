@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.leaf_birch",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "берёзовый лист"
+  ],
+  "en": [
+   "birch leaf"
+  ]
+ },
+ "line": {
+  "ru": "У берёзового листа мелкие зубчики по краям.",
+  "en": "The birch leaf has tiny teeth along its edge."
+ },
+ "words": {
+  "ru": [
+   "берёза",
+   "лист",
+   "зубчики"
+  ],
+  "en": [
+   "birch",
+   "leaf",
+   "teeth"
+  ]
+ },
+ "topics": [
+  "world.plants_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small green birch leaf, a toothed oval with a pointed tip and a short stalk, seen from above. No text, letters, digits, or logos.",
+ "box": [
+  60.7,
+  92.4
+ ]
+}

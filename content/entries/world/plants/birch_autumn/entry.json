@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.birch_autumn",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "берёза осенью"
+  ],
+  "en": [
+   "birch in autumn"
+  ]
+ },
+ "line": {
+  "ru": "Осенью на берёзе желтеют листья.",
+  "en": "A birch tree's leaves turn yellow in autumn."
+ },
+ "words": {
+  "ru": [
+   "осень",
+   "жёлтые листья",
+   "дерево"
+  ],
+  "en": [
+   "autumn",
+   "yellow leaves",
+   "tree"
+  ]
+ },
+ "topics": [
+  "world.seasons_weather_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Single slim ivory birch trunk in straight front view, slightly tapered and flat at the base, no visible roots. The trunk base is one ninth of total tree height, and the first thin branches fork three eighths up. Thin diagonal branches occupy the top three fifths, forming a softly domed crown seven tenths as wide as the tree is high. A few bold dark triangular bark scars. Show many separate overlapping yellow pointed leaves. Each leaf has a visible margin, and a small gap separates the lowest clusters. No text, letters, digits, logos, roots, or ground.",
+ "box": [
+  69.8,
+  95.8
+ ]
+}

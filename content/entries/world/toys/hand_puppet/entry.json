@@ -1,0 +1,47 @@
+{
+ "id": "world.toys.hand_puppet",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кукла на руку"
+  ],
+  "en": [
+   "hand puppet"
+  ]
+ },
+ "line": {
+  "ru": "Куклу надевают на руку, чтобы она двигалась.",
+  "en": "You put a hand inside the puppet to move it."
+ },
+ "words": {
+  "ru": [
+   "кукла",
+   "рука",
+   "театр"
+  ],
+  "en": [
+   "puppet",
+   "hand",
+   "theater"
+  ]
+ },
+ "topics": [
+  "language.stories_retelling"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One soft hand puppet of a fox, front view, with no hand in it. No text, letters, digits, or logos.",
+ "box": [
+  81.5,
+  95.8
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.bush",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "куст"
+  ],
+  "en": [
+   "bush"
+  ]
+ },
+ "line": {
+  "ru": "У куста несколько стеблей растут от земли.",
+  "en": "Several stems grow from the ground in a bush."
+ },
+ "words": {
+  "ru": [
+   "стебель",
+   "ветки",
+   "листья"
+  ],
+  "en": [
+   "stem",
+   "branches",
+   "leaves"
+  ]
+ },
+ "topics": [
+  "world.plants_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole round green bush with many thin stems from the ground and no trunk. No text, letters, digits, or logos.",
+ "box": [
+  91.4,
+  87.8
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "world.weather.cloud",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "облако"
+  ],
+  "en": [
+   "cloud"
+  ]
+ },
+ "line": {
+  "ru": "Облако состоит из капелек воды или кристалликов льда.",
+  "en": "A cloud is made of tiny water drops or ice crystals."
+ },
+ "words": {
+  "ru": [
+   "небо",
+   "капли",
+   "погода"
+  ],
+  "en": [
+   "sky",
+   "drops",
+   "weather"
+  ]
+ },
+ "topics": [
+  "world.seasons_weather_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One white fluffy cloud with soft round puffs. No text, letters, digits, or logos.",
+ "box": [
+  93.8,
+  65.1
+ ]
+}

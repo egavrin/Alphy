@@ -1,0 +1,47 @@
+{
+ "id": "world.transport.ship",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "корабль"
+  ],
+  "en": [
+   "ship"
+  ]
+ },
+ "line": {
+  "ru": "Корабль перевозит людей по воде.",
+  "en": "A passenger ship carries people over water."
+ },
+ "words": {
+  "ru": [
+   "палуба",
+   "вода",
+   "плыть"
+  ],
+  "en": [
+   "deck",
+   "water",
+   "sail"
+  ]
+ },
+ "topics": [
+  "people.transport"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One passenger ship on a little water, side view, no text. No text, letters, digits, or logos.",
+ "box": [
+  96.1,
+  64.8
+ ]
+}

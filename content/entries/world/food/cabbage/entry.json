@@ -1,0 +1,47 @@
+{
+ "id": "world.food.cabbage",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "капуста"
+  ],
+  "en": [
+   "cabbage"
+  ]
+ },
+ "line": {
+  "ru": "Листья капусты плотно сложены в кочан.",
+  "en": "Cabbage leaves fit together in a head."
+ },
+ "words": {
+  "ru": [
+   "овощ",
+   "кочан",
+   "лист"
+  ],
+  "en": [
+   "vegetable",
+   "head",
+   "leaves"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole round head of green cabbage with a few loose outer leaves. No text, letters, digits, or logos.",
+ "box": [
+  88.3,
+  85.9
+ ]
+}

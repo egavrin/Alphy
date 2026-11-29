@@ -1,0 +1,47 @@
+{
+ "id": "world.food.rice_bowl",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "миска риса"
+  ],
+  "en": [
+   "bowl of rice"
+  ]
+ },
+ "line": {
+  "ru": "В миске много маленьких зёрен риса.",
+  "en": "The bowl holds many small grains of rice."
+ },
+ "words": {
+  "ru": [
+   "рис",
+   "зёрна",
+   "палочки"
+  ],
+  "en": [
+   "rice",
+   "grains",
+   "chopsticks"
+  ]
+ },
+ "topics": [
+  "people.children_world"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One bowl of white rice with a pair of chopsticks on the rim. Show only the subject, with no people or flags. No text, letters, digits, or logos.",
+ "box": [
+  88.5,
+  77.9
+ ]
+}

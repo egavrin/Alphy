@@ -1,0 +1,47 @@
+{
+ "id": "world.food.noodles",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лапша"
+  ],
+  "en": [
+   "noodles"
+  ]
+ },
+ "line": {
+  "ru": "В этой миске длинная лапша в бульоне.",
+  "en": "Long noodles sit in the broth."
+ },
+ "words": {
+  "ru": [
+   "суп",
+   "миска",
+   "бульон"
+  ],
+  "en": [
+   "soup",
+   "bowl",
+   "broth"
+  ]
+ },
+ "topics": [
+  "people.children_world"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One bowl of noodle soup with a few green leaves on top. Show only the subject, with no people or flags. No text, letters, digits, or logos.",
+ "box": [
+  92.4,
+  78.9
+ ]
+}

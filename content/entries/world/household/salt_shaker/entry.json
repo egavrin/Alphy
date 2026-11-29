@@ -1,0 +1,47 @@
+{
+ "id": "world.household.salt_shaker",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "солонка"
+  ],
+  "en": [
+   "salt shaker"
+  ]
+ },
+ "line": {
+  "ru": "Соль сыплется из маленьких отверстий.",
+  "en": "Salt shakes out of the small holes."
+ },
+ "words": {
+  "ru": [
+   "соль",
+   "отверстия",
+   "кухня"
+  ],
+  "en": [
+   "salt",
+   "holes",
+   "kitchen"
+  ]
+ },
+ "topics": [
+  "body.senses_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One salt shaker with a little white salt beside it, no text. No text, letters, digits, or logos.",
+ "box": [
+  66.4,
+  85.2
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "world.transport.bicycle",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "велосипед"
+  ],
+  "en": [
+   "bicycle"
+  ]
+ },
+ "line": {
+  "ru": "Нажимай на педали, чтобы велосипед ехал.",
+  "en": "You push the pedals to move a bicycle."
+ },
+ "words": {
+  "ru": [
+   "педали",
+   "колёса",
+   "звонок"
+  ],
+  "en": [
+   "pedals",
+   "wheels",
+   "bell"
+  ]
+ },
+ "topics": [
+  "people.transport"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One child's bicycle with a bell, side view. No text, letters, digits, or logos.",
+ "box": [
+  94.5,
+  75.8
+ ]
+}
