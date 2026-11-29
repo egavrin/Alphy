@@ -43,8 +43,8 @@ test("set: a choice selects its picture and its caption, and the sound button pl
   const choice = every(app.definition.ui).find((one) => one.type === "choice" || one.options);
   const next = press(state, app.app, choice.action ?? choice.id, "Подсолнух").state;
   expect([valueAt(next, button.soundBind), valueAt(next, button.enabledBind)]).toEqual(["", false]);
-  // A set with no sound has no sound button: the shipped base has no sound entry.
-  expect((await screen(read("./fixtures/template/set-6.plan"))).button).toBe(undefined);
+  const silent = reply(["test.plants.sunflower", "Sunflower"], ["test.things.kite", "Kite"]);
+  expect((await screen(silent)).button).toBeUndefined();
 });
 
 test("set: the first frame waits for the choice after the pictures, so no tile moves later", async () => {
