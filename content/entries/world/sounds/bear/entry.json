@@ -1,0 +1,42 @@
+{
+ "id": "world.sounds.bear",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "рёв медведя"
+  ],
+  "en": [
+   "bear growl"
+  ]
+ },
+ "line": {
+  "ru": "Рёв медведя.",
+  "en": "Bear growl."
+ },
+ "words": {
+  "ru": [
+   "медведь",
+   "звук"
+  ],
+  "en": [
+   "brown bear",
+   "sound"
+  ]
+ },
+ "topics": [
+  "arts.songs_listening_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "A single calm low bear growl, with a soft onset and a short natural rumble. For a young child. Start the sound immediately and let it end naturally in three seconds. No speech, background or other source.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}

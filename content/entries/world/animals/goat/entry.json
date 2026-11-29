@@ -55,5 +55,6 @@
  "box": [
   88,
   98.2
- ]
+ ],
+ "sound": "world.sounds.goat"
 }

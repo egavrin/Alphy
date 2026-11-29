@@ -60,5 +60,6 @@
  "box": [
   70.6,
   97.4
- ]
+ ],
+ "sound": "world.sounds.duck"
 }

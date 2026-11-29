@@ -1,0 +1,42 @@
+{
+ "id": "world.sounds.fire_engine",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "сирена пожарной машины"
+  ],
+  "en": [
+   "fire engine siren"
+  ]
+ },
+ "line": {
+  "ru": "Сирена пожарной машины.",
+  "en": "Fire engine siren."
+ },
+ "words": {
+  "ru": [
+   "пожарная машина",
+   "звук"
+  ],
+  "en": [
+   "fire engine",
+   "sound"
+  ]
+ },
+ "topics": [
+  "people.transport"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "A soft distant fire engine siren rising and falling once, no engine or traffic. For a young child. Start the sound immediately and let it end naturally in three seconds. No speech, background or other source.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}

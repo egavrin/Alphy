@@ -1,0 +1,42 @@
+{
+ "id": "world.sounds.car",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "гудок машины"
+  ],
+  "en": [
+   "car horn"
+  ]
+ },
+ "line": {
+  "ru": "Гудок машины.",
+  "en": "Car horn."
+ },
+ "words": {
+  "ru": [
+   "машина",
+   "звук"
+  ],
+  "en": [
+   "car",
+   "sound"
+  ]
+ },
+ "topics": [
+  "people.transport"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "One brief soft double beep from a small car horn. For a young child. Start the sound immediately and let it end naturally in three seconds. No speech, background or other source. The first sound is audible within one tenth of a second. Keep the effect audible through most of the clip.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}

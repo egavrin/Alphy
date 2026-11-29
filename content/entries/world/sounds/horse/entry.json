@@ -1,0 +1,42 @@
+{
+ "id": "world.sounds.horse",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ржание лошади"
+  ],
+  "en": [
+   "horse neigh"
+  ]
+ },
+ "line": {
+  "ru": "Ржание лошади.",
+  "en": "Horse neigh."
+ },
+ "words": {
+  "ru": [
+   "лошадь",
+   "звук"
+  ],
+  "en": [
+   "horse",
+   "sound"
+  ]
+ },
+ "topics": [
+  "world.pets_farm_animals"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "One gentle horse neigh, starting high and easing off. For a young child. Start the sound immediately and let it end naturally in three seconds. No speech, background or other source.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}

@@ -56,5 +56,6 @@
  "box": [
   93.8,
   89.6
- ]
+ ],
+ "sound": "world.sounds.wolf"
 }

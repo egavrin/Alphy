@@ -61,5 +61,6 @@
  "box": [
   88.8,
   92.7
- ]
+ ],
+ "sound": "world.sounds.dog"
 }

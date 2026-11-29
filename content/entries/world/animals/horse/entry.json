@@ -56,5 +56,6 @@
  "box": [
   84.9,
   96.6
- ]
+ ],
+ "sound": "world.sounds.horse"
 }

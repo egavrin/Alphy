@@ -59,5 +59,6 @@
  "box": [
   94,
   76.3
- ]
+ ],
+ "sound": "world.sounds.bear"
 }
