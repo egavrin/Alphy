@@ -267,6 +267,11 @@ test("the candidates of a request are one line each, with the id, the kind, the 
   // An entry with no line in English gives its first line, and an entry with no part gives no part list.
   expect(candidatesText([{ id: "test.animals.cat", kind: "picture", line: { ru: "Кошка" } }]).split("\n")[1]).toBe("- test.animals.cat (picture): Кошка");
   expect(candidatesText([])).toBe("");
+  // Content base plan, C2.4: a picture that names a sound says so, and a sound entry gets no line, so a list of only sounds gives no text.
+  const sound = { id: "test.sounds.bell", kind: "sound", line: { en: "A bell rings" } };
+  expect(candidatesText([{ id: "test.things.bell", kind: "picture", line: { en: "A bell" }, sound: sound.id }, sound]).split("\n").slice(1))
+    .toEqual(["- test.things.bell (picture): A bell. It has a sound"]);
+  expect(candidatesText([sound])).toBe("");
 });
 
 // ---- The checks of the moved objects (L7). content/build.js checks the files, the parts, and the layers of each entry (content.test.js).

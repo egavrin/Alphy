@@ -277,11 +277,21 @@ internal class LiveVoiceSession(
     /**
      * A touch on the stage starts ([down]) or ends (plan "one scene", Task 6). On a phone the sound of a tap in the microphone stopped
      * Alphy's voice as speech. So from the down until [TOUCH_TAIL_MS] after the end, but not longer than [TOUCH_HOLD_MS] after the down,
-     * GPT-Live and the barge-in check get zero samples. A person can speak while a finger moves a slider, and a lost end opens again.
+     * GPT-Live and the barge-in check get zero samples. A person can speak while a finger moves a slider, and a lost end opens again. The end
+     * keeps the later end of a sound that plays (job C2, fix list 1, F1: a tap during the foghorn let the rest of the sound reach the capture).
      */
     fun touch(down: Boolean) {
         val now = SystemClock.uptimeMillis()
-        if (down) touchDownMs = now else { touchDownMs = null; touchOpenMs = now + TOUCH_TAIL_MS }
+        if (down) touchDownMs = now else { touchDownMs = null; touchOpenMs = maxOf(touchOpenMs, now + TOUCH_TAIL_MS) }
+    }
+
+    /**
+     * A sound of the content base plays for [ms] from now (content base plan, C2.1). In the live test each sound stopped Alphy's voice through
+     * the barge-in check, and GPT-Live never answered one. So until [TOUCH_TAIL_MS] after its end, GPT-Live and the barge-in check get zero
+     * samples, as for a touch. A new sound keeps the later end.
+     */
+    fun sound(ms: Long) {
+        touchOpenMs = maxOf(touchOpenMs, SystemClock.uptimeMillis() + ms + TOUCH_TAIL_MS)
     }
 
     /** Sends a hand-off result and returns its client event id. After the end it sends nothing, as hand-offs outlive it (spec 5.5.9). */

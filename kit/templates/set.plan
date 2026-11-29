@@ -1,0 +1,9 @@
+app({{title}}, lang={{lang}}, preset="clean", palette={{palette}})
+$/items := [{{items}}]
+$/now := find($/items, $label == $/v)
+need picture = drawing({{title}}, {{width}}, {{height}}, [{{shapes}}])
+$/v = {{held}}
+need v = input("choice", {{label}}, {{start}}, options={{options}}, variant="inline")
+$/heard = {{heard}}
+need listen = button({{listen}}, inc($/heard), sound=$/now/sound, icon="Volume", variant="tonal", enabled=$/now/sound != "")
+need caption = content({{caption}}, variant="caption")

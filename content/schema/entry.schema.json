@@ -17,6 +17,7 @@
   "topics": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"}},
   "ages": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 3, "maximum": 18}, "description": "The youngest and the oldest age of the person, in years."},
   "file": {"enum": ["picture.webp", "sound.ogg", "screen.plan", "screen.json"], "description": "The file of the entry in its folder. A planned entry has none."},
+  "sound": {"type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$", "description": "A picture: the id of a sound entry of the thing. A screen plays it from a sound button (content/GUIDE.md, section \"Sound files\")."},
   "source": {"type": "object", "required": ["made", "credit", "link"], "additionalProperties": false, "properties": {
    "made": {"enum": ["image model", "drawn", "photo", "vector", "sound model", "recorded", "written"]},
    "credit": {"type": "string", "maxLength": 80, "description": "The author and the licence of a file from outside. The screen shows it in the source line."},
@@ -35,8 +36,8 @@
  },
  "allOf": [
   {"if": {"properties": {"kind": {"const": "picture"}}}, "then": {"properties": {"file": {"const": "picture.webp"}, "seconds": false, "settings": false}}},
-  {"if": {"properties": {"kind": {"const": "sound"}}}, "then": {"properties": {"file": {"const": "sound.ogg"}, "box": false, "layers": false, "parts": false, "settings": false}}},
-  {"if": {"properties": {"kind": {"const": "screen"}}}, "then": {"properties": {"file": {"enum": ["screen.plan", "screen.json"]}, "box": false, "layers": false, "parts": false, "seconds": false}}},
+  {"if": {"properties": {"kind": {"const": "sound"}}}, "then": {"properties": {"file": {"const": "sound.ogg"}, "sound": false, "box": false, "layers": false, "parts": false, "settings": false}}},
+  {"if": {"properties": {"kind": {"const": "screen"}}}, "then": {"properties": {"file": {"enum": ["screen.plan", "screen.json"]}, "sound": false, "box": false, "layers": false, "parts": false, "seconds": false}}},
   {"if": {"properties": {"status": {"enum": ["filled", "checked"]}}, "required": ["layers"]}, "then": {"properties": {"file": false}}},
   {"if": {"properties": {"status": {"enum": ["filled", "checked"]}, "layers": false}}, "then": {"required": ["file"]}},
   {"if": {"properties": {"status": {"const": "planned"}}}, "then": {"properties": {"file": false}}}

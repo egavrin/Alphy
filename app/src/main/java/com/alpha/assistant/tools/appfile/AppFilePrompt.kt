@@ -31,13 +31,13 @@ internal class AppFilePrompt(val system: String,
         fill(templateRepairTask,mapOf("task" to task,"plan" to plan.trimEnd(),"faults" to faults.joinToString("\n- ")))
     /**
      * The host line of a template call with the entries of the content base that may fit its request, as candidatesText of kit/prompt.js builds
-     * it: one line for each, with its id, its kind, its line, and its parts. No candidates give no text, so the call has the elements of its
-     * section only (S4).
+     * it: one line for each, with its id, its kind, its line, its parts, and "It has a sound" for a picture that names a sound. A sound entry
+     * gets no line (content base plan, C2.4). No candidates give no text, so the call has the elements of its section only (S4).
      */
-    fun candidatesText(candidates: List<LibraryEntry>)=if(candidates.isEmpty()) "" else
-        fill(templateLibrary,mapOf("candidates" to candidates.joinToString("\n") {
-            "- ${it.id} (${it.kind}): ${it.line}${if(it.parts.isEmpty()) "" else ". Parts: ${it.parts.joinToString(", ")}"}"
-        }))
+    fun candidatesText(candidates: List<LibraryEntry>)=candidates.filter {it.kind!="sound"}.let {lines -> if(lines.isEmpty()) "" else
+        fill(templateLibrary,mapOf("candidates" to lines.joinToString("\n") {
+            "- ${it.id} (${it.kind}): ${it.line}${if(it.parts.isEmpty()) "" else ". Parts: ${it.parts.joinToString(", ")}"}${if(it.sound.isEmpty()) "" else ". It has a sound"}"
+        }))}
     /** The text of a template change call, as templateChangeText of kit/prompt.js builds it. */
     fun templateChangeText(request: String,plan: String)=fill(templateChangeTask,mapOf("request" to request,"plan" to plan.trimEnd()))
     /** The text of the call for the missing lines of a template call that stopped, as templateRestText of kit/prompt.js builds it. */

@@ -13,8 +13,9 @@ export const CATALOG = {
   Text: ["text"], Heading: ["text"], Metric: ["label", "value"], Emoji: ["value", "label"], Badge: ["value"], Grid: ["children"],
   // label is the caption of a progress, a ring, a chart, and tabs. The text of a ring is the large text inside it.
   Progress: ["value", "max", "label"], Ring: ["value", "max", "text", "label"], Divider: [], Notice: ["text"],
-  // label is the text of an icon button for a person who does not see the icon.
-  Button: ["label", "action"], IconButton: ["icon", "action", "label"],
+  // label is the text of an icon button for a person who does not see the icon. sound is the id of a sound entry of the content base that a tap
+  // of the button plays (content base plan, C2.2), or a formula of it. Only a ready plan writes it.
+  Button: ["label", "action", "sound"], IconButton: ["icon", "action", "label"],
   TextField: ["label", "bind"], NumberField: ["label", "bind"], Slider: ["label", "bind"], RangeSlider: ["label", "bind"],
   Toggle: ["label", "bind"], CheckBox: ["label", "bind"],
   Segmented: ["label", "bind", "options"], Select: ["label", "bind", "options"],

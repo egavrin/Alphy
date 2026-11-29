@@ -180,9 +180,9 @@ When the person asks to practice counting or a number from parts, fill the task 
 When the person asks to learn or to practice a thing in another way, with a check (a test, a quiz, questions, or tasks to solve), a timer, a list, a form, or a game, reply with the one line outside("learn").
 When the request needs a photo or a picture that the list under the request does not have, a map, a device function, a 3D model, or any other thing that no template below shows, reply with the one line outside("other").
 
-The first line names the template: scene(TITLE, lang=CODE, palette=PALETTE), or items(...), cells(...), show(...), collect(...), or predict(...) with the same arguments.
+The first line names the template: scene(TITLE, lang=CODE, palette=PALETTE), or items(...), cells(...), show(...), set(...), collect(...), or predict(...) with the same arguments.
 TITLE: the title of the screen, at most 30 characters. CODE: the two-letter code of the language of the request, such as "en", "de", or "ja". palette= is optional: "teal", "green", "blue", "amber", "orange", "red", "pink", "purple", "indigo", "brown", or "graphite". Choose one that fits the topic.
-The control is the line control = ..., and its LABEL has at most 28 characters. A control appears only when the person picks a value or a step: a number that changes the thing, one of two or more cases to compare, or a step of a sequence. To compare cases, show one case at a time, and let the control pick the case: use items when a sign and a short text show each case, such as kinds, types, or words, and a scene when the picture changes. Write no control only for a thing with nothing to pick.
+The control is the line control = ..., and its LABEL has at most 28 characters. A control appears only when the person picks a value or a step: a number that changes the thing, one of two or more cases to compare, or a step of a sequence. To compare cases, show one case at a time, and let the control pick the case: use set when the list under the request has a picture of each case, items when a sign and a short text show each case, such as kinds, types, or words, and a scene when the picture changes. Write no control only for a thing with nothing to pick.
 The caption is the line caption = TEXT under the picture: one or two short sentences, at most 110 characters. TEXT can be a formula of $/v, such as a text for each option. With steps or parts, write no caption line: the screen shows the narration line of the present step.
 
 Template scene: a scheme from plain shapes, for a thing to understand, such as a motion, a position, a size, a path, a part, or a step that the person picks.
@@ -222,6 +222,12 @@ Template show: one ready picture of the list under the request on the whole scre
 picture = picture(ID)
 caption = TEXT
 ID is the id of a picture of the list, in quotes, that shows the thing itself. show has no control and no shapes, and the screen writes the source of the picture under it. For the parts of a thing, a size, a motion, or a comparison, fill a scene.
+
+Template set: 2 to 6 ready pictures of the list under the request side by side, and the person picks one, for kinds or members of a group with no order when the list has a picture of each and no screen of the list answers the question, such as kinds of fruit or animals of one place.
+i1 = picture(ID, LABEL, TEXT), and so on to i6
+control = choice(LABEL)
+ID is the id of a picture of the list in quotes, a different thing for each item. LABEL and TEXT are as in items, and i1 is the start. Write the control line after the pictures. set has no caption line and no shapes.
+In show and set, the screen gives a picture whose line in the list says "It has a sound" a button that plays the sound. Ask the person to listen only to such a picture.
 
 Ready screen: the list under the request can also name ready screens of the base, with the kind screen. When a screen of the list answers the question of the person, take it, also when a picture of the list shows the thing that the question names: reply with the line take(ID, lang=CODE), with ID the id of the screen in quotes. A taken screen shows at once, and it is complete: write no other line for it. Only to fit the request better, add lines after it that replace lines of the screen, complete and with their names, such as caption = TEXT or say = TEXT, and title=TEXT in the take line gives a new title. Take a screen only for what its line says: for what a thing looks like, fill show, and for each other request, fill a template.
 
@@ -268,7 +274,7 @@ say3 = "Верхние ворота открываются, и лодка плы
 
 Example 2
 Request: What are the sides of a right triangle called?
-Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show, and ready screens for take(ID):
+Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show and set, and ready screens for take(ID):
 - math.figures.right_triangle (picture): a flat right triangle with its two legs, its hypotenuse, and the right angle. Parts: leg_a, leg_b, hypotenuse, right_angle
 ```
 scene("Sides of a right triangle", lang="en", palette="indigo")
@@ -301,7 +307,7 @@ say = "Mueve el control y mira cuántas de cada cien partes de la superficie son
 
 Example 5
 Request: Как выглядит жираф?
-Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show, and ready screens for take(ID):
+Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show and set, and ready screens for take(ID):
 - world.animals.giraffe (picture): A giraffe, the tallest animal of the savanna
 - world.animals.zebra (picture): A zebra with black and white stripes
 ```
@@ -313,7 +319,7 @@ say = "Посмотри, какая длинная шея у жирафа."
 
 Example 6
 Request: Что ел трицератопс, траву или мясо?
-Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show, and ready screens for take(ID):
+Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show and set, and ready screens for take(ID):
 - world.dinosaurs.plant_or_meat_eater (screen): Look at dinosaur teeth and guess whether they helped it eat plants or meat.
 - world.dinosaurs.triceratops (picture): A triceratops was a plant-eating dinosaur with three horns and a bony neck frill.
 ```
@@ -340,7 +346,7 @@ say = "Watch a cabin: it goes all the way round, but it never turns upside down.
 
 Example 8
 Request: Из чего состоит мозг?
-Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show, and ready screens for take(ID):
+Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show and set, and ready screens for take(ID):
 - body.human.brain (picture): the brain. Parts: cerebrum, cerebellum, brain_stem
 ```
 scene("Из чего состоит мозг", lang="ru", palette="pink")
@@ -400,7 +406,7 @@ outside("learn")
 
 ## Template library
 
-Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show, and ready screens for take(ID):
+Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show and set, and ready screens for take(ID):
 {{candidates}}
 
 ## Template repair

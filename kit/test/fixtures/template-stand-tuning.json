@@ -34,5 +34,9 @@
  {"id": "a-apples-make-ru", "request": "Давай сложим пять яблок", "expect": "template", "entry": null, "word": "collect"},
  {"id": "a-tadpole-en", "request": "What does a tadpole look like?", "expect": "template", "entry": "world.animals.tadpole", "word": "show"},
  {"id": "a-frog-grows-en", "request": "How does a frog grow up?", "expect": "template", "entry": "world.animals.frog_growth"},
- {"id": "a-caterpillar-ru", "request": "Покажи мне гусеницу", "expect": "template", "entry": "world.animals.caterpillar", "word": "show"}
+ {"id": "a-caterpillar-ru", "request": "Покажи мне гусеницу", "expect": "template", "entry": "world.animals.caterpillar", "word": "show"},
+ {"id": "a-farm-ru", "request": "Какие животные живут на ферме?", "expect": "template", "entry": "world.animals.cow", "word": "set"},
+ {"id": "a-dinos-en", "request": "What kinds of dinosaurs were there?", "expect": "template", "entry": "world.dinosaurs.tyrannosaurus", "word": "set"},
+ {"id": "a-doorbell-ru", "request": "Как звенит звонок у домика?", "expect": "template", "entry": "test.things.house", "word": "show"},
+ {"id": "a-moo-en", "request": "What sound does a cow make?", "expect": "template", "entry": "world.animals.cow", "word": "show"}
 ]

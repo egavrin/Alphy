@@ -3,8 +3,10 @@
 //                                   the checked entries to app/src/main/assets/content/, and writes the review sheets of the new and changed
 //                                   entries to evidence/content/sheets/ (outside Git). It exits 1 when an entry has a fault.
 //   bun content/build.js --check    writes nothing, and exits 1 when an entry has a fault or a file that the build writes differs.
-// A second run with no change writes the same bytes: the index holds no time, and each list is in the order of the ids.
+// The build checks pictures, Ogg sounds, and screen templates. Sound checks need ffmpeg on the path.
+// A second run with no change writes the same bytes: the index holds no time, loudness, or peak, and each list follows id order.
 
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
@@ -25,6 +27,8 @@ export const SHEETS = at("../evidence/content/sheets");
 export const FORMAT = 1;
 /** The limits of a picture file: a WebP file, its longer side in pixels, its shorter side, and its bytes. The base holds at most TOTAL bytes. */
 export const PICTURE = { side: 1024, least: 256, bytes: 256 * 1024 };
+/** The limits of a sound: its byte cap, shortest and longest length in seconds, integrated loudness range in LUFS, and true peak cap in dBTP. */
+export const SOUND = { bytes: 256 * 1024, least: 0.4, most: 10, loudness: [-24, -12], peak: -1 };
 /** The byte cap of a screen.plan file. */
 export const SCREEN = { bytes: 16384 };
 export const TOTAL = 500 * 1024 * 1024;
@@ -95,6 +99,50 @@ export function pictureInfo(bytes) {
   return { fault: "its first chunk is not VP8X, VP8, or VP8L" };
 }
 
+/** The codec, channels, and length in seconds of an Ogg sound, or {fault}. Opus uses a granule rate of 48000. */
+export function oggInfo(bytes) {
+  const invalid = { fault: "it is not an Ogg file" }, unsupported = { fault: "an Ogg sound is Vorbis or Opus" };
+  if (bytes.length < 4 || bytes.toString("latin1", 0, 4) !== "OggS") return invalid;
+  let codec, channels, rate, skip = 0, granule = 0n;
+  for (let offset = 0; offset < bytes.length;) {
+    if (offset + 27 > bytes.length || bytes.toString("latin1", offset, offset + 4) !== "OggS" || bytes[offset + 4] !== 0) return invalid;
+    const count = bytes[offset + 26], start = offset + 27 + count;
+    if (start > bytes.length) return invalid;
+    const table = bytes.subarray(offset + 27, start), end = start + table.reduce((sum, size) => sum + size, 0);
+    if (end > bytes.length) return invalid;
+    if (offset === 0) {
+      let size = 0, complete = false;
+      for (const segment of table) {
+        size += segment;
+        if (segment < 255) { complete = true; break; }
+      }
+      if (!complete) return unsupported;
+      const packet = bytes.subarray(start, start + size);
+      if (packet.length >= 16 && packet.toString("latin1", 0, 7) === "\x01vorbis") {
+        codec = "vorbis"; channels = packet[11]; rate = packet.readUInt32LE(12);
+      } else if (packet.length >= 12 && packet.toString("latin1", 0, 8) === "OpusHead") {
+        codec = "opus"; channels = packet[9]; skip = packet.readUInt16LE(10); rate = 48000;
+      } else return unsupported;
+      if (channels !== 1 && channels !== 2) return { fault: `it has ${channels} channels, and a sound has 1 or 2` };
+      if (!rate) return unsupported;
+    }
+    const position = bytes.readBigInt64LE(offset + 6);
+    if (position !== -1n && position > granule) granule = position;
+    offset = end;
+  }
+  return { codec, channels, seconds: Math.round(((Number(granule) - skip) / rate) * 100) / 100 };
+}
+
+/** The last integrated loudness and true peak from ffmpeg, as {loudness, peak}, or {fault}. */
+function loudnessOf(path) {
+  const result = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", path, "-af", "ebur128=peak=true", "-f", "null", "-"], { encoding: "utf8" });
+  if (result.error) return { fault: "the build needs ffmpeg to measure the loudness of a sound" };
+  const loudness = [...result.stderr.matchAll(/\bI:\s+(-?[\d.]+) LUFS/g)].at(-1)?.[1];
+  const peak = [...result.stderr.matchAll(/Peak:\s+(-?[\d.]+|-inf) dBFS/g)].at(-1)?.[1];
+  if (result.status !== 0 || loudness === undefined || peak === undefined) return { fault: "ffmpeg gave no loudness" };
+  return { loudness: Number(loudness), peak: peak === "-inf" ? -Infinity : Number(peak) };
+}
+
 /** The box of a picture with no box of its own: the picture in a square of 100 units, its longer side 100. */
 export const boxOf = ({ width, height }) => (width >= height ? [100, Math.round((1000 * height) / width) / 10] : [Math.round((1000 * width) / height) / 10, 100]);
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -146,10 +194,26 @@ function pictureFaults(entry, folder) {
   return { faults: out, info, box };
 }
 
+/** The file, bytes, length, loudness, and true peak of a sound. Only its length and file metadata go into the index. */
+function soundFaults(entry, folder) {
+  const path = join(folder, entry.file), out = [], number = (value) => Math.round(value * 10) / 10;
+  if (!existsSync(path)) return { faults: [`file: the folder has no ${entry.file}`] };
+  const bytes = readFileSync(path), info = oggInfo(bytes);
+  if (info.fault) return { faults: [`file: ${info.fault}`] };
+  if (bytes.length > SOUND.bytes) out.push(`file: it has ${bytes.length} bytes, and its cap is ${SOUND.bytes}`);
+  if (info.seconds < SOUND.least || info.seconds > SOUND.most) out.push(`file: it is ${number(info.seconds)} s long, and a sound is from ${SOUND.least} to ${SOUND.most} s long`);
+  if (entry.seconds !== undefined && Math.abs(entry.seconds - info.seconds) > 0.1 + Number.EPSILON * Math.max(1, info.seconds)) out.push(`seconds: the entry says ${number(entry.seconds)}, and the file is ${number(info.seconds)} s long`);
+  const measured = loudnessOf(path);
+  if (measured.fault) return { faults: [...out, `file: ${measured.fault}`] };
+  if (measured.loudness < SOUND.loudness[0] || measured.loudness > SOUND.loudness[1]) out.push(`file: the loudness is ${number(measured.loudness)} LUFS, and a sound is from ${SOUND.loudness[0]} to ${SOUND.loudness[1]} LUFS`);
+  if (measured.peak > SOUND.peak) out.push(`file: the true peak is ${number(measured.peak)} dBTP, and its cap is ${SOUND.peak} dBTP`);
+  return { faults: out, info: { seconds: info.seconds, bytes: bytes.length, sha256: sha256(bytes) } };
+}
+
 /**
  * The check of each entry file: the JSON, the schema, the id against its folder, the alias, and the limits of its kind. Returns [{dir, entry, faults,
- * index}] with index the catalog item of a picture with no fault that is filled or checked, else null. A screen with no fault gets screen true
- * for checkBase to compile its file. A sound with a file stays filled until the checks of stage 2.
+ * index}] with index the catalog item of a picture or sound with no fault that is filled or checked, else null. A screen with no fault gets
+ * screen true for checkBase to compile its file. A picture keeps its sound reference only when the sound has an index item.
  */
 export function checkEntries(root = ROOT) {
   const files = entryFiles(root), aliases = new Map();
@@ -165,13 +229,27 @@ export function checkEntries(root = ROOT) {
     }
     if (faults.length || entry.status === "planned") return { dir, path, text, entry, faults, index: null };
     if (entry.kind === "screen") return { dir, path, text, entry, faults: [], index: null, screen: true };
-    if (entry.kind !== "picture") return { dir, path, text, entry, faults: [`kind: the build checks the files of a ${entry.kind} in a later stage, so this entry stays filled`], index: null };
+    const { status, recipe, file, ...kept } = entry;
+    if (entry.kind === "sound") {
+      const sound = soundFaults(entry, dirname(path));
+      if (sound.faults.length) return { dir, path, text, entry, faults: sound.faults, index: null };
+      const index = { ...kept, seconds: sound.info.seconds, file: { path: `entries/${dir}/${file}`, bytes: sound.info.bytes, sha256: sound.info.sha256 } };
+      return { dir, path, text, entry, faults: [], index };
+    }
     const picture = pictureFaults(entry, dirname(path));
     if (picture.faults.length) return { dir, path, text, entry, faults: picture.faults, index: null };
-    const { status, recipe, file, ...kept } = entry;
     const index = { ...kept, box: picture.box, ...(picture.info && { file: { path: `entries/${dir}/${file}`, bytes: picture.info.bytes, sha256: picture.info.sha256, width: picture.info.width, height: picture.info.height, alpha: picture.info.alpha } }) };
     return { dir, path, text, entry, faults: [], index };
   });
+  const byId = new Map(out.filter((one) => one.entry).map((one) => [one.entry.id, one]));
+  for (const one of out) {
+    if (one.index?.kind !== "picture" || !one.entry.sound) continue;
+    const sound = byId.get(one.entry.sound);
+    if (sound?.entry.kind !== "sound") {
+      one.faults.push(`sound: the base has no sound entry ${one.entry.sound}`);
+      one.index = null;
+    } else if (!sound.index) delete one.index.sound;
+  }
   return capped(out);
 }
 

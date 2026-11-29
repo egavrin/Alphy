@@ -1,0 +1,44 @@
+{
+ "id": "test.sounds.bubbles",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пузырьки воды"
+  ],
+  "en": [
+   "water bubbles"
+  ]
+ },
+ "line": {
+  "ru": "Пузырьки тихо булькают в воде",
+  "en": "Bubbles make a soft sound in water"
+ },
+ "words": {
+  "ru": [
+   "вода",
+   "булькать",
+   "аквариум"
+  ],
+  "en": [
+   "water",
+   "bubble",
+   "aquarium"
+  ]
+ },
+ "topics": [
+  "test.sounds"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "sound.ogg",
+ "seconds": 0.9,
+ "source": {
+  "made": "recorded",
+  "credit": "Alphy test sound",
+  "link": ""
+ },
+ "recipe": "Use ffmpeg only. Make a water bubble sound with short sine tones and filtered noise over 0.9 seconds. Normalize to -18 LUFS with a true peak of -2 dBTP. Encode mono Ogg Vorbis at 44100 Hz."
+}

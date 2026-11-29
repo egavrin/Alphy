@@ -1,0 +1,9 @@
+set("Животные фермы", lang="ru", palette="green")
+i1 = picture("world.animals.cow", "Корова", "Корова ест траву и даёт молоко.")
+i2 = picture("world.animals.pig", "Свинья", "Свинья любит валяться в грязи, так она охлаждается.")
+i3 = picture("world.animals.sheep", "Овца", "Из шерсти овцы делают тёплую пряжу.")
+i4 = picture("world.animals.goat", "Коза", "Коза ловко лазает по камням и склонам.")
+i5 = picture("world.animals.horse", "Лошадь", "Лошадь быстро бегает и может везти телегу.")
+i6 = picture("world.animals.chicken", "Курица", "Курица несёт яйца и клюёт зёрна.")
+control = choice("Животное")
+say = "Выбери животное и посмотри на него."

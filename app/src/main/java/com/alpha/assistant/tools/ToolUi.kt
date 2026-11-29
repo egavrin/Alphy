@@ -1072,13 +1072,23 @@ private fun hasLiveControl(node: JSONObject): Boolean {
     val visibleUi = remember(current.ui, localButtons) {
         if (localButtons) JSONObject(current.ui).takeUnless(::hasLiveControl) else null
     }
+    // A sound button plays its sound entry after an accepted tap, a finger tap and a spoken press alike (content base plan, C2.2).
+    val sound = remember { ContentSound(navigationContext) }
+    DisposableEffect(sound) { onDispose { sound.stop() } }
+    val soundGate = LocalSoundGate.current
     // True when the controller accepted the tap. A finger tap ignores it, and a spoken press reports it.
     val tap: (String, Any?) -> Boolean = { id, value ->
         // The glide of the change of a template scene ends 250 ms after this press (block 2 plan, M5).
         SurfaceGlide.pressed()
-        if (value == null && visibleUi?.let { ToolUiCatalog.action(it, id)?.optString("type") } == "button") {
+        // The sound of the state before the tap: the tap of a sound button changes no value that names its sound.
+        val played = if (value == null) ToolUiCatalog.action(JSONObject(current.ui), id)?.let { node ->
+            node.optString("sound").ifEmpty { node.optString("soundBind").takeIf { it.isNotEmpty() }?.let { runCatching { ToolUiCatalog.value(JSONObject(current.state), it) as? String }.getOrNull() }.orEmpty() }
+        }?.takeIf { it.isNotEmpty() } else null
+        val accepted = if (value == null && visibleUi?.let { ToolUiCatalog.action(it, id)?.optString("type") } == "button") {
             controller.queueLocalButton(current, id, buttonHost) { buttonHost.get() && currentVisibility && navigationForeground() }
         } else controller.interact(current,id,value,deviceHost,navigationForeground) {intent ->check(navigationForeground());navigationContext.startActivity(intent)}
+        if (accepted && played != null) sound.play(played, soundGate)
+        accepted
     }
     // A spoken press of the voice talk is a tap of its control, so it runs only when a tap could (plan D, Dc1).
     val pressTap by rememberUpdatedState(tap.takeIf { enabled && !controller.settlingPhoto })

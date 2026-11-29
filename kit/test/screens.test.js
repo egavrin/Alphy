@@ -25,7 +25,7 @@ async function inBase(run) {
   const root = mkdtempSync(join(tmpdir(), "content-screens-")), assets = join(root, "assets");
   const folder = join(root, "entries/test/screens/kite_wind"), before = [...new Set(LIBRARY.entries.values())];
   try {
-    for (const dir of ["animals/fish", "things/kite", "screens/kite_wind"]) cpSync(join(TEST, dir), join(root, "entries/test", dir), { recursive: true });
+    for (const dir of ["animals/fish", "sounds/bubbles", "things/kite", "screens/kite_wind"]) cpSync(join(TEST, dir), join(root, "entries/test", dir), { recursive: true });
     return await run({ root, assets, folder, entryPath: join(folder, "entry.json"), screenPath: join(folder, "screen.plan") });
   } finally {
     useEntries(before);
@@ -77,7 +77,7 @@ test("C3: planned screens stay planned, checked screens have file metadata and c
   const firstBytes = list.map(([path, data]) => [relative(base.root, path), Buffer.from(data)]);
   const written = writeOutputs(list), savedBytes = written.map((path) => [path, readFileSync(path)]);
   const catalog = catalogEntries(readFileSync(join(base.root, "index/catalog.json"), "utf8"));
-  expect(catalog.map((item) => item.id)).toEqual(["test.animals.fish", ID, "test.things.kite"]);
+  expect(catalog.map((item) => item.id)).toEqual(["test.animals.fish", ID, "test.sounds.bubbles", "test.things.kite"]);
   const item = catalog.find((one) => one.id === ID), { status, recipe, ...fields } = entry;
   expect(item).toEqual({ ...fields, file: {
     path: "entries/test/screens/kite_wind/screen.plan", bytes: Buffer.byteLength(screen), sha256: createHash("sha256").update(screen).digest("hex"),
@@ -217,7 +217,7 @@ test("C3: a new screen folder and one build make a checked candidate that take c
   const results = await checkBase(base.root), written = writeOutputs(outputs(results, base.root, base.assets));
   expect(results.flatMap((one) => one.faults)).toEqual([]);
   expect(written.map((path) => relative(base.root, path)).sort()).toEqual([
-    "assets/catalog.json", "assets/entries/test/animals/fish/picture.webp", "assets/entries/test/screens/kite_wind/screen.plan",
+    "assets/catalog.json", "assets/entries/test/animals/fish/picture.webp", "assets/entries/test/screens/kite_wind/screen.plan", "assets/entries/test/sounds/bubbles/sound.ogg",
     "assets/entries/test/things/kite/picture.webp", "entries/test/screens/kite_wind/entry.json", "index/catalog.json", "index/coverage.md",
   ]);
   const entries = indexEntries(base.root), item = entries.find((one) => one.id === ID);

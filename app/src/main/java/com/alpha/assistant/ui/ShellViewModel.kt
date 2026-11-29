@@ -188,6 +188,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     internal val livePresses: Flow<VoicePress>? get() = liveBridge?.presses
     /** A touch on the stage of the voice mode starts or ends (plan "one scene", Task 6). */
     internal fun liveStageTouch(down: Boolean) { liveBridge?.stageTouch(down) }
+    /** A sound of a screen on the stage plays for [ms]: true when a voice talk is on and keeps the sound out of its microphone (content base plan, C2.1). */
+    internal fun liveSound(ms: Long): Boolean = liveBridge?.stageSound(ms) != null
     /** The voice walks the steps of a scene (plan "one scene", decision 17). */
     internal val liveWalking: Boolean get() = liveBridge?.walking == true
     /** The last actions on the stage app for the routing line (plan "one scene", decision 10). */

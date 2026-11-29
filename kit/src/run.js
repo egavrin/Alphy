@@ -142,7 +142,9 @@ const NODES = {
   // A selected button stays filled, also beside a second selected one, and a button that is not selected is tonal.
   Button: (n, at) => {
     const variant = n.props.variant ?? (n.props.selected === undefined ? undefined : n.props.selected ? "filled" : "tonal");
-    return { type: "button", text: at.caption(n.props.label), action: at.action(), ...(variant && { variant }), ...iconOf(n) };
+    // The host plays the sound of the id after a tap: a fixed id is sound, and a formula is soundBind, the place of its value.
+    const sound = n.props.sound === undefined ? {} : at.value("sound"), played = sound.bind ? { soundBind: sound.bind } : sound.sound ? { sound: sound.sound } : {};
+    return { type: "button", text: at.caption(n.props.label), action: at.action(), ...(variant && { variant }), ...iconOf(n), ...played };
   },
   // An IconButton with no action is a sign: Alphy draws its glyph with no button.
   IconButton: (n, at) => ({ type: "icon", name: iconOf(n).icon, text: at.caption(n.props.label), ...(n.props.action && { action: at.action() }) }),

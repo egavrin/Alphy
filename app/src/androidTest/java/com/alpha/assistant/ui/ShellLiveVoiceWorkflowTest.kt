@@ -626,7 +626,7 @@ class ShellLiveVoiceWorkflowTest {
             val button = checkNotNull(robot.composedBoundsIn(scenario, STAGE, robot.hasText(CHOICE_BUTTON)))
             val status = checkNotNull(robot.composedBoundsIn(scenario, STRIP, robot.hasText(robot.text(R.string.live_voice_listening))))
             assertTrue("the microphone sound goes out before a touch", heard())
-            hold(scenario, space) { down ->
+            robot.hold(scenario, space) { down ->
                 assertFalse("a touch that is down sends no sound", heard())
                 SystemClock.sleep(maxOf(0, down + 1_300 - SystemClock.uptimeMillis()))
                 assertTrue("a touch that stays down opens the microphone after 1000 ms", heard())
@@ -634,33 +634,14 @@ class ShellLiveVoiceWorkflowTest {
             assertFalse("the end of the touch closes the microphone for 300 ms", heard())
             SystemClock.sleep(500)
             assertTrue("the microphone opens 300 ms after the end", heard())
-            hold(scenario, status) { assertTrue("a touch on the strip closes nothing", heard()) }
+            robot.hold(scenario, status) { assertTrue("a touch on the strip closes nothing", heard()) }
             assertTrue("the end of a touch on the strip closes nothing", heard())
-            hold(scenario, button) {}
+            robot.hold(scenario, button) {}
             robot.waitUntil { JSONObject(stored(model, app).state).getString("cay") == "Yeşil çay" }
         }
 
     /** Gives the session one loud capture block and returns whether its append holds a sample that is not zero. */
-    private fun heard(): Boolean {
-        val before = socket.inputSounds().size
-        audio.capture(Random.pcmBlock(0.15))
-        robot.waitUntil { socket.inputSounds().size > before }
-        return socket.inputSounds()[before]
-    }
-
-    /** Holds one finger on the center of the window rectangle [at] during [during], which gets the uptime after the down. */
-    private fun hold(scenario: ActivityScenario<CloudTestActivity>, at: Rect, during: (Long) -> Unit) {
-        val origin = IntArray(2)
-        scenario.onActivity { it.window.decorView.getLocationOnScreen(origin) }
-        val downTime = SystemClock.uptimeMillis()
-        fun send(action: Int) {
-            val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, origin[0] + at.exactCenterX(), origin[1] + at.exactCenterY(), 0)
-            event.source = InputDevice.SOURCE_TOUCHSCREEN
-            try { assertTrue("touch event $action", robot.automation.injectInputEvent(event, true)) } finally { event.recycle() }
-        }
-        send(MotionEvent.ACTION_DOWN)
-        try { during(SystemClock.uptimeMillis()) } finally { send(MotionEvent.ACTION_UP) }
-    }
+    private fun heard() = socket.heard(audio, robot)
 
     /** A press of a button that the app refuses, because an operation of the apps starts as the press comes, changes nothing. */
     @Test fun aPressOfAButtonThatTheAppRefusesDoesNotRun() = pressThatTheAppRefuses("Yeşil çay seç")
@@ -2065,4 +2046,26 @@ class ShellLiveVoiceWorkflowTest {
         /** A memory-add step as the proposal reads its card: the label, the «after» text, and the non-reversible note. */
         fun added(fact: String) = "Добавить факт, После: $fact, Нельзя отменить через Alphy"
     }
+}
+
+/** Gives the session one loud capture block of [audio] and returns whether its append to GPT-Live holds a sample that is not zero. */
+internal fun FakeLiveTransport.heard(audio: FakeLiveAudio, robot: ShellRobot): Boolean {
+    val before = inputSounds().size
+    audio.capture(Random.pcmBlock(0.15))
+    robot.waitUntil { inputSounds().size > before }
+    return inputSounds()[before]
+}
+
+/** Holds one finger on the center of the window rectangle [at] during [during], which gets the uptime after the down. */
+internal fun ShellRobot.hold(scenario: ActivityScenario<CloudTestActivity>, at: Rect, during: (Long) -> Unit) {
+    val origin = IntArray(2)
+    scenario.onActivity { it.window.decorView.getLocationOnScreen(origin) }
+    val downTime = SystemClock.uptimeMillis()
+    fun send(action: Int) {
+        val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, origin[0] + at.exactCenterX(), origin[1] + at.exactCenterY(), 0)
+        event.source = InputDevice.SOURCE_TOUCHSCREEN
+        try { assertTrue("touch event $action", automation.injectInputEvent(event, true)) } finally { event.recycle() }
+    }
+    send(MotionEvent.ACTION_DOWN)
+    try { during(SystemClock.uptimeMillis()) } finally { send(MotionEvent.ACTION_UP) }
 }

@@ -124,8 +124,9 @@ function smokeRun(file, limit, clock) {
         reset();
         const found = controls().find((control) => control.key === key);
         if (!found) continue;
-        // The tab that is open does nothing when a person taps it. That is the rule of the host, not a fault of the app.
-        if (found.node.tab && found.node.props.selected) continue;
+        // The tab that is open does nothing when a person taps it. That is the rule of the host, not a fault of the app. A sound button plays a
+        // sound, which the run cannot see or hear (content base plan, C2.2).
+        if ((found.node.tab && found.node.props.selected) || found.node.props.sound !== undefined) continue;
         const { node, parent } = found, p = node.props, title = titleOf(node), faultOf = (fault) => `${named(fault.where)}: ${fault.message}`;
         let seen = look(screen());
         const own = look({ ...node, children: [] }), known = new Set(app.faults.map(faultOf));

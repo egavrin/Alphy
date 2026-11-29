@@ -573,6 +573,11 @@ private val miniAppOtherLanguage = mapOf(
         } }
     }
     val videoUi = remember(videoHost, root, edits) { videoHost?.let { NativeVideoUi(it, root, edits::allowAction) } }
+    // A control can keep the event lambda of an earlier composition, such as a choice of the dialogue stage that was composed while the
+    // controller was busy. The gate reads the newest values, so a tap of an enabled control is not lost (job C2: set-6-en lost it in 9 of 22 runs).
+    val gate by rememberUpdatedState<(String, Any?) -> Unit> { id, payload ->
+        if(enabled && runCatching {ToolUiCatalog.validateAction(root,id,payload,values)}.isSuccess && edits.allowAction()) event(id,payload)
+    }
     Surface(Modifier.fillMaxWidth(), color = background) {
         CompositionLocalProvider(LocalEmbeddedTool provides embedded, LocalToolBackground provides background,
             LocalRouteSystemBack provides (routeSystemBackEnabled && !embedded),
@@ -584,9 +589,7 @@ private val miniAppOtherLanguage = mapOf(
                 // A root with no split gets the title above it.
                 if (dialogueTitle != null && split == null) DialogueTitle(dialogueTitle, Modifier.padding(bottom = 12.dp))
                 NativeNode(root,values,enabled,imageVersion,imageLoader,imageAvailable,guardedCalendar,false,heading,courseSceneSlot=sceneSlot,
-                    dialogueSplit=split,dialogueTitle=dialogueTitle) { id,payload ->
-                    if(enabled && runCatching {ToolUiCatalog.validateAction(root,id,payload,values)}.isSuccess && edits.allowAction()) event(id,payload)
-                }
+                    dialogueSplit=split,dialogueTitle=dialogueTitle) { id,payload -> gate(id,payload) }
             }
         }
     }
@@ -2674,18 +2677,21 @@ private val SEGMENT_ROOM = SegmentedButtonDefaults.IconSize + 8.dp + SEGMENT_SID
                 val widest = widestLabel(values, MaterialTheme.typography.labelLarge)
                 val cellColors = SegmentedButtonDefaults.colors()
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    // A selected segment shows its label on one line beside the check and inside its content padding ([SEGMENT_ROOM]). The segments share
-                    // the row, and their borders of 1 dp overlap. When a label does not fit its share, the options are cells that wrap, each label whole (L1 item 4: "Dokumen te").
-                    val (check, border) = with(LocalDensity.current) { SEGMENT_ROOM.roundToPx() to 1.dp.roundToPx() }
-                    if (constraints.hasBoundedWidth && values.size * (widest + check) > constraints.maxWidth + (values.size - 1) * border)
+                    // The segments share the row, and their borders of 1 dp overlap. As in Alpha 26, the options are cells that wrap, each label whole,
+                    // when the widest label and the check with its gap of 8 dp do not fit a share (L1 item 4: "Dokumen te"). In a row, the selected
+                    // label lies on one line beside its check and inside its side padding ([SEGMENT_ROOM], job C3 F3.1): all labels of the row get one
+                    // smaller font size where the normal size does not fit, down to 10 sp, and under it the options are cells (job C2, R1).
+                    val (check, border) = with(LocalDensity.current) { (SegmentedButtonDefaults.IconSize + 8.dp).roundToPx() to 1.dp.roundToPx() }
+                    val bounded = constraints.hasBoundedWidth
+                    val font = segmentFont(values, MaterialTheme.typography.labelLarge,
+                        if (bounded) (constraints.maxWidth + (values.size - 1) * border) / values.size else Int.MAX_VALUE)
+                    if (font == null || bounded && values.size * (widest + check) > constraints.maxWidth + (values.size - 1) * border)
                         NativeSceneChoices(null, values, enabled, Modifier, ::selected, ::choose, cellColors.activeContainerColor, cellColors.activeContentColor)
                     else SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                         values.forEachIndexed {index,option -> SegmentedButton(selected(option.get("value")),{choose(option.get("value"))},
                             SegmentedButtonDefaults.itemShape(index,values.size),modifier=Modifier.weight(1f).fillMaxHeight().sizeIn(minHeight=48.dp),
                             enabled=enabled,contentPadding=SEGMENT_PADDING) {
-                                // A narrow option shrinks its label, so a word such as "Quarterly" does not break.
-                                Text(option.getString("text"),maxLines=2,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center,
-                                    autoSize=WholeWordAutoSize(10.sp,LocalTextStyle.current.fontSize))
+                                Text(option.getString("text"),maxLines=1,textAlign=TextAlign.Center,fontSize=font)
                             } }
                     }
                 }
@@ -2741,11 +2747,29 @@ private val SEGMENT_ROOM = SegmentedButtonDefaults.IconSize + 8.dp + SEGMENT_SID
 @Composable
 private fun widestLabel(options: List<JSONObject>, style: androidx.compose.ui.text.TextStyle): Int {
     val measurer = rememberTextMeasurer(cacheSize = options.size)
-    return remember(options, style, measurer) { options.maxOf { measurer.measure(it.getString("text"), style = style, softWrap = false).size.width } }
+    return remember(options, style, measurer) { measurer.widest(options, style) }
+}
+
+private fun androidx.compose.ui.text.TextMeasurer.widest(options: List<JSONObject>, style: androidx.compose.ui.text.TextStyle) =
+    options.maxOf { measure(it.getString("text"), style = style, softWrap = false).size.width }
+
+/**
+ * The font size of a segmented row: the largest size from the size of [style] down to 10 sp, in steps of 1 sp, at which the widest label and
+ * [SEGMENT_ROOM] fit [share] px, or null when no size fits (job C2, R1). It does not depend on the selection, so a tap moves no label.
+ */
+@Composable
+private fun segmentFont(options: List<JSONObject>, style: androidx.compose.ui.text.TextStyle, share: Int): TextUnit? {
+    val measurer = rememberTextMeasurer(cacheSize = options.size * 5)
+    val room = with(LocalDensity.current) { SEGMENT_ROOM.roundToPx() }
+    return remember(options, style, share, room, measurer) {
+        generateSequence(style.fontSize.value) { it - 1f }.takeWhile { it >= 10f }.map { it.sp }.firstOrNull { size ->
+            measurer.widest(options, style.copy(fontSize = size)) + room <= share
+        }
+    }
 }
 
 /**
- * Cells of a single choice that wrap. A scene choice of a course keeps its fixed blue. A segmented control whose labels do not fit
+ * Cells of a single choice that wrap in rows of near-equal counts. A scene choice of a course keeps its fixed blue. A segmented control whose labels do not fit
  * passes the colors of its selected segment and no label, because its title stands over it.
  */
 @Composable
@@ -2772,13 +2796,16 @@ private fun NativeSceneChoices(
         if (label != null) contentDescription = label
         isTraversalGroup = true
     }) {
-        val columns = with(density) {
+        val fit = with(density) {
             val minWidth = maxOf(48.dp.roundToPx(),
                 textWidth + horizontalPadding.roundToPx() * 2 + checkSize.roundToPx() + labelGap.roundToPx())
             val gap = cellGap.roundToPx()
             if (constraints.hasBoundedWidth) ((constraints.maxWidth + gap) / (minWidth + gap)).coerceIn(1, options.size)
             else 1
         }
+        // The rows get near-equal counts: 4 cells with room for 3 stand as 2 + 2, not 3 + 1 (job C2, fix list 1, F2).
+        val rows = (options.size + fit - 1) / fit
+        val columns = (options.size + rows - 1) / rows
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(cellGap)) {
             for (row in options.chunked(columns)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(cellGap)) {

@@ -1,0 +1,44 @@
+{
+ "id": "test.sounds.foghorn",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "туманный горн"
+  ],
+  "en": [
+   "foghorn"
+  ]
+ },
+ "line": {
+  "ru": "Низкий гудок предупреждает корабли в тумане",
+  "en": "A low horn warns ships in fog"
+ },
+ "words": {
+  "ru": [
+   "туман",
+   "корабль",
+   "гудок"
+  ],
+  "en": [
+   "fog",
+   "ship",
+   "horn"
+  ]
+ },
+ "topics": [
+  "test.sounds"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "sound.ogg",
+ "seconds": 3.0,
+ "source": {
+  "made": "recorded",
+  "credit": "Alphy test sound",
+  "link": ""
+ },
+ "recipe": "Use ffmpeg only. Mix low sine tones into a horn sound over 3 seconds. Apply a short fade at each end. Normalize to -18 LUFS with a true peak of -2 dBTP. Encode mono Ogg Vorbis at 44100 Hz."
+}

@@ -157,6 +157,8 @@ export function readTemplate(text) {
     if (say) lines.push({ name: narration.name, raw: say, tree: { k: "lit", v: narration.name } });
   }
   const rank = (name) => (name === word ? 0 : ready.lines.indexOf(entryNamed(ready, name)) + 1);
+  // Each line keeps its place in the text (at) before the lines go in the order of the table.
+  lines.forEach((line, index) => { line.at = index; });
   lines.sort((a, b) => rank(a.name) - rank(b.name));
   return { word, lines, faults, misses };
 }
@@ -315,8 +317,13 @@ export function buildTemplate(text, stored, build, preview = false) {
     if (!read.lines[0].tree) return faults[0];
     const ready = READY[read.word];
     // A template with parts that come with later lines gives its first preview frame only when those lines are read (first), so each part of the
-    // screen is in its place from the first frame and none moves when a later line comes (stage B, fix round 1, R6).
-    if (preview) return ready.first && !read.lines.some((line) => line.name === ready.first && line.tree) ? `${read.word}: the preview waits for the line ${ready.first}` : null;
+    // screen is in its place from the first frame and none moves when a later line comes (stage B, fix round 1, R6). With after, the first line
+    // counts only after that many lines of that entry: a set reply with its choice before its pictures gets no frame until the end (job C2).
+    if (preview) {
+      const first = read.lines.find((line) => line.name === ready.first && line.tree), { line: before, count = 0 } = ready.after ?? {};
+      const firstRead = Boolean(first) && read.lines.filter((line) => line.tree && line.at < first.at && entryNamed(ready, line.name)?.name === before).length >= count;
+      return ready.first && !firstRead ? `${read.word}: the preview waits for the line ${ready.first}` : null;
+    }
     const { line: name, count, fault } = ready.whole, entry = ready.lines.find((one) => one.name === name);
     return read.lines.filter((line) => line.tree?.k === "call" && !leftOut.has(line.name) && entryNamed(ready, line.name) === entry).length >= count ? null : fault;
   };

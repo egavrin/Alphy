@@ -49,6 +49,12 @@ export function entryOf(name) {
   return Object.hasOwn(ELEMENTS, name) ? { kind: "element", name, entry: ELEMENTS[name] } : null;
 }
 
+/** The sound entry of an id when the call has it with its file, else null (content base plan, C2.2). A picture names its sound with its field sound. */
+export function soundOf(id) {
+  const item = typeof id === "string" ? LIBRARY.entries.get(id) : undefined;
+  return item?.kind === "sound" && item.file ? item : null;
+}
+
 const isText = (node) => node?.k === "lit" && typeof node.v === "string";
 const numberOf = (node) => (node?.k === "lit" && typeof node.v === "number" ? node.v : node?.k === "un" && node.op === "-" && typeof node.arg?.v === "number" ? -node.arg.v : undefined);
 const pathIn = (node) => node && typeof node === "object" && (node.k === "path" || Object.values(node).some(pathIn));

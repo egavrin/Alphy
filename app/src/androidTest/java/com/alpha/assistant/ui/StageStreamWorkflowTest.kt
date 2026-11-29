@@ -670,6 +670,8 @@ internal const val CONTINUE_REQUEST = "Продолжай"
 /** Spoken presses of a collect task (stage B, B4): the routing model reads them as presses of «Больше» and of «Проверить». */
 internal const val MORE_REQUEST = "Добавь ещё один"
 internal const val CHECK_REQUEST = "Проверь"
+/** A spoken press of the sound button of a screen (content base plan, C2.2): the routing model reads it as a press of «Послушать». */
+internal const val LISTEN_REQUEST = "Включи звук"
 /** The sentence of each step of [STEPPED]. */
 internal val SAYS = listOf("Корабль полый, и вода держит его.", "$NAIL сплошной, и он тонет.", "Лодка тоже полая и плавает.")
 internal val NARRATION_LINES: List<String> get() = SAYS.mapIndexed { index, say -> "say${index + 1} = \"$say\"" }
@@ -712,11 +714,26 @@ internal fun stageControlOn(robot: ShellRobot) =
 internal fun stageHasText(robot: ShellRobot, text: String) = readStage(robot) { nodes -> nodes.any { robot.hasText(text)(it.config) } }
 
 /** The window bounds of the first node in the stage with [text], or null. */
-internal fun stageBounds(robot: ShellRobot, text: String): Rect? = readStage(robot) { nodes ->
-    nodes.firstOrNull { robot.hasText(text)(it.config) }?.let { node ->
-        val at = node.positionInWindow
-        Rect(at.x.roundToInt(), at.y.roundToInt(), (at.x + node.size.width).roundToInt(), (at.y + node.size.height).roundToInt())
-    }
+internal fun stageBounds(robot: ShellRobot, text: String): Rect? = readStage(robot) { nodes -> nodes.firstOrNull { robot.hasText(text)(it.config) }?.bounds() }
+
+/** The window bounds of the large picture card on the stage (its testTag), or null. */
+internal fun stagePicture(robot: ShellRobot): Rect? =
+    readStage(robot) { nodes -> nodes.firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == STAGE_PICTURE_TAG }?.bounds() }
+
+/**
+ * The window bounds of the canvas of the drawing [title] on the stage, or null. Its accessible name is the title, then its texts. A drawing
+ * with no text and no label, such as one picture of show, has the title alone as its name.
+ */
+internal fun stageCanvas(robot: ShellRobot, title: String): Rect? = readStage(robot) { nodes ->
+    nodes.firstOrNull { it.description().let { name -> name == title || name?.startsWith("$title.") == true } }?.bounds() }
+
+/** The accessible name of a node, or null. */
+internal fun SemanticsNode.description() = config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
+
+/** The window bounds of a node. */
+internal fun SemanticsNode.bounds(): Rect {
+    val at = positionInWindow
+    return Rect(at.x.roundToInt(), at.y.roundToInt(), (at.x + size.width).roundToInt(), (at.y + size.height).roundToInt())
 }
 
 /** Runs [check] every 30 ms for [ms]. */
@@ -800,6 +817,7 @@ internal class StreamTalk(private val templates: List<Streamed>, private val pla
             CONTINUE_REQUEST -> chatDecision("press", "Готово.", CONTINUE_LABEL)
             MORE_REQUEST -> chatDecision("press", "Готово.", "Больше")
             CHECK_REQUEST -> chatDecision("press", "Готово.", "Проверить")
+            LISTEN_REQUEST -> chatDecision("press", "Готово.", "Послушать")
             AS_TABLE_REQUEST -> JSONObject(chatDecision("refine", "Показываю таблицей.", "The planets as a table")).put("family", "data").toString()
             else -> chatDecision("answer", "Fixture response")
         }, false))

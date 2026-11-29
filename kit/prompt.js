@@ -29,11 +29,17 @@ export const filled = (text, values = registryValues()) => text.replace(/\{\{(\w
 export const PROMPT = { ...SECTIONS, Template: filled(SECTIONS.Template) };
 /**
  * The line of a candidate of the content base (a catalog item, content/build.js): its id, its kind, its line in English (else its first line),
- * and the ids of its parts. LibrarySearch.kt and AppFilePrompt.kt write the same line.
+ * the ids of its parts, and "It has a sound" for a picture that names a sound. LibrarySearch.kt and AppFilePrompt.kt write the same line.
  */
-export const candidateLine = (item) => `- ${item.id} (${item.kind}): ${item.line.en ?? Object.values(item.line)[0]}${item.parts?.length ? `. Parts: ${item.parts.map((part) => part.id).join(", ")}` : ""}`;
-/** The text of the entries of the base that fit a request (the section "Template library"): one line for each candidate. */
-export const candidatesText = (items) => (items.length ? PROMPT["Template library"].replace("{{candidates}}", items.map(candidateLine).join("\n")) : "");
+export const candidateLine = (item) => `- ${item.id} (${item.kind}): ${item.line.en ?? Object.values(item.line)[0]}${item.parts?.length ? `. Parts: ${item.parts.map((part) => part.id).join(", ")}` : ""}${item.sound ? ". It has a sound" : ""}`;
+/**
+ * The text of the entries of the base that fit a request (the section "Template library"): one line for each candidate. A sound entry gets no
+ * line: no line of a template names a sound, and its picture plays it (content base plan, C2.4).
+ */
+export function candidatesText(items) {
+  const lines = items.filter((item) => item.kind !== "sound").map(candidateLine);
+  return lines.length ? PROMPT["Template library"].replace("{{candidates}}", lines.join("\n")) : "";
+}
 /** The first 12 hex digits of the SHA-256 of the named sections of sections, in the order of names. */
 export const hashOf = (names, sections = PROMPT) => new Bun.CryptoHasher("sha256").update(JSON.stringify(Object.fromEntries(names.map((name) => [name, sections[name]])))).digest("hex").slice(0, 12);
 /**

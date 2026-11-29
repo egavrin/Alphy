@@ -1,0 +1,44 @@
+{
+ "id": "test.sounds.doorbell",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дверной звонок"
+  ],
+  "en": [
+   "doorbell"
+  ]
+ },
+ "line": {
+  "ru": "Четыре тона дверного звонка",
+  "en": "Four tones of a doorbell"
+ },
+ "words": {
+  "ru": [
+   "дверь",
+   "звонок",
+   "звук"
+  ],
+  "en": [
+   "door",
+   "bell",
+   "sound"
+  ]
+ },
+ "topics": [
+  "test.sounds"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "sound.ogg",
+ "seconds": 1.2,
+ "source": {
+  "made": "recorded",
+  "credit": "Alphy test sound",
+  "link": ""
+ },
+ "recipe": "Use ffmpeg only. Make four bell tones with sine sources over 1.2 seconds. Apply a short fade to each tone. Normalize to -18 LUFS with a true peak of -2 dBTP. Encode mono Ogg Vorbis at 44100 Hz."
+}

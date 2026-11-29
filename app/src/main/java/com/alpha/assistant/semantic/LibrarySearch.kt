@@ -23,17 +23,17 @@ import org.json.JSONObject
 
 /** The pictures that the template prompt gets for one request (stage 6, S1 and S3). */
 internal const val LIBRARY_CANDIDATES = 24
-/** The sounds and the stored screens that the prompt gets for one request beside the pictures (content base plan, C1.5). */
-internal const val LIBRARY_SOUNDS = 4
+/** The stored screens that the prompt gets for one request beside the pictures (content base plan, C1.5). A sound comes only with its picture (C2). */
 internal const val LIBRARY_SCREENS = 8
 /** The longest wait of a template call for its candidates (S4): a later search gives the call the elements only. */
 internal const val LIBRARY_WAIT_MS = 150L
 
 /**
  * One entry of the content base (content/catalog.json, ContentBase): its id, its kind, its names and other words in each language, its one line
- * (in English, else its first line), and the ids of its parts.
+ * (in English, else its first line), the ids of its parts, and the id of the sound of a picture, else "".
  */
-internal data class LibraryEntry(val id: String, val kind: String, val names: List<String>, val words: List<String>, val line: String, val parts: List<String>) {
+internal data class LibraryEntry(val id: String, val kind: String, val names: List<String>, val words: List<String>, val line: String, val parts: List<String>,
+    val sound: String = "") {
     /** The text that the embedding model reads for this entry: its names, its line, and its other words. */
     val document: String by lazy { (names + line + words).joinToString(". ") }
     /** The stems of each name and of each other word, made once: a search of a base of 10000 entries makes none (C1.6). */
@@ -61,7 +61,7 @@ internal data class LibraryEntry(val id: String, val kind: String, val names: Li
                 else -> one.optString("line")
             }
             val parts = one.optJSONArray("parts")?.let { array -> List(array.length()) { array.getJSONObject(it).getString("id") } }.orEmpty()
-            return LibraryEntry(one.getString("id"), one.optString("kind", "picture"), texts(one.opt("names")), texts(one.opt("words")), line, parts)
+            return LibraryEntry(one.getString("id"), one.optString("kind", "picture"), texts(one.opt("names")), texts(one.opt("words")), line, parts, one.optString("sound"))
         }
     }
 }
@@ -108,7 +108,7 @@ internal class LibrarySearch(
     @Volatile internal var made = 0
 
     /**
-     * The best entries for [request], best first: [count] pictures, [LIBRARY_SOUNDS] sounds, and [LIBRARY_SCREENS] stored screens, all scored
+     * The best entries for [request], best first: [count] pictures and [LIBRARY_SCREENS] stored screens, all scored
      * entries with the model, the matched entries with no model.
      */
     suspend fun candidates(request: String, count: Int = LIBRARY_CANDIDATES): List<LibraryEntry> = found(request, count).entries
@@ -153,7 +153,7 @@ internal class LibrarySearch(
     /** The entries of [ranked] in their order, at most [pictures] pictures and the cap of each other kind. */
     private fun capped(ranked: List<LibraryEntry>, pictures: Int): List<LibraryEntry> {
         val taken = HashMap<String, Int>()
-        val cap = { kind: String -> when (kind) { "picture" -> pictures; "sound" -> LIBRARY_SOUNDS; "screen" -> LIBRARY_SCREENS; else -> 0 } }
+        val cap = { kind: String -> when (kind) { "picture" -> pictures; "screen" -> LIBRARY_SCREENS; else -> 0 } }
         return ranked.filter { entry -> (taken.merge(entry.kind, 1, Int::plus) ?: 0) <= cap(entry.kind) }
     }
 

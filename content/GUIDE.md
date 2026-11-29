@@ -1,10 +1,11 @@
 # The content base: a guide for a fill agent
 
-The content base is the folder `content/`. It holds pictures and ready screens for the voice screens of Alphy, each with a description.
+The content base is the folder `content/`. It holds pictures, sounds, and ready screens for the voice screens of Alphy.
+Each entry has a description.
 A fill agent adds an entry, makes its file, and runs one build command. The agent needs no knowledge of the app code.
 
 Job C1 of the plan "content base" (`docs/superpowers/plans/2026-11-29-content-base.md`) made the base and its picture entries.
-Job C3 adds ready screens as template files. Sounds come in a later stage, and the build checks no sound file yet.
+Job C2 adds sound entries and file checks. Job C3 adds ready screens as template files.
 
 ## The folder
 
@@ -16,6 +17,7 @@ content/
   entries/AREA/TOPIC/NAME/
     entry.json                     the description
     picture.webp                   the file of a picture
+    sound.ogg                      the file of a sound, instead of picture.webp
     screen.plan                    the file of a screen, instead of picture.webp
   index/catalog.json               written by the build: each checked entry
   index/coverage.md                written by the build: the count of each status by topic and kind
@@ -45,15 +47,17 @@ The build changes only the value of `status` in `entry.json`. A `filled` or `che
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `id` | yes | `AREA.TOPIC.NAME`, equal to the path of the folder. |
-| `kind` | yes | `picture` or `screen` (section "Screen files"). The build checks no `sound` file yet. |
+| `kind` | yes | `picture`, `sound` (section "Sound files"), or `screen` (section "Screen files"). |
 | `status` | yes | `planned`, `filled`, or `checked`. |
 | `names` | yes | The names of the thing in each language, such as `{"ru": ["кошка", "кот"], "en": ["cat"]}`. The search reads them first. |
 | `line` | yes | One line about the thing in each language, 3 to 160 characters. The model reads it in the list under the request. |
 | `words` | no | Other words of the search in each language: parts, actions, and close words. |
 | `topics` | yes | The plan topics of the entry, with `_` in place of `-`, such as `world.pets` and `world.farm_animals`. |
 | `ages` | yes | The youngest and the oldest age of the person, from 3 to 18. |
-| `file` | after the fill | `picture.webp` for a picture, or `screen.plan` for a screen. A planned entry has no file. |
-| `source` | yes | `made` (`image model`, `drawn`, `photo`, or `vector`), `credit` (the author and the licence, at most 80 characters), and `link` (empty or `https://...`). |
+| `file` | after the fill | `picture.webp` for a picture, `sound.ogg` for a sound, or `screen.plan` for a screen. A planned entry has no file. |
+| `sound` | no | A picture only: the id of its sound entry. The screen shows a sound button when that sound passes the build checks. |
+| `seconds` | no | A sound only: its length in seconds. The stated length must stay within 0.1 s of the file length. |
+| `source` | yes | `made`, `credit` (the author and the licence, at most 80 characters), and `link` (empty or `https://...`). Use `image model`, `drawn`, `photo`, or `vector` for a picture. Use `sound model` or `recorded` for a sound, and `written` for a screen. |
 | `recipe` | yes | What the fill agent makes, 3 to 600 characters. |
 | `box` | no | The width and height of the thing in a square of 100 units. With no box, the build takes the ratio of the file. |
 | `focus` | no | A photo only: the point of the main thing, from 0 to 1 in x and in y. The card that the photo covers keeps this point in view. |
@@ -137,6 +141,46 @@ Look at each picture (step 4 of "Make the WebP file"). To make a faulty picture 
 - Give the parts that a lesson names and that the picture shows clearly, at most 8.
 - Put `label` on the part, in the units of the box: x from -w/2 to w/2 and y from -h/2 to h/2, with y down.
 - Set `ring` so the mark ring covers the part. The label point and its ring must stay inside the box.
+
+## Sound files
+
+A sound is a short sound of a thing of the world, such as an animal or a machine.
+Its file is `sound.ogg` in the entry folder.
+
+- Use Ogg Vorbis (or Opus), mono.
+- Keep the length from 0.4 to 10 s and the file at most 256 KB (262,144 bytes).
+- Keep the integrated loudness from -24 to -12 LUFS. The target is -18 LUFS.
+- Keep the true peak at most -1 dBTP.
+
+To make a sound with a sound model:
+
+1. Read the key from the environment variable `ELEVENLABS_API_KEY`. Never print the key or write it into a file.
+2. Send `POST https://api.elevenlabs.io/v1/sound-generation` to the ElevenLabs sound effects API.
+   Set `text` to the entry recipe, and give `duration_seconds` and `prompt_influence`.
+3. Save the reply as `in.mp3` outside the repository.
+4. Convert it to `sound.ogg` in the entry folder with this command:
+
+   ```sh
+   ffmpeg -i in.mp3 -af "loudnorm=I=-18:TP=-2:LRA=11" -ar 44100 -ac 1 -c:a libvorbis -q:a 4 sound.ogg
+   ```
+
+5. Set `source.made` to `sound model` and `source.credit` to `ElevenLabs`.
+6. Set `file` to `sound.ogg` and `status` to `filled`. Run `bun content/build.js`.
+
+A recorded sound from outside needs a free licence.
+Set `source.made` to `recorded`. Put its author and licence in `credit`, and its page in `link`.
+
+A picture names its sound with the field `sound`. A screen of that picture then shows a sound button.
+When the sound has a fault or stays `planned`, the picture shows with no sound button.
+When the sound id is unknown or names another kind, the picture has a fault and stays outside the index.
+
+The build reads the length from the Ogg pages. It measures the integrated loudness and true peak with ffmpeg.
+The command `ffmpeg` must be on the path. The index holds the length only, with no loudness or peak.
+
+The app plays a sound only from a button: a tap or a spoken press of it.
+While the sound plays in a voice talk, the app sends silence to the voice model.
+The sound then does not stop the voice of Alphy.
+See the job C2 live test (`.superpowers/sdd/2026-11-29-content-base/job-c2-report.md`).
 
 ## Planned screens
 
@@ -328,11 +372,13 @@ Run `bun content/build.js` from the root of the repository. It does these steps:
 
 1. It checks each `entry.json` against the schema, the id against the folder, and the alias.
 2. It checks the file of each `filled` or `checked` picture: the format, the pixels, the bytes, the parts, and the box.
-3. It checks each `filled` or `checked` screen: the file name, bytes, language blocks, compile, and kit smoke run.
-4. It sets `checked` or `filled` in each entry, and prints each fault with the path of its entry.
-5. It writes `index/catalog.json` (format version 1, the hash and the bytes of each file) and `index/coverage.md`.
-6. It copies the index and each checked file to `app/src/main/assets/content/`, and removes the copy of an entry that is gone.
-7. It writes review sheets of new or changed pictures to `evidence/content/sheets/` (outside Git), in the light and dark themes.
+3. It checks each sound file: the Ogg codec, channels, bytes, length, integrated loudness, and true peak.
+4. It checks each picture sound reference. A faulty or planned sound leaves the picture with no sound button.
+5. It checks each `filled` or `checked` screen: the file name, bytes, language blocks, compile, and kit smoke run.
+6. It sets `checked` or `filled` in each entry, and prints each fault with the path of its entry.
+7. It writes `index/catalog.json` (format version 1, the hash and the bytes of each file) and `index/coverage.md`.
+8. It copies the index and each checked file to `app/src/main/assets/content/`, and removes the copy of an entry that is gone.
+9. It writes review sheets of new or changed pictures to `evidence/content/sheets/` (outside Git), in the light and dark themes.
 
 The command exits with code 1 when an entry has a fault. A second run with no change writes the same bytes.
 `bun content/build.js --check` writes nothing and exits with code 1 when an entry has a fault or a written file differs.
@@ -400,6 +446,7 @@ The test `kit/test/content.test.js` (T2) does these steps in a copy of the base,
   - the sunflower: a photo with no source line.
   - the house: a 3:2 photo with a credit and a link.
   - the lighthouse: a 2:3 photo with `focus`.
+- Three test sounds use ffmpeg only: bubbles for the fish, a doorbell for the house, and a foghorn for the lighthouse.
 - A test picture shows a thing that the base does not have, so each request of the stand and of the device tests has one right entry.
   When a real entry of the same thing comes into the base, remove the test picture, and give its test role to a test picture of a different thing.
 - `bun kit/build.js` builds this base with the entries of `content/` into `app/src/androidTest/assets/content/`, which only the device tests read.

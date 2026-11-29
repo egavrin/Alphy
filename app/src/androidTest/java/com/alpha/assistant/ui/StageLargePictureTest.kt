@@ -497,7 +497,7 @@ class StageLargePictureTest {
     private fun dp(value: Int) = (value * density).roundToInt()
 
     /** The bounds of the large picture card on the stage (its testTag), or null. */
-    private fun picture(): Rect? = readStage(robot) { nodes -> nodes.firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == PICTURE }?.bounds() }
+    private fun picture(): Rect? = stagePicture(robot)
 
     /** The bounds of the button with the text [text]: its nearest node with a click action, not its text line. */
     private fun pressBounds(text: String): Rect? = readStage(robot) { nodes -> nodes.firstOrNull { robot.hasText(text)(it.config) }
@@ -508,9 +508,7 @@ class StageLargePictureTest {
         node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.startsWith(SHIP_TITLE) && WATER in it } == true }?.bounds() }
 
     /** The bounds of the canvas of the drawing [title] (its accessible name starts with the title), or null. */
-    private fun canvas(title: String): Rect? = readStage(robot) { nodes ->
-        // A drawing with no text and no label, such as one picture of show, has the title alone as its name.
-        nodes.firstOrNull { it.description().let { name -> name == title || name?.startsWith("$title.") == true } }?.bounds() }
+    private fun canvas(title: String): Rect? = stageCanvas(robot, title)
 
     /** The bounds of the first node on the stage whose accessible name holds [name], or null. */
     private fun named(name: String): Rect? = readStage(robot) { nodes -> nodes.firstOrNull { it.description()?.contains(name) == true }?.bounds() }
@@ -535,11 +533,6 @@ class StageLargePictureTest {
 
     private fun androidx.compose.ui.semantics.SemanticsConfiguration.description() = getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
     private fun SemanticsNode.description() = config.description()
-
-    private fun SemanticsNode.bounds(): Rect {
-        val at = positionInWindow
-        return Rect(at.x.roundToInt(), at.y.roundToInt(), (at.x + size.width).roundToInt(), (at.y + size.height).roundToInt())
-    }
 
     private fun near(a: Int, b: Int) = listOf(16, 8, 0).all { shift -> abs((a shr shift and 0xFF) - (b shr shift and 0xFF)) <= 6 }
 

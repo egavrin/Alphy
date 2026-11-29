@@ -42,9 +42,10 @@ test("eachLongerPrefixKeepsTheUiAndTheDrawingOfTheShorter", async () => {
       expect([name, k, step.kind]).toEqual([name, k, k < start ? "none" : "preview"]);
       if (step.kind === "preview") frames.push(step.frame);
     }
-    // The picture card has its size from the first line. A data form has no picture, and show has the ratio of its picture file (show.test.js).
+    // The picture card has its size from the first line. A data form has no picture, show has the ratio of its picture file (show.test.js), and
+    // set has the grid of its count of pictures (set.test.js).
     const word = /^\s*(\w+)/.exec(lines[0])[1], data = DATA_WORDS.has(word);
-    if (word !== "show") expect([name, (frames[0].definition.surfaces ?? []).map(({ width, height }) => [width, height])]).toEqual([name, data ? [] : [[300, 300]]]);
+    if (word !== "show" && word !== "set") expect([name, (frames[0].definition.surfaces ?? []).map(({ width, height }) => [width, height])]).toEqual([name, data ? [] : [[300, 300]]]);
     frames.forEach((frame, k) => expect([name, k + 1, frame.definition.surfaces]).toEqual([name, k + 1, frames[0].definition.surfaces]));
     for (let k = 1; k < frames.length; k++) {
       const [shorter, longer] = [frames[k - 1], frames[k]], at = `${name}, lines ${k} to ${k + 1}`;

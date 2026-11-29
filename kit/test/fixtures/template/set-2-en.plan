@@ -1,0 +1,5 @@
+set("Fish and sunflower", lang="en", palette="teal")
+i1 = picture("test.animals.fish", "Fish", "A fish lives in water and swims with its tail and fins.")
+i2 = picture("test.plants.sunflower", "Sunflower", "A sunflower grows in a field and turns its flower to the sun.")
+control = choice("Picture")
+say = "Pick a picture and listen to its sound."

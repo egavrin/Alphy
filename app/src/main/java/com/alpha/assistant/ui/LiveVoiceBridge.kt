@@ -432,6 +432,9 @@ internal class LiveVoiceBridge(
     /** A touch on the stage starts ([down]) or ends. A press by voice is no touch. The session hears no microphone sound for its time. */
     fun stageTouch(down: Boolean) = session.touch(down)
 
+    /** A sound of a screen on the stage plays for [ms] (content base plan, C2.1). The session hears no microphone sound for its time. */
+    fun stageSound(ms: Long) = session.sound(ms)
+
     fun start(firstSpeech: Boolean) {
         session.start(this, firstSpeech, LiveProtocol.triggers().takeUnless { classifierOffForApp })
         model.tools.narrationEnded = { toolId -> beginScene(toolId); syncSceneItem() }

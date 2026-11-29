@@ -68,6 +68,7 @@ import com.alpha.assistant.tools.DIALOGUE_WIDE_DP
 import com.alpha.assistant.tools.DialogueTitle
 import com.alpha.assistant.tools.LocalNodeMark
 import com.alpha.assistant.tools.MiniAppActions
+import com.alpha.assistant.tools.LocalSoundGate
 import com.alpha.assistant.tools.MiniAppContent
 import com.alpha.assistant.tools.StagePreview
 import com.alpha.assistant.tools.STAGE_FIT_MARK
@@ -288,7 +289,7 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
                     val mark: (@Composable (JSONObject) -> Modifier)? = remember(parts) {
                         if (parts.isEmpty()) null else { node -> if (node.toString() in parts) newPartMark() else Modifier }
                     }
-                    CompositionLocalProvider(LocalNodeMark provides mark) {
+                    CompositionLocalProvider(LocalNodeMark provides mark, LocalSoundGate provides model::liveSound) {
                         StageApp(model.tools, tool, cardActions, canvasHeight, model.livePresses, seed, changing)
                     }
                 }

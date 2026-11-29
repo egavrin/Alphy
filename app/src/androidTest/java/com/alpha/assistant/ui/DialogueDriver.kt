@@ -36,6 +36,7 @@ import com.alpha.assistant.tools.send
 import com.alpha.assistant.tools.withPlanStep
 import com.alpha.assistant.voice.FakeLiveAudio
 import com.alpha.assistant.voice.INPUT
+import com.alpha.assistant.voice.LIVE_RATE
 import com.alpha.assistant.voice.LiveConnection
 import com.alpha.assistant.voice.LiveListener
 import com.alpha.assistant.voice.LivePhase
@@ -67,19 +68,24 @@ internal class Speech(val fixture: String, val words: String)
  * person who changes a value while the change runs. [tapWhileSpeaking]: the driver taps a control of the stage app while the voice
  * speaks the reply of the step and records the 8 s after the tap (the field `tap` of the step row). [untilStep]: the step ends as soon as
  * the walk of a steps scene moves the stage to that step, so the next step speaks while the voice narrates it (plan "one scene", L1). A
- * new scene shows its answer step first, so the step that the stage shows is no sign of the walk.
+ * new scene shows its answer step first, so the step that the stage shows is no sign of the walk. [soundWhileSpeaking]: the driver gives
+ * the capture the fixture of that name after the voice has spoken the reply of the step for [TAP_SPEAKING_MS], as a microphone that hears a
+ * sound of the phone (content base plan, C2.1).
  */
 internal class DialogueStep(val speech: Speech?, val handOff: Boolean, val screen: Boolean, val requestStarts: String? = null,
-    val goal: String? = null, val touch: Boolean = false, val tapWhileSpeaking: Boolean = false, val untilStep: Int? = null)
+    val goal: String? = null, val touch: Boolean = false, val tapWhileSpeaking: Boolean = false, val untilStep: Int? = null,
+    val soundWhileSpeaking: String? = null)
 
 /**
  * A dialogue. [maxCalls] is a hard cost stop: the chat call after it is refused before it is sent. An [adaptive] dialogue (lane V)
  * answers a question back with «Да» and a spoken failure with a bare retry, lets the full generation run, gives a step [FULL_STEP_MS],
  * and judges each step by [PASS_BAR].
- * A dialogue of [newTalks] says each request as the first turn of a new chat, with a new voice session.
+ * A dialogue of [newTalks] says each request as the first turn of a new chat, with a new voice session. [voiceCapMs] is a hard stop of a
+ * paid talk: no step starts, and no step waits, after that time from the start of the voice mode, and the talk inserts no step.
+ * With [soundGate], each sound of a step first goes through the gate of a sound button (`ShellViewModel.liveSound`, content base plan, C2.2).
  */
 internal class Dialogue(val name: String, val steps: List<DialogueStep>, val maxCalls: Int = MAX_CALLS, val adaptive: Boolean = false,
-    val newTalks: Boolean = false)
+    val newTalks: Boolean = false, val voiceCapMs: Long? = null, val soundGate: Boolean = false)
 
 /** A cost guard: the early plan call and the new screen after a failed change let a working dialogue make 11 calls or more. */
 private const val MAX_CALLS = 14
@@ -260,7 +266,29 @@ internal val DIALOGUES = listOf(
     // motion on that screen changed nothing, and the app then built the screen again the slow way.
     research("ux-motion", "Покажи, как Земля вращается вокруг Солнца", "Быстрее", "Стоп", "Дальше", "Почему на Земле бывает лето и зима?"),
     research("ux-eye", "Покажи, как устроен глаз", "Дальше", "Покажи четвёртую часть", "А зачем она нужна?", "Покажи, как устроен вулкан"),
+    // The sound test of the content base plan (C2.1): the three test sounds while the voice listens (c2-idle) and while it speaks a reply of
+    // Alphy (c2-speaking), at the level of the file and 20 dB lower (c2-low). A sound step is a fixture `sound-NAME`, so the capture
+    // hears the sound as the microphone of a phone with no echo canceller hears its speaker. LiveSoundTest gives each request its reply.
+    Dialogue("c2-idle", listOf(probe("c2-hello", "Привет! Расскажи коротко, кто такой лев."), probe("sound-doorbell", "(звонок)"),
+        probe("sound-bubbles", "(бульканье)"), probe("sound-foghorn", "(гудок)")), maxCalls = RESEARCH_CALLS, adaptive = true, voiceCapMs = C2_VOICE_MS),
+    Dialogue("c2-speaking", listOf(sound("c2-lions", "Расскажи, как живут львы.", "sound-foghorn"),
+        sound("c2-elephants", "А как живут слоны?", "sound-doorbell"), sound("c2-giraffes", "А жирафы?", "sound-bubbles")),
+        maxCalls = RESEARCH_CALLS, adaptive = true, voiceCapMs = C2_VOICE_MS),
+    Dialogue("c2-low", listOf(sound("c2-lions", "Расскажи, как живут львы.", "sound-foghorn-low"), probe("sound-doorbell-low", "(звонок)"),
+        probe("sound-bubbles-low", "(бульканье)"), sound("c2-elephants", "А как живут слоны?", "sound-bubbles-low")), maxCalls = RESEARCH_CALLS,
+        adaptive = true, voiceCapMs = C2_VOICE_MS),
+    // The play check of C2.2: the steps of c2-speaking, and each sound goes through the gate of a sound button first, so the voice goes on.
+    Dialogue("c2-play", listOf(sound("c2-lions", "Расскажи, как живут львы.", "sound-foghorn"),
+        sound("c2-elephants", "А как живут слоны?", "sound-doorbell"), sound("c2-giraffes", "А жирафы?", "sound-bubbles")),
+        maxCalls = RESEARCH_CALLS, adaptive = true, voiceCapMs = C2_VOICE_MS, soundGate = true),
 ).associateBy { it.name }
+
+/** The cap of one paid talk of the sound test (job C2 brief: at most 90 s of voice for each talk). */
+internal const val C2_VOICE_MS = 88_000L
+
+/** A research step whose reply the driver hears [sound] over (C2.1). */
+private fun sound(fixture: String, words: String, sound: String) =
+    DialogueStep(Speech(fixture, words), handOff = true, screen = false, goal = PROBE, soundWhileSpeaking = sound)
 
 /** The rule of the kit for a template file (`TEMPLATE_HEAD` in kit/src/template.js), applied to its first line that is not empty. */
 private val TEMPLATE_HEAD = Regex("""^\s*(scene|items|cells)\s*\(""")
@@ -410,6 +438,9 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
     private val made = AtomicInteger()
     /** A chat call over [Dialogue.maxCalls] was refused, so the step stops waiting. */
     @Volatile private var capped = false
+    /** The start of the voice mode, for [Dialogue.voiceCapMs]. */
+    @Volatile private var voiceStart = Long.MAX_VALUE
+    private fun overCap() = dialogue.voiceCapMs?.let { SystemClock.elapsedRealtimeNanos() - voiceStart > it * 1_000_000 } == true
     /** The name of the first session error that the stage showed in this step. */
     private var stageError: String? = null
     /** One screenshot at a time: the frame thread and [picture] share the UiAutomation. */
@@ -459,12 +490,14 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
                 model.startLiveVoice()
             }
             robot.waitUntil(15_000) { main { model.liveVoice.phase } == LivePhase.LISTENING }
+            voiceStart = SystemClock.elapsedRealtimeNanos()
             recorder.watch(model)
             feeder.start()
             var spoken = 0
             var inserted = 0
             val queue = ArrayDeque(dialogue.steps.take(count))
             while (queue.isNotEmpty()) {
+                if (overCap()) { report.put("voiceCapAtStep", step + 1); break }
                 val current = queue.removeFirst()
                 if (dialogue.newTalks && step > 0) newTalk(scenario, model)
                 step++
@@ -479,7 +512,9 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
                     feeder.say(samples).also(recorder::speechEnd)
                 }
                 val frames = end?.let(::Frames)
+                var soundAt: Long? = null
                 val (touched, tap, late) = try {
+                    soundAt = current.soundWhileSpeaking?.let { name -> end?.let { soundWhileSpeaking(model, it, name) } }
                     Triple(if (current.touch && end != null) touch(model, end) else null,
                         if (current.tapWhileSpeaking && end != null) tapWhileSpeaking(scenario, model, end, began) else null,
                         settle(scenario, model, end, current.untilStep))
@@ -504,6 +539,7 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
                     // The UX study of 2026-11-21: the head of the app file on the stage, the frames in time order, and the tap.
                     .put("appHead", appFiles[step]?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()?.take(APP_HEAD_CHARS) ?: JSONObject.NULL)
                     .put("frames", JSONArray(frames?.names.orEmpty())).put("framesError", frames?.error).put("tap", tap)
+                    .put("soundAtMs", soundAt)
                     // The walk fix: the thinking texts of the step. `thinkingMs` and `stepMoves` give the times from the end of speech.
                     .put("thinking", JSONArray(heard.filter { it.who == THINKING && it.atNanos >= began }.map { it.text }))
                 var next: DialogueStep? = null
@@ -518,7 +554,7 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
                         .put("sources", reply?.sources?.size ?: 0).put("message", reply?.let { JSONObject().put("status", it.status).put("errorCode", it.errorCode) })
                         .put("stageError", stageError).put("touched", touched)
                     // At most one inserted step after each step of the script, and at most MAX_INSERTED in the dialogue.
-                    next = followUp(outcome)?.takeIf { current.goal !in setOf("retry", "yes", "answer") && inserted < MAX_INSERTED }
+                    next = followUp(outcome)?.takeIf { current.goal !in setOf("retry", "yes", "answer") && inserted < MAX_INSERTED && dialogue.voiceCapMs == null }
                         ?.let { DialogueStep(it, handOff = true, screen = current.screen, goal = if (it == RETRY) "retry" else "yes") }
                     next?.let { queue.addFirst(it); inserted++ }
                 }
@@ -562,7 +598,7 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
         val start = end ?: SystemClock.elapsedRealtimeNanos()
         val deadline = start + (if (dialogue.adaptive) FULL_STEP_MS else STEP_MS) * 1_000_000
         var since = SystemClock.elapsedRealtimeNanos()
-        while (SystemClock.elapsedRealtimeNanos() < deadline && !capped) {
+        while (SystemClock.elapsedRealtimeNanos() < deadline && !capped && !overCap()) {
             noteStageError(scenario)
             val now = SystemClock.elapsedRealtimeNanos()
             val marks = recorder.marks()
@@ -597,6 +633,30 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
         }
         robot.awaitFrames(5)
         return late
+    }
+
+    /**
+     * C2.1: gives the capture the fixture [name] after the voice has spoken its reply to the request for [TAP_SPEAKING_MS], as the
+     * microphone of a phone hears a sound that the phone plays. Returns the ms from the [end] of the speech to the sound, or null when the
+     * voice did not speak so long within [TAP_WAIT_MS].
+     */
+    private fun soundWhileSpeaking(model: ShellViewModel, end: Long, name: String): Long? {
+        var since: Long? = null
+        while (SystemClock.elapsedRealtimeNanos() < end + TAP_WAIT_MS * 1_000_000 && !capped && !overCap()) {
+            val now = SystemClock.elapsedRealtimeNanos()
+            // The voice answers a short question itself, with no hand-off, so any reply after the speech counts (live c2-speaking, run 1).
+            since = if (now > end && main { model.liveVoice.phase } == LivePhase.SPEAKING) since ?: now else null
+            if (since != null && now - since >= TAP_SPEAKING_MS * 1_000_000) {
+                val samples = wavSamples(robot.instrumentation.context.assets.open("voice/$name.wav").use { it.readBytes() })
+                // As ContentSound.play: the gate gets the length of the sound before it starts.
+                if (dialogue.soundGate) check(main { model.liveSound(samples.size * 1000L / LIVE_RATE) }) { "the sound gate found no voice talk" }
+                recorder.sound(name)
+                feeder.say(samples)
+                return (now - end) / 1_000_000
+            }
+            SystemClock.sleep(50)
+        }
+        return null
     }
 
     /** Notes the first session error that the stage shows in this step of an adaptive dialogue. It can show for a moment only. */

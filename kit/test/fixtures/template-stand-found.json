@@ -1,7 +1,7 @@
 {
  "about": "The entries that LibrarySearch found with the model of the app for each request of the stand (sets A and B of kit\/modelcheck.js), over the test base: the content base and the five test pictures. Written by LibrarySearchTest#theStandRequestsFindTheirEntries.",
  "signature": "embeddinggemma2:2d079ee2f6f066b1f368e8d7c819f55214eaef1d0513b312321901f30ab286fb:litertlm-0.18.0:retrieval-utf8-216:max256:dim768",
- "entries": 131,
+ "entries": 134,
  "requests": {
   "a-cat-ru": {
    "found": [
@@ -38,7 +38,7 @@
     "world.food.seed_to_fruit",
     "world.animals.butterfly_growth"
    ],
-   "ms": 236
+   "ms": 232
   },
   "a-owl-en": {
    "found": [
@@ -75,7 +75,7 @@
     "test.screens.kite_wind",
     "world.animals.frog_growth"
    ],
-   "ms": 51
+   "ms": 59
   },
   "a-saturn-ru": {
    "found": [
@@ -112,7 +112,7 @@
     "world.animals.animal_homes",
     "world.dinosaurs.dinosaur_sizes"
    ],
-   "ms": 58
+   "ms": 60
   },
   "a-moon-en": {
    "found": [
@@ -149,7 +149,7 @@
     "world.animals.animal_babies",
     "world.animals.butterfly_growth"
    ],
-   "ms": 49
+   "ms": 43
   },
   "a-kite-ru": {
    "found": [
@@ -186,7 +186,7 @@
     "world.food.fruit_or_vegetable",
     "world.animals.butterfly_growth"
    ],
-   "ms": 60
+   "ms": 46
   },
   "a-sunflower-en": {
    "found": [
@@ -223,7 +223,7 @@
     "world.animals.animal_sizes",
     "world.food.fruit_or_vegetable"
    ],
-   "ms": 45
+   "ms": 54
   },
   "a-ladybug-parts-ru": {
    "found": [
@@ -260,7 +260,7 @@
     "world.food.fruit_or_vegetable",
     "world.animals.animal_sizes"
    ],
-   "ms": 50
+   "ms": 45
   },
   "a-heart-parts-en": {
    "found": [
@@ -297,7 +297,7 @@
     "world.food.fruit_or_vegetable",
     "world.animals.butterfly_growth"
    ],
-   "ms": 58
+   "ms": 44
   },
   "a-rocket-ru": {
    "found": [
@@ -334,7 +334,7 @@
     "world.animals.animal_sizes",
     "world.dinosaurs.plant_or_meat_eater"
    ],
-   "ms": 46
+   "ms": 56
   },
   "a-giraffe-ru": {
    "found": [
@@ -371,7 +371,7 @@
     "world.dinosaurs.dinosaur_sizes",
     "world.animals.frog_growth"
    ],
-   "ms": 55
+   "ms": 52
   },
   "a-elephant-en": {
    "found": [
@@ -408,7 +408,7 @@
     "world.animals.butterfly_growth",
     "test.screens.kite_wind"
    ],
-   "ms": 51
+   "ms": 58
   },
   "a-count-en": {
    "found": [
@@ -445,7 +445,7 @@
     "world.dinosaurs.plant_or_meat_eater",
     "world.dinosaurs.dinosaur_sizes"
    ],
-   "ms": 59
+   "ms": 42
   },
   "a-dog-ru": {
    "found": [
@@ -482,7 +482,7 @@
     "world.food.seed_to_fruit",
     "test.screens.kite_wind"
    ],
-   "ms": 45
+   "ms": 46
   },
   "a-penguin-en": {
    "found": [
@@ -519,7 +519,7 @@
     "world.animals.who_eats_what",
     "test.screens.kite_wind"
    ],
-   "ms": 46
+   "ms": 54
   },
   "a-banana-ru": {
    "found": [
@@ -556,7 +556,7 @@
     "world.food.seed_to_fruit",
     "world.animals.animal_babies"
    ],
-   "ms": 59
+   "ms": 51
   },
   "a-trex-en": {
    "found": [
@@ -593,7 +593,7 @@
     "test.screens.kite_wind",
     "world.food.fruit_chart"
    ],
-   "ms": 47
+   "ms": 61
   },
   "a-hedgehog-ru": {
    "found": [
@@ -630,7 +630,7 @@
     "test.screens.kite_wind",
     "world.dinosaurs.plant_or_meat_eater"
    ],
-   "ms": 61
+   "ms": 44
   },
   "a-watermelon-en": {
    "found": [
@@ -667,7 +667,7 @@
     "world.animals.animal_babies",
     "test.screens.kite_wind"
    ],
-   "ms": 45
+   "ms": 50
   },
   "a-stegosaurus-ru": {
    "found": [
@@ -704,7 +704,7 @@
     "test.screens.kite_wind",
     "world.animals.animal_homes"
    ],
-   "ms": 53
+   "ms": 58
   },
   "a-giraffe-neck-ru": {
    "found": [
@@ -741,7 +741,7 @@
     "world.animals.animal_babies",
     "world.animals.animal_homes"
    ],
-   "ms": 47
+   "ms": 44
   },
   "a-hen-legs-en": {
    "found": [
@@ -778,7 +778,7 @@
     "world.animals.animal_sizes",
     "world.dinosaurs.dinosaur_sizes"
    ],
-   "ms": 47
+   "ms": 59
   },
   "a-caterpillar-en": {
    "found": [
@@ -815,7 +815,7 @@
     "test.plants.sunflower",
     "world.animals.tiger"
    ],
-   "ms": 57
+   "ms": 47
   },
   "a-cow-milk-en": {
    "found": [
@@ -852,7 +852,7 @@
     "world.animals.animal_sizes",
     "world.animals.butterfly_growth"
    ],
-   "ms": 45
+   "ms": 49
   },
   "a-kangaroo-ru": {
    "found": [
@@ -889,7 +889,7 @@
     "world.animals.frog_growth",
     "world.food.fruit_or_vegetable"
    ],
-   "ms": 58
+   "ms": 56
   },
   "a-frog-grow-ru": {
    "found": [
@@ -963,7 +963,7 @@
     "test.screens.kite_wind",
     "world.food.fruit_chart"
    ],
-   "ms": 47
+   "ms": 50
   },
   "a-eat-ru": {
    "found": [
@@ -1000,7 +1000,7 @@
     "world.food.fruit_or_vegetable",
     "world.food.seed_to_fruit"
    ],
-   "ms": 55
+   "ms": 51
   },
   "a-home-en": {
    "found": [
@@ -1037,7 +1037,7 @@
     "world.animals.butterfly_growth",
     "world.food.fruit_or_vegetable"
    ],
-   "ms": 44
+   "ms": 45
   },
   "a-fruitveg-ru": {
    "found": [
@@ -1074,7 +1074,7 @@
     "world.animals.who_eats_what",
     "world.animals.butterfly_growth"
    ],
-   "ms": 53
+   "ms": 71
   },
   "a-teeth-en": {
    "found": [
@@ -1111,7 +1111,7 @@
     "world.animals.animal_babies",
     "world.animals.frog_growth"
    ],
-   "ms": 49
+   "ms": 53
   },
   "a-kitewind-ru": {
    "found": [
@@ -1148,7 +1148,7 @@
     "world.animals.who_eats_what",
     "world.animals.frog_growth"
    ],
-   "ms": 46
+   "ms": 54
   },
   "a-butterfly-look-en": {
    "found": [
@@ -1185,7 +1185,7 @@
     "world.dinosaurs.plant_or_meat_eater",
     "world.food.seed_to_fruit"
    ],
-   "ms": 54
+   "ms": 43
   },
   "a-apples-make-ru": {
    "found": [
@@ -1222,7 +1222,7 @@
     "world.animals.animal_babies",
     "world.animals.frog_growth"
    ],
-   "ms": 46
+   "ms": 47
   },
   "a-tadpole-en": {
    "found": [
@@ -1259,7 +1259,7 @@
     "world.animals.animal_sizes",
     "world.animals.who_eats_what"
    ],
-   "ms": 48
+   "ms": 58
   },
   "a-frog-grows-en": {
    "found": [
@@ -1296,7 +1296,7 @@
     "test.screens.kite_wind",
     "world.animals.who_eats_what"
    ],
-   "ms": 55
+   "ms": 51
   },
   "a-caterpillar-ru": {
    "found": [
@@ -1335,6 +1335,154 @@
    ],
    "ms": 43
   },
+  "a-farm-ru": {
+   "found": [
+    "world.animals.pig",
+    "world.animals.animal_homes",
+    "world.animals.cow",
+    "world.animals.horse",
+    "world.animals.goat",
+    "world.animals.sheep",
+    "world.animals.chicken",
+    "world.animals.calf",
+    "world.animals.hamster",
+    "world.plants.grass",
+    "world.animals.animal_sizes",
+    "world.animals.zebra",
+    "world.animals.animal_babies",
+    "world.animals.who_eats_what",
+    "world.animals.cat",
+    "world.homes.beehive",
+    "world.animals.fox",
+    "world.animals.hippo",
+    "world.animals.rabbit",
+    "world.animals.giraffe",
+    "world.animals.dolphin",
+    "world.animals.squirrel",
+    "world.animals.hedgehog",
+    "world.homes.pond",
+    "world.animals.ladybug",
+    "world.animals.wolf",
+    "world.animals.tiger",
+    "world.animals.elephant",
+    "world.dinosaurs.plant_or_meat_eater",
+    "world.animals.frog_growth",
+    "world.food.fruit_or_vegetable",
+    "world.animals.butterfly_growth"
+   ],
+   "ms": 42
+  },
+  "a-dinos-en": {
+   "found": [
+    "world.dinosaurs.plant_or_meat_eater",
+    "world.dinosaurs.dinosaur_sizes",
+    "world.dinosaurs.triceratops",
+    "world.dinosaurs.tyrannosaurus",
+    "world.dinosaurs.brachiosaurus",
+    "world.dinosaurs.stegosaurus",
+    "world.dinosaurs.velociraptor",
+    "world.dinosaurs.ankylosaurus",
+    "world.dinosaurs.pteranodon",
+    "body.human.skeleton",
+    "world.dinosaurs.fossil",
+    "world.animals.animal_homes",
+    "space.sky.galaxy",
+    "world.dinosaurs.ammonite_shell",
+    "world.animals.who_eats_what",
+    "world.animals.animal_babies",
+    "world.animals.crocodile",
+    "world.animals.animal_sizes",
+    "body.human.dna",
+    "world.dinosaurs.ammonite",
+    "space.sky.comet",
+    "world.animals.zebra",
+    "body.human.lungs",
+    "world.animals.whale",
+    "world.dinosaurs.fossil_forming",
+    "body.human.muscle",
+    "world.animals.frog_eggs",
+    "world.animals.giraffe",
+    "space.sky.earth",
+    "body.human.stomach",
+    "world.homes.pond",
+    "world.food.fruit_chart"
+   ],
+   "ms": 50
+  },
+  "a-doorbell-ru": {
+   "found": [
+    "test.things.house",
+    "world.animals.animal_homes",
+    "body.human.ear",
+    "world.homes.beehive",
+    "world.animals.dolphin",
+    "math.figures.cube",
+    "test.things.lighthouse",
+    "math.figures.cylinder",
+    "world.animals.owl",
+    "world.animals.dog",
+    "space.sky.star",
+    "world.animals.cow",
+    "body.human.lungs",
+    "space.craft.satellite",
+    "math.figures.cone",
+    "world.animals.wolf",
+    "test.things.kite",
+    "body.human.eye",
+    "math.figures.circle_radius",
+    "world.animals.bee",
+    "world.animals.pig",
+    "world.animals.whale",
+    "body.human.skeleton",
+    "body.human.stomach",
+    "world.animals.chicken",
+    "world.food.seed_to_fruit",
+    "test.screens.kite_wind",
+    "world.animals.who_eats_what",
+    "world.animals.butterfly_growth",
+    "world.animals.frog_growth",
+    "world.animals.animal_sizes",
+    "world.food.fruit_chart"
+   ],
+   "ms": 56
+  },
+  "a-moo-en": {
+   "found": [
+    "world.animals.cow",
+    "world.animals.calf",
+    "world.plants.grass",
+    "world.animals.who_eats_what",
+    "world.animals.pig",
+    "world.animals.horse",
+    "world.animals.dolphin",
+    "world.animals.sheep",
+    "world.animals.wolf",
+    "world.animals.owl",
+    "world.animals.cat",
+    "world.animals.whale",
+    "body.human.ear",
+    "world.animals.goat",
+    "world.animals.animal_homes",
+    "world.animals.hippo",
+    "world.animals.dog",
+    "world.animals.zebra",
+    "world.animals.tiger",
+    "world.animals.lion",
+    "world.animals.chicken",
+    "world.animals.fox",
+    "world.animals.giraffe",
+    "world.animals.elephant",
+    "body.human.lungs",
+    "world.animals.puppy",
+    "world.animals.animal_babies",
+    "world.dinosaurs.plant_or_meat_eater",
+    "world.animals.animal_sizes",
+    "test.screens.kite_wind",
+    "world.dinosaurs.dinosaur_sizes",
+    "world.food.fruit_chart"
+   ],
+   "ms": 43
+  },
   "b-fish-ru": {
    "found": [
     "test.animals.fish",
@@ -1370,7 +1518,7 @@
     "world.animals.butterfly_growth",
     "world.animals.who_eats_what"
    ],
-   "ms": 45
+   "ms": 44
   },
   "b-cat-en": {
    "found": [
@@ -1407,7 +1555,7 @@
     "world.food.fruit_chart",
     "world.food.fruit_or_vegetable"
    ],
-   "ms": 58
+   "ms": 73
   },
   "b-owl-ru": {
    "found": [
@@ -1444,7 +1592,7 @@
     "world.animals.who_eats_what",
     "world.animals.frog_growth"
    ],
-   "ms": 52
+   "ms": 62
   },
   "b-earth-en": {
    "found": [
@@ -1481,7 +1629,7 @@
     "world.dinosaurs.fossil_forming",
     "world.dinosaurs.dinosaur_sizes"
    ],
-   "ms": 49
+   "ms": 58
   },
   "b-tooth-ru": {
    "found": [
@@ -1518,7 +1666,7 @@
     "world.animals.animal_babies",
     "test.screens.kite_wind"
    ],
-   "ms": 48
+   "ms": 45
   },
   "b-kite-en": {
    "found": [
@@ -1555,7 +1703,7 @@
     "world.animals.butterfly_growth",
     "world.animals.animal_sizes"
    ],
-   "ms": 47
+   "ms": 51
   },
   "b-sunflower-ru": {
    "found": [
@@ -1592,7 +1740,7 @@
     "world.animals.butterfly_growth",
     "world.animals.animal_sizes"
    ],
-   "ms": 56
+   "ms": 49
   },
   "b-ladybug-en": {
    "found": [
@@ -1629,7 +1777,7 @@
     "world.food.fruit_or_vegetable",
     "test.screens.kite_wind"
    ],
-   "ms": 52
+   "ms": 43
   },
   "b-skeleton-ru": {
    "found": [
@@ -1666,7 +1814,7 @@
     "world.animals.butterfly_growth",
     "world.animals.who_eats_what"
    ],
-   "ms": 47
+   "ms": 55
   },
   "b-comet-en": {
    "found": [
@@ -1703,7 +1851,7 @@
     "world.animals.animal_babies",
     "world.animals.butterfly_growth"
    ],
-   "ms": 45
+   "ms": 41
   },
   "b-tiger-ru": {
    "found": [
@@ -1740,7 +1888,7 @@
     "world.animals.frog_growth",
     "world.dinosaurs.plant_or_meat_eater"
    ],
-   "ms": 51
+   "ms": 43
   },
   "b-add-ru": {
    "found": [
@@ -1777,7 +1925,7 @@
     "world.dinosaurs.dinosaur_sizes",
     "world.animals.who_eats_what"
    ],
-   "ms": 44
+   "ms": 59
   },
   "b-horse-ru": {
    "found": [
@@ -1814,7 +1962,7 @@
     "world.animals.who_eats_what",
     "world.animals.butterfly_growth"
    ],
-   "ms": 44
+   "ms": 45
   },
   "b-frog-en": {
    "found": [
@@ -1851,7 +1999,7 @@
     "world.food.fruit_chart",
     "world.food.fruit_or_vegetable"
    ],
-   "ms": 56
+   "ms": 49
   },
   "b-carrot-ru": {
    "found": [
@@ -1888,7 +2036,7 @@
     "world.animals.animal_babies",
     "world.animals.animal_homes"
    ],
-   "ms": 49
+   "ms": 48
   },
   "b-triceratops-en": {
    "found": [
@@ -1925,7 +2073,7 @@
     "world.dinosaurs.fossil_forming",
     "test.screens.kite_wind"
    ],
-   "ms": 45
+   "ms": 44
   },
   "b-dolphin-ru": {
    "found": [
@@ -1962,7 +2110,7 @@
     "world.food.fruit_chart",
     "world.animals.who_eats_what"
    ],
-   "ms": 54
+   "ms": 59
   },
   "b-strawberry-en": {
    "found": [
@@ -1999,7 +2147,7 @@
     "world.dinosaurs.plant_or_meat_eater",
     "world.animals.animal_sizes"
    ],
-   "ms": 50
+   "ms": 44
   },
   "b-pumpkin-ru": {
    "found": [
@@ -2073,7 +2221,7 @@
     "world.animals.animal_babies",
     "world.animals.frog_growth"
    ],
-   "ms": 55
+   "ms": 62
   },
   "b-zebra-stripes-en": {
    "found": [
@@ -2110,7 +2258,7 @@
     "world.animals.animal_babies",
     "world.animals.butterfly_growth"
    ],
-   "ms": 48
+   "ms": 59
   },
   "b-octopus-legs-ru": {
    "found": [
@@ -2147,7 +2295,7 @@
     "world.animals.butterfly_growth",
     "world.animals.animal_babies"
    ],
-   "ms": 57
+   "ms": 65
   },
   "b-bee-honey-ru": {
    "found": [
@@ -2184,7 +2332,7 @@
     "world.animals.animal_babies",
     "world.dinosaurs.plant_or_meat_eater"
    ],
-   "ms": 46
+   "ms": 105
   },
   "b-panda-ru": {
    "found": [
@@ -2221,7 +2369,7 @@
     "world.animals.animal_sizes",
     "world.food.fruit_or_vegetable"
    ],
-   "ms": 45
+   "ms": 71
   },
   "b-butterfly-grow-ru": {
    "found": [
@@ -2258,7 +2406,7 @@
     "world.animals.duck",
     "world.animals.penguin"
    ],
-   "ms": 54
+   "ms": 51
   },
   "b-dino-size-en": {
    "found": [
@@ -2295,7 +2443,7 @@
     "world.dinosaurs.fossil_forming",
     "world.animals.animal_babies"
    ],
-   "ms": 45
+   "ms": 55
   },
   "b-fossil-form-ru": {
    "found": [
@@ -2332,7 +2480,7 @@
     "world.dinosaurs.dinosaur_sizes",
     "world.animals.animal_homes"
    ],
-   "ms": 57
+   "ms": 47
   },
   "b-tomato-grow-en": {
    "found": [
@@ -2406,7 +2554,7 @@
     "world.dinosaurs.dinosaur_sizes",
     "world.food.seed_to_fruit"
    ],
-   "ms": 50
+   "ms": 58
   },
   "b-fruit-count-en": {
    "found": [
@@ -2443,7 +2591,7 @@
     "world.dinosaurs.plant_or_meat_eater",
     "world.dinosaurs.dinosaur_sizes"
    ],
-   "ms": 50
+   "ms": 45
   },
   "b-frog-grow-en": {
    "found": [
@@ -2480,7 +2628,7 @@
     "test.screens.kite_wind",
     "world.animals.who_eats_what"
    ],
-   "ms": 44
+   "ms": 54
   },
   "b-elephant-tall-ru": {
    "found": [
@@ -2517,7 +2665,7 @@
     "world.food.fruit_chart",
     "world.animals.animal_babies"
    ],
-   "ms": 55
+   "ms": 60
   },
   "b-bee-look-en": {
    "found": [
@@ -2554,7 +2702,7 @@
     "world.food.fruit_or_vegetable",
     "world.dinosaurs.dinosaur_sizes"
    ],
-   "ms": 43
+   "ms": 61
   },
   "b-frog-look-ru": {
    "found": [
@@ -2591,7 +2739,7 @@
     "world.food.fruit_chart",
     "world.food.seed_to_fruit"
    ],
-   "ms": 53
+   "ms": 83
   },
   "b-spider-legs-en": {
    "found": [
@@ -2628,7 +2776,7 @@
     "world.animals.animal_sizes",
     "world.animals.animal_babies"
    ],
-   "ms": 43
+   "ms": 46
   },
   "b-kitten-ru": {
    "found": [
@@ -2665,7 +2813,7 @@
     "world.animals.who_eats_what",
     "world.dinosaurs.plant_or_meat_eater"
    ],
-   "ms": 45
+   "ms": 43
   },
   "b-babies-en": {
    "found": [
@@ -2702,7 +2850,7 @@
     "world.animals.butterfly_growth",
     "world.dinosaurs.plant_or_meat_eater"
    ],
-   "ms": 64
+   "ms": 54
   },
   "b-sprout-en": {
    "found": [
@@ -2739,7 +2887,155 @@
     "world.food.fruit_or_vegetable",
     "world.food.fruit_chart"
    ],
-   "ms": 57
+   "ms": 45
+  },
+  "b-fruits-en": {
+   "found": [
+    "world.food.berries",
+    "world.things.basket",
+    "world.food.banana",
+    "world.animals.monkey",
+    "world.food.fruit_chart",
+    "world.food.fruit_or_vegetable",
+    "world.food.apple",
+    "world.food.strawberry",
+    "world.food.grapes",
+    "world.food.lemon",
+    "world.food.orange",
+    "world.food.tomato",
+    "world.food.watermelon",
+    "world.food.pumpkin",
+    "body.human.skeleton",
+    "world.homes.beehive",
+    "world.food.tomato_slice",
+    "world.dinosaurs.plant_or_meat_eater",
+    "world.animals.animal_homes",
+    "world.food.tomato_seed",
+    "world.food.seed_to_fruit",
+    "world.food.cucumber",
+    "body.human.stomach",
+    "world.animals.who_eats_what",
+    "world.animals.pig",
+    "space.sky.galaxy",
+    "world.plants.tomato_flower",
+    "world.animals.bear",
+    "world.animals.squirrel",
+    "world.animals.duck",
+    "world.animals.animal_babies",
+    "world.dinosaurs.dinosaur_sizes"
+   ],
+   "ms": 56
+  },
+  "b-sea-ru": {
+   "found": [
+    "world.animals.dolphin",
+    "world.animals.octopus",
+    "world.dinosaurs.ammonite",
+    "test.things.lighthouse",
+    "world.animals.turtle",
+    "world.animals.shark",
+    "world.animals.animal_homes",
+    "world.animals.whale",
+    "test.animals.fish",
+    "world.animals.penguin",
+    "body.human.brain",
+    "body.human.lungs",
+    "world.animals.who_eats_what",
+    "world.homes.pond",
+    "world.animals.hippo",
+    "world.animals.animal_sizes",
+    "world.animals.fish",
+    "world.animals.hamster",
+    "world.animals.crocodile",
+    "world.animals.zebra",
+    "body.human.ear",
+    "world.animals.tadpole",
+    "body.human.eye",
+    "world.animals.duck",
+    "world.homes.beehive",
+    "world.animals.polar_bear",
+    "world.animals.cat",
+    "world.animals.animal_babies",
+    "world.dinosaurs.plant_or_meat_eater",
+    "world.animals.frog_growth",
+    "world.food.seed_to_fruit",
+    "world.animals.butterfly_growth"
+   ],
+   "ms": 40
+  },
+  "b-foghorn-en": {
+   "found": [
+    "test.things.lighthouse",
+    "world.animals.dolphin",
+    "body.human.ear",
+    "world.animals.owl",
+    "world.animals.whale",
+    "body.human.lungs",
+    "test.things.house",
+    "world.animals.lion",
+    "math.figures.cone",
+    "test.things.kite",
+    "math.figures.cylinder",
+    "world.animals.tiger",
+    "world.animals.animal_homes",
+    "space.sky.star",
+    "world.animals.pig",
+    "space.sky.sun",
+    "world.animals.cow",
+    "body.human.skeleton",
+    "test.screens.kite_wind",
+    "world.animals.penguin",
+    "math.figures.cube",
+    "world.animals.fox",
+    "world.animals.cat",
+    "world.animals.wolf",
+    "world.animals.duck",
+    "world.animals.sheep",
+    "world.animals.who_eats_what",
+    "world.animals.animal_sizes",
+    "world.animals.animal_babies",
+    "world.food.fruit_chart",
+    "world.dinosaurs.plant_or_meat_eater",
+    "world.food.seed_to_fruit"
+   ],
+   "ms": 48
+  },
+  "b-bark-ru": {
+   "found": [
+    "world.animals.dog",
+    "world.animals.puppy",
+    "world.animals.hamster",
+    "world.animals.wolf",
+    "world.animals.hedgehog",
+    "world.animals.pig",
+    "test.things.kite",
+    "world.animals.caterpillar",
+    "body.human.lungs",
+    "world.animals.duck",
+    "world.animals.rabbit",
+    "world.animals.tiger",
+    "world.animals.ladybug",
+    "space.sky.star",
+    "world.animals.chick",
+    "world.animals.fox",
+    "world.animals.cow",
+    "world.animals.owl",
+    "world.animals.animal_homes",
+    "world.plants.sprout",
+    "world.animals.cat",
+    "body.human.ear",
+    "world.animals.penguin",
+    "world.animals.dolphin",
+    "world.animals.chicken",
+    "test.screens.kite_wind",
+    "world.animals.animal_babies",
+    "world.animals.butterfly_growth",
+    "world.animals.frog_growth",
+    "world.food.seed_to_fruit",
+    "world.animals.who_eats_what",
+    "world.dinosaurs.plant_or_meat_eater"
+   ],
+   "ms": 41
   }
  }
 }

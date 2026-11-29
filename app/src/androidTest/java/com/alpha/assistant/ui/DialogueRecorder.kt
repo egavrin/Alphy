@@ -186,6 +186,9 @@ internal class DialogueRecorder(private val clock: () -> Long = SystemClock::ela
     /** The marks in time order. */
     fun marks(): List<DialogueMark> = marks.sortedBy { it.atNanos }
 
+    /** The driver gives the capture the sound [name] now (content base plan, C2.1). */
+    fun sound(name: String) = mark("sound", name)
+
     /**
      * For each request (the marks from one `speech_end` to the next): the times from the end of speech to the hand-off, to the first
      * voiced output, to the first voice after a commentary, to a new screen, and to the first state commit (the changed stage of a

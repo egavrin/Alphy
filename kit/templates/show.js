@@ -5,7 +5,8 @@
 
 import { parseExpression, show } from "../src/dsl.js";
 import { CAPTION, NARRATION, WIDTH, isText } from "../src/form-base.js";
-import { entryOf, pictureBox, useShapes } from "../src/library.js";
+import { entryOf, pictureBox, soundOf, useShapes } from "../src/library.js";
+import { wordOf } from "../src/words.js";
 
 const FORM = "the picture is picture(ID), with the id of a picture of the list under the request in quotes";
 
@@ -32,6 +33,7 @@ export const SHOW = {
   /**
    * The box of the picture: its longer side is WIDTH, and the other side keeps the ratio of the file. A vector figure fills a square box as its
    * library line draws it. The source line comes with the picture, and the caption is the last node, so a caption that comes later moves no node.
+   * When the entry names a sound that the call has, a sound button under the source line plays it (content base plan, C2.4).
    */
   fill({ line, lang }) {
     const entry = line("picture") && entryOf(line("picture").tree.args[0].v).entry, caption = line("caption") ? show(line("caption").tree) : undefined;
@@ -39,6 +41,7 @@ export const SHOW = {
     const [width, height] = entry.file ? pictureBox(entry).map((side) => String(Math.round((side * WIDTH) / 100))) : [WIDTH, WIDTH].map(String), source = sourceText(entry);
     const shapes = entry.file ? `image(0, 0, ${width}, ${height}, ${JSON.stringify(entry.id)})`
       : useShapes(parseExpression(`use(${JSON.stringify(entry.id)}, ${WIDTH / 2}, ${WIDTH / 2}, ${WIDTH})`), lang, [WIDTH, WIDTH]).shapes.join(", ");
-    return { width, height, shapes, caption, source: source ? JSON.stringify(source) : undefined };
+    const sound = soundOf(entry.sound) && { sound: JSON.stringify(entry.sound), listen: JSON.stringify(wordOf(lang, "Listen")), heard: "0" };
+    return { width, height, shapes, caption, source: source ? JSON.stringify(source) : undefined, ...sound };
   },
 };

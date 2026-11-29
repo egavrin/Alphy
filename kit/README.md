@@ -101,7 +101,7 @@ caption = "Полый корабль вытесняет достаточно в�
 
 The lines of a template file (the narration lines are optional):
 
-- The first line names the template: `scene(TITLE, lang=CODE, palette=NAME)`, or `items(…)`, `cells(…)`, `collect(…)`, `predict(…)`, or `show(…)` with the same arguments (section "Task templates" for `collect` and `predict`, section "The template show" for `show`).
+- The first line names the template: `scene(TITLE, lang=CODE, palette=NAME)`, or `items(…)`, `cells(…)`, `collect(…)`, `predict(…)`, `show(…)`, or `set(…)` with the same arguments (section "Task templates" for `collect` and `predict`, sections "The template show" and "The template set" for `show` and `set`).
   `isTemplateFile` finds the word of a ready plan of `READY` on the first line that is not empty, so it tells a template file from an app file. `TEMPLATE_HEAD` is the same pattern for the templates that the app ships.
   `lang=` is a code of two small letters. `palette=` is optional: `teal`, `green`, `blue` (the default), `amber`, `orange`, `red`, `pink`, `purple`, `indigo`, `brown`, or `graphite`.
 - The control line `control = …`:
@@ -176,6 +176,7 @@ The fields of a line table:
 | `lines` | The entries of the lines. |
 | `whole` | The whole rule: the file needs `count` lines of the entry `line` with no fault, else the whole fault `fault`. |
 | `first` | Optional. The line that a stream needs before its first preview frame, so each part of the screen is in its place from that frame (`predict`: `run`). |
+| `after` | Optional, with `first`: `{line, count}`, the count of lines of the entry `line` that must come before the line `first` in the text (`set`: 2 pictures before the control). The place of a line is its place in the text, which `readTemplate` keeps as `at`. |
 | `owner` | The line that gets the faults of the first line and the control alone (section "Faults by line"). |
 | `voice` | A line and an argument whose text the voice says when the file has no narration line, such as the card text of `nodata`. |
 | `start`, `context`, `fill`, `check` | The functions for what needs more than one line: the start of the held value, the faults that need more than one line, the slots of the whole file, and the host check of a searched form (`checkData`). |
@@ -236,7 +237,27 @@ say = "Посмотри на домик с красной крышей."
 - The first preview frame waits for the picture line (`first`), so the box has its final size from that frame. The caption comes after the source line, so a late caption moves no node.
 - The host covers the card with a photo (an entry with no alpha) and keeps its ratio, and a cut-out stands on the tint of the card (`docs/tool-integration.md`, paragraph "The content base").
 - The prompt asks for `show` when the person asks what a thing looks like, or when the answer is one thing that a picture of the list shows. A request for a photo that the list does not have gets `outside("other")`, and each other request with no fitting entry gets a screen as before.
-- Sets A (36 tuning requests) and B (38 held-out requests) of `modelcheck.js` are the stand of the base (section "The library").
+- When the entry names a sound (the field `sound`) and the call has that sound entry with its file, a sound button stands between the source line and the caption (plan "content base", C2.4): `button(LISTEN, inc($/heard), sound=ID, icon="Volume", variant="tonal")`, with the kit word `Listen` («Послушать») as its visible name and its name for a screen reader. With no sound, the line goes, as the source line does. `show-house.plan` has a sound.
+- Sets A (40 tuning requests) and B (42 held-out requests) of `modelcheck.js` are the stand of the base (section "The library").
+
+### The template set
+
+`set` puts 2 to 6 pictures of the content base side by side, and the person picks one (plan "content base", C2.3). It is the look of `items` for kinds of a thing when the list has a picture of each. The fixtures `test/fixtures/template/set-2.plan`, `set-4.plan` (each test picture, three with a sound), and `set-6.plan` (six pictures of the base), and `set-2-en`, `set-4-ru`, and `set-6-en` in the other language, show each line:
+
+```
+set("Животные фермы", lang="ru", palette="green")
+i1 = picture("world.animals.cow", "Корова", "Корова ест траву и даёт молоко.")
+i2 = picture("world.animals.pig", "Свинья", "Свинья любит валяться в грязи, так она охлаждается.")
+control = choice("Животное")
+say = "Выбери животное и посмотри на него."
+```
+
+- `iN = picture(ID, LABEL, TEXT)`: a picture entry of the list with a file, its label (the caps of the labels of `items`), and its caption (at most 110 characters). A vector figure, an unknown id, two items of one label, or one picture only is a fault.
+- `control = choice(LABEL)` comes after the pictures: its options are the labels, and `i1` is the start. `set` has no caption line: the caption is the text of the selected picture.
+- The ready plan `templates/set.plan` draws one tile for each picture on the surface color, in a drawing 330 units wide: 2 tiles side by side, 3 or 4 in two rows of two, 5 or 6 in two rows of three (`GRID` of `templates/set.js`). The picture keeps its ratio inside its tile, and the label stands under it. The selected tile has an accent ring and an accent label. The ring stays 10 units inside the drawing, so nothing touches the card edge.
+- The inline choice under the drawing selects a picture, by a tap of its option or a spoken press. A tap on a tile does nothing.
+- When an entry of the set names a sound that the call has, a sound button plays the sound of the selected picture (`sound=$/now/sound`). It is disabled for a picture with no sound, so nothing moves when the selection changes. With no sound in the set, the button goes.
+- The tile grid comes from the count of the pictures, so the first preview frame waits for the control after 2 pictures or more (`first` and `after`). A reply with the control first gets no frame until it ends. The picture only grows from that frame (`test/template-grow.test.js`).
 
 ### Ready screens
 
@@ -367,9 +388,10 @@ The checks of `content/build.js` and `test/content.test.js` hold for each entry:
 element name, at most 40 path segments (`SEGMENTS`), roles and tone steps only, a label point and a mark ring inside the box for each part, and
 for each file its format and limits. `test/fixtures/library-names.json` holds the names of spec 12.5 for the search gate of the host.
 
-The stand of the base (plan "content base", C1.9 and C3) is the sets A (33 tuning requests) and B (35 held-out requests) of `modelcheck.js`, in Russian
+The stand of the base (plan "content base", C1.9, C2.5, and C3) is the sets A (40 tuning requests) and B (42 held-out requests) of `modelcheck.js`, in Russian
 and English, as small children ask: `test/fixtures/template-stand-tuning.json` and `template-stand-final.json`. Each request names its right
-entry, or none. `LibrarySearchTest#theStandRequestsFindTheirEntries` runs the real search of the device for each request and writes the
+entry, or none. Each set has two requests for `set` and two for the sound of a thing: one whose test picture has a sound, and one whose
+picture has none (its reply shows the picture and asks for no listen). `LibrarySearchTest#theStandRequestsFindTheirEntries` runs the real search of the device for each request and writes the
 found ids to `stand-found.json`, which the job pulls to `test/fixtures/template-stand-found.json`. A run of A or B sends these candidates, and
 `bun kit/modelcheck.js stand LABEL` prints two numbers: how often the right entry is among the found ones, and how often the screen uses it.
 A request whose right entry is a screen counts as used only when the reply takes that screen and the result is clean.
@@ -419,7 +441,7 @@ It replies `outside("other")` to each other request that no template shows. `rea
 "Template repair" asks again for each line with a fault. "Template change" asks for each changed line, and `delete NAME` for a part that goes.
 A change that a template cannot hold gets `outside("other")`. A change that the screen already shows gets the one line `same()` (stage 7b, R2): `readPlanReply` gives `{kind: "same"}`, and the host keeps the screen, runs no other call, and says one host sentence (`docs/voice-integration.md`). For a new screen, the host takes `same()` as a whole fault (`template_whole`). Set S of `modelcheck.js` holds 4 changes that expect `same()`.
 "Template rest" is the rule of the call for the missing lines (section "The preview step").
-"Template library" is the host text of the candidates of the search (`candidatesText`): one short line for each entry, `- ID (KIND): LINE`, and `. Parts: …` for an entry with parts.
+"Template library" is the host text of the candidates of the search (`candidatesText`): one short line for each entry, `- ID (KIND): LINE`, `. Parts: …` for an entry with parts, and `. It has a sound` for a picture that names a sound. A sound entry gets no line: no template line names a sound, and its picture plays it (plan "content base", C2.4). No hash covers this section.
 The host puts it under the request of a template call and of a template change call: the candidates that the search gives within 150 ms, else the word match alone (`docs/voice-integration.md`). The change sets V and W of `modelcheck.js` send the candidates of the whole base the same way, and the stand sets A and B send the candidates that the device search found.
 Each record of the template check holds `TEMPLATE_HASH` (row `prompt.js`).
 
@@ -711,7 +733,7 @@ The kit has no dependencies and no install step.
 - `bun kit/build.js` writes `src/icons.js` from the host's sources, the sandbox bundle `app/src/main/assets/appfile/kit.js`, and the prompt asset `app/src/main/assets/appfile/prompt.json`, and copies `plans/*.plan`, the test plans `nodes`, `looks`, `lists`, `rich`, `cards`, `free`, `shapes`, `bytes`, and `model`, and the fixtures `water-ko`, `units-pl`, `shopping`, `habits`, `price-filter`, `look-water-ko`, `look-shopping-it`, `look-deck-es`, `look-guide-es`, and the five `mock-*` plans to `app/src/androidTest/assets/appfile/` for the device tests. It copies the model plans of `test/fixtures/model/` and their `index.json` to `app/src/androidTest/assets/appfile/model/`, and the template files of `test/fixtures/template/` to `app/src/androidTest/assets/appfile/template/`.
   It also writes the test base (the entries of `content/` and of `test/fixtures/content/`) to `app/src/androidTest/assets/content/`, and the stand requests of sets A and B to `app/src/androidTest/assets/library/stand.json`.
 - `bun kit/build.js --check` writes nothing. It exits 1 when one of these files differs from what the build writes, and it prints the version of Bun that ran.
-- `bun content/build.js` checks pictures and ready screen templates, then writes the index and app assets (`content/GUIDE.md`). Run it before `bun kit/build.js` after a change of the base.
+- `bun content/build.js` checks pictures, sounds (with `ffmpeg` on the path), and ready screen templates, then writes the index and app assets (`content/GUIDE.md`). Run it before `bun kit/build.js` after a change of the base.
 - `bun content/pictures.js --limit N --cap N [PREFIX]` makes the picture of each planned entry of the image model with the OpenAI image API (`content/GUIDE.md`, section "The generator"). `--dry` prints the prompts with no call.
 
 The minifier of Bun makes the run-time text, so the bundle depends on the version of Bun.

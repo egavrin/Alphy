@@ -181,6 +181,26 @@
    "entry": "world.animals.caterpillar"
   },
   {
+   "id": "a-farm-ru",
+   "text": "Какие животные живут на ферме?",
+   "entry": "world.animals.cow"
+  },
+  {
+   "id": "a-dinos-en",
+   "text": "What kinds of dinosaurs were there?",
+   "entry": "world.dinosaurs.tyrannosaurus"
+  },
+  {
+   "id": "a-doorbell-ru",
+   "text": "Как звенит звонок у домика?",
+   "entry": "test.things.house"
+  },
+  {
+   "id": "a-moo-en",
+   "text": "What sound does a cow make?",
+   "entry": "world.animals.cow"
+  },
+  {
    "id": "b-fish-ru",
    "text": "Как выглядит рыбка?",
    "entry": "test.animals.fish"
@@ -369,6 +389,26 @@
    "id": "b-sprout-en",
    "text": "What does a sprout look like?",
    "entry": "world.plants.sprout"
+  },
+  {
+   "id": "b-fruits-en",
+   "text": "What kinds of fruit are there?",
+   "entry": "world.food.apple"
+  },
+  {
+   "id": "b-sea-ru",
+   "text": "Кто живёт в море?",
+   "entry": "world.animals.dolphin"
+  },
+  {
+   "id": "b-foghorn-en",
+   "text": "What sound does a lighthouse make?",
+   "entry": "test.things.lighthouse"
+  },
+  {
+   "id": "b-bark-ru",
+   "text": "Как лает собачка?",
+   "entry": "world.animals.dog"
   }
  ]
 }

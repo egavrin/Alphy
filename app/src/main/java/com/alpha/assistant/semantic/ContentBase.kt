@@ -74,7 +74,10 @@ internal class ContentBase(catalog: String, private val files: (String) -> Input
         val taken = texts.filterNotNull().flatMap(::namesIn).mapNotNull(::entry).map { it.getString("id") }.toSet()
         val screens = found.filter { it.optString("kind") == SCREEN }.map { if (it.getString("id") in taken) withText(it) else it }
         val drawn = screens.flatMap { namesIn(it.optString("text")) }.toSet().mapNotNull(::entry).filter { it.optString("kind") != SCREEN && opens(it) }
-        return (found.filter { it.optString("kind") != SCREEN } + screens + drawn).distinctBy { it.getString("id") }
+        val shown = (found.filter { it.optString("kind") != SCREEN } + screens + drawn).distinctBy { it.getString("id") }
+        // The sound of a named picture goes with it, so the kit gives a sound button only for a sound whose file opens (content base plan, C2.2).
+        val sounds = shown.mapNotNull { it.optString("sound").takeIf(String::isNotEmpty)?.let(::entry) }.filter { it.optString("kind") == SOUND && opens(it) }
+        return (shown + sounds).distinctBy { it.getString("id") }
     }
 
     private fun namesIn(text: String) = (ID.findAll(text) + QUOTED.findAll(text)).map { it.groupValues[1] }.toList()
@@ -95,6 +98,7 @@ internal class ContentBase(catalog: String, private val files: (String) -> Input
         /** The format version of content/catalog.json that the app reads (content/build.js FORMAT). */
         const val FORMAT = 1
         private const val SCREEN = "screen"
+        private const val SOUND = "sound"
         private const val CATALOG = "content/catalog.json"
         private const val TAG = "AlphyContent"
         private val ID = Regex("\\b([a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*)\\b")

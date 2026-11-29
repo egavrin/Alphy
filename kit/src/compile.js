@@ -77,7 +77,7 @@ export const linesOf = (text) => text.split("\n").filter((line) => line.trim() &
 const OUTSIDE = /^\s*outside\(\s*"([a-z0-9]{1,16})"\s*\)\s*$/;
 const SAME = /^\s*same\(\s*\)\s*$/;
 /** The first line of a reply that takes a ready screen from the content base. */
-export const TAKE = /^\s*take\s*\(/;
+const TAKE = /^\s*take\s*\(/;
 
 /** A take as {id, lang, title, text}, its {id, fault}, or null when the first nonempty line is no take. */
 export function takeOf(text) {

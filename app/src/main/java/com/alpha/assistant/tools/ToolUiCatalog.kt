@@ -80,7 +80,7 @@ object ToolUiCatalog {
         add(entry("calendar",setOf("action","capability","args"),Projection.SUMMARY,action=true).let {it.copy(properties=it.properties-"text")})
         add(entry("medicine",setOf("action","capability","args"),Projection.SUMMARY,action=true).let {it.copy(properties=it.properties-"text")})
         add(entry("navigation",setOf("action","capability","args"),Projection.SUMMARY,action=true).let {it.copy(properties=it.properties-"text")})
-        add(entry("button",setOf("action","icon","variant"),Projection.LOCAL_ACTION,action=true))
+        add(entry("button",setOf("action","icon","variant","sound","soundBind"),Projection.LOCAL_ACTION,action=true))
         add(entry("actionChip",setOf("action","variant"),Projection.SUMMARY,action=true))
         add(entry("icon",setOf("name","action"),Projection.SUMMARY))
         for(type in listOf("input","numberInput","timeInput","dateInput","toggle","checkbox","slider","select","tabs","chip","singleChoice","multiChoice","segmented","navigationBar","navigationRail","menu","rangeSlider","dateRangeInput","search")) {
@@ -413,6 +413,12 @@ object ToolUiCatalog {
                     // tonalIcon is the round play button of a kit scene (block 2 plan, stage 7, F2): its text is its spoken name.
                     if(node.has("variant"))require(node.get("variant") is String && node.getString("variant") in setOf("filled","outlined","text","tonal","tonalIcon","elevated","fab","extendedFab"))
                     if(node.optString("variant") in setOf("fab","tonalIcon"))require(node.has("icon")) {"An icon FAB requires an icon and label."}
+                    // A sound button of a ready plan plays a sound entry of the content base after its tap (content base plan, C2.2).
+                    if(node.has("sound"))require(node.get("sound") is String && LibraryImages.ID.matches(node.getString("sound"))) {"A sound is the id of a sound entry."}
+                    if(node.has("soundBind")) {
+                        require(node.get("soundBind") is String && schema(fields,node.getString("soundBind")) == "string") {"A sound binding needs a declared string."}
+                        if(!schemaOnly) require(value(state,node.getString("soundBind")) is String)
+                    }
                 }
                 "input","search" -> {
                     trace.checking("input_length","$location.maxLength","integer_1_2048",node.opt("maxLength")) {

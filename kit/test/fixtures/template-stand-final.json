@@ -36,5 +36,9 @@
  {"id": "b-spider-legs-en", "request": "How many legs does a spider have?", "expect": "template", "entry": null},
  {"id": "b-kitten-ru", "request": "Как выглядит котёнок?", "expect": "template", "entry": "world.animals.kitten", "word": "show"},
  {"id": "b-babies-en", "request": "How do baby animals look next to their parents?", "expect": "template", "entry": "world.animals.animal_babies"},
- {"id": "b-sprout-en", "request": "What does a sprout look like?", "expect": "template", "entry": "world.plants.sprout", "word": "show"}
+ {"id": "b-sprout-en", "request": "What does a sprout look like?", "expect": "template", "entry": "world.plants.sprout", "word": "show"},
+ {"id": "b-fruits-en", "request": "What kinds of fruit are there?", "expect": "template", "entry": "world.food.apple", "word": "set"},
+ {"id": "b-sea-ru", "request": "Кто живёт в море?", "expect": "template", "entry": "world.animals.dolphin", "word": "set"},
+ {"id": "b-foghorn-en", "request": "What sound does a lighthouse make?", "expect": "template", "entry": "test.things.lighthouse", "word": "show"},
+ {"id": "b-bark-ru", "request": "Как лает собачка?", "expect": "template", "entry": "world.animals.dog", "word": "show"}
 ]

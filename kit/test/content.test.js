@@ -1,10 +1,12 @@
 // The build of the content base (content base plan, C1.2, tests T1 and T2): the checks of each entry, the index, the coverage, and the copies.
 
 import { expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PICTURE, catalogEntries, checkEntries, indexEntries, outputs, writeOutputs } from "../../content/build.js";
+import { PICTURE, SOUND, catalogEntries, checkEntries, indexEntries, oggInfo, outputs, sheetPages, writeOutputs } from "../../content/build.js";
 import "./helpers.js";
 import { compileStep } from "../src/compile.js";
 import { LIBRARY, useEntries } from "../src/library.js";
@@ -12,10 +14,24 @@ import { candidatesText } from "../prompt.js";
 import { TEST_CONTENT } from "../build.js";
 
 const TEST = join(TEST_CONTENT, "entries/test");
-/** A new base in a temporary folder with the given test folders (AREA/TOPIC/NAME of kit/test/fixtures/content), and its assets folder. */
+const noFfmpeg = !Bun.which("ffmpeg");
+/** Writes a sine tone of the given seconds as an Ogg Vorbis file, with more ffmpeg arguments before the codec. */
+function tone(file, seconds, ...more) {
+  const made = spawnSync("ffmpeg", ["-y", "-f", "lavfi", "-i", `sine=frequency=440:duration=${seconds}`, ...more, "-c:a", "libvorbis", "-ac", "1", file], { encoding: "utf8" });
+  expect(made.status, made.stderr).toBe(0);
+}
+/** A new base with the given test folders and its assets folder. A picture keeps sound only when the base includes its folder. */
 function base(...dirs) {
   const root = mkdtempSync(join(tmpdir(), "content-")), assets = join(root, "assets");
-  for (const dir of dirs) cpSync(join(TEST, dir), join(root, "entries/test", dir), { recursive: true });
+  for (const dir of dirs) {
+    const folder = join(root, "entries/test", dir);
+    cpSync(join(TEST, dir), folder, { recursive: true });
+    const path = join(folder, "entry.json"), entry = read(path);
+    if (entry.sound && !dirs.includes(entry.sound.split(".").slice(1).join("/"))) {
+      delete entry.sound;
+      write(path, entry);
+    }
+  }
   return { root, assets, at: (dir) => join(root, "entries/test", dir, "entry.json") };
 }
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -33,6 +49,13 @@ function webp(width, height, bytes = 64) {
   out[20] = 0x10; out.writeUIntLE(width - 1, 24, 3); out.writeUIntLE(height - 1, 27, 3);
   return out;
 }
+/** An Ogg page with one packet and the given granule position. The parser does not read its CRC. */
+function oggPage(packet, granule) {
+  const page = Buffer.alloc(28 + packet.length);
+  page.write("OggS"); page.writeBigInt64LE(BigInt(granule), 6); page[26] = 1; page[27] = packet.length;
+  packet.copy(page, 28);
+  return page;
+}
 
 test("T1: the schema gives a fault with the path of each wrong field", () => {
   expect(faultsAfter(() => null)).toEqual([]);
@@ -49,6 +72,9 @@ test("T1: the schema gives a fault with the path of each wrong field", () => {
     [(entry) => { entry.parts = [{ id: "head", names: { en: "head" }, label: [0, -60], ring: 5 }]; }, "parts[0].label[1]: it is below -50"],
     [(entry) => { delete entry.file; }, "file"],
     [(entry) => { entry.status = "planned"; }, "file"],
+    [(entry) => { entry.sound = "wrong"; }, "sound: "],
+    [(entry) => { entry.kind = "sound"; entry.file = "sound.ogg"; entry.sound = "test.sounds.doorbell"; }, "sound: this field is not allowed here"],
+    [(entry) => { entry.kind = "screen"; entry.file = "screen.plan"; entry.sound = "test.sounds.doorbell"; }, "sound: this field is not allowed here"],
   ];
   for (const [change, fault] of cases) {
     const faults = faultsAfter(change);
@@ -56,7 +82,7 @@ test("T1: the schema gives a fault with the path of each wrong field", () => {
   }
 });
 
-test("T1: the id names its folder, an alias is unique and no element name, a sound stays filled, and a screen waits for compile", () => {
+test("T1: the id names its folder, an alias is unique and no element name, a bad sound stays filled, and a screen waits for compile", () => {
   expect(faultsAfter((entry) => { entry.id = "test.things.barn"; })).toEqual(['id: it is "test.things.barn", and the folder gives test.things.house']);
   expect(faultsAfter((entry) => { entry.alias = "thermometer"; })).toEqual(["alias: thermometer is the name of an element of the kit"]);
   const { root, at } = base("things/house", "things/kite");
@@ -65,7 +91,7 @@ test("T1: the id names its folder, an alias is unique and no element name, a sou
   const sound = { ...read(at("things/house")), kind: "sound", file: "sound.ogg", alias: undefined };
   write(at("things/house"), sound);
   writeFileSync(join(root, "entries/test/things/house/sound.ogg"), "OggS");
-  expect(checkEntries(root)[0].faults).toEqual(["kind: the build checks the files of a sound in a later stage, so this entry stays filled"]);
+  expect(checkEntries(root)[0].faults).toEqual(["file: it is not an Ogg file"]);
   try {
     write(at("things/house"), { ...sound, kind: "screen", file: "screen.plan" });
     expect(checkEntries(root)[0]).toMatchObject({ faults: [], index: null, screen: true });
@@ -84,6 +110,137 @@ test("T1: a picture file is a WebP file inside the limits of size and bytes", ()
     rmSync(file);
     expect(faults()).toEqual(["file: the folder has no picture.webp"]);
     write(at("things/house"), { ...read(at("things/house")), file: "picture.webp" });
+  } finally { rmSync(root, { recursive: true }); }
+});
+
+test("C2: the three sounds have measured lengths, file metadata, asset copies, and no picture sheets", async () => {
+  expect(SOUND).toEqual({ bytes: 256 * 1024, least: 0.4, most: 10, loudness: [-24, -12], peak: -1 });
+  const { root, assets, at } = base("sounds/doorbell", "sounds/bubbles", "sounds/foghorn");
+  try {
+    const results = checkEntries(root);
+    expect(results.flatMap((one) => one.faults)).toEqual([]);
+    for (const [name, seconds] of [["doorbell", 1.2], ["bubbles", 0.9], ["foghorn", 3]]) {
+      const entry = read(at(`sounds/${name}`)), path = `entries/test/sounds/${name}/sound.ogg`, bytes = readFileSync(join(root, path));
+      const { status, recipe, file, ...kept } = entry;
+      expect(results.find((one) => one.entry.id === entry.id).index).toEqual({ ...kept, seconds,
+        file: { path, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") } });
+    }
+    expect(await sheetPages(results, [], root)).toEqual([]);
+    writeOutputs(outputs(results, root, assets));
+    for (const name of ["doorbell", "bubbles", "foghorn"]) {
+      const path = `entries/test/sounds/${name}/sound.ogg`;
+      expect(readFileSync(join(assets, path))).toEqual(readFileSync(join(root, path)));
+      expect(read(at(`sounds/${name}`)).status).toBe("checked");
+    }
+    expect(writeOutputs(outputs(checkEntries(root), root, assets))).toEqual([]);
+  } finally { rmSync(root, { recursive: true }); }
+});
+
+test("C2: pictures keep checked sounds and omit faulty or planned sounds without a picture fault", () => {
+  const { root, at } = base("animals/fish", "things/house", "things/lighthouse", "sounds/bubbles", "sounds/doorbell", "sounds/foghorn");
+  try {
+    const results = checkEntries(root);
+    expect(results.flatMap((one) => one.faults)).toEqual([]);
+    for (const one of results.filter((one) => one.entry.kind === "picture")) expect(one.index.sound).toBe(one.entry.sound);
+    writeOutputs(outputs(results, root, join(root, "assets")));
+    cpSync(join(root, "entries/test/animals/fish/picture.webp"), join(root, "entries/test/sounds/bubbles/sound.ogg"));
+    let changed = checkEntries(root);
+    expect(changed.find((one) => one.entry.id === "test.sounds.bubbles")).toMatchObject({ faults: ["file: it is not an Ogg file"], index: null });
+    let fish = changed.find((one) => one.entry.id === "test.animals.fish");
+    expect(fish.faults).toEqual([]);
+    expect(Object.hasOwn(fish.index, "sound")).toBe(false);
+    expect(fish.entry.sound).toBe("test.sounds.bubbles");
+    writeOutputs(outputs(changed, root, join(root, "assets")));
+    expect(read(at("sounds/bubbles")).status).toBe("filled");
+    expect(existsSync(join(root, "assets/entries/test/sounds/bubbles/sound.ogg"))).toBe(false);
+    const { file, ...sound } = read(at("sounds/bubbles"));
+    write(at("sounds/bubbles"), { ...sound, status: "planned" });
+    changed = checkEntries(root);
+    fish = changed.find((one) => one.entry.id === "test.animals.fish");
+    expect(fish.faults).toEqual([]);
+    expect(Object.hasOwn(fish.index, "sound")).toBe(false);
+    writeOutputs(outputs(changed, root, join(root, "assets")));
+    expect(read(at("animals/fish")).status).toBe("checked");
+    expect(read(at("sounds/bubbles")).status).toBe("planned");
+  } finally { rmSync(root, { recursive: true }); }
+});
+
+test("C2: a picture needs a sound entry for its sound id", () => {
+  for (const id of ["test.sounds.missing", "test.things.kite"]) {
+    const { root, at } = base("things/house", "things/kite");
+    try {
+      write(at("things/house"), { ...read(at("things/house")), sound: id });
+      expect(checkEntries(root).find((one) => one.entry.id === "test.things.house")).toMatchObject({
+        faults: [`sound: the base has no sound entry ${id}`], index: null,
+      });
+    } finally { rmSync(root, { recursive: true }); }
+  }
+});
+
+test("C2: Ogg pages give the codec, channels, and length, and reject incomplete pages", () => {
+  const fault = { fault: "it is not an Ogg file" };
+  expect(oggInfo(Buffer.from("not an Ogg file"))).toEqual(fault);
+  expect(oggInfo(Buffer.from("OggS"))).toEqual(fault);
+  for (const [name, seconds] of [["doorbell", 1.2], ["bubbles", 0.9], ["foghorn", 3]]) {
+    const bytes = readFileSync(join(TEST, `sounds/${name}/sound.ogg`));
+    expect(oggInfo(bytes)).toEqual({ codec: "vorbis", channels: 1, seconds });
+    expect(oggInfo(bytes.subarray(0, bytes.length - 1))).toEqual(fault);
+  }
+  const header = Buffer.alloc(19);
+  header.write("OpusHead"); header[9] = 2; header.writeUInt16LE(312, 10);
+  expect(oggInfo(Buffer.concat([oggPage(header, 0), oggPage(Buffer.alloc(0), 48312), oggPage(Buffer.alloc(0), 12000), oggPage(Buffer.alloc(0), -1)])))
+    .toEqual({ codec: "opus", channels: 2, seconds: 1 });
+  header[9] = 3;
+  expect(oggInfo(oggPage(header, 48312))).toEqual({ fault: "it has 3 channels, and a sound has 1 or 2" });
+  expect(oggInfo(oggPage(Buffer.from("unknown codec"), 0))).toEqual({ fault: "an Ogg sound is Vorbis or Opus" });
+  const truncated = oggPage(header, 0);
+  truncated[26] = 255;
+  expect(oggInfo(truncated)).toEqual(fault);
+});
+
+test("C2: a sound needs its file and stays inside the byte and length caps", () => {
+  const { root } = base("sounds/doorbell"), file = join(root, "entries/test/sounds/doorbell/sound.ogg"), bytes = readFileSync(file);
+  try {
+    rmSync(file);
+    expect(checkEntries(root)[0].faults).toEqual(["file: the folder has no sound.ogg"]);
+    const large = Buffer.concat(Array.from({ length: Math.ceil((SOUND.bytes + 1) / bytes.length) }, () => bytes));
+    writeFileSync(file, large);
+    expect(checkEntries(root)[0].faults).toContain(`file: it has ${large.length} bytes, and its cap is ${SOUND.bytes}`);
+    const short = Buffer.from(bytes);
+    for (let offset = 0; offset < short.length;) {
+      short.writeBigInt64LE(0n, offset + 6);
+      const count = short[offset + 26], table = short.subarray(offset + 27, offset + 27 + count);
+      offset += 27 + count + table.reduce((sum, size) => sum + size, 0);
+    }
+    writeFileSync(file, short);
+    expect(checkEntries(root)[0].faults).toContain("file: it is 0 s long, and a sound is from 0.4 to 10 s long");
+  } finally { rmSync(root, { recursive: true }); }
+});
+
+test.skipIf(noFfmpeg)("C2: a sound that is too loud gets a loudness or peak fault", () => {
+  const { root, at } = base("sounds/doorbell"), file = join(root, "entries/test/sounds/doorbell/sound.ogg");
+  try {
+    write(at("sounds/doorbell"), { ...read(at("sounds/doorbell")), seconds: 1 });
+    tone(file, 1, "-af", "volume=12dB");
+    expect(checkEntries(root)[0].faults.some((fault) => /^file: the (loudness|true peak) is /.test(fault))).toBe(true);
+  } finally { rmSync(root, { recursive: true }); }
+});
+
+test.skipIf(noFfmpeg)("C2: a sound of 12 seconds gets a length fault", () => {
+  const { root } = base("sounds/doorbell");
+  try {
+    tone(join(root, "entries/test/sounds/doorbell/sound.ogg"), 12);
+    expect(checkEntries(root)[0].faults).toContain("file: it is 12 s long, and a sound is from 0.4 to 10 s long");
+  } finally { rmSync(root, { recursive: true }); }
+});
+
+test("C2: the stated seconds stay within 0.1 seconds of the file length", () => {
+  const { root, at } = base("sounds/doorbell"), entry = read(at("sounds/doorbell"));
+  try {
+    write(at("sounds/doorbell"), { ...entry, seconds: 1.5 });
+    expect(checkEntries(root)[0].faults).toEqual(["seconds: the entry says 1.5, and the file is 1.2 s long"]);
+    write(at("sounds/doorbell"), { ...entry, seconds: 1.3 });
+    expect(checkEntries(root)[0].faults).toEqual([]);
   } finally { rmSync(root, { recursive: true }); }
 });
 

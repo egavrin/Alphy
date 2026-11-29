@@ -1,0 +1,9 @@
+set("Farm animals", lang="en", palette="green")
+i1 = picture("world.animals.cow", "Cow", "A cow eats grass and gives milk.")
+i2 = picture("world.animals.pig", "Pig", "A pig rolls in mud to keep cool.")
+i3 = picture("world.animals.sheep", "Sheep", "Warm yarn is made from the wool of a sheep.")
+i4 = picture("world.animals.goat", "Goat", "A goat climbs rocks and steep hills with ease.")
+i5 = picture("world.animals.horse", "Horse", "A horse runs fast and can pull a cart.")
+i6 = picture("world.animals.chicken", "Chicken", "A chicken lays eggs and pecks at grain.")
+control = choice("Animal")
+say = "Pick an animal and look at it."
