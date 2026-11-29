@@ -1,0 +1,56 @@
+{
+ "id": "world.homes.nest",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "гнездо",
+   "птичье гнездо"
+  ],
+  "en": [
+   "nest",
+   "bird nest"
+  ]
+ },
+ "line": {
+  "ru": "Гнездо из веточек помогает птице защитить яйца.",
+  "en": "A twig nest helps a bird keep its eggs safe."
+ },
+ "words": {
+  "ru": [
+   "веточки",
+   "яйца",
+   "птица",
+   "утка",
+   "птенцы",
+   "укрытие"
+  ],
+  "en": [
+   "twigs",
+   "eggs",
+   "bird",
+   "duck",
+   "chicks",
+   "shelter"
+  ]
+ },
+ "topics": [
+  "world.animal_homes",
+  "world.animal_babies"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole round brown bird nest of woven twigs in a three-quarter view from above, with three pale cream eggs inside. Show the complete rim, the curved base and all three eggs clearly.",
+ "box": [
+  93.8,
+  81
+ ]
+}

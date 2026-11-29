@@ -1,0 +1,56 @@
+{
+ "id": "world.animals.butterfly_eggs",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "яйца бабочки",
+   "яички бабочки"
+  ],
+  "en": [
+   "butterfly eggs",
+   "butterfly egg"
+  ]
+ },
+ "line": {
+  "ru": "Из яйца бабочки выходит маленькая гусеница.",
+  "en": "A small caterpillar hatches from a butterfly egg."
+ },
+ "words": {
+  "ru": [
+   "лист",
+   "оболочка",
+   "круглые",
+   "маленькие",
+   "гусеница",
+   "вылупляется"
+  ],
+  "en": [
+   "leaf",
+   "shell",
+   "round",
+   "small",
+   "caterpillar",
+   "hatch"
+  ]
+ },
+ "topics": [
+  "world.life_cycles",
+  "world.insects"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole green leaf with a compact group of small round cream butterfly eggs in a three-quarter view from above. Show the entire leaf, its short stalk and each egg clearly.",
+ "box": [
+  80.5,
+  78.9
+ ]
+}

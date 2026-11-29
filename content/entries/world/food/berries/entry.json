@@ -1,0 +1,57 @@
+{
+ "id": "world.food.berries",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ягоды",
+   "лесные ягоды"
+  ],
+  "en": [
+   "berries",
+   "wild berries"
+  ]
+ },
+ "line": {
+  "ru": "Медведь ест лесные ягоды, когда они созревают.",
+  "en": "A bear eats wild berries when they ripen."
+ },
+ "words": {
+  "ru": [
+   "малина",
+   "черника",
+   "лист",
+   "плоды",
+   "лес",
+   "медведь"
+  ],
+  "en": [
+   "raspberries",
+   "blueberries",
+   "leaf",
+   "fruit",
+   "forest",
+   "bear"
+  ]
+ },
+ "topics": [
+  "world.animal_food",
+  "world.food_chains",
+  "world.fruit_vegetables"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One compact bunch of red raspberries and blue blueberries in a three-quarter view, with one green leaf. Show every whole berry, the raspberry bumps, the blueberry crowns and the full leaf.",
+ "box": [
+  86.2,
+  89.1
+ ]
+}

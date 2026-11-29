@@ -12,8 +12,9 @@ import { basename, dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PROMPT, changeText, repairText, templateChangeText, templateRepairText, templateRestText } from "./prompt.js";
 import { DATA_HEAD, TEMPLATE_HEAD } from "./src/ready.js";
+import { runtime } from "./src/emit.js";
 import { useEntries } from "./src/library.js";
-import { catalogText, checkEntries, indexEntries, outputs as contentOutputs } from "../content/build.js";
+import { catalogText, checkBase, indexEntries, outputs as contentOutputs } from "../content/build.js";
 
 /**
  * The modules of the bundle in dependency order, by their path from kit/src: each one imports only modules before it. The line tables of the
@@ -46,8 +47,10 @@ export const TEST_CONTENT = at("test/fixtures/content");
  * The test base: the checked entries of content/ and of the test pictures. It goes to app/src/androidTest/assets/content, where the device tests
  * read it (ContentBase.kt), and a run of the sources in Bun takes it as its entries. The test pictures are no entries of the shipped base.
  */
-export function testBase() {
-  const main = checkEntries(), test = checkEntries(TEST_CONTENT);
+export async function testBase() {
+  // The build already evaluates this module, so checkBase must not import it again for the run-time text.
+  runtime.text ||= await runtimeText();
+  const main = await checkBase(), test = await checkBase(TEST_CONTENT, main.filter((one) => one.index).map((one) => one.index));
   const faults = test.flatMap((one) => one.faults.map((fault) => `${one.dir}: ${fault}`));
   if (faults.length) throw new Error(`kit/test/fixtures/content: ${faults.join("; ")}`);
   return { main, test };
@@ -167,8 +170,8 @@ export function planCopies(plans, to) {
  * test pictures, and the device tests open the files of content/ from the app assets (ContentBase.kt). The index of the test pictures stays
  * in kit/test/fixtures/content/index.
  */
-function testContent() {
-  const { main, test } = testBase(), assets = at("../app/src/androidTest/assets/content"), own = contentOutputs(test, TEST_CONTENT, assets);
+async function testContent() {
+  const { main, test } = await testBase(), assets = at("../app/src/androidTest/assets/content"), own = contentOutputs(test, TEST_CONTENT, assets);
   const catalog = join(assets, "catalog.json");
   return [...own.filter(([path]) => path !== catalog), [catalog, catalogText([...main, ...test].filter((one) => one.index))]];
 }
@@ -189,7 +192,7 @@ export const LOOK_FIXTURES = ["water-ko", "units-pl", "shopping", "habits", "pri
  * The template files (test/fixtures/template: the examples and the cap files) go to appfile/template.
  */
 export const outputs = async () => [[at("src/icons.js"), iconModule()], [at("src/plans.js"), plansModule()], [at("../app/src/main/assets/appfile/kit.js"), await bundle()],
-  ...testContent(),
+  ...await testContent(),
   ...["names", "search"].map((name) => [at(`../app/src/androidTest/assets/library/${name}.json`), readFileSync(at(`test/fixtures/library-${name}.json`), "utf8")]),
   [at("../app/src/androidTest/assets/library/stand.json"), standRequests()],
   [at("../app/src/main/assets/appfile/prompt.json"), JSON.stringify(promptAsset(), null, 2) + "\n"],

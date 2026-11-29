@@ -23,6 +23,27 @@ export { TEMPLATE_HEAD } from "./ready.js";
 const wordOf = (line) => { const word = /^\s*(\w+)\s*\(/.exec(line)?.[1]; return word && Object.hasOwn(READY, word) ? word : undefined; };
 export const isTemplateFile = (text) => typeof text === "string" && Boolean(wordOf(text.split("\n").find((line) => line.trim()) ?? ""));
 
+/** The template blocks of a screen file as {blocks: [{line, text, lang}], faults}, with source line numbers from 1. */
+export function blocksOf(text) {
+  const lines = text.split("\n"), starts = [], blocks = [], faults = [], languages = new Set();
+  lines.forEach((line, index) => { if (isTemplateFile(line)) starts.push(index); });
+  lines.slice(0, starts[0] ?? lines.length).forEach((line, index) => {
+    if (line.trim()) faults.push(`file: line ${index + 1} is not inside a template file`);
+  });
+  if (!starts.length) faults.push("file: it has no template file");
+  for (const [index, start] of starts.entries()) {
+    let end = starts[index + 1] ?? lines.length, head;
+    while (end > start && !lines[end - 1].trim()) end--;
+    try { head = parseExpression(lines[start]); } catch { head = null; }
+    const value = head?.named?.lang, lang = value?.k === "lit" && typeof value.v === "string" && /^[a-z]{2}$/.test(value.v) ? value.v : null;
+    if (!lang) faults.push(`file: the block at line ${start + 1} has no lang=`);
+    else if (languages.has(lang)) faults.push(`file: two blocks have lang "${lang}"`);
+    if (lang) languages.add(lang);
+    blocks.push({ line: start + 1, text: lines.slice(start, end).join("\n") + "\n", lang });
+  }
+  return { blocks, faults };
+}
+
 /**
  * Whether the line name is a line of the entry: its name, a name of a list entry with its number (NAME1 to NAMEn), or a narration line (say
  * and say1 to sayN). loose takes each number of a list, as the merge places a line of any template by its name.

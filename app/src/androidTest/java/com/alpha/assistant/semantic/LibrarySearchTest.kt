@@ -94,7 +94,8 @@ class LibrarySearchTest {
         // A ready search gives its candidates, and the host line names each one with its parts.
         val ready = LibrarySearch.within(LibrarySearch(catalog, Letters(), store()).query("сердце", this))
         assertEquals("body.human.heart" to LibraryFound.VECTORS, ready.entries.first().id to ready.source)
-        assertEquals("${LIBRARY_CANDIDATES} vectors", ready.mark)
+        // The test base has more than 8 checked screens (content base plan, C3), so the search adds 8 screens to the 24 pictures.
+        assertEquals("${LIBRARY_CANDIDATES + LIBRARY_SCREENS} vectors", ready.mark)
         val line = AppFilePrompt.load(context).candidatesText(ready.entries)
         assertTrue(line, line.contains("- body.human.heart (picture): ") && line.contains("Parts: vena_cava, ") && line.lines().size == ready.entries.size + 1)
         // An entry with no part has no part list, as in kit/prompt.js.
@@ -133,7 +134,7 @@ class LibrarySearchTest {
         assertEquals(LibraryFound.WORDS to "body.human.heart", first.source to first.entries.first().id)
         delay(maxOf(0, loaded - SystemClock.elapsedRealtime()) + 100)
         val later = LibrarySearch.within(search.query("Покажи, как кровь течёт по сердцу", this))
-        assertEquals(LibraryFound.VECTORS to LIBRARY_CANDIDATES, later.source to later.entries.size)
+        assertEquals(LibraryFound.VECTORS to LIBRARY_CANDIDATES + LIBRARY_SCREENS, later.source to later.entries.size)
     }
 
     /** A model that has not loaded: each query waits until the test ends. */

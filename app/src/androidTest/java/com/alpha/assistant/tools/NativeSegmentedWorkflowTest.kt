@@ -75,6 +75,30 @@ class NativeSegmentedWorkflowTest {
         assertEquals(listOf("repeat" to 3), events.toList())
     }
 
+    /**
+     * Job C3 fix list 1, F3.1: the selected label of a stage control ("Compare" beside its check) touched the border of its segment, because
+     * the rule of a row did not count the content padding. At 336 dp the check and the label fit the share of a segment only with no padding.
+     * Each label is whole at its normal size, and the selected one lies inside its option with 4 dp at each side.
+     */
+    @Test fun theSelectedLabelLiesInsideItsOption() {
+        val labels = listOf("Apples", "Bananas", "Oranges", "Compare")
+        show(labels, width = 336.dp, selected = 3) { scenario, _, _ ->
+            val option = options(scenario).single { it.selected }
+            assertEquals("Compare", option.text)
+            var density = 0f
+            var label = Rect.Zero
+            scenario.onActivity { activity ->
+                density = activity.resources.displayMetrics.density
+                val owner = activity.window.decorView.allViews.filterIsInstance<ViewRootForTest>().single().semanticsOwner
+                label = owner.getAllSemanticsNodes(mergingEnabled = false)
+                    .first { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "Compare" } == true }.boundsInWindow
+            }
+            val edge = 4 * density - 1
+            assertTrue("label $label in option ${option.bounds}", label.left - option.bounds.left >= edge && option.bounds.right - label.right >= edge)
+            assertWholeAtNormalSize(scenario, labels)
+        }
+    }
+
     private fun assertSegmentedRow(scenario: ActivityScenario<CloudTestActivity>, labels: List<String>) {
         val options = options(scenario)
         assertEquals(labels, options.map { it.text })
@@ -107,8 +131,8 @@ class NativeSegmentedWorkflowTest {
         return options
     }
 
-    /** Shows a segmented node of [labels] in a column of [width], at [density] times the screen density, with the first option selected. */
-    private fun show(labels: List<String>, width: Dp?, density: Float = 1f,
+    /** Shows a segmented node of [labels] in a column of [width], at [density] times the screen density, with the option [selected] selected. */
+    private fun show(labels: List<String>, width: Dp?, density: Float = 1f, selected: Int = 0,
                      check: (ActivityScenario<CloudTestActivity>, List<Pair<String, Any?>>, () -> Int) -> Unit) {
         val fixture = ShellFixture("segmented")
         try {
@@ -118,7 +142,7 @@ class NativeSegmentedWorkflowTest {
                 val ui = """{"type":"column","children":[{"type":"segmented","text":"Repeat","bind":"repeat","action":"repeat","options":[$options]}]}"""
                 val events = CopyOnWriteArrayList<Pair<String, Any?>>()
                 var selectedColor = 0
-                var state by mutableStateOf(JSONObject().put("repeat", 0).toString())
+                var state by mutableStateOf(JSONObject().put("repeat", selected).toString())
                 scenario.onActivity { activity ->
                     activity.setContent {
                         AlphaTheme {

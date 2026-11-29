@@ -1,0 +1,29 @@
+scene("От семечка до помидора", lang="ru", palette="green")
+control = steps("Этап", ["Семя", "Росток", "Растение", "Цветок", "Помидор"], "Помидор")
+s1 = rect(-150, 225, 600, 225, "wood+1", 0, gradient="wood-1")
+s2 = use("world.food.tomato_seed", 150, 125, 270, visible=$/v == "Семя")
+s3 = use("world.plants.sprout", 150, 162, 230, visible=$/v == "Росток")
+s4 = use("world.plants.tomato_plant", 150, 124.1, 210, visible=$/v == "Растение")
+s9 = use("world.plants.tomato_flower", 150, 122.73, 210, visible=$/v == "Цветок")
+s11 = use("world.food.tomato", 86, 140, 170, visible=$/v == "Помидор")
+s12 = use("world.food.tomato_slice", 229, 158, 130, visible=$/v == "Помидор")
+say1 = "Ты видишь семя крупным планом: внутри него есть зачаток будущего растения."
+say2 = "Ты видишь росток: корни берут воду из почвы, а стебель поднимает первые листья."
+say3 = "Ты видишь растение: стебель держит листья, а они используют свет для роста."
+say4 = "Ты видишь цветок, из части которого после опыления вырастет плод."
+say5 = "Ты видишь помидор и его разрез с семенами, из которых могут вырасти новые растения."
+
+scene("From seed to tomato", lang="en", palette="green")
+control = steps("Stage", ["Seed", "Sprout", "Plant", "Flower", "Tomato"], "Tomato")
+s1 = rect(-150, 225, 600, 225, "wood+1", 0, gradient="wood-1")
+s2 = use("world.food.tomato_seed", 150, 125, 270, visible=$/v == "Seed")
+s3 = use("world.plants.sprout", 150, 162, 230, visible=$/v == "Sprout")
+s4 = use("world.plants.tomato_plant", 150, 124.1, 210, visible=$/v == "Plant")
+s9 = use("world.plants.tomato_flower", 150, 122.73, 210, visible=$/v == "Flower")
+s11 = use("world.food.tomato", 86, 140, 170, visible=$/v == "Tomato")
+s12 = use("world.food.tomato_slice", 229, 158, 130, visible=$/v == "Tomato")
+say1 = "You see an enlarged seed, with the start of a future plant inside it."
+say2 = "You see a sprout: roots take water from soil, and a stem lifts the first leaves."
+say3 = "You see a plant: its stem holds leaves, which use light to help it grow."
+say4 = "You see a flower, with a part that will grow into a fruit after pollination."
+say5 = "You see a tomato and a cut slice with seeds that can grow into new plants."

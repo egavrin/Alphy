@@ -1,0 +1,56 @@
+{
+ "id": "world.things.basket",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "корзина",
+   "корзинка",
+   "плетёная корзина"
+  ],
+  "en": [
+   "basket",
+   "woven basket"
+  ]
+ },
+ "line": {
+  "ru": "В плетёной корзине удобно переносить фрукты и овощи.",
+  "en": "A woven basket can carry fruit and vegetables."
+ },
+ "words": {
+  "ru": [
+   "ручка",
+   "плетение",
+   "ободок",
+   "фрукты",
+   "овощи",
+   "урожай"
+  ],
+  "en": [
+   "handle",
+   "weave",
+   "rim",
+   "fruit",
+   "vegetables",
+   "harvest"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole empty round woven basket in a three-quarter view from above, with golden-brown wicker and one curved handle. Show the complete handle, thick rim, woven base and empty inside.",
+ "box": [
+  81.5,
+  95.3
+ ]
+}

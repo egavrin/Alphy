@@ -1,0 +1,56 @@
+{
+ "id": "world.animals.frog_eggs",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лягушачья икра",
+   "икринки лягушки"
+  ],
+  "en": [
+   "frog spawn",
+   "frog eggs"
+  ]
+ },
+ "line": {
+  "ru": "Из лягушачьих икринок в воде выходят головастики.",
+  "en": "Tadpoles hatch from frog eggs in water."
+ },
+ "words": {
+  "ru": [
+   "икринка",
+   "оболочка",
+   "желе",
+   "вода",
+   "пруд",
+   "головастик"
+  ],
+  "en": [
+   "jelly",
+   "black dots",
+   "water",
+   "pond",
+   "tadpole",
+   "hatch"
+  ]
+ },
+ "topics": [
+  "world.life_cycles",
+  "world.animal_babies"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole compact clump of frog spawn in a three-quarter view, with clear round jelly balls and one black dot inside each ball. Keep every ball in view and separate the dark centers clearly.",
+ "box": [
+  90.1,
+  86.7
+ ]
+}

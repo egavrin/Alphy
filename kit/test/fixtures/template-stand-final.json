@@ -22,5 +22,19 @@
  {"id": "b-zebra-stripes-en", "request": "Why does a zebra have stripes?", "expect": "template", "entry": null},
  {"id": "b-octopus-legs-ru", "request": "Сколько ног у осьминога?", "expect": "template", "entry": "world.animals.octopus"},
  {"id": "b-bee-honey-ru", "request": "Как пчёлы делают мёд?", "expect": "template", "entry": null},
- {"id": "b-panda-ru", "request": "Покажи панду", "expect": "outside", "entry": null}
+ {"id": "b-panda-ru", "request": "Покажи панду", "expect": "outside", "entry": null},
+ {"id": "b-butterfly-grow-ru", "request": "Как гусеница превращается в бабочку?", "expect": "template", "entry": "world.animals.butterfly_growth"},
+ {"id": "b-dino-size-en", "request": "How big was a brachiosaurus?", "expect": "template", "entry": "world.dinosaurs.dinosaur_sizes"},
+ {"id": "b-fossil-form-ru", "request": "Как получаются окаменелости?", "expect": "template", "entry": "world.dinosaurs.fossil_forming"},
+ {"id": "b-tomato-grow-en", "request": "How does a tomato grow from a seed?", "expect": "template", "entry": "world.food.seed_to_fruit"},
+ {"id": "b-babies-ru", "request": "Как зовут малыша коровы?", "expect": "template", "entry": "world.animals.animal_babies"},
+ {"id": "b-fruit-count-en", "request": "Can we count the fruit in a basket and make a chart?", "expect": "template", "entry": "world.food.fruit_chart"},
+ {"id": "b-frog-grow-en", "request": "How does a tadpole turn into a frog?", "expect": "template", "entry": "world.animals.frog_growth"},
+ {"id": "b-elephant-tall-ru", "request": "Слон выше меня?", "expect": "template", "entry": "world.animals.animal_sizes"},
+ {"id": "b-bee-look-en", "request": "Show me a bee", "expect": "template", "entry": "world.animals.bee", "word": "show"},
+ {"id": "b-frog-look-ru", "request": "Покажи лягушку", "expect": "template", "entry": "world.animals.frog", "word": "show"},
+ {"id": "b-spider-legs-en", "request": "How many legs does a spider have?", "expect": "template", "entry": null},
+ {"id": "b-kitten-ru", "request": "Как выглядит котёнок?", "expect": "template", "entry": "world.animals.kitten", "word": "show"},
+ {"id": "b-babies-en", "request": "How do baby animals look next to their parents?", "expect": "template", "entry": "world.animals.animal_babies"},
+ {"id": "b-sprout-en", "request": "What does a sprout look like?", "expect": "template", "entry": "world.plants.sprout", "word": "show"}
 ]

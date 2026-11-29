@@ -1,0 +1,58 @@
+{
+ "id": "world.food.tomato_seed",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "семена помидора",
+   "семечко помидора"
+  ],
+  "en": [
+   "tomato seeds",
+   "tomato seed"
+  ]
+ },
+ "line": {
+  "ru": "Семя помидора даёт росток, когда ему хватает воды и тепла.",
+  "en": "A tomato seed can sprout when it has enough water and warmth."
+ },
+ "words": {
+  "ru": [
+   "оболочка",
+   "корешок",
+   "росток",
+   "тепло",
+   "вода",
+   "растение"
+  ],
+  "en": [
+   "seed coat",
+   "root",
+   "sprout",
+   "warmth",
+   "water",
+   "plant"
+  ]
+ },
+ "topics": [
+  "world.plant_growth",
+  "world.plants_parts",
+  "world.life_cycles",
+  "world.fruit_vegetables"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Three whole pale cream tomato seeds in a compact group in a three-quarter view from above. Show each flat oval seed, its soft fuzzy edge and its full outline, with a small gap between seeds.",
+ "box": [
+  90.4,
+  65.1
+ ]
+}

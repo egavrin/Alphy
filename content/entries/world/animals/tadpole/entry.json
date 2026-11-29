@@ -1,0 +1,56 @@
+{
+ "id": "world.animals.tadpole",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "головастик",
+   "маленький головастик"
+  ],
+  "en": [
+   "tadpole",
+   "young tadpole"
+  ]
+ },
+ "line": {
+  "ru": "Головастик — детёныш лягушки, который плавает с помощью хвоста.",
+  "en": "A tadpole is a young frog that swims with its tail."
+ },
+ "words": {
+  "ru": [
+   "хвост",
+   "голова",
+   "глаза",
+   "вода",
+   "плавает",
+   "лягушка"
+  ],
+  "en": [
+   "tail",
+   "head",
+   "eyes",
+   "water",
+   "swim",
+   "frog"
+  ]
+ },
+ "topics": [
+  "world.life_cycles",
+  "world.animal_babies"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole young tadpole in a side view, with a round dark brown body, a large head, large eyes and a long flat tail. Show the entire tail and no legs.",
+ "box": [
+  93,
+  29.2
+ ]
+}

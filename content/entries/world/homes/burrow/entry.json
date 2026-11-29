@@ -1,0 +1,57 @@
+{
+ "id": "world.homes.burrow",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "нора",
+   "кроличья нора"
+  ],
+  "en": [
+   "burrow",
+   "rabbit burrow"
+  ]
+ },
+ "line": {
+  "ru": "Нора — укрытие под землёй, где кролик прячется от опасности.",
+  "en": "A burrow is an underground shelter where a rabbit can hide."
+ },
+ "words": {
+  "ru": [
+   "кролик",
+   "земля",
+   "вход",
+   "трава",
+   "укрытие",
+   "прячется"
+  ],
+  "en": [
+   "rabbit",
+   "earth",
+   "entrance",
+   "grass",
+   "shelter",
+   "hide"
+  ]
+ },
+ "topics": [
+  "world.animal_homes",
+  "world.habitats",
+  "world.rocks_soil"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole compact mound of brown earth in a three-quarter view, with short green grass on top and a round dark burrow entrance at the front. Keep the complete mound and entrance in view.",
+ "box": [
+  92.2,
+  67.7
+ ]
+}

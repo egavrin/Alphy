@@ -1,0 +1,57 @@
+{
+ "id": "world.plants.sprout",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "росток",
+   "росточек"
+  ],
+  "en": [
+   "sprout",
+   "young sprout"
+  ]
+ },
+ "line": {
+  "ru": "У ростка есть первые листья, короткий стебель и маленькие корни.",
+  "en": "A sprout has its first leaves, a short stem and small roots."
+ },
+ "words": {
+  "ru": [
+   "семя",
+   "листья",
+   "стебель",
+   "корни",
+   "растёт",
+   "вода"
+  ],
+  "en": [
+   "seed",
+   "leaves",
+   "stem",
+   "roots",
+   "grow",
+   "water"
+  ]
+ },
+ "topics": [
+  "world.plant_growth",
+  "world.plants_parts",
+  "world.life_cycles"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole young green sprout in a three-quarter view, with two first leaves, a short pale green stem and small white roots. Show both leaf tips, the full stem and every root without soil.",
+ "box": [
+  85.2,
+  89.8
+ ]
+}

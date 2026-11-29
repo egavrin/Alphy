@@ -9,9 +9,12 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { TONES } from "../kit/src/core.js";
+import { TONES, settings } from "../kit/src/core.js";
+import { compileAppFile } from "../kit/src/compile.js";
 import { ELEMENTS } from "../kit/src/elements.js";
-import { SEGMENTS, segmentsOfEntry } from "../kit/src/library.js";
+import { runtime } from "../kit/src/emit.js";
+import { LIBRARY, SEGMENTS, segmentsOfEntry, useEntries } from "../kit/src/library.js";
+import { blocksOf } from "../kit/src/template.js";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 /** The folder of the base, the app assets that the build fills, and the folder of the review sheets. */
@@ -22,6 +25,8 @@ export const SHEETS = at("../evidence/content/sheets");
 export const FORMAT = 1;
 /** The limits of a picture file: a WebP file, its longer side in pixels, its shorter side, and its bytes. The base holds at most TOTAL bytes. */
 export const PICTURE = { side: 1024, least: 256, bytes: 256 * 1024 };
+/** The byte cap of a screen.plan file. */
+export const SCREEN = { bytes: 16384 };
 export const TOTAL = 500 * 1024 * 1024;
 export const SCHEMA = JSON.parse(readFileSync(at("schema/entry.schema.json"), "utf8"));
 
@@ -143,8 +148,8 @@ function pictureFaults(entry, folder) {
 
 /**
  * The check of each entry file: the JSON, the schema, the id against its folder, the alias, and the limits of its kind. Returns [{dir, entry, faults,
- * index}] with index the catalog item of an entry with no fault that is filled or checked, else null. Job C1 checks the files of pictures only:
- * a sound or a screen with a file stays filled (the checks of stage 2 and 3).
+ * index}] with index the catalog item of a picture with no fault that is filled or checked, else null. A screen with no fault gets screen true
+ * for checkBase to compile its file. A sound with a file stays filled until the checks of stage 2.
  */
 export function checkEntries(root = ROOT) {
   const files = entryFiles(root), aliases = new Map();
@@ -159,6 +164,7 @@ export function checkEntries(root = ROOT) {
       aliases.set(entry.alias, entry.id);
     }
     if (faults.length || entry.status === "planned") return { dir, path, text, entry, faults, index: null };
+    if (entry.kind === "screen") return { dir, path, text, entry, faults: [], index: null, screen: true };
     if (entry.kind !== "picture") return { dir, path, text, entry, faults: [`kind: the build checks the files of a ${entry.kind} in a later stage, so this entry stays filled`], index: null };
     const picture = pictureFaults(entry, dirname(path));
     if (picture.faults.length) return { dir, path, text, entry, faults: picture.faults, index: null };
@@ -166,9 +172,51 @@ export function checkEntries(root = ROOT) {
     const index = { ...kept, box: picture.box, ...(picture.info && { file: { path: `entries/${dir}/${file}`, bytes: picture.info.bytes, sha256: picture.info.sha256, width: picture.info.width, height: picture.info.height, alpha: picture.info.alpha } }) };
     return { dir, path, text, entry, faults: [], index };
   });
-  const total = out.reduce((sum, one) => sum + (one.index?.file?.bytes ?? 0), 0);
-  if (total > TOTAL) out.forEach((one) => { if (one.index) { one.faults.push(`the files of the base have ${total} bytes, and its cap is ${TOTAL}`); one.index = null; } });
-  return out;
+  return capped(out);
+}
+
+/** The cap of all files of the base: over it, each entry of the index gets the fault and leaves the index. */
+function capped(results) {
+  const total = results.reduce((sum, one) => sum + (one.index?.file?.bytes ?? 0), 0);
+  if (total > TOTAL) results.forEach((one) => { if (one.index) { one.faults.push(`the files of the base have ${total} bytes, and its cap is ${TOTAL}`); one.index = null; } });
+  return results;
+}
+
+/** The picture checks, then the screen checks in id order. extra gives screens more catalog items that they can name. */
+export async function checkBase(root = ROOT, extra = []) {
+  const results = checkEntries(root), screens = results.filter((one) => one.screen).sort((a, b) => (a.entry.id < b.entry.id ? -1 : 1));
+  if (!screens.length) return results;
+  const before = new Map(LIBRARY.entries), gate = settings.gate;
+  try {
+    runtime.text ||= await (await import("../kit/build.js")).runtimeText();
+    useEntries([...results.filter((one) => one.index?.kind === "picture").map((one) => one.index), ...extra]);
+    settings.gate = "smoke";
+    for (const one of screens) {
+      if (one.entry.file !== "screen.plan") {
+        one.faults.push("file: a screen file is screen.plan in this stage; screen.json and an app file are not checked yet");
+        continue;
+      }
+      const path = join(dirname(one.path), "screen.plan");
+      if (!existsSync(path)) { one.faults.push("file: the folder has no screen.plan"); continue; }
+      const bytes = readFileSync(path);
+      if (bytes.length > SCREEN.bytes) { one.faults.push(`file: it has ${bytes.length} bytes, and its cap is ${SCREEN.bytes}`); continue; }
+      const { blocks, faults } = blocksOf(bytes.toString("utf8"));
+      one.faults.push(...faults);
+      if (faults.length) continue;
+      for (const block of blocks) {
+        const result = await compileAppFile(block.text);
+        const faults = [...result.faults, ...(result.leftOut ?? []), ...(result.misses ?? []), ...(!result.definition ? ["the compile gives no definition"] : [])];
+        one.faults.push(...faults.map((fault) => `file (${block.lang}): ${fault}`));
+      }
+      if (one.faults.length) continue;
+      const { status, recipe, file, ...kept } = one.entry;
+      one.index = { ...kept, file: { path: `entries/${one.dir}/${file}`, bytes: bytes.length, sha256: sha256(bytes) } };
+    }
+  } finally {
+    LIBRARY.entries = before;
+    settings.gate = gate;
+  }
+  return capped(results);
 }
 
 /** The status that the build sets: planned stays planned, an entry with no fault is checked, and a filled or checked entry with a fault is filled. */
@@ -192,8 +240,9 @@ export function coverageText(results) {
 
 /** The entries of a catalog text as a list of catalog items (the kit takes them with useEntries, kit/src/library.js). */
 export const catalogEntries = (text) => JSON.parse(text).entries;
-/** The entries of index/catalog.json of a base. */
-export const indexEntries = (root = ROOT) => (existsSync(join(root, "index/catalog.json")) ? catalogEntries(readFileSync(join(root, "index/catalog.json"), "utf8")) : []);
+/** The entries of index/catalog.json of a base, with screen text for the sources, or null when a screen file is gone. */
+export const indexEntries = (root = ROOT) => (existsSync(join(root, "index/catalog.json")) ? catalogEntries(readFileSync(join(root, "index/catalog.json"), "utf8"))
+  .map((item) => item.kind === "screen" ? { ...item, text: existsSync(join(root, item.file.path)) ? readFileSync(join(root, item.file.path), "utf8") : null } : item) : []);
 
 /**
  * Each file that a build of root writes, as [path, bytes or text], and null for a copied file whose entry is gone. The index goes to root/index
@@ -228,7 +277,7 @@ export function writeOutputs(list, check = false) {
  * its parts, its first part marked, and at the smallest size of a scene, in the light and the dark theme (kit/sheet.js). [] when none is new.
  */
 export async function sheetPages(results, before, root = ROOT) {
-  const old = new Set(before.map((item) => JSON.stringify(item))), fresh = results.filter((one) => one.index && !old.has(JSON.stringify(one.index))).map((one) => one.index);
+  const old = new Set(before.map((item) => JSON.stringify(item))), fresh = results.filter((one) => one.index?.kind === "picture" && !old.has(JSON.stringify(one.index))).map((one) => one.index);
   if (!fresh.length) return [];
   const { useEntries } = await import("../kit/src/library.js"), sheet = await import("../kit/sheet.js");
   useEntries(results.filter((one) => one.index).map((one) => one.index));
@@ -237,7 +286,7 @@ export async function sheetPages(results, before, root = ROOT) {
 }
 
 if (import.meta.main) {
-  const check = process.argv.includes("--check"), before = indexEntries(), results = checkEntries();
+  const check = process.argv.includes("--check"), before = indexEntries(), results = await checkBase();
   for (const one of results) for (const fault of one.faults) console.error(`${relative(process.cwd(), one.path)}: ${fault}`);
   const differs = writeOutputs(outputs(results), check);
   for (const path of differs) console.log(`${check ? "differs" : "wrote"} ${relative(process.cwd(), path)}`);

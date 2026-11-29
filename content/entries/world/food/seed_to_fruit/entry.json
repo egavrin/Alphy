@@ -1,7 +1,7 @@
 {
  "id": "world.food.seed_to_fruit",
  "kind": "screen",
- "status": "planned",
+ "status": "checked",
  "names": {
   "ru": [
    "от семечка до плода",
@@ -47,6 +47,7 @@
   4,
   9
  ],
+ "file": "screen.plan",
  "source": {
   "made": "written",
   "credit": "",

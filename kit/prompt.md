@@ -223,6 +223,8 @@ picture = picture(ID)
 caption = TEXT
 ID is the id of a picture of the list, in quotes, that shows the thing itself. show has no control and no shapes, and the screen writes the source of the picture under it. For the parts of a thing, a size, a motion, or a comparison, fill a scene.
 
+Ready screen: the list under the request can also name ready screens of the base, with the kind screen. When a screen of the list answers the question of the person, take it, also when a picture of the list shows the thing that the question names: reply with the line take(ID, lang=CODE), with ID the id of the screen in quotes. A taken screen shows at once, and it is complete: write no other line for it. Only to fit the request better, add lines after it that replace lines of the screen, complete and with their names, such as caption = TEXT or say = TEXT, and title=TEXT in the take line gives a new title. Take a screen only for what its line says: for what a thing looks like, fill show, and for each other request, fill a template.
+
 Task collect: the person makes a count of pieces with a counter and presses the check button, for counting and for a number from parts, such as "make 7" or "how many more to 10".
 target = target(COUNT, START)
 check = check(RIGHT_TEXT, WRONG_TEXT)
@@ -266,7 +268,7 @@ say3 = "Верхние ворота открываются, и лодка плы
 
 Example 2
 Request: What are the sides of a right triangle called?
-Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show:
+Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show, and ready screens for take(ID):
 - math.figures.right_triangle (picture): a flat right triangle with its two legs, its hypotenuse, and the right angle. Parts: leg_a, leg_b, hypotenuse, right_angle
 ```
 scene("Sides of a right triangle", lang="en", palette="indigo")
@@ -299,7 +301,7 @@ say = "Mueve el control y mira cuántas de cada cien partes de la superficie son
 
 Example 5
 Request: Как выглядит жираф?
-Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show:
+Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show, and ready screens for take(ID):
 - world.animals.giraffe (picture): A giraffe, the tallest animal of the savanna
 - world.animals.zebra (picture): A zebra with black and white stripes
 ```
@@ -310,6 +312,15 @@ say = "Посмотри, какая длинная шея у жирафа."
 ```
 
 Example 6
+Request: Что ел трицератопс, траву или мясо?
+Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show, and ready screens for take(ID):
+- world.dinosaurs.plant_or_meat_eater (screen): Look at dinosaur teeth and guess whether they helped it eat plants or meat.
+- world.dinosaurs.triceratops (picture): A triceratops was a plant-eating dinosaur with three horns and a bony neck frill.
+```
+take("world.dinosaurs.plant_or_meat_eater", lang="ru")
+```
+
+Example 7
 Request: Show me how a Ferris wheel turns.
 ```
 scene("A Ferris wheel turns", lang="en", palette="blue")
@@ -327,9 +338,9 @@ caption = "Each cabin hangs from a pin, so it stays upright the whole way round.
 say = "Watch a cabin: it goes all the way round, but it never turns upside down."
 ```
 
-Example 7
+Example 8
 Request: Из чего состоит мозг?
-Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show:
+Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show, and ready screens for take(ID):
 - body.human.brain (picture): the brain. Parts: cerebrum, cerebellum, brain_stem
 ```
 scene("Из чего состоит мозг", lang="ru", palette="pink")
@@ -340,7 +351,7 @@ say2 = "Мозжечок держит равновесие и делает дв�
 say3 = "Ствол мозга сам ведёт дыхание и стук сердца."
 ```
 
-Example 8
+Example 9
 Request: What are the parts of a candle?
 ```
 scene("Parts of a candle", lang="en", palette="amber")
@@ -355,7 +366,7 @@ say3 = "The heat of the flame melts a small pool of wax at the top."
 say4 = "The solid wax is the fuel that the candle burns."
 ```
 
-Example 9
+Example 10
 Request: Давай потренируемся собирать число семь.
 ```
 collect("Собери 7", lang="ru", palette="green")
@@ -364,7 +375,7 @@ check = check("Верно! Четыре и три — это семь.", "Пок
 say = "Добавляй камешки, пока их не станет семь, и нажми «Проверить»."
 ```
 
-Example 10
+Example 11
 Request: Let me guess first: does a heavier cart speed up slower with the same push?
 ```
 predict("What changes the speed-up?", lang="en", palette="indigo")
@@ -381,7 +392,7 @@ s7 = arrow(152 + $/t, 182, 206 + $/t, 182, "warning", 8)
 say = "Pick your answer first, then press the button to test it."
 ```
 
-Example 11
+Example 12
 Request: Устрой мне тест по дорожным знакам.
 ```
 outside("learn")
@@ -389,7 +400,7 @@ outside("learn")
 
 ## Template library
 
-Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show:
+Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show, and ready screens for take(ID):
 {{candidates}}
 
 ## Template repair

@@ -1,0 +1,31 @@
+scene("Кто что ест", lang="ru", palette="green")
+control = choice("Животное", ["Лев", "Корова", "Медведь", "Пчела"], "Лев")
+s1 = rect(-150, 250, 600, 200, "sand", 0, gradient="sand-1")
+s2 = use("world.animals.lion", 83, 150, 144, visible=$/v == "Лев")
+s3 = use("world.animals.cow", 83, 150, 144, visible=$/v == "Корова")
+s4 = use("world.animals.bear", 83, 150, 146, visible=$/v == "Медведь")
+s5 = use("world.animals.bee", 83, 150, 150, visible=$/v == "Пчела")
+s6 = use("world.food.meat", 222, 165, 140, visible=$/v == "Лев")
+s8 = use("world.plants.grass", 222, 170, 140, visible=$/v == "Корова")
+s9 = use("world.food.berries", 222, 130, 112, visible=$/v == "Медведь")
+s12 = use("world.animals.fish", 222, 216, 136, visible=$/v == "Медведь")
+s15 = use("world.plants.flower", 222, 150, 195, visible=$/v == "Пчела")
+s19 = arrow(256, 48, 85, 48, "accent", 5)
+caption = $/v == "Лев" ? "Лев ест мясо других животных; стрелка идёт от еды к тому, кто её ест." : $/v == "Корова" ? "Корова ест траву и другие растения." : $/v == "Медведь" ? "Медведь ест и растения, и животных: например, ягоды и рыбу." : "Пчела пьёт нектар из цветков и собирает пыльцу."
+say = "Выбери животное и проследи стрелку от его еды."
+
+scene("Who eats what", lang="en", palette="green")
+control = choice("Animal", ["Lion", "Cow", "Bear", "Bee"], "Lion")
+s1 = rect(-150, 250, 600, 200, "sand", 0, gradient="sand-1")
+s2 = use("world.animals.lion", 83, 150, 144, visible=$/v == "Lion")
+s3 = use("world.animals.cow", 83, 150, 144, visible=$/v == "Cow")
+s4 = use("world.animals.bear", 83, 150, 146, visible=$/v == "Bear")
+s5 = use("world.animals.bee", 83, 150, 150, visible=$/v == "Bee")
+s6 = use("world.food.meat", 222, 165, 140, visible=$/v == "Lion")
+s8 = use("world.plants.grass", 222, 170, 140, visible=$/v == "Cow")
+s9 = use("world.food.berries", 222, 130, 112, visible=$/v == "Bear")
+s12 = use("world.animals.fish", 222, 216, 136, visible=$/v == "Bear")
+s15 = use("world.plants.flower", 222, 150, 195, visible=$/v == "Bee")
+s19 = arrow(256, 48, 85, 48, "accent", 5)
+caption = $/v == "Lion" ? "A lion eats meat from other animals; the arrow points from food to the animal that eats it." : $/v == "Cow" ? "A cow eats grass and other plants." : $/v == "Bear" ? "A bear eats both plants and animals, such as berries and fish." : "A bee drinks nectar from flowers and collects pollen."
+say = "Pick an animal and follow the arrow from its food."

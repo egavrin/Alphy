@@ -1,0 +1,21 @@
+scene("Как растёт бабочка", lang="ru", palette="green")
+control = steps("Этап", ["Яйцо", "Гусеница", "Куколка", "Бабочка"], "Бабочка")
+s3 = use("world.animals.butterfly_eggs", 150, 150, 280, visible=$/v == "Яйцо")
+s4 = use("world.animals.caterpillar", 150, 150, 280, visible=$/v == "Гусеница")
+s10 = use("world.animals.pupa", 150, 150, 270, visible=$/v == "Куколка")
+s11 = use("world.animals.butterfly", 150, 142, 240, visible=$/v == "Бабочка")
+say1 = "Ты видишь яйца на листе, из которых выйдут маленькие гусеницы."
+say2 = "Ты видишь гусеницу, которая ест листья и растёт."
+say3 = "Ты видишь куколку, внутри которой гусеница превращается в бабочку."
+say4 = "Ты видишь взрослую бабочку с крыльями, которая может отложить новые яйца."
+
+scene("How a butterfly grows", lang="en", palette="green")
+control = steps("Stage", ["Egg", "Caterpillar", "Pupa", "Butterfly"], "Butterfly")
+s3 = use("world.animals.butterfly_eggs", 150, 150, 280, visible=$/v == "Egg")
+s4 = use("world.animals.caterpillar", 150, 150, 280, visible=$/v == "Caterpillar")
+s10 = use("world.animals.pupa", 150, 150, 270, visible=$/v == "Pupa")
+s11 = use("world.animals.butterfly", 150, 142, 240, visible=$/v == "Butterfly")
+say1 = "You see eggs on a leaf, from which small caterpillars will hatch."
+say2 = "You see a caterpillar that eats leaves and grows."
+say3 = "You see a pupa, where the caterpillar changes into a butterfly."
+say4 = "You see an adult butterfly with wings that can lay new eggs."

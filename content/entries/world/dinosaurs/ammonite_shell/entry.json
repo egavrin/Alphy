@@ -1,0 +1,56 @@
+{
+ "id": "world.dinosaurs.ammonite_shell",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "раковина аммонита",
+   "пустая раковина аммонита"
+  ],
+  "en": [
+   "ammonite shell",
+   "empty ammonite shell"
+  ]
+ },
+ "line": {
+  "ru": "Пустая раковина аммонита может сохраниться в камне как окаменелость.",
+  "en": "An empty ammonite shell can become a fossil in rock."
+ },
+ "words": {
+  "ru": [
+   "спираль",
+   "рёбра",
+   "отверстие",
+   "ил",
+   "слои",
+   "окаменелость"
+  ],
+  "en": [
+   "spiral",
+   "ribs",
+   "opening",
+   "mud",
+   "layers",
+   "fossil"
+  ]
+ },
+ "topics": [
+  "world.dinosaurs",
+  "world.rocks_soil"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole empty tan ammonite shell in a side view, with cream bands, raised brown ribs and a tight central coil. Show the complete spiral and dark empty opening, with no tentacles or stone around the shell.",
+ "box": [
+  91.4,
+  81.8
+ ]
+}

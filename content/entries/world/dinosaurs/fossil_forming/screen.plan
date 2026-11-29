@@ -1,0 +1,35 @@
+scene("Как образуется окаменелость", lang="ru", palette="brown")
+control = steps("Этап", ["Живой", "Ил", "Слои", "Камень", "Раскопки"], "Раскопки")
+s1 = rect(-150, -150, 600, 600, $/v == "Живой" || $/v == "Ил" ? "water+1" : "sand", 0, gradient=$/v == "Живой" || $/v == "Ил" ? "water-1" : "wood-1")
+s2 = rect(-150, 235, 600, 215, "wood", 0, gradient="wood-2", visible=$/v != "Раскопки")
+s3 = rect(-150, 30, 600, 35, "sand+1", 0, gradient="sand-1", visible=$/v == "Слои" || $/v == "Камень")
+s4 = rect(-150, 65, 600, 40, "wood+1", 0, gradient="wood-1", visible=$/v == "Слои" || $/v == "Камень")
+s5 = rect(-150, 105, 600, 40, "sand", 0, gradient="wood", visible=$/v == "Слои" || $/v == "Камень")
+s6 = use("world.dinosaurs.ammonite", 150, 125, 260, visible=$/v == "Живой")
+s7 = use("world.dinosaurs.ammonite_shell", 150, 220, 160, visible=$/v == "Слои")
+s11 = use("world.dinosaurs.ammonite_shell", 150, 150, 250, visible=$/v == "Ил")
+s13 = use("world.dinosaurs.fossil", 150, $/v == "Камень" ? 216.5 : 150, $/v == "Камень" ? 158 : 280, visible=$/v == "Камень" || $/v == "Раскопки")
+s17 = rect(-150, 205, 600, 245, "wood+1", 0, gradient="wood-1", visible=$/v == "Ил")
+say1 = "Ты видишь живого аммонита: его мягкое тело защищает спиральная раковина."
+say2 = "Ты видишь, как после гибели животного его раковина опускается в ил."
+say3 = "Ты видишь новые слои над раковиной, но лишь некоторые остатки становятся окаменелостями."
+say4 = "Ты видишь камень: за миллионы лет осадок твердеет, а минералы сохраняют раковину."
+say5 = "Ты видишь окаменелость, которую при раскопках осторожно освобождают от камня."
+
+scene("How a fossil forms", lang="en", palette="brown")
+control = steps("Stage", ["Alive", "Mud", "Layers", "Stone", "Dig"], "Dig")
+s1 = rect(-150, -150, 600, 600, $/v == "Alive" || $/v == "Mud" ? "water+1" : "sand", 0, gradient=$/v == "Alive" || $/v == "Mud" ? "water-1" : "wood-1")
+s2 = rect(-150, 235, 600, 215, "wood", 0, gradient="wood-2", visible=$/v != "Dig")
+s3 = rect(-150, 30, 600, 35, "sand+1", 0, gradient="sand-1", visible=$/v == "Layers" || $/v == "Stone")
+s4 = rect(-150, 65, 600, 40, "wood+1", 0, gradient="wood-1", visible=$/v == "Layers" || $/v == "Stone")
+s5 = rect(-150, 105, 600, 40, "sand", 0, gradient="wood", visible=$/v == "Layers" || $/v == "Stone")
+s6 = use("world.dinosaurs.ammonite", 150, 125, 260, visible=$/v == "Alive")
+s7 = use("world.dinosaurs.ammonite_shell", 150, 220, 160, visible=$/v == "Layers")
+s11 = use("world.dinosaurs.ammonite_shell", 150, 150, 250, visible=$/v == "Mud")
+s13 = use("world.dinosaurs.fossil", 150, $/v == "Stone" ? 216.5 : 150, $/v == "Stone" ? 158 : 280, visible=$/v == "Stone" || $/v == "Dig")
+s17 = rect(-150, 205, 600, 245, "wood+1", 0, gradient="wood-1", visible=$/v == "Mud")
+say1 = "You see a living ammonite with a spiral shell that protects its soft body."
+say2 = "You see its shell sink into mud after the animal dies."
+say3 = "You see more layers cover the shell, but only some remains become fossils."
+say4 = "You see stone: over millions of years, sediment hardens and minerals preserve the shell."
+say5 = "You see a fossil that a careful dig frees from the stone around it."

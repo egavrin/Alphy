@@ -1,0 +1,22 @@
+{
+ "id": "test.screens.kite_wind",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": ["змей на ветру", "как ветер поднимает змея"],
+  "en": ["kite in the wind", "how wind lifts a kite"]
+ },
+ "line": {
+  "ru": "Ползунок показывает, как ветер поднимает воздушного змея",
+  "en": "A slider shows how wind lifts a kite"
+ },
+ "words": {
+  "ru": ["ветер", "воздушный змей", "летать", "высота"],
+  "en": ["wind", "kite", "fly", "height"]
+ },
+ "topics": ["test.screens"],
+ "ages": [4, 9],
+ "file": "screen.plan",
+ "source": {"made": "written", "credit": "", "link": ""},
+ "recipe": "A scene in Russian and English. A wind slider lifts test.things.kite and changes the caption."
+}

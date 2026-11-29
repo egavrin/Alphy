@@ -1,0 +1,58 @@
+{
+ "id": "world.animals.fish",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "рыба",
+   "рыбка",
+   "речная рыба"
+  ],
+  "en": [
+   "fish",
+   "river fish"
+  ]
+ },
+ "line": {
+  "ru": "Речная рыба дышит жабрами и плавает с помощью плавников и хвоста.",
+  "en": "A river fish breathes through gills and swims with its fins and tail."
+ },
+ "words": {
+  "ru": [
+   "плавники",
+   "хвост",
+   "жабры",
+   "чешуя",
+   "река",
+   "медведь"
+  ],
+  "en": [
+   "fins",
+   "tail",
+   "gills",
+   "scales",
+   "river",
+   "bear"
+  ]
+ },
+ "topics": [
+  "world.animal_food",
+  "world.food_chains",
+  "world.habitats"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole silver-and-blue river fish in a side view, with a blue back, pale belly and simple silver scales. Show the eye, mouth, gill cover, fins and entire forked tail.",
+ "box": [
+  96.1,
+  43.5
+ ]
+}

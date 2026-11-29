@@ -40,7 +40,8 @@ class LibraryImagesTest {
 
     @Test fun eachPictureOfTheBaseLoadsAndDrawsPixels() {
         val base = ContentBase.of(context.assets)
-        val pictures = base.entries.filter { it.has("file") }
+        // A screen entry has a file too (content base plan, C3): its text is no picture.
+        val pictures = base.entries.filter { it.has("file") && it.optString("kind") == "picture" }
         // The 20 pictures of Alpha 22 are the moved objects with a file. A fill adds entries with no alias, so this count stays.
         assertEquals(20, pictures.count { it.has("alias") })
         for (entry in pictures) {

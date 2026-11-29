@@ -30,13 +30,14 @@ private val MISS_NAME=Regex("[a-z0-9_]{1,40}")
  * A template file (kit/src/template.js) also gives template (its word), kept (the text to store), expanded (the app file of kept), and leftOut
  * (the names of the lines that it left out). Its definition also comes with the faults of those lines, so its status is then faults.
  * frameJson is the frame of a compile with a definition (kit frameOf): {ui, state, drawing, holds} with no definition.
+ * taken is the id of a resolved take. A take compiles with no stored app and uses its start state.
  */
 internal data class AppFileCompilation(val status: String,val faults: List<String>,val notes: List<String>,val definition: String?,val language: String?,
     val hole: Boolean=false,val state: String?=null,val blockedBySavedData: Boolean=false,val savedDataMismatch: Boolean=false,
     val template: String?=null,val kept: String?=null,val expanded: String?=null,val leftOut: List<String> = emptyList(),
     val frameJson: String?=null,
     /** The value of a searched data form that no source excerpt holds, which turned the form into nodata (kit checkData), or null. */
-    val rejected: String?=null) {
+    val rejected: String?=null,val taken: String?=null) {
     /** The frame that the stage shows while the host check runs, read only when a caller needs it. Null with no definition. */
     val frame: StagePreviewFrame? get()=frameJson?.let {stagePreviewFrame(JSONObject(it),definition)}
     /** The text is longer than the compile step reads. A repair call cannot shorten it in a useful way. */
@@ -157,7 +158,7 @@ internal class AppFileCompiler(private val context: Context,private val sandbox:
             text("language"),json.getBoolean("hole"),objectText("state"),
             blockedBySavedData=json.getBoolean("blockedBySavedData"),savedDataMismatch=json.getBoolean("savedDataMismatch"),
             template=text("template"),kept=text("kept"),expanded=text("expanded"),leftOut=textsOrEmpty("leftOut"),frameJson=objectText("frame"),
-            rejected=if(json.has("rejected")) text("rejected") else null)
+            rejected=if(json.has("rejected")) text("rejected") else null,taken=text("taken"))
     }
 
     companion object {

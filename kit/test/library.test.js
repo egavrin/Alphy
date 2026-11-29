@@ -308,9 +308,10 @@ test("I1, I4, I5: an image entry compiles to a node with its image, its box, its
   expect((await withEntries(entries, () => step(entries))).result.faults).toEqual([]);
 });
 
-test("catalog: each entry has at most 40 segments, roles and tone steps only, and a label point inside its box for each part", () => {
+test("catalog: each picture entry has at most 40 segments, roles and tone steps only, and a label point inside its box for each part", () => {
   const steps = (layer) => [layer.tone, layer.outline, ...(layer.gradient ?? []).slice(0, 2)].filter((step) => step !== undefined);
-  for (const entry of entries) {
+  // A screen entry has no box: content/build.js checks its file with the compile (screens.test.js).
+  for (const entry of entries.filter((one) => one.kind === "picture")) {
     const [w, h] = entry.box, parts = (entry.parts ?? []).map((part) => part.id);
     expect([entry.id, segmentsOfEntry(entry) <= SEGMENTS, Boolean(entry.file) !== Boolean(entry.layers)]).toEqual([entry.id, true, true]);
     // An entry with a picture file: its label points and its mark rings lie inside its box (I1, I3).

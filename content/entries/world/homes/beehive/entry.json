@@ -1,0 +1,56 @@
+{
+ "id": "world.homes.beehive",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "улей",
+   "пчелиный улей"
+  ],
+  "en": [
+   "beehive",
+   "bee hive"
+  ]
+ },
+ "line": {
+  "ru": "В улье пчёлы живут вместе и хранят мёд.",
+  "en": "Bees live together in a hive and store honey."
+ },
+ "words": {
+  "ru": [
+   "пчёлы",
+   "мёд",
+   "соты",
+   "вход",
+   "ящик",
+   "дерево"
+  ],
+  "en": [
+   "bees",
+   "honey",
+   "honeycomb",
+   "entrance",
+   "box",
+   "wood"
+  ]
+ },
+ "topics": [
+  "world.animal_homes",
+  "world.insects"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole honey-brown wooden beehive box in a three-quarter view, with a simple flat lid and a small dark entrance near the base. Show the full box, the lid, the entrance and its short landing board.",
+ "box": [
+  84.9,
+  92.2
+ ]
+}

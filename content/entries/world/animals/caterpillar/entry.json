@@ -1,0 +1,57 @@
+{
+ "id": "world.animals.caterpillar",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "гусеница",
+   "гусеничка"
+  ],
+  "en": [
+   "caterpillar",
+   "little caterpillar"
+  ]
+ },
+ "line": {
+  "ru": "Гусеница ест листья и растёт, прежде чем стать куколкой.",
+  "en": "A caterpillar eats leaves and grows before it becomes a pupa."
+ },
+ "words": {
+  "ru": [
+   "лист",
+   "ножки",
+   "полоски",
+   "ползёт",
+   "куколка",
+   "бабочка"
+  ],
+  "en": [
+   "leaf",
+   "legs",
+   "stripes",
+   "crawl",
+   "pupa",
+   "butterfly"
+  ]
+ },
+ "topics": [
+  "world.life_cycles",
+  "world.insects",
+  "world.food_chains"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole green-and-yellow striped caterpillar in a side view, with a rounded head, clear body segments and small legs along its underside. Keep the head, every leg and the rear tip in view.",
+ "box": [
+  94.5,
+  46.6
+ ]
+}

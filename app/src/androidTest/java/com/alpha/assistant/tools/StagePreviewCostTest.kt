@@ -47,7 +47,7 @@ private fun previewExpression(context: Context, text: String, plan: String?, pre
     // The entries of the content base that the texts name, as AppFileCompiler gives them (content base plan, C1.4).
     val input = JSONObject().put("text", text).put("plan", plan ?: JSONObject.NULL).put("previous",
         previous?.let { JSONObject().put("appFile", it.appFile).put("stateSchema", it.stateSchema).put("state", it.state) } ?: JSONObject.NULL)
-        .put("entries", JSONArray(ContentBase.get(context).named(text, plan, previous?.appFile)))
+        .put("entries", JSONArray(ContentBase.get(context).named(null, text, plan, previous?.appFile)))
     // The step can give its result or a promise of it.
     return "Promise.resolve(previewStep(JSON.parse(${JSONObject.quote(input.toString())}))).then(JSON.stringify)"
 }

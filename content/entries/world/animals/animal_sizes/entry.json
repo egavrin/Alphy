@@ -1,7 +1,7 @@
 {
  "id": "world.animals.animal_sizes",
  "kind": "screen",
- "status": "planned",
+ "status": "checked",
  "names": {
   "ru": [
    "рост животных",
@@ -46,6 +46,7 @@
   3,
   9
  ],
+ "file": "screen.plan",
  "source": {
   "made": "written",
   "credit": "",

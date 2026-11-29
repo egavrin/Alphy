@@ -6,5 +6,6 @@ Written by `bun content/build.js`. Do not edit.
 | --- | --- | --- | --- | --- |
 | test.animals | picture | 0 | 0 | 1 |
 | test.plants | picture | 0 | 0 | 1 |
+| test.screens | screen | 0 | 0 | 1 |
 | test.things | picture | 0 | 0 | 3 |
-| All | | 0 | 0 | 5 |
+| All | | 0 | 0 | 6 |

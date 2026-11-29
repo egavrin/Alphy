@@ -1,7 +1,7 @@
 {
  "id": "world.dinosaurs.fossil_forming",
  "kind": "screen",
- "status": "planned",
+ "status": "checked",
  "names": {
   "ru": [
    "как образуется окаменелость",
@@ -46,6 +46,7 @@
   4,
   9
  ],
+ "file": "screen.plan",
  "source": {
   "made": "written",
   "credit": "",

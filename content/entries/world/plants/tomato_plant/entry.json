@@ -1,0 +1,57 @@
+{
+ "id": "world.plants.tomato_plant",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "куст помидора",
+   "рассада помидора"
+  ],
+  "en": [
+   "tomato plant",
+   "young tomato plant"
+  ]
+ },
+ "line": {
+  "ru": "Молодой куст помидора растит стебель и листья до появления цветов.",
+  "en": "A young tomato plant grows its stem and leaves before flowers appear."
+ },
+ "words": {
+  "ru": [
+   "помидор",
+   "стебель",
+   "листья",
+   "зелёный",
+   "растёт",
+   "грядка"
+  ],
+  "en": [
+   "tomato",
+   "stem",
+   "leaves",
+   "green",
+   "grow",
+   "vegetable patch"
+  ]
+ },
+ "topics": [
+  "world.plant_growth",
+  "world.plants_parts",
+  "world.fruit_vegetables"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole young green tomato plant in a three-quarter view, with a short central stem, several branches and serrated leaves. Show the full stem and every leaf, with no flowers, fruit, pot or soil.",
+ "box": [
+  79.2,
+  96.1
+ ]
+}

@@ -1,0 +1,57 @@
+{
+ "id": "world.food.tomato_slice",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ломтик помидора",
+   "кружок помидора"
+  ],
+  "en": [
+   "tomato slice",
+   "slice of tomato"
+  ]
+ },
+ "line": {
+  "ru": "На срезе помидора видны мякоть и семена.",
+  "en": "A tomato slice shows the flesh and seeds inside the fruit."
+ },
+ "words": {
+  "ru": [
+   "срез",
+   "мякоть",
+   "кожица",
+   "семена",
+   "красный",
+   "сочный"
+  ],
+  "en": [
+   "cross-section",
+   "flesh",
+   "skin",
+   "seeds",
+   "red",
+   "juicy"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables",
+  "world.plants_parts",
+  "world.plant_growth"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole round red tomato cross-section slice in a three-quarter view from above. Show the complete skin rim, red flesh, pale central core and clear seed pockets with pale yellow seeds.",
+ "box": [
+  89.8,
+  81.8
+ ]
+}

@@ -1,0 +1,35 @@
+scene("Сколько фруктов", lang="ru", palette="orange")
+control = steps("Счёт", ["Яблоки", "Бананы", "Апельсины", "Сравни"], "Сравни")
+s1 = line(40, 215, 286, 215, "ink", 2)
+s2 = line(40, 45, 40, 215, "ink", 2)
+s3 = path([34, 215, 46, 215, 40, 215, 40, 181, 34, 181, 46, 181, 40, 181, 40, 147, 34, 147, 46, 147, 40, 147, 40, 113, 34, 113, 46, 113, 40, 113, 40, 79, 34, 79, 46, 79, 40, 79, 40, 45, 34, 45, 46, 45], "ink", 2)
+s4 = text(22, 215, "0", "ink", 14)
+s5 = text(22, 45, "5", "ink", 14)
+s6 = rect(60, 113, 50, 102, $/v == "Яблоки" || $/v == "Сравни" ? "accent" : "accent@30", 4)
+s7 = rect(138, 147, 50, 68, $/v == "Бананы" || $/v == "Сравни" ? "accent" : "accent@30", 4)
+s8 = rect(216, 79, 50, 136, $/v == "Апельсины" || $/v == "Сравни" ? "accent" : "accent@30", 4)
+s9 = use("world.food.apple", 85, 260, 80)
+s10 = use("world.food.banana", 163, 260, 80)
+s11 = use("world.food.orange", 241, 260, 80)
+say1 = "Ты видишь три яблока по высоте столбика: от нуля до третьей отметки."
+say2 = "Ты видишь два банана по высоте столбика: от нуля до второй отметки."
+say3 = "Ты видишь четыре апельсина по высоте столбика: от нуля до четвёртой отметки."
+say4 = "Сравни столбики: апельсинов четыре, яблок три, бананов два, поэтому апельсинов больше всего."
+
+scene("How many fruits", lang="en", palette="orange")
+control = steps("Count", ["Apples", "Bananas", "Oranges", "Compare"], "Compare")
+s1 = line(40, 215, 286, 215, "ink", 2)
+s2 = line(40, 45, 40, 215, "ink", 2)
+s3 = path([34, 215, 46, 215, 40, 215, 40, 181, 34, 181, 46, 181, 40, 181, 40, 147, 34, 147, 46, 147, 40, 147, 40, 113, 34, 113, 46, 113, 40, 113, 40, 79, 34, 79, 46, 79, 40, 79, 40, 45, 34, 45, 46, 45], "ink", 2)
+s4 = text(22, 215, "0", "ink", 14)
+s5 = text(22, 45, "5", "ink", 14)
+s6 = rect(60, 113, 50, 102, $/v == "Apples" || $/v == "Compare" ? "accent" : "accent@30", 4)
+s7 = rect(138, 147, 50, 68, $/v == "Bananas" || $/v == "Compare" ? "accent" : "accent@30", 4)
+s8 = rect(216, 79, 50, 136, $/v == "Oranges" || $/v == "Compare" ? "accent" : "accent@30", 4)
+s9 = use("world.food.apple", 85, 260, 80)
+s10 = use("world.food.banana", 163, 260, 80)
+s11 = use("world.food.orange", 241, 260, 80)
+say1 = "You see three apples in the bar height, from zero to the third mark."
+say2 = "You see two bananas in the bar height, from zero to the second mark."
+say3 = "You see four oranges in the bar height, from zero to the fourth mark."
+say4 = "Compare the bars: four oranges, three apples, and two bananas make oranges the largest group."

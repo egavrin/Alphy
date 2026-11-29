@@ -1,0 +1,56 @@
+{
+ "id": "world.dinosaurs.ammonite",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "живой аммонит",
+   "аммонит с щупальцами"
+  ],
+  "en": [
+   "living ammonite",
+   "ammonite with tentacles"
+  ]
+ },
+ "line": {
+  "ru": "Аммонит жил в древнем море и носил спиральную раковину.",
+  "en": "An ammonite lived in ancient seas and had a coiled shell."
+ },
+ "words": {
+  "ru": [
+   "раковина",
+   "спираль",
+   "щупальца",
+   "море",
+   "моллюск",
+   "древний"
+  ],
+  "en": [
+   "shell",
+   "spiral",
+   "tentacles",
+   "sea",
+   "mollusk",
+   "ancient"
+  ]
+ },
+ "topics": [
+  "world.dinosaurs",
+  "world.sea_animals"
+ ],
+ "ages": [
+  4,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole living ammonite in a side view, with a tan coiled shell, cream stripes and short brown tentacles outside its opening. Show the entire spiral, the shell opening and every tentacle.",
+ "box": [
+  96.6,
+  75.3
+ ]
+}

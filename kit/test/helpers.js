@@ -44,6 +44,8 @@ export const built = async (...lines) => {
   expect(result.faults).toEqual([]);
   return result;
 };
+/** The draw commands of a list with each group replaced by its children. */
+export const flat = (list) => list.flatMap((command) => (command.type === "group" ? flat(command.children ?? []) : [command]));
 /** Each node of a ui, also the nodes of each row template. */
 export const every = (node) => [node, ...(node.children ?? []).flatMap(every), ...(node.rowTemplate ? every(node.rowTemplate) : [])];
 

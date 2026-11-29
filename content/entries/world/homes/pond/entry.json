@@ -1,0 +1,56 @@
+{
+ "id": "world.homes.pond",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пруд",
+   "прудик"
+  ],
+  "en": [
+   "pond",
+   "small pond"
+  ]
+ },
+ "line": {
+  "ru": "Пруд — небольшой водоём, где могут жить лягушки.",
+  "en": "A pond is a small body of water where frogs can live."
+ },
+ "words": {
+  "ru": [
+   "вода",
+   "лягушка",
+   "камыш",
+   "кувшинка",
+   "лист",
+   "берег"
+  ],
+  "en": [
+   "water",
+   "frog",
+   "reeds",
+   "water lily",
+   "leaf",
+   "bank"
+  ]
+ },
+ "topics": [
+  "world.animal_homes",
+  "world.habitats"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole small round blue pond in a three-quarter view from above, as a single cut-out water shape with green lily pads and green reeds with brown tips at its rim. Show the complete water edge, every lily pad and every reed tip.",
+ "box": [
+  94.5,
+  89.1
+ ]
+}

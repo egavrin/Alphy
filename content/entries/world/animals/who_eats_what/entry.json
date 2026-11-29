@@ -1,7 +1,7 @@
 {
  "id": "world.animals.who_eats_what",
  "kind": "screen",
- "status": "planned",
+ "status": "checked",
  "names": {
   "ru": [
    "кто что ест",
@@ -46,6 +46,7 @@
   3,
   10
  ],
+ "file": "screen.plan",
  "source": {
   "made": "written",
   "credit": "",

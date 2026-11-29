@@ -1,0 +1,59 @@
+{
+ "id": "world.plants.flower",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "цветок",
+   "луговой цветок"
+  ],
+  "en": [
+   "flower",
+   "meadow flower"
+  ]
+ },
+ "line": {
+  "ru": "Пчела находит в цветке нектар и пыльцу.",
+  "en": "A bee finds nectar and pollen in a flower."
+ },
+ "words": {
+  "ru": [
+   "лепестки",
+   "серединка",
+   "стебель",
+   "листья",
+   "нектар",
+   "пыльца",
+   "пчела"
+  ],
+  "en": [
+   "petals",
+   "center",
+   "stem",
+   "leaves",
+   "nectar",
+   "pollen",
+   "bee"
+  ]
+ },
+ "topics": [
+  "world.flowers",
+  "world.plants_parts",
+  "world.animal_food"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole pink meadow flower in a three-quarter view, with rounded petals, a yellow center, a green stem and exactly two green leaves. Show every petal, both leaves and the full stem.",
+ "box": [
+  59.9,
+  95.6
+ ]
+}

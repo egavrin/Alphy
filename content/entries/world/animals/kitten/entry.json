@@ -1,0 +1,56 @@
+{
+ "id": "world.animals.kitten",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "котёнок",
+   "маленький котёнок"
+  ],
+  "en": [
+   "kitten",
+   "baby cat"
+  ]
+ },
+ "line": {
+  "ru": "Котёнок — детёныш кошки, который сначала пьёт мамино молоко.",
+  "en": "A kitten is a baby cat that first drinks its mother's milk."
+ },
+ "words": {
+  "ru": [
+   "кошка",
+   "малыш",
+   "усы",
+   "лапки",
+   "шерсть",
+   "молоко"
+  ],
+  "en": [
+   "cat",
+   "baby",
+   "whiskers",
+   "paws",
+   "fur",
+   "milk"
+  ]
+ },
+ "topics": [
+  "world.animal_babies",
+  "world.pets"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole young orange tabby kitten in a three-quarter view, with soft fur, dark orange stripes, a large head, large eyes and short legs. Show all four paws, both ears, white whiskers and the entire curved tail.",
+ "box": [
+  96.9,
+  97.4
+ ]
+}

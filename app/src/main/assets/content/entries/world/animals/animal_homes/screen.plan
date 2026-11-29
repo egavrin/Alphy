@@ -1,0 +1,33 @@
+scene("Где живут животные", lang="ru", palette="brown")
+control = choice("Животное", ["Утка", "Кролик", "Пчела", "Медведь", "Лягушка"], "Утка")
+s1 = rect(-150, 250, 600, 200, "land", 0, gradient="land-1")
+s2 = use("world.animals.duck", 92, 144.71, 216.2, visible=$/v == "Утка")
+s3 = use("world.animals.rabbit", 92, 163.04, 177.1, visible=$/v == "Кролик")
+s4 = use("world.animals.bee", 92, 176.08, 172.5, visible=$/v == "Пчела")
+s5 = use("world.animals.bear", 92, 185.95, 167.9, visible=$/v == "Медведь")
+s6 = use("world.animals.frog", 92, 179.28, 172.5, visible=$/v == "Лягушка")
+s7 = use("world.homes.nest", 211, 184.8, 161, visible=$/v == "Утка")
+s9 = use("world.homes.burrow", 211, 195.5, 161, visible=$/v == "Кролик")
+s10 = use("world.homes.den", 211, 196.04, 158.7, visible=$/v == "Медведь")
+s11 = use("world.homes.beehive", 211, 170.48, 172.5, visible=$/v == "Пчела")
+s16 = use("world.homes.pond", 211, 178.27, 161, visible=$/v == "Лягушка")
+s19 = text(211, 40, $/v == "Утка" ? "Гнездо" : $/v == "Кролик" ? "Нора" : $/v == "Пчела" ? "Улей" : $/v == "Медведь" ? "Берлога" : "Пруд", "ink", 17)
+caption = $/v == "Утка" ? "Утка кладёт яйца в гнездо, а её среда обитания шире: это водоём и его берега." : $/v == "Кролик" ? "Кролик прячется и растит малышей в норе под землёй." : $/v == "Пчела" ? "Медоносные пчёлы живут семьёй в улье или в дупле дерева." : $/v == "Медведь" ? "Медведь проводит зиму в укрытии — берлоге." : "Пруд подходит лягушке: в воде растут её головастики."
+say = "Выбери животное и посмотри, какое укрытие или место обитания ему подходит."
+
+scene("Animal homes", lang="en", palette="brown")
+control = choice("Animal", ["Duck", "Rabbit", "Bee", "Bear", "Frog"], "Duck")
+s1 = rect(-150, 250, 600, 200, "land", 0, gradient="land-1")
+s2 = use("world.animals.duck", 92, 144.71, 216.2, visible=$/v == "Duck")
+s3 = use("world.animals.rabbit", 92, 163.04, 177.1, visible=$/v == "Rabbit")
+s4 = use("world.animals.bee", 92, 176.08, 172.5, visible=$/v == "Bee")
+s5 = use("world.animals.bear", 92, 185.95, 167.9, visible=$/v == "Bear")
+s6 = use("world.animals.frog", 92, 179.28, 172.5, visible=$/v == "Frog")
+s7 = use("world.homes.nest", 211, 184.8, 161, visible=$/v == "Duck")
+s9 = use("world.homes.burrow", 211, 195.5, 161, visible=$/v == "Rabbit")
+s10 = use("world.homes.den", 211, 196.04, 158.7, visible=$/v == "Bear")
+s11 = use("world.homes.beehive", 211, 170.48, 172.5, visible=$/v == "Bee")
+s16 = use("world.homes.pond", 211, 178.27, 161, visible=$/v == "Frog")
+s19 = text(211, 40, $/v == "Duck" ? "Nest" : $/v == "Rabbit" ? "Burrow" : $/v == "Bee" ? "Hive" : $/v == "Bear" ? "Den" : "Pond", "ink", 17)
+caption = $/v == "Duck" ? "A duck lays eggs in a nest; its wider habitat includes a pond and its banks." : $/v == "Rabbit" ? "A rabbit hides and raises its young in an underground burrow." : $/v == "Bee" ? "Honeybees live together in a hive or a hollow tree." : $/v == "Bear" ? "A bear spends winter in a shelter called a den." : "A pond suits a frog: its tadpoles grow in the water."
+say = "Pick an animal and look at the shelter or habitat that suits it."

@@ -56,6 +56,7 @@ import com.alpha.assistant.semantic.LibraryQuery
 import com.alpha.assistant.semantic.LibrarySearch
 import com.alpha.assistant.tools.appfile.DataCheck
 import com.alpha.assistant.tools.agent.AppFileNames
+import com.alpha.assistant.tools.agent.AppFileOutcome
 import com.alpha.assistant.tools.agent.ScreenFallback
 import com.alpha.assistant.tools.agent.ScreenRun
 import com.alpha.assistant.tools.ToolGenerationService
@@ -2254,7 +2255,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         }
                         // A change that the kit cannot make becomes a new screen with the plan prompt of a screen, and the old app stays (ruling OD-5).
                         val built = same || screenChange && try {
-                            logged("screen") { generate(prompt(dialogue(), decoded.brief + shown), null, ScreenRun()) }; true
+                            logged("screen") {
+                                // A taken change starts a new screen without another plan call (fix list 1, F4).
+                                val screen = if (fallback.outcome != null) ScreenRun(CompletableDeferred<AppFileOutcome>(fallback.outcome)) else ScreenRun()
+                                generate(prompt(dialogue(), decoded.brief + shown), null, screen)
+                            }; true
                         } catch (_: ScreenFallback) { false }
                         // A screen that the person did not ask to see is complete without it, so the stage stays as it was and no error shows.
                         if (!built && !screenChange && !decoded.show) updateMessage(request, assistant.id) {

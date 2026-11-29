@@ -123,6 +123,8 @@ internal object AppFileNames {
     const val EARLY_CANCELED = "early_canceled"
     /** The ScreenFallback reason of a change by lines of the shown screen that gave no app. Its plan outcome is on the trace. */
     const val CHANGE = "change"
+    /** The inner reason of a change whose reply takes a ready screen. */
+    const val TAKEN = "taken"
     /** The prompt of the screen with the dialogue text passes the generator limit, so no plan call starts. */
     const val PROMPT_SIZE = "prompt_size"
 
@@ -134,7 +136,7 @@ internal object AppFileNames {
     val BY_LINES_FAILURES = setOf(RETRY_FAILURE, STATE_FAILURE)
 }
 
-/** The outcome of the plan step or the change step. Only [Clean] can become the app. */
+/** The outcome of the plan step or the change step. Only [Clean] can become the app, and [Clean.taken] starts a new app. */
 internal sealed interface AppFileOutcome {
     /**
      * [definition] holds the key language of the compile, as a model definition does. [calls] counts the model calls.
@@ -142,9 +144,10 @@ internal sealed interface AppFileOutcome {
      * [frame]: the frame of the compile, which the stage shows while the host check runs.
      * [narration]: the template call of a new scene that goes on after its clean head (plan "one scene", decision 6). It gives the kept text
      * of the whole reply with its narration lines, or null. Its owner cancels it when it does not save it.
+     * [taken]: the change reply takes a ready screen as a new app, with no revision of the stored app.
      */
     class Clean(val appFile: String, val definition: JSONObject, val calls: Int, val state: String? = null,
-        val frame: StagePreviewFrame? = null, val narration: Deferred<String?>? = null) : AppFileOutcome
+        val frame: StagePreviewFrame? = null, val narration: Deferred<String?>? = null, val taken: Boolean = false) : AppFileOutcome
     class Outside(val word: String) : AppFileOutcome
     /** [reason] is a reason of the trace detail fallback:<reason>. */
     class Fallback(val reason: String) : AppFileOutcome
@@ -172,10 +175,11 @@ internal class ScreenRun(val early: Deferred<AppFileOutcome>? = null, val templa
 internal typealias AppFileCall = suspend (CloudGenerationStage, String, String, AppFileLimits, ((String) -> Unit)?) -> AppFileReply
 
 /**
- * A screen run that gave no app. [reason] is a name of [AppFileNames], such as faults. [inner]: the plan outcome behind
- * [AppFileNames.CHANGE], or the host check behind [AppFileNames.TEMPLATE_CHECK], for the release log. The caller leaves the stage as it was.
+ * A screen run that needs a fallback. [reason] is a name of [AppFileNames], such as faults. [inner]: the plan outcome behind
+ * [AppFileNames.CHANGE], or the host check behind [AppFileNames.TEMPLATE_CHECK], for the release log.
+ * [outcome]: the clean take of a change that the caller builds as a new screen. With no outcome, the caller keeps its fallback path.
  */
-internal class ScreenFallback(val reason: String, val inner: String? = null) : Exception(reason)
+internal class ScreenFallback(val reason: String, val inner: String? = null, val outcome: AppFileOutcome.Clean? = null) : Exception(reason)
 
 /** The host checks of a clean plan (kitApp of [routeAppFile]): the app, or the check that failed. */
 internal sealed interface KitCheck {
@@ -396,7 +400,8 @@ internal class AppFileSteps(
             compilation.savedDataFault -> AppFileOutcome.Fallback(AppFileNames.DATA_BLOCKS)
             compilation.status != "ok" && compilation.status != "faults" -> AppFileOutcome.Fallback(AppFileNames.COMPILE_STATUS + compilation.status)
             kept != null && (repaired || compilation.faults.isEmpty()) ->
-                if (kept == stored?.appFile) AppFileOutcome.Fallback(AppFileNames.EMPTY)
+                if (stored != null && compilation.taken != null) AppFileOutcome.Clean(kept, definitionOf(compilation), calls, null, compilation.frame, taken = true)
+                else if (kept == stored?.appFile) AppFileOutcome.Fallback(AppFileNames.EMPTY)
                 else AppFileOutcome.Clean(kept, definitionOf(compilation), calls, compilation.state, compilation.frame)
             repaired || compilation.tooLong -> AppFileOutcome.Fallback(AppFileNames.TEMPLATE_WHOLE)
             else -> null
@@ -554,6 +559,7 @@ internal suspend fun routeAppFile(
         checkActive()
         // A change by template lines shows its compiled file while the host check runs. A change outside a template has no preview (Task 18).
         if (template && outcome is AppFileOutcome.Clean && steps.prompt.isTemplate(outcome.appFile)) outcome.frame?.let { request.screen.preview?.invoke(it) }
+        if (outcome is AppFileOutcome.Clean && outcome.taken) throw ScreenFallback(AppFileNames.CHANGE, AppFileNames.TAKEN, outcome)
         val reason = when (outcome) {
             is AppFileOutcome.Clean -> when (val check = kitApp(outcome)) {
                 is KitCheck.App -> return check.result

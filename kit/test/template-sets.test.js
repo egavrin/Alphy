@@ -58,12 +58,12 @@ test("the library check has 10 tuning, 20 final, and 10 no-entry requests, and i
 });
 
 test("the stand of the content base: small requests in Russian and English, a right entry of the base or none, and its report counts found and used entries", async () => {
-  // Content base plan, C1.9: set A tunes the prompt, and set B runs one time at the end.
+  // Content base plan, C1.9 and C3: set A tunes the prompt, and set B runs one time at the end. Fix round 1 added picture and screen pairs.
   const { standNumbers, templateOf, templateSet } = await import("../modelcheck.js"), { PROMPT } = await import("../prompt.js");
   const { indexEntries } = await import("../../content/build.js"), { TEST_CONTENT } = await import("../build.js");
   const [tuning, final] = ["A", "B"].map(templateSet), all = [...tuning, ...final], ids = new Set([...indexEntries(), ...indexEntries(TEST_CONTENT)].map((entry) => entry.id));
   const examples = [...PROMPT.Template.matchAll(/^Request: (.*)$/gm)].map(([, request]) => request);
-  expect([tuning.length, final.length, new Set(all.map((item) => item.id)).size, new Set(all.map((item) => item.request)).size]).toEqual([24, 24, 48, 48]);
+  expect([tuning.length, final.length, new Set(all.map((item) => item.id)).size, new Set(all.map((item) => item.request)).size]).toEqual([36, 38, 74, 74]);
   for (const item of all) expect([item.id, examples.includes(item.request), item.entry === null || ids.has(item.entry), item.expect === "outside" ? item.entry : "-"]).toEqual([item.id, false, true, item.expect === "outside" ? null : "-"]);
   for (const items of [tuning, final]) expect([items.some((item) => /[а-я]/i.test(item.request)), items.some((item) => /^[a-z ,.:?'!]+$/i.test(item.request)), items.some((item) => item.word === "show"), items.some((item) => item.word === "scene")]).toEqual([true, true, true, true]);
   // A right entry is found at its rank, and used when the file names it, by its id or its short name, in the right template.

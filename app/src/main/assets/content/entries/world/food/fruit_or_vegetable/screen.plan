@@ -1,0 +1,25 @@
+scene("Фрукты или овощи", lang="ru", palette="orange")
+control = choice("Группа на кухне", ["Фрукты", "Овощи"], "Фрукты")
+s1 = rect(-150, 274, 600, 176, "sand", 0, gradient="sand-1")
+s2 = use("world.things.basket", 150, 162, 238)
+s7 = use("world.food.apple", 80, 165, 110, visible=$/v == "Фрукты")
+s8 = use("world.food.banana", 150, 75, 110, visible=$/v == "Фрукты")
+s9 = use("world.food.orange", 228, 165, 110, visible=$/v == "Фрукты")
+s10 = use("world.food.carrot", 72, 136, 125, visible=$/v == "Овощи")
+s11 = use("world.food.tomato", 220, 132, 140, visible=$/v == "Овощи")
+s12 = use("world.food.cucumber", 188, 233, 170, visible=$/v == "Овощи")
+caption = $/v == "Фрукты" ? "На кухне яблоко, банан и апельсин называют фруктами." : "Помидор и огурец — плоды растений, но на кухне их относят к овощам вместе с морковью."
+say = "Выбери группу и посмотри, какие продукты мы называем фруктами или овощами на кухне."
+
+scene("Fruit or vegetables", lang="en", palette="orange")
+control = choice("Kitchen group", ["Fruit", "Vegetables"], "Fruit")
+s1 = rect(-150, 274, 600, 176, "sand", 0, gradient="sand-1")
+s2 = use("world.things.basket", 150, 162, 238)
+s7 = use("world.food.apple", 80, 165, 110, visible=$/v == "Fruit")
+s8 = use("world.food.banana", 150, 75, 110, visible=$/v == "Fruit")
+s9 = use("world.food.orange", 228, 165, 110, visible=$/v == "Fruit")
+s10 = use("world.food.carrot", 72, 136, 125, visible=$/v == "Vegetables")
+s11 = use("world.food.tomato", 220, 132, 140, visible=$/v == "Vegetables")
+s12 = use("world.food.cucumber", 188, 233, 170, visible=$/v == "Vegetables")
+caption = $/v == "Fruit" ? "In the kitchen, apples, bananas, and oranges belong to the fruit group." : "Tomatoes and cucumbers are plant fruits, but in the kitchen they count as vegetables, like carrots."
+say = "Pick a group and look at the foods we call fruit or vegetables in the kitchen."

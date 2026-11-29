@@ -20,6 +20,7 @@ internal class ContentBase(catalog: String, private val files: (String) -> Input
     val entries: List<JSONObject>
     private val byName: Map<String, JSONObject>
     private val present = ConcurrentHashMap<String, Boolean>()
+    private val texts = ConcurrentHashMap<String, String>()
 
     init {
         val json = try { JSONObject(catalog) } catch (_: JSONException) { JSONObject() }
@@ -61,13 +62,28 @@ internal class ContentBase(catalog: String, private val files: (String) -> Input
     }
 
     /**
-     * The entries that [texts] name, as the kit takes them (kit/src/library.js useEntries): an id or a short name in quotes, or an id with no
-     * quotes, such as a candidate line of a task. An entry whose file the base cannot open is left out, so the kit gives the fault of a missing
+     * The entries that [task] and [texts] name, as the kit takes them (kit/src/library.js useEntries): an id or a short name in quotes, or an
+     * id with no quotes, such as a candidate line of a task. An entry whose file the base cannot open is left out, so the kit gives the fault of a missing
      * picture and the repair draws it in another way.
      */
-    fun named(vararg texts: String?): List<JSONObject> {
-        val names = texts.filterNotNull().flatMap { text -> (ID.findAll(text) + QUOTED.findAll(text)).map { it.groupValues[1] } }.toSet()
-        return names.mapNotNull(::entry).distinct().filter(::opens)
+    fun named(task: String?, vararg texts: String?): List<JSONObject> {
+        val found = (listOf(task) + texts).filterNotNull().flatMap(::namesIn).toSet().mapNotNull(::entry).distinct().filter(::opens)
+        // A screen that a reply or a plan names goes to the kit with the text of its file, and with the entries that this text names, so a
+        // taken screen draws its pictures (content base plan, C3.2). A screen that only a candidate line of [task] names gets no text, so
+        // each compile and frame of a call does not carry the files of all candidate screens.
+        val taken = texts.filterNotNull().flatMap(::namesIn).mapNotNull(::entry).map { it.getString("id") }.toSet()
+        val screens = found.filter { it.optString("kind") == SCREEN }.map { if (it.getString("id") in taken) withText(it) else it }
+        val drawn = screens.flatMap { namesIn(it.optString("text")) }.toSet().mapNotNull(::entry).filter { it.optString("kind") != SCREEN && opens(it) }
+        return (found.filter { it.optString("kind") != SCREEN } + screens + drawn).distinctBy { it.getString("id") }
+    }
+
+    private fun namesIn(text: String) = (ID.findAll(text) + QUOTED.findAll(text)).map { it.groupValues[1] }.toList()
+
+    /** A copy of the screen [entry] with the text of its file as text (kit/src/compile.js takeOf). A file that does not open gives the entry as it is. */
+    private fun withText(entry: JSONObject): JSONObject {
+        val path = filePath(entry.getString("id")) ?: return entry
+        val text = texts.getOrPut(path) { open(path)?.use { it.readBytes().decodeToString() } ?: return entry }
+        return JSONObject(entry.toString()).put("text", text)
     }
 
     private fun opens(entry: JSONObject): Boolean {
@@ -78,6 +94,7 @@ internal class ContentBase(catalog: String, private val files: (String) -> Input
     companion object {
         /** The format version of content/catalog.json that the app reads (content/build.js FORMAT). */
         const val FORMAT = 1
+        private const val SCREEN = "screen"
         private const val CATALOG = "content/catalog.json"
         private const val TAG = "AlphyContent"
         private val ID = Regex("\\b([a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*)\\b")

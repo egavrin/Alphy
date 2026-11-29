@@ -1,0 +1,56 @@
+{
+ "id": "world.food.meat",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "мясо",
+   "мясо на косточке"
+  ],
+  "en": [
+   "meat",
+   "meat on a bone"
+  ]
+ },
+ "line": {
+  "ru": "Лев ест мясо других животных.",
+  "en": "A lion eats the meat of other animals."
+ },
+ "words": {
+  "ru": [
+   "кость",
+   "кусок",
+   "красное",
+   "сырое",
+   "лев",
+   "хищник"
+  ],
+  "en": [
+   "bone",
+   "piece",
+   "red",
+   "raw",
+   "lion",
+   "predator"
+  ]
+ },
+ "topics": [
+  "world.animal_food",
+  "world.food_chains"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole raw red piece of meat on an ivory bone in a three-quarter view. Show the thick red flesh, a thin pale fat edge and the complete bone with a rounded end.",
+ "box": [
+  93.8,
+  74.2
+ ]
+}

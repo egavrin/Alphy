@@ -1,0 +1,56 @@
+{
+ "id": "world.animals.tadpole_legs",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "головастик с лапками",
+   "подросший головастик"
+  ],
+  "en": [
+   "tadpole with legs",
+   "older tadpole"
+  ]
+ },
+ "line": {
+  "ru": "У подросшего головастика растут лапки, а хвост становится короче.",
+  "en": "An older tadpole grows legs as its tail becomes shorter."
+ },
+ "words": {
+  "ru": [
+   "задние лапки",
+   "передние лапки",
+   "хвост",
+   "растёт",
+   "лягушка",
+   "пруд"
+  ],
+  "en": [
+   "hind legs",
+   "front legs",
+   "tail",
+   "grow",
+   "frog",
+   "pond"
+  ]
+ },
+ "topics": [
+  "world.life_cycles",
+  "world.animal_babies"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole older dark brown tadpole in a three-quarter view, with two green hind legs, two small front legs and a short tapering tail. Keep the round body, large eyes, all four feet and entire tail in view.",
+ "box": [
+  93.5,
+  57.8
+ ]
+}

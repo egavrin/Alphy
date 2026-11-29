@@ -32,7 +32,9 @@ class StageLibraryLookTest {
         // The files can show the test pictures of the kit too (content base plan, T7): the base of the test assets holds them.
         ContentBase.use(testContentBase())
         try {
-            for ((theme, mode) in listOf("light" to Configuration.UI_MODE_NIGHT_NO, "dark" to Configuration.UI_MODE_NIGHT_YES)) {
+            // `-e lookThemes light` or `dark` gives one theme only (job C3 fix list 1, F2: each state in the light theme).
+            val themes = InstrumentationRegistry.getArguments().getString("lookThemes")?.split(",")
+            for ((theme, mode) in listOf("light" to Configuration.UI_MODE_NIGHT_NO, "dark" to Configuration.UI_MODE_NIGHT_YES).filter { themes == null || it.first in themes }) {
                 robot.shell("cmd uimode night ${if (mode == Configuration.UI_MODE_NIGHT_YES) "yes" else "no"}")
                 robot.waitUntil { (Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == mode }
                 for (file in files) picture(file.readText(), File(out, "${file.nameWithoutExtension}-$theme-$size.png"))

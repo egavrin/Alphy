@@ -2,15 +2,15 @@
 // the host with compileAppFile, patchAppFile, and readPlanReply) and previewStep (the frame of the lines so far of a stream) the globals of
 // the bundle: the sandbox entries.
 
-import { AppFile, HEADS } from "./dsl.js";
+import { AppFile, HEADS, parseExpression } from "./dsl.js";
 import { settings } from "./core.js";
 import { expand } from "./parts.js";
 import { report } from "./check.js";
 import { handle, kitOf, screen } from "./run.js";
 import { dataOf, emit } from "./emit.js";
 import { nextState } from "./change.js";
-import { buildTemplate, checkData, expandTemplate, isTemplateFile, mergeTemplate, readTemplate } from "./template.js";
-import { useEntries } from "./library.js";
+import { blocksOf, buildTemplate, checkData, expandTemplate, isTemplateFile, mergeTemplate, readTemplate } from "./template.js";
+import { LIBRARY, useEntries } from "./library.js";
 
 /** The compile of an app file, and with no fault the expanded file and what the emitter gives. */
 function build(text) {
@@ -76,6 +76,34 @@ export async function compileAppFile(text, previous, preview = false) {
 export const linesOf = (text) => text.split("\n").filter((line) => line.trim() && !line.trim().startsWith("```"));
 const OUTSIDE = /^\s*outside\(\s*"([a-z0-9]{1,16})"\s*\)\s*$/;
 const SAME = /^\s*same\(\s*\)\s*$/;
+/** The first line of a reply that takes a ready screen from the content base. */
+export const TAKE = /^\s*take\s*\(/;
+
+/** A take as {id, lang, title, text}, its {id, fault}, or null when the first nonempty line is no take. */
+export function takeOf(text) {
+  const lines = text.split("\n"), first = lines.findIndex((line) => line.trim());
+  if (first < 0 || !TAKE.test(lines[first])) return null;
+  const form = 'take: write take("ID"), take("ID", lang="xx"), or take("ID", lang="xx", title="TEXT")';
+  let call;
+  try { call = parseExpression(lines[first]); } catch { return { id: null, fault: form }; }
+  const isText = (node) => node?.k === "lit" && typeof node.v === "string";
+  const id = isText(call.args?.[0]) ? call.args[0].v : null;
+  if (call.k !== "call" || call.name !== "take" || call.args.length !== 1 || id === null
+    || Object.keys(call.named).some((name) => name !== "lang" && name !== "title")
+    || (call.named.lang && (!isText(call.named.lang) || !/^[a-z]{2}$/.test(call.named.lang.v)))
+    || (call.named.title && !isText(call.named.title))) return { id, fault: form };
+  const entry = LIBRARY.entries.get(id), lang = call.named.lang?.v, title = call.named.title?.v;
+  if (!entry) return { id, fault: `take: the base has no screen "${id}"` };
+  if (entry.kind !== "screen") return { id, fault: `take: "${id}" is a ${entry.kind}, not a screen` };
+  if (!entry.text) return { id, fault: `take: the screen "${id}" has no file` };
+  const { blocks, faults } = blocksOf(entry.text);
+  if (faults.length) return { id, fault: `take: ${faults[0].replace(/^file: /, "")}` };
+  const block = lang === undefined ? blocks[0] : blocks.find((one) => one.lang === lang);
+  if (!block) return { id, fault: `take: the screen "${id}" has the languages ${blocks.map((one) => one.lang).join(", ")}` };
+  const titled = title === undefined ? block.text : block.text.replace(/^(\s*\w+\s*\(\s*)(?:\(\s*)*"(?:\\.|[^"\\])*"(?:\s*\))*/, (_, head) => head + JSON.stringify(title));
+  const rest = lines.slice(first + 1).join("\n");
+  return { id, lang: block.lang, title, text: rest.trim() ? mergeTemplate(titled, rest) : titled };
+}
 
 /**
  * A reply of a plan call: {kind: "outside", word} for the one line outside("word"), {kind: "same"} for the one line same() of a change
@@ -119,7 +147,8 @@ export function patchAppFile(plan, reply) {
 /**
  * One step of the host (AppFileCompiler.kt) in one call: the reply text as readPlanReply reads it when read is true, where an outside
  * reply returns at once; then the reply merged into plan by patchAppFile when plan is not null; then compileAppFile of the merged text
- * with the stored app previous. A merged text of more than cap characters gives result null and no compile.
+ * with the stored app previous. A resolved take compiles with no stored app, so result.state is null and its frame uses its start state.
+ * A merged text of more than cap characters gives result null and no compile.
  * A template plan (template.js) takes the reply by mergeTemplate in place of patchAppFile.
  * previous is {appFile, stateSchema, state} with stateSchema and state as JSON text, as the host sends them, or null. A text that is no
  * JSON makes the step reject. The result is {kind: "outside", word}, {kind: "same"}, or {kind: "plan", text, result}, where text is the merged text.
@@ -132,19 +161,29 @@ export async function compileStep({ text, plan, read, previous, cap, data = null
   if (entries) useEntries(entries);
   const reply = read ? readPlanReply(text) : { kind: "plan", text };
   if (reply.kind !== "plan") return reply;
-  const { text: merged, rejected } = data ? checkData(mergedOf(plan, reply.text), data) : { text: mergedOf(plan, reply.text), rejected: null };
-  const result = merged.length > cap ? null : await compileAppFile(merged, storedOf(previous));
+  const taken = mergedOf(plan, reply.text);
+  if (taken.fault) return { kind: "plan", text: reply.text, result: { faults: [taken.fault], notes: [], definition: null, language: null, hole: false,
+    blockedBySavedData: false, savedDataMismatch: false, state: null } };
+  const { text: merged, rejected } = data ? checkData(taken.text, data) : { text: taken.text, rejected: null };
+  const result = merged.length > cap ? null : await compileAppFile(merged, taken.id ? null : storedOf(previous));
+  if (result && taken.id) result.taken = taken.id;
   return { kind: "plan", text: merged, result: data && result ? { ...result, rejected } : result };
 }
 
-/** The reply merged into plan (null for a new screen), and the stored app previous with its schema and state read from JSON text. */
-const mergedOf = (plan, text) => (plan === null ? text : isTemplateFile(plan) ? mergeTemplate(plan, text) : patchAppFile(plan, text));
+/** A take reply replaces each plan with its resolved screen. A take plan accepts its repair reply without a merge. */
+const mergedOf = (plan, text) => {
+  if (plan === null || TAKE.test(text.split("\n").find((line) => line.trim()) ?? "")
+    || TAKE.test(plan?.split("\n").find((line) => line.trim()) ?? "")) return takeOf(text) ?? { text };
+  return { text: isTemplateFile(plan) ? mergeTemplate(plan, text) : patchAppFile(plan, text) };
+};
+/** The stored app previous with its schema and state read from JSON text. */
 const storedOf = (previous) => previous && { appFile: previous.appFile, stateSchema: JSON.parse(previous.stateSchema), state: JSON.parse(previous.state) };
 
 /**
  * The preview step of the host (stage templates design, section 3): {kind: "preview", frame} for the complete lines so far of a reply, with
  * frame {definition, ui, state, drawing, holds}, or {kind: "none"}. text is read as readPlanReply reads it and merged into plan as compileStep merges it, and previous is the stored app of a change
- * as compileStep takes it, so a value that the person moved stays. The compile runs with no check run (settings.gate off) and keeps the lines so far
+ * as compileStep takes it, so a value that the person moved stays. A resolved take previews with no stored app and uses its start state.
+ * The compile runs with no check run (settings.gate off) and keeps the lines so far
  * of a template: a line with a fault is left out with no repair (a change keeps its stored version), and the first line alone gives the frame with
  * the picture card at its final size. A free plan gives holds "whole". An outside reply, a text with no usable first line, and each throw give none.
  * entries are as compileStep takes them.
@@ -155,8 +194,12 @@ export async function previewStep({ text, plan = null, previous = null, data = n
   settings.gate = "off";
   try {
     // A searched data form shows only checked values, also while it streams: its frame has the host check of compileStep.
-    const merged = (text) => (data ? checkData(mergedOf(plan, text), data).text : mergedOf(plan, text));
-    const reply = readPlanReply(text), { definition, frame } = reply.kind === "plan" ? await compileAppFile(merged(reply.text), storedOf(previous), true) : {};
+    const reply = readPlanReply(text);
+    if (reply.kind !== "plan") return { kind: "none" };
+    const merged = mergedOf(plan, reply.text);
+    if (merged.fault) return { kind: "none" };
+    const checked = data ? checkData(merged.text, data).text : merged.text;
+    const { definition, frame } = await compileAppFile(checked, merged.id ? null : storedOf(previous), true);
     // A preview has no result beside its frame, so the frame holds the definition.
     return frame ? { kind: "preview", frame: { definition, ...frame } } : { kind: "none" };
   } catch {

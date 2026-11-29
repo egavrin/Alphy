@@ -1,0 +1,58 @@
+{
+ "id": "world.plants.tomato_flower",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "цветок помидора",
+   "цветы помидора"
+  ],
+  "en": [
+   "tomato flower",
+   "tomato blossom"
+  ]
+ },
+ "line": {
+  "ru": "Из цветка помидора после опыления может вырасти плод.",
+  "en": "A tomato fruit can grow from a flower after pollination."
+ },
+ "words": {
+  "ru": [
+   "помидор",
+   "лепестки",
+   "жёлтый",
+   "стебель",
+   "листья",
+   "опыление"
+  ],
+  "en": [
+   "tomato",
+   "petals",
+   "yellow",
+   "stem",
+   "leaves",
+   "pollination"
+  ]
+ },
+ "topics": [
+  "world.plant_growth",
+  "world.plants_parts",
+  "world.flowers",
+  "world.fruit_vegetables"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole short green tomato stem in a three-quarter view, with serrated green leaves and small yellow star-shaped flowers. Show the full stem, every leaf, the pointed petals and yellow flower centers, with no fruit.",
+ "box": [
+  73.4,
+  97.4
+ ]
+}

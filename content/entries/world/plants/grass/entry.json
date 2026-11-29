@@ -1,0 +1,57 @@
+{
+ "id": "world.plants.grass",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "трава",
+   "травка"
+  ],
+  "en": [
+   "grass",
+   "tuft of grass"
+  ]
+ },
+ "line": {
+  "ru": "Трава — растение с узкими листьями, которое едят коровы.",
+  "en": "Grass has narrow leaves that cows eat."
+ },
+ "words": {
+  "ru": [
+   "листья",
+   "травинки",
+   "зелёная",
+   "корова",
+   "луг",
+   "корм"
+  ],
+  "en": [
+   "leaves",
+   "blades",
+   "green",
+   "cow",
+   "meadow",
+   "food"
+  ]
+ },
+ "topics": [
+  "world.animal_food",
+  "world.food_chains",
+  "world.plants_parts"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole thick tuft of bright and dark green grass in a three-quarter view, with long pointed blades that spread from one compact base. Show every blade tip and the full base without soil.",
+ "box": [
+  91.9,
+  90.4
+ ]
+}

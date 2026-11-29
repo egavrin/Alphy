@@ -1,0 +1,56 @@
+{
+ "id": "world.animals.pupa",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "куколка бабочки",
+   "куколка"
+  ],
+  "en": [
+   "chrysalis",
+   "butterfly pupa"
+  ]
+ },
+ "line": {
+  "ru": "Внутри куколки гусеница превращается в бабочку.",
+  "en": "Inside a chrysalis, a caterpillar changes into a butterfly."
+ },
+ "words": {
+  "ru": [
+   "оболочка",
+   "веточка",
+   "висит",
+   "зелёная",
+   "гусеница",
+   "превращение"
+  ],
+  "en": [
+   "case",
+   "twig",
+   "hang",
+   "green",
+   "caterpillar",
+   "change"
+  ]
+ },
+ "topics": [
+  "world.life_cycles",
+  "world.insects"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole green butterfly pupa in a side view, attached by its upper tip to a short brown twig. Show the tapered case, its pale folds, its attachment and both ends of the twig.",
+ "box": [
+  81,
+  96.6
+ ]
+}

@@ -56,7 +56,7 @@ test("T1: the schema gives a fault with the path of each wrong field", () => {
   }
 });
 
-test("T1: the id names its folder, an alias is unique and no element name, and the build checks no file of a sound yet", () => {
+test("T1: the id names its folder, an alias is unique and no element name, a sound stays filled, and a screen waits for compile", () => {
   expect(faultsAfter((entry) => { entry.id = "test.things.barn"; })).toEqual(['id: it is "test.things.barn", and the folder gives test.things.house']);
   expect(faultsAfter((entry) => { entry.alias = "thermometer"; })).toEqual(["alias: thermometer is the name of an element of the kit"]);
   const { root, at } = base("things/house", "things/kite");
@@ -66,7 +66,10 @@ test("T1: the id names its folder, an alias is unique and no element name, and t
   write(at("things/house"), sound);
   writeFileSync(join(root, "entries/test/things/house/sound.ogg"), "OggS");
   expect(checkEntries(root)[0].faults).toEqual(["kind: the build checks the files of a sound in a later stage, so this entry stays filled"]);
-  rmSync(root, { recursive: true });
+  try {
+    write(at("things/house"), { ...sound, kind: "screen", file: "screen.plan" });
+    expect(checkEntries(root)[0]).toMatchObject({ faults: [], index: null, screen: true });
+  } finally { rmSync(root, { recursive: true }); }
 });
 
 test("T1: a picture file is a WebP file inside the limits of size and bytes", () => {

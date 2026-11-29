@@ -121,6 +121,66 @@
    "entry": null
   },
   {
+   "id": "a-frog-grow-ru",
+   "text": "Как лягушонок вырастает из головастика?",
+   "entry": "world.animals.frog_growth"
+  },
+  {
+   "id": "a-tall-en",
+   "text": "Who is taller, a giraffe or a horse?",
+   "entry": "world.animals.animal_sizes"
+  },
+  {
+   "id": "a-eat-ru",
+   "text": "Что ест корова, а что ест лев?",
+   "entry": "world.animals.who_eats_what"
+  },
+  {
+   "id": "a-home-en",
+   "text": "Where does a rabbit live?",
+   "entry": "world.animals.animal_homes"
+  },
+  {
+   "id": "a-fruitveg-ru",
+   "text": "Морковка это фрукт или овощ?",
+   "entry": "world.food.fruit_or_vegetable"
+  },
+  {
+   "id": "a-teeth-en",
+   "text": "Did a T. rex eat plants or meat?",
+   "entry": "world.dinosaurs.plant_or_meat_eater"
+  },
+  {
+   "id": "a-kitewind-ru",
+   "text": "Как ветер поднимает воздушного змея?",
+   "entry": "test.screens.kite_wind"
+  },
+  {
+   "id": "a-butterfly-look-en",
+   "text": "What does a butterfly look like?",
+   "entry": "world.animals.butterfly"
+  },
+  {
+   "id": "a-apples-make-ru",
+   "text": "Давай сложим пять яблок",
+   "entry": null
+  },
+  {
+   "id": "a-tadpole-en",
+   "text": "What does a tadpole look like?",
+   "entry": "world.animals.tadpole"
+  },
+  {
+   "id": "a-frog-grows-en",
+   "text": "How does a frog grow up?",
+   "entry": "world.animals.frog_growth"
+  },
+  {
+   "id": "a-caterpillar-ru",
+   "text": "Покажи мне гусеницу",
+   "entry": "world.animals.caterpillar"
+  },
+  {
    "id": "b-fish-ru",
    "text": "Как выглядит рыбка?",
    "entry": "test.animals.fish"
@@ -239,6 +299,76 @@
    "id": "b-panda-ru",
    "text": "Покажи панду",
    "entry": null
+  },
+  {
+   "id": "b-butterfly-grow-ru",
+   "text": "Как гусеница превращается в бабочку?",
+   "entry": "world.animals.butterfly_growth"
+  },
+  {
+   "id": "b-dino-size-en",
+   "text": "How big was a brachiosaurus?",
+   "entry": "world.dinosaurs.dinosaur_sizes"
+  },
+  {
+   "id": "b-fossil-form-ru",
+   "text": "Как получаются окаменелости?",
+   "entry": "world.dinosaurs.fossil_forming"
+  },
+  {
+   "id": "b-tomato-grow-en",
+   "text": "How does a tomato grow from a seed?",
+   "entry": "world.food.seed_to_fruit"
+  },
+  {
+   "id": "b-babies-ru",
+   "text": "Как зовут малыша коровы?",
+   "entry": "world.animals.animal_babies"
+  },
+  {
+   "id": "b-fruit-count-en",
+   "text": "Can we count the fruit in a basket and make a chart?",
+   "entry": "world.food.fruit_chart"
+  },
+  {
+   "id": "b-frog-grow-en",
+   "text": "How does a tadpole turn into a frog?",
+   "entry": "world.animals.frog_growth"
+  },
+  {
+   "id": "b-elephant-tall-ru",
+   "text": "Слон выше меня?",
+   "entry": "world.animals.animal_sizes"
+  },
+  {
+   "id": "b-bee-look-en",
+   "text": "Show me a bee",
+   "entry": "world.animals.bee"
+  },
+  {
+   "id": "b-frog-look-ru",
+   "text": "Покажи лягушку",
+   "entry": "world.animals.frog"
+  },
+  {
+   "id": "b-spider-legs-en",
+   "text": "How many legs does a spider have?",
+   "entry": null
+  },
+  {
+   "id": "b-kitten-ru",
+   "text": "Как выглядит котёнок?",
+   "entry": "world.animals.kitten"
+  },
+  {
+   "id": "b-babies-en",
+   "text": "How do baby animals look next to their parents?",
+   "entry": "world.animals.animal_babies"
+  },
+  {
+   "id": "b-sprout-en",
+   "text": "What does a sprout look like?",
+   "entry": "world.plants.sprout"
   }
  ]
 }

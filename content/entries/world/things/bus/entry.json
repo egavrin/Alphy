@@ -1,0 +1,55 @@
+{
+ "id": "world.things.bus",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "автобус",
+   "городской автобус"
+  ],
+  "en": [
+   "bus",
+   "city bus"
+  ]
+ },
+ "line": {
+  "ru": "Городской автобус перевозит людей по улицам.",
+  "en": "A city bus carries people along streets."
+ },
+ "words": {
+  "ru": [
+   "колёса",
+   "двери",
+   "окна",
+   "водитель",
+   "пассажиры",
+   "остановка"
+  ],
+  "en": [
+   "wheels",
+   "doors",
+   "windows",
+   "driver",
+   "passengers",
+   "bus stop"
+  ]
+ },
+ "topics": [
+  "people.transport"
+ ],
+ "ages": [
+  3,
+  7
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole yellow city bus in a side view, with dark blue windows, black tires, gray hubs and clear passenger doors. Show the full roof, both visible wheels, the front, the rear and the side mirror, with no route text or numbers.",
+ "box": [
+  97.1,
+  49.5
+ ]
+}

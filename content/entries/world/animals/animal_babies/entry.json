@@ -1,7 +1,7 @@
 {
  "id": "world.animals.animal_babies",
  "kind": "screen",
- "status": "planned",
+ "status": "checked",
  "names": {
   "ru": [
    "малыши и родители",
@@ -45,6 +45,7 @@
   3,
   7
  ],
+ "file": "screen.plan",
  "source": {
   "made": "written",
   "credit": "",

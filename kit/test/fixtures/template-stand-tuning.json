@@ -22,5 +22,17 @@
  {"id": "a-hen-legs-en", "request": "How many legs does a chicken have?", "expect": "template", "entry": "world.animals.chicken"},
  {"id": "a-caterpillar-en", "request": "How does a caterpillar turn into a butterfly?", "expect": "template", "entry": null},
  {"id": "a-cow-milk-en", "request": "Why does a cow give milk?", "expect": "template", "entry": null},
- {"id": "a-kangaroo-ru", "request": "Покажи кенгуру", "expect": "outside", "entry": null}
+ {"id": "a-kangaroo-ru", "request": "Покажи кенгуру", "expect": "outside", "entry": null},
+ {"id": "a-frog-grow-ru", "request": "Как лягушонок вырастает из головастика?", "expect": "template", "entry": "world.animals.frog_growth"},
+ {"id": "a-tall-en", "request": "Who is taller, a giraffe or a horse?", "expect": "template", "entry": "world.animals.animal_sizes"},
+ {"id": "a-eat-ru", "request": "Что ест корова, а что ест лев?", "expect": "template", "entry": "world.animals.who_eats_what"},
+ {"id": "a-home-en", "request": "Where does a rabbit live?", "expect": "template", "entry": "world.animals.animal_homes"},
+ {"id": "a-fruitveg-ru", "request": "Морковка это фрукт или овощ?", "expect": "template", "entry": "world.food.fruit_or_vegetable"},
+ {"id": "a-teeth-en", "request": "Did a T. rex eat plants or meat?", "expect": "template", "entry": "world.dinosaurs.plant_or_meat_eater"},
+ {"id": "a-kitewind-ru", "request": "Как ветер поднимает воздушного змея?", "expect": "template", "entry": "test.screens.kite_wind"},
+ {"id": "a-butterfly-look-en", "request": "What does a butterfly look like?", "expect": "template", "entry": "world.animals.butterfly", "word": "show"},
+ {"id": "a-apples-make-ru", "request": "Давай сложим пять яблок", "expect": "template", "entry": null, "word": "collect"},
+ {"id": "a-tadpole-en", "request": "What does a tadpole look like?", "expect": "template", "entry": "world.animals.tadpole", "word": "show"},
+ {"id": "a-frog-grows-en", "request": "How does a frog grow up?", "expect": "template", "entry": "world.animals.frog_growth"},
+ {"id": "a-caterpillar-ru", "request": "Покажи мне гусеницу", "expect": "template", "entry": "world.animals.caterpillar", "word": "show"}
 ]

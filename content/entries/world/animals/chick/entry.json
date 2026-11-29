@@ -1,0 +1,57 @@
+{
+ "id": "world.animals.chick",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "цыплёнок",
+   "цыплёночек"
+  ],
+  "en": [
+   "chick",
+   "baby chicken"
+  ]
+ },
+ "line": {
+  "ru": "Цыплёнок — птенец курицы, который выходит из яйца.",
+  "en": "A chick is a baby chicken that hatches from an egg."
+ },
+ "words": {
+  "ru": [
+   "курица",
+   "птенец",
+   "пух",
+   "клюв",
+   "лапки",
+   "яйцо"
+  ],
+  "en": [
+   "hen",
+   "baby bird",
+   "down",
+   "beak",
+   "feet",
+   "egg"
+  ]
+ },
+ "topics": [
+  "world.animal_babies",
+  "world.farm_animals",
+  "world.life_cycles"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole fluffy yellow chick in a three-quarter view, with soft down, a large head, large dark eyes and short orange legs. Show both tiny wings, the short orange beak, both feet and every toe.",
+ "box": [
+  70.1,
+  96.1
+ ]
+}

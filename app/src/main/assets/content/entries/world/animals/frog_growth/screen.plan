@@ -1,0 +1,27 @@
+scene("Как растёт лягушка", lang="ru", palette="teal")
+control = steps("Этап", ["Икра", "Головастик", "С лапками", "Лягушка"], "Лягушка")
+s1 = rect(-150, -150, 600, 600, "water+1", 0, gradient="water-1")
+s2 = rect(-150, 255, 600, 195, "sand", 0, gradient="sand-1")
+s3 = use("world.animals.frog_eggs", 150, 133.62, 280, visible=$/v == "Икра")
+s11 = use("world.animals.tadpole", 150, 207, 296, visible=$/v == "Головастик")
+s12 = use("world.animals.tadpole", 213, 88, 150, visible=$/v == "Головастик")
+s14 = use("world.animals.tadpole_legs", 150, 150, 290, visible=$/v == "С лапками")
+s16 = use("world.animals.frog", 150, 158.65, 235, visible=$/v == "Лягушка")
+say1 = "Ты видишь икринки в пруду, внутри которых растут будущие головастики."
+say2 = "Ты видишь головастиков с хвостами, которые помогают им плавать."
+say3 = "Ты видишь, как у головастика появляются лапы, а хвост постепенно уменьшается."
+say4 = "Ты видишь взрослую лягушку без хвоста, которая может жить у воды и на суше."
+
+scene("How a frog grows", lang="en", palette="teal")
+control = steps("Stage", ["Eggs", "Tadpole", "With legs", "Frog"], "Frog")
+s1 = rect(-150, -150, 600, 600, "water+1", 0, gradient="water-1")
+s2 = rect(-150, 255, 600, 195, "sand", 0, gradient="sand-1")
+s3 = use("world.animals.frog_eggs", 150, 133.62, 280, visible=$/v == "Eggs")
+s11 = use("world.animals.tadpole", 150, 207, 296, visible=$/v == "Tadpole")
+s12 = use("world.animals.tadpole", 213, 88, 150, visible=$/v == "Tadpole")
+s14 = use("world.animals.tadpole_legs", 150, 150, 290, visible=$/v == "With legs")
+s16 = use("world.animals.frog", 150, 158.65, 235, visible=$/v == "Frog")
+say1 = "You see eggs in the pond, with future tadpoles inside them."
+say2 = "You see tadpoles with tails that help them swim."
+say3 = "You see legs appear as the tadpole grows and its tail becomes shorter."
+say4 = "You see an adult frog with no tail that can live near water and on land."

@@ -36,14 +36,14 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { BLOCKS, MISMATCH, isRecord } from "./src/change.js";
-import { LINE, compileAppFile, compileStep, linesOf, needsIn, patchAppFile, readPlanReply } from "./src/compile.js";
+import { LINE, compileAppFile, compileStep, linesOf, needsIn, patchAppFile, previewStep, readPlanReply } from "./src/compile.js";
 import { dataOf, runtime } from "./src/emit.js";
 import { MAX_STATE_BYTES, handle } from "./src/run.js";
 import { runtimeText } from "./build.js";
 import { DATA_HASH, PROMPT, PROMPT_HASH, TEMPLATE_HASH, candidatesText, changeText, repairText, taskText, templateChangeText, templateRepairText } from "./prompt.js";
 import { TEST_CONTENT } from "./build.js";
 import { indexEntries } from "../content/build.js";
-import { entryOf } from "./src/library.js";
+import { LIBRARY, entryOf } from "./src/library.js";
 import { numbersIn } from "./src/form-data.js";
 import { ELEMENTS } from "./src/elements.js";
 import { openAiKey as key } from "./key.js";
@@ -122,7 +122,7 @@ export function standFound(id) {
     base: new Map([...indexEntries(), ...indexEntries(TEST_CONTENT)].map((item) => [item.id, item])) };
   const ids = standFound.data.requests[id]?.found;
   if (!ids) throw new Error(`kit/test/fixtures/template-stand-found.json has no request ${id}: run LibrarySearchTest#standFound and pull its file`);
-  return ids.map((one) => standFound.data.base.get(one)).filter(Boolean);
+  return ids.map((one) => standFound.data.base.get(one)).filter((item) => item && (process.env.STAND_SCREENS !== "0" || item.kind !== "screen"));
 }
 const isChangeSet = (set) => set === "V" || set === "W" || set === "S";
 export const isDataSet = (set) => set === "X" || set === "Y";
@@ -364,6 +364,21 @@ function finish(record) {
 
 // ---- The template check: a template file for a voice screen (stage templates plan, decision 7).
 
+/** The time of the first complete reply line whose preview holds more than the frame, or null without a picture time. */
+export async function firstPictureOf(text, lineS, plan, previous, data = null) {
+  if (!lineS?.length) return null;
+  // The last line with no newline is complete at the end of the reply (lineS has its time).
+  const whole = text.endsWith("\n") ? text : text + "\n";
+  let end = whole.indexOf("\n"), line = 0;
+  while (end >= 0) {
+    const preview = await previewStep({ text: whole.slice(0, end + 1), plan, previous, data, entries: null });
+    if (preview.frame && preview.frame.holds !== "frame") return lineS[line] ?? null;
+    line++;
+    end = whole.indexOf("\n", end + 1);
+  }
+  return null;
+}
+
 /**
  * One request of the template check: the call with PROMPT.Template as instructions and input as its input, the compile of the reply (merged
  * into plan for a change, against the stored app previous), and one repair call at the effort low over the faults (templateRepairText).
@@ -379,7 +394,8 @@ async function templateRecord(item, { ask, model, effort }, input, plan, previou
   const calls = [], steps = [], send = senderOf({ ask, model, system, calls });
   const started = performance.now(), first = await send(0, effort, input);
   const record = { id: item.id, set: item.set, expect: item.expect, prompt: hash, outcome: first.status, firstCallMs: Math.round(performance.now() - started), calls,
-    replied: { kind: first.status }, kept: null, faults: [], leftOut: [], repeated: 0, say: 0, steps, ...(family && { form: null, check: data }) };
+    replied: { kind: first.status }, kept: null, faults: [], leftOut: [], repeated: 0, say: 0, steps, taken: null,
+    firstPictureS: await firstPictureOf(first.text, calls[0].lineS, plan, previous, data), screenS: null, ...(family && { form: null, check: data }) };
   if (first.status !== "completed") return record;
   const stepOf = async (text, on) => {
     const step = await compile({ text, plan: on, read: true, previous, data });
@@ -388,6 +404,7 @@ async function templateRecord(item, { ask, model, effort }, input, plan, previou
     return step;
   };
   let next = await stepOf(first.text, plan);
+  record.taken = next.result?.taken ?? null;
   if (next.outside) return Object.assign(record, { outcome: "outside", replied: { kind: "outside", word: next.outside } });
   // A change that the screen already shows (stage 7b, R2): the stored file stays.
   if (next.same) return Object.assign(record, { outcome: "same", replied: { kind: "same" } });
@@ -401,7 +418,8 @@ async function templateRecord(item, { ask, model, effort }, input, plan, previou
     else if (repaired) next = repaired;
   }
   const { result } = next;
-  return Object.assign(record, { outcome: clean(next) ? `clean${calls.length - 1}` : result.template && result.definition ? "partial1" : "not",
+  const outcome = clean(next) ? `clean${calls.length - 1}` : result.template && result.definition ? "partial1" : "not";
+  return Object.assign(record, { outcome, screenS: ["clean0", "clean1", "partial1"].includes(outcome) ? calls.reduce((sum, call) => sum + (call.wallS ?? 0), 0) : null,
     kept: result.kept ?? null, faults: result.faults, leftOut: result.leftOut ?? [], say: linesOf(result.kept ?? "").filter((one) => /^say\d* = /.test(one)).length,
     ...(family && { form: result.template ?? null }) });
 }
@@ -478,7 +496,7 @@ const masked = (text) => text.replace(/sk-[\w*-]+/g, "sk-…");
 async function openai(body, label, rawTo = null) {
   count(label);
   const started = performance.now(), now = () => Math.round(performance.now() - started) / 1000;
-  const out = { status: "failed", text: "", wallS: null, firstTextS: null, usage: null };
+  const out = { status: "failed", text: "", wallS: null, firstTextS: null, lineS: [], usage: null };
   try {
     const response = await fetch("https://api.openai.com/v1/responses", { method: "POST", signal: AbortSignal.timeout(300000),
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + key() }, body: JSON.stringify(body) });
@@ -494,9 +512,15 @@ async function openai(body, label, rawTo = null) {
       for (const line of lines) {
         if (!line.startsWith("data:")) continue;
         const event = JSON.parse(line.slice(5));
-        if (event.type === "response.output_text.delta") { out.firstTextS ??= now(); out.text += event.delta; }
-        else if (["response.completed", "response.incomplete", "response.failed"].includes(event.type)) {
+        if (event.type === "response.output_text.delta") {
+          const seconds = now();
+          out.firstTextS ??= seconds;
+          out.text += event.delta;
+          for (const character of event.delta) if (character === "\n") out.lineS.push(seconds);
+        } else if (["response.completed", "response.incomplete", "response.failed"].includes(event.type)) {
           out.status = event.type.slice(9);
+          // The last line of a reply often has no newline: it is complete when the reply ends.
+          if (out.text && !out.text.endsWith("\n")) out.lineS.push(now());
           out.usage = event.response?.usage ?? null;
           if (event.response?.incomplete_details) out.incomplete = event.response.incomplete_details;
           if (event.response?.error) out.error = masked(JSON.stringify(event.response.error));
@@ -676,13 +700,17 @@ function libraryRow(label, records) {
  */
 export function standNumbers(records) {
   const idOf = (name) => entryOf(name)?.entry?.id ?? name, clean = (record) => /^clean[01]$/.test(record.outcome);
-  const used = (record) => (record.expect === "outside" ? record.outcome === "outside"
-    : clean(record) && (record.entry ? record.names.map(idOf).includes(record.entry) && (!record.word || record.template === record.word) : record.template !== "show"));
+  const used = (record) => {
+    if (record.expect === "outside") return record.outcome === "outside";
+    if (LIBRARY.entries.get(record.entry)?.kind === "screen") return record.taken === record.entry && clean(record);
+    return clean(record) && (record.entry ? record.names.map(idOf).includes(record.entry) && (!record.word || record.template === record.word) : record.template !== "show");
+  };
   const rows = records.map((record) => ({ id: record.id, found: record.entry ? record.found.indexOf(record.entry) + 1 : null, of: record.found.length, template: record.template ?? record.outcome,
-    names: record.names.map(idOf), ms: record.firstCallMs, used: used(record) }));
+    names: record.names.map(idOf), ms: record.firstCallMs, used: used(record), taken: record.taken ?? null, pictureS: record.firstPictureS ?? null, screenS: record.screenS ?? null }));
   const withEntry = rows.filter((row) => row.found !== null);
   return { size: rows.length, withEntry: withEntry.length, foundRight: withEntry.filter((row) => row.found > 0).length, usedRight: rows.filter((row) => row.used).length,
-    medianFirstCallMs: median(rows.map((row) => row.ms)), rows };
+    medianFirstCallMs: median(rows.map((row) => row.ms)), medianPictureS: median(rows.map((row) => row.pictureS).filter((seconds) => seconds !== null)),
+    medianScreenS: median(rows.map((row) => row.screenS).filter((seconds) => seconds !== null)), rows };
 }
 
 /** The one line of a label of the template check: the five numbers with the size of each group. */
@@ -807,9 +835,9 @@ if (import.meta.main) {
   } else if (phase === "stand") {
     for (const label of rest) {
       const numbers = standNumbers(recordsOf(label));
-      console.log(`${label}: right entry found ${share(numbers.foundRight, numbers.withEntry)}, right entry or no picture used ${share(numbers.usedRight, numbers.size)}, median first call ${numbers.medianFirstCallMs} ms`);
-      console.log("  id | rank of the right entry in the found list | template | entries of the reply | first call ms | used right");
-      for (const row of numbers.rows) console.log(`  ${row.id} | ${row.found === null ? "-" : row.found ? `${row.found} of ${row.of}` : `not in ${row.of}`} | ${row.template} | ${row.names.join(" ") || "-"} | ${row.ms} | ${row.used ? "yes" : "NO"}`);
+      console.log(`${label}: right entry found ${share(numbers.foundRight, numbers.withEntry)}, right entry or no picture used ${share(numbers.usedRight, numbers.size)}, median first call ${numbers.medianFirstCallMs} ms, median first picture ${numbers.medianPictureS} s, median full screen ${numbers.medianScreenS} s`);
+      console.log("  id | rank of the right entry in the found list | template | entries of the reply | taken screen | first call ms | first picture s | full screen s | used right");
+      for (const row of numbers.rows) console.log(`  ${row.id} | ${row.found === null ? "-" : row.found ? `${row.found} of ${row.of}` : `not in ${row.of}`} | ${row.template} | ${row.names.join(" ") || "-"} | ${row.taken ?? "-"} | ${row.ms} | ${row.pictureS ?? "-"} | ${row.screenS ?? "-"} | ${row.used ? "yes" : "NO"}`);
     }
   } else console.log("phase? probe, run, table, or stand");
 }

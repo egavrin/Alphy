@@ -22,8 +22,8 @@ Then it runs the app (state, formulas, actions, and the component tree) and chec
 | `src/form-data.js` | What the line tables of the data family use (section "The data family"): `DATA_BUDGET`, the faults of a row and a mark, the context faults, the fill of a data form (`dataFill`), the card line of a data form (`cardLine`), `tableLine`, and the host check (`checkSource`). |
 | `templates/` | The ready plans and their line tables (section "Ready plans"). `WORD.plan` holds the app file lines of the screen of the template `WORD` with `{{name}}` slots, and `WORD.js` holds its line table (`SCENE`, `ITEMS`, `CELLS`, `COMPARE`, `TABLE`, `CHART`, `NODATA`, `COLLECT`, and `PREDICT`). `scene.js` also exports `SHAPES` (the shape lines), `partFault`, `diagramOf`, and `controlStart`. |
 | `src/ready.js` | The registry of the ready plans: `READY` holds the line table and the ready plan of each template by its word, and `register` adds one. It gives `TEMPLATE_HEAD`, `DATA_WORDS`, and `DATA_HEAD` from the templates that the app ships. `build.js` writes `src/plans.js` (`PLANS`, the text of each ready plan) from `templates/`. |
-| `src/template.js` | The engine of the template files of a screen of the voice mode (section "Template files"): `isTemplateFile`, `readTemplate` (the lines in the order of the line table and the fault of each line), `mergeTemplate` (the merge of a reply by line name), `expandTemplate` (the app file: the ready plan with its slots filled), `buildTemplate` (the compile of a template file with the compile of `compile.js`), and `checkData`. It names no template and no line of one: it reads the entry of `src/ready.js`. It exports `BUDGET` of `form-base.js` and `TEMPLATE_HEAD` of `ready.js` again. |
-| `src/compile.js` | The compile `compileAppFile(text, previous?)`: an app file in; the faults and notes of the report, the definition, `hole`, the flags `blockedBySavedData` and `savedDataMismatch`, and `state` out. With `previous`, `state` is the next state of a change (`src/change.js`), else `null`. `hole` is true when the file has a need of kind `hole`, also with faults, so the plan step of the app gives that plan to its loop. A result with a definition also has `frame` (section "The preview step"). A template file also gives `template`, `kept`, `expanded`, and `leftOut` (section "Template files"). The merge `patchAppFile(plan, reply)`: the plan text after a repair reply (section "Repair replies"). The reader `readPlanReply(text)`: `{kind: "outside", word}` for a reply of the one line `outside("word")`, with a word of 1 to 16 small Latin letters or digits, such as `3d`. Each other reply is `{kind: "plan", text}`: its lines with no empty line and no markdown fence line, and a final newline. Prose stays, and the compile reports it. The step `compileStep({text, plan, read, previous, cap})`: the sandbox entry, one step of the host with these three (section "The step of the host"). The step `previewStep({text, plan, previous})`: the second sandbox entry, the frame of the complete lines of a reply so far (section "The preview step"). |
+| `src/template.js` | The engine of the template files of a screen of the voice mode (section "Template files"): `isTemplateFile`, `blocksOf` (the template blocks of a screen file and their split faults), `readTemplate` (the lines in the order of the line table and the fault of each line), `mergeTemplate` (the merge of a reply by line name), `expandTemplate` (the app file: the ready plan with its slots filled), `buildTemplate` (the compile of a template file with the compile of `compile.js`), and `checkData`. It names no template and no line of one: it reads the entry of `src/ready.js`. It exports `BUDGET` of `form-base.js` and `TEMPLATE_HEAD` of `ready.js` again. |
+| `src/compile.js` | The compile `compileAppFile(text, previous?)`: an app file in; the faults and notes of the report, the definition, `hole`, the flags `blockedBySavedData` and `savedDataMismatch`, and `state` out. With `previous`, `state` is the next state of a change (`src/change.js`), else `null`. `hole` is true when the file has a need of kind `hole`, also with faults, so the plan step of the app gives that plan to its loop. A result with a definition also has `frame` (section "The preview step"). A template file also gives `template`, `kept`, `expanded`, and `leftOut` (section "Template files"). `TAKE` finds a take line. `takeOf(text)` resolves its screen and changed lines before the compile (section "Ready screens"). The merge `patchAppFile(plan, reply)`: the plan text after a repair reply (section "Repair replies"). The reader `readPlanReply(text)`: `{kind: "outside", word}` for a reply of the one line `outside("word")`, with a word of 1 to 16 small Latin letters or digits, such as `3d`. Each other reply is `{kind: "plan", text}`: its lines with no empty line and no markdown fence line, and a final newline. Prose stays, and the compile reports it. The step `compileStep({text, plan, read, previous, cap})`: the sandbox entry, one step of the host with these three (section "The step of the host"). The step `previewStep({text, plan, previous})`: the second sandbox entry, the frame of the complete lines of a reply so far (section "The preview step"). |
 | `build.js` | The bundle of the modules as one plain script for the sandbox, with the two globals `compileStep` and `previewStep`, the run-time text in it (minified by `Bun.build`), the prompt asset `app/src/main/assets/appfile/prompt.json` (`promptAsset`), and the copies of the plans and the template files for the device tests. |
 | `prompt.js` | The texts of the prompt for the model check and the app: `PROMPT` (the sections of `prompt.md` by heading), `hashOf(names, sections)` (the first 12 hex digits of the SHA-256 of the named sections), `PROMPT_HASH` (the sections "System", "Repair", "Dialogue", and "Change"), and `TEMPLATE_HASH` (the sections "Template", "Template repair", and "Template change"). So each record names the prompt that made it. The section "Template rest" is in neither hash. The task texts are `taskText`, `repairText`, `changeText`, `templateRepairText`, `templateChangeText`, and `templateRestText`. `prompt.json` holds the four sections of the plan prompt as `system`, `repair`, `dialogue`, and `change`, and the section "Template" as `template`. It also holds the task texts `repairTask`, `changeTask`, `templateRepairTask`, `templateChangeTask`, and `templateRestTask`, and `templateHead`, the source of `TEMPLATE_HEAD`. The host puts the plan with no newline at its end in `{{plan}}`, the faults joined by `"\n- "` in `{{faults}}`, and the task text or the request in `{{task}}` or `{{request}}`. A filled task text is then the text of its function in `prompt.js`: `repairText` for `repairTask`, and so on. |
 | `prompt.md` | The plan prompt: the section "System" is the instructions of each plan call and repair call, "Repair" is the rule of a repair call, "Dialogue" is the line under the request of the plan call of a screen of a voice dialogue (the app and `modelcheck.js` add it), and "Change" is the rule of a change call of an app (after the request and the app file). The sections "Template", "Template repair", "Template change", and "Template rest" are the template prompt of a voice screen (section "Template files"). Task 2b measured "Change" on set F of `modelcheck.js` (results document, section "Changes by lines"). `test/prompt.test.js` checks each kind, option, icon, and example of it against the kit. The section "System" names no `hole`: the kit keeps the kind and its tests. A request that no kind serves gets `outside(...)` with one of six words: `game`, `drawing`, `3d`, `picture`, `device`, or `other` for a main thing that no kind gives and that is none of the others. |
@@ -70,9 +70,12 @@ A repair reply writes again each wrong line of a plan (`prompt.md` section "Repa
 `compileStep({text, plan, read, previous, cap})` is one step of the host (`AppFileCompiler.kt`) in one call of the sandbox:
 
 1. With `read` true, the kit reads the reply text with `readPlanReply`. An `outside` reply returns at once as `{kind: "outside", word}`.
-2. With `plan` not `null`, `patchAppFile` merges the reply into `plan`. For a template file in `plan`, `mergeTemplate` merges it (section "Template files").
-3. A merged text of more than `cap` characters gives `result: null`, and the kit does not compile it.
-4. Else `result` is `compileAppFile` of the merged text with the stored app `previous`.
+2. With `plan` `null`, a `take(...)` reply selects a ready screen and merges its changed lines (section "Ready screens").
+   A plan whose first nonempty line is a take also uses the reply alone, so a complete template can repair a faulty take.
+3. With each other `plan`, `patchAppFile` merges the reply into `plan`. For a template file in `plan`, `mergeTemplate` merges it (section "Template files").
+4. A faulty take gives one `take:` fault and no definition, without a compile.
+5. A merged text of more than `cap` characters gives `result: null`, and the kit does not compile it.
+6. Else `result` is `compileAppFile` of the merged text with the stored app `previous`. A resolved take also gives `result.taken`, its screen id.
 
 `previous` is `null`, or `{appFile, stateSchema, state}` with `stateSchema` and `state` as JSON text, as the host sends them. A text that is not JSON makes the step reject.
 Each other result is `{kind: "plan", text, result}`, where `text` is the merged text.
@@ -233,7 +236,41 @@ say = "Посмотри на домик с красной крышей."
 - The first preview frame waits for the picture line (`first`), so the box has its final size from that frame. The caption comes after the source line, so a late caption moves no node.
 - The host covers the card with a photo (an entry with no alpha) and keeps its ratio, and a cut-out stands on the tint of the card (`docs/tool-integration.md`, paragraph "The content base").
 - The prompt asks for `show` when the person asks what a thing looks like, or when the answer is one thing that a picture of the list shows. A request for a photo that the list does not have gets `outside("other")`, and each other request with no fitting entry gets a screen as before.
-- Sets A (12 tuning requests) and B (12 held-out requests) of `modelcheck.js` are the stand of the base (section "The library").
+- Sets A (36 tuning requests) and B (38 held-out requests) of `modelcheck.js` are the stand of the base (section "The library").
+
+### Ready screens
+
+A ready screen is a content entry of kind `screen` with `file: "screen.plan"`.
+The file holds one complete template block for each language, one after another, with an optional empty line between blocks.
+Each block starts with a line that `isTemplateFile` accepts and has `lang="xx"` on that line.
+Each language occurs once. The first block is the default language.
+The templates include the data family. A free `app(...)` file and `screen.json` have no build support in this stage.
+
+`checkBase` checks pictures first, then screens in id order.
+It enforces the 16,384-byte cap, splits each screen with `blocksOf`, and compiles each block with the smoke run on.
+A split fault, a compile fault, a line in `leftOut`, a name in `misses`, or no definition keeps the entry `filled`.
+A clean screen becomes `checked`. The index holds its file path, byte count, and SHA-256, with no screen text.
+The build copies `screen.plan` to the app assets. `indexEntries` adds its text only for a run of the sources.
+
+A reply takes a screen with `take("ID")`, `take("ID", lang="xx")`, or `take("ID", lang="xx", title="TEXT")`.
+The optional `lang=` selects a block. With no `lang=`, the kit selects the first block.
+The optional `title=` replaces the first argument of that block and keeps its other arguments.
+Each later reply line changes the selected template by name through `mergeTemplate`.
+A reply with only the take line selects the complete screen.
+
+`takeOf(text)` returns `null` for a reply whose first nonempty line is no take.
+For a take, it returns `{id, lang, title, text}`, or `{id, fault}`.
+A wrong form, missing id, wrong entry kind, missing screen text, or absent language gives one `take:` fault and no definition.
+The language fault lists the languages in file order.
+`previewStep` previews the complete selected screen from the first take line. A faulty take gives `{kind: "none"}`.
+A take inside a change reply compiles the selected screen with no stored app.
+The host shows it as a new screen with its start state, keeps the old app, and sends no second model call.
+
+The host stores the resulting template text from `result.kept`, not the take line.
+Later changes therefore use the same template merge and stored state rules as a written template.
+`ContentBase.named` gives the kit the asset text of each screen that the reply or the plan names, and adds the entries that this text names.
+A screen that only a candidate line of the task names goes to the kit with no text, so a frame does not carry the files of all candidates.
+The selected screen can therefore draw its pictures from the base.
 
 ### Budget and colors
 
@@ -330,11 +367,14 @@ The checks of `content/build.js` and `test/content.test.js` hold for each entry:
 element name, at most 40 path segments (`SEGMENTS`), roles and tone steps only, a label point and a mark ring inside the box for each part, and
 for each file its format and limits. `test/fixtures/library-names.json` holds the names of spec 12.5 for the search gate of the host.
 
-The stand of the base (plan "content base", C1.9) is the sets A (24 tuning requests) and B (24 held-out requests) of `modelcheck.js`, in Russian
+The stand of the base (plan "content base", C1.9 and C3) is the sets A (33 tuning requests) and B (35 held-out requests) of `modelcheck.js`, in Russian
 and English, as small children ask: `test/fixtures/template-stand-tuning.json` and `template-stand-final.json`. Each request names its right
 entry, or none. `LibrarySearchTest#theStandRequestsFindTheirEntries` runs the real search of the device for each request and writes the
 found ids to `stand-found.json`, which the job pulls to `test/fixtures/template-stand-found.json`. A run of A or B sends these candidates, and
 `bun kit/modelcheck.js stand LABEL` prints two numbers: how often the right entry is among the found ones, and how often the screen uses it.
+A request whose right entry is a screen counts as used only when the reply takes that screen and the result is clean.
+The stand also gives the median time of the first picture (the first complete reply line whose preview holds more than the frame) and of the
+full screen (the wall time of all calls). With `STAND_SCREENS=0`, a run sends no screen candidate, so a paired run measures a written screen.
 
 ### Faults by line
 
@@ -671,7 +711,7 @@ The kit has no dependencies and no install step.
 - `bun kit/build.js` writes `src/icons.js` from the host's sources, the sandbox bundle `app/src/main/assets/appfile/kit.js`, and the prompt asset `app/src/main/assets/appfile/prompt.json`, and copies `plans/*.plan`, the test plans `nodes`, `looks`, `lists`, `rich`, `cards`, `free`, `shapes`, `bytes`, and `model`, and the fixtures `water-ko`, `units-pl`, `shopping`, `habits`, `price-filter`, `look-water-ko`, `look-shopping-it`, `look-deck-es`, `look-guide-es`, and the five `mock-*` plans to `app/src/androidTest/assets/appfile/` for the device tests. It copies the model plans of `test/fixtures/model/` and their `index.json` to `app/src/androidTest/assets/appfile/model/`, and the template files of `test/fixtures/template/` to `app/src/androidTest/assets/appfile/template/`.
   It also writes the test base (the entries of `content/` and of `test/fixtures/content/`) to `app/src/androidTest/assets/content/`, and the stand requests of sets A and B to `app/src/androidTest/assets/library/stand.json`.
 - `bun kit/build.js --check` writes nothing. It exits 1 when one of these files differs from what the build writes, and it prints the version of Bun that ran.
-- `bun content/build.js` checks the content base and writes its index and app assets (`content/GUIDE.md`). Run it before `bun kit/build.js` after a change of the base.
+- `bun content/build.js` checks pictures and ready screen templates, then writes the index and app assets (`content/GUIDE.md`). Run it before `bun kit/build.js` after a change of the base.
 - `bun content/pictures.js --limit N --cap N [PREFIX]` makes the picture of each planned entry of the image model with the OpenAI image API (`content/GUIDE.md`, section "The generator"). `--dry` prints the prompts with no call.
 
 The minifier of Bun makes the run-time text, so the bundle depends on the version of Bun.

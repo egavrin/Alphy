@@ -1,0 +1,57 @@
+{
+ "id": "world.homes.den",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "берлога",
+   "медвежья берлога"
+  ],
+  "en": [
+   "bear den",
+   "den"
+  ]
+ },
+ "line": {
+  "ru": "Бурый медведь может спать зимой в берлоге.",
+  "en": "A brown bear can sleep through winter in a den."
+ },
+ "words": {
+  "ru": [
+   "медведь",
+   "зима",
+   "сон",
+   "камни",
+   "пещера",
+   "укрытие"
+  ],
+  "en": [
+   "bear",
+   "winter",
+   "sleep",
+   "rocks",
+   "cave",
+   "shelter"
+  ]
+ },
+ "topics": [
+  "world.animal_homes",
+  "world.habitats",
+  "world.rocks_soil"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole low gray-and-brown rocky mound in a three-quarter view, with a wide dark cave entrance for a bear den. Show the complete rounded rocks, the arched entrance and the mound's full base.",
+ "box": [
+  95.6,
+  68
+ ]
+}

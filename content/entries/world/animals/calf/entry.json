@@ -1,0 +1,56 @@
+{
+ "id": "world.animals.calf",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "телёнок",
+   "телёночек"
+  ],
+  "en": [
+   "calf",
+   "baby cow"
+  ]
+ },
+ "line": {
+  "ru": "Телёнок — детёныш коровы, который сначала пьёт мамино молоко.",
+  "en": "A calf is a baby cow that first drinks its mother's milk."
+ },
+ "words": {
+  "ru": [
+   "корова",
+   "малыш",
+   "копыта",
+   "пятна",
+   "молоко",
+   "ферма"
+  ],
+  "en": [
+   "cow",
+   "baby",
+   "hooves",
+   "patches",
+   "milk",
+   "farm"
+  ]
+ },
+ "topics": [
+  "world.animal_babies",
+  "world.farm_animals"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole black-and-white calf in a three-quarter view, with large black patches, soft fur, a large head, large eyes and short legs. Show all four hooves, both ears, a pink muzzle and the entire thin tail.",
+ "box": [
+  95.6,
+  96.6
+ ]
+}

@@ -1,7 +1,7 @@
 {
  "id": "world.food.fruit_or_vegetable",
  "kind": "screen",
- "status": "planned",
+ "status": "checked",
  "names": {
   "ru": [
    "фрукты или овощи",
@@ -46,6 +46,7 @@
   3,
   6
  ],
+ "file": "screen.plan",
  "source": {
   "made": "written",
   "credit": "",

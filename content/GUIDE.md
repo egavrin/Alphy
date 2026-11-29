@@ -1,10 +1,10 @@
 # The content base: a guide for a fill agent
 
-The content base is the folder `content/`. It holds the pictures that the voice screens of Alphy show, each with a description.
+The content base is the folder `content/`. It holds pictures and ready screens for the voice screens of Alphy, each with a description.
 A fill agent adds an entry, makes its file, and runs one build command. The agent needs no knowledge of the app code.
 
 Job C1 of the plan "content base" (`docs/superpowers/plans/2026-11-29-content-base.md`) made the base and its picture entries.
-Sounds and ready screens come in stages 2 and 3. Their entries can stay `planned` now, and the build checks no file of them.
+Job C3 adds ready screens as template files. Sounds come in a later stage, and the build checks no sound file yet.
 
 ## The folder
 
@@ -16,6 +16,7 @@ content/
   entries/AREA/TOPIC/NAME/
     entry.json                     the description
     picture.webp                   the file of a picture
+    screen.plan                    the file of a screen, instead of picture.webp
   index/catalog.json               written by the build: each checked entry
   index/coverage.md                written by the build: the count of each status by topic and kind
 ```
@@ -44,14 +45,14 @@ The build changes only the value of `status` in `entry.json`. A `filled` or `che
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `id` | yes | `AREA.TOPIC.NAME`, equal to the path of the folder. |
-| `kind` | yes | `picture`, or `screen` for a planned screen (section "Planned screens"). (`sound` comes in a later stage.) |
+| `kind` | yes | `picture` or `screen` (section "Screen files"). The build checks no `sound` file yet. |
 | `status` | yes | `planned`, `filled`, or `checked`. |
 | `names` | yes | The names of the thing in each language, such as `{"ru": ["кошка", "кот"], "en": ["cat"]}`. The search reads them first. |
 | `line` | yes | One line about the thing in each language, 3 to 160 characters. The model reads it in the list under the request. |
 | `words` | no | Other words of the search in each language: parts, actions, and close words. |
 | `topics` | yes | The plan topics of the entry, with `_` in place of `-`, such as `world.pets` and `world.farm_animals`. |
 | `ages` | yes | The youngest and the oldest age of the person, from 3 to 18. |
-| `file` | after the fill | `picture.webp`. A planned entry has no file. |
+| `file` | after the fill | `picture.webp` for a picture, or `screen.plan` for a screen. A planned entry has no file. |
 | `source` | yes | `made` (`image model`, `drawn`, `photo`, or `vector`), `credit` (the author and the licence, at most 80 characters), and `link` (empty or `https://...`). |
 | `recipe` | yes | What the fill agent makes, 3 to 600 characters. |
 | `box` | no | The width and height of the thing in a square of 100 units. With no box, the build takes the ratio of the file. |
@@ -139,13 +140,187 @@ Look at each picture (step 4 of "Make the WebP file"). To make a faulty picture 
 
 ## Planned screens
 
-A screen entry (`kind` `screen`) describes a ready screen that stage 3 of the plan makes.
-Until then, the entry stays `planned` with no file, and the build puts no planned entry into the index.
+A planned screen has a description and a recipe, with no file until a fill agent makes it.
+The build keeps its status `planned` and excludes it from the index.
 
-- `source` is `{"made": "written", "credit": "", "link": ""}`.
-- `recipe` tells what the screen shows, what the person does on it, and which screen kind of today fits it: a scene with a walk, motion, `collect`, `predict`, `compare`, or a chart.
-- `recipe` names the pictures of the base that the screen uses by their ids, such as `world.animals.frog`.
-- The other fields are the fields of a picture. An example is `entries/world/animals/butterfly_growth/entry.json`.
+## Screen files
+
+### The entry
+
+A screen entry has the fields of a picture, with these rules:
+
+- Set `kind` to `screen`.
+- Set `source` to `{"made": "written", "credit": "", "link": ""}`.
+- Set `file` to `screen.plan` after `ages`, and set `status` to `filled` when the file is ready.
+- Write no `box`, `focus`, `parts`, or `layers`.
+- Describe the picture, the control, and its purpose in `recipe`.
+- Name each picture of the base by its id in `recipe`.
+
+The build checks only `screen.plan` at this stage. It gives a fault for `screen.json` or a free app file with `app(...)`.
+
+### The file and its limits
+
+`screen.plan` holds one complete template file for each language, one after another.
+The first block is the default language. These screens put Russian first and English second.
+Each block has the same line names and shapes. Only its texts differ, including option texts in formulas.
+
+- Start each block with a template first line, such as `scene("Рост животных", lang="ru", palette="amber")`.
+- Put `lang="xx"` on each first line, with two small letters and a different language for each block.
+- Write no text before the first template line.
+- Keep each line complete, with no line break inside it.
+- Use an empty line between blocks if needed.
+- Keep the whole file at most 16,384 bytes.
+
+The line rules are in `kit/prompt.md`, section "Template", and `kit/README.md`, section "Template files".
+A block uses a template of today: `scene`, `items`, `cells`, `collect`, `predict`, `show`, or a form of the data family.
+Use `scene` when pictures change with a choice, or when a sequence needs drawings for each step.
+
+The limits that a fill agent uses most:
+
+| Text or list | Limit |
+| --- | --- |
+| Title | 30 characters. |
+| Control label | 28 characters. |
+| Options or steps | 2 to 6, each at most 16 characters, or 12 with 5 or 6 options. |
+| Shapes | 20 lines, including each `use` line. |
+| Text in a shape | 28 characters, with at most 3 short texts inside the picture. |
+| Caption | 110 characters. With steps, write no caption line. |
+| Narration | 110 characters and one sentence per line. |
+
+With a choice, write `say`. With steps, write `say1` to `sayN`, one sentence for each step.
+A Russian narration line addresses the person with «ты».
+Use `gradient=` with a darker tone and `radial=1` for volume in a drawn object.
+
+### Pictures of the base
+
+Use `s1 = use("ID", X, Y, SIZE)` with an id from `content/index/catalog.json`.
+X and Y give the center in the picture box of 300 × 300 units. SIZE gives the longer side of the source square.
+The entry's `box` gives the share of that square that the object covers, in units out of 100.
+For example, a box of `[53.6, 99]` at SIZE 200 covers about 107 × 198 units.
+
+- Use SIZE 70 or more so that the picture stays clear.
+- Keep the whole object inside the box, with its center, SIZE, and entry `box` in mind.
+- For a very small comparison, change the scale and show a nearer reference.
+- Put texts in free places, with no picture or foreground shape behind them.
+- Draw the main thing large, with no empty area larger than one third of the box.
+- Draw a missing thing with shapes instead of an id that the catalog does not have.
+
+### How the app takes a screen
+
+The model replies with `take("ID", lang="xx")` to take the whole block for that language.
+With no `lang=`, the app takes the first block.
+The reply can add changed lines by name, such as `caption = ...` or `say = ...`.
+The first line can also set a title with `take("ID", lang="xx", title="TEXT")`.
+The kit merges these changes by line name.
+The app stores the whole template file, so a later change to the entry does not change the stored screen.
+
+### The build and the look check
+
+1. Run `bun content/build.js` from the repository root.
+2. Correct each fault, then run the command again.
+3. Run `bun kit/build.js` after the content build.
+
+The content build checks pictures first, then screens in id order.
+It compiles each language block with the kit and runs the kit smoke run, which uses each control.
+A clean screen becomes `checked`. A screen with a fault stays `filled`.
+The catalog holds the path, bytes, and SHA-256 of the file, with no screen text.
+The build copies `screen.plan` to the app assets.
+
+| Fault | Correction |
+| --- | --- |
+| `file: a screen file is screen.plan in this stage; screen.json and an app file are not checked yet` | Write a template file and set `file` to `screen.plan`. |
+| `file: the folder has no screen.plan` | Put `screen.plan` in the entry folder, or keep the entry `planned` with no `file`. |
+| `file: it has N bytes, and its cap is 16384` | Remove unnecessary lines or shorten texts in both blocks. |
+| `file: line N is not inside a template file` | Remove text before the first template line. |
+| `file: it has no template file` | Add a complete block with a template first line. |
+| `file: the block at line N has no lang=` | Add `lang="xx"` to the first line of that block. |
+| `file: two blocks have lang "xx"` | Keep one block for each language. |
+| `file (xx): FAULT` for a compile fault | Correct the named line under the template rules. |
+| `file (xx): NAME` for a line that the kit leaves out | Use a valid line name and form, within the text and shape limits. |
+| `file (xx): ID` for a picture that the base does not have | Use a checked picture id from the catalog. |
+| `file (xx): FAULT` when the result has no definition | Complete the block and correct its compile faults. |
+
+The app job takes real pictures at the phone size and the fold size, in the light and the dark theme.
+These pictures show layout faults that a clean compile does not find.
+
+### Worked screen: frog growth
+
+`world.animals.frog_growth` uses steps so that the person can move forward and back through four stages.
+Each stage uses a picture of the base, with water behind it.
+A pond floor starts at y=255, and the frog sits on it.
+The tadpole stage shows two tadpoles at different heights.
+This is its Russian block:
+
+```
+scene("Как растёт лягушка", lang="ru", palette="teal")
+control = steps("Этап", ["Икра", "Головастик", "С лапками", "Лягушка"], "Лягушка")
+s1 = rect(-150, -150, 600, 600, "water+1", 0, gradient="water-1")
+s2 = rect(-150, 255, 600, 195, "sand", 0, gradient="sand-1")
+s3 = use("world.animals.frog_eggs", 150, 133.62, 280, visible=$/v == "Икра")
+s11 = use("world.animals.tadpole", 150, 207, 296, visible=$/v == "Головастик")
+s12 = use("world.animals.tadpole", 213, 88, 150, visible=$/v == "Головастик")
+s14 = use("world.animals.tadpole_legs", 150, 150, 290, visible=$/v == "С лапками")
+s16 = use("world.animals.frog", 150, 158.65, 235, visible=$/v == "Лягушка")
+say1 = "Ты видишь икринки в пруду, внутри которых растут будущие головастики."
+say2 = "Ты видишь головастиков с хвостами, которые помогают им плавать."
+say3 = "Ты видишь, как у головастика появляются лапы, а хвост постепенно уменьшается."
+say4 = "Ты видишь взрослую лягушку без хвоста, которая может жить у воды и на суше."
+```
+
+### Worked screen: animal heights
+
+`world.animals.animal_sizes` uses a choice so that each animal and the child share a scale that fits the pair.
+The zero label stays above the sand band.
+This is its Russian block:
+
+```
+scene("Рост животных", lang="ru", palette="amber")
+control = choice("Животное", ["Жираф", "Слон", "Лошадь", "Кошка"], "Жираф")
+s1 = rect(-150, 270, 600, 180, "sand", 0, gradient="sand-1")
+s2 = line(38, 50, 38, 270, "ink", 2)
+s3 = path([32, 50, 44, 50, 38, 50, 38, 160, 32, 160, 44, 160, 38, 160, 38, 270, 32, 270, 44, 270], "ink", 2)
+s4 = text(17, 252, "0", "ink", 13)
+s5 = text(17, 160, $/v == "Жираф" ? "2,5" : $/v == "Слон" ? "2" : $/v == "Лошадь" ? "1,25" : "0,75", "ink", 12)
+s6 = text(20, 32, $/v == "Жираф" ? "5 м" : $/v == "Слон" ? "4 м" : $/v == "Лошадь" ? "2,5 м" : "1,5 м", "ink", 13)
+s7 = use("world.animals.giraffe", 190, 160, 222.22, visible=$/v == "Жираф")
+s8 = use("world.animals.elephant", 174, 157.54, 264, visible=$/v == "Слон")
+s9 = use("world.animals.horse", 180, 154.08, 240, visible=$/v == "Лошадь")
+s10 = use("world.animals.cat", 220, 231.84, 85, visible=$/v == "Кошка")
+s11 = circle(78, $/v == "Жираф" ? 228 : $/v == "Слон" ? 216 : $/v == "Лошадь" ? 184 : 125, $/v == "Жираф" ? 5 : $/v == "Слон" ? 6 : $/v == "Лошадь" ? 10 : 16, "sand+2", gradient="sand-1", radial=1)
+s12 = line(78, $/v == "Жираф" ? 237 : $/v == "Слон" ? 227 : $/v == "Лошадь" ? 201 : 152, 78, $/v == "Жираф" ? 251 : $/v == "Слон" ? 247 : $/v == "Лошадь" ? 232 : 210, "teal", $/v == "Жираф" ? 9 : $/v == "Слон" ? 11 : $/v == "Лошадь" ? 17 : 25)
+s13 = path([$/v == "Кошка" ? 49 : 65, $/v == "Жираф" ? 247 : $/v == "Слон" ? 239 : $/v == "Лошадь" ? 221 : 190, 78, $/v == "Жираф" ? 239 : $/v == "Слон" ? 229 : $/v == "Лошадь" ? 204 : 159, $/v == "Кошка" ? 107 : 91, $/v == "Жираф" ? 247 : $/v == "Слон" ? 239 : $/v == "Лошадь" ? 221 : 190], "sand", $/v == "Кошка" ? 9 : 4)
+s14 = path([$/v == "Кошка" ? 60 : 69, 270, 78, $/v == "Жираф" ? 249 : $/v == "Слон" ? 245 : $/v == "Лошадь" ? 230 : 207, $/v == "Кошка" ? 96 : 87, 270], "indigo", $/v == "Жираф" ? 4 : $/v == "Слон" ? 5 : $/v == "Лошадь" ? 8 : 12)
+caption = $/v == "Жираф" ? "До головы жирафа около 5 м, а рост ребёнка — 1,1 м." : $/v == "Слон" ? "Слон в плечах около 3 м, а ребёнок ростом 1,1 м." : $/v == "Лошадь" ? "Лошадь в холке около 1,6 м, а ребёнок ростом 1,1 м." : "Кошка в плечах около 0,3 м, а ребёнок ростом 1,1 м; здесь шкала крупнее."
+say = "Выбери животное и сравни его рост с ростом ребёнка по шкале в метрах."
+```
+
+### Worked screen: animal babies
+
+`world.animals.animal_babies` uses a choice to compare each parent with its baby.
+Each baby has its own picture, smaller than the parent.
+The animals stand on the band top, and the tadpole swims inside the water band.
+This is its Russian block:
+
+```
+scene("Малыши и родители", lang="ru", palette="orange")
+control = choice("Родитель", ["Кошка", "Собака", "Корова", "Курица", "Лягушка"], "Кошка")
+s1 = rect(-150, 242, 600, 208, "sand", 0, gradient="sand-1", visible=$/v != "Лягушка")
+s11 = rect(-150, 242, 600, 208, "water+1", 0, gradient="water-1", visible=$/v == "Лягушка")
+s2 = use("world.animals.cat", 94, 161.18, 180, visible=$/v == "Кошка")
+s3 = use("world.animals.dog", 94, 158.57, 180, visible=$/v == "Собака")
+s4 = use("world.animals.cow", 94, 166.64, 164, visible=$/v == "Корова")
+s5 = use("world.animals.chicken", 94, 146.4, 200, visible=$/v == "Курица")
+s6 = use("world.animals.frog", 94, 168.2, 180, visible=$/v == "Лягушка")
+s7 = use("world.animals.kitten", 230, 189.4, 108, visible=$/v == "Кошка")
+s8 = use("world.animals.puppy", 230, 190.65, 108, visible=$/v == "Собака")
+s9 = use("world.animals.calf", 230, 189.84, 108, visible=$/v == "Корова")
+s10 = use("world.animals.chick", 230, 190.11, 108, visible=$/v == "Курица")
+s15 = use("world.animals.tadpole", 230, 269, 108, visible=$/v == "Лягушка")
+s18 = text(94, 35, "Родитель", "ink", 16)
+s19 = text(230, 35, "Малыш", "ink", 16)
+caption = $/v == "Кошка" ? "Котёнок похож на кошку: у него тоже усы и лапы." : $/v == "Собака" ? "Щенок похож на собаку: у него тоже нос и хвост." : $/v == "Корова" ? "Телёнок похож на корову: у него тоже копыта." : $/v == "Курица" ? "Цыплёнок покрыт пухом, а у взрослой курицы вырастают перья." : "Головастик живёт в воде; при росте у него появляются лапы и исчезает хвост."
+say = "Выбери родителя и посмотри, чем его малыш похож на него и чем отличается."
+```
 
 ## The build command
 
@@ -153,16 +328,20 @@ Run `bun content/build.js` from the root of the repository. It does these steps:
 
 1. It checks each `entry.json` against the schema, the id against the folder, and the alias.
 2. It checks the file of each `filled` or `checked` picture: the format, the pixels, the bytes, the parts, and the box.
-3. It sets `checked` or `filled` in each entry, and prints each fault with the path of its entry.
-4. It writes `index/catalog.json` (format version 1, the hash and the bytes of each file) and `index/coverage.md`.
-5. It copies the index and each checked file to `app/src/main/assets/content/`, and removes the copy of an entry that is gone.
-6. It writes a review sheet of each new or changed entry to `evidence/content/sheets/` (outside Git), in the light and the dark theme.
+3. It checks each `filled` or `checked` screen: the file name, bytes, language blocks, compile, and kit smoke run.
+4. It sets `checked` or `filled` in each entry, and prints each fault with the path of its entry.
+5. It writes `index/catalog.json` (format version 1, the hash and the bytes of each file) and `index/coverage.md`.
+6. It copies the index and each checked file to `app/src/main/assets/content/`, and removes the copy of an entry that is gone.
+7. It writes review sheets of new or changed pictures to `evidence/content/sheets/` (outside Git), in the light and dark themes.
 
 The command exits with code 1 when an entry has a fault. A second run with no change writes the same bytes.
 `bun content/build.js --check` writes nothing and exits with code 1 when an entry has a fault or a written file differs.
 After a change of the base, also run `bun kit/build.js`: it writes the test base and the stand requests of the device tests.
 
 ### Faults
+
+The table below gives entry and picture faults. Section "Screen files" gives screen faults and their corrections.
+The build prints each fault as `relative path: fault`, with the path of `entry.json`.
 
 | Fault | Correction |
 | --- | --- |

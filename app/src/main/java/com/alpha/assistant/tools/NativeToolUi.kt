@@ -2625,6 +2625,13 @@ internal fun rootThemeColors(ui: String, shellDark: Boolean): ColorScheme? =
     return result
 }
 
+/** The side padding of a segment: 4 dp in place of the 12 dp of Material, so a short row stays a row. */
+private val SEGMENT_SIDE = 4.dp
+/** The content padding of a segment: [SEGMENT_SIDE] at each side, and the vertical 8 dp of Material. */
+private val SEGMENT_PADDING = PaddingValues(horizontal = SEGMENT_SIDE, vertical = 8.dp)
+/** The room of a selected segment beside its label: the check, its gap of 8 dp, and the side padding (job C3 fix list 1, F3.1). */
+private val SEGMENT_ROOM = SegmentedButtonDefaults.IconSize + 8.dp + SEGMENT_SIDE * 2
+
 @OptIn(ExperimentalMaterial3Api::class,ExperimentalLayoutApi::class)
 @Composable private fun NativeChoices(node:JSONObject,state:JSONObject,enabled:Boolean,modifier:Modifier,namedByTitle:Boolean,event:(String,Any?)->Unit) {
     val type=node.getString("type");val options=node.getJSONArray("options");val current=ToolUiCatalog.value(state,node.getString("bind"));val action=node.getString("action")
@@ -2652,7 +2659,7 @@ internal fun rootThemeColors(ui: String, shellDark: Boolean): ColorScheme? =
     // one row of 440 dp take the width of one row, up to the column, before they wrap (stage B, X3: 4 long options wrapped 3 and 1).
     if (inline && LocalLargeStage.current) {
         val row = with(LocalDensity.current) { (values.size * (widestLabel(values, MaterialTheme.typography.labelLarge) +
-            (SegmentedButtonDefaults.IconSize + 8.dp).roundToPx())).toDp() }
+            SEGMENT_ROOM.roundToPx())).toDp() }
         Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             CompositionLocalProvider(LocalLargeStage provides false) { NativeChoices(node, state, enabled, Modifier.widthIn(max = maxOf(440.dp, row)), namedByTitle, event) }
         }
@@ -2667,15 +2674,15 @@ internal fun rootThemeColors(ui: String, shellDark: Boolean): ColorScheme? =
                 val widest = widestLabel(values, MaterialTheme.typography.labelLarge)
                 val cellColors = SegmentedButtonDefaults.colors()
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    // A selected segment shows its label on one line beside the check (its size and a gap of 8 dp). The segments share the row, and
-                    // their borders of 1 dp overlap. When a label does not fit its share, the options are cells that wrap, each label whole (L1 item 4: "Dokumen te").
-                    val (check, border) = with(LocalDensity.current) { (SegmentedButtonDefaults.IconSize + 8.dp).roundToPx() to 1.dp.roundToPx() }
+                    // A selected segment shows its label on one line beside the check and inside its content padding ([SEGMENT_ROOM]). The segments share
+                    // the row, and their borders of 1 dp overlap. When a label does not fit its share, the options are cells that wrap, each label whole (L1 item 4: "Dokumen te").
+                    val (check, border) = with(LocalDensity.current) { SEGMENT_ROOM.roundToPx() to 1.dp.roundToPx() }
                     if (constraints.hasBoundedWidth && values.size * (widest + check) > constraints.maxWidth + (values.size - 1) * border)
                         NativeSceneChoices(null, values, enabled, Modifier, ::selected, ::choose, cellColors.activeContainerColor, cellColors.activeContentColor)
                     else SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                         values.forEachIndexed {index,option -> SegmentedButton(selected(option.get("value")),{choose(option.get("value"))},
                             SegmentedButtonDefaults.itemShape(index,values.size),modifier=Modifier.weight(1f).fillMaxHeight().sizeIn(minHeight=48.dp),
-                            enabled=enabled) {
+                            enabled=enabled,contentPadding=SEGMENT_PADDING) {
                                 // A narrow option shrinks its label, so a word such as "Quarterly" does not break.
                                 Text(option.getString("text"),maxLines=2,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center,
                                     autoSize=WholeWordAutoSize(10.sp,LocalTextStyle.current.fontSize))

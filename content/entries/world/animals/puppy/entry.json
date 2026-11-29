@@ -1,0 +1,56 @@
+{
+ "id": "world.animals.puppy",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "щенок",
+   "щеночек"
+  ],
+  "en": [
+   "puppy",
+   "baby dog"
+  ]
+ },
+ "line": {
+  "ru": "Щенок — детёныш собаки, который сначала пьёт мамино молоко.",
+  "en": "A puppy is a baby dog that first drinks its mother's milk."
+ },
+ "words": {
+  "ru": [
+   "собака",
+   "малыш",
+   "лапки",
+   "ушки",
+   "хвостик",
+   "молоко"
+  ],
+  "en": [
+   "dog",
+   "baby",
+   "paws",
+   "ears",
+   "tail",
+   "milk"
+  ]
+ },
+ "topics": [
+  "world.animal_babies",
+  "world.pets"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole golden-brown puppy in a three-quarter view, with soft fur, a cream muzzle, a large head, large eyes and short legs. Show all four paws, both floppy ears, the dark nose and the entire raised tail.",
+ "box": [
+  90.6,
+  95.1
+ ]
+}

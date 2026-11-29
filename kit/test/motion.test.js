@@ -6,7 +6,7 @@ import { compileAppFile } from "../src/compile.js";
 import { handle } from "../src/run.js";
 import { BUDGET } from "../src/template.js";
 import { FREE } from "../src/library.js";
-import { T0, clocked, every, valueAt } from "./helpers.js";
+import { T0, clocked, every, flat, valueAt } from "./helpers.js";
 
 const timer = (timerId) => ({ type: "timer", timerId });
 const request = (state, event) => ({ artifactId: "kit-test", revision: 1, state, event });
@@ -121,8 +121,7 @@ test("diagram: a parts control over a ready object walks its parts with a steppe
 async function drawingOf(result, state) {
   const { app } = await clocked(result.expanded);
   const surface = Object.values(handle(request(state, { type: "open" }), app).surfaces)[0], commands = surface.commands ?? surface;
-  const all = (list) => list.flatMap((command) => (command.type === "group" ? all(command.children) : [command]));
-  const arcs = (color) => all(commands).filter((command) => command.type === "arc" && command.color === color);
+  const arcs = (color) => flat(commands).filter((command) => command.type === "arc" && command.color === color);
   return { commands, names: commands.filter((command) => command.type === "text" && command.color === "accent").map((command) => command.text), rings: arcs("accent"), halos: arcs("surface") };
 }
 

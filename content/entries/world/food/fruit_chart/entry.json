@@ -1,7 +1,7 @@
 {
  "id": "world.food.fruit_chart",
  "kind": "screen",
- "status": "planned",
+ "status": "checked",
  "names": {
   "ru": [
    "диаграмма фруктов",
@@ -47,6 +47,7 @@
   3,
   10
  ],
+ "file": "screen.plan",
  "source": {
   "made": "written",
   "credit": "",
