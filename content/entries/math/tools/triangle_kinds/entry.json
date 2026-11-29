@@ -1,0 +1,42 @@
+{
+ "id": "math.tools.triangle_kinds",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "виды треугольников"
+  ],
+  "en": [
+   "kinds of triangles"
+  ]
+ },
+ "line": {
+  "ru": "Сравни треугольники по равным сторонам и углам.",
+  "en": "Compare triangles by equal sides and angles."
+ },
+ "words": {
+  "ru": [
+   "виды",
+   "треугольников"
+  ],
+  "en": [
+   "kinds",
+   "of",
+   "triangles"
+  ]
+ },
+ "topics": [
+  "numbers.shape_properties"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Choice equilateral, isosceles, right, obtuse: one triangle with its equal sides and its angle marked.",
+ "file": "screen.plan"
+}

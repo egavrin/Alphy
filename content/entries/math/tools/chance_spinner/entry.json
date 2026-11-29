@@ -1,0 +1,44 @@
+{
+ "id": "math.tools.chance_spinner",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "шанс на круге"
+  ],
+  "en": [
+   "chance on a spinner"
+  ]
+ },
+ "line": {
+  "ru": "Круг разделён на восемь равных частей.",
+  "en": "The spinner has eight equal parts."
+ },
+ "words": {
+  "ru": [
+   "шанс",
+   "на",
+   "круге"
+  ],
+  "en": [
+   "chance",
+   "on",
+   "a",
+   "spinner"
+  ]
+ },
+ "topics": [
+  "numbers.chance"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Slider 0 to 8: the red parts of a spinner of 8; the word under it: impossible, unlikely, even, likely, certain.",
+ "file": "screen.plan"
+}

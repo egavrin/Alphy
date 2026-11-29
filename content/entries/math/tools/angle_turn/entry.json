@@ -1,0 +1,42 @@
+{
+ "id": "math.tools.angle_turn",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "поворачивай луч"
+  ],
+  "en": [
+   "turn the ray"
+  ]
+ },
+ "line": {
+  "ru": "Измени величину угла и прочитай его название.",
+  "en": "Change the angle and read its name."
+ },
+ "words": {
+  "ru": [
+   "поворачивай",
+   "луч"
+  ],
+  "en": [
+   "turn",
+   "the",
+   "ray"
+  ]
+ },
+ "topics": [
+  "numbers.angles_lines"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Slider 0 to 180 in steps of 5: two rays with the angle marked, its degrees, and its name: acute, right, obtuse, straight.",
+ "file": "screen.plan"
+}

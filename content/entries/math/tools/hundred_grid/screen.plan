@@ -1,0 +1,9 @@
+cells("Десятичные доли на сетке", lang="ru", palette="teal")
+control = slider("Закрашено", 0, 100, 1, 35)
+caption = $/v == 100 ? "1,00" : "0," + ($/v < 10 ? "0" : "") + text($/v)
+say = "Меняй число клеток и сравни дробь, десятичную запись и процент."
+
+cells("Decimals on a hundred grid", lang="en", palette="teal")
+control = slider("Shaded", 0, 100, 1, 35)
+caption = $/v == 100 ? "1.00" : "0." + ($/v < 10 ? "0" : "") + text($/v)
+say = "Change the shaded cells and compare the fraction, decimal, and percent."
