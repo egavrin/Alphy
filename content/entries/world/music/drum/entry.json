@@ -44,5 +44,6 @@
  "box": [
   84.1,
   91.1
- ]
+ ],
+ "sound": "world.sounds.drum"
 }

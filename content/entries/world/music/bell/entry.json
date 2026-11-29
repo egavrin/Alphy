@@ -43,5 +43,6 @@
  "box": [
   52.3,
   90.9
- ]
+ ],
+ "sound": "world.sounds.bell"
 }

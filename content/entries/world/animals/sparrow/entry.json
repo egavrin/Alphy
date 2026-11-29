@@ -46,5 +46,6 @@
  "box": [
   90.9,
   79.2
- ]
+ ],
+ "sound": "world.sounds.sparrow"
 }

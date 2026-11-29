@@ -43,5 +43,6 @@
  "box": [
   96.1,
   64.8
- ]
+ ],
+ "sound": "world.sounds.ship"
 }

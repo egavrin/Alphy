@@ -1,0 +1,42 @@
+{
+ "id": "world.sounds.crow",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "карканье вороны"
+  ],
+  "en": [
+   "crow caw"
+  ]
+ },
+ "line": {
+  "ru": "Карканье вороны.",
+  "en": "Crow caw."
+ },
+ "words": {
+  "ru": [
+   "ворона",
+   "звук"
+  ],
+  "en": [
+   "crow",
+   "sound"
+  ]
+ },
+ "topics": [
+  "world.birds_insects_fish"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "Two soft clear caws from one crow. For a young child. Start the sound immediately and let it end naturally in three seconds. No speech, background or other source.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}

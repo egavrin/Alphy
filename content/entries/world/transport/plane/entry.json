@@ -43,5 +43,6 @@
  "box": [
   95.3,
   54.9
- ]
+ ],
+ "sound": "world.sounds.plane"
 }

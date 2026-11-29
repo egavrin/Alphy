@@ -45,5 +45,6 @@
  "box": [
   94,
   47.7
- ]
+ ],
+ "sound": "world.sounds.train"
 }

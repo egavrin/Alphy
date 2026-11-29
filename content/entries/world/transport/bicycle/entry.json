@@ -43,5 +43,6 @@
  "box": [
   94.5,
   75.8
- ]
+ ],
+ "sound": "world.sounds.bicycle"
 }

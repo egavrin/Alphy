@@ -1,0 +1,43 @@
+{
+ "id": "world.sounds.train",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "стук колёс поезда"
+  ],
+  "en": [
+   "train on rails"
+  ]
+ },
+ "line": {
+  "ru": "Стук колёс поезда.",
+  "en": "Train on rails."
+ },
+ "words": {
+  "ru": [
+   "поезд",
+   "звук"
+  ],
+  "en": [
+   "train",
+   "sound"
+  ]
+ },
+ "topics": [
+  "people.transport",
+  "body.senses_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "A short passenger train rolling on rails, softly and evenly, with no horn. For a young child. Start the sound immediately and let it end naturally in three seconds. No speech, background or other source.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}
