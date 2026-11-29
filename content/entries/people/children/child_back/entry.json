@@ -1,0 +1,73 @@
+{
+ "id": "people.children.child_back",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ребёнок со спины"
+  ],
+  "en": [
+   "child from the back"
+  ]
+ },
+ "line": {
+  "ru": "Со спины видно, где левая и правая рука ребёнка.",
+  "en": "From behind, you can see the child's left and right hands."
+ },
+ "words": {
+  "ru": [
+   "спина",
+   "левая рука",
+   "правая рука"
+  ],
+  "en": [
+   "back",
+   "left hand",
+   "right hand"
+  ]
+ },
+ "topics": [
+  "numbers.position_words"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A full body view of one happy five-year-old child seen strictly from behind. He has short wavy brown hair, a blue T-shirt, tan shorts and bare feet. His arms stretch slightly out from his body. Each open hand shows five distinct fingers and leaves room between the palm and the shirt. Soft rounded features and matte fabrics. No text, letters, digits, badges, or logos.",
+ "box": [
+  65.6,
+  97.9
+ ],
+ "parts": [
+  {
+   "id": "left_hand",
+   "names": {
+    "ru": "левая рука",
+    "en": "left hand"
+   },
+   "label": [
+    -26.5,
+    4.5
+   ],
+   "ring": 5.25
+  },
+  {
+   "id": "right_hand",
+   "names": {
+    "ru": "правая рука",
+    "en": "right hand"
+   },
+   "label": [
+    26.0,
+    4.5
+   ],
+   "ring": 5.25
+  }
+ ]
+}

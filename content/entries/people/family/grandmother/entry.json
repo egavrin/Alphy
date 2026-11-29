@@ -1,0 +1,47 @@
+{
+ "id": "people.family.grandmother",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "бабушка"
+  ],
+  "en": [
+   "grandmother"
+  ]
+ },
+ "line": {
+  "ru": "Бабушка — мама твоей мамы или твоего папы.",
+  "en": "A grandmother is your parent's mom."
+ },
+ "words": {
+  "ru": [
+   "родные",
+   "семья",
+   "внучка"
+  ],
+  "en": [
+   "family",
+   "grandchild",
+   "grandma"
+  ]
+ },
+ "topics": [
+  "people.my_family"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One smiling grandmother with grey hair, full figure, standing, front view. Rounded child-friendly proportions, warm brown eyes, expressive faces and soft matte fabric. One family: warm brown eyes, warm skin tone, rounded cheeks and simple casual clothing. No text, letters, digits, or logos.",
+ "box": [
+  40.6,
+  99.2
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "people.family.grandfather",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дедушка"
+  ],
+  "en": [
+   "grandfather"
+  ]
+ },
+ "line": {
+  "ru": "Дедушка — папа твоей мамы или твоего папы.",
+  "en": "A grandfather is your parent's dad."
+ },
+ "words": {
+  "ru": [
+   "родные",
+   "семья",
+   "внук"
+  ],
+  "en": [
+   "family",
+   "grandchild",
+   "grandpa"
+  ]
+ },
+ "topics": [
+  "people.my_family"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One smiling grandfather with grey hair, full figure, standing, front view. Rounded child-friendly proportions, warm brown eyes, expressive faces and soft matte fabric. One family: warm brown eyes, warm skin tone, rounded cheeks and simple casual clothing. No text, letters, digits, or logos.",
+ "box": [
+  44.5,
+  98.7
+ ]
+}

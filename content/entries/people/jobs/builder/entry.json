@@ -1,0 +1,47 @@
+{
+ "id": "people.jobs.builder",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "строитель"
+  ],
+  "en": [
+   "builder"
+  ]
+ },
+ "line": {
+  "ru": "Каска помогает строителю защитить голову.",
+  "en": "A hard hat helps protect a builder's head."
+ },
+ "words": {
+  "ru": [
+   "каска",
+   "молоток",
+   "стройка"
+  ],
+  "en": [
+   "hard hat",
+   "hammer",
+   "construction"
+  ]
+ },
+ "topics": [
+  "people.jobs_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One builder in a hard hat and work clothes with a hammer, full figure, front view. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. No text, letters, digits, or logos.",
+ "box": [
+  57.8,
+  98.4
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "people.jobs.firefighter",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пожарный"
+  ],
+  "en": [
+   "firefighter"
+  ]
+ },
+ "line": {
+  "ru": "Каска и защитная одежда помогают пожарному работать у огня.",
+  "en": "A helmet and protective clothes help a firefighter work near fire."
+ },
+ "words": {
+  "ru": [
+   "огонь",
+   "каска",
+   "тушить"
+  ],
+  "en": [
+   "fire",
+   "helmet",
+   "fire protection"
+  ]
+ },
+ "topics": [
+  "people.jobs_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One firefighter in a helmet and a protective suit, full figure, front view, no text. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. No text, letters, digits, or logos.",
+ "box": [
+  44.5,
+  99.2
+ ]
+}

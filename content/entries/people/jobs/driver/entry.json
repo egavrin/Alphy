@@ -1,0 +1,47 @@
+{
+ "id": "people.jobs.driver",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "водитель"
+  ],
+  "en": [
+   "driver"
+  ]
+ },
+ "line": {
+  "ru": "Водитель автобуса возит пассажиров.",
+  "en": "A bus driver takes passengers where they need to go."
+ },
+ "words": {
+  "ru": [
+   "автобус",
+   "пассажир",
+   "руль"
+  ],
+  "en": [
+   "bus",
+   "passenger",
+   "steering"
+  ]
+ },
+ "topics": [
+  "people.jobs_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One smiling bus driver, full figure from the front, wearing a light blue work shirt and a plain dark navy driver cap without an emblem. The driver holds one clearly visible dark gray bus steering wheel at waist height with both hands. Soft rounded features and matte fabric. No text, letters, digits, badges, or logos.",
+ "box": [
+  42.2,
+  99
+ ]
+}

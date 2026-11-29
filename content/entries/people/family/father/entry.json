@@ -1,0 +1,47 @@
+{
+ "id": "people.family.father",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "папа"
+  ],
+  "en": [
+   "father"
+  ]
+ },
+ "line": {
+  "ru": "Папа — один из родителей ребёнка.",
+  "en": "A dad is one of a child's parents."
+ },
+ "words": {
+  "ru": [
+   "отец",
+   "родитель",
+   "семья"
+  ],
+  "en": [
+   "dad",
+   "parent",
+   "family"
+  ]
+ },
+ "topics": [
+  "people.my_family"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One smiling young man, full figure, standing, front view. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. One family: warm brown eyes, warm skin tone, rounded cheeks and simple casual clothing. No text, letters, digits, or logos.",
+ "box": [
+  36.7,
+  98.7
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "people.jobs.shop_assistant",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "продавец"
+  ],
+  "en": [
+   "shop assistant"
+  ]
+ },
+ "line": {
+  "ru": "Продавец помогает найти и купить товар.",
+  "en": "A shop assistant helps people find and buy things."
+ },
+ "words": {
+  "ru": [
+   "магазин",
+   "покупки",
+   "фрукты"
+  ],
+  "en": [
+   "shop",
+   "shopping",
+   "fruit"
+  ]
+ },
+ "topics": [
+  "people.jobs_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One shop assistant in an apron with a basket of fruit, full figure, front view. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. No text, letters, digits, or logos.",
+ "box": [
+  36.7,
+  99.2
+ ]
+}
