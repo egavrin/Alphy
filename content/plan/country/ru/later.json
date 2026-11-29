@@ -1,0 +1,90 @@
+[
+ {
+  "topic": "people.country-history",
+  "line": "History of the country: timelines and early towns; wars, rulers and memorials wait for the owner's rules on military and political people."
+ },
+ {
+  "topic": "people.state-citizens",
+  "line": "State, law and rights: a head of state and a parliament are political; nothing is planned."
+ },
+ {
+  "topic": "people.regions-cities",
+  "line": "Regions, cities and their symbols: needs a source for each city and region."
+ },
+ {
+  "topic": "people.country-geography",
+  "line": "Rivers, mountains and seas of the country: needs the owner's map decision first."
+ },
+ {
+  "topic": "people.maps-countries",
+  "line": "Countries of the world on a political map: needs the owner's map decision first."
+ },
+ {
+  "topic": "people.world-cultures",
+  "line": "Famous monuments of other countries: the landmarks of each country folder can serve later."
+ },
+ {
+  "topic": "people.religious-cultures",
+  "line": "Religion is a decision for the owner (ages 10 to 11): nothing is planned."
+ },
+ {
+  "topic": "people.family-life",
+  "line": "Family budget and memorial days: memorial days wait for the military-holiday decision."
+ },
+ {
+  "topic": "people.settlements-trade",
+  "line": "Money in trade: reuses the coins of each country; prices are country facts that need a source."
+ },
+ {
+  "topic": "body.safety-8-10",
+  "line": "Cycling, water and fire safety: the rules of the road and the emergency number of each country."
+ },
+ {
+  "topic": "body.sport-history",
+  "line": "National sports of the country: needs a source for each sport."
+ },
+ {
+  "topic": "arts.sculpture-monuments",
+  "line": "Monuments: war memorials are left out; a monument of a person waits for the political-people rule."
+ },
+ {
+  "topic": "arts.architecture",
+  "line": "Architecture: churches and temples wait for the religion decision."
+ },
+ {
+  "topic": "arts.great-artists",
+  "line": "Artists of the country: only works of authors who died more than 70 years ago."
+ },
+ {
+  "topic": "arts.painting-genres",
+  "line": "Genres of painting: a historical painting with a battle is left out."
+ },
+ {
+  "topic": "arts.music-genres-composers",
+  "line": "Composers of the country: a portrait is a person outside the accepted look; music is longer than one sound."
+ },
+ {
+  "topic": "arts.music-from-the-world",
+  "line": "Folk instruments of the country: pictures of instruments need a source each."
+ },
+ {
+  "topic": "arts.decorative-design",
+  "line": "Folk costume ornaments of the country: follows the folk-costume decision."
+ },
+ {
+  "topic": "language.literature-genres",
+  "line": "Folk epics of the country: epic heroes carry weapons, so they wait for the owner."
+ },
+ {
+  "topic": "language.languages-world",
+  "line": "The state language of the country: needs the law that names it."
+ },
+ {
+  "topic": "numbers.price-quantity-cost",
+  "line": "Prices and change: reuses the coins and the kit notes of each country."
+ },
+ {
+  "topic": "numbers.decimals",
+  "line": "Money written as decimals: the notation of each country needs a source."
+ }
+]

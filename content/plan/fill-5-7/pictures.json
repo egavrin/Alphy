@@ -1,0 +1,1319 @@
+[
+ {
+  "id": "world.art.framed_landscape",
+  "names": {
+   "ru": "пейзаж в раме",
+   "en": "framed landscape"
+  },
+  "line": "One framed painting of green hills, a river and a sky, front view, no signature.",
+  "topics": [
+   "arts.artists-artworks"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.art.still_life",
+  "names": {
+   "ru": "натюрморт",
+   "en": "still life"
+  },
+  "line": "One framed painting of a jug, two apples and a pear on a cloth, front view, no signature.",
+  "topics": [
+   "arts.artists-artworks"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.food.boiled_egg",
+  "names": {
+   "ru": "варёное яйцо",
+   "en": "boiled egg"
+  },
+  "line": "One boiled egg cut in half, white with a yellow yolk, with a grey edge line.",
+  "topics": [
+   "world.heating-cooling"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.food.chocolate_bar",
+  "names": {
+   "ru": "плитка шоколада",
+   "en": "chocolate bar"
+  },
+  "line": "One bar of brown chocolate in squares with no wrapper and no text.",
+  "topics": [
+   "world.heating-cooling"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.food.ice_cube",
+  "names": {
+   "ru": "кубик льда",
+   "en": "ice cube"
+  },
+  "line": "One ice cube with light blue edges and a soft shine, three-quarter view.",
+  "topics": [
+   "world.heating-cooling",
+   "world.observe-test"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.land.hill",
+  "names": {
+   "ru": "холм",
+   "en": "hill"
+  },
+  "line": "One low round grassy hill, alone, side view.",
+  "topics": [
+   "world.land-water"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.land.island",
+  "names": {
+   "ru": "остров",
+   "en": "island"
+  },
+  "line": "One small sandy island with two palm trees in a ring of blue water, seen from above at an angle.",
+  "topics": [
+   "world.land-water"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.land.mountain",
+  "names": {
+   "ru": "гора",
+   "en": "mountain"
+  },
+  "line": "One tall rocky mountain with a snowy peak with a grey edge, alone.",
+  "topics": [
+   "world.land-water"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.camel",
+  "names": {
+   "ru": "верблюд",
+   "en": "camel"
+  },
+  "line": "One camel with two humps standing, side view.",
+  "topics": [
+   "world.habitats-needs",
+   "world.hot-cold-lands"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.earthworm",
+  "names": {
+   "ru": "дождевой червь",
+   "en": "earthworm"
+  },
+  "line": "One pink earthworm in a soft S curve, side view.",
+  "topics": [
+   "world.habitats-needs"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.lizard",
+  "names": {
+   "ru": "ящерица",
+   "en": "lizard"
+  },
+  "line": "One green lizard with a long tail and four legs, side view.",
+  "topics": [
+   "world.animal-groups"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.lynx",
+  "names": {
+   "ru": "рысь",
+   "en": "lynx"
+  },
+  "line": "One lynx with tufted ears, a short tail and a spotted coat, side view.",
+  "topics": [
+   "world.hot-cold-lands"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.parrot",
+  "names": {
+   "ru": "попугай",
+   "en": "parrot"
+  },
+  "line": "One red and blue parrot with a curved beak, perched sideways on a short twig.",
+  "topics": [
+   "world.hot-cold-lands",
+   "world.animal-bodies"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.reindeer",
+  "names": {
+   "ru": "северный олень",
+   "en": "reindeer"
+  },
+  "line": "One reindeer with wide antlers and a thick coat, side view.",
+  "topics": [
+   "world.hot-cold-lands"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.snail",
+  "names": {
+   "ru": "улитка",
+   "en": "snail"
+  },
+  "line": "One garden snail with a spiral brown shell and two eye stalks, side view.",
+  "topics": [
+   "world.living-nonliving",
+   "world.habitats-needs"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.food.apple_half",
+  "names": {
+   "ru": "яблоко в разрезе",
+   "en": "apple cut in half"
+  },
+  "line": "One red apple cut in half from top to bottom, showing the core and dark seeds.",
+  "topics": [
+   "world.seeds-pollination"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.food.egg",
+  "names": {
+   "ru": "куриное яйцо",
+   "en": "hen egg"
+  },
+  "line": "One whole brown hen egg lying on its side, with a soft shadow edge.",
+  "topics": [
+   "world.young-and-parents",
+   "world.heating-cooling"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.household.bookshelf",
+  "names": {
+   "ru": "книжная полка",
+   "en": "bookshelf"
+  },
+  "line": "One wooden bookshelf with three shelves of colourful books, blank spines, front view.",
+  "topics": [
+   "language.books-library"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.places.castle",
+  "names": {
+   "ru": "сказочный замок",
+   "en": "fairy-tale castle"
+  },
+  "line": "One small fairy-tale castle with round towers, pointed roofs and a gate, three-quarter view, no flag.",
+  "topics": [
+   "language.folk-tales-fables"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.plants.burdock_burr",
+  "names": {
+   "ru": "репейник",
+   "en": "burr"
+  },
+  "line": "One round burdock burr with many small hooked spines, brown and green.",
+  "topics": [
+   "world.seeds-pollination",
+   "world.animal-bodies"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.plants.cactus",
+  "names": {
+   "ru": "кактус",
+   "en": "cactus"
+  },
+  "line": "One tall green cactus with two arms and short spines, no pot.",
+  "topics": [
+   "world.habitats-needs"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.plants.log",
+  "names": {
+   "ru": "старое бревно",
+   "en": "fallen log"
+  },
+  "line": "One fallen mossy log with bark and a hollow end, side view.",
+  "topics": [
+   "world.habitats-needs"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.plants.maple_seed",
+  "names": {
+   "ru": "крылатка клёна",
+   "en": "maple seed"
+  },
+  "line": "One pair of maple seeds with wings, brown and green, lying flat.",
+  "topics": [
+   "world.seeds-pollination"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.plants.mushroom",
+  "names": {
+   "ru": "гриб",
+   "en": "mushroom"
+  },
+  "line": "One brown-capped forest mushroom with a thick white stem and a darker edge, side view.",
+  "topics": [
+   "numbers.word-problems-early"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.plants.plant_parts",
+  "names": {
+   "ru": "растение с корнем",
+   "en": "whole plant"
+  },
+  "line": "One flowering plant out of the soil; parts: root, stem, leaf, flower.",
+  "topics": [
+   "world.plants-growth"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.school.pencil",
+  "names": {
+   "ru": "карандаш",
+   "en": "pencil"
+  },
+  "line": "One sharpened yellow pencil with an eraser end, lying diagonally.",
+  "topics": [
+   "numbers.measuring",
+   "people.school-life"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.things.magic_wand",
+  "names": {
+   "ru": "волшебная палочка",
+   "en": "magic wand"
+  },
+  "line": "One thin magic wand with a gold star at its tip and a few soft sparkles.",
+  "topics": [
+   "language.folk-tales-fables"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.things.microphone",
+  "names": {
+   "ru": "микрофон",
+   "en": "microphone"
+  },
+  "line": "One handheld microphone with a round mesh head and a dark handle, at a slight angle.",
+  "topics": [
+   "language.speaking-group"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.things.piggy_bank",
+  "names": {
+   "ru": "копилка",
+   "en": "piggy bank"
+  },
+  "line": "One pink ceramic piggy bank with a coin slot on its back, side view, no coins.",
+  "topics": [
+   "numbers.money-early"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.toys.toy_robot",
+  "names": {
+   "ru": "игрушечный робот",
+   "en": "toy robot"
+  },
+  "line": "One small wheeled toy robot with a square head, round eyes and arrow buttons with no text.",
+  "topics": [
+   "numbers.directions-turns",
+   "making.algorithms"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.eagle",
+  "names": {
+   "ru": "орёл",
+   "en": "eagle"
+  },
+  "line": "One brown eagle with spread wings and hooked beak, claws visible, side view.",
+  "topics": [
+   "world.hot-cold-lands"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.ground_squirrel",
+  "names": {
+   "ru": "суслик",
+   "en": "ground squirrel"
+  },
+  "line": "One ground squirrel standing upright on its back legs, front view.",
+  "topics": [
+   "world.hot-cold-lands"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.snake",
+  "names": {
+   "ru": "змея",
+   "en": "snake"
+  },
+  "line": "One friendly green snake coiled loosely, head raised, no fangs shown.",
+  "topics": [
+   "world.animal-groups"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "world.art.easel",
+  "names": {
+   "ru": "мольберт",
+   "en": "easel"
+  },
+  "line": "One wooden easel with a blank canvas on it, three-quarter view.",
+  "topics": [
+   "arts.artists-artworks"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "world.plants.tulip_bulb",
+  "names": {
+   "ru": "луковица",
+   "en": "flower bulb"
+  },
+  "line": "One flower bulb with thin roots below and a green sprout on top.",
+  "topics": [
+   "world.plants-growth"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "world.things.bookmark",
+  "names": {
+   "ru": "закладка",
+   "en": "bookmark"
+  },
+  "line": "One bright ribbon bookmark with a tassel, lying diagonally, no text.",
+  "topics": [
+   "language.books-library"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "world.things.encyclopedia",
+  "names": {
+   "ru": "энциклопедия",
+   "en": "encyclopedia"
+  },
+  "line": "One thick large book, closed, with a plain dark blue cover and no text, three-quarter view.",
+  "topics": [
+   "language.books-library"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "world.things.flying_carpet",
+  "names": {
+   "ru": "ковёр-самолёт",
+   "en": "flying carpet"
+  },
+  "line": "One small rug with a woven pattern and tassels, floating with a gentle wave, three-quarter view.",
+  "topics": [
+   "language.folk-tales-fables"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "world.things.oil_lamp",
+  "names": {
+   "ru": "старинная лампа",
+   "en": "old oil lamp"
+  },
+  "line": "One old brass oil lamp with a curved spout and a handle, side view.",
+  "topics": [
+   "language.folk-tales-fables"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "world.things.velcro_strap",
+  "names": {
+   "ru": "липучка",
+   "en": "hook-and-loop strap"
+  },
+  "line": "One fabric strap with a hook-and-loop fastener, half open so both sides show.",
+  "topics": [
+   "world.animal-bodies"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "world.things.wallet",
+  "names": {
+   "ru": "кошелёк",
+   "en": "wallet"
+  },
+  "line": "One closed leather wallet with a clasp, three-quarter view, no money in view.",
+  "topics": [
+   "numbers.money-early"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "world.devices.camera",
+  "names": {
+   "ru": "фотоаппарат",
+   "en": "camera"
+  },
+  "line": "One compact camera with a round lens, front three-quarter view, no logo.",
+  "topics": [
+   "making.digital-devices"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.devices.computer",
+  "names": {
+   "ru": "компьютер",
+   "en": "computer"
+  },
+  "line": "One desktop computer with a blank monitor, a keyboard with blank keys and a mouse; parts: monitor, keyboard, mouse.",
+  "topics": [
+   "making.digital-devices"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.devices.tablet",
+  "names": {
+   "ru": "планшет",
+   "en": "tablet"
+  },
+  "line": "One tablet with a dark blank screen and a thin frame, at a slight angle.",
+  "topics": [
+   "making.digital-devices",
+   "feelings.online-safety-early"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.food.flour_bag",
+  "names": {
+   "ru": "мешок муки",
+   "en": "bag of flour"
+  },
+  "line": "One tied cloth sack of flour with a little flour on top, no text.",
+  "topics": [
+   "people.jobs-work"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.holidays.greeting_card",
+  "names": {
+   "ru": "открытка",
+   "en": "greeting card"
+  },
+  "line": "One folded greeting card standing open a little, a flower on its front and no text.",
+  "topics": [
+   "people.holidays-customs"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.household.broom",
+  "names": {
+   "ru": "веник",
+   "en": "broom"
+  },
+  "line": "One broom with a wooden handle and straw bristles, upright.",
+  "topics": [
+   "people.family-traditions",
+   "feelings.responsibility"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.household.plaster",
+  "names": {
+   "ru": "пластырь",
+   "en": "plaster"
+  },
+  "line": "One sticking plaster with a light tan colour and a darker edge, lying flat.",
+  "topics": [
+   "body.safety-roads-home"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.household.tap",
+  "names": {
+   "ru": "водопроводный кран",
+   "en": "water tap"
+  },
+  "line": "One shiny water tap with one drop at its spout, side view.",
+  "topics": [
+   "world.protect-nature"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.music.flute",
+  "names": {
+   "ru": "флейта",
+   "en": "flute"
+  },
+  "line": "One silver flute lying diagonally, with a darker edge.",
+  "topics": [
+   "arts.music-listening"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.music.guitar",
+  "names": {
+   "ru": "гитара",
+   "en": "guitar"
+  },
+  "line": "One acoustic guitar with six strings, front view, no logo.",
+  "topics": [
+   "world.light-sound-early"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.music.piano",
+  "names": {
+   "ru": "пианино",
+   "en": "piano"
+  },
+  "line": "One upright piano with the lid open and black and white keys, three-quarter view.",
+  "topics": [
+   "arts.music-listening"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.music.trumpet",
+  "names": {
+   "ru": "труба",
+   "en": "trumpet"
+  },
+  "line": "One brass trumpet with three valves, side view.",
+  "topics": [
+   "arts.music-listening"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.music.violin",
+  "names": {
+   "ru": "скрипка",
+   "en": "violin"
+  },
+  "line": "One violin with its bow beside it, front view.",
+  "topics": [
+   "arts.music-listening"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.plants.wheat",
+  "names": {
+   "ru": "колос пшеницы",
+   "en": "ear of wheat"
+  },
+  "line": "One golden ear of wheat on its long stem, upright.",
+  "topics": [
+   "people.jobs-work",
+   "people.holidays-customs"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.school.blackboard",
+  "names": {
+   "ru": "школьная доска",
+   "en": "chalkboard"
+  },
+  "line": "One green chalkboard in a wooden frame with a chalk ledge, blank, front view.",
+  "topics": [
+   "people.school-life"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.school.exercise_book",
+  "names": {
+   "ru": "тетрадь",
+   "en": "exercise book"
+  },
+  "line": "One closed exercise book with a plain blue cover and no text, lying at an angle.",
+  "topics": [
+   "people.school-life"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.school.pencil_case",
+  "names": {
+   "ru": "пенал",
+   "en": "pencil case"
+  },
+  "line": "One zipped fabric pencil case, closed, three-quarter view, no text.",
+  "topics": [
+   "people.school-life"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.school.school_bag",
+  "names": {
+   "ru": "школьный рюкзак",
+   "en": "school bag"
+  },
+  "line": "One child's school backpack with two straps and a front pocket, no logo.",
+  "topics": [
+   "people.school-life"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.school.school_desk",
+  "names": {
+   "ru": "парта",
+   "en": "school desk"
+  },
+  "line": "One pupil's desk with a chair, wooden top, three-quarter view, nothing on it.",
+  "topics": [
+   "people.school-life"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.things.compass",
+  "names": {
+   "ru": "компас",
+   "en": "compass"
+  },
+  "line": "One round hand compass with a red and white needle and no letters, top view.",
+  "topics": [
+   "people.local-maps"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.things.matches",
+  "names": {
+   "ru": "спички",
+   "en": "matches"
+  },
+  "line": "One small open box of matches with three matches beside it, no text.",
+  "topics": [
+   "body.safety-roads-home"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.things.plastic_bottle",
+  "names": {
+   "ru": "пластиковая бутылка",
+   "en": "plastic bottle"
+  },
+  "line": "One empty clear plastic bottle with a blue cap, with a light blue edge, no label.",
+  "topics": [
+   "world.protect-nature"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.things.recycling_bin",
+  "names": {
+   "ru": "контейнер для сортировки",
+   "en": "recycling bin"
+  },
+  "line": "One green lidded bin with a white arrow loop mark and no text, three-quarter view.",
+  "topics": [
+   "world.protect-nature"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.things.sponge",
+  "names": {
+   "ru": "губка",
+   "en": "sponge"
+  },
+  "line": "One yellow kitchen sponge with visible holes, three-quarter view.",
+  "topics": [
+   "world.materials-properties"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.things.tin_can",
+  "names": {
+   "ru": "жестяная банка",
+   "en": "tin can"
+  },
+  "line": "One empty open tin can with ridges, no label, three-quarter view.",
+  "topics": [
+   "world.protect-nature"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.things.torch",
+  "names": {
+   "ru": "фонарик",
+   "en": "torch"
+  },
+  "line": "One handheld torch that shines a short soft beam, side view.",
+  "topics": [
+   "world.light-sound-early"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.things.umbrella",
+  "names": {
+   "ru": "зонт",
+   "en": "umbrella"
+  },
+  "line": "One open umbrella with a curved handle, blue canopy, three-quarter view.",
+  "topics": [
+   "world.materials-properties",
+   "world.sunlight-warmth"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.toys.rocking_horse",
+  "names": {
+   "ru": "лошадка-качалка",
+   "en": "rocking horse"
+  },
+  "line": "One wooden rocking horse with a painted mane on curved rockers, side view.",
+  "topics": [
+   "people.long-ago"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.toys.toy_wagon",
+  "names": {
+   "ru": "игрушечная тележка",
+   "en": "toy wagon"
+  },
+  "line": "One red toy wagon with four wheels and a long pull handle, side view.",
+  "topics": [
+   "world.push-pull"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.transport.early_plane",
+  "names": {
+   "ru": "первый самолёт",
+   "en": "early aeroplane"
+  },
+  "line": "One early biplane of wood and cloth with two wings and a propeller, side view.",
+  "topics": [
+   "people.long-ago"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.transport.sailing_ship",
+  "names": {
+   "ru": "парусник",
+   "en": "sailing ship"
+  },
+  "line": "One old wooden sailing ship with three masts and white sails with a grey edge, side view.",
+  "topics": [
+   "people.long-ago"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.transport.tractor",
+  "names": {
+   "ru": "трактор",
+   "en": "tractor"
+  },
+  "line": "One green farm tractor with big back wheels, side view, no logo.",
+  "topics": [
+   "people.jobs-work"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.weather.thunder_cloud",
+  "names": {
+   "ru": "грозовая туча",
+   "en": "thunder cloud"
+  },
+  "line": "One dark grey storm cloud with one yellow lightning bolt below.",
+  "topics": [
+   "world.weather-seasons"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.weather.wind_sock",
+  "names": {
+   "ru": "ветроуказатель",
+   "en": "wind sock"
+  },
+  "line": "One red and white striped wind sock on a short pole, filled by wind.",
+  "topics": [
+   "world.weather-seasons"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.food.dumplings",
+  "names": {
+   "ru": "пельмени",
+   "en": "dumplings"
+  },
+  "line": "One plate of steamed dumplings, about six, three-quarter view.",
+  "topics": [
+   "people.holidays-customs"
+  ],
+  "priority": 3,
+  "batch": 2
+ },
+ {
+  "id": "world.food.pancakes",
+  "names": {
+   "ru": "блины",
+   "en": "pancakes"
+  },
+  "line": "One stack of thin golden pancakes on a plate, three-quarter view.",
+  "topics": [
+   "people.holidays-customs"
+  ],
+  "priority": 3,
+  "batch": 2
+ },
+ {
+  "id": "world.household.hand_mirror",
+  "names": {
+   "ru": "ручное зеркало",
+   "en": "hand mirror"
+  },
+  "line": "One round hand mirror with a coloured frame and a light blue glass edge, no reflection.",
+  "topics": [
+   "world.light-sound-early"
+  ],
+  "priority": 3,
+  "batch": 2
+ },
+ {
+  "id": "world.school.eraser",
+  "names": {
+   "ru": "ластик",
+   "en": "eraser"
+  },
+  "line": "One small two-colour eraser block, three-quarter view, no text.",
+  "topics": [
+   "people.school-life"
+  ],
+  "priority": 3,
+  "batch": 2
+ },
+ {
+  "id": "world.things.rubber_band",
+  "names": {
+   "ru": "резинка",
+   "en": "rubber band"
+  },
+  "line": "One stretched rubber band in bright red, pulled into a long loop.",
+  "topics": [
+   "world.materials-properties"
+  ],
+  "priority": 3,
+  "batch": 2
+ },
+ {
+  "id": "world.things.spade",
+  "names": {
+   "ru": "лопата",
+   "en": "spade"
+  },
+  "line": "One garden spade with a wooden handle and a metal blade, upright.",
+  "topics": [
+   "world.protect-nature"
+  ],
+  "priority": 3,
+  "batch": 2
+ },
+ {
+  "id": "people.children.alone",
+  "names": {
+   "ru": "ребёнок сидит один",
+   "en": "child sitting alone"
+  },
+  "line": "Soft 3D child figure in the look of people.children.wave: a child sits alone on the floor hugging the knees, sad face.",
+  "topics": [
+   "feelings.friendship-conflict"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.children.bow",
+  "names": {
+   "ru": "поклон",
+   "en": "bow"
+  },
+  "line": "Soft 3D child figure in the look of people.children.wave: a child bows politely from the waist, hands at the sides, side view.",
+  "topics": [
+   "feelings.respect-manners"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.children.desk_posture",
+  "names": {
+   "ru": "ребёнок сидит за партой",
+   "en": "child sitting at a desk"
+  },
+  "line": "Soft 3D child figure in the look of people.children.wave: a child sits upright at a small desk, feet flat, side view, a blank sheet on the desk.",
+  "topics": [
+   "language.handwriting",
+   "people.school-life",
+   "body.body-senses"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.children.drawing",
+  "names": {
+   "ru": "ребёнок рисует",
+   "en": "drawing child"
+  },
+  "line": "Soft 3D child figure in the look of people.children.wave: a child kneels and draws with a crayon on a blank sheet, three-quarter view.",
+  "topics": [
+   "language.word-kinds-early"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.children.handshake",
+  "names": {
+   "ru": "рукопожатие",
+   "en": "handshake"
+  },
+  "line": "Soft 3D child figure in the look of people.children.wave: two children shake hands and smile, side view.",
+  "topics": [
+   "feelings.respect-manners"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.children.jumping",
+  "names": {
+   "ru": "ребёнок прыгает",
+   "en": "jumping child"
+  },
+  "line": "Soft 3D child figure in the look of people.children.wave: a child jumps up with both arms raised and both feet off the ground, front view.",
+  "topics": [
+   "language.word-kinds-early",
+   "body.healthy-habits"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.children.raised_hand",
+  "names": {
+   "ru": "ребёнок поднял руку",
+   "en": "child with a raised hand"
+  },
+  "line": "Soft 3D child figure in the look of people.children.wave: a child sits and raises one hand high to ask a question, front view.",
+  "topics": [
+   "language.speaking-group"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.children.running",
+  "names": {
+   "ru": "ребёнок бежит",
+   "en": "running child"
+  },
+  "line": "Soft 3D child figure in the look of people.children.wave: a child runs to the right, arms bent, one foot off the ground, side view.",
+  "topics": [
+   "language.word-kinds-early",
+   "people.school-life"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.children.sleeping",
+  "names": {
+   "ru": "ребёнок спит",
+   "en": "sleeping child"
+  },
+  "line": "Soft 3D child figure in the look of people.children.wave: a child sleeps on one side under a blanket with the head on a pillow, eyes closed.",
+  "topics": [
+   "language.word-kinds-early",
+   "body.healthy-habits"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.children.stretching",
+  "names": {
+   "ru": "ребёнок делает зарядку",
+   "en": "child stretching"
+  },
+  "line": "Soft 3D child figure in the look of people.children.wave: a child stretches both arms high above the head, on tiptoe, front view.",
+  "topics": [
+   "body.healthy-habits"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.children.toy_argument",
+  "names": {
+   "ru": "дети спорят из-за игрушки",
+   "en": "children arguing over a toy"
+  },
+  "line": "Soft 3D child figure in the look of people.children.wave: two children pull one teddy bear from both sides, cross faces.",
+  "topics": [
+   "feelings.friendship-conflict"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.feelings.proud",
+  "names": {
+   "ru": "гордость",
+   "en": "proud"
+  },
+  "line": "Soft 3D child figure in the look of people.children.wave: a child stands tall with a wide smile and hands on hips, proud face, front view.",
+  "topics": [
+   "feelings.emotions-words"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.feelings.worried",
+  "names": {
+   "ru": "тревога",
+   "en": "worried"
+  },
+  "line": "Soft 3D child figure in the look of people.children.wave: a child with raised brows and hands held together, worried face, front view.",
+  "topics": [
+   "feelings.emotions-words"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.jobs.factory_worker",
+  "names": {
+   "ru": "рабочий на заводе",
+   "en": "factory worker"
+  },
+  "line": "Soft 3D adult figure in the look of people.jobs.doctor: a factory worker in overalls, safety glasses and gloves holds a wrench, front view.",
+  "topics": [
+   "people.jobs-work"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.jobs.farmer",
+  "names": {
+   "ru": "фермер",
+   "en": "farmer"
+  },
+  "line": "Soft 3D adult figure in the look of people.jobs.doctor: a farmer in boots and work clothes holds a basket of vegetables, front view.",
+  "topics": [
+   "people.jobs-work"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.jobs.pilot",
+  "names": {
+   "ru": "лётчик",
+   "en": "pilot"
+  },
+  "line": "Soft 3D adult figure in the look of people.jobs.doctor: a pilot in a plain uniform and cap, no badge text, front view.",
+  "topics": [
+   "people.jobs-work"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.jobs.programmer",
+  "names": {
+   "ru": "программист",
+   "en": "programmer"
+  },
+  "line": "Soft 3D adult figure in the look of people.jobs.doctor: a programmer sits at a laptop with a blank screen, three-quarter view.",
+  "topics": [
+   "people.jobs-work"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.jobs.school_teacher",
+  "names": {
+   "ru": "учитель",
+   "en": "school teacher"
+  },
+  "line": "Soft 3D adult figure in the look of people.jobs.doctor: a school teacher holds a closed book and points up with one hand, front view.",
+  "topics": [
+   "people.school-life"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.children.teamwork",
+  "names": {
+   "ru": "дети работают вместе",
+   "en": "children working together"
+  },
+  "line": "Soft 3D child figure in the look of people.children.wave: two children carry one big box together and smile.",
+  "topics": [
+   "feelings.friendship-conflict"
+  ],
+  "priority": 3,
+  "batch": 3
+ }
+]

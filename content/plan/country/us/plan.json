@@ -1,0 +1,668 @@
+[
+ {
+  "topic": "people.home-place",
+  "title_ru": "Моя улица, мой город, моя страна",
+  "band": "3-5",
+  "things": [
+   {
+    "id": "us.symbols.flag",
+    "ru": "флаг США",
+    "en": "flag of the United States",
+    "how": "kit",
+    "line": "Vector entry: thirteen horizontal stripes, red and white in turn, and white stars on a blue field at the upper left.",
+    "why": "Stripes and stars are plain shapes.",
+    "fact": "Thirteen horizontal stripes, alternate red and white; the union is white stars in a blue field (4 U.S.C. 1); one star is added for each new State (4 U.S.C. 2).",
+    "link": [
+     "https://www.law.cornell.edu/uscode/text/4/1",
+     "https://www.law.cornell.edu/uscode/text/4/2"
+    ],
+    "page": "opened",
+    "todo": "The star count today (50) needs an opened official page; 4 U.S.C. 1 still says forty-eight and 4 U.S.C. 2 adds one per State."
+   },
+   {
+    "id": "us.places.statue_of_liberty",
+    "ru": "Статуя Свободы",
+    "en": "Statue of Liberty",
+    "how": "photo",
+    "line": "Photo: the green statue with a raised torch on its pedestal, seen from the water.",
+    "why": "A real monument: an image model invents its details. The figure is an allegory, not a real person.",
+    "fact": "'Liberty Enlightening the World', a gift of friendship from the people of France, dedicated on 28 October 1886.",
+    "link": "https://www.nps.gov/stli/index.htm",
+    "page": "opened",
+    "photo": {
+     "target": "Wikimedia Commons or NPS photo gallery: the statue from the water, no crowd",
+     "licence": "public domain (US federal work, such as NPS) or CC0, CC BY, CC BY-SA with credit"
+    }
+   }
+  ],
+  "have": [
+   "world.places.house",
+   "world.places.shop"
+  ],
+  "screens": [
+   {
+    "ask": "Show me the flag of my country",
+    "kind": "scene",
+    "uses": [
+     "us.symbols.flag_stripes"
+    ]
+   },
+   {
+    "ask": "What colours are on our flag?",
+    "kind": "scene",
+    "uses": [
+     "us.symbols.flag"
+    ]
+   },
+   {
+    "ask": "Show me the Statue of Liberty",
+    "kind": "show",
+    "uses": [
+     "us.places.statue_of_liberty"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "us.symbols.flag_stripes",
+    "template": "scene",
+    "uses": [
+     "us.symbols.flag"
+    ],
+    "line": "Steps: the stripes, the blue field, the stars, then the whole flag; the narration states only what the law states."
+   }
+  ]
+ },
+ {
+  "topic": "people.holidays-early",
+  "title_ru": "Праздники и традиции",
+  "band": "3-5",
+  "things": [
+   {
+    "id": "us.holidays.thanksgiving_table",
+    "ru": "стол на День благодарения",
+    "en": "Thanksgiving table",
+    "how": "image model",
+    "line": "One festive table with a roast turkey, a pumpkin pie and corn, no people, three-quarter view.",
+    "why": "A festive table has no one exact look.",
+    "fact": "Thanksgiving Day is the fourth Thursday in November, a legal public holiday (5 U.S.C. 6103).",
+    "link": "https://www.law.cornell.edu/uscode/text/5/6103",
+    "page": "opened"
+   },
+   {
+    "id": "us.holidays.fireworks",
+    "ru": "салют",
+    "en": "fireworks",
+    "how": "image model",
+    "line": "Bright fireworks bursts in a night sky, no city and no flag.",
+    "why": "No one exact look.",
+    "fact": "Independence Day, July 4, is a legal public holiday (5 U.S.C. 6103).",
+    "link": "https://www.law.cornell.edu/uscode/text/5/6103",
+    "page": "opened"
+   }
+  ],
+  "have": [
+   "world.holidays.birthday_cake",
+   "world.holidays.gift",
+   "world.food.pumpkin"
+  ],
+  "screens": [
+   {
+    "ask": "What do we eat on Thanksgiving?",
+    "kind": "show",
+    "uses": [
+     "us.holidays.thanksgiving_table"
+    ]
+   },
+   {
+    "ask": "What holidays do we have?",
+    "kind": "set",
+    "uses": [
+     "us.holidays.holiday_set"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "us.holidays.holiday_set",
+    "template": "set",
+    "uses": [
+     "us.holidays.thanksgiving_table",
+     "us.holidays.fireworks",
+     "world.holidays.birthday_cake",
+     "world.holidays.gift"
+    ],
+    "line": "Four tiles: Thanksgiving, July 4 fireworks, a birthday cake, and a gift, each with one sentence."
+   }
+  ]
+ },
+ {
+  "topic": "language.stories-retelling",
+  "title_ru": "Слушаем сказки и пересказываем",
+  "band": "3-5",
+  "things": [
+   {
+    "id": "us.tales.folk_heroes",
+    "ru": "народные герои США",
+    "en": "US folk heroes",
+    "how": "text",
+    "line": "No hero is planned until a source names folk heroes of no author.",
+    "open": {
+     "question": "Which US folk tale heroes count as heroes of no author?",
+     "options": [
+      "tall-tale heroes, after a source shows they are folk",
+      "none: the model tells tales at request time",
+      "the folk tales of the other country folders only"
+     ]
+    }
+   }
+  ],
+  "have": [
+   "world.animals.fox",
+   "world.animals.bear"
+  ],
+  "screens": [
+   {
+    "ask": "Tell me a story about a fox",
+    "kind": "scene",
+    "uses": [
+     "world.animals.fox"
+    ]
+   },
+   {
+    "ask": "Who is a hero of an old tale?",
+    "kind": "none",
+    "uses": [
+     "us.tales.folk_heroes"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "No source for US folk heroes was opened."
+ },
+ {
+  "topic": "arts.folk-toys-patterns",
+  "title_ru": "Народная игрушка и узоры",
+  "band": "3-5",
+  "things": [],
+  "have": [
+   "world.toys.matryoshka",
+   "world.toys.kokeshi",
+   "world.toys.dala_horse"
+  ],
+  "screens": [
+   {
+    "ask": "What toys do children make in other countries?",
+    "kind": "set",
+    "uses": [
+     "world.toys.matryoshka",
+     "world.toys.kokeshi",
+     "world.toys.dala_horse"
+    ]
+   },
+   {
+    "ask": "What is a pattern?",
+    "kind": "scene",
+    "uses": []
+   }
+  ],
+  "ready_screens": [],
+  "todo": "No source for US folk crafts was opened (a quilt pattern is a candidate)."
+ },
+ {
+  "topic": "language.folk-tales-fables",
+  "title_ru": "Сказки, басни, малые фольклорные жанры",
+  "band": "5-7",
+  "things": [],
+  "have": [
+   "world.places.castle"
+  ],
+  "screens": [
+   {
+    "ask": "Tell me a folk tale from our country",
+    "kind": "none",
+    "uses": [
+     "us.tales.folk_heroes"
+    ]
+   },
+   {
+    "ask": "Show me a fairy-tale castle",
+    "kind": "show",
+    "uses": [
+     "world.places.castle"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "Follows the open item of us.tales.folk_heroes."
+ },
+ {
+  "topic": "numbers.money-early",
+  "title_ru": "Деньги: монеты и купюры",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "us.money.coins",
+    "ru": "монеты США",
+    "en": "US coins",
+    "how": "kit",
+    "line": "The ready screen draws round coins with the value only (1¢, 5¢, 10¢, 25¢), no portrait.",
+    "text_in_picture": "the value of each coin",
+    "todo": "The usmint.gov pages gave 403, so the coin designs are not verified.",
+    "open": {
+     "question": "Circulating US coins show portraits of presidents (not verified here). How does the base show coins?",
+     "options": [
+      "kit coins with the value only (this plan)",
+      "photos of the side with no portrait",
+      "photos of both sides"
+     ]
+    }
+   },
+   {
+    "id": "us.money.banknotes",
+    "ru": "купюры США",
+    "en": "US banknotes",
+    "how": "kit",
+    "line": "The ready screen draws each note as a green-grey rectangle with its value, no portrait.",
+    "text_in_picture": "the value, such as $5",
+    "fact": "The $1 note shows President George Washington; the $10, $20, $50 and $100 notes carry portrait watermarks of Hamilton, Jackson, Grant and Franklin. A picture of a note must differ in size (less than 3/4 or more than 1.5 times) and is black and white unless a Treasury rule allows colour (18 U.S.C. 504).",
+    "link": [
+     "https://www.uscurrency.gov/denominations",
+     "https://www.law.cornell.edu/uscode/text/18/504"
+    ],
+    "page": "opened",
+    "open": {
+     "question": "Each note shows a real person, some of them presidents. Show real notes?",
+     "options": [
+      "kit notes with the value only (this plan)",
+      "photos of real notes under 18 U.S.C. 504"
+     ]
+    }
+   }
+  ],
+  "have": [
+   "world.places.shop",
+   "world.things.piggy_bank",
+   "world.toys.ball"
+  ],
+  "screens": [
+   {
+    "ask": "What coins do we have?",
+    "kind": "scene",
+    "uses": [
+     "us.money.make_price"
+    ]
+   },
+   {
+    "ask": "How do I make 30 cents?",
+    "kind": "scene",
+    "uses": [
+     "us.money.make_price"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "us.money.make_price",
+    "template": "scene",
+    "uses": [
+     "us.money.coins"
+    ],
+    "line": "Choice of a price (10¢, 30¢, 45¢, 60¢); the picture shows the fewest kit coins that make it."
+   }
+  ]
+ },
+ {
+  "topic": "world.protect-nature",
+  "title_ru": "Охрана природы и сортировка отходов",
+  "band": "5-7",
+  "things": [],
+  "have": [
+   "world.things.recycling_bin",
+   "world.things.plastic_bottle"
+  ],
+  "screens": [
+   {
+    "ask": "Where do I put a plastic bottle?",
+    "kind": "show",
+    "uses": [
+     "world.things.recycling_bin"
+    ]
+   },
+   {
+    "ask": "Why do we recycle?",
+    "kind": "scene",
+    "uses": [
+     "world.things.plastic_bottle"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "No national bin colour rule was found; the generic bin of the work list serves."
+ },
+ {
+  "topic": "people.family-traditions",
+  "title_ru": "Семья, родственники, семейные традиции",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "us.address.address_card",
+    "ru": "карточка адреса",
+    "en": "address card",
+    "how": "kit",
+    "line": "A card with empty labelled lines: street, city, state, ZIP code; the screen never holds a real address."
+   }
+  ],
+  "have": [
+   "people.family.mother",
+   "people.family.grandmother"
+  ],
+  "screens": [
+   {
+    "ask": "Why should I know my address?",
+    "kind": "scene",
+    "uses": [
+     "us.address.address_card"
+    ]
+   },
+   {
+    "ask": "What is in an address?",
+    "kind": "scene",
+    "uses": [
+     "us.address.address_card"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "The order of a US postal address needs a USPS source before a screen states it."
+ },
+ {
+  "topic": "people.school-life",
+  "title_ru": "Школа: правила, одноклассники, распорядок",
+  "band": "5-7",
+  "things": [],
+  "have": [
+   "world.school.school_bag",
+   "world.school.blackboard"
+  ],
+  "screens": [
+   {
+    "ask": "What goes in my school bag?",
+    "kind": "set",
+    "uses": [
+     "world.school.school_bag"
+    ]
+   },
+   {
+    "ask": "What does a classroom look like?",
+    "kind": "scene",
+    "uses": [
+     "world.school.blackboard"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "No US school custom with a source was found; the generic school things serve."
+ },
+ {
+  "topic": "people.my-country",
+  "title_ru": "Моя страна: столица, символы, народы",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "us.symbols.capital",
+    "ru": "столица США",
+    "en": "capital of the United States",
+    "how": "text",
+    "line": "The model says where the seat of government is.",
+    "fact": "The District of Columbia is the permanent seat of government of the United States (4 U.S.C. 71).",
+    "link": "https://www.law.cornell.edu/uscode/text/4/71",
+    "page": "opened"
+   },
+   {
+    "id": "us.places.country_map",
+    "ru": "карта страны",
+    "en": "map of the country",
+    "how": "text",
+    "line": "No map outline is planned.",
+    "open": {
+     "question": "A map with the borders of the country: show one?",
+     "options": [
+      "no map (this plan)",
+      "an official map",
+      "a globe with one point and no borders"
+     ]
+    }
+   }
+  ],
+  "have": [],
+  "screens": [
+   {
+    "ask": "What is our flag?",
+    "kind": "scene",
+    "uses": [
+     "us.symbols.flag_stripes"
+    ]
+   },
+   {
+    "ask": "What is the capital of our country?",
+    "kind": "none",
+    "uses": [
+     "us.symbols.capital"
+    ]
+   },
+   {
+    "ask": "What is a famous place in our country?",
+    "kind": "show",
+    "uses": [
+     "us.places.statue_of_liberty"
+    ]
+   }
+  ],
+  "ready_screens": []
+ },
+ {
+  "topic": "people.long-ago",
+  "title_ru": "Давным-давно: события и знаменитые люди",
+  "band": "5-7",
+  "things": [],
+  "have": [
+   "world.transport.early_plane",
+   "world.transport.sailing_ship"
+  ],
+  "screens": [
+   {
+    "ask": "What was the first aeroplane like?",
+    "kind": "show",
+    "uses": [
+     "world.transport.early_plane"
+    ]
+   },
+   {
+    "ask": "How did people travel long ago?",
+    "kind": "show",
+    "uses": [
+     "world.transport.sailing_ship"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "No US event with a source was chosen; war events and real persons are left out."
+ },
+ {
+  "topic": "people.holidays-customs",
+  "title_ru": "Праздники и обычаи народов",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "us.holidays.public_days",
+    "ru": "федеральные праздники",
+    "en": "federal holidays",
+    "how": "text",
+    "line": "The model names the legal public holidays and their dates.",
+    "fact": "New Year's Day Jan 1; Birthday of Martin Luther King Jr. (third Monday in January); Washington's Birthday (third Monday in February); Memorial Day (last Monday in May); Juneteenth National Independence Day June 19; Independence Day July 4; Labor Day (first Monday in September); Columbus Day (second Monday in October); Veterans Day Nov 11; Thanksgiving Day (fourth Thursday in November); Christmas Day Dec 25 (5 U.S.C. 6103).",
+    "link": "https://www.law.cornell.edu/uscode/text/5/6103",
+    "page": "opened"
+   },
+   {
+    "id": "us.holidays.military_days",
+    "ru": "Memorial Day и Veterans Day",
+    "en": "Memorial Day and Veterans Day",
+    "how": "text",
+    "line": "No screen until the owner decides.",
+    "open": {
+     "question": "Memorial Day and Veterans Day have a military side. How do screens show them?",
+     "options": [
+      "leave them out",
+      "date and name only",
+      "a peaceful picture (flowers, the flag) with no weapon and no soldier"
+     ]
+    }
+   },
+   {
+    "id": "us.holidays.christmas_day",
+    "ru": "Рождество (США)",
+    "en": "Christmas Day (US)",
+    "how": "text",
+    "line": "No screen until the owner decides.",
+    "open": {
+     "question": "Christmas Day is a religious holiday. How does the base treat it?",
+     "options": [
+      "leave it out",
+      "date and name in the list only",
+      "wait for a general religion rule"
+     ]
+    }
+   },
+   {
+    "id": "us.holidays.person_days",
+    "ru": "праздники в честь людей",
+    "en": "holidays named for persons",
+    "how": "text",
+    "line": "No screen until the owner decides.",
+    "open": {
+     "question": "Three holidays are named for real persons, two of them political (Washington, Columbus) and one a civil rights leader (King). How?",
+     "options": [
+      "date and name only, no person drawn",
+      "leave them out"
+     ]
+    }
+   },
+   {
+    "id": "us.holidays.calendar_card",
+    "ru": "листок календаря",
+    "en": "calendar card",
+    "how": "kit",
+    "line": "A calendar card with the month and the day.",
+    "text_in_picture": "the date"
+   }
+  ],
+  "have": [
+   "world.holidays.greeting_card",
+   "world.food.pumpkin"
+  ],
+  "screens": [
+   {
+    "ask": "What holidays do we have in America?",
+    "kind": "scene",
+    "uses": [
+     "us.holidays.calendar"
+    ]
+   },
+   {
+    "ask": "When is Thanksgiving?",
+    "kind": "scene",
+    "uses": [
+     "us.holidays.calendar_card"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "us.holidays.calendar",
+    "template": "scene",
+    "uses": [
+     "us.holidays.calendar_card",
+     "us.holidays.thanksgiving_table",
+     "us.holidays.fireworks"
+    ],
+    "line": "Choice of a holiday (New Year's Day, Juneteenth, July 4, Labor Day, Thanksgiving, and the days the owner allows); the card shows its date."
+   }
+  ],
+  "note": "A parade is not planned."
+ },
+ {
+  "topic": "body.safety-roads-home",
+  "title_ru": "Безопасность: дорога, дом, незнакомые люди",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "us.safety.emergency_call",
+    "ru": "звонок 911",
+    "en": "calling 911",
+    "how": "kit",
+    "line": "A phone keypad with the keys 9, 1, 1 lit.",
+    "text_in_picture": "the number 911",
+    "todo": "911 has no opened official page: fcc.gov and 911.gov gave 403. Verify before the screen is filled."
+   }
+  ],
+  "have": [
+   "world.things.smartphone",
+   "world.household.plaster"
+  ],
+  "screens": [
+   {
+    "ask": "What number do I call in an emergency?",
+    "kind": "scene",
+    "uses": [
+     "us.safety.call_911"
+    ]
+   },
+   {
+    "ask": "How do I cross the road?",
+    "kind": "scene",
+    "uses": []
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "us.safety.call_911",
+    "template": "scene",
+    "uses": [
+     "us.safety.emergency_call",
+     "world.things.smartphone"
+    ],
+    "line": "Steps: dial 911, say what happened, say where you are, stay on the line; the steps come from an opened official page."
+   }
+  ],
+  "todo": "Road signs need the MUTCD (FHWA) pages, which were not opened."
+ },
+ {
+  "topic": "arts.artists-artworks",
+  "title_ru": "Художники, картины, архитектура",
+  "band": "5-7",
+  "things": [],
+  "have": [
+   "world.art.framed_landscape",
+   "world.art.still_life"
+  ],
+  "screens": [
+   {
+    "ask": "Show me a famous painting",
+    "kind": "show",
+    "uses": [
+     "world.art.framed_landscape"
+    ]
+   },
+   {
+    "ask": "Show me a famous building",
+    "kind": "show",
+    "uses": [
+     "us.places.statue_of_liberty"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "A US landscape painting of an author who died more than 70 years ago (Thomas Cole, The Oxbow, The Met) is a candidate; metmuseum.org gave 429, so nothing is verified."
+ }
+]

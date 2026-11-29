@@ -1,0 +1,650 @@
+[
+ {
+  "topic": "people.home-place",
+  "title_ru": "Моя улица, мой город, моя страна",
+  "band": "3-5",
+  "things": [
+   {
+    "id": "cn.symbols.flag",
+    "ru": "флаг Китая",
+    "en": "flag of China",
+    "how": "kit",
+    "line": "Vector entry: a red field with five yellow five-pointed stars at the upper left, one large and four small.",
+    "why": "A field and stars are plain shapes.",
+    "fact": "The national flag is the Five-Star Red Flag: a red field with five yellow five-pointed stars at the upper left (National Flag Law; Constitution art. 141).",
+    "link": [
+     "https://www.12371.cn/2020/04/03/ARTI1585873868610235.shtml",
+     "https://subsites.chinadaily.com.cn/npc/2018-03/11/c_1020529.htm"
+    ]
+   },
+   {
+    "id": "cn.places.great_wall",
+    "ru": "Великая Китайская стена",
+    "en": "Great Wall",
+    "how": "photo",
+    "line": "Photo: the wall with its towers running over green hills, no crowd.",
+    "why": "A real building: an image model invents its details.",
+    "fact": "The existing sections total over 21,000 km (gov.cn); a Beijing government page gives more than 20,000 km and UNESCO listing in 1987.",
+    "link": [
+     "https://english.www.gov.cn/news/202312/08/content_WS65731632c6d0868f4e8e2027.html",
+     "https://english.beijing.gov.cn/beijinginfo/culture/culturaltreasures/sevenculture/202401/t20240111_3532665.html"
+    ],
+    "photo": {
+     "target": "Wikimedia Commons: the Great Wall at Mutianyu or Badaling, no crowd",
+     "licence": "CC0, CC BY, or CC BY-SA with credit"
+    }
+   }
+  ],
+  "have": [
+   "world.places.house",
+   "world.places.shop"
+  ],
+  "screens": [
+   {
+    "ask": "给我看看我们国家的国旗",
+    "kind": "scene",
+    "uses": [
+     "cn.symbols.flag_stars"
+    ]
+   },
+   {
+    "ask": "长城有多长？",
+    "kind": "show",
+    "uses": [
+     "cn.places.great_wall"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "cn.symbols.flag_stars",
+    "template": "scene",
+    "uses": [
+     "cn.symbols.flag"
+    ],
+    "line": "Steps: the red field, the large star, the four small stars, then the whole flag; the narration states only what the law states."
+   }
+  ]
+ },
+ {
+  "topic": "people.holidays-early",
+  "title_ru": "Праздники и традиции",
+  "band": "3-5",
+  "things": [
+   {
+    "id": "cn.holidays.mooncake",
+    "ru": "лунный пряник",
+    "en": "mooncake",
+    "how": "image model",
+    "line": "One round golden mooncake with a pressed flower pattern and no characters, three-quarter view.",
+    "why": "A festive food with no one exact look; no characters, so no text in the picture.",
+    "fact": "The Mid-Autumn Festival is a one-day public holiday (State Council holiday rules).",
+    "link": [
+     "https://www.news.cn/politics/20241112/53da215f46c546a480f0a01d339dafa2/c.html",
+     "https://www.gov.cn/zhengce/content/2014-01/02/content_1183.htm"
+    ]
+   }
+  ],
+  "have": [
+   "world.holidays.lantern",
+   "world.food.dumplings",
+   "world.holidays.gift"
+  ],
+  "screens": [
+   {
+    "ask": "中秋节吃什么？",
+    "kind": "show",
+    "uses": [
+     "cn.holidays.mooncake"
+    ]
+   },
+   {
+    "ask": "过年有什么？",
+    "kind": "set",
+    "uses": [
+     "cn.holidays.festival_set"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "cn.holidays.festival_set",
+    "template": "set",
+    "uses": [
+     "cn.holidays.mooncake",
+     "world.holidays.lantern",
+     "world.food.dumplings",
+     "world.holidays.gift"
+    ],
+    "line": "Four tiles: the mooncake, a red lantern, dumplings, and a gift, each with one sentence about its festival."
+   }
+  ]
+ },
+ {
+  "topic": "language.stories-retelling",
+  "title_ru": "Слушаем сказки и пересказываем",
+  "band": "3-5",
+  "things": [
+   {
+    "id": "cn.tales.folk_heroes",
+    "ru": "герои китайских легенд",
+    "en": "Chinese folk legend heroes",
+    "how": "text",
+    "line": "No hero is planned until a source names folk legends of no author.",
+    "open": {
+     "question": "Which Chinese folk legends count as tales of no author, and do the festival legends touch the religion rule?",
+     "options": [
+      "festival legends after a source shows they are folk",
+      "none: the model tells tales at request time"
+     ]
+    }
+   }
+  ],
+  "have": [
+   "world.animals.fox",
+   "world.animals.bear"
+  ],
+  "screens": [
+   {
+    "ask": "给我讲一个小动物的故事",
+    "kind": "scene",
+    "uses": [
+     "world.animals.fox"
+    ]
+   },
+   {
+    "ask": "讲一个中国民间故事",
+    "kind": "none",
+    "uses": [
+     "cn.tales.folk_heroes"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "No source for Chinese folk tales was opened."
+ },
+ {
+  "topic": "arts.folk-toys-patterns",
+  "title_ru": "Народная игрушка и узоры",
+  "band": "3-5",
+  "things": [],
+  "have": [
+   "world.toys.matryoshka",
+   "world.toys.kokeshi",
+   "world.toys.dala_horse"
+  ],
+  "screens": [
+   {
+    "ask": "别的国家的孩子玩什么玩具？",
+    "kind": "set",
+    "uses": [
+     "world.toys.matryoshka",
+     "world.toys.kokeshi",
+     "world.toys.dala_horse"
+    ]
+   },
+   {
+    "ask": "什么是花纹？",
+    "kind": "scene",
+    "uses": []
+   }
+  ],
+  "ready_screens": [],
+  "todo": "No source for Chinese folk crafts was opened (paper cutting is a candidate)."
+ },
+ {
+  "topic": "language.folk-tales-fables",
+  "title_ru": "Сказки, басни, малые фольклорные жанры",
+  "band": "5-7",
+  "things": [],
+  "have": [
+   "world.places.castle"
+  ],
+  "screens": [
+   {
+    "ask": "讲一个我们国家的民间故事",
+    "kind": "none",
+    "uses": [
+     "cn.tales.folk_heroes"
+    ]
+   },
+   {
+    "ask": "给我看一座童话城堡",
+    "kind": "show",
+    "uses": [
+     "world.places.castle"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "Follows the open item of cn.tales.folk_heroes."
+ },
+ {
+  "topic": "numbers.money-early",
+  "title_ru": "Деньги: монеты и купюры",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "cn.money.coin_1_yuan",
+    "ru": "монета 1 юань",
+    "en": "1 yuan coin",
+    "how": "photo",
+    "line": "Photo of the side of the 1 yuan coin with the chrysanthemum.",
+    "text_in_picture": "the value and the characters on the coin",
+    "fact": "The fifth-series coins are the orchid 1 jiao, the lotus 5 jiao and the chrysanthemum 1 yuan. Coin images are exempt from the PBOC rule on RMB images; that rule bans RMB images on some goods and needs a 图样 mark on others.",
+    "link": [
+     "https://wuhan.pbc.gov.cn/wuhan/123537/123545/125019/127415/2628903/index.html",
+     "https://www.pbc.gov.cn/huobijinyinju/147948/147954/148021/3871396/3871449/index.html",
+     "https://www.gov.cn/gongbao/content/2020/content_5471439.htm"
+    ],
+    "photo": {
+     "target": "Wikimedia Commons: the chrysanthemum side of the 1 yuan coin",
+     "licence": "CC0, CC BY, or CC BY-SA with credit"
+    }
+   },
+   {
+    "id": "cn.money.coin_5_jiao",
+    "ru": "монета 5 цзяо",
+    "en": "5 jiao coin",
+    "how": "photo",
+    "line": "Photo of the side of the 5 jiao coin with the lotus.",
+    "text_in_picture": "the value and the characters on the coin",
+    "photo": {
+     "target": "the lotus side of the 5 jiao coin",
+     "licence": "as cn.money.coin_1_yuan"
+    }
+   },
+   {
+    "id": "cn.money.coin_1_jiao",
+    "ru": "монета 1 цзяо",
+    "en": "1 jiao coin",
+    "how": "photo",
+    "line": "Photo of the side of the 1 jiao coin with the orchid.",
+    "text_in_picture": "the value and the characters on the coin",
+    "photo": {
+     "target": "the orchid side of the 1 jiao coin",
+     "licence": "as cn.money.coin_1_yuan"
+    }
+   },
+   {
+    "id": "cn.money.banknotes",
+    "ru": "банкноты",
+    "en": "banknotes",
+    "how": "kit",
+    "line": "The ready screen draws each note as a rectangle of its colour with its value, no portrait.",
+    "text_in_picture": "the value, such as 10元",
+    "fact": "The front of every fifth-series note uses a portrait of Chairman Mao Zedong.",
+    "link": "https://wuhan.pbc.gov.cn/wuhan/123537/123545/125019/127415/2745317/index.html",
+    "open": {
+     "question": "Every note shows a political person. Show real notes?",
+     "options": [
+      "kit notes with the value only (this plan)",
+      "pictures of real notes under the PBOC rule and its approval"
+     ]
+    }
+   }
+  ],
+  "have": [
+   "world.places.shop",
+   "world.things.piggy_bank"
+  ],
+  "screens": [
+   {
+    "ask": "我们有哪些硬币？",
+    "kind": "set",
+    "uses": [
+     "cn.money.coins_set"
+    ]
+   },
+   {
+    "ask": "一元硬币上是什么花？",
+    "kind": "show",
+    "uses": [
+     "cn.money.coin_1_yuan"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "cn.money.coins_set",
+    "template": "set",
+    "uses": [
+     "cn.money.coin_1_jiao",
+     "cn.money.coin_5_jiao",
+     "cn.money.coin_1_yuan"
+    ],
+    "line": "Three coins by their flower side, each with its value and its flower."
+   }
+  ]
+ },
+ {
+  "topic": "world.protect-nature",
+  "title_ru": "Охрана природы и сортировка отходов",
+  "band": "5-7",
+  "things": [],
+  "have": [
+   "world.things.recycling_bin",
+   "world.things.plastic_bottle"
+  ],
+  "screens": [
+   {
+    "ask": "塑料瓶应该扔到哪里？",
+    "kind": "show",
+    "uses": [
+     "world.things.recycling_bin"
+    ]
+   },
+   {
+    "ask": "为什么要垃圾分类？",
+    "kind": "scene",
+    "uses": [
+     "world.things.plastic_bottle"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "A national bin colour standard was not searched (time)."
+ },
+ {
+  "topic": "people.family-traditions",
+  "title_ru": "Семья, родственники, семейные традиции",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "cn.address.address_card",
+    "ru": "карточка адреса",
+    "en": "address card",
+    "how": "kit",
+    "line": "A card with empty labelled lines for the parts of an address; the screen never holds a real address."
+   }
+  ],
+  "have": [
+   "people.family.mother",
+   "people.family.grandmother"
+  ],
+  "screens": [
+   {
+    "ask": "为什么要知道家里的地址？",
+    "kind": "scene",
+    "uses": [
+     "cn.address.address_card"
+    ]
+   },
+   {
+    "ask": "地址有哪些部分？",
+    "kind": "scene",
+    "uses": [
+     "cn.address.address_card"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "The order of a Chinese address needs a China Post source."
+ },
+ {
+  "topic": "people.school-life",
+  "title_ru": "Школа: правила, одноклассники, распорядок",
+  "band": "5-7",
+  "things": [],
+  "have": [
+   "world.school.school_bag",
+   "world.school.blackboard"
+  ],
+  "screens": [
+   {
+    "ask": "书包里放什么？",
+    "kind": "set",
+    "uses": [
+     "world.school.school_bag"
+    ]
+   },
+   {
+    "ask": "教室是什么样的？",
+    "kind": "scene",
+    "uses": [
+     "world.school.blackboard"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "No Chinese school custom with a source was found."
+ },
+ {
+  "topic": "people.my-country",
+  "title_ru": "Моя страна: столица, символы, народы",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "cn.symbols.capital",
+    "ru": "столица Китая",
+    "en": "capital of China",
+    "how": "text",
+    "line": "The model says that Beijing is the capital.",
+    "fact": "The capital of the People's Republic of China is Beijing (Constitution art. 143).",
+    "link": "https://subsites.chinadaily.com.cn/npc/2018-03/11/c_1020529.htm"
+   },
+   {
+    "id": "cn.places.country_map",
+    "ru": "карта страны",
+    "en": "map of the country",
+    "how": "text",
+    "line": "No map outline is planned.",
+    "open": {
+     "question": "A map with the borders of the country: show one?",
+     "options": [
+      "no map (this plan)",
+      "an official map",
+      "a globe with one point and no borders"
+     ]
+    }
+   }
+  ],
+  "have": [],
+  "screens": [
+   {
+    "ask": "我们的国旗是什么样的？",
+    "kind": "scene",
+    "uses": [
+     "cn.symbols.flag_stars"
+    ]
+   },
+   {
+    "ask": "我们国家的首都是哪里？",
+    "kind": "none",
+    "uses": [
+     "cn.symbols.capital"
+    ]
+   },
+   {
+    "ask": "中国有哪些有名的地方？",
+    "kind": "show",
+    "uses": [
+     "cn.places.great_wall"
+    ]
+   }
+  ],
+  "ready_screens": []
+ },
+ {
+  "topic": "people.long-ago",
+  "title_ru": "Давным-давно: события и знаменитые люди",
+  "band": "5-7",
+  "things": [],
+  "have": [
+   "world.transport.early_plane",
+   "world.transport.sailing_ship"
+  ],
+  "screens": [
+   {
+    "ask": "第一架飞机是什么样的？",
+    "kind": "show",
+    "uses": [
+     "world.transport.early_plane"
+    ]
+   },
+   {
+    "ask": "古时候人们怎么出远门？",
+    "kind": "show",
+    "uses": [
+     "world.transport.sailing_ship"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "No Chinese event with a source was chosen; war events and real persons are left out."
+ },
+ {
+  "topic": "people.holidays-customs",
+  "title_ru": "Праздники и обычаи народов",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "cn.holidays.public_days",
+    "ru": "праздники Китая",
+    "en": "public holidays of China",
+    "how": "text",
+    "line": "The model names the national holidays and their length.",
+    "fact": "Whole nation: New Year's Day 1 day; Spring Festival 4 days; Qingming 1 day; Labour Day 2 days; Dragon Boat 1 day; Mid-Autumn 1 day; National Day 3 days (2024 revision, in force 1 January 2025). Some citizens: Women's Day, Youth Day, Children's Day (under 14, 1 day), Army Day (half day for active-duty soldiers).",
+    "link": [
+     "https://www.news.cn/politics/20241112/53da215f46c546a480f0a01d339dafa2/c.html",
+     "https://www.gov.cn/zhengce/content/2014-01/02/content_1183.htm"
+    ],
+    "open": {
+     "question": "Army Day (1 August) is military; Qingming is a day for the graves of ancestors. How do screens show them?",
+     "options": [
+      "leave both out",
+      "date and name only, no picture",
+      "Qingming as a spring outing day only, Army Day left out"
+     ]
+    }
+   },
+   {
+    "id": "cn.holidays.calendar_card",
+    "ru": "листок календаря",
+    "en": "calendar card",
+    "how": "kit",
+    "line": "A calendar card with the month and the day.",
+    "text_in_picture": "the date"
+   }
+  ],
+  "have": [
+   "world.holidays.lantern",
+   "world.food.dumplings"
+  ],
+  "screens": [
+   {
+    "ask": "中国有哪些节日？",
+    "kind": "scene",
+    "uses": [
+     "cn.holidays.calendar"
+    ]
+   },
+   {
+    "ask": "儿童节是哪一天？",
+    "kind": "scene",
+    "uses": [
+     "cn.holidays.calendar_card"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "cn.holidays.calendar",
+    "template": "scene",
+    "uses": [
+     "cn.holidays.calendar_card",
+     "cn.holidays.mooncake",
+     "world.holidays.lantern"
+    ],
+    "line": "Choice of a holiday (New Year's Day, Spring Festival, Children's Day, Mid-Autumn, National Day); the lunar dates move each year, so the card names the day of the lunar calendar."
+   }
+  ],
+  "note": "A National Day parade is not planned (military)."
+ },
+ {
+  "topic": "body.safety-roads-home",
+  "title_ru": "Безопасность: дорога, дом, незнакомые люди",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "cn.safety.emergency_call",
+    "ru": "экстренные номера Китая",
+    "en": "emergency numbers of China",
+    "how": "kit",
+    "line": "A phone keypad with four small cards: police 110, fire 119, ambulance 120, traffic accident 122.",
+    "text_in_picture": "the numbers 110, 119, 120, 122",
+    "fact": "Police 110, fire 119, medical emergency 120, traffic accidents 122.",
+    "link": "https://www.gov.cn/ztzl/yjzn/content_562406.htm"
+   }
+  ],
+  "have": [
+   "world.things.smartphone"
+  ],
+  "screens": [
+   {
+    "ask": "遇到危险打什么电话？",
+    "kind": "scene",
+    "uses": [
+     "cn.safety.call_110"
+    ]
+   },
+   {
+    "ask": "怎么过马路？",
+    "kind": "scene",
+    "uses": []
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "cn.safety.call_110",
+    "template": "scene",
+    "uses": [
+     "cn.safety.emergency_call",
+     "world.things.smartphone"
+    ],
+    "line": "Choice of a trouble (fire, someone ill, a lost child, a car crash); the picture lights the number to call."
+   }
+  ],
+  "todo": "Road signs (GB 5768) were not searched (time)."
+ },
+ {
+  "topic": "arts.artists-artworks",
+  "title_ru": "Художники, картины, архитектура",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "cn.art.qingming_scroll",
+    "ru": "«По реке в праздник Цинмин»",
+    "en": "Along the River During the Qingming Festival",
+    "how": "photo",
+    "line": "Reproduction of one section of the long scroll: a bridge over a river with boats and small figures.",
+    "fact": "Zhang Zeduan, Northern Song dynasty, ink and light colour on silk, Palace Museum, Beijing.",
+    "link": "https://www.dpm.org.cn/collection/paint/228226.html",
+    "photo": {
+     "target": "Wikimedia Commons: a section of the scroll (the bridge)",
+     "licence": "public domain (a work of the 12th century; PD-Art reproduction)"
+    }
+   }
+  ],
+  "have": [
+   "world.art.framed_landscape"
+  ],
+  "screens": [
+   {
+    "ask": "给我看一幅有名的画",
+    "kind": "show",
+    "uses": [
+     "cn.art.qingming_scroll"
+    ]
+   },
+   {
+    "ask": "给我看一座有名的建筑",
+    "kind": "show",
+    "uses": [
+     "cn.places.great_wall"
+    ]
+   }
+  ],
+  "ready_screens": []
+ }
+]

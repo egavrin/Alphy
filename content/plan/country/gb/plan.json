@@ -1,0 +1,668 @@
+[
+ {
+  "topic": "people.home-place",
+  "title_ru": "Моя улица, мой город, моя страна",
+  "band": "3-5",
+  "things": [
+   {
+    "id": "gb.symbols.flag",
+    "ru": "флаг Великобритании",
+    "en": "Union Flag",
+    "how": "kit",
+    "line": "Vector entry: a red cross edged in white, a white diagonal cross and a red diagonal cross on a blue field.",
+    "why": "Crosses and diagonals are polygons; the kit draws them exactly.",
+    "fact": "The first version appeared in 1606 and the present design dates from 1801, when the Cross of St Patrick was added (gov.uk). The parts: red cross of St George edged in white, white saltire of St Andrew on blue, red saltire of St Patrick edged in white (Wikipedia; no official page with the parts opened).",
+    "link": [
+     "https://www.gov.uk/guidance/designated-days-for-union-flag-flying",
+     "https://www.gov.uk/government/news/union-flag-to-be-flown-on-uk-government-buildings-every-day",
+     "https://en.wikipedia.org/wiki/Flag_of_the_United_Kingdom"
+    ],
+    "page": "gov.uk opened; royal.uk and parliament.uk gave 403"
+   },
+   {
+    "id": "gb.places.elizabeth_tower",
+    "ru": "башня Елизаветы (Биг-Бен)",
+    "en": "Elizabeth Tower (Big Ben)",
+    "how": "photo",
+    "line": "Photo: the tall clock tower by the river, four clock faces, no people in front.",
+    "why": "A real building: an image model invents its details.",
+    "fact": "The tower holds the Great Clock and the bell Big Ben; the clock mechanism was installed in 1859.",
+    "link": "https://virtualtours-assets.parliament.uk/elizabeth-tower/index.html",
+    "page": "opened; other parliament.uk pages gave 403",
+    "photo": {
+     "target": "Wikimedia Commons: Elizabeth Tower from Westminster Bridge, daylight",
+     "licence": "CC0, CC BY, or CC BY-SA with credit"
+    }
+   }
+  ],
+  "have": [
+   "world.places.house",
+   "world.places.shop"
+  ],
+  "screens": [
+   {
+    "ask": "Show me the flag of my country",
+    "kind": "scene",
+    "uses": [
+     "gb.symbols.flag_crosses"
+    ]
+   },
+   {
+    "ask": "What is Big Ben?",
+    "kind": "show",
+    "uses": [
+     "gb.places.elizabeth_tower"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "gb.symbols.flag_crosses",
+    "template": "scene",
+    "uses": [
+     "gb.symbols.flag"
+    ],
+    "line": "Steps: the blue field, the white diagonal cross, the red diagonal cross, the red upright cross, then the whole flag; the narration gives no meaning."
+   }
+  ]
+ },
+ {
+  "topic": "people.holidays-early",
+  "title_ru": "Праздники и традиции",
+  "band": "3-5",
+  "things": [
+   {
+    "id": "gb.holidays.bank_holidays",
+    "ru": "банковские выходные",
+    "en": "bank holidays",
+    "how": "text",
+    "line": "The model names the bank holidays of the child's nation and their dates.",
+    "fact": "England and Wales 2026: New Year's Day, Good Friday, Easter Monday, Early May bank holiday, Spring bank holiday, Summer bank holiday, Christmas Day, Boxing Day. Scotland and Northern Ireland differ.",
+    "link": "https://www.gov.uk/bank-holidays",
+    "page": "opened",
+    "open": {
+     "question": "Good Friday, Easter Monday, Christmas Day and Boxing Day are named for church feasts. How does the base treat them?",
+     "options": [
+      "leave them out",
+      "date and name in the list only",
+      "wait for a general religion rule"
+     ]
+    }
+   }
+  ],
+  "have": [
+   "world.holidays.birthday_cake",
+   "world.holidays.gift",
+   "world.holidays.new_year_tree"
+  ],
+  "screens": [
+   {
+    "ask": "What holidays do we have?",
+    "kind": "none",
+    "uses": [
+     "gb.holidays.bank_holidays"
+    ]
+   },
+   {
+    "ask": "Show me a birthday cake",
+    "kind": "show",
+    "uses": [
+     "world.holidays.birthday_cake"
+    ]
+   }
+  ],
+  "ready_screens": []
+ },
+ {
+  "topic": "language.stories-retelling",
+  "title_ru": "Слушаем сказки и пересказываем",
+  "band": "3-5",
+  "things": [
+   {
+    "id": "gb.tales.folk_heroes",
+    "ru": "герои английских сказок",
+    "en": "British folk tale heroes",
+    "how": "text",
+    "line": "No hero is planned until a source names folk tales of no author.",
+    "open": {
+     "question": "Which British folk tale heroes count as heroes of no author?",
+     "options": [
+      "folk tales such as Jack and the Beanstalk, after a source shows they are folk",
+      "none: the model tells tales at request time"
+     ]
+    }
+   }
+  ],
+  "have": [
+   "world.animals.fox",
+   "world.animals.wolf"
+  ],
+  "screens": [
+   {
+    "ask": "Tell me a story about a wolf",
+    "kind": "scene",
+    "uses": [
+     "world.animals.wolf"
+    ]
+   },
+   {
+    "ask": "Tell me an old English tale",
+    "kind": "none",
+    "uses": [
+     "gb.tales.folk_heroes"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "No source for British folk tales was opened."
+ },
+ {
+  "topic": "arts.folk-toys-patterns",
+  "title_ru": "Народная игрушка и узоры",
+  "band": "3-5",
+  "things": [],
+  "have": [
+   "world.toys.matryoshka",
+   "world.toys.kokeshi",
+   "world.toys.dala_horse"
+  ],
+  "screens": [
+   {
+    "ask": "What toys do children make in other countries?",
+    "kind": "set",
+    "uses": [
+     "world.toys.matryoshka",
+     "world.toys.kokeshi",
+     "world.toys.dala_horse"
+    ]
+   },
+   {
+    "ask": "What is a pattern?",
+    "kind": "scene",
+    "uses": []
+   }
+  ],
+  "ready_screens": [],
+  "todo": "No source for British folk crafts was opened."
+ },
+ {
+  "topic": "language.folk-tales-fables",
+  "title_ru": "Сказки, басни, малые фольклорные жанры",
+  "band": "5-7",
+  "things": [],
+  "have": [
+   "world.places.castle"
+  ],
+  "screens": [
+   {
+    "ask": "Tell me a folk tale from our country",
+    "kind": "none",
+    "uses": [
+     "gb.tales.folk_heroes"
+    ]
+   },
+   {
+    "ask": "Show me a fairy-tale castle",
+    "kind": "show",
+    "uses": [
+     "world.places.castle"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "Follows the open item of gb.tales.folk_heroes. Legends with weapons (Robin Hood, King Arthur) are left out."
+ },
+ {
+  "topic": "numbers.money-early",
+  "title_ru": "Деньги: монеты и купюры",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "gb.money.coin_2p",
+    "ru": "монета 2 пенса",
+    "en": "2p coin",
+    "how": "photo",
+    "line": "Photo of the side of the 2p coin with the red squirrel.",
+    "text_in_picture": "the words and the value on the coin",
+    "fact": "The new definitive reverses: 1p hazel dormouse, 2p red squirrel, 5p oak leaf, 10p capercaillie, 20p puffin, 50p Atlantic salmon, £1 bee, £2 rose, daffodil, thistle and shamrock. The King's portrait is on the obverse of each definitive coin.",
+    "link": [
+     "https://www.royalmint.com/aboutus/press-centre/the-royal-mint-unveils-new-coins-of-the-nation/",
+     "https://www.royalmint.com/annual-sets/2024-annual-sets/struck-for-a-new-era-the-new-definitive-coin-designs/"
+    ],
+    "photo": {
+     "target": "Royal Mint press images or Wikimedia Commons: reverse of the King Charles III 2p",
+     "licence": "a licence that allows reuse with credit; the Royal Mint terms must be read first"
+    },
+    "open": {
+     "question": "Each coin shows the monarch, a head of state, on the other side. How does the base show coins?",
+     "options": [
+      "the animal side only (this plan)",
+      "both sides",
+      "kit coins with the value only"
+     ]
+    }
+   },
+   {
+    "id": "gb.money.coin_20p",
+    "ru": "монета 20 пенсов",
+    "en": "20p coin",
+    "how": "photo",
+    "line": "Photo of the side of the 20p coin with the puffin.",
+    "text_in_picture": "the words and the value on the coin",
+    "photo": {
+     "target": "reverse of the King Charles III 20p",
+     "licence": "as gb.money.coin_2p"
+    }
+   },
+   {
+    "id": "gb.money.coin_50p",
+    "ru": "монета 50 пенсов",
+    "en": "50p coin",
+    "how": "photo",
+    "line": "Photo of the side of the 50p coin with the Atlantic salmon.",
+    "text_in_picture": "the words and the value on the coin",
+    "photo": {
+     "target": "reverse of the King Charles III 50p",
+     "licence": "as gb.money.coin_2p"
+    }
+   },
+   {
+    "id": "gb.money.coin_1_pound",
+    "ru": "монета 1 фунт",
+    "en": "£1 coin",
+    "how": "photo",
+    "line": "Photo of the side of the £1 coin with the bee.",
+    "text_in_picture": "the words and the value on the coin",
+    "photo": {
+     "target": "reverse of the King Charles III £1",
+     "licence": "as gb.money.coin_2p"
+    }
+   },
+   {
+    "id": "gb.money.banknotes",
+    "ru": "банкноты",
+    "en": "banknotes",
+    "how": "kit",
+    "line": "The ready screen draws each note as a rectangle of its colour with its value, no portrait.",
+    "text_in_picture": "the value, such as £10",
+    "fact": "£5 Sir Winston Churchill, £10 Jane Austen, £20 JMW Turner, £50 Alan Turing; all notes carry the portrait of King Charles III or Queen Elizabeth II. Bank of England conditions for pictures of notes: one-sided copies at least 25 % smaller or larger, SPECIMEN over more than half a side, no change of the monarch's image.",
+    "link": [
+     "https://www.bankofengland.co.uk/banknotes/current-banknotes",
+     "https://www.bankofengland.co.uk/banknotes/using-images-of-banknotes"
+    ],
+    "open": {
+     "question": "Each note shows the monarch and a historical person (Churchill is a political person). Show real notes?",
+     "options": [
+      "kit notes with the value only (this plan)",
+      "pictures of real notes under the Bank of England conditions"
+     ]
+    }
+   }
+  ],
+  "have": [
+   "world.places.shop",
+   "world.things.piggy_bank"
+  ],
+  "screens": [
+   {
+    "ask": "What coins do we have?",
+    "kind": "set",
+    "uses": [
+     "gb.money.coins_set"
+    ]
+   },
+   {
+    "ask": "Which animal is on the 50p?",
+    "kind": "show",
+    "uses": [
+     "gb.money.coin_50p"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "gb.money.coins_set",
+    "template": "set",
+    "uses": [
+     "gb.money.coin_2p",
+     "gb.money.coin_20p",
+     "gb.money.coin_50p",
+     "gb.money.coin_1_pound"
+    ],
+    "line": "Four coins by their animal side, each with its value and its animal."
+   }
+  ]
+ },
+ {
+  "topic": "world.protect-nature",
+  "title_ru": "Охрана природы и сортировка отходов",
+  "band": "5-7",
+  "things": [],
+  "have": [
+   "world.things.recycling_bin",
+   "world.things.plastic_bottle"
+  ],
+  "screens": [
+   {
+    "ask": "Where do I put a plastic bottle?",
+    "kind": "show",
+    "uses": [
+     "world.things.recycling_bin"
+    ]
+   },
+   {
+    "ask": "Why do we recycle?",
+    "kind": "scene",
+    "uses": [
+     "world.things.plastic_bottle"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "No national bin colour rule was found."
+ },
+ {
+  "topic": "people.family-traditions",
+  "title_ru": "Семья, родственники, семейные традиции",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "gb.address.address_card",
+    "ru": "карточка адреса",
+    "en": "address card",
+    "how": "kit",
+    "line": "A card with empty labelled lines: house, street, town, postcode; the screen never holds a real address."
+   }
+  ],
+  "have": [
+   "people.family.mother",
+   "people.family.grandfather"
+  ],
+  "screens": [
+   {
+    "ask": "Why should I know my address?",
+    "kind": "scene",
+    "uses": [
+     "gb.address.address_card"
+    ]
+   },
+   {
+    "ask": "What is a postcode?",
+    "kind": "scene",
+    "uses": [
+     "gb.address.address_card"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "The form of a UK address needs a Royal Mail source before a screen states it."
+ },
+ {
+  "topic": "people.school-life",
+  "title_ru": "Школа: правила, одноклассники, распорядок",
+  "band": "5-7",
+  "things": [],
+  "have": [
+   "world.school.school_bag",
+   "world.school.blackboard"
+  ],
+  "screens": [
+   {
+    "ask": "What goes in my school bag?",
+    "kind": "set",
+    "uses": [
+     "world.school.school_bag"
+    ]
+   },
+   {
+    "ask": "What does a classroom look like?",
+    "kind": "scene",
+    "uses": [
+     "world.school.blackboard"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "No UK school custom with a source was found (a uniform is a candidate)."
+ },
+ {
+  "topic": "people.my-country",
+  "title_ru": "Моя страна: столица, символы, народы",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "gb.symbols.capital",
+    "ru": "столица Великобритании",
+    "en": "capital of the UK",
+    "how": "text",
+    "line": "The model says that London is the capital.",
+    "fact": "London is the capital city of the UK (a gov.uk business page); a parliament petition page says no statute names a capital.",
+    "link": [
+     "https://www.business.gov.uk/invest-in-uk/regions/london-england/",
+     "https://petition.parliament.uk/archived/petitions/628296"
+    ]
+   },
+   {
+    "id": "gb.places.country_map",
+    "ru": "карта страны",
+    "en": "map of the country",
+    "how": "text",
+    "line": "No map outline is planned.",
+    "open": {
+     "question": "A map with the borders of the country: show one?",
+     "options": [
+      "no map (this plan)",
+      "an official map",
+      "a globe with one point and no borders"
+     ]
+    }
+   }
+  ],
+  "have": [],
+  "screens": [
+   {
+    "ask": "What is our flag?",
+    "kind": "scene",
+    "uses": [
+     "gb.symbols.flag_crosses"
+    ]
+   },
+   {
+    "ask": "What is the capital of our country?",
+    "kind": "show",
+    "uses": [
+     "gb.places.elizabeth_tower"
+    ]
+   }
+  ],
+  "ready_screens": []
+ },
+ {
+  "topic": "people.long-ago",
+  "title_ru": "Давным-давно: события и знаменитые люди",
+  "band": "5-7",
+  "things": [],
+  "have": [
+   "world.transport.early_plane",
+   "world.transport.sailing_ship"
+  ],
+  "screens": [
+   {
+    "ask": "What was the first aeroplane like?",
+    "kind": "show",
+    "uses": [
+     "world.transport.early_plane"
+    ]
+   },
+   {
+    "ask": "How did people travel long ago?",
+    "kind": "show",
+    "uses": [
+     "world.transport.sailing_ship"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "The Great Fire of London (an English program example) needs a source; war events and real persons are left out."
+ },
+ {
+  "topic": "people.holidays-customs",
+  "title_ru": "Праздники и обычаи народов",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "gb.holidays.calendar_card",
+    "ru": "листок календаря",
+    "en": "calendar card",
+    "how": "kit",
+    "line": "A calendar card with the month and the day.",
+    "text_in_picture": "the date"
+   }
+  ],
+  "have": [
+   "world.holidays.greeting_card"
+  ],
+  "screens": [
+   {
+    "ask": "What holidays do we have in Britain?",
+    "kind": "scene",
+    "uses": [
+     "gb.holidays.calendar"
+    ]
+   },
+   {
+    "ask": "When is the summer bank holiday?",
+    "kind": "scene",
+    "uses": [
+     "gb.holidays.calendar_card"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "gb.holidays.calendar",
+    "template": "scene",
+    "uses": [
+     "gb.holidays.calendar_card",
+     "gb.holidays.bank_holidays"
+    ],
+    "line": "Choice of a bank holiday (New Year's Day, Early May, Spring, Summer, and the days the owner allows); the card shows its date in the year shown."
+   }
+  ],
+  "note": "Remembrance Sunday (military) is not a bank holiday and is not planned."
+ },
+ {
+  "topic": "body.safety-roads-home",
+  "title_ru": "Безопасность: дорога, дом, незнакомые люди",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "gb.safety.emergency_call",
+    "ru": "звонок 999",
+    "en": "calling 999",
+    "how": "kit",
+    "line": "A phone keypad with the keys 9, 9, 9 lit and a small note that 112 works too.",
+    "text_in_picture": "the numbers 999 and 112",
+    "fact": "999 and 112 are the UK's national emergency numbers; 112 is the pan-European equivalent of 999.",
+    "link": "https://www.gov.uk/guidance/999-and-112-the-uks-national-emergency-numbers"
+   },
+   {
+    "id": "gb.roads.zebra_crossing",
+    "ru": "зебра с мигающими маячками",
+    "en": "zebra crossing with beacons",
+    "how": "kit",
+    "line": "A zebra crossing with a flashing amber beacon on a black and white pole at each end.",
+    "fact": "Zebra crossings have flashing beacons; drivers must give way to pedestrians on a zebra crossing (Highway Code rule 19).",
+    "link": "https://www.gov.uk/guidance/the-highway-code/rules-for-pedestrians-1-to-35"
+   },
+   {
+    "id": "gb.roads.sign_school_patrol",
+    "ru": "знак «Школьный патруль»",
+    "en": "school crossing patrol ahead sign",
+    "how": "kit",
+    "line": "Vector entry copied from the 'School crossing patrol ahead' warning sign of the Highway Code.",
+    "fact": "'School crossing patrol ahead' is a warning sign of the Highway Code (some with flashing amber lights).",
+    "link": "https://www.gov.uk/guidance/the-highway-code/traffic-signs"
+   }
+  ],
+  "have": [
+   "world.things.smartphone"
+  ],
+  "screens": [
+   {
+    "ask": "What number do I call in an emergency?",
+    "kind": "scene",
+    "uses": [
+     "gb.safety.call_999"
+    ]
+   },
+   {
+    "ask": "How do I cross at a zebra crossing?",
+    "kind": "scene",
+    "uses": [
+     "gb.roads.crossing"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "gb.safety.call_999",
+    "template": "scene",
+    "uses": [
+     "gb.safety.emergency_call",
+     "world.things.smartphone"
+    ],
+    "line": "Steps: dial 999, say which service you need, say where you are, stay on the line; the steps come from an opened official page."
+   },
+   {
+    "id": "gb.roads.crossing",
+    "template": "scene",
+    "uses": [
+     "gb.roads.zebra_crossing",
+     "gb.roads.sign_school_patrol"
+    ],
+    "line": "Steps: wait at the kerb, look, the traffic stops, cross; the beacons flash."
+   }
+  ]
+ },
+ {
+  "topic": "arts.artists-artworks",
+  "title_ru": "Художники, картины, архитектура",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "gb.art.hay_wain",
+    "ru": "«Телега для сена»",
+    "en": "The Hay Wain",
+    "how": "photo",
+    "line": "Reproduction: a hay cart in a shallow river by a cottage, trees and a cloudy sky.",
+    "fact": "John Constable (1776-1837), The Hay Wain, 1821, National Gallery, London (NG1207).",
+    "link": "https://www.nationalgallery.org.uk/paintings/john-constable-the-hay-wain",
+    "photo": {
+     "target": "Wikimedia Commons file of the painting from the National Gallery",
+     "licence": "public domain (author died more than 70 years ago; PD-Art reproduction)"
+    }
+   }
+  ],
+  "have": [
+   "world.art.framed_landscape"
+  ],
+  "screens": [
+   {
+    "ask": "Show me a famous painting",
+    "kind": "show",
+    "uses": [
+     "gb.art.hay_wain"
+    ]
+   },
+   {
+    "ask": "Show me a famous building",
+    "kind": "show",
+    "uses": [
+     "gb.places.elizabeth_tower"
+    ]
+   }
+  ],
+  "ready_screens": []
+ }
+]

@@ -32,6 +32,17 @@ A fill agent reads it with `content/GUIDE.md`. The app does not read these files
 - Each heading in `goals.json` has a topic, or it is one of 31 headings that no topic uses: 24 inquiry skills of the Australian humanities program, which are a method and not a topic, and 7 optional sport modules of the Russian program.
 - Arts for ages 5 to 10 rests on 4 countries. Three topics rest on one country: `numbers.roman-numerals`, `people.prehistory`, and `people.religious-cultures`.
 
+## The work order
+
+`TASKS.md` is the one work order for an agent that fills the base. It names each stage, what the stage needs, and its paid cap. The full task of a stage is a file in `prompts/`.
+
+## More plans
+
+| Folder | Content |
+| --- | --- |
+| `fill-5-7/` | The work list of the 71 screen topics of the band `5-7`, in the form of `fill-3-5/`: 100 new pictures (all on `main` now), 8 ready screens, 8 sounds. |
+| `country/CODE/` | The plan of the version of a country (`ru`, `us`, `gb`, `cn`): for each topic with a country side, the things of that country, how to make each one right (`kit`, `photo`, `image model`, `text`), the fact with its link, and what waits for a decision (`open`) or for a checked source (`todo`). `later.json` lists the topics of the band `8-10`. |
+
 ## The order of the fill
 
 The base is filled and released by age band: `3-5` first, then `5-7`, then `8-10`.

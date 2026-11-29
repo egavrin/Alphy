@@ -1,0 +1,4383 @@
+[
+ {
+  "topic": "language.sound-analysis",
+  "title_ru": "Слышим звуки в слове: слоги, первый и последний звук",
+  "screens": [
+   {
+    "ask": "Сколько слогов в слове «корова»?",
+    "kind": "read",
+    "from": "a syllable block"
+   },
+   {
+    "ask": "Похлопаем слово «собака» по слогам",
+    "kind": "read",
+    "from": "one clap for each syllable"
+   },
+   {
+    "ask": "Какой слог ударный в слове «машина»?",
+    "kind": "read",
+    "from": "a stress mark"
+   },
+   {
+    "ask": "Разбери слово «кот» на звуки: где гласный?",
+    "kind": "read",
+    "from": "vowel and consonant colour chips"
+   },
+   {
+    "ask": "Какой первый звук в слове «рыба»?",
+    "kind": "read",
+    "from": "sound boxes"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.animals.cow"
+   },
+   {
+    "have": "world.animals.dog"
+   },
+   {
+    "have": "world.transport.car"
+   },
+   {
+    "have": "world.animals.cat"
+   },
+   {
+    "have": "world.animals.fish"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "voice: the first or the last sound of a word is a lone sound, so the voice says syllables and the word, and the chips show the place and the kind. quiz: the child cannot mark the vowel chip and get a check.",
+  "gap_tags": [
+   "voice",
+   "quiz"
+  ]
+ },
+ {
+  "topic": "language.letters-sounds",
+  "title_ru": "Буквы и звуки",
+  "screens": [
+   {
+    "ask": "Покажи букву М и слово на неё",
+    "kind": "read",
+    "from": "a letter with a picture for a word"
+   },
+   {
+    "ask": "Какая большая и какая маленькая буква Ш?",
+    "kind": "read",
+    "from": "a big and a small form of a letter where the script has them"
+   },
+   {
+    "ask": "Покажи все буквы, которые я уже знаю",
+    "kind": "read",
+    "from": "a letter wall"
+   },
+   {
+    "ask": "Какой звук даёт буква С?",
+    "kind": "read",
+    "from": "a sound button"
+   },
+   {
+    "ask": "Найди букву, с которой начинается слово «лиса»",
+    "kind": "read",
+    "from": "a sound to letter matching game"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.food.carrot"
+   },
+   {
+    "have": "world.animals.fox"
+   },
+   {
+    "have": "world.animals.owl"
+   },
+   {
+    "have": "world.animals.cat"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "voice: a letter sound and a letter name are lone sounds, so the voice says a syllable or a word with the letter. match: the child cannot join a sound with its letter and get a check.",
+  "gap_tags": [
+   "voice",
+   "match"
+  ]
+ },
+ {
+  "topic": "language.alphabet-order",
+  "title_ru": "Алфавит: порядок букв",
+  "screens": [
+   {
+    "ask": "Покажи весь алфавит",
+    "kind": "read",
+    "from": "a letter strip in script order"
+   },
+   {
+    "ask": "Какая буква стоит после К?",
+    "kind": "read",
+    "from": "an ordering game with letter cards"
+   },
+   {
+    "ask": "Как называется буква Щ?",
+    "kind": "read",
+    "from": "a letter name card"
+   },
+   {
+    "ask": "Спой алфавитную песенку",
+    "kind": "none",
+    "from": "a song strip for the order"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.animals.owl"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "voice: the alphabet in order and a letter name are lone letters, so the voice says a word for each letter. order: the child cannot put letter cards in order and get a check. music: an alphabet song is longer than one sound.",
+  "gap_tags": [
+   "voice",
+   "order",
+   "music"
+  ]
+ },
+ {
+  "topic": "language.blending-reading",
+  "title_ru": "Читаем по слогам и целыми словами",
+  "screens": [
+   {
+    "ask": "Прочитай со мной по слогам: ма-ли-на",
+    "kind": "read",
+    "from": "a syllable train"
+   },
+   {
+    "ask": "Как из слогов получается слово «рыба»?",
+    "kind": "read",
+    "from": "sound cards that slide together"
+   },
+   {
+    "ask": "Покажи слово под картинкой с котом",
+    "kind": "read",
+    "from": "a word under a picture"
+   },
+   {
+    "ask": "Собери слово из букв",
+    "kind": "read",
+    "from": "a word builder with tiles"
+   },
+   {
+    "ask": "Почитаем страничку из книжки",
+    "kind": "read",
+    "from": "a page of an easy book"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.food.berries"
+   },
+   {
+    "have": "world.animals.fish"
+   },
+   {
+    "have": "world.animals.cat"
+   },
+   {
+    "have": "world.things.book"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "voice: blending sound by sound, as in phonics, needs lone sounds, so the voice says syllables and the word. order: the child cannot drag letter tiles into a word and get a check. text: a book page is longer than one row of tiles.",
+  "gap_tags": [
+   "voice",
+   "order",
+   "text"
+  ]
+ },
+ {
+  "topic": "language.reading-short-texts",
+  "title_ru": "Читаем короткие тексты и понимаем их",
+  "screens": [
+   {
+    "ask": "Прочитай со мной предложение про собаку",
+    "kind": "read",
+    "from": "a sentence with one word marked"
+   },
+   {
+    "ask": "Кто, где и что делал в рассказе?",
+    "kind": "items",
+    "from": "who, where and what question cards"
+   },
+   {
+    "ask": "Какая картинка подходит к предложению?",
+    "kind": "set",
+    "from": "a picture and sentence match"
+   },
+   {
+    "ask": "Почитаем короткий рассказ про ёжика",
+    "kind": "read",
+    "from": "a short text with a picture"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.animals.dog"
+   },
+   {
+    "have": "world.animals.hedgehog"
+   },
+   {
+    "have": "world.animals.cat"
+   },
+   {
+    "have": "world.animals.squirrel"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "text: a short text of several sentences is longer than one row of tiles. quiz: a question about the text needs a tap on the right answer with a check.",
+  "gap_tags": [
+   "text",
+   "quiz"
+  ]
+ },
+ {
+  "topic": "language.folk-tales-fables",
+  "title_ru": "Сказки, басни, малые фольклорные жанры",
+  "screens": [
+   {
+    "ask": "Расскажи сказку про лису и зайца",
+    "kind": "scene",
+    "from": "a talking animal character"
+   },
+   {
+    "ask": "Покажи сказочный замок",
+    "kind": "show",
+    "from": "a fairy-tale castle"
+   },
+   {
+    "ask": "Какие волшебные предметы бывают в сказках?",
+    "kind": "set",
+    "from": "a magic object"
+   },
+   {
+    "ask": "Что значит пословица «Без труда не вытащишь и рыбку из пруда»?",
+    "kind": "scene",
+    "from": "a proverb card"
+   },
+   {
+    "ask": "Загадай мне загадку про животное",
+    "kind": "set",
+    "from": "a riddle card"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.animals.fox"
+   },
+   {
+    "have": "world.animals.hare"
+   },
+   {
+    "have": "world.animals.wolf"
+   },
+   {
+    "have": "world.animals.fish"
+   },
+   {
+    "have": "world.homes.pond"
+   },
+   {
+    "new": "world.places.castle",
+    "ru": "сказочный замок",
+    "en": "fairy-tale castle",
+    "line": "One small fairy-tale castle with round towers, pointed roofs and a gate, three-quarter view, no flag.",
+    "use": "core"
+   },
+   {
+    "new": "world.things.magic_wand",
+    "ru": "волшебная палочка",
+    "en": "magic wand",
+    "line": "One thin magic wand with a gold star at its tip and a few soft sparkles.",
+    "use": "core"
+   },
+   {
+    "new": "world.things.flying_carpet",
+    "ru": "ковёр-самолёт",
+    "en": "flying carpet",
+    "line": "One small rug with a woven pattern and tassels, floating with a gentle wave, three-quarter view.",
+    "use": "extra"
+   },
+   {
+    "new": "world.things.oil_lamp",
+    "ru": "старинная лампа",
+    "en": "old oil lamp",
+    "line": "One old brass oil lamp with a curved spout and a handle, side view.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "country: a named tale hero belongs to one people, so the model names the hero at request time and the picture is a plain animal. order: the child cannot put story cards in order and get a check. quiz: a riddle needs a tap on the right picture with a check.",
+  "gap_tags": [
+   "country",
+   "order",
+   "quiz"
+  ]
+ },
+ {
+  "topic": "language.poems",
+  "title_ru": "Стихи: рифма и ритм",
+  "screens": [
+   {
+    "ask": "Найди слова, которые рифмуются",
+    "kind": "set",
+    "from": "two rhyming pictures"
+   },
+   {
+    "ask": "Прочитай стишок про осень",
+    "kind": "show",
+    "from": "a season poem picture"
+   },
+   {
+    "ask": "Какое настроение у этого стихотворения?",
+    "kind": "set",
+    "from": "a mood face for a poem"
+   },
+   {
+    "ask": "Похлопай ритм стишка",
+    "kind": "none",
+    "from": "a rhythm beat bar"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.plants.birch_autumn"
+   },
+   {
+    "have": "people.feelings.happy"
+   },
+   {
+    "have": "people.feelings.sad"
+   },
+   {
+    "have": "world.animals.cat"
+   },
+   {
+    "have": "world.weather.snowflake"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "music: a rhythm bar of claps needs a row of sounds in time. text: a whole poem is longer than a caption.",
+  "gap_tags": [
+   "music",
+   "text"
+  ]
+ },
+ {
+  "topic": "language.handwriting",
+  "title_ru": "Учимся писать буквы",
+  "screens": [
+   {
+    "ask": "Как правильно держать карандаш?",
+    "kind": "show",
+    "from": "a pencil grip picture"
+   },
+   {
+    "ask": "Как правильно сидеть, когда пишешь?",
+    "kind": "show",
+    "from": "posture at a desk"
+   },
+   {
+    "ask": "Покажи, как пишется буква Б",
+    "kind": "scene",
+    "from": "a letter stroke animation"
+   },
+   {
+    "ask": "С какой точки начинать писать букву?",
+    "kind": "scene",
+    "from": "a starting point dot"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "body.outside.pencil_grip"
+   },
+   {
+    "new": "people.children.desk_posture",
+    "ru": "ребёнок сидит за партой",
+    "en": "child sitting at a desk",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child sits upright at a small desk, feet flat, side view, a blank sheet on the desk.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "trace: no screen follows the finger along a letter and checks it. kit: stroke order needs stroke data for each script, and the kit has none.",
+  "gap_tags": [
+   "trace",
+   "kit"
+  ]
+ },
+ {
+  "topic": "language.spelling-early",
+  "title_ru": "Пишем слова: первые правила",
+  "screens": [
+   {
+    "ask": "Где трудное место в слове «ёжик»?",
+    "kind": "read",
+    "from": "a word with a tricky part marked"
+   },
+   {
+    "ask": "Продиктуй мне слово, а я напишу",
+    "kind": "none",
+    "from": "a dictation speaker"
+   },
+   {
+    "ask": "Покажи слова одной семьи: лес, лесной, лесник",
+    "kind": "read",
+    "from": "a word family list"
+   },
+   {
+    "ask": "Проверь, правильно ли я написал слово",
+    "kind": "none",
+    "from": "a spelling check tick"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.animals.hedgehog"
+   },
+   {
+    "have": "world.plants.fir"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "write: the child cannot write a word on the screen, so no screen takes a dictation or checks a spelling.",
+  "gap_tags": [
+   "write"
+  ]
+ },
+ {
+  "topic": "language.sentence-punctuation",
+  "title_ru": "Предложение и знаки в конце предложения",
+  "screens": [
+   {
+    "ask": "Где кончается предложение?",
+    "kind": "read",
+    "from": "a full stop marker"
+   },
+   {
+    "ask": "Когда ставят вопросительный знак?",
+    "kind": "read",
+    "from": "a question mark"
+   },
+   {
+    "ask": "Собери предложение из слов",
+    "kind": "read",
+    "from": "a jumbled sentence to rebuild"
+   },
+   {
+    "ask": "Почему первое слово пишут с большой буквы?",
+    "kind": "read",
+    "from": "a capital letter marker where the script has one"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.animals.cat"
+   },
+   {
+    "have": "world.animals.dog"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "order: the child cannot put word tiles in order and get a check. quiz: no screen checks the end mark that the child picks.",
+  "gap_tags": [
+   "order",
+   "quiz"
+  ]
+ },
+ {
+  "topic": "language.word-kinds-early",
+  "title_ru": "Слова-предметы, слова-действия, слова-признаки",
+  "screens": [
+   {
+    "ask": "Какие слова отвечают на вопрос «что делает?»",
+    "kind": "set",
+    "from": "an action picture"
+   },
+   {
+    "ask": "Покажи слова-предметы",
+    "kind": "set",
+    "from": "a picture of an object"
+   },
+   {
+    "ask": "Какой бывает мяч? Слова-признаки",
+    "kind": "scene",
+    "from": "a feature picture of colour or size"
+   },
+   {
+    "ask": "Разложи слова на три группы: кто, что делает, какой",
+    "kind": "none",
+    "from": "a sorting board with three groups"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.toys.ball"
+   },
+   {
+    "have": "world.household.cup"
+   },
+   {
+    "have": "world.household.chair"
+   },
+   {
+    "new": "people.children.running",
+    "ru": "ребёнок бежит",
+    "en": "running child",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child runs to the right, arms bent, one foot off the ground, side view.",
+    "use": "core"
+   },
+   {
+    "new": "people.children.jumping",
+    "ru": "ребёнок прыгает",
+    "en": "jumping child",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child jumps up with both arms raised and both feet off the ground, front view.",
+    "use": "core"
+   },
+   {
+    "new": "people.children.drawing",
+    "ru": "ребёнок рисует",
+    "en": "drawing child",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child kneels and draws with a crayon on a blank sheet, three-quarter view.",
+    "use": "core"
+   },
+   {
+    "new": "people.children.sleeping",
+    "ru": "ребёнок спит",
+    "en": "sleeping child",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child sleeps on one side under a blanket with the head on a pillow, eyes closed.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "sort: the child cannot put words into three groups and get a check.",
+  "gap_tags": [
+   "sort"
+  ]
+ },
+ {
+  "topic": "language.writing-short-texts",
+  "title_ru": "Пишем предложения и маленькие тексты",
+  "screens": [
+   {
+    "ask": "Придумай предложение по картинке",
+    "kind": "show",
+    "from": "a picture prompt"
+   },
+   {
+    "ask": "Помоги составить рассказ: начало, середина, конец",
+    "kind": "scene",
+    "from": "a three-part story plan"
+   },
+   {
+    "ask": "Напиши со мной открытку бабушке",
+    "kind": "none",
+    "from": "a card or letter template"
+   },
+   {
+    "ask": "Составим список покупок",
+    "kind": "none",
+    "from": "a list template"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.weather.snowman"
+   },
+   {
+    "have": "world.animals.puppy"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "write: the child cannot write a sentence, a list, or a card on the screen, and no screen keeps the text.",
+  "gap_tags": [
+   "write"
+  ]
+ },
+ {
+  "topic": "language.speaking-group",
+  "title_ru": "Говорим и слушаем в группе",
+  "screens": [
+   {
+    "ask": "Как попросить слово в классе?",
+    "kind": "show",
+    "from": "a raised hand"
+   },
+   {
+    "ask": "Расскажи историю по картинкам",
+    "kind": "scene",
+    "from": "a story told from pictures"
+   },
+   {
+    "ask": "Как вежливо говорить по телефону?",
+    "kind": "scene",
+    "from": "an etiquette scene at a table or on the phone"
+   },
+   {
+    "ask": "Давай я буду говорить в микрофон",
+    "kind": "show",
+    "from": "a microphone"
+   }
+  ],
+  "pictures": [
+   {
+    "new": "people.children.raised_hand",
+    "ru": "ребёнок поднял руку",
+    "en": "child with a raised hand",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child sits and raises one hand high to ask a question, front view.",
+    "use": "core"
+   },
+   {
+    "new": "world.things.microphone",
+    "ru": "микрофон",
+    "en": "microphone",
+    "line": "One handheld microphone with a round mesh head and a dark handle, at a slight angle.",
+    "use": "core"
+   },
+   {
+    "have": "world.things.smartphone"
+   },
+   {
+    "have": "world.animals.puppy"
+   },
+   {
+    "have": "world.toys.ball"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "order: the child cannot put story pictures in order and get a check.",
+  "gap_tags": [
+   "order"
+  ]
+ },
+ {
+  "topic": "language.word-meanings-early",
+  "title_ru": "Значение слова: синонимы, антонимы, многозначность",
+  "screens": [
+   {
+    "ask": "Покажи противоположности: большой и маленький",
+    "kind": "set",
+    "from": "a pair of opposite pictures"
+   },
+   {
+    "ask": "Какие разные вещи называют одним словом?",
+    "kind": "set",
+    "from": "one word with two pictures"
+   },
+   {
+    "ask": "Как одним словом назвать эти картинки?",
+    "kind": "set",
+    "from": "a group name for a set of pictures"
+   },
+   {
+    "ask": "Скажи по-другому: весёлый — радостный",
+    "kind": "set",
+    "from": "two pictures with the same meaning"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.animals.elephant"
+   },
+   {
+    "have": "world.animals.hamster"
+   },
+   {
+    "have": "world.things.key"
+   },
+   {
+    "have": "world.food.apple"
+   },
+   {
+    "have": "world.food.banana"
+   },
+   {
+    "have": "world.food.orange"
+   },
+   {
+    "have": "people.feelings.happy"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "match: the child cannot join a word with its opposite and get a check.",
+  "gap_tags": [
+   "match"
+  ]
+ },
+ {
+  "topic": "language.word-forms",
+  "title_ru": "Формы слов и согласование в речи",
+  "screens": [
+   {
+    "ask": "Один ёжик, а если их много?",
+    "kind": "read",
+    "from": "one and many objects"
+   },
+   {
+    "ask": "Как сказать: пять яблок или пять яблоков?",
+    "kind": "scene",
+    "from": "a number agreed with objects"
+   },
+   {
+    "ask": "Из каких двух слов получилось слово «пароход»?",
+    "kind": "read",
+    "from": "a word built from two pictures"
+   },
+   {
+    "ask": "Что было вчера, что есть сейчас и что будет завтра?",
+    "kind": "scene",
+    "from": "past, present and future pictures"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.animals.hedgehog"
+   },
+   {
+    "have": "world.food.apple"
+   },
+   {
+    "have": "world.transport.ship"
+   },
+   {
+    "have": "world.plants.sprout"
+   },
+   {
+    "have": "world.plants.tomato_plant"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "quiz: the child cannot pick the right word form and get a check.",
+  "gap_tags": [
+   "quiz"
+  ]
+ },
+ {
+  "topic": "language.books-library",
+  "title_ru": "Книга: обложка, оглавление, выбор книги",
+  "screens": [
+   {
+    "ask": "Что есть на обложке книги?",
+    "kind": "scene",
+    "from": "a book cover with a title area"
+   },
+   {
+    "ask": "Как найти книгу в библиотеке?",
+    "kind": "show",
+    "from": "a library shelf"
+   },
+   {
+    "ask": "Что такое энциклопедия?",
+    "kind": "show",
+    "from": "an encyclopedia for children"
+   },
+   {
+    "ask": "Как беречь книгу?",
+    "kind": "set",
+    "from": "a book care sign"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.things.book"
+   },
+   {
+    "new": "world.household.bookshelf",
+    "ru": "книжная полка",
+    "en": "bookshelf",
+    "line": "One wooden bookshelf with three shelves of colourful books, blank spines, front view.",
+    "use": "core"
+   },
+   {
+    "new": "world.things.encyclopedia",
+    "ru": "энциклопедия",
+    "en": "encyclopedia",
+    "line": "One thick large book, closed, with a plain dark blue cover and no text, three-quarter view.",
+    "use": "extra"
+   },
+   {
+    "new": "world.things.bookmark",
+    "ru": "закладка",
+    "en": "bookmark",
+    "line": "One bright ribbon bookmark with a tassel, lying diagonally, no text.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "text: a contents page needs a list of titles with page numbers, and a row of tiles holds one line.",
+  "gap_tags": [
+   "text"
+  ]
+ },
+ {
+  "topic": "numbers.counting-to-20",
+  "title_ru": "Счёт до двадцати; порядковый счёт",
+  "screens": [
+   {
+    "ask": "Посчитай со мной до двадцати",
+    "kind": "cells",
+    "from": "a number track to 20"
+   },
+   {
+    "ask": "Положи столько яблок, сколько я скажу",
+    "kind": "collect",
+    "from": "US.ccss.K.CC.B.5"
+   },
+   {
+    "ask": "Кто пришёл первым, вторым и третьим?",
+    "kind": "scene",
+    "from": "first, second and third places in a race"
+   },
+   {
+    "ask": "Сколько яблок на пустой тарелке?",
+    "kind": "scene",
+    "from": "zero as an empty plate"
+   },
+   {
+    "ask": "Сколько здесь: десять и ещё три?",
+    "kind": "scene",
+    "from": "US.ccss.K.NBT.A.1"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.food.apple"
+   },
+   {
+    "have": "world.animals.hare"
+   },
+   {
+    "have": "world.animals.turtle"
+   },
+   {
+    "have": "world.animals.dog"
+   },
+   {
+    "have": "world.household.plate"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "numbers.numbers-to-100",
+  "title_ru": "Числа до ста: десятки и единицы",
+  "screens": [
+   {
+    "ask": "Покажи все числа до ста",
+    "kind": "cells",
+    "from": "a hundred square"
+   },
+   {
+    "ask": "Сколько десятков и единиц в числе 34?",
+    "kind": "scene",
+    "from": "ten rods and unit cubes"
+   },
+   {
+    "ask": "Посчитай десятками до ста",
+    "kind": "scene",
+    "from": "counting in twos, fives and tens"
+   },
+   {
+    "ask": "Где на числовой прямой число 50?",
+    "kind": "scene",
+    "from": "a number line to 100"
+   },
+   {
+    "ask": "Собери палочки в пучок по десять",
+    "kind": "collect",
+    "from": "bundles of ten sticks"
+   }
+  ],
+  "pictures": [],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "numbers.compare-numerals",
+  "title_ru": "Сравниваем числа: больше, меньше, равно",
+  "screens": [
+   {
+    "ask": "Что больше: 7 или 9?",
+    "kind": "scene",
+    "from": "US.ccss.K.CC.C.7"
+   },
+   {
+    "ask": "Какой знак поставить между 12 и 15?",
+    "kind": "scene",
+    "from": "the signs for greater, less and equal"
+   },
+   {
+    "ask": "Где больше фруктов, а где меньше?",
+    "kind": "scene",
+    "from": "US.ccss.K.CC.C.6"
+   },
+   {
+    "ask": "Покажи крокодила, который ест большее число",
+    "kind": "scene",
+    "from": "a crocodile mouth picture"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.food.apple"
+   },
+   {
+    "have": "world.food.pear"
+   },
+   {
+    "have": "world.animals.crocodile"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "quiz: the child cannot pick the sign between two numbers and get a check.",
+  "gap_tags": [
+   "quiz"
+  ]
+ },
+ {
+  "topic": "numbers.number-bonds",
+  "title_ru": "Состав чисел до десяти и двадцати",
+  "screens": [
+   {
+    "ask": "Из каких чисел состоит число 7?",
+    "kind": "scene",
+    "from": "a part and whole diagram"
+   },
+   {
+    "ask": "Сколько добавить к 6, чтобы было 10?",
+    "kind": "collect",
+    "from": "US.ccss.K.OA.A.4"
+   },
+   {
+    "ask": "Покажи на пальцах, как получить десять",
+    "kind": "scene",
+    "from": "fingers that make ten"
+   },
+   {
+    "ask": "Покажи числовой домик для десяти",
+    "kind": "scene",
+    "from": "a number house"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "body.outside.hand"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "numbers.add-subtract-20",
+  "title_ru": "Сложение и вычитание в пределах двадцати",
+  "screens": [
+   {
+    "ask": "Было пять птиц, две улетели. Сколько осталось?",
+    "kind": "scene",
+    "from": "birds that fly away from a tree"
+   },
+   {
+    "ask": "Сколько будет восемь плюс пять?",
+    "kind": "scene",
+    "from": "a jump on a number line"
+   },
+   {
+    "ask": "Какое число спряталось: 7 плюс что равно 10?",
+    "kind": "collect",
+    "from": "a missing number box"
+   },
+   {
+    "ask": "Покажи, как три плюс четыре и семь минус четыре связаны",
+    "kind": "scene",
+    "from": "a fact family triangle"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.animals.sparrow"
+   },
+   {
+    "have": "world.plants.birch"
+   },
+   {
+    "have": "world.food.apple"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "numbers.add-sub-hundred",
+  "title_ru": "Сложение и вычитание в пределах ста",
+  "screens": [
+   {
+    "ask": "Как сложить 34 и 25 столбиком?",
+    "kind": "scene",
+    "from": "a column layout"
+   },
+   {
+    "ask": "Сколько будет 47 плюс 10?",
+    "kind": "scene",
+    "from": "jumps of ten on a number line"
+   },
+   {
+    "ask": "Как вычесть из 52 число 17?",
+    "kind": "scene",
+    "from": "ten ones exchanged for a ten"
+   },
+   {
+    "ask": "Как проверить вычитание сложением?",
+    "kind": "scene",
+    "from": "an inverse check arrow"
+   }
+  ],
+  "pictures": [],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "numbers.word-problems-early",
+  "title_ru": "Простые задачи по картинке",
+  "screens": [
+   {
+    "ask": "Реши задачу: у Маши три яблока, у Пети четыре. Сколько всего?",
+    "kind": "scene",
+    "from": "a problem picture"
+   },
+   {
+    "ask": "Нарисуй задачу отрезками",
+    "kind": "scene",
+    "from": "a bar model"
+   },
+   {
+    "ask": "Где в задаче условие, а где вопрос?",
+    "kind": "scene",
+    "from": "the condition and the question marked"
+   },
+   {
+    "ask": "Придумай со мной задачу про грибы",
+    "kind": "scene",
+    "from": "RU.noo.math.g1.word-problems"
+   },
+   {
+    "ask": "Проверь мой ответ к задаче",
+    "kind": "collect",
+    "from": "an answer box"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.food.apple"
+   },
+   {
+    "have": "world.food.pear"
+   },
+   {
+    "new": "world.plants.mushroom",
+    "ru": "гриб",
+    "en": "mushroom",
+    "line": "One brown-capped forest mushroom with a thick white stem and a darker edge, side view.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "text: a problem longer than one caption needs a screen of a text.",
+  "gap_tags": [
+   "text"
+  ]
+ },
+ {
+  "topic": "numbers.equal-groups",
+  "title_ru": "Делим поровну: начало умножения и деления",
+  "screens": [
+   {
+    "ask": "Раздели двенадцать печенек поровну на троих",
+    "kind": "scene",
+    "from": "cookies shared among children"
+   },
+   {
+    "ask": "Сколько точек в трёх рядах по четыре?",
+    "kind": "scene",
+    "from": "rows and columns of dots"
+   },
+   {
+    "ask": "Почему семь — нечётное число? Покажи носками",
+    "kind": "scene",
+    "from": "odd and even socks"
+   },
+   {
+    "ask": "Посчитай пятёрками до пятидесяти",
+    "kind": "scene",
+    "from": "skip counting jumps by 2, 5 and 10"
+   },
+   {
+    "ask": "Сколько яблок на четырёх тарелках по два?",
+    "kind": "scene",
+    "from": "plates with equal groups"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.food.cookie"
+   },
+   {
+    "have": "world.household.plate"
+   },
+   {
+    "have": "world.clothes.sock"
+   },
+   {
+    "have": "world.food.apple"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "numbers.halves-quarters",
+  "title_ru": "Половина и четверть",
+  "screens": [
+   {
+    "ask": "Разрежь пиццу на четыре равные части",
+    "kind": "scene",
+    "from": "a pizza cut in halves and quarters"
+   },
+   {
+    "ask": "Какие части равные, а какие нет?",
+    "kind": "scene",
+    "from": "equal and unequal parts"
+   },
+   {
+    "ask": "Сколько будет половина от восьми яблок?",
+    "kind": "scene",
+    "from": "half of a group of objects"
+   },
+   {
+    "ask": "Раздели торт на три части",
+    "kind": "scene",
+    "from": "thirds of a cake"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.food.apple"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "numbers.measuring",
+  "title_ru": "Измеряем длину, массу, объём",
+  "screens": [
+   {
+    "ask": "Какой длины карандаш?",
+    "kind": "scene",
+    "from": "a ruler in centimetres"
+   },
+   {
+    "ask": "Что тяжелее: яблоко или арбуз?",
+    "kind": "predict",
+    "from": "a balance scale"
+   },
+   {
+    "ask": "Сколько воды в кувшине?",
+    "kind": "scene",
+    "from": "a measuring jug"
+   },
+   {
+    "ask": "Сколько градусов показывает термометр?",
+    "kind": "scene",
+    "from": "a thermometer"
+   },
+   {
+    "ask": "Измерь стол ладошками",
+    "kind": "scene",
+    "from": "measuring with hand spans"
+   }
+  ],
+  "pictures": [
+   {
+    "new": "world.school.pencil",
+    "ru": "карандаш",
+    "en": "pencil",
+    "line": "One sharpened yellow pencil with an eraser end, lying diagonally.",
+    "use": "core"
+   },
+   {
+    "have": "world.food.apple"
+   },
+   {
+    "have": "world.food.watermelon"
+   },
+   {
+    "have": "body.outside.hand"
+   },
+   {
+    "have": "world.household.table"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "numbers.clock-calendar",
+  "title_ru": "Часы и календарь",
+  "screens": [
+   {
+    "ask": "Сколько времени показывают часы?",
+    "kind": "scene",
+    "from": "an analogue clock face"
+   },
+   {
+    "ask": "Покажи на часах половину третьего",
+    "kind": "scene",
+    "from": "times to the hour and half hour"
+   },
+   {
+    "ask": "Какие бывают дни недели?",
+    "kind": "scene",
+    "from": "a days of the week strip"
+   },
+   {
+    "ask": "Покажи месяцы года по кругу",
+    "kind": "scene",
+    "from": "a circle of the months"
+   },
+   {
+    "ask": "Что мы делаем утром, днём, вечером и ночью?",
+    "kind": "scene",
+    "from": "a daily schedule"
+   }
+  ],
+  "pictures": [],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "order: the child cannot put the days or a daily schedule in order and get a check.",
+  "gap_tags": [
+   "order"
+  ]
+ },
+ {
+  "topic": "numbers.money-early",
+  "title_ru": "Деньги: монеты и купюры",
+  "screens": [
+   {
+    "ask": "Какие бывают монеты и купюры?",
+    "kind": "scene",
+    "from": "coins and notes of a generic currency"
+   },
+   {
+    "ask": "Поиграем в магазин: сколько это стоит?",
+    "kind": "scene",
+    "from": "a shop with price tags"
+   },
+   {
+    "ask": "Я дал десять, а стоит семь. Сколько сдачи?",
+    "kind": "collect",
+    "from": "paying and getting change"
+   },
+   {
+    "ask": "Что дороже: мяч или машинка?",
+    "kind": "compare",
+    "from": "two prices compared"
+   },
+   {
+    "ask": "Зачем нужна копилка?",
+    "kind": "show",
+    "from": "a piggy bank"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.places.shop"
+   },
+   {
+    "have": "world.food.apple"
+   },
+   {
+    "have": "world.food.bread"
+   },
+   {
+    "have": "world.toys.ball"
+   },
+   {
+    "have": "world.toys.toy_car"
+   },
+   {
+    "new": "world.things.piggy_bank",
+    "ru": "копилка",
+    "en": "piggy bank",
+    "line": "One pink ceramic piggy bank with a coin slot on its back, side view, no coins.",
+    "use": "core"
+   },
+   {
+    "new": "world.things.wallet",
+    "ru": "кошелёк",
+    "en": "wallet",
+    "line": "One closed leather wallet with a clasp, three-quarter view, no money in view.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "country: real coins and notes belong to one country, so the model draws coins of no country, and a request for a real coin gets no picture. kit: the kit has no coin element, so the model draws each coin with shapes.",
+  "gap_tags": [
+   "country",
+   "kit"
+  ]
+ },
+ {
+  "topic": "numbers.shapes-2d-3d",
+  "title_ru": "Плоские и объёмные фигуры",
+  "screens": [
+   {
+    "ask": "Покажи плоские фигуры",
+    "kind": "scene",
+    "from": "a circle, a triangle, a square, a pentagon, a hexagon"
+   },
+   {
+    "ask": "Какие бывают объёмные фигуры?",
+    "kind": "scene",
+    "from": "a cube, a cuboid, a cylinder, a cone, a sphere, a pyramid"
+   },
+   {
+    "ask": "Сколько граней, рёбер и вершин у куба?",
+    "kind": "scene",
+    "from": "faces, edges and corners marked"
+   },
+   {
+    "ask": "Где у фигуры ось симметрии?",
+    "kind": "scene",
+    "from": "a line of symmetry on a shape"
+   },
+   {
+    "ask": "Что можно сложить из фигур?",
+    "kind": "scene",
+    "from": "shapes combined into a picture"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "math.figures.cube"
+   },
+   {
+    "have": "math.figures.cylinder"
+   },
+   {
+    "have": "math.figures.cone"
+   },
+   {
+    "have": "world.toys.ball"
+   },
+   {
+    "have": "world.household.box"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "kit: the base has no vector cuboid, sphere, or pyramid, and its cube, cylinder, and cone start at age 8. match: the child cannot match a solid with a thing of its shape and get a check.",
+  "gap_tags": [
+   "kit",
+   "match"
+  ]
+ },
+ {
+  "topic": "numbers.directions-turns",
+  "title_ru": "Направление и повороты",
+  "screens": [
+   {
+    "ask": "Где право, а где лево?",
+    "kind": "scene",
+    "from": "left, right, forward and back arrows"
+   },
+   {
+    "ask": "Покажи четверть оборота и пол-оборота",
+    "kind": "scene",
+    "from": "quarter, half and full turns"
+   },
+   {
+    "ask": "Проведи робота по клеткам к цели",
+    "kind": "scene",
+    "from": "a grid path for a robot"
+   },
+   {
+    "ask": "Нарисуй план комнаты",
+    "kind": "scene",
+    "from": "a map of a room"
+   },
+   {
+    "ask": "Что в левом верхнем углу листа?",
+    "kind": "scene",
+    "from": "orientation on a sheet of paper"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "people.children.child_back"
+   },
+   {
+    "new": "world.toys.toy_robot",
+    "ru": "игрушечный робот",
+    "en": "toy robot",
+    "line": "One small wheeled toy robot with a square head, round eyes and arrow buttons with no text.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "order: the child cannot give the robot a list of moves and see it run with a check.",
+  "gap_tags": [
+   "order"
+  ]
+ },
+ {
+  "topic": "numbers.patterns-sequences",
+  "title_ru": "Закономерности в рядах",
+  "screens": [
+   {
+    "ask": "Что будет дальше: круг, квадрат, круг?",
+    "kind": "predict",
+    "from": "a shape pattern to continue"
+   },
+   {
+    "ask": "Какое число пропущено: 2, 4, ?, 8?",
+    "kind": "scene",
+    "from": "a number sequence with a gap"
+   },
+   {
+    "ask": "Как растёт узор из квадратов?",
+    "kind": "scene",
+    "from": "a growing pattern"
+   },
+   {
+    "ask": "Продолжи бусы: красная, синяя, красная",
+    "kind": "scene",
+    "from": "a colour pattern"
+   }
+  ],
+  "pictures": [],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "numbers.charts-tables-early",
+  "title_ru": "Таблицы и пиктограммы",
+  "screens": [
+   {
+    "ask": "Каких фруктов больше всего?",
+    "kind": "scene",
+    "from": "a question about the most and the fewest",
+    "take": "world.food.fruit_chart"
+   },
+   {
+    "ask": "Сделай таблицу: у кого какой питомец",
+    "kind": "table",
+    "from": "a simple table"
+   },
+   {
+    "ask": "Посчитай палочками, сколько птиц прилетело",
+    "kind": "scene",
+    "from": "a tally chart"
+   },
+   {
+    "ask": "Покажи пиктограмму погоды за неделю",
+    "kind": "scene",
+    "from": "a pictogram"
+   },
+   {
+    "ask": "Построй диаграмму наших игрушек",
+    "kind": "chart",
+    "from": "a block diagram"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "space.sky.sun"
+   },
+   {
+    "have": "world.weather.cloud"
+   },
+   {
+    "have": "world.weather.rain_cloud"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "sort: the child cannot put objects into categories before the count.",
+  "gap_tags": [
+   "sort"
+  ]
+ },
+ {
+  "topic": "world.living-nonliving",
+  "title_ru": "Живая и неживая природа",
+  "screens": [
+   {
+    "ask": "Улитка живая, а камень?",
+    "kind": "set",
+    "from": "a stone and a snail"
+   },
+   {
+    "ask": "Как узнать, что это живое?",
+    "kind": "scene",
+    "from": "signs of life: grow, eat, breathe"
+   },
+   {
+    "ask": "Что сделала природа, а что человек?",
+    "kind": "set",
+    "from": "natural and man-made things"
+   },
+   {
+    "ask": "Разложи всё на живое и неживое",
+    "kind": "none",
+    "from": "a sorting board for living, dead and never alive"
+   }
+  ],
+  "pictures": [
+   {
+    "new": "world.animals.snail",
+    "ru": "улитка",
+    "en": "snail",
+    "line": "One garden snail with a spiral brown shell and two eye stalks, side view.",
+    "use": "core"
+   },
+   {
+    "have": "world.things.pebble"
+   },
+   {
+    "have": "world.plants.potted_plant"
+   },
+   {
+    "have": "world.toys.teddy_bear"
+   },
+   {
+    "have": "world.plants.sprout"
+   },
+   {
+    "have": "world.animals.puppy"
+   },
+   {
+    "have": "world.plants.pine_cone"
+   },
+   {
+    "have": "world.toys.block"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "sort: the child cannot put things into living, dead, and never alive and get a check.",
+  "gap_tags": [
+   "sort"
+  ]
+ },
+ {
+  "topic": "world.animal-groups",
+  "title_ru": "Группы животных: звери, птицы, рыбы, насекомые",
+  "screens": [
+   {
+    "ask": "Чем звери отличаются от птиц и рыб?",
+    "kind": "scene",
+    "from": "fur, feathers and scales",
+    "take": "world.animals.body_covers"
+   },
+   {
+    "ask": "Кто такие земноводные?",
+    "kind": "show",
+    "from": "an amphibian"
+   },
+   {
+    "ask": "Кто такие пресмыкающиеся?",
+    "kind": "set",
+    "from": "a reptile"
+   },
+   {
+    "ask": "Кто ест мясо, кто траву, а кто всё?",
+    "kind": "scene",
+    "from": "a carnivore, a herbivore and an omnivore",
+    "take": "world.animals.who_eats_what"
+   },
+   {
+    "ask": "Разложи животных по группам",
+    "kind": "none",
+    "from": "a bird"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.animals.bear"
+   },
+   {
+    "have": "world.animals.owl"
+   },
+   {
+    "have": "world.animals.fish"
+   },
+   {
+    "have": "world.animals.crocodile"
+   },
+   {
+    "have": "world.animals.frog"
+   },
+   {
+    "have": "world.animals.bee"
+   },
+   {
+    "have": "world.animals.turtle"
+   },
+   {
+    "new": "world.animals.lizard",
+    "ru": "ящерица",
+    "en": "lizard",
+    "line": "One green lizard with a long tail and four legs, side view.",
+    "use": "core"
+   },
+   {
+    "new": "world.animals.snake",
+    "ru": "змея",
+    "en": "snake",
+    "line": "One friendly green snake coiled loosely, head raised, no fangs shown.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "world.animals.body_covers",
+    "template": "scene",
+    "line": "Choice: fur, feathers, scales and bare skin, with the bear, the owl, the fish and the frog, and a close circle of the cover.",
+    "pictures": [
+     "world.animals.bear",
+     "world.animals.owl",
+     "world.animals.fish",
+     "world.animals.frog"
+    ]
+   }
+  ],
+  "sounds": [],
+  "gap": "sort: the child cannot put animals into groups and get a check.",
+  "gap_tags": [
+   "sort"
+  ]
+ },
+ {
+  "topic": "world.habitats-needs",
+  "title_ru": "Что нужно живым существам и где они живут",
+  "screens": [
+   {
+    "ask": "Кто живёт в пруду?",
+    "kind": "scene",
+    "from": "a pond habitat"
+   },
+   {
+    "ask": "Что нужно животным, чтобы жить?",
+    "kind": "scene",
+    "from": "food, water, air and shelter icons"
+   },
+   {
+    "ask": "Кто живёт под старым бревном?",
+    "kind": "scene",
+    "from": "a micro-habitat under a log"
+   },
+   {
+    "ask": "Кто живёт в пустыне?",
+    "kind": "set",
+    "from": "a desert habitat"
+   },
+   {
+    "ask": "Кто кого ест в лесу?",
+    "kind": "scene",
+    "from": "a simple food chain"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.homes.pond"
+   },
+   {
+    "have": "world.animals.frog"
+   },
+   {
+    "have": "world.animals.duck"
+   },
+   {
+    "have": "world.animals.fish"
+   },
+   {
+    "have": "world.animals.ant"
+   },
+   {
+    "new": "world.plants.log",
+    "ru": "старое бревно",
+    "en": "fallen log",
+    "line": "One fallen mossy log with bark and a hollow end, side view.",
+    "use": "core"
+   },
+   {
+    "new": "world.animals.earthworm",
+    "ru": "дождевой червь",
+    "en": "earthworm",
+    "line": "One pink earthworm in a soft S curve, side view.",
+    "use": "core"
+   },
+   {
+    "new": "world.animals.snail",
+    "ru": "улитка",
+    "en": "snail",
+    "line": "One garden snail with a spiral brown shell and two eye stalks, side view.",
+    "use": "core"
+   },
+   {
+    "new": "world.animals.camel",
+    "ru": "верблюд",
+    "en": "camel",
+    "line": "One camel with two humps standing, side view.",
+    "use": "core"
+   },
+   {
+    "new": "world.plants.cactus",
+    "ru": "кактус",
+    "en": "cactus",
+    "line": "One tall green cactus with two arms and short spines, no pot.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "sort: the child cannot put animals into their homes and get a check.",
+  "gap_tags": [
+   "sort"
+  ]
+ },
+ {
+  "topic": "world.hot-cold-lands",
+  "title_ru": "Природа жарких и холодных стран",
+  "screens": [
+   {
+    "ask": "Кто живёт там, где жарко, а кто там, где холодно?",
+    "kind": "scene",
+    "from": "a desert with a camel",
+    "take": "world.animals.hot_cold_lands"
+   },
+   {
+    "ask": "Кто живёт в тундре?",
+    "kind": "show",
+    "from": "a tundra with a reindeer"
+   },
+   {
+    "ask": "Какие звери живут в тайге?",
+    "kind": "set",
+    "from": "a coniferous forest with a lynx"
+   },
+   {
+    "ask": "Кто живёт в тропическом лесу?",
+    "kind": "set",
+    "from": "a rainforest with a parrot"
+   },
+   {
+    "ask": "Кто живёт в степи?",
+    "kind": "set",
+    "from": "a steppe"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.animals.polar_bear"
+   },
+   {
+    "have": "world.plants.fir"
+   },
+   {
+    "have": "world.animals.bear"
+   },
+   {
+    "have": "world.animals.squirrel"
+   },
+   {
+    "have": "world.animals.monkey"
+   },
+   {
+    "have": "world.animals.tiger"
+   },
+   {
+    "have": "world.animals.whale"
+   },
+   {
+    "have": "world.animals.horse"
+   },
+   {
+    "new": "world.animals.camel",
+    "ru": "верблюд",
+    "en": "camel",
+    "line": "One camel with two humps standing, side view.",
+    "use": "core"
+   },
+   {
+    "new": "world.animals.reindeer",
+    "ru": "северный олень",
+    "en": "reindeer",
+    "line": "One reindeer with wide antlers and a thick coat, side view.",
+    "use": "core"
+   },
+   {
+    "new": "world.animals.lynx",
+    "ru": "рысь",
+    "en": "lynx",
+    "line": "One lynx with tufted ears, a short tail and a spotted coat, side view.",
+    "use": "core"
+   },
+   {
+    "new": "world.animals.parrot",
+    "ru": "попугай",
+    "en": "parrot",
+    "line": "One red and blue parrot with a curved beak, perched sideways on a short twig.",
+    "use": "core"
+   },
+   {
+    "new": "world.animals.ground_squirrel",
+    "ru": "суслик",
+    "en": "ground squirrel",
+    "line": "One ground squirrel standing upright on its back legs, front view.",
+    "use": "extra"
+   },
+   {
+    "new": "world.animals.eagle",
+    "ru": "орёл",
+    "en": "eagle",
+    "line": "One brown eagle with spread wings and hooked beak, claws visible, side view.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "world.animals.hot_cold_lands",
+    "template": "scene",
+    "line": "Choice: desert, ice, tundra, taiga and rainforest, with a ground colour and one animal of each land.",
+    "pictures": [
+     "world.animals.camel",
+     "world.animals.polar_bear",
+     "world.animals.reindeer",
+     "world.animals.lynx",
+     "world.animals.parrot"
+    ]
+   }
+  ],
+  "sounds": [
+   {
+    "id": "world.sounds.parrot",
+    "ru": "крик попугая",
+    "en": "parrot squawk",
+    "picture": "world.animals.parrot"
+   }
+  ],
+  "gap": "sort: the child cannot put animals into hot and cold lands and get a check.",
+  "gap_tags": [
+   "sort"
+  ]
+ },
+ {
+  "topic": "world.plants-growth",
+  "title_ru": "Строение растения и как оно растёт",
+  "screens": [
+   {
+    "ask": "Из каких частей состоит растение?",
+    "kind": "scene",
+    "from": "root, stem, leaf, flower, fruit and seed"
+   },
+   {
+    "ask": "Как из семечка вырастает растение?",
+    "kind": "scene",
+    "from": "a seed that grows step by step",
+    "take": "world.food.seed_to_fruit"
+   },
+   {
+    "ask": "Что будет с растением без света?",
+    "kind": "predict",
+    "from": "a plant with and without light"
+   },
+   {
+    "ask": "Чем ель отличается от берёзы?",
+    "kind": "set",
+    "from": "a leaf tree and a needle tree"
+   },
+   {
+    "ask": "Что такое луковица?",
+    "kind": "show",
+    "from": "a bulb"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.plants.potted_plant"
+   },
+   {
+    "have": "world.plants.fir"
+   },
+   {
+    "have": "world.plants.birch"
+   },
+   {
+    "have": "world.plants.sprout"
+   },
+   {
+    "new": "world.plants.plant_parts",
+    "ru": "растение с корнем",
+    "en": "whole plant",
+    "line": "One flowering plant out of the soil; parts: root, stem, leaf, flower.",
+    "use": "core"
+   },
+   {
+    "new": "world.plants.tulip_bulb",
+    "ru": "луковица",
+    "en": "flower bulb",
+    "line": "One flower bulb with thin roots below and a green sprout on top.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "world.seeds-pollination",
+  "title_ru": "Опыление и распространение семян",
+  "screens": [
+   {
+    "ask": "Зачем пчела садится на цветок?",
+    "kind": "scene",
+    "from": "a bee on a flower"
+   },
+   {
+    "ask": "Как семена путешествуют?",
+    "kind": "scene",
+    "from": "a seed with wings",
+    "take": "world.plants.seed_travel"
+   },
+   {
+    "ask": "Почему репейник цепляется к шерсти?",
+    "kind": "show",
+    "from": "a burr on fur"
+   },
+   {
+    "ask": "Что внутри яблока?",
+    "kind": "show",
+    "from": "a fruit cut open with seeds"
+   },
+   {
+    "ask": "Зачем птицы едят ягоды?",
+    "kind": "scene",
+    "from": "a bird eating berries"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.animals.bee"
+   },
+   {
+    "have": "world.plants.flower"
+   },
+   {
+    "have": "world.plants.dandelion"
+   },
+   {
+    "have": "world.food.berries"
+   },
+   {
+    "have": "world.animals.sparrow"
+   },
+   {
+    "new": "world.plants.maple_seed",
+    "ru": "крылатка клёна",
+    "en": "maple seed",
+    "line": "One pair of maple seeds with wings, brown and green, lying flat.",
+    "use": "core"
+   },
+   {
+    "new": "world.plants.burdock_burr",
+    "ru": "репейник",
+    "en": "burr",
+    "line": "One round burdock burr with many small hooked spines, brown and green.",
+    "use": "core"
+   },
+   {
+    "new": "world.food.apple_half",
+    "ru": "яблоко в разрезе",
+    "en": "apple cut in half",
+    "line": "One red apple cut in half from top to bottom, showing the core and dark seeds.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "world.plants.seed_travel",
+    "template": "scene",
+    "line": "Choice: by wind, on fur and by a bird, with the maple seed and the dandelion, the burr, and the berries with a sparrow.",
+    "pictures": [
+     "world.plants.maple_seed",
+     "world.plants.dandelion",
+     "world.plants.burdock_burr",
+     "world.food.berries",
+     "world.animals.sparrow"
+    ]
+   }
+  ],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "world.young-and-parents",
+  "title_ru": "Детёныши и взрослые: как растут животные",
+  "screens": [
+   {
+    "ask": "Как из яйца появляется цыплёнок?",
+    "kind": "scene",
+    "from": "an egg, a chick and a hen",
+    "take": "world.animals.chicken_growth"
+   },
+   {
+    "ask": "Как растёт лягушка?",
+    "kind": "scene",
+    "from": "a frog life cycle",
+    "take": "world.animals.frog_growth"
+   },
+   {
+    "ask": "Как гусеница становится бабочкой?",
+    "kind": "scene",
+    "from": "a butterfly life cycle",
+    "take": "world.animals.butterfly_growth"
+   },
+   {
+    "ask": "Покажи маму и малыша",
+    "kind": "scene",
+    "from": "a puppy and a dog",
+    "take": "world.animals.animal_babies"
+   },
+   {
+    "ask": "Как птицы кормят птенцов?",
+    "kind": "show",
+    "from": "parents feeding young"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.animals.chick"
+   },
+   {
+    "have": "world.animals.chicken"
+   },
+   {
+    "have": "world.animals.puppy"
+   },
+   {
+    "have": "world.animals.dog"
+   },
+   {
+    "have": "world.homes.nest_chicks"
+   },
+   {
+    "new": "world.food.egg",
+    "ru": "куриное яйцо",
+    "en": "hen egg",
+    "line": "One whole brown hen egg lying on its side, with a soft shadow edge.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "world.animals.chicken_growth",
+    "template": "scene",
+    "line": "Steps: an egg in a nest, a chick that hatches, a young chick and a hen.",
+    "pictures": [
+     "world.food.egg",
+     "world.animals.chick",
+     "world.animals.chicken",
+     "world.homes.nest"
+    ]
+   }
+  ],
+  "sounds": [],
+  "gap": "match: the child cannot join a baby with its parent and get a check.",
+  "gap_tags": [
+   "match"
+  ]
+ },
+ {
+  "topic": "world.animal-bodies",
+  "title_ru": "Части тела животных и их работа",
+  "screens": [
+   {
+    "ask": "Зачем птице клюв?",
+    "kind": "show",
+    "from": "a beak"
+   },
+   {
+    "ask": "Зачем рыбе плавники?",
+    "kind": "show",
+    "from": "a fin"
+   },
+   {
+    "ask": "Зачем черепахе панцирь, а ежу иголки?",
+    "kind": "set",
+    "from": "a protective cover of spines"
+   },
+   {
+    "ask": "Что люди придумали, подсмотрев у репейника?",
+    "kind": "scene",
+    "from": "a burr fastener copied from nature"
+   },
+   {
+    "ask": "Зачем животным хвост?",
+    "kind": "set",
+    "from": "a tail"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.animals.owl"
+   },
+   {
+    "have": "world.animals.fish"
+   },
+   {
+    "have": "world.animals.turtle"
+   },
+   {
+    "have": "world.animals.hedgehog"
+   },
+   {
+    "have": "world.animals.fox"
+   },
+   {
+    "have": "world.animals.monkey"
+   },
+   {
+    "new": "world.animals.parrot",
+    "ru": "попугай",
+    "en": "parrot",
+    "line": "One red and blue parrot with a curved beak, perched sideways on a short twig.",
+    "use": "core"
+   },
+   {
+    "new": "world.plants.burdock_burr",
+    "ru": "репейник",
+    "en": "burr",
+    "line": "One round burdock burr with many small hooked spines, brown and green.",
+    "use": "core"
+   },
+   {
+    "new": "world.things.velcro_strap",
+    "ru": "липучка",
+    "en": "hook-and-loop strap",
+    "line": "One fabric strap with a hook-and-loop fastener, half open so both sides show.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "match: the child cannot join a body part with its work and get a check.",
+  "gap_tags": [
+   "match"
+  ]
+ },
+ {
+  "topic": "world.materials-properties",
+  "title_ru": "Материалы и их свойства",
+  "screens": [
+   {
+    "ask": "Из чего сделаны эти вещи?",
+    "kind": "set",
+    "from": "wood, metal, plastic, glass, rock, paper and fabric",
+    "take": "world.things.made_of"
+   },
+   {
+    "ask": "Что промокает, а что нет?",
+    "kind": "predict",
+    "from": "a waterproof test"
+   },
+   {
+    "ask": "Что можно согнуть, растянуть или сжать?",
+    "kind": "set",
+    "from": "bending, stretching, squashing and twisting"
+   },
+   {
+    "ask": "Из чего лучше сделать зонтик?",
+    "kind": "predict",
+    "from": "a material chosen for an umbrella"
+   },
+   {
+    "ask": "Можно ли разобрать модель и собрать снова?",
+    "kind": "none",
+    "from": "a model taken apart and built again"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.household.wooden_spoon"
+   },
+   {
+    "have": "world.household.saucepan"
+   },
+   {
+    "have": "world.toys.plastic_bucket"
+   },
+   {
+    "have": "world.household.glass_jar"
+   },
+   {
+    "have": "world.things.pebble"
+   },
+   {
+    "have": "world.toys.paper_boat"
+   },
+   {
+    "have": "world.household.towel"
+   },
+   {
+    "have": "world.toys.ball"
+   },
+   {
+    "new": "world.things.sponge",
+    "ru": "губка",
+    "en": "sponge",
+    "line": "One yellow kitchen sponge with visible holes, three-quarter view.",
+    "use": "core"
+   },
+   {
+    "new": "world.things.umbrella",
+    "ru": "зонт",
+    "en": "umbrella",
+    "line": "One open umbrella with a curved handle, blue canopy, three-quarter view.",
+    "use": "core"
+   },
+   {
+    "new": "world.things.rubber_band",
+    "ru": "резинка",
+    "en": "rubber band",
+    "line": "One stretched rubber band in bright red, pulled into a long loop.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "world.things.made_of",
+    "template": "set",
+    "line": "Six things of six materials: wood, metal, plastic, glass, paper and fabric, each with one line on what the material can do.",
+    "pictures": [
+     "world.household.wooden_spoon",
+     "world.household.saucepan",
+     "world.toys.plastic_bucket",
+     "world.household.glass_jar",
+     "world.toys.paper_boat",
+     "world.household.towel"
+    ]
+   }
+  ],
+  "sounds": [],
+  "gap": "sort: the child cannot put things by material and get a check.",
+  "gap_tags": [
+   "sort"
+  ]
+ },
+ {
+  "topic": "world.heating-cooling",
+  "title_ru": "Нагревание и охлаждение: таяние и замерзание",
+  "screens": [
+   {
+    "ask": "Что будет со льдом в тёплой комнате?",
+    "kind": "predict",
+    "from": "ice melting"
+   },
+   {
+    "ask": "Как вода превращается в лёд?",
+    "kind": "scene",
+    "from": "water freezing"
+   },
+   {
+    "ask": "Почему шоколад тает в руке?",
+    "kind": "show",
+    "from": "chocolate melting"
+   },
+   {
+    "ask": "Можно ли сварить яйцо обратно сырым?",
+    "kind": "scene",
+    "from": "a change that goes back and one that does not",
+    "take": "world.food.melt_or_freeze"
+   },
+   {
+    "ask": "Что показывает термометр?",
+    "kind": "scene",
+    "from": "a thermometer"
+   }
+  ],
+  "pictures": [
+   {
+    "new": "world.food.ice_cube",
+    "ru": "кубик льда",
+    "en": "ice cube",
+    "line": "One ice cube with light blue edges and a soft shine, three-quarter view.",
+    "use": "core"
+   },
+   {
+    "new": "world.food.chocolate_bar",
+    "ru": "плитка шоколада",
+    "en": "chocolate bar",
+    "line": "One bar of brown chocolate in squares with no wrapper and no text.",
+    "use": "core"
+   },
+   {
+    "new": "world.food.boiled_egg",
+    "ru": "варёное яйцо",
+    "en": "boiled egg",
+    "line": "One boiled egg cut in half, white with a yellow yolk, with a grey edge line.",
+    "use": "core"
+   },
+   {
+    "new": "world.food.egg",
+    "ru": "куриное яйцо",
+    "en": "hen egg",
+    "line": "One whole brown hen egg lying on its side, with a soft shadow edge.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "world.food.melt_or_freeze",
+    "template": "scene",
+    "line": "Choice: ice, chocolate and an egg, with a cold and a hot state of each and a mark for a change that goes back or not.",
+    "pictures": [
+     "world.food.ice_cube",
+     "world.food.chocolate_bar",
+     "world.food.egg",
+     "world.food.boiled_egg"
+    ]
+   }
+  ],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "world.push-pull",
+  "title_ru": "Толкаем и тянем: движение",
+  "screens": [
+   {
+    "ask": "Как далеко покатится мяч, если толкнуть сильнее?",
+    "kind": "predict",
+    "from": "a strong and a gentle push"
+   },
+   {
+    "ask": "Тележку толкают или тянут?",
+    "kind": "scene",
+    "from": "a wagon pulled"
+   },
+   {
+    "ask": "Где машинка поедет быстрее: на крутой горке или на пологой?",
+    "kind": "predict",
+    "from": "a ramp with a toy car"
+   },
+   {
+    "ask": "Что будет, если два мяча столкнутся?",
+    "kind": "scene",
+    "from": "two balls that collide"
+   },
+   {
+    "ask": "Как изменить направление мяча?",
+    "kind": "scene",
+    "from": "a change of direction"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.toys.ball"
+   },
+   {
+    "have": "world.toys.toy_car"
+   },
+   {
+    "new": "world.toys.toy_wagon",
+    "ru": "игрушечная тележка",
+    "en": "toy wagon",
+    "line": "One red toy wagon with four wheels and a long pull handle, side view.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "world.sunlight-warmth",
+  "title_ru": "Солнце греет землю",
+  "screens": [
+   {
+    "ask": "Где теплее: на солнце или в тени?",
+    "kind": "predict",
+    "from": "a thermometer in sun and in shade"
+   },
+   {
+    "ask": "Что нагреется быстрее: песок или вода?",
+    "kind": "predict",
+    "from": "sun on sand and on water"
+   },
+   {
+    "ask": "Какая футболка нагреется сильнее: тёмная или светлая?",
+    "kind": "predict",
+    "from": "a dark and a light surface"
+   },
+   {
+    "ask": "Как спрятаться от солнца?",
+    "kind": "set",
+    "from": "an umbrella that gives shade"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "space.sky.sun"
+   },
+   {
+    "have": "world.clothes.tshirt"
+   },
+   {
+    "have": "world.clothes.sun_hat"
+   },
+   {
+    "have": "world.plants.oak"
+   },
+   {
+    "new": "world.things.umbrella",
+    "ru": "зонт",
+    "en": "umbrella",
+    "line": "One open umbrella with a curved handle, blue canopy, three-quarter view.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "world.light-sound-early",
+  "title_ru": "Свет и звук",
+  "screens": [
+   {
+    "ask": "Почему барабан звучит?",
+    "kind": "scene",
+    "from": "a drum that vibrates"
+   },
+   {
+    "ask": "Почему звенит струна?",
+    "kind": "scene",
+    "from": "a plucked string"
+   },
+   {
+    "ask": "Что видно в тёмной коробке без фонарика?",
+    "kind": "predict",
+    "from": "a dark box and a torch"
+   },
+   {
+    "ask": "Откуда берётся тень?",
+    "kind": "scene",
+    "from": "a shadow"
+   },
+   {
+    "ask": "Как работает зеркало?",
+    "kind": "show",
+    "from": "a mirror"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.music.drum"
+   },
+   {
+    "have": "world.toys.teddy_bear"
+   },
+   {
+    "new": "world.music.guitar",
+    "ru": "гитара",
+    "en": "guitar",
+    "line": "One acoustic guitar with six strings, front view, no logo.",
+    "use": "core"
+   },
+   {
+    "new": "world.things.torch",
+    "ru": "фонарик",
+    "en": "torch",
+    "line": "One handheld torch that shines a short soft beam, side view.",
+    "use": "core"
+   },
+   {
+    "new": "world.household.hand_mirror",
+    "ru": "ручное зеркало",
+    "en": "hand mirror",
+    "line": "One round hand mirror with a coloured frame and a light blue glass edge, no reflection.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [
+   {
+    "id": "world.sounds.guitar",
+    "ru": "звук гитарной струны",
+    "en": "plucked guitar string",
+    "picture": "world.music.guitar"
+   }
+  ],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "world.weather-seasons",
+  "title_ru": "Погода, сезоны, долгота дня",
+  "screens": [
+   {
+    "ask": "Какая сегодня погода? Отметим в таблице погоды",
+    "kind": "table",
+    "from": "a weather chart"
+   },
+   {
+    "ask": "Откуда дует ветер?",
+    "kind": "scene",
+    "from": "a wind sock"
+   },
+   {
+    "ask": "Почему зимой день короткий, а летом длинный?",
+    "kind": "scene",
+    "from": "a short winter day and a long summer day"
+   },
+   {
+    "ask": "Как дерево меняется по временам года?",
+    "kind": "scene",
+    "from": "one tree in four seasons",
+    "take": "world.plants.birch_seasons"
+   },
+   {
+    "ask": "Что делать, если началась гроза?",
+    "kind": "show",
+    "from": "a storm warning"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "space.sky.sun"
+   },
+   {
+    "have": "world.weather.cloud"
+   },
+   {
+    "have": "world.weather.rain_cloud"
+   },
+   {
+    "have": "world.weather.snowflake"
+   },
+   {
+    "new": "world.weather.wind_sock",
+    "ru": "ветроуказатель",
+    "en": "wind sock",
+    "line": "One red and white striped wind sock on a short pole, filled by wind.",
+    "use": "core"
+   },
+   {
+    "new": "world.weather.thunder_cloud",
+    "ru": "грозовая туча",
+    "en": "thunder cloud",
+    "line": "One dark grey storm cloud with one yellow lightning bolt below.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [
+   {
+    "id": "world.sounds.thunder",
+    "ru": "гром",
+    "en": "thunder",
+    "picture": "world.weather.thunder_cloud"
+   }
+  ],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "world.sky-patterns",
+  "title_ru": "Солнце, Луна, звёзды",
+  "screens": [
+   {
+    "ask": "Почему Луна меняет форму?",
+    "kind": "scene",
+    "from": "phases of the Moon",
+    "take": "space.sky.moon_phases"
+   },
+   {
+    "ask": "Где встаёт и где садится солнце?",
+    "kind": "scene",
+    "from": "sunrise and sunset"
+   },
+   {
+    "ask": "Покажи созвездие Большой Медведицы",
+    "kind": "scene",
+    "from": "a constellation"
+   },
+   {
+    "ask": "Почему бывает день и ночь?",
+    "kind": "scene",
+    "from": "day and night on a globe"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "space.sky.moon"
+   },
+   {
+    "have": "space.sky.sun"
+   },
+   {
+    "have": "space.sky.star"
+   },
+   {
+    "have": "space.sky.earth"
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "space.sky.moon_phases",
+    "template": "scene",
+    "line": "Steps: new moon, crescent, half, full moon and back, with the moon picture and a dark shade over the hidden part.",
+    "pictures": [
+     "space.sky.moon",
+     "space.sky.star"
+    ]
+   }
+  ],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "world.land-water",
+  "title_ru": "Суша и вода: горы, реки, моря",
+  "screens": [
+   {
+    "ask": "Чем гора отличается от холма?",
+    "kind": "set",
+    "from": "a mountain"
+   },
+   {
+    "ask": "Что такое остров?",
+    "kind": "show",
+    "from": "an island"
+   },
+   {
+    "ask": "Откуда течёт река и куда?",
+    "kind": "scene",
+    "from": "a river"
+   },
+   {
+    "ask": "Почему на карте вода синяя, а суша зелёная?",
+    "kind": "scene",
+    "from": "a map with land and water colours"
+   },
+   {
+    "ask": "Как вода и ветер разрушают скалы?",
+    "kind": "scene",
+    "from": "land worn away by wind and water"
+   }
+  ],
+  "pictures": [
+   {
+    "new": "world.land.mountain",
+    "ru": "гора",
+    "en": "mountain",
+    "line": "One tall rocky mountain with a snowy peak with a grey edge, alone.",
+    "use": "core"
+   },
+   {
+    "new": "world.land.hill",
+    "ru": "холм",
+    "en": "hill",
+    "line": "One low round grassy hill, alone, side view.",
+    "use": "core"
+   },
+   {
+    "new": "world.land.island",
+    "ru": "остров",
+    "en": "island",
+    "line": "One small sandy island with two palm trees in a ring of blue water, seen from above at an angle.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "kit: a map with land and water needs a world map, and the kit has no map element. photo: a real river, a sea, and a flood barrier are places, not one thing.",
+  "gap_tags": [
+   "kit",
+   "photo"
+  ]
+ },
+ {
+  "topic": "world.protect-nature",
+  "title_ru": "Охрана природы и сортировка отходов",
+  "screens": [
+   {
+    "ask": "Куда выбрасывать бумагу, стекло и пластик?",
+    "kind": "set",
+    "from": "recycling bins"
+   },
+   {
+    "ask": "Почему нельзя оставлять кран открытым?",
+    "kind": "scene",
+    "from": "a tap turned off"
+   },
+   {
+    "ask": "Как правильно посадить дерево?",
+    "kind": "scene",
+    "from": "planting a tree"
+   },
+   {
+    "ask": "Чем покормить птиц зимой?",
+    "kind": "scene",
+    "from": "feeding birds in winter"
+   },
+   {
+    "ask": "Почему нельзя рвать цветы?",
+    "kind": "show",
+    "from": "a flower left to grow"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.household.glass_jar"
+   },
+   {
+    "have": "world.household.box"
+   },
+   {
+    "have": "world.plants.sprout"
+   },
+   {
+    "have": "world.things.bird_feeder"
+   },
+   {
+    "have": "world.animals.sparrow"
+   },
+   {
+    "have": "world.plants.daisy"
+   },
+   {
+    "have": "world.things.litter_bin"
+   },
+   {
+    "new": "world.things.recycling_bin",
+    "ru": "контейнер для сортировки",
+    "en": "recycling bin",
+    "line": "One green lidded bin with a white arrow loop mark and no text, three-quarter view.",
+    "use": "core"
+   },
+   {
+    "new": "world.things.plastic_bottle",
+    "ru": "пластиковая бутылка",
+    "en": "plastic bottle",
+    "line": "One empty clear plastic bottle with a blue cap, with a light blue edge, no label.",
+    "use": "core"
+   },
+   {
+    "new": "world.things.tin_can",
+    "ru": "жестяная банка",
+    "en": "tin can",
+    "line": "One empty open tin can with ridges, no label, three-quarter view.",
+    "use": "core"
+   },
+   {
+    "new": "world.household.tap",
+    "ru": "водопроводный кран",
+    "en": "water tap",
+    "line": "One shiny water tap with one drop at its spout, side view.",
+    "use": "core"
+   },
+   {
+    "new": "world.things.spade",
+    "ru": "лопата",
+    "en": "spade",
+    "line": "One garden spade with a wooden handle and a metal blade, upright.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "sort: the child cannot put litter into recycling bins and get a check. country: the colours of recycling bins differ by country, so the picture is one bin of no country.",
+  "gap_tags": [
+   "sort",
+   "country"
+  ]
+ },
+ {
+  "topic": "world.observe-test",
+  "title_ru": "Наблюдаем, проводим опыты, записываем",
+  "screens": [
+   {
+    "ask": "Что видно в лупу?",
+    "kind": "scene",
+    "from": "a magnifying glass"
+   },
+   {
+    "ask": "Проведём опыт: в каком стакане лёд растает быстрее?",
+    "kind": "predict",
+    "from": "a test of two cups"
+   },
+   {
+    "ask": "Что ты думаешь, что будет? Сделаем прогноз",
+    "kind": "predict",
+    "from": "a prediction card"
+   },
+   {
+    "ask": "Нарисуй диаграмму наших наблюдений",
+    "kind": "chart",
+    "from": "a chart of results"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.things.magnifier"
+   },
+   {
+    "have": "world.animals.ladybug"
+   },
+   {
+    "have": "world.household.cup"
+   },
+   {
+    "new": "world.food.ice_cube",
+    "ru": "кубик льда",
+    "en": "ice cube",
+    "line": "One ice cube with light blue edges and a soft shine, three-quarter view.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "people.family-traditions",
+  "title_ru": "Семья, родственники, семейные традиции",
+  "screens": [
+   {
+    "ask": "Нарисуй наше семейное древо",
+    "kind": "scene",
+    "from": "a family tree"
+   },
+   {
+    "ask": "Какие дела по дому делает каждый в семье?",
+    "kind": "set",
+    "from": "chores shared in the family"
+   },
+   {
+    "ask": "Как мы празднуем день рождения в семье?",
+    "kind": "scene",
+    "from": "a family celebration"
+   },
+   {
+    "ask": "Зачем знать свой адрес?",
+    "kind": "none",
+    "from": "a home address card"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "people.family.grandmother"
+   },
+   {
+    "have": "people.family.grandfather"
+   },
+   {
+    "have": "people.family.mother"
+   },
+   {
+    "have": "people.family.father"
+   },
+   {
+    "have": "people.family.baby"
+   },
+   {
+    "have": "world.things.watering_can"
+   },
+   {
+    "have": "world.household.iron"
+   },
+   {
+    "have": "world.holidays.birthday_cake"
+   },
+   {
+    "have": "world.holidays.gift"
+   },
+   {
+    "new": "world.household.broom",
+    "ru": "веник",
+    "en": "broom",
+    "line": "One broom with a wooden handle and straw bristles, upright.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "country: an address card has the form of one country, and a screen must not hold the address of the child. photo: grandparents' photos are photos of one family.",
+  "gap_tags": [
+   "country",
+   "photo"
+  ]
+ },
+ {
+  "topic": "people.school-life",
+  "title_ru": "Школа: правила, одноклассники, распорядок",
+  "screens": [
+   {
+    "ask": "Что положить в школьный рюкзак?",
+    "kind": "set",
+    "from": "a school bag with things"
+   },
+   {
+    "ask": "Покажи моё расписание уроков",
+    "kind": "table",
+    "from": "a timetable"
+   },
+   {
+    "ask": "Что делают на перемене?",
+    "kind": "scene",
+    "from": "break time"
+   },
+   {
+    "ask": "Как правильно сидеть за партой?",
+    "kind": "show",
+    "from": "a safe posture at the desk"
+   },
+   {
+    "ask": "Покажи класс: где доска, парты и учитель",
+    "kind": "scene",
+    "from": "a classroom"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.toys.ball"
+   },
+   {
+    "new": "world.school.school_bag",
+    "ru": "школьный рюкзак",
+    "en": "school bag",
+    "line": "One child's school backpack with two straps and a front pocket, no logo.",
+    "use": "core"
+   },
+   {
+    "new": "world.school.pencil_case",
+    "ru": "пенал",
+    "en": "pencil case",
+    "line": "One zipped fabric pencil case, closed, three-quarter view, no text.",
+    "use": "core"
+   },
+   {
+    "new": "world.school.exercise_book",
+    "ru": "тетрадь",
+    "en": "exercise book",
+    "line": "One closed exercise book with a plain blue cover and no text, lying at an angle.",
+    "use": "core"
+   },
+   {
+    "new": "world.school.pencil",
+    "ru": "карандаш",
+    "en": "pencil",
+    "line": "One sharpened yellow pencil with an eraser end, lying diagonally.",
+    "use": "core"
+   },
+   {
+    "new": "world.school.eraser",
+    "ru": "ластик",
+    "en": "eraser",
+    "line": "One small two-colour eraser block, three-quarter view, no text.",
+    "use": "extra"
+   },
+   {
+    "new": "world.school.school_desk",
+    "ru": "парта",
+    "en": "school desk",
+    "line": "One pupil's desk with a chair, wooden top, three-quarter view, nothing on it.",
+    "use": "core"
+   },
+   {
+    "new": "world.school.blackboard",
+    "ru": "школьная доска",
+    "en": "chalkboard",
+    "line": "One green chalkboard in a wooden frame with a chalk ledge, blank, front view.",
+    "use": "core"
+   },
+   {
+    "new": "people.jobs.school_teacher",
+    "ru": "учитель",
+    "en": "school teacher",
+    "line": "Soft 3D adult figure in the look of people.jobs.doctor: a school teacher holds a closed book and points up with one hand, front view.",
+    "use": "core"
+   },
+   {
+    "new": "people.children.desk_posture",
+    "ru": "ребёнок сидит за партой",
+    "en": "child sitting at a desk",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child sits upright at a small desk, feet flat, side view, a blank sheet on the desk.",
+    "use": "core"
+   },
+   {
+    "new": "people.children.running",
+    "ru": "ребёнок бежит",
+    "en": "running child",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child runs to the right, arms bent, one foot off the ground, side view.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "country: a school building and a classroom look different in each country, so a screen shows single school things.",
+  "gap_tags": [
+   "country"
+  ]
+ },
+ {
+  "topic": "people.jobs-work",
+  "title_ru": "Профессии и труд людей",
+  "screens": [
+   {
+    "ask": "Какие бывают профессии?",
+    "kind": "set",
+    "from": "a farmer"
+   },
+   {
+    "ask": "Что делает программист?",
+    "kind": "show",
+    "from": "a programmer"
+   },
+   {
+    "ask": "Как хлеб попадает на стол?",
+    "kind": "scene",
+    "from": "bread from the field to the shop",
+    "take": "world.food.bread_path"
+   },
+   {
+    "ask": "Что делает лётчик?",
+    "kind": "show",
+    "from": "a pilot"
+   },
+   {
+    "ask": "Кто работает на заводе?",
+    "kind": "show",
+    "from": "a factory worker"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "people.jobs.builder"
+   },
+   {
+    "have": "people.jobs.doctor"
+   },
+   {
+    "have": "world.food.bread"
+   },
+   {
+    "have": "world.places.shop"
+   },
+   {
+    "have": "world.transport.plane"
+   },
+   {
+    "new": "people.jobs.farmer",
+    "ru": "фермер",
+    "en": "farmer",
+    "line": "Soft 3D adult figure in the look of people.jobs.doctor: a farmer in boots and work clothes holds a basket of vegetables, front view.",
+    "use": "core"
+   },
+   {
+    "new": "people.jobs.pilot",
+    "ru": "лётчик",
+    "en": "pilot",
+    "line": "Soft 3D adult figure in the look of people.jobs.doctor: a pilot in a plain uniform and cap, no badge text, front view.",
+    "use": "core"
+   },
+   {
+    "new": "people.jobs.programmer",
+    "ru": "программист",
+    "en": "programmer",
+    "line": "Soft 3D adult figure in the look of people.jobs.doctor: a programmer sits at a laptop with a blank screen, three-quarter view.",
+    "use": "core"
+   },
+   {
+    "new": "people.jobs.factory_worker",
+    "ru": "рабочий на заводе",
+    "en": "factory worker",
+    "line": "Soft 3D adult figure in the look of people.jobs.doctor: a factory worker in overalls, safety glasses and gloves holds a wrench, front view.",
+    "use": "core"
+   },
+   {
+    "new": "world.plants.wheat",
+    "ru": "колос пшеницы",
+    "en": "ear of wheat",
+    "line": "One golden ear of wheat on its long stem, upright.",
+    "use": "core"
+   },
+   {
+    "new": "world.food.flour_bag",
+    "ru": "мешок муки",
+    "en": "bag of flour",
+    "line": "One tied cloth sack of flour with a little flour on top, no text.",
+    "use": "core"
+   },
+   {
+    "new": "world.transport.tractor",
+    "ru": "трактор",
+    "en": "tractor",
+    "line": "One green farm tractor with big back wheels, side view, no logo.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "world.food.bread_path",
+    "template": "scene",
+    "line": "Steps: wheat in a field, a tractor at the harvest, flour, bread, and the shop.",
+    "pictures": [
+     "world.plants.wheat",
+     "world.transport.tractor",
+     "world.food.flour_bag",
+     "world.food.bread",
+     "world.places.shop"
+    ]
+   }
+  ],
+  "sounds": [
+   {
+    "id": "world.sounds.tractor",
+    "ru": "трактор",
+    "en": "tractor engine",
+    "picture": "world.transport.tractor"
+   }
+  ],
+  "gap": "match: the child cannot join a tool with its job and get a check. photo: a farm, a factory, and a building site are places, not one thing.",
+  "gap_tags": [
+   "match",
+   "photo"
+  ]
+ },
+ {
+  "topic": "people.my-country",
+  "title_ru": "Моя страна: столица, символы, народы",
+  "screens": [
+   {
+    "ask": "Какой флаг у нашей страны?",
+    "kind": "scene",
+    "from": "the national flag"
+   },
+   {
+    "ask": "Какая столица у нашей страны?",
+    "kind": "none",
+    "from": "the capital city"
+   },
+   {
+    "ask": "Покажи нашу страну на карте",
+    "kind": "none",
+    "from": "a map of the country"
+   },
+   {
+    "ask": "Как звучит гимн нашей страны?",
+    "kind": "none",
+    "from": "the coat of arms and the anthem"
+   }
+  ],
+  "pictures": [],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "country: the map, the capital, the flag, the coat of arms, the anthem, and the peoples are of one country, so the model writes them at request time and the base holds nothing. kit: a country map needs a map element. photo: the capital and the landmarks are photos of places. music: an anthem is longer than one sound.",
+  "gap_tags": [
+   "country",
+   "kit",
+   "photo",
+   "music"
+  ]
+ },
+ {
+  "topic": "people.local-maps",
+  "title_ru": "Моя местность и простые карты",
+  "screens": [
+   {
+    "ask": "Нарисуй план школы",
+    "kind": "scene",
+    "from": "a map of a school"
+   },
+   {
+    "ask": "Что значат значки на карте?",
+    "kind": "scene",
+    "from": "a map key"
+   },
+   {
+    "ask": "Где север, юг, запад и восток?",
+    "kind": "scene",
+    "from": "compass directions north, south, east and west"
+   },
+   {
+    "ask": "Как дойти до школы?",
+    "kind": "scene",
+    "from": "a route to school"
+   },
+   {
+    "ask": "Как выглядит город сверху?",
+    "kind": "none",
+    "from": "an aerial photo"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.places.house"
+   },
+   {
+    "have": "world.plants.oak"
+   },
+   {
+    "new": "world.things.compass",
+    "ru": "компас",
+    "en": "compass",
+    "line": "One round hand compass with a red and white needle and no letters, top view.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "photo: an aerial photo is a photo of a real place. kit: a map key needs map signs, and the kit has none.",
+  "gap_tags": [
+   "photo",
+   "kit"
+  ]
+ },
+ {
+  "topic": "people.continents-oceans",
+  "title_ru": "Материки и океаны",
+  "screens": [
+   {
+    "ask": "Покажи глобус",
+    "kind": "show",
+    "from": "a globe"
+   },
+   {
+    "ask": "Какие есть материки?",
+    "kind": "scene",
+    "from": "the seven continents"
+   },
+   {
+    "ask": "Какие есть океаны?",
+    "kind": "scene",
+    "from": "the five oceans"
+   },
+   {
+    "ask": "Где на Земле жарко, а где холодно?",
+    "kind": "scene",
+    "from": "hot and cold areas on a map"
+   },
+   {
+    "ask": "Собери карту мира из кусочков",
+    "kind": "none",
+    "from": "a world map puzzle"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "space.sky.earth"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "kit: a globe, seven continents, and five oceans need a world map with named parts, and the earth picture shows three continents; an image model draws land shapes wrongly, so no globe picture is planned. order: the child cannot put the pieces of a map puzzle in place.",
+  "gap_tags": [
+   "kit",
+   "order"
+  ]
+ },
+ {
+  "topic": "people.long-ago",
+  "title_ru": "Давным-давно: события и знаменитые люди",
+  "screens": [
+   {
+    "ask": "Что было раньше, а что потом? Покажи линию времени",
+    "kind": "scene",
+    "from": "a timeline"
+   },
+   {
+    "ask": "Каким был первый самолёт?",
+    "kind": "show",
+    "from": "the first aeroplane"
+   },
+   {
+    "ask": "Во что играли бабушки и дедушки?",
+    "kind": "set",
+    "from": "toys of grandparents' time"
+   },
+   {
+    "ask": "Чем старый телефон отличается от нового?",
+    "kind": "set",
+    "from": "a timeline"
+   },
+   {
+    "ask": "На чём плавали первые путешественники?",
+    "kind": "show",
+    "from": "a famous explorer"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.transport.old_car"
+   },
+   {
+    "have": "world.transport.car"
+   },
+   {
+    "have": "world.toys.spinning_top"
+   },
+   {
+    "have": "world.toys.clay_whistle"
+   },
+   {
+    "have": "world.things.old_phone"
+   },
+   {
+    "have": "world.things.smartphone"
+   },
+   {
+    "new": "world.transport.early_plane",
+    "ru": "первый самолёт",
+    "en": "early aeroplane",
+    "line": "One early biplane of wood and cloth with two wings and a propeller, side view.",
+    "use": "core"
+   },
+   {
+    "new": "world.toys.rocking_horse",
+    "ru": "лошадка-качалка",
+    "en": "rocking horse",
+    "line": "One wooden rocking horse with a painted mane on curved rockers, side view.",
+    "use": "core"
+   },
+   {
+    "new": "world.transport.sailing_ship",
+    "ru": "парусник",
+    "en": "sailing ship",
+    "line": "One old wooden sailing ship with three masts and white sails with a grey edge, side view.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "country: a great fire, a famous explorer, and a home-town monument are events and people of one country, so the model names them at request time. photo: an old photograph and a monument are photos. order: the child cannot put pictures on a time line and get a check.",
+  "gap_tags": [
+   "country",
+   "photo",
+   "order"
+  ]
+ },
+ {
+  "topic": "people.holidays-customs",
+  "title_ru": "Праздники и обычаи народов",
+  "screens": [
+   {
+    "ask": "Что такое праздник урожая?",
+    "kind": "scene",
+    "from": "a harvest festival"
+   },
+   {
+    "ask": "Что готовят на праздник у разных народов?",
+    "kind": "set",
+    "from": "traditional food for a holiday"
+   },
+   {
+    "ask": "Сделаем праздничную открытку",
+    "kind": "scene",
+    "from": "a holiday card"
+   },
+   {
+    "ask": "Что бывает на народном празднике?",
+    "kind": "set",
+    "from": "a folk festival"
+   },
+   {
+    "ask": "Как выглядит праздничный парад?",
+    "kind": "none",
+    "from": "a state holiday parade"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.things.basket"
+   },
+   {
+    "have": "world.food.pumpkin"
+   },
+   {
+    "have": "world.food.apple"
+   },
+   {
+    "have": "world.holidays.birthday_cake"
+   },
+   {
+    "have": "world.food.flatbread"
+   },
+   {
+    "have": "world.food.rice_bowl"
+   },
+   {
+    "have": "world.food.noodles"
+   },
+   {
+    "have": "world.holidays.lantern"
+   },
+   {
+    "have": "world.toys.clay_whistle"
+   },
+   {
+    "new": "world.plants.wheat",
+    "ru": "колос пшеницы",
+    "en": "ear of wheat",
+    "line": "One golden ear of wheat on its long stem, upright.",
+    "use": "core"
+   },
+   {
+    "new": "world.holidays.greeting_card",
+    "ru": "открытка",
+    "en": "greeting card",
+    "line": "One folded greeting card standing open a little, a flower on its front and no text.",
+    "use": "core"
+   },
+   {
+    "new": "world.food.pancakes",
+    "ru": "блины",
+    "en": "pancakes",
+    "line": "One stack of thin golden pancakes on a plate, three-quarter view.",
+    "use": "extra"
+   },
+   {
+    "new": "world.food.dumplings",
+    "ru": "пельмени",
+    "en": "dumplings",
+    "line": "One plate of steamed dumplings, about six, three-quarter view.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "country: a state holiday parade and a national holiday are of one country, so the model names them at request time. music: a holiday song or a concert is longer than one sound.",
+  "gap_tags": [
+   "country",
+   "music"
+  ]
+ },
+ {
+  "topic": "body.body-senses",
+  "title_ru": "Части тела и органы чувств",
+  "screens": [
+   {
+    "ask": "Покажи части тела",
+    "kind": "scene",
+    "from": "a labelled body diagram",
+    "take": "body.outside.body_parts"
+   },
+   {
+    "ask": "Какие у человека органы чувств?",
+    "kind": "scene",
+    "from": "the five senses and their organs",
+    "take": "body.outside.five_senses"
+   },
+   {
+    "ask": "Как бьётся сердце?",
+    "kind": "scene",
+    "from": "a heartbeat"
+   },
+   {
+    "ask": "Покажи скелет человека",
+    "kind": "scene",
+    "from": "a skeleton outline"
+   },
+   {
+    "ask": "Как сидеть, чтобы спина была прямой?",
+    "kind": "show",
+    "from": "posture when sitting"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "body.outside.face"
+   },
+   {
+    "have": "body.outside.hand"
+   },
+   {
+    "have": "body.human.heart"
+   },
+   {
+    "have": "body.human.skeleton"
+   },
+   {
+    "have": "body.human.eye"
+   },
+   {
+    "have": "body.human.ear"
+   },
+   {
+    "new": "people.children.desk_posture",
+    "ru": "ребёнок сидит за партой",
+    "en": "child sitting at a desk",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child sits upright at a small desk, feet flat, side view, a blank sheet on the desk.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "body.healthy-habits",
+  "title_ru": "Здоровый образ жизни: еда, движение, гигиена",
+  "screens": [
+   {
+    "ask": "Что положить на полезную тарелку?",
+    "kind": "scene",
+    "from": "a healthy plate"
+   },
+   {
+    "ask": "Как правильно чистить зубы?",
+    "kind": "scene",
+    "from": "brushing teeth twice a day"
+   },
+   {
+    "ask": "Как мыть руки, чтобы смыть микробы?",
+    "kind": "scene",
+    "from": "hand washing and germs",
+    "take": "body.outside.wash_hands"
+   },
+   {
+    "ask": "Сколько нужно спать?",
+    "kind": "scene",
+    "from": "enough sleep"
+   },
+   {
+    "ask": "Сделаем зарядку",
+    "kind": "scene",
+    "from": "morning exercises"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.household.plate"
+   },
+   {
+    "have": "world.food.carrot"
+   },
+   {
+    "have": "world.food.apple"
+   },
+   {
+    "have": "world.food.bread"
+   },
+   {
+    "have": "world.food.porridge"
+   },
+   {
+    "have": "world.household.toothbrush"
+   },
+   {
+    "have": "world.household.toothpaste"
+   },
+   {
+    "have": "body.human.tooth"
+   },
+   {
+    "have": "world.household.soap"
+   },
+   {
+    "new": "people.children.sleeping",
+    "ru": "ребёнок спит",
+    "en": "sleeping child",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child sleeps on one side under a blanket with the head on a pillow, eyes closed.",
+    "use": "core"
+   },
+   {
+    "new": "people.children.jumping",
+    "ru": "ребёнок прыгает",
+    "en": "jumping child",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child jumps up with both arms raised and both feet off the ground, front view.",
+    "use": "core"
+   },
+   {
+    "new": "people.children.stretching",
+    "ru": "ребёнок делает зарядку",
+    "en": "child stretching",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child stretches both arms high above the head, on tiptoe, front view.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "sort: the child cannot put food on the healthy plate and get a check. motion: an exercise needs a figure that moves, and a picture is still.",
+  "gap_tags": [
+   "sort",
+   "motion"
+  ]
+ },
+ {
+  "topic": "body.safety-roads-home",
+  "title_ru": "Безопасность: дорога, дом, незнакомые люди",
+  "screens": [
+   {
+    "ask": "Как переходить дорогу?",
+    "kind": "scene",
+    "from": "a zebra crossing",
+    "take": "world.transport.road_crossing"
+   },
+   {
+    "ask": "Какие вещи в доме опасны?",
+    "kind": "set",
+    "from": "a fire hazard"
+   },
+   {
+    "ask": "Как позвонить в экстренную службу?",
+    "kind": "scene",
+    "from": "an emergency call on a phone"
+   },
+   {
+    "ask": "Что делать, если я потерялся в толпе?",
+    "kind": "scene",
+    "from": "a plan for being lost in a crowd"
+   },
+   {
+    "ask": "Как заклеить царапину?",
+    "kind": "show",
+    "from": "a plaster on a scratch"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.things.candle"
+   },
+   {
+    "have": "world.household.iron"
+   },
+   {
+    "have": "world.household.scissors"
+   },
+   {
+    "have": "world.household.knife"
+   },
+   {
+    "have": "world.household.medicine"
+   },
+   {
+    "have": "world.things.smartphone"
+   },
+   {
+    "new": "world.things.matches",
+    "ru": "спички",
+    "en": "matches",
+    "line": "One small open box of matches with three matches beside it, no text.",
+    "use": "core"
+   },
+   {
+    "new": "world.household.plaster",
+    "ru": "пластырь",
+    "en": "plaster",
+    "line": "One sticking plaster with a light tan colour and a darker edge, lying flat.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "country: an emergency number and road signs differ by country, so the model writes them at request time and the base holds no sign. sort: the child cannot put things into safe and dangerous and get a check.",
+  "gap_tags": [
+   "country",
+   "sort"
+  ]
+ },
+ {
+  "topic": "arts.artists-artworks",
+  "title_ru": "Художники, картины, архитектура",
+  "screens": [
+   {
+    "ask": "Что такое портрет, пейзаж и натюрморт?",
+    "kind": "set",
+    "from": "a still life"
+   },
+   {
+    "ask": "Покажи знаменитую картину",
+    "kind": "none",
+    "from": "a famous painting"
+   },
+   {
+    "ask": "Что делают в картинной галерее?",
+    "kind": "scene",
+    "from": "an art gallery"
+   },
+   {
+    "ask": "Придумай сказочный домик",
+    "kind": "scene",
+    "from": "a fairy-tale house design"
+   },
+   {
+    "ask": "Покажи знаменитое здание",
+    "kind": "none",
+    "from": "a famous building"
+   }
+  ],
+  "pictures": [
+   {
+    "new": "world.art.framed_landscape",
+    "ru": "пейзаж в раме",
+    "en": "framed landscape",
+    "line": "One framed painting of green hills, a river and a sky, front view, no signature.",
+    "use": "core"
+   },
+   {
+    "new": "world.art.still_life",
+    "ru": "натюрморт",
+    "en": "still life",
+    "line": "One framed painting of a jug, two apples and a pear on a cloth, front view, no signature.",
+    "use": "core"
+   },
+   {
+    "new": "world.art.easel",
+    "ru": "мольберт",
+    "en": "easel",
+    "line": "One wooden easel with a blank canvas on it, three-quarter view.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "photo: a famous painting or a famous building is a photo of a real work with its credit, not a picture of the image model; a painted portrait is a picture of a person outside the accepted look, so it is not planned. country: one famous work as the only example belongs to one country.",
+  "gap_tags": [
+   "photo",
+   "country"
+  ]
+ },
+ {
+  "topic": "arts.music-listening",
+  "title_ru": "Слушание музыки",
+  "screens": [
+   {
+    "ask": "Какие инструменты играют в оркестре?",
+    "kind": "set",
+    "from": "an orchestra"
+   },
+   {
+    "ask": "Чем марш отличается от танца?",
+    "kind": "none",
+    "from": "a march, a dance and a song"
+   },
+   {
+    "ask": "Как звучит громко и тихо?",
+    "kind": "scene",
+    "from": "loud and quiet"
+   },
+   {
+    "ask": "Кто такой композитор?",
+    "kind": "none",
+    "from": "a composer"
+   },
+   {
+    "ask": "Какая музыка быстрая, а какая медленная?",
+    "kind": "scene",
+    "from": "fast and slow"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.music.drum"
+   },
+   {
+    "have": "world.animals.hare"
+   },
+   {
+    "have": "world.animals.turtle"
+   },
+   {
+    "new": "world.music.violin",
+    "ru": "скрипка",
+    "en": "violin",
+    "line": "One violin with its bow beside it, front view.",
+    "use": "core"
+   },
+   {
+    "new": "world.music.piano",
+    "ru": "пианино",
+    "en": "piano",
+    "line": "One upright piano with the lid open and black and white keys, three-quarter view.",
+    "use": "core"
+   },
+   {
+    "new": "world.music.trumpet",
+    "ru": "труба",
+    "en": "trumpet",
+    "line": "One brass trumpet with three valves, side view.",
+    "use": "core"
+   },
+   {
+    "new": "world.music.flute",
+    "ru": "флейта",
+    "en": "flute",
+    "line": "One silver flute lying diagonally, with a darker edge.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [
+   {
+    "id": "world.sounds.violin",
+    "ru": "скрипка",
+    "en": "violin note",
+    "picture": "world.music.violin"
+   },
+   {
+    "id": "world.sounds.piano",
+    "ru": "пианино",
+    "en": "piano chord",
+    "picture": "world.music.piano"
+   },
+   {
+    "id": "world.sounds.trumpet",
+    "ru": "труба",
+    "en": "trumpet call",
+    "picture": "world.music.trumpet"
+   },
+   {
+    "id": "world.sounds.flute",
+    "ru": "флейта",
+    "en": "flute tune",
+    "picture": "world.music.flute"
+   }
+  ],
+  "gap": "music: a march, a dance, or a story in music is longer than 10 s, and no sound entry or screen holds it. photo: a composer is a real person, so a picture needs a photo with its credit.",
+  "gap_tags": [
+   "music",
+   "photo"
+  ]
+ },
+ {
+  "topic": "making.design-process",
+  "title_ru": "Проект: придумать, сделать, проверить",
+  "screens": [
+   {
+    "ask": "Какие шаги у проекта: придумать, сделать, проверить?",
+    "kind": "scene",
+    "from": "a problem to solve"
+   },
+   {
+    "ask": "Из чего лучше сделать кормушку для птиц?",
+    "kind": "predict",
+    "from": "choosing materials"
+   },
+   {
+    "ask": "Как проверить, выдержит ли мост из бумаги?",
+    "kind": "predict",
+    "from": "testing it"
+   },
+   {
+    "ask": "Как улучшить мою поделку?",
+    "kind": "scene",
+    "from": "making it better"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.things.bird_feeder"
+   },
+   {
+    "have": "world.household.box"
+   },
+   {
+    "have": "world.toys.block"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "making.algorithms",
+  "title_ru": "Алгоритмы и простые программы",
+  "screens": [
+   {
+    "ask": "Что такое алгоритм? Как почистить зубы по шагам",
+    "kind": "scene",
+    "from": "a sequence of steps"
+   },
+   {
+    "ask": "Проведи робота по стрелкам",
+    "kind": "scene",
+    "from": "arrows for moves"
+   },
+   {
+    "ask": "Найди ошибку в шагах",
+    "kind": "scene",
+    "from": "finding a mistake in steps"
+   },
+   {
+    "ask": "Что такое повтор? Повтори три раза шаг вперёд",
+    "kind": "scene",
+    "from": "a repeat"
+   },
+   {
+    "ask": "Пройди лабиринт командами",
+    "kind": "none",
+    "from": "a maze with commands"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.household.toothbrush"
+   },
+   {
+    "new": "world.toys.toy_robot",
+    "ru": "игрушечный робот",
+    "en": "toy robot",
+    "line": "One small wheeled toy robot with a square head, round eyes and arrow buttons with no text.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "order: the child cannot build a list of commands and run it with a check, and a maze needs that too.",
+  "gap_tags": [
+   "order"
+  ]
+ },
+ {
+  "topic": "making.digital-devices",
+  "title_ru": "Компьютер и устройства",
+  "screens": [
+   {
+    "ask": "Из чего состоит компьютер?",
+    "kind": "scene",
+    "from": "a computer"
+   },
+   {
+    "ask": "Чем планшет отличается от компьютера?",
+    "kind": "set",
+    "from": "a tablet"
+   },
+   {
+    "ask": "Как работает фотоаппарат?",
+    "kind": "show",
+    "from": "a camera"
+   },
+   {
+    "ask": "Какая техника есть дома и в школе?",
+    "kind": "set",
+    "from": "technology at home and school"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.things.smartphone"
+   },
+   {
+    "have": "world.household.lamp"
+   },
+   {
+    "have": "world.household.kettle"
+   },
+   {
+    "new": "world.devices.computer",
+    "ru": "компьютер",
+    "en": "computer",
+    "line": "One desktop computer with a blank monitor, a keyboard with blank keys and a mouse; parts: monitor, keyboard, mouse.",
+    "use": "core"
+   },
+   {
+    "new": "world.devices.tablet",
+    "ru": "планшет",
+    "en": "tablet",
+    "line": "One tablet with a dark blank screen and a thin frame, at a slight angle.",
+    "use": "core"
+   },
+   {
+    "new": "world.devices.camera",
+    "ru": "фотоаппарат",
+    "en": "camera",
+    "line": "One compact camera with a round lens, front three-quarter view, no logo.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ },
+ {
+  "topic": "feelings.emotions-words",
+  "title_ru": "Называем чувства и справляемся с ними",
+  "screens": [
+   {
+    "ask": "Какие бывают чувства?",
+    "kind": "set",
+    "from": "a scale of feelings"
+   },
+   {
+    "ask": "Как успокоиться, если злишься?",
+    "kind": "scene",
+    "from": "a calm breathing picture"
+   },
+   {
+    "ask": "Что делать, если я волнуюсь?",
+    "kind": "scene",
+    "from": "a worry"
+   },
+   {
+    "ask": "Как выглядит гордость?",
+    "kind": "show",
+    "from": "feeling proud"
+   },
+   {
+    "ask": "Кому рассказать, если грустно?",
+    "kind": "scene",
+    "from": "talking to a trusted adult"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "people.feelings.happy"
+   },
+   {
+    "have": "people.feelings.sad"
+   },
+   {
+    "have": "people.feelings.angry"
+   },
+   {
+    "have": "people.feelings.scared"
+   },
+   {
+    "have": "people.feelings.surprised"
+   },
+   {
+    "have": "people.family.mother"
+   },
+   {
+    "new": "people.feelings.worried",
+    "ru": "тревога",
+    "en": "worried",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child with raised brows and hands held together, worried face, front view.",
+    "use": "core"
+   },
+   {
+    "new": "people.feelings.proud",
+    "ru": "гордость",
+    "en": "proud",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child stands tall with a wide smile and hands on hips, proud face, front view.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "quiz: a guess of a feeling needs a tap on the right face with a check. write: a feelings diary needs the child to write or draw and keep it.",
+  "gap_tags": [
+   "quiz",
+   "write"
+  ]
+ },
+ {
+  "topic": "feelings.friendship-conflict",
+  "title_ru": "Дружба и решение споров",
+  "screens": [
+   {
+    "ask": "Что делать, если мы поссорились из-за игрушки?",
+    "kind": "scene",
+    "from": "an argument over a toy"
+   },
+   {
+    "ask": "Как правильно попросить прощения?",
+    "kind": "scene",
+    "from": "saying sorry"
+   },
+   {
+    "ask": "Как помириться с другом?",
+    "kind": "show",
+    "from": "making up"
+   },
+   {
+    "ask": "Что делать, если друг сидит один?",
+    "kind": "show",
+    "from": "a friend who feels left out"
+   },
+   {
+    "ask": "Как работать в команде?",
+    "kind": "show",
+    "from": "working in a team"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "people.children.hug"
+   },
+   {
+    "have": "world.toys.teddy_bear"
+   },
+   {
+    "new": "people.children.toy_argument",
+    "ru": "дети спорят из-за игрушки",
+    "en": "children arguing over a toy",
+    "line": "Soft 3D child figure in the look of people.children.wave: two children pull one teddy bear from both sides, cross faces.",
+    "use": "core"
+   },
+   {
+    "new": "people.children.alone",
+    "ru": "ребёнок сидит один",
+    "en": "child sitting alone",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child sits alone on the floor hugging the knees, sad face.",
+    "use": "core"
+   },
+   {
+    "new": "people.children.teamwork",
+    "ru": "дети работают вместе",
+    "en": "children working together",
+    "line": "Soft 3D child figure in the look of people.children.wave: two children carry one big box together and smile.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "order: the child cannot put the steps of making up in order and get a check.",
+  "gap_tags": [
+   "order"
+  ]
+ },
+ {
+  "topic": "feelings.respect-manners",
+  "title_ru": "Уважение и вежливость",
+  "screens": [
+   {
+    "ask": "Как можно поздороваться?",
+    "kind": "set",
+    "from": "greetings"
+   },
+   {
+    "ask": "Когда говорят «пожалуйста», «спасибо» и «извини»?",
+    "kind": "scene",
+    "from": "please, thank you and sorry"
+   },
+   {
+    "ask": "Как уступить место пожилому человеку?",
+    "kind": "scene",
+    "from": "respect for older people"
+   },
+   {
+    "ask": "Чем люди отличаются и почему это хорошо?",
+    "kind": "set",
+    "from": "differences between people"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "people.children.wave"
+   },
+   {
+    "have": "people.family.grandmother"
+   },
+   {
+    "have": "world.household.chair"
+   },
+   {
+    "have": "people.children.child_wheelchair"
+   },
+   {
+    "have": "people.children.girl"
+   },
+   {
+    "have": "people.children.child_front"
+   },
+   {
+    "have": "people.family.grandfather"
+   },
+   {
+    "new": "people.children.handshake",
+    "ru": "рукопожатие",
+    "en": "handshake",
+    "line": "Soft 3D child figure in the look of people.children.wave: two children shake hands and smile, side view.",
+    "use": "core"
+   },
+   {
+    "new": "people.children.bow",
+    "ru": "поклон",
+    "en": "bow",
+    "line": "Soft 3D child figure in the look of people.children.wave: a child bows politely from the waist, hands at the sides, side view.",
+    "use": "core"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "sort: the child cannot put acts into polite and rude and get a check.",
+  "gap_tags": [
+   "sort"
+  ]
+ },
+ {
+  "topic": "feelings.online-safety-early",
+  "title_ru": "Безопасно с экраном и интернетом",
+  "screens": [
+   {
+    "ask": "Сколько можно смотреть в экран?",
+    "kind": "scene",
+    "from": "screen time"
+   },
+   {
+    "ask": "Что о себе нельзя говорить в интернете?",
+    "kind": "scene",
+    "from": "a private detail kept secret"
+   },
+   {
+    "ask": "Что делать, если в интернете что-то напугало?",
+    "kind": "scene",
+    "from": "telling an adult about something upsetting"
+   },
+   {
+    "ask": "Можно ли нажимать на всё подряд?",
+    "kind": "scene",
+    "from": "asking before you click"
+   },
+   {
+    "ask": "Как написать доброе сообщение?",
+    "kind": "none",
+    "from": "a kind message"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.things.smartphone"
+   },
+   {
+    "have": "people.family.mother"
+   },
+   {
+    "new": "world.devices.tablet",
+    "ru": "планшет",
+    "en": "tablet",
+    "line": "One tablet with a dark blank screen and a thin frame, at a slight angle.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "quiz: the child cannot pick a safe or an unsafe act and get a check. write: a kind message needs the child to write.",
+  "gap_tags": [
+   "quiz",
+   "write"
+  ]
+ },
+ {
+  "topic": "feelings.responsibility",
+  "title_ru": "Честность, ответственность, старание",
+  "screens": [
+   {
+    "ask": "Как ухаживать за питомцем?",
+    "kind": "scene",
+    "from": "caring for a pet"
+   },
+   {
+    "ask": "Почему важно говорить правду?",
+    "kind": "scene",
+    "from": "telling the truth"
+   },
+   {
+    "ask": "Что делает дежурный в классе?",
+    "kind": "scene",
+    "from": "a class duty"
+   },
+   {
+    "ask": "Я разбил чашку. Как всё исправить?",
+    "kind": "scene",
+    "from": "a mistake and putting it right"
+   },
+   {
+    "ask": "Как довести дело до конца?",
+    "kind": "scene",
+    "from": "finishing a task"
+   }
+  ],
+  "pictures": [
+   {
+    "have": "world.animals.cat"
+   },
+   {
+    "have": "world.household.pet_bowl"
+   },
+   {
+    "have": "world.animals.hamster"
+   },
+   {
+    "have": "world.things.watering_can"
+   },
+   {
+    "have": "world.household.cup"
+   },
+   {
+    "new": "world.household.broom",
+    "ru": "веник",
+    "en": "broom",
+    "line": "One broom with a wooden handle and straw bristles, upright.",
+    "use": "extra"
+   }
+  ],
+  "ready_screens": [],
+  "sounds": [],
+  "gap": "",
+  "gap_tags": []
+ }
+]

@@ -1,0 +1,1122 @@
+[
+ {
+  "topic": "people.home-place",
+  "title_ru": "Моя улица, мой город, моя страна",
+  "band": "3-5",
+  "things": [
+   {
+    "id": "ru.symbols.flag",
+    "ru": "флаг России",
+    "en": "flag of Russia",
+    "how": "kit",
+    "line": "Vector entry: three equal horizontal bands, white on top, blue in the middle, red at the bottom, width to length 2:3.",
+    "why": "Plain bands are three rectangles, so the kit draws them exactly.",
+    "fact": "The flag is three equal horizontal bands: white top, blue middle, red bottom; width to length 2:3. The law gives no meaning of the colours.",
+    "link": "https://base.garant.ru/182787/",
+    "page": "opened (1-FKZ of 25.12.2000)"
+   },
+   {
+    "id": "ru.places.moscow_kremlin",
+    "ru": "Московский Кремль",
+    "en": "Moscow Kremlin",
+    "how": "photo",
+    "line": "Photo: the red brick Kremlin wall and its towers seen from the river, no people in front.",
+    "why": "A real building: an image model invents its towers.",
+    "fact": "Moscow is the capital (Constitution art. 70 part 2). The site 'Kremlin and Red Square, Moscow' was inscribed by UNESCO in 1990; the wall and towers were built 1485-1495.",
+    "link": [
+     "https://www.zakonrf.info/konstitucia/70/",
+     "https://en.wikipedia.org/wiki/Moscow_Kremlin",
+     "https://whc.unesco.org/en/list/545"
+    ],
+    "page": "zakonrf and Wikipedia opened; UNESCO gave 403",
+    "photo": {
+     "target": "Wikimedia Commons: Moscow Kremlin wall and towers from the Moskva river, at least 1024 px wide",
+     "licence": "CC0, CC BY, or CC BY-SA; credit and link of the file page; the building is old, so no architect right"
+    },
+    "open": {
+     "question": "The usual views show cathedral domes with crosses behind the wall. Does the religion rule cover them?",
+     "options": [
+      "choose a view of the wall and towers with no dome",
+      "allow domes as part of the architecture",
+      "use only the nature landmark ru.places.lake_baikal"
+     ]
+    }
+   }
+  ],
+  "have": [
+   "world.places.house",
+   "world.plants.birch"
+  ],
+  "screens": [
+   {
+    "ask": "Покажи флаг моей страны",
+    "kind": "scene",
+    "uses": [
+     "ru.symbols.flag_bands"
+    ]
+   },
+   {
+    "ask": "Какого цвета наш флаг?",
+    "kind": "scene",
+    "uses": [
+     "ru.symbols.flag"
+    ]
+   },
+   {
+    "ask": "Как называется главный город нашей страны?",
+    "kind": "show",
+    "uses": [
+     "ru.places.moscow_kremlin"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "ru.symbols.flag_bands",
+    "template": "scene",
+    "uses": [
+     "ru.symbols.flag"
+    ],
+    "line": "Steps: the white band, the blue band, the red band, then the whole flag; the narration names the order and the colours only, no meaning."
+   }
+  ]
+ },
+ {
+  "topic": "people.holidays-early",
+  "title_ru": "Праздники и традиции",
+  "band": "3-5",
+  "things": [
+   {
+    "id": "ru.holidays.ded_moroz",
+    "ru": "Дед Мороз",
+    "en": "Ded Moroz (Grandfather Frost)",
+    "how": "image model",
+    "line": "Soft 3D figure in the look of people.jobs.doctor: an old man with a white beard in a long red coat with white fur, a staff and a gift sack, front view.",
+    "why": "A folk New Year figure of no author and no one exact look."
+   },
+   {
+    "id": "ru.holidays.snegurochka",
+    "ru": "Снегурочка",
+    "en": "Snegurochka (Snow Maiden)",
+    "how": "image model",
+    "line": "Soft 3D figure in the look of people.children.wave: a girl in a light blue coat and hat with white fur, front view.",
+    "why": "A folk New Year figure of no author and no one exact look."
+   },
+   {
+    "id": "ru.holidays.new_year_days",
+    "ru": "новогодние каникулы",
+    "en": "New Year holidays",
+    "how": "text",
+    "line": "The model says which days are days off at New Year.",
+    "fact": "1, 2, 3, 4, 5, 6 and 8 January are the New Year holidays (Labour Code art. 112).",
+    "link": "https://www.klerk.ru/cdoc/view/trudovoj-kodeks-tk-rf/stata-112-nerabocie-prazdnicnye-dni/",
+    "page": "opened (edition 29.12.2025); consultant.ru did not open"
+   }
+  ],
+  "have": [
+   "world.holidays.new_year_tree",
+   "world.holidays.gift",
+   "world.holidays.birthday_cake"
+  ],
+  "screens": [
+   {
+    "ask": "Кто приносит подарки на Новый год?",
+    "kind": "set",
+    "uses": [
+     "ru.holidays.new_year_set"
+    ]
+   },
+   {
+    "ask": "Покажи Деда Мороза",
+    "kind": "show",
+    "uses": [
+     "ru.holidays.ded_moroz"
+    ]
+   },
+   {
+    "ask": "Когда у нас Новый год и каникулы?",
+    "kind": "none",
+    "uses": [
+     "ru.holidays.new_year_days"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "ru.holidays.new_year_set",
+    "template": "set",
+    "uses": [
+     "ru.holidays.ded_moroz",
+     "ru.holidays.snegurochka",
+     "world.holidays.new_year_tree",
+     "world.holidays.gift"
+    ],
+    "line": "Four tiles: Ded Moroz, Snegurochka, the New Year tree, and a gift, each with one sentence."
+   }
+  ]
+ },
+ {
+  "topic": "language.stories-retelling",
+  "title_ru": "Слушаем сказки и пересказываем",
+  "band": "3-5",
+  "things": [
+   {
+    "id": "ru.tales.kolobok",
+    "ru": "колобок",
+    "en": "Kolobok (round bun)",
+    "how": "image model",
+    "line": "One round golden bun with a small smiling face, no arms, three-quarter view.",
+    "why": "A folk hero with no one exact look.",
+    "fact": "Kolobok is a folk tale (Afanasyev No. 36): the bun runs from the old man and woman and meets a hare, a wolf, a bear and a fox.",
+    "link": "https://ru.wikisource.org/wiki/%D0%9D%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D1%8B%D0%B5_%D1%80%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B5_%D1%81%D0%BA%D0%B0%D0%B7%D0%BA%D0%B8_(%D0%90%D1%84%D0%B0%D0%BD%D0%B0%D1%81%D1%8C%D0%B5%D0%B2)/%D0%9A%D0%BE%D0%BB%D0%BE%D0%B1%D0%BE%D0%BA",
+    "page": "search summary only; open the page before the screen text is written"
+   },
+   {
+    "id": "ru.tales.turnip",
+    "ru": "репка",
+    "en": "giant turnip",
+    "how": "image model",
+    "line": "One huge yellow turnip with green leaves, half out of the ground.",
+    "why": "A folk tale thing with no one exact look.",
+    "fact": "Repka is a folk tale (Afanasyev No. 89): grandfather, grandmother, granddaughter, dog, cat and mouse pull the turnip out together.",
+    "link": "https://ru.wikisource.org/wiki/%D0%9D%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D1%8B%D0%B5_%D1%80%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B5_%D1%81%D0%BA%D0%B0%D0%B7%D0%BA%D0%B8_(%D0%90%D1%84%D0%B0%D0%BD%D0%B0%D1%81%D1%8C%D0%B5%D0%B2)/%D0%A0%D0%B5%D0%BF%D0%BA%D0%B0",
+    "page": "search summary only"
+   },
+   {
+    "id": "ru.tales.teremok",
+    "ru": "теремок",
+    "en": "little wooden house (teremok)",
+    "how": "image model",
+    "line": "One small wooden house with a carved window and a little porch, alone in a field.",
+    "why": "A folk tale thing with no one exact look.",
+    "fact": "The folk tale is 'Терем мухи' (Afanasyev No. 82-84); the animals differ between versions, so a screen names the version that it follows.",
+    "link": "https://ru.wikisource.org/wiki/%D0%9D%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D1%8B%D0%B5_%D1%80%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B5_%D1%81%D0%BA%D0%B0%D0%B7%D0%BA%D0%B8_(%D0%90%D1%84%D0%B0%D0%BD%D0%B0%D1%81%D1%8C%D0%B5%D0%B2)/%D0%A2%D0%B5%D1%80%D0%B5%D0%BC_%D0%BC%D1%83%D1%85%D0%B8",
+    "page": "search summary only"
+   }
+  ],
+  "have": [
+   "world.animals.hare",
+   "world.animals.wolf",
+   "world.animals.bear",
+   "world.animals.fox",
+   "people.family.grandmother",
+   "people.family.grandfather",
+   "people.children.girl",
+   "world.animals.dog",
+   "world.animals.cat"
+  ],
+  "screens": [
+   {
+    "ask": "Расскажи сказку про колобка",
+    "kind": "scene",
+    "uses": [
+     "ru.tales.kolobok_road"
+    ]
+   },
+   {
+    "ask": "Кто тянул репку?",
+    "kind": "scene",
+    "uses": [
+     "ru.tales.turnip_pull"
+    ]
+   },
+   {
+    "ask": "Покажи теремок",
+    "kind": "show",
+    "uses": [
+     "ru.tales.teremok"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "ru.tales.kolobok_road",
+    "template": "scene",
+    "uses": [
+     "ru.tales.kolobok",
+     "world.animals.hare",
+     "world.animals.wolf",
+     "world.animals.bear",
+     "world.animals.fox"
+    ],
+    "line": "Steps: Kolobok on the path meets the hare, the wolf, the bear, and the fox, one per step."
+   },
+   {
+    "id": "ru.tales.turnip_pull",
+    "template": "scene",
+    "uses": [
+     "ru.tales.turnip",
+     "people.family.grandfather",
+     "people.family.grandmother",
+     "people.children.girl",
+     "world.animals.dog",
+     "world.animals.cat"
+    ],
+    "line": "Steps: one more helper joins the line at each step; the base has no mouse, so the screen draws the mouse with shapes."
+   }
+  ]
+ },
+ {
+  "topic": "arts.folk-toys-patterns",
+  "title_ru": "Народная игрушка и узоры",
+  "band": "3-5",
+  "things": [
+   {
+    "id": "ru.crafts.dymkovo_toy",
+    "ru": "дымковская игрушка",
+    "en": "Dymkovo clay toy",
+    "how": "image model",
+    "line": "One clay horse painted white with bright red, blue and yellow circles and stripes, side view.",
+    "why": "A craft manner, not one exact object; a photo of a modern piece is a work of a living master.",
+    "fact": "The Russian preschool program asks children of 3 to 5 to decorate toy shapes with Dymkovo and Filimonovo patterns and to know Gorodets elements.",
+    "link": "https://docs.google.com/document/d/1vP9e91OSsQsKL69kSkJhQ9MNmFGk9FYf/export?format=pdf",
+    "page": "the link of goals RU.do.art.a3.folkart and a4.folkart in content/plan/goals.json; not opened again"
+   },
+   {
+    "id": "ru.crafts.gorodets_board",
+    "ru": "городецкая роспись",
+    "en": "Gorodets painted board",
+    "how": "image model",
+    "line": "One round wooden board painted with large buds, roses and green leaves on a yellow ground.",
+    "why": "A craft manner, not one exact object."
+   }
+  ],
+  "have": [
+   "world.toys.matryoshka",
+   "world.household.wooden_spoon",
+   "world.toys.clay_whistle"
+  ],
+  "screens": [
+   {
+    "ask": "Покажи дымковскую игрушку",
+    "kind": "show",
+    "uses": [
+     "ru.crafts.dymkovo_toy"
+    ]
+   },
+   {
+    "ask": "Какие узоры рисуют на городецких досках?",
+    "kind": "show",
+    "uses": [
+     "ru.crafts.gorodets_board"
+    ]
+   },
+   {
+    "ask": "Какие народные игрушки есть в России?",
+    "kind": "set",
+    "uses": [
+     "ru.crafts.patterns_set"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "ru.crafts.patterns_set",
+    "template": "set",
+    "uses": [
+     "ru.crafts.dymkovo_toy",
+     "ru.crafts.gorodets_board",
+     "world.toys.matryoshka",
+     "world.household.wooden_spoon"
+    ],
+    "line": "Four tiles: the Dymkovo toy, the Gorodets board, the matryoshka, and a painted spoon."
+   }
+  ]
+ },
+ {
+  "topic": "language.folk-tales-fables",
+  "title_ru": "Сказки, басни, малые фольклорные жанры",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "ru.tales.proverb",
+    "ru": "пословица",
+    "en": "folk proverb",
+    "how": "text",
+    "line": "The model says a folk proverb and what it means; no picture of a proverb."
+   }
+  ],
+  "have": [
+   "world.animals.fox"
+  ],
+  "screens": [
+   {
+    "ask": "Какие герои бывают в русских народных сказках?",
+    "kind": "set",
+    "uses": [
+     "ru.tales.heroes_set"
+    ]
+   },
+   {
+    "ask": "Расскажи сказку про колобка по картинкам",
+    "kind": "scene",
+    "uses": [
+     "ru.tales.kolobok_road"
+    ]
+   },
+   {
+    "ask": "Что значит пословица «Без труда не вытащишь и рыбку из пруда»?",
+    "kind": "none",
+    "uses": [
+     "ru.tales.proverb"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "ru.tales.heroes_set",
+    "template": "set",
+    "uses": [
+     "ru.tales.kolobok",
+     "ru.tales.turnip",
+     "ru.tales.teremok",
+     "world.animals.fox"
+    ],
+    "line": "Four tiles of folk tales: Kolobok, the turnip, the teremok, and the fox, each with the name of its tale."
+   }
+  ],
+  "note": "Fables of Krylov and heroes of author tales and cartoons are not planned (an author)."
+ },
+ {
+  "topic": "numbers.money-early",
+  "title_ru": "Деньги: монеты и купюры",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "ru.money.coin_1_rub",
+    "ru": "монета 1 рубль",
+    "en": "1 rouble coin",
+    "how": "photo",
+    "line": "Photo of the value side of the 1 rouble coin: the digit and the word, on a plain background.",
+    "text_in_picture": "the digit 1 and the word РУБЛЬ belong to the coin",
+    "fact": "Coins of 1, 5, 10 and 50 kopecks and of 1, 2, 5 and 10 roubles are in circulation; 1 and 5 kopecks are legal tender.",
+    "link": [
+     "https://www.cbr.ru/cash_circulation/",
+     "https://www.cbr.ru/faq/ndo"
+    ],
+    "page": "opened",
+    "photo": {
+     "target": "Wikimedia Commons: reverse (value side) of the Bank of Russia 1 rouble coin, plain background",
+     "licence": "the design is outside copyright (Civil Code art. 1259 p. 6 sub. 2); the photo file needs CC0, CC BY, or CC BY-SA and its credit"
+    }
+   },
+   {
+    "id": "ru.money.coin_2_rub",
+    "ru": "монета 2 рубля",
+    "en": "2 rouble coin",
+    "how": "photo",
+    "line": "Photo of the value side of the 2 rouble coin.",
+    "text_in_picture": "the digit 2 and the word РУБЛЯ",
+    "photo": {
+     "target": "Wikimedia Commons: reverse of the 2 rouble coin",
+     "licence": "as ru.money.coin_1_rub"
+    }
+   },
+   {
+    "id": "ru.money.coin_5_rub",
+    "ru": "монета 5 рублей",
+    "en": "5 rouble coin",
+    "how": "photo",
+    "line": "Photo of the value side of the 5 rouble coin.",
+    "text_in_picture": "the digit 5 and the word РУБЛЕЙ",
+    "photo": {
+     "target": "Wikimedia Commons: reverse of the 5 rouble coin",
+     "licence": "as ru.money.coin_1_rub"
+    }
+   },
+   {
+    "id": "ru.money.coin_10_rub",
+    "ru": "монета 10 рублей",
+    "en": "10 rouble coin",
+    "how": "photo",
+    "line": "Photo of the value side of the yellow 10 rouble coin: 10 and РУБЛЕЙ with a curved branch.",
+    "text_in_picture": "the number 10 and the word РУБЛЕЙ",
+    "fact": "The 10 rouble coin is yellow, steel with a brass coating; its value side shows 10 and РУБЛЕЙ with a plant branch; since 2016 its other side shows the state coat of arms.",
+    "link": "https://www.cbr.ru/cash_circulation/coins/10rub/",
+    "page": "opened",
+    "photo": {
+     "target": "Wikimedia Commons: reverse of the 10 rouble coin",
+     "licence": "as ru.money.coin_1_rub"
+    },
+    "open": {
+     "question": "The other side of each coin shows an emblem with a rider and a spear (coat of arms since 2016). Show it?",
+     "options": [
+      "value side only (this plan)",
+      "both sides"
+     ]
+    }
+   },
+   {
+    "id": "ru.money.banknotes",
+    "ru": "купюры",
+    "en": "banknotes",
+    "how": "kit",
+    "line": "The ready screen draws each note as a rounded rectangle of the note colour with its value; no picture of a building.",
+    "text_in_picture": "the value, such as 100 ₽",
+    "fact": "Banknotes of 5, 10, 50, 100, 200, 500, 1000, 2000 and 5000 roubles are shown in circulation. The fill agent takes each colour from the page of that note.",
+    "link": "https://www.cbr.ru/cash_circulation/",
+    "page": "opened; no Bank of Russia rule on pictures of notes was found",
+    "open": {
+     "question": "Kit notes with value and colour, or photos of real notes?",
+     "options": [
+      "kit notes (this plan)",
+      "photos of real notes after a check of each picture on them"
+     ]
+    }
+   }
+  ],
+  "have": [
+   "world.places.shop",
+   "world.things.piggy_bank",
+   "world.things.wallet",
+   "world.toys.ball",
+   "world.toys.toy_car"
+  ],
+  "screens": [
+   {
+    "ask": "Какие у нас бывают монеты?",
+    "kind": "set",
+    "uses": [
+     "ru.money.coins_set"
+    ]
+   },
+   {
+    "ask": "Как набрать 7 рублей монетами?",
+    "kind": "scene",
+    "uses": [
+     "ru.money.make_price"
+    ]
+   },
+   {
+    "ask": "Какие бывают купюры?",
+    "kind": "scene",
+    "uses": [
+     "ru.money.banknotes"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "ru.money.coins_set",
+    "template": "set",
+    "uses": [
+     "ru.money.coin_1_rub",
+     "ru.money.coin_2_rub",
+     "ru.money.coin_5_rub",
+     "ru.money.coin_10_rub"
+    ],
+    "line": "Four coins side by side with their values; the caption tells how many kopecks make a rouble only after that fact has a source."
+   },
+   {
+    "id": "ru.money.make_price",
+    "template": "scene",
+    "uses": [
+     "ru.money.coin_1_rub",
+     "ru.money.coin_2_rub",
+     "ru.money.coin_5_rub",
+     "ru.money.coin_10_rub"
+    ],
+    "line": "Choice of a price (3, 7, 12, 15 roubles); the picture shows the fewest coins that make it."
+   }
+  ]
+ },
+ {
+  "topic": "world.protect-nature",
+  "title_ru": "Охрана природы и сортировка отходов",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "ru.waste.bins",
+    "ru": "контейнеры для раздельного сбора",
+    "en": "separate collection bins",
+    "how": "kit",
+    "line": "Five bin shapes in orange, green, brown, blue and grey, each with a sign of its waste and no text.",
+    "why": "The colour is the fact; the bin shape has no one exact look.",
+    "fact": "The colours are orange for plastic, green for glass, brown for food waste, blue for groups of the same waste, grey for unsorted waste; mandatory everywhere from 1 January 2030, until then other colours with stickers.",
+    "link": [
+     "https://xn--90aivcdt6dxbc.xn--p1ai/articles/news/pravitelstvo-rossii-utverdilo-novye-pravila-obrashcheniya-s-tverdymi-kommunalnymi-otkhodami/",
+     "https://www.interfax.ru/russia/1013784"
+    ],
+    "page": "opened (Объясняем.рф, 15.03.2025; Interfax, 14.03.2025); the decree number is not on either page"
+   }
+  ],
+  "have": [
+   "world.things.plastic_bottle",
+   "world.household.glass_jar",
+   "world.food.apple",
+   "world.things.recycling_bin"
+  ],
+  "screens": [
+   {
+    "ask": "В какой контейнер бросить пластиковую бутылку?",
+    "kind": "scene",
+    "uses": [
+     "ru.waste.bin_colours"
+    ]
+   },
+   {
+    "ask": "Какого цвета контейнер для стекла?",
+    "kind": "scene",
+    "uses": [
+     "ru.waste.bins"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "ru.waste.bin_colours",
+    "template": "scene",
+    "uses": [
+     "ru.waste.bins",
+     "world.things.plastic_bottle",
+     "world.household.glass_jar",
+     "world.food.apple"
+    ],
+    "line": "Choice of a waste (bottle, jar, apple core, mixed); the picture lights its bin; the caption says the colours are the rule from 2030."
+   }
+  ]
+ },
+ {
+  "topic": "people.family-traditions",
+  "title_ru": "Семья, родственники, семейные традиции",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "ru.address.address_card",
+    "ru": "карточка адреса",
+    "en": "address card",
+    "how": "kit",
+    "line": "A card with empty labelled lines: город, улица, дом, квартира; the screen never holds a real address."
+   }
+  ],
+  "have": [
+   "people.family.grandmother",
+   "people.family.grandfather",
+   "people.family.mother"
+  ],
+  "screens": [
+   {
+    "ask": "Зачем знать свой адрес?",
+    "kind": "scene",
+    "uses": [
+     "ru.address.address_card"
+    ]
+   },
+   {
+    "ask": "Из чего состоит адрес?",
+    "kind": "scene",
+    "uses": [
+     "ru.address.address_card"
+    ]
+   }
+  ],
+  "ready_screens": [],
+  "todo": "The order of a Russian postal address needs a Russian Post source before a screen states it."
+ },
+ {
+  "topic": "people.school-life",
+  "title_ru": "Школа: правила, одноклассники, распорядок",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "ru.school.first_day",
+    "ru": "первоклассник с букетом",
+    "en": "first-grader with flowers",
+    "how": "image model",
+    "line": "Soft 3D child figure in the look of people.children.wave: a first-grader with a backpack and a bouquet of flowers, front view.",
+    "why": "A custom with no one exact look.",
+    "todo": "The start date of the school year has no opened source: 32-FZ art. 1.1 has no 1 September, and the Minprosveshcheniya order pages did not open."
+   }
+  ],
+  "have": [
+   "world.school.school_bag",
+   "world.school.blackboard",
+   "people.jobs.school_teacher"
+  ],
+  "screens": [
+   {
+    "ask": "Как проходит первый день в школе?",
+    "kind": "show",
+    "uses": [
+     "ru.school.first_day"
+    ]
+   },
+   {
+    "ask": "Что берут в школу в первый день?",
+    "kind": "set",
+    "uses": [
+     "world.school.school_bag"
+    ]
+   }
+  ],
+  "ready_screens": []
+ },
+ {
+  "topic": "people.my-country",
+  "title_ru": "Моя страна: столица, символы, народы",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "ru.symbols.state_symbols",
+    "ru": "государственные символы",
+    "en": "state symbols",
+    "how": "text",
+    "line": "The model names the three symbols; the anthem is text only (it is longer than one sound).",
+    "fact": "The flag, the coat of arms and the anthem are the state symbols, set by federal constitutional law (Constitution art. 70 part 1).",
+    "link": "https://www.zakonrf.info/konstitucia/70/",
+    "page": "opened"
+   },
+   {
+    "id": "ru.symbols.coat_of_arms",
+    "ru": "герб России",
+    "en": "coat of arms of Russia",
+    "how": "text",
+    "line": "Until the owner decides: the model describes the coat of arms in words, with no picture.",
+    "fact": "A golden double-headed eagle on a red shield, with three crowns, a sceptre and an orb; the crowns and the orb carry crosses; on its breast a rider strikes a black dragon with a spear.",
+    "link": "https://ru.wikisource.org/wiki/Федеральный_конституционный_закон_от_25.12.2000_№_2-ФКЗ",
+    "page": "opened (art. 1); legalacts.ru and garant did not show the text",
+    "open": {
+     "question": "The coat of arms shows a spear striking a dragon and crosses. How does the base show it?",
+     "options": [
+      "words only (this plan)",
+      "the official drawing of the law appendix, unchanged",
+      "leave it out"
+     ]
+    }
+   },
+   {
+    "id": "ru.places.lake_baikal",
+    "ru": "озеро Байкал",
+    "en": "Lake Baikal",
+    "how": "photo",
+    "line": "Photo: clear lake water, stones on the shore, and mountains behind.",
+    "fact": "Baikal is the deepest lake in the world, 1,642 m, with 22-23 % of the world's fresh surface water; World Heritage since 1996; the nerpa seal lives only there.",
+    "link": [
+     "https://en.wikipedia.org/wiki/Lake_Baikal",
+     "https://whc.unesco.org/en/list/754"
+    ],
+    "page": "Wikipedia opened; UNESCO gave 403",
+    "photo": {
+     "target": "Wikimedia Commons: Lake Baikal shore in summer, no people",
+     "licence": "CC0, CC BY, or CC BY-SA with credit"
+    }
+   },
+   {
+    "id": "ru.people.folk_costume",
+    "ru": "русский народный костюм",
+    "en": "Russian folk costume",
+    "how": "image model",
+    "line": "Two soft 3D child figures in the look of people.children.wave: a girl in a sarafan and a boy in an embroidered shirt.",
+    "why": "Costumes differ by region, so no one exact look.",
+    "open": {
+     "question": "Which peoples of Russia does the base show in folk dress?",
+     "options": [
+      "Russian costume only",
+      "several peoples, chosen from a census source",
+      "no costumes, words only"
+     ]
+    }
+   },
+   {
+    "id": "ru.places.country_map",
+    "ru": "карта страны",
+    "en": "map of the country",
+    "how": "text",
+    "line": "No map outline is planned; the model says the country is large in words.",
+    "open": {
+     "question": "A map with the borders of the country: show one?",
+     "options": [
+      "no map (this plan)",
+      "an official map of the country",
+      "a globe with one point and no borders"
+     ]
+    }
+   }
+  ],
+  "have": [],
+  "screens": [
+   {
+    "ask": "Какой флаг у нашей страны?",
+    "kind": "scene",
+    "uses": [
+     "ru.symbols.flag_bands"
+    ]
+   },
+   {
+    "ask": "Какая столица у нашей страны?",
+    "kind": "show",
+    "uses": [
+     "ru.places.moscow_kremlin"
+    ]
+   },
+   {
+    "ask": "Какие красивые места есть в России?",
+    "kind": "set",
+    "uses": [
+     "ru.places.landmarks_set"
+    ]
+   },
+   {
+    "ask": "Что такое герб?",
+    "kind": "none",
+    "uses": [
+     "ru.symbols.coat_of_arms"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "ru.places.landmarks_set",
+    "template": "set",
+    "uses": [
+     "ru.places.moscow_kremlin",
+     "ru.places.lake_baikal"
+    ],
+    "line": "Two tiles: the Kremlin (the capital) and Lake Baikal, each with one sourced sentence."
+   }
+  ]
+ },
+ {
+  "topic": "people.long-ago",
+  "title_ru": "Давным-давно: события и знаменитые люди",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "ru.history.cosmonautics_day",
+    "ru": "День космонавтики",
+    "en": "Cosmonautics Day",
+    "how": "text",
+    "line": "The model tells about the day; a real cosmonaut is never drawn by an image model.",
+    "fact": "12 April is Cosmonautics Day, a memorable date of Russia (32-FZ art. 1.1).",
+    "link": "https://legalacts.ru/doc/federalnyi-zakon-ot-13031995-n-32-fz-o/",
+    "page": "opened (edition 29.12.2025)"
+   }
+  ],
+  "have": [
+   "space.craft.rocket"
+  ],
+  "screens": [
+   {
+    "ask": "Почему 12 апреля празднуют День космонавтики?",
+    "kind": "show",
+    "uses": [
+     "space.craft.rocket"
+    ]
+   },
+   {
+    "ask": "Что было в нашем городе давным-давно?",
+    "kind": "none",
+    "uses": []
+   }
+  ],
+  "ready_screens": [],
+  "note": "War events and monuments are left out. A home-town monument is told in words, with no invented picture."
+ },
+ {
+  "topic": "people.holidays-customs",
+  "title_ru": "Праздники и обычаи народов",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "ru.holidays.public_days",
+    "ru": "праздничные дни",
+    "en": "public holidays",
+    "how": "text",
+    "line": "The model names the public holidays and their dates.",
+    "fact": "Non-working holidays: 1-6 and 8 January New Year holidays; 7 January Christmas; 23 February Defender of the Fatherland Day; 8 March International Women's Day; 1 May Spring and Labour Day; 9 May Victory Day; 12 June Russia Day; 4 November National Unity Day (Labour Code art. 112). 23 February, 9 May and 4 November are also days of military glory (32-FZ art. 1).",
+    "link": [
+     "https://www.klerk.ru/cdoc/view/trudovoj-kodeks-tk-rf/stata-112-nerabocie-prazdnicnye-dni/",
+     "https://legalacts.ru/doc/federalnyi-zakon-ot-13031995-n-32-fz-o/"
+    ],
+    "page": "opened",
+    "open": {
+     "question": "23 February, 9 May and 4 November have a military side; the preschool goal RU.do.social.a4.patriot asks for the first two at ages 4 to 5. How do screens show them?",
+     "options": [
+      "leave them out",
+      "date and name only, no picture",
+      "a peaceful picture (flowers, the flag, festive lights) with no weapon and no soldier"
+     ]
+    }
+   },
+   {
+    "id": "ru.holidays.christmas_day",
+    "ru": "7 января",
+    "en": "7 January holiday",
+    "how": "text",
+    "line": "No screen until the owner decides.",
+    "open": {
+     "question": "7 January is a public holiday named for Christmas. How does the base treat it?",
+     "options": [
+      "leave it out",
+      "date and name in the list only, no picture",
+      "wait for a general religion rule"
+     ]
+    }
+   },
+   {
+    "id": "ru.holidays.maslenitsa",
+    "ru": "Масленица",
+    "en": "Maslenitsa",
+    "how": "image model",
+    "line": "One straw figure in a bright dress and scarf on a pole, in snow, three-quarter view.",
+    "why": "A folk custom with no one exact look.",
+    "open": {
+     "question": "Maslenitsa is not in the list of public holidays (art. 112). Plan it as a folk festival?",
+     "options": [
+      "plan it as a folk festival with pancakes and the straw figure",
+      "treat it under the religion rule",
+      "leave it out"
+     ]
+    }
+   },
+   {
+    "id": "ru.holidays.calendar_card",
+    "ru": "листок календаря",
+    "en": "calendar card",
+    "how": "kit",
+    "line": "A tear-off calendar card with the day number and the month.",
+    "text_in_picture": "the date of the holiday"
+   }
+  ],
+  "have": [
+   "world.food.pancakes",
+   "world.holidays.greeting_card",
+   "world.plants.wheat"
+  ],
+  "screens": [
+   {
+    "ask": "Какие праздники бывают в России?",
+    "kind": "scene",
+    "uses": [
+     "ru.holidays.calendar"
+    ]
+   },
+   {
+    "ask": "Что такое Масленица?",
+    "kind": "show",
+    "uses": [
+     "ru.holidays.maslenitsa"
+    ]
+   },
+   {
+    "ask": "Когда День России?",
+    "kind": "scene",
+    "uses": [
+     "ru.holidays.calendar_card",
+     "ru.symbols.flag"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "ru.holidays.calendar",
+    "template": "scene",
+    "uses": [
+     "ru.holidays.calendar_card",
+     "ru.symbols.flag",
+     "world.holidays.new_year_tree"
+    ],
+    "line": "Choice of a holiday (New Year, 8 March, 1 May, 12 June, and the days the owner allows); the card shows its date."
+   }
+  ],
+  "note": "A state parade is not planned (military)."
+ },
+ {
+  "topic": "body.safety-roads-home",
+  "title_ru": "Безопасность: дорога, дом, незнакомые люди",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "ru.safety.emergency_call",
+    "ru": "звонок 112",
+    "en": "calling 112",
+    "how": "kit",
+    "line": "A phone keypad with the keys 1, 1, 2 lit, and small signs of fire, police, ambulance and gas with their numbers.",
+    "text_in_picture": "the numbers 112, 101, 102, 103, 104",
+    "fact": "112 works for any emergency; fire 101, police 102, ambulance 103, gas service 104; the call is free and works when the number is blocked for non-payment.",
+    "link": "https://www.mos.ru/otvet-ekstrennie-situacii/kak-vyzvat-ekstrennye-sluzhby/",
+    "page": "opened (Moscow city government); the MChS pages did not open"
+   },
+   {
+    "id": "ru.roads.sign_crossing",
+    "ru": "знак «Пешеходный переход»",
+    "en": "pedestrian crossing sign",
+    "how": "kit",
+    "line": "Vector entry copied from the picture of sign 5.19.1 in Appendix 1 of the Rules of the Road.",
+    "fact": "5.19.1 'Пешеходный переход' is a special instruction sign, different from the warning sign 1.22 of the same name.",
+    "link": "https://pddmaster.ru/documents/pdd/pr-1-5-pdd",
+    "page": "search summary only; direct fetch refused; the traffic police site did not open"
+   },
+   {
+    "id": "ru.roads.sign_children",
+    "ru": "знак «Дети»",
+    "en": "children warning sign",
+    "how": "kit",
+    "line": "Vector entry copied from the picture of sign 1.23 in Appendix 1.",
+    "fact": "1.23 'Дети' marks a road near a school or a camp where children can come onto the road.",
+    "link": "https://pddmaster.ru/documents/pdd/pr-1-1-pdd",
+    "page": "search summary only"
+   },
+   {
+    "id": "ru.roads.sign_footpath",
+    "ru": "знак «Пешеходная дорожка»",
+    "en": "footpath sign",
+    "how": "kit",
+    "line": "Vector entry copied from the picture of sign 4.5.1 in Appendix 1.",
+    "fact": "4.5.1 'Пешеходная дорожка' permits pedestrians (and some other users named in the rules).",
+    "link": "https://pddmaster.ru/documents/pdd/pr-1-4-pdd",
+    "page": "search summary only"
+   }
+  ],
+  "have": [
+   "world.things.smartphone",
+   "world.things.matches",
+   "world.household.plaster"
+  ],
+  "screens": [
+   {
+    "ask": "Как позвонить, если случилась беда?",
+    "kind": "scene",
+    "uses": [
+     "ru.safety.call_112"
+    ]
+   },
+   {
+    "ask": "Какие знаки нужно знать пешеходу?",
+    "kind": "scene",
+    "uses": [
+     "ru.roads.signs"
+    ]
+   },
+   {
+    "ask": "Как переходить дорогу?",
+    "kind": "scene",
+    "uses": [
+     "ru.roads.sign_crossing"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "ru.safety.call_112",
+    "template": "scene",
+    "uses": [
+     "ru.safety.emergency_call",
+     "world.things.smartphone"
+    ],
+    "line": "Steps: dial 112, say what happened, say where you are, stay on the line; the fill agent takes the steps from an opened official page."
+   },
+   {
+    "id": "ru.roads.signs",
+    "template": "scene",
+    "uses": [
+     "ru.roads.sign_crossing",
+     "ru.roads.sign_children",
+     "ru.roads.sign_footpath"
+    ],
+    "line": "Choice of a sign; the picture shows it large and the caption says what the pedestrian does."
+   }
+  ],
+  "todo": "Open the official text of the Rules of the Road before the signs are drawn; sign 3.10 had no source."
+ },
+ {
+  "topic": "arts.artists-artworks",
+  "title_ru": "Художники, картины, архитектура",
+  "band": "5-7",
+  "things": [
+   {
+    "id": "ru.art.morning_pine_forest",
+    "ru": "«Утро в сосновом лесу»",
+    "en": "Morning in a Pine Forest",
+    "how": "photo",
+    "line": "Reproduction of the whole painting: pine trees in morning light and four bears on fallen trunks.",
+    "fact": "Ivan Shishkin (died 1898) and Konstantin Savitsky (died 1905), 1889, Tretyakov Gallery, Moscow.",
+    "link": [
+     "https://en.wikipedia.org/wiki/Morning_in_a_Pine_Forest",
+     "https://en.wikipedia.org/wiki/Ivan_Shishkin",
+     "https://en.wikipedia.org/wiki/Konstantin_Savitsky"
+    ],
+    "page": "opened; tretyakovgallery.ru refused the connection",
+    "photo": {
+     "target": "Wikimedia Commons file of the painting from the Tretyakov Gallery",
+     "licence": "public domain (authors died more than 70 years ago; PD-Art reproduction); keep the museum in credit"
+    }
+   },
+   {
+    "id": "ru.art.golden_autumn",
+    "ru": "«Золотая осень»",
+    "en": "Golden Autumn",
+    "how": "photo",
+    "line": "Reproduction: a small river through a meadow with yellow and red trees under a blue sky.",
+    "fact": "Isaac Levitan (died 1900), 1895, Tretyakov Gallery, Moscow.",
+    "link": "https://en.wikipedia.org/wiki/Golden_Autumn_(Levitan)",
+    "page": "opened; tretyakovgallery.ru refused",
+    "photo": {
+     "target": "Wikimedia Commons file of the painting",
+     "licence": "public domain, PD-Art"
+    }
+   },
+   {
+    "id": "ru.art.rooks_returned",
+    "ru": "«Грачи прилетели»",
+    "en": "The Rooks Have Returned",
+    "how": "photo",
+    "line": "Reproduction: birches with rooks and nests over melting snow; an old church stands behind.",
+    "fact": "Alexei Savrasov (died 1897), 1871, Tretyakov Gallery, Moscow.",
+    "link": "https://en.wikipedia.org/wiki/The_Rooks_Have_Returned",
+    "page": "opened; tretyakovgallery.ru refused",
+    "photo": {
+     "target": "Wikimedia Commons file of the painting",
+     "licence": "public domain, PD-Art"
+    },
+    "open": {
+     "question": "The painting shows a church. Keep it?",
+     "options": [
+      "keep it as a landscape",
+      "replace it with another landscape"
+     ]
+    }
+   }
+  ],
+  "have": [
+   "world.art.framed_landscape",
+   "world.art.still_life"
+  ],
+  "screens": [
+   {
+    "ask": "Покажи знаменитую картину",
+    "kind": "set",
+    "uses": [
+     "ru.art.paintings_set"
+    ]
+   },
+   {
+    "ask": "Кто нарисовал мишек в лесу?",
+    "kind": "show",
+    "uses": [
+     "ru.art.morning_pine_forest"
+    ]
+   },
+   {
+    "ask": "Покажи знаменитое здание",
+    "kind": "show",
+    "uses": [
+     "ru.places.moscow_kremlin"
+    ]
+   }
+  ],
+  "ready_screens": [
+   {
+    "id": "ru.art.paintings_set",
+    "template": "set",
+    "uses": [
+     "ru.art.morning_pine_forest",
+     "ru.art.golden_autumn",
+     "ru.art.rooks_returned"
+    ],
+    "line": "Three tiles: each painting with its title; the caption gives the painter and the year."
+   }
+  ],
+  "note": "Paintings of people are not planned (outside the accepted look of people)."
+ }
+]
