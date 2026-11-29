@@ -17,6 +17,8 @@ Alphy is an Android app with a voice mode for children of 3 to 10 years. A child
 - Look at each picture on a light, a dark, and a white ground. Look at each screen on an emulator as its stage file says.
 - Each fact of a country comes from an official page that you opened. A fact with no such page is not used.
 - The voice of Alphy says syllables, words, and sentences. No screen asks it for one lone letter or sound.
+- A child gets simple notation only. No ready screen shows a formula with letters, a root, or a graph of a function. They are for older children.
+- The template prompt has one budget for all stages. The baseline is the prompt of `main` before the first game stage. All stages together add at most 900 input tokens to it. Each stage that changes the prompt reports the total against this baseline. If a stage would pass the budget, stop and report it.
 - Do not add a PNG, an MP3, a capture, or a file of `evidence/` to Git.
 - Write each commit message in the imperative form and in sentence case, with no attribution line.
 - The checks of the stage file must pass before the pull request. If a check fails because of your change, correct it. If you cannot, stop and name it in the pull request.
@@ -52,8 +54,13 @@ Alphy is an Android app with a voice mode for children of 3 to 10 years. A child
 | 23 | `prompts/games-4.md` | Three small tasks, as code with tests: a question on a chart (`graph`), cells to shade (`shade`), and units to mark on the reading screen (`mark`). | stage 22 merged, and the template `read` on `main` | 400 model check calls |
 | 24 | `prompts/ready-games-1.md`, the band `8-10`, the tiles `picture` | 44 ready games for ages 8 to 10 with picture tiles. | stages 7 and 17 merged | none |
 | 25 | `prompts/ready-games-1.md`, the band `8-10`, the tiles `text` | 57 ready games for ages 8 to 10 with tiles of words and numbers. | stages 17 and 21 merged | none |
+| 26 | `prompts/math-screens-1.md` | 5 ready screens of simple notation and graphs for ages 7 to 10: a fraction, a mixed number, a square number, a pie chart, a line of points. | nothing | none |
+| 27 | `prompts/backgrounds-1.md` | 3 sample backgrounds for the look of the owner, with the style text of a background and scenes that show them. | nothing | 6 image calls |
+| 28 | `prompts/backgrounds-2.md` | The other 21 backgrounds, and the kit change that lets a background fill the card, as code with tests. | stage 27 merged, and the owner accepted the look of the samples | 26 image calls and 200 model check calls |
+| 29 | `prompts/weather-1.md` | 10 weather pictures and 6 ready screens of the weather. | nothing | 14 image calls |
+| 30 | `prompts/board-1.md` | The first lessons of chess and checkers: 2 boards and the pieces as vector pictures, and 9 ready screens. | nothing | none |
 
-Stages 1 to 7 and the stages 13, 17, and 19 can start now. The stages 6, 7, 12, 21, 22, and 23 change code. Do the code stages one after the other, and not at the same time as each other.
+Stages 1 to 7 and the stages 13, 17, 19, 26, 27, 29, and 30 can start now. The stages 6, 7, 12, 21, 22, 23, and 28 change code. Do the code stages one after the other, and not at the same time as each other.
 
 ## Stage 8: the sounds that wait for stage 1
 
@@ -102,6 +109,11 @@ These parts wait for a decision of the owner or for checked facts. Do not start 
 - A tool inside a task, such as an order on a time line or a point on a grid of coordinates. 77 activities of ages 8 to 10 wait for one (`waits` with `tool:` in `content/plan/fill-8-10/plan.json`).
 - A change of the host that loads the run-time of the kit one time, so that a stored screen holds only its plan. The game stages measure the room under the source limit, and they report when a template does not fit.
 - A track in the voice mode, and a button or a setting that stops the track.
+- A board that takes taps: a task where the child taps the right square, and a game that two people or the app play. The lessons of stage 30 need neither.
+- A card of the present weather forecast with real data. The app answers the present weather as text today.
+- An element that the model fills for a pie chart, and one for points on axes with numbers. A graph of a function and a root are for older children.
+- A ready screen of the base that gets a background in place of its ground of flat shapes.
+- The other kinds of material that the study counted (`content/plan/more/other.json`): photos, maps of an invented place, a time line, and a music staff.
 - A thing of a country that the decisions of the owner leave out: a picture of a day with a military side or of a religious day, a person or a coat of arms on money, a map with borders, folk costumes, a painting with a religious building. `prompts/country-2.md` lists the decisions.
 - The things of ages 8 to 10 that the field `owner` of `content/plan/fill-8-10/plan.json` names: a real person, a real work of art or building, a map with borders, a thing of a religion, music longer than a sound entry, a text or a voice of the child that the app keeps, and each screen of wellbeing or safety past the common rule to tell a trusted adult.
 - Long division in columns, and the layouts of a written sum of other countries.

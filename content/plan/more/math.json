@@ -1,0 +1,172 @@
+{
+ "about": "The forms of notation and of graphs that topics to age 10 need, with the first age of their topic, and what draws each one today. Older forms are marked.",
+ "evidence": [
+  {
+   "what": "Requests with a fraction.",
+   "kind": "request",
+   "pattern": "дроб|fraction|\\b\\d+/\\d+\\b",
+   "ids": [
+    "fill-8-10:numbers.fraction-operations#0",
+    "fill-8-10:numbers.fraction-operations#1",
+    "fill-8-10:numbers.fraction-operations#2",
+    "fill-8-10:numbers.fractions#0",
+    "fill-8-10:numbers.fractions#1",
+    "fill-8-10:numbers.fractions#2",
+    "set:template-library-tuning.json#l-fraction",
+    "set:template-tasks-tuning.json#j-fractions"
+   ],
+   "count": 8
+  },
+  {
+   "what": "Requests for a graph.",
+   "kind": "request",
+   "pattern": "график|\\bgraph\\b",
+   "ids": [
+    "fill-8-10:world.science-enquiry#2",
+    "set:fresh-requests.json#e-mood-ru",
+    "set:library-search.json#q042",
+    "set:template-data-final.json#y-boiling",
+    "set:template-data-final.json#y-giant-planets",
+    "set:template-data-final.json#y-oil-nodata",
+    "set:template-data-final.json#y-russia-population",
+    "set:template-data-final.json#y-sochi-climate-nodata",
+    "set:template-data-tuning.json#x-moscow-population",
+    "set:template-data-tuning.json#x-terrestrial-temp"
+   ],
+   "count": 10
+  },
+  {
+   "what": "Requests with coordinates.",
+   "kind": "request",
+   "pattern": "координат|coordinat",
+   "ids": [
+    "fill-8-10:numbers.grid-coordinates#2",
+    "fill-8-10:people.maps-countries#2",
+    "set:library-search.json#q041",
+    "set:template-library-final.json#m2-point"
+   ],
+   "count": 4
+  }
+ ],
+ "forms": [
+  {
+   "form": "stacked fraction",
+   "first_age": 7,
+   "topics": [
+    "numbers.fractions",
+    "numbers.fraction-operations"
+   ],
+   "today": "formula element: frac{3}{4}",
+   "stage": 19,
+   "in_order": "fraction wall and strips (stage 19), typed fraction (stage 22)",
+   "content_only": "ready screen: what 3/4 means, with fraction_bar and the formula"
+  },
+  {
+   "form": "mixed number",
+   "first_age": 9,
+   "topics": [
+    "numbers.fraction-operations"
+   ],
+   "today": "formula element: 1frac{3}{4} (a run and a fraction side by side; read in code, not compiled)",
+   "content_only": "ready screen: 7/4 = 1 3/4 with strips"
+  },
+  {
+   "form": "power",
+   "first_age": 9,
+   "topics": [
+    "numbers.factors-primes",
+    "numbers.large-numbers"
+   ],
+   "goals": [
+    "EN.nc.math.y5.place"
+   ],
+   "today": "formula element: 10^3 and 3^2 as Unicode raised digits",
+   "content_only": "ready screen: a square number as a square of dots and 3^2 = 9"
+  },
+  {
+   "form": "root",
+   "first_age": null,
+   "topics": [],
+   "today": "formula element: sqrt{x}",
+   "note": "No topic and no goal to age 10, and no request. Older children only."
+  },
+  {
+   "form": "expression with brackets",
+   "first_age": 8,
+   "topics": [
+    "numbers.order-of-operations"
+   ],
+   "today": "text shape or formula element",
+   "stage": 19,
+   "in_order": "order steps (stage 19)"
+  },
+  {
+   "form": "equation with a box",
+   "first_age": 8,
+   "topics": [
+    "numbers.equations-unknown"
+   ],
+   "today": "text shape and a rect for the box",
+   "stage": 19,
+   "in_order": "balance box (stage 19), typed unknown (stage 22)"
+  },
+  {
+   "form": "graph of a line through points on a grid",
+   "first_age": 8,
+   "topics": [
+    "numbers.grid-coordinates",
+    "numbers.number-patterns"
+   ],
+   "today": "grid element, circles, one path; math.figures.coordinate_plane is still",
+   "stage": 19,
+   "in_order": "a point on a grid (stage 19)",
+   "content_only": "ready screen: points of a rule joined by a line",
+   "needs_code": "a points element for the model, about 40 lines"
+  },
+  {
+   "form": "line graph of data",
+   "first_age": 7,
+   "topics": [
+    "numbers.graphs-data",
+    "world.weather-climate",
+    "world.science-enquiry"
+   ],
+   "today": "chart form kind=\"line\", 8 points with text labels",
+   "stage": 23,
+   "in_order": "a question on a chart (stage 23)"
+  },
+  {
+   "form": "graph of a function",
+   "first_age": 10,
+   "topics": [],
+   "goals": [
+    "CN.cs.math.s3.quantity-relations"
+   ],
+   "today": "path through computed points on the grid element; no axes with numbers beyond 6 ticks",
+   "note": "1 request (q042) and 1 goal of ages 10 to 12: older children."
+  },
+  {
+   "form": "pie chart",
+   "first_age": 7,
+   "topics": [
+    "numbers.graphs-data",
+    "numbers.fractions"
+   ],
+   "today": "sector and donut draw one share; polygons can draw each sector",
+   "content_only": "ready screen with polygons",
+   "needs_code": "pie element, about 15 lines, 0 run-time bytes, about 25 tokens"
+  },
+  {
+   "form": "percent and decimal",
+   "first_age": 8,
+   "topics": [
+    "numbers.decimals",
+    "numbers.percent-ratio"
+   ],
+   "today": "flat text and the cells template (K / 100 = P%)",
+   "stage": 19,
+   "in_order": "hundred grid (stage 19)"
+  }
+ ],
+ "formula_limits": "use(\"formula\", X, Y, SIZE, label=\"...\") stacks frac{a}{b} with a bar, draws sqrt{x} with a root sign, and raises ^x or lowers _x as Unicode characters (kit/src/elements.js formula, formulaShapes). It is in the template prompt with the example label=\"a^2 + b^2 = c^2\" (kit/prompt.md). Limits in the code: no braces inside braces; ^ raises only 0-9 + - = ( ) n i; the text stays 22 units high at each SIZE; label= has at most 28 characters (library.js useFault); a label that reads $/v is drawn as one flat text."
+}

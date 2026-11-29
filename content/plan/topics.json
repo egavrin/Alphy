@@ -3527,6 +3527,31 @@
   ]
  },
  {
+  "id": "numbers.board-games",
+  "area": "numbers",
+  "band": "8-10",
+  "ages": [
+   7,
+   10
+  ],
+  "title": "Board games: chess, checkers and tic-tac-toe",
+  "title_ru": "Настольные игры: шахматы, шашки, крестики-нолики",
+  "generic": false,
+  "delivery": "screen",
+  "goals": [
+   "RU.noo.pe.g1.mod-mobile-chess"
+  ],
+  "things": [
+   "a board of light and dark squares",
+   "the six chess pieces",
+   "how each piece moves",
+   "a checker and a king of checkers",
+   "a take by a jump",
+   "a row of three in a grid of nine"
+  ],
+  "note": "A wish of the owner. One program names chess, as an optional module. The plan of the topic is in more/board.json."
+ },
+ {
   "id": "world.pets-farm-animals",
   "area": "world",
   "band": "3-5",

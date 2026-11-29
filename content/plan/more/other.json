@@ -1,0 +1,146 @@
+{
+ "about": "Other kinds of ready material that a count shows, ranked by the count. Rewards and frames have no count in the requests, the topics, or the activities, so they are left out.",
+ "kinds": [
+  {
+   "kind": "photos of real places, works, and things",
+   "rank": 1,
+   "evidence": [
+    {
+     "what": "Topics of the work lists with the gap tag photo.",
+     "kind": "gap",
+     "pattern": "^[^|]*\\bphoto\\b",
+     "ids": [
+      "fill-3-5:people.home-place",
+      "fill-5-7:arts.artists-artworks",
+      "fill-5-7:arts.music-listening",
+      "fill-5-7:people.family-traditions",
+      "fill-5-7:people.jobs-work",
+      "fill-5-7:people.local-maps",
+      "fill-5-7:people.long-ago",
+      "fill-5-7:people.my-country",
+      "fill-5-7:world.land-water",
+      "fill-8-10:arts.great-artists",
+      "fill-8-10:arts.music-genres-composers",
+      "fill-8-10:arts.sculpture-monuments",
+      "fill-8-10:body.sport-history",
+      "fill-8-10:people.ancient-civilisations",
+      "fill-8-10:people.prehistory",
+      "fill-8-10:people.regions-cities",
+      "fill-8-10:people.world-cultures",
+      "fill-8-10:world.classification"
+     ],
+     "count": 18
+    }
+   ],
+   "in_order": "some places and paintings with a free licence",
+   "stage": 10,
+   "note": "A real person or a religious building waits for the owner (TASKS.md)."
+  },
+  {
+   "kind": "maps and plans of an invented place, a globe",
+   "rank": 2,
+   "evidence": [
+    {
+     "what": "Requests for a map, a plan, a globe, or the continents.",
+     "kind": "request",
+     "pattern": "\\bкарт(а|у|е|ы|ой)\\b|\\bmaps?\\b|план (города|комнаты)|глобус|globe|материк|continent",
+     "exclude": {
+      "set:template-holdout.json#u-cards": "a bank card"
+     },
+     "ids": [
+      "fill-3-5:people.home-place#2",
+      "fill-5-7:numbers.directions-turns#3",
+      "fill-5-7:people.continents-oceans#0",
+      "fill-5-7:people.continents-oceans#1",
+      "fill-5-7:people.continents-oceans#4",
+      "fill-5-7:people.local-maps#1",
+      "fill-5-7:people.my-country#2",
+      "fill-5-7:world.land-water#3",
+      "fill-8-10:people.country-geography#1",
+      "fill-8-10:people.maps-countries#2",
+      "fill-8-10:people.regions-cities#0",
+      "set:library-search.json#q100"
+     ],
+     "count": 12
+    },
+    {
+     "what": "Activities on a map, a plan, or a globe.",
+     "kind": "activity",
+     "pattern": "\\bmap\\b|globe|tool=map_grid|tool=world_map",
+     "ids": [
+      "fill-8-10:body.safety-8-10#a1",
+      "fill-8-10:people.country-geography#a1",
+      "fill-8-10:people.maps-countries#a0",
+      "fill-8-10:people.maps-countries#a1",
+      "fill-8-10:people.maps-countries#a3",
+      "fill-8-10:people.regions-cities#a0",
+      "fill-8-10:people.regions-cities#a1",
+      "fill-8-10:world.natural-zones#a1",
+      "fill-8-10:world.weather-climate#a2"
+     ],
+     "count": 9
+    },
+    {
+     "what": "Topics with the gap tag map.",
+     "kind": "gap",
+     "pattern": "^[^|]*\\bmap\\b",
+     "ids": [
+      "fill-8-10:people.country-geography",
+      "fill-8-10:people.country-history",
+      "fill-8-10:people.maps-countries",
+      "fill-8-10:people.regions-cities",
+      "fill-8-10:people.world-cultures",
+      "fill-8-10:world.landforms-waters"
+     ],
+     "count": 6
+    }
+   ],
+   "in_order": "a compass rose",
+   "stage": 13,
+   "content_only": "a plan of an invented town, a plan of a room, a globe picture with no borders",
+   "note": "A map with borders waits for the owner (TASKS.md)."
+  },
+  {
+   "kind": "a time line",
+   "rank": 3,
+   "evidence": [
+    {
+     "what": "Activities on a time line.",
+     "kind": "activity",
+     "pattern": "timeline|time line",
+     "ids": [
+      "fill-8-10:body.sport-history#a0",
+      "fill-8-10:language.characters-authors#a2",
+      "fill-8-10:language.l2-grammar#a3",
+      "fill-8-10:language.parts-of-speech#a3",
+      "fill-8-10:people.ancient-civilisations#a0",
+      "fill-8-10:people.country-history#a0",
+      "fill-8-10:people.country-history#a2",
+      "fill-8-10:people.prehistory#a0"
+     ],
+     "count": 8
+    }
+   ],
+   "note": "A tool inside a task waits for the owner (TASKS.md). A ready scene with steps can show a fixed time line today."
+  },
+  {
+   "kind": "a music staff",
+   "rank": 4,
+   "evidence": [
+    {
+     "what": "Activities with the tool staff.",
+     "kind": "activity",
+     "pattern": "tool=staff",
+     "ids": [
+      "fill-8-10:arts.music-notation#a0",
+      "fill-8-10:arts.music-notation#a1",
+      "fill-8-10:arts.music-notation#a2",
+      "fill-8-10:arts.music-notation#a3"
+     ],
+     "count": 4
+    }
+   ],
+   "note": "Notes are signs of one notation, not of one language."
+  }
+ ]
+}

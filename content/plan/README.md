@@ -7,7 +7,7 @@ A fill agent reads it with `content/GUIDE.md`. The app does not read these files
 
 | File | Content |
 | --- | --- |
-| `topics.json` | 275 topics in 8 areas. Each topic is in one age band: `3-5` (66), `5-7` (87), or `8-10` (122). |
+| `topics.json` | 276 topics in 8 areas. Each topic is in one age band: `3-5` (66), `5-7` (87), or `8-10` (123). |
 | `goals.json` | 1499 headings of school and preschool programs, each with its source, its place in the source, a link, and a short text in our own words. |
 | `sources.json` | 33 programs. 26 were read in the original, from 8 countries. `read: false` marks a program that was not read. |
 
@@ -17,7 +17,7 @@ A fill agent reads it with `content/GUIDE.md`. The app does not read these files
 - `area`: `language`, `numbers`, `world`, `people`, `body`, `arts`, `making`, or `feelings`.
 - `band` and `ages`: the age band of the fill and the release, and the first and the last age of the topic.
 - `title` and `title_ru`: the name of the topic in English and in Russian.
-- `delivery`: `screen` (233 topics), `offline` (36, an activity with no screen), or `adult` (6, a talk with an adult).
+- `delivery`: `screen` (234 topics), `offline` (36, an activity with no screen), or `adult` (6, a talk with an adult).
 - `goals`: the ids of the program headings that ask for this topic.
 - `things`: what a screen of the topic shows or says. This list is a start for the pictures, the sounds, and the ready screens of the topic.
 - `generic` and `needs`: a topic of reading, writing, or grammar holds no word of one language. The model writes the words in the language of the request.
@@ -29,7 +29,8 @@ A fill agent reads it with `content/GUIDE.md`. The app does not read these files
 - Canada is the kindergarten program only. Singapore is mathematics only.
 - The China standards of 2022 are page scans. Their text comes from text recognition, and each number was compared with the page picture.
 - The Russian preschool program was read from a copy in a legal database, because the official sites did not open.
-- Each heading in `goals.json` has a topic, or it is one of 31 headings that no topic uses: 24 inquiry skills of the Australian humanities program, which are a method and not a topic, and 7 optional sport modules of the Russian program.
+- Each heading in `goals.json` has a topic, or it is one of 30 headings that no topic uses: 24 inquiry skills of the Australian humanities program, which are a method and not a topic, and 6 optional sport modules of the Russian program.
+- One topic is a wish of the owner and not a subject of the programs: `numbers.board-games`. One program names chess, as an optional module.
 - Arts for ages 5 to 10 rests on 4 countries. Three topics rest on one country: `numbers.roman-numerals`, `people.prehistory`, and `people.religious-cultures`.
 
 ## The work order
@@ -42,6 +43,7 @@ A fill agent reads it with `content/GUIDE.md`. The app does not read these files
 | --- | --- |
 | `fill-5-7/` | The work list of the 71 screen topics of the band `5-7`, in the form of `fill-3-5/`: 100 new pictures (all on `main` now), 8 ready screens, 8 sounds. |
 | `fill-8-10/` | The plan of the 109 screen topics of the band `8-10`. `plan.json` has one record for each topic: typical requests, 2 to 5 things that the child does (`activities`, with `check` when the screen itself says right or wrong), the pictures, the visualizations made with code (`tools`), the ready screens, the sounds, the country side, and the points that wait for the owner (`owner`). The field `waits` says what each item needs: the base of today (`now`), new pictures, a stage of the work order, or a kind that no stage builds. `pictures.json`: 112 new pictures in 3 batches. `tools.json`: 69 tools. `kinds.json`: the new kinds of the band. `ready-games.json`: 101 ready games. The records are a plan: no ready screen of it was compiled, and no build note was tested. |
+| `more/` | A study of the kinds of ready material that cut across the topics, and that a plan by topics missed: backgrounds (`backgrounds.json`, 24 with the draft of their style text), simple notation and graphs (`math.json`), board games (`board.json`), and the weather (`weather.json`). `gaps.json` gives the counts of the requests, goals, and topics that need each kind, what the kit does today, and what is content only or needs code. `other.json` ranks the other kinds that a count shows. |
 | `depth/` | A study of what a child can do in each of the 124 screen topics of ages 3 to 7: 377 activities of 23 kinds (`activities.json`), each kind with what the screen checks and how a template can build it (`kinds.json`), the visualizations made with code that topics share (`tools.json`), and 109 ready screens worth writing (`ready-screens.json`). |
 | `country/CODE/` | The plan of the version of a country (`ru`, `us`, `gb`, `cn`): for each topic with a country side, the things of that country, how to make each one right (`kit`, `photo`, `image model`, `text`), the fact with its link, and what waits for a decision (`open`) or for a checked source (`todo`). `later.json` lists the topics of the band `8-10`. |
 

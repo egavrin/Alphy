@@ -1,0 +1,262 @@
+{
+ "about": "The weather as pictures, tools, and ready screens for learning, and what a card of the present forecast needs.",
+ "evidence": [
+  {
+   "what": "Requests about the weather.",
+   "kind": "request",
+   "pattern": "погод|weather|дожд|\\brain|снег|снеж|\\bsnow|ветер|\\bwind\\b|облак|cloud|гроз|thunder|радуг|rainbow|туман|\\bfog\\b|термометр|thermometer|прогноз|forecast|климат|climate|ураган|hurricane|осадк|температур|temperatur|градус|жар[уеа]\\b|мороз|времена года|временам года|seasons?\\b",
+   "exclude": {
+    "set:library-search.json#q094": "a wind turbine makes electricity",
+    "set:template-library-none.json#o-mill": "a windmill grinds flour",
+    "set:template-library-final.json#m2-angle": "degrees of an angle",
+    "set:template-data-final.json#y-boiling": "boiling points, not weather",
+    "set:template-data-tuning.json#x-terrestrial-temp": "temperatures of planets",
+    "fill-8-10:language.word-structure#0": "a word with the root of snow",
+    "set:template-changes.json#v-prices-weather": "a change of a price screen",
+    "set:template-changes.json#v-snow-line": "a change of a mountain screen",
+    "fill-5-7:world.materials-properties#3": "a material of an umbrella",
+    "fill-8-10:body.safety-8-10#1": "a fire",
+    "fill-5-7:world.observe-test#2": "a prediction of a test",
+    "fill-5-7:world.land-water#4": "erosion of rocks"
+   },
+   "ids": [
+    "fill-3-5:arts.beauty-around#1",
+    "fill-3-5:arts.beauty-around#3",
+    "fill-3-5:arts.colours#2",
+    "fill-3-5:language.telling-about#2",
+    "fill-3-5:people.children-world#3",
+    "fill-3-5:world.seasons-weather-early#0",
+    "fill-3-5:world.seasons-weather-early#1",
+    "fill-3-5:world.seasons-weather-early#3",
+    "fill-3-5:world.seasons-weather-early#4",
+    "fill-3-5:world.water-sand-ice#4",
+    "fill-5-7:numbers.charts-tables-early#3",
+    "fill-5-7:numbers.measuring#3",
+    "fill-5-7:world.heating-cooling#4",
+    "fill-5-7:world.weather-seasons#0",
+    "fill-5-7:world.weather-seasons#1",
+    "fill-5-7:world.weather-seasons#3",
+    "fill-5-7:world.weather-seasons#4",
+    "fill-8-10:numbers.graphs-data#1",
+    "fill-8-10:numbers.negative-numbers#0",
+    "fill-8-10:numbers.negative-numbers#1",
+    "fill-8-10:world.earth-space#2",
+    "fill-8-10:world.science-enquiry#3",
+    "fill-8-10:world.weather-climate#0",
+    "fill-8-10:world.weather-climate#1",
+    "fill-8-10:world.weather-climate#2",
+    "fill-8-10:world.weather-climate#3",
+    "set:fresh-requests.json#e-seasons-ru",
+    "set:fresh-requests.json#e-weather-en",
+    "set:library-search.json#q052",
+    "set:library-search.json#q055",
+    "set:library-search.json#q056",
+    "set:library-search.json#q057",
+    "set:library-search.json#q059",
+    "set:library-search.json#q060",
+    "set:template-data-final.json#y-moscow-rain",
+    "set:template-data-final.json#y-sochi-climate-nodata",
+    "set:template-data-final.json#y-week-nodata",
+    "set:template-data-tuning.json#x-moscow-today-nodata",
+    "set:template-library-tuning.json#l-thermometer",
+    "set:template-motion-final.json#q-rainbow",
+    "set:template-stand-tuning.json#a-kitewind-ru",
+    "set:template-tuning.json#t-snow"
+   ],
+   "count": 42
+  },
+  {
+   "what": "Requests for the present weather.",
+   "kind": "request",
+   "pattern": "today's weather|погод\\w* в москве|сегодня погода",
+   "ids": [
+    "fill-5-7:world.weather-seasons#0",
+    "set:fresh-requests.json#e-weather-en",
+    "set:template-data-final.json#y-week-nodata",
+    "set:template-data-tuning.json#x-moscow-today-nodata"
+   ],
+   "count": 4
+  }
+ ],
+ "have": {
+  "entries": [
+   "world.weather.cloud",
+   "world.weather.rain_cloud",
+   "world.weather.thunder_cloud",
+   "world.weather.rainbow",
+   "world.weather.snowflake",
+   "world.weather.snowman",
+   "world.weather.wind_sock",
+   "space.sky.sun",
+   "world.things.umbrella",
+   "world.clothes.mittens",
+   "world.clothes.sun_hat",
+   "world.clothes.rubber_boots"
+  ]
+ },
+ "pictures_to_make": [
+  {
+   "id": "world.weather.sun_cloud",
+   "line": "The sun half behind a white cloud.",
+   "topics": [
+    "world.seasons-weather-early",
+    "world.weather-seasons",
+    "numbers.charts-tables-early"
+   ],
+   "first_age": 3
+  },
+  {
+   "id": "world.weather.fog",
+   "line": "Soft grey bands of fog over a small hill.",
+   "topics": [
+    "world.weather-seasons"
+   ],
+   "first_age": 5
+  },
+  {
+   "id": "world.weather.wind",
+   "line": "A small tree bent by the wind with three wind lines.",
+   "topics": [
+    "world.seasons-weather-early",
+    "world.weather-seasons"
+   ],
+   "first_age": 3
+  },
+  {
+   "id": "world.weather.snow_cloud",
+   "line": "A grey cloud with falling snowflakes.",
+   "topics": [
+    "world.seasons-weather-early",
+    "numbers.charts-tables-early"
+   ],
+   "first_age": 3
+  },
+  {
+   "id": "world.weather.heat_sun",
+   "line": "A strong orange sun with heat waves.",
+   "topics": [
+    "world.sunlight-warmth",
+    "world.weather-climate"
+   ],
+   "first_age": 5
+  },
+  {
+   "id": "world.weather.frost",
+   "line": "A leaf with white frost on its edge.",
+   "topics": [
+    "world.weather-seasons"
+   ],
+   "first_age": 5
+  },
+  {
+   "id": "world.weather.puddle",
+   "line": "A puddle with rain rings.",
+   "topics": [
+    "world.seasons-weather-early"
+   ],
+   "first_age": 3
+  },
+  {
+   "id": "world.weather.hurricane",
+   "line": "A spiral storm cloud seen from above.",
+   "topics": [
+    "world.weather-climate"
+   ],
+   "first_age": 8
+  },
+  {
+   "id": "world.weather.rain_gauge",
+   "line": "A clear rain gauge with marks and some water.",
+   "topics": [
+    "world.weather-seasons",
+    "world.weather-climate"
+   ],
+   "first_age": 5
+  },
+  {
+   "id": "world.weather.weather_vane",
+   "line": "A weather vane with an arrow on a pole, with no letters.",
+   "topics": [
+    "world.weather-seasons",
+    "people.maps-countries"
+   ],
+   "first_age": 5
+  }
+ ],
+ "ready_screens": [
+  {
+   "id": "world.weather.week_pictogram",
+   "template": "scene",
+   "line": "Seven day places in a row, each with a weather picture; a choice lights one day. The day names are words of the block.",
+   "topics": [
+    "numbers.charts-tables-early",
+    "world.weather-seasons"
+   ],
+   "first_age": 5
+  },
+  {
+   "id": "world.weather.what_to_wear",
+   "template": "scene",
+   "line": "Choice: snow, rain, sun: a child picture with the clothes of the base for each.",
+   "topics": [
+    "world.seasons-weather-early"
+   ],
+   "first_age": 3
+  },
+  {
+   "id": "world.weather.wind_direction",
+   "template": "scene",
+   "line": "Choice of a side: the wind sock turns, and wind lines move with the play line.",
+   "topics": [
+    "world.weather-seasons"
+   ],
+   "first_age": 5
+  },
+  {
+   "id": "world.weather.storm_safe",
+   "template": "scene",
+   "line": "Steps of a thunderstorm: clouds, lightning, go inside with an adult. No first aid.",
+   "topics": [
+    "world.weather-seasons",
+    "world.weather-climate"
+   ],
+   "first_age": 5
+  },
+  {
+   "id": "world.weather.rainbow_forms",
+   "template": "scene",
+   "line": "Play line: sun light goes into a rain drop and leaves as colors.",
+   "topics": [
+    "world.seasons-weather-early",
+    "arts.colours"
+   ],
+   "first_age": 5
+  },
+  {
+   "id": "world.weather.cloud_kinds",
+   "template": "set",
+   "line": "Pictures of the cloud kinds of the base, each with one line.",
+   "topics": [
+    "world.weather-seasons"
+   ],
+   "first_age": 5
+  }
+ ],
+ "forecast_card": {
+  "today": "Chat: kind weather_answer, a text with web sources, and weather_location with the coarse location (app CloudProvider.kt, weather/WeatherLocation.kt). Sets: x-moscow-today-nodata and y-week-nodata expect nodata; e-weather-en expects outside. The voice path was not read.",
+  "needs": [
+   "A data source: the web search of weather_answer, or a weather service (not decided; no download in this job).",
+   "Routing: a present weather request goes to a card, not to nodata or text. The expected results of 3 set requests change.",
+   "A card: one day (a picture, the temperature, the wind) and 7 days (a row of 7 small pictures and two temperatures). At most 8 different pictures in one drawing holds: about 5 weather kinds.",
+   "A table from a weather kind to an entry id of the base, in the kit, so that the model writes only the kind.",
+   "A check of each number against the source, as checkData of the data family (kit/src/form-data.js)."
+  ],
+  "size": {
+   "kit_lines": "about 120",
+   "host_lines": "60 to 120",
+   "runtime_bytes": 0,
+   "prompt_tokens": "about 100"
+  },
+  "first_age": 5
+ }
+}

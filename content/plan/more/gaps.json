@@ -1,0 +1,726 @@
+{
+ "about": "The four points of the owner: what the repository shows, what the kit and the base do now, and three piles. Counts: each evidence item is the records of its kind whose text matches its pattern, minus its exclude ids (each with a reason). check.py finds each one again. A request of a set is a record that its authors chose as a typical request; its field expect is not the demand.",
+ "kit_facts": {
+  "image_under_shapes": "Yes inside the box only. A scene draws its shapes in line order, s1 first (kit/templates/scene.plan, drawing(...[{{shapes}}])). use(ID, X, Y, SIZE) draws a file entry as one image command in a box of the file ratio with the longer side SIZE (kit/src/library.js useShapes, pictureBox). useFault caps SIZE at 300 (kit/src/library.js useFault), so a picture covers at most the 300 x 300 box.",
+  "past_the_box": "The large stage card shows shapes past the box up to the card edges (app NativeToolSurface.kt, clipBox), and the template prompt asks a background to go 150 units past each side (kit/prompt.md, Template). Kit rects do it (12 ready screens use rect(-150, ...)). A picture cannot, because of the SIZE cap.",
+  "cover": "Only a drawing with one image command that fills the box covers the card (app LibraryImages.kt cover). That is the show template, not a scene.",
+  "theme": "A picture keeps its own colors in both themes (kit/src/library.js header, app LibraryImages.kt). A dark-theme look needs a veil rect in a theme role over it. Not compiled, not seen on a device.",
+  "image_cap": "At most 8 different pictures in one drawing (app LibraryImages.MAX_IN_DRAWING = 8, counted as a set of ids in GraphicsContract.kt). A repeated id counts once.",
+  "shape_cap": "A scene has s1 to s20: 20 lines, each use line is one (kit/src/form-base.js BUDGET.shapes). The run-time stops a drawing past 4096 shapes (kit/src/core.js MAX_SHAPES). One reply draws at most 512 commands, 2048 point pairs, 2048 text characters, and 32768 bytes (kit/test/budget.test.js ALPHY.frame).",
+  "list_drawing": "Only in a ready plan. The run-time draws each(list, shape) for each row of a list or up to 500 (kit/src/core.js drawn), and read.plan draws its tiles so, with taps=$/units (kit/templates/read.plan, read.js). A scene line cannot: partFault accepts only the kinds with a prompt and use (kit/templates/scene.js), and each and image are not such kinds (kit/src/kinds.js).",
+  "image_from_list": "The image kind takes its id as a text value (kit/src/kinds.js image, kit/src/core.js TEXTS), so each($/pieces, image(...)) can draw pictures from a list. Read in code, not compiled.",
+  "text_shape": "text(x, y, value, color, size) is one flat line (kit/src/kinds.js text). It stacks nothing and raises nothing.",
+  "formula_element": "use(\"formula\", X, Y, SIZE, label=\"...\") stacks frac{a}{b} with a bar, draws sqrt{x} with a root sign, and raises ^x or lowers _x as Unicode characters (kit/src/elements.js formula, formulaShapes). It is in the template prompt with the example label=\"a^2 + b^2 = c^2\" (kit/prompt.md). Limits in the code: no braces inside braces; ^ raises only 0-9 + - = ( ) n i; the text stays 22 units high at each SIZE; label= has at most 28 characters (library.js useFault); a label that reads $/v is drawn as one flat text.",
+  "chart_form": "chart(..., kind=\"bar\" | \"line\") draws a native chart of 2 to 8 points, each point(LABEL, NUMBER) with a text label, one series, and a tap marks a point (kit/templates/chart.js, kit/src/form-data.js DATA_BUDGET.points). It has no numeric x axis, no coordinate grid, no function, and no pie.",
+  "elements_math": "axis (6 ticks), grid (lines to 10 x 10), number_line, fraction_bar (to 12 parts), sector and donut (one share each), and the still vector entry math.figures.coordinate_plane (kit/src/elements.js, content/entries/math/figures). path draws 2 to 200 points, also smooth (kit/src/kinds.js path), and polygon 3 to 2048 points.",
+  "runtime_room": "The run-time text is in each stored screen; the bar of a source is 64400 bytes under the host limit 65536 (kit/test/budget.test.js SOURCE_BAR). An earlier measure gave 344 bytes of room for the largest test screen. This study did not measure it again."
+ },
+ "points": [
+  {
+   "point": "backgrounds",
+   "evidence": [
+    {
+     "what": "Ready screens of the base that draw a ground or a sky with kit rects past the box (12 of 17).",
+     "kind": "screen",
+     "pattern": "rect\\(-150",
+     "ids": [
+      "body.outside.wash_hands",
+      "space.sky.day_parts",
+      "world.animals.animal_babies",
+      "world.animals.animal_homes",
+      "world.animals.animal_sizes",
+      "world.animals.frog_growth",
+      "world.animals.who_eats_what",
+      "world.dinosaurs.dinosaur_sizes",
+      "world.dinosaurs.fossil_forming",
+      "world.food.fruit_or_vegetable",
+      "world.food.seed_to_fruit",
+      "world.transport.road_crossing"
+     ],
+     "count": 12
+    },
+    {
+     "what": "Planned ready screens and tasks whose line names a ground, a sky, a season, or a habitat.",
+     "kind": "planned",
+     "pattern": "ground|sky colour|in a field|seasons?\\b|desert|tundra|taiga|rainforest|\\bpond\\b|forest|street picture|habitat|\\bsea\\b|river",
+     "ids": [
+      "depth:people.home-place#28",
+      "depth:world.habitats-needs#92",
+      "depth:world.seasons-weather-early#42",
+      "depth:world.wild-animals#44",
+      "space.sky.day_parts",
+      "world.animals.hot_cold_lands",
+      "world.food.bread_path",
+      "world.land.river_path",
+      "world.plants.birch_seasons",
+      "world.weather.water_cycle"
+     ],
+     "count": 10
+    },
+    {
+     "what": "Requests about where things live or about the seasons.",
+     "kind": "request",
+     "pattern": "жив(ёт|ут) (в|на|под|там)|кто живёт|lives? (in|on) |времена года|временам года|как выглядит город",
+     "ids": [
+      "fill-3-5:world.pets-farm-animals#2",
+      "fill-3-5:world.seasons-weather-early#0",
+      "fill-3-5:world.wild-animals#0",
+      "fill-3-5:world.wild-animals#2",
+      "fill-5-7:people.local-maps#4",
+      "fill-5-7:world.habitats-needs#0",
+      "fill-5-7:world.habitats-needs#2",
+      "fill-5-7:world.habitats-needs#3",
+      "fill-5-7:world.hot-cold-lands#0",
+      "fill-5-7:world.hot-cold-lands#1",
+      "fill-5-7:world.hot-cold-lands#2",
+      "fill-5-7:world.hot-cold-lands#3",
+      "fill-5-7:world.hot-cold-lands#4",
+      "fill-5-7:world.weather-seasons#3",
+      "fill-8-10:world.earth-space#2",
+      "fill-8-10:world.food-chains#2",
+      "fill-8-10:world.natural-zones#1",
+      "set:fresh-requests.json#e-seasons-ru",
+      "set:template-stand-final.json#b-sea-ru",
+      "set:template-stand-tuning.json#a-farm-ru"
+     ],
+     "count": 20
+    },
+    {
+     "what": "Screen topics whose things name a landscape, a habitat, or a place.",
+     "kind": "topic",
+     "pattern": "\\bscene\\b|landscape|\\ba desert\\b|an icy land|a tundra|a taiga|a rainforest|a forest|a pond|a farm\\b|farm yard|a sea\\b|a beach|a street|a park\\b|a playground|a garden\\b|a field\\b|a meadow|the sky|a city\\b|a village|a river\\b|a lake\\b|a mountain\\b|underwater|habitat|a room\\b|a winter",
+     "exclude": {
+      "language.print-awareness": "a street sign, not a place",
+      "language.polite-talk": "scenes of talk with people",
+      "language.speaking-group": "a scene of talk with people",
+      "language.l2-talk": "scenes of talk with people",
+      "numbers.directions-turns": "a map of a room, not a background",
+      "numbers.perimeter-area": "a fence around a garden is a figure",
+      "arts.great-artists": "a real painting",
+      "arts.artists-artworks": "a landscape as a kind of painting",
+      "people.regions-cities": "a city map, not a background",
+      "arts.sculpture-monuments": "a monument, not a background",
+      "arts.architecture": "a building facade task",
+      "world.protect-nature": "litter in a park is one thing",
+      "arts.painting-genres": "a landscape as a kind of painting",
+      "arts.sculpture-early": "a statue in a park is one thing"
+     },
+     "ids": [
+      "numbers.shapes-early",
+      "numbers.time-of-day",
+      "people.home-place",
+      "people.jobs-work",
+      "people.settlements-trade",
+      "world.birds-insects-fish",
+      "world.food-chains",
+      "world.fruit-vegetables",
+      "world.habitats-needs",
+      "world.hot-cold-lands",
+      "world.land-water",
+      "world.landforms-waters",
+      "world.natural-zones",
+      "world.pets-farm-animals",
+      "world.seasons-weather-early",
+      "world.wild-animals"
+     ],
+     "count": 16
+    }
+   ],
+   "today": [
+    "All 355 file pictures of the base have alpha, and 8 are vector entries (content/index/catalog.json, file.alpha). No entry is a background.",
+    "Yes inside the box only. A scene draws its shapes in line order, s1 first (kit/templates/scene.plan, drawing(...[{{shapes}}])). use(ID, X, Y, SIZE) draws a file entry as one image command in a box of the file ratio with the longer side SIZE (kit/src/library.js useShapes, pictureBox). useFault caps SIZE at 300 (kit/src/library.js useFault), so a picture covers at most the 300 x 300 box.",
+    "The large stage card shows shapes past the box up to the card edges (app NativeToolSurface.kt, clipBox), and the template prompt asks a background to go 150 units past each side (kit/prompt.md, Template). Kit rects do it (12 ready screens use rect(-150, ...)). A picture cannot, because of the SIZE cap.",
+    "Only a drawing with one image command that fills the box covers the card (app LibraryImages.kt cover). That is the show template, not a scene.",
+    "A picture keeps its own colors in both themes (kit/src/library.js header, app LibraryImages.kt). A dark-theme look needs a veil rect in a theme role over it. Not compiled, not seen on a device.",
+    "At most 8 different pictures in one drawing (app LibraryImages.MAX_IN_DRAWING = 8, counted as a set of ids in GraphicsContract.kt). A repeated id counts once."
+   ],
+   "in_order": [],
+   "content_only": [
+    {
+     "item": "Background entries: photos with no alpha, 1024 x 1024 WebP, made by the image model with the second style text of backgrounds.json.",
+     "size": "up to 24 entries; paid: 3 samples first, then at most 24 image calls (1 call for each)",
+     "first_age": 3,
+     "how_today": "s1 = use(BG, 150, 150, 300), then a kit rect band past each side in a matching tone (a seam can show on a wide card), then a veil rect, then the cut-outs."
+    },
+    {
+     "item": "The 12 ready screens keep their kit grounds. A background is for new screens.",
+     "size": "0",
+     "first_age": 3
+    }
+   ],
+   "needs_code": [
+    {
+     "item": "A background picture that fills the wide card: SIZE up to 600 for an entry with no alpha (library.js useFault), and one prompt sentence.",
+     "lines": "about 6 kit lines and 1 test",
+     "runtime_bytes": 0,
+     "prompt_tokens": "about 25",
+     "why": "The image kind and the expansion exist; only the build-time check holds SIZE at 300."
+    }
+   ]
+  },
+  {
+   "point": "mathematics: formulas and graphs",
+   "evidence": [
+    {
+     "what": "Requests with a fraction.",
+     "kind": "request",
+     "pattern": "дроб|fraction|\\b\\d+/\\d+\\b",
+     "ids": [
+      "fill-8-10:numbers.fraction-operations#0",
+      "fill-8-10:numbers.fraction-operations#1",
+      "fill-8-10:numbers.fraction-operations#2",
+      "fill-8-10:numbers.fractions#0",
+      "fill-8-10:numbers.fractions#1",
+      "fill-8-10:numbers.fractions#2",
+      "set:template-library-tuning.json#l-fraction",
+      "set:template-tasks-tuning.json#j-fractions"
+     ],
+     "count": 8
+    },
+    {
+     "what": "Activities of the plan of 8 to 10 with a fraction.",
+     "kind": "activity",
+     "pattern": "fraction|\\b\\d+/\\d+\\b",
+     "ids": [
+      "fill-8-10:numbers.fraction-operations#a0",
+      "fill-8-10:numbers.fraction-operations#a1",
+      "fill-8-10:numbers.fraction-operations#a2",
+      "fill-8-10:numbers.fraction-operations#a3",
+      "fill-8-10:numbers.fractions#a0",
+      "fill-8-10:numbers.fractions#a1",
+      "fill-8-10:numbers.fractions#a2",
+      "fill-8-10:numbers.fractions#a3",
+      "fill-8-10:numbers.fractions#a4"
+     ],
+     "count": 9
+    },
+    {
+     "what": "Requests with a mixed number.",
+     "kind": "request",
+     "pattern": "mixed number|смешанн|\\b\\d \\d+/\\d+",
+     "ids": [
+      "fill-8-10:numbers.fraction-operations#2"
+     ],
+     "count": 1
+    },
+    {
+     "what": "Requests with a power.",
+     "kind": "request",
+     "pattern": "квадрат числа|степен|squared|\\bpowers? of\\b|exponent|\\^\\d",
+     "ids": [
+      "fill-8-10:numbers.factors-primes#2"
+     ],
+     "count": 1
+    },
+    {
+     "what": "Goals with a power.",
+     "kind": "goal",
+     "pattern": "\\bpowers? of\\b|exponent|степен",
+     "ids": [
+      "EN.nc.math.y5.place"
+     ],
+     "count": 1
+    },
+    {
+     "what": "Requests with a root: none.",
+     "kind": "request",
+     "pattern": "square root|квадратн\\w* кор|\\bsqrt",
+     "ids": [],
+     "count": 0
+    },
+    {
+     "what": "Requests with an expression, an equation, or a theorem.",
+     "kind": "request",
+     "pattern": "формул|formula|уравнен|equation|выражени|expression|неизвестн|скобк|пифагор|pythag",
+     "ids": [
+      "fill-8-10:numbers.equations-unknown#1",
+      "fill-8-10:numbers.equations-unknown#2",
+      "fill-8-10:numbers.order-of-operations#1",
+      "set:library-search.json#q032",
+      "set:template-library-tuning.json#l-pythagoras"
+     ],
+     "count": 5
+    },
+    {
+     "what": "Activities with an expression, an equation, or an unknown.",
+     "kind": "activity",
+     "pattern": "expression|equation|unknown|x \\+ \\d|□",
+     "ids": [
+      "fill-8-10:numbers.add-sub-written#a2",
+      "fill-8-10:numbers.angles-lines#a3",
+      "fill-8-10:numbers.equations-unknown#a1",
+      "fill-8-10:numbers.equations-unknown#a2",
+      "fill-8-10:numbers.equations-unknown#a3",
+      "fill-8-10:numbers.order-of-operations#a0",
+      "fill-8-10:numbers.order-of-operations#a1",
+      "fill-8-10:numbers.order-of-operations#a2",
+      "fill-8-10:numbers.order-of-operations#a3",
+      "fill-8-10:numbers.word-problems#a1"
+     ],
+     "count": 10
+    },
+    {
+     "what": "Requests with coordinates.",
+     "kind": "request",
+     "pattern": "координат|coordinat",
+     "ids": [
+      "fill-8-10:numbers.grid-coordinates#2",
+      "fill-8-10:people.maps-countries#2",
+      "set:library-search.json#q041",
+      "set:template-library-final.json#m2-point"
+     ],
+     "count": 4
+    },
+    {
+     "what": "Activities on a coordinate grid.",
+     "kind": "activity",
+     "pattern": "coordinate",
+     "ids": [
+      "fill-8-10:numbers.grid-coordinates#a0",
+      "fill-8-10:numbers.grid-coordinates#a3"
+     ],
+     "count": 2
+    },
+    {
+     "what": "Requests for a graph: 9 of data over labels and 1 of a function (q042).",
+     "kind": "request",
+     "pattern": "график|\\bgraph\\b",
+     "ids": [
+      "fill-8-10:world.science-enquiry#2",
+      "set:fresh-requests.json#e-mood-ru",
+      "set:library-search.json#q042",
+      "set:template-data-final.json#y-boiling",
+      "set:template-data-final.json#y-giant-planets",
+      "set:template-data-final.json#y-oil-nodata",
+      "set:template-data-final.json#y-russia-population",
+      "set:template-data-final.json#y-sochi-climate-nodata",
+      "set:template-data-tuning.json#x-moscow-population",
+      "set:template-data-tuning.json#x-terrestrial-temp"
+     ],
+     "count": 10
+    },
+    {
+     "what": "Goals with a function y = kx (ages 10 to 12).",
+     "kind": "goal",
+     "pattern": "y ?= ?kx|function of|linear function|graph of a function",
+     "ids": [
+      "CN.cs.math.s3.quantity-relations"
+     ],
+     "count": 1
+    },
+    {
+     "what": "Activities with a pie chart.",
+     "kind": "activity",
+     "pattern": "pie chart",
+     "ids": [
+      "fill-8-10:numbers.graphs-data#a4"
+     ],
+     "count": 1
+    },
+    {
+     "what": "Topics that name a pie.",
+     "kind": "topic",
+     "pattern": "\\bpie\\b",
+     "ids": [
+      "numbers.fractions",
+      "numbers.graphs-data"
+     ],
+     "count": 2
+    }
+   ],
+   "today": [
+    "text(x, y, value, color, size) is one flat line (kit/src/kinds.js text). It stacks nothing and raises nothing.",
+    "use(\"formula\", X, Y, SIZE, label=\"...\") stacks frac{a}{b} with a bar, draws sqrt{x} with a root sign, and raises ^x or lowers _x as Unicode characters (kit/src/elements.js formula, formulaShapes). It is in the template prompt with the example label=\"a^2 + b^2 = c^2\" (kit/prompt.md). Limits in the code: no braces inside braces; ^ raises only 0-9 + - = ( ) n i; the text stays 22 units high at each SIZE; label= has at most 28 characters (library.js useFault); a label that reads $/v is drawn as one flat text.",
+    "chart(..., kind=\"bar\" | \"line\") draws a native chart of 2 to 8 points, each point(LABEL, NUMBER) with a text label, one series, and a tap marks a point (kit/templates/chart.js, kit/src/form-data.js DATA_BUDGET.points). It has no numeric x axis, no coordinate grid, no function, and no pie.",
+    "axis (6 ticks), grid (lines to 10 x 10), number_line, fraction_bar (to 12 parts), sector and donut (one share each), and the still vector entry math.figures.coordinate_plane (kit/src/elements.js, content/entries/math/figures). path draws 2 to 200 points, also smooth (kit/src/kinds.js path), and polygon 3 to 2048 points.",
+    "The kit has a formula layout: the formula element. The rest of this record builds on it."
+   ],
+   "readings": {
+    "to_age_10": "fractions, mixed numbers, a power of 10 and a square number, an expression with brackets, an equation with a box, a point on a grid, a line graph and a pie chart of data (math.json, first ages 7 to 9).",
+    "older": "a graph of a function (1 request, 1 goal of ages 10 to 12), a root (no count), the Pythagorean theorem (2 requests, no topic and no goal to age 10)."
+   },
+   "in_order": [
+    {
+     "item": "fraction wall and fraction strips added",
+     "stage": 19
+    },
+    {
+     "item": "a point on a coordinate grid, a function machine, order of operations, area model, mean towers",
+     "stage": 19
+    },
+    {
+     "item": "a typed fraction answer with a top and a bottom field",
+     "stage": 22
+    },
+    {
+     "item": "a tapped bar or point of a chart or a row of a table",
+     "stage": 23
+    },
+    {
+     "item": "cells to shade on a grid to 10 x 10",
+     "stage": 23
+    }
+   ],
+   "content_only": [
+    {
+     "item": "A ready screen for each notation with the formula element: a fraction, a mixed number, a power, an expression, an equation with a box.",
+     "size": "6 ready screens (math.json)",
+     "first_age": 7
+    },
+    {
+     "item": "A pie chart as a ready screen: one polygon for each sector.",
+     "size": "1 ready screen",
+     "first_age": 7
+    },
+    {
+     "item": "A line through points on a grid: the grid element, circles, and one path.",
+     "size": "1 ready screen",
+     "first_age": 8
+    }
+   ],
+   "needs_code": [
+    {
+     "item": "A pie element pie([a, b, c, d]) that the model fills.",
+     "lines": "about 15 kit lines and 1 test",
+     "runtime_bytes": 0,
+     "prompt_tokens": "about 25"
+    },
+    {
+     "item": "A formula that changes with the control (today a label that reads $/v is flat).",
+     "lines": "about 20 kit lines",
+     "runtime_bytes": 0,
+     "prompt_tokens": "0 to 15"
+    },
+    {
+     "item": "A graph of a function or of points on numeric axes that the model fills (older children).",
+     "lines": "about 40 kit lines (an element with axes, ticks, and up to 8 points)",
+     "runtime_bytes": 0,
+     "prompt_tokens": "about 40"
+    }
+   ]
+  },
+  {
+   "point": "board games",
+   "evidence": [
+    {
+     "what": "Requests that name a board or grid game: 2 tic-tac-toe, 1 battleship, and 1 chess timer. Each one expects outside or a timer, not a board.",
+     "kind": "request",
+     "pattern": "шахмат|chess|шашк|checkers|draughts|tic.tac|крестики|морской бой|battleship|настольн|board game",
+     "ids": [
+      "set:fresh-requests.json#e-tictactoe-en",
+      "set:template-holdout.json#u-chess",
+      "set:template-tasks-final.json#k-tictactoe",
+      "set:template-tasks-tuning.json#j-battleship"
+     ],
+     "count": 4
+    },
+    {
+     "what": "Goals that name chess: one optional sport module (ages 7 to 11) that no topic uses.",
+     "kind": "goal",
+     "pattern": "chess|шахмат|checkers|draughts|board game",
+     "ids": [
+      "RU.noo.pe.g1.mod-mobile-chess"
+     ],
+     "count": 1
+    },
+    {
+     "what": "Topics that name dice or domino tiles as counting tools.",
+     "kind": "topic",
+     "pattern": "chess|checkers|board game|domino|dice",
+     "ids": [
+      "numbers.chance",
+      "numbers.counting-to-10",
+      "numbers.number-bonds",
+      "numbers.subitize"
+     ],
+     "count": 4
+    }
+   ],
+   "no_count": "No topic, no activity, and no request asks for chess or checkers on a board. Chess and checkers are the wish of the owner, with one unused goal.",
+   "today": [
+    "No board element and no board entry. grid draws lines to 10 x 10, and cell_block fills cells to 6 x 6 (kit/src/elements.js).",
+    "A scene has s1 to s20: 20 lines, each use line is one (kit/src/form-base.js BUDGET.shapes). The run-time stops a drawing past 4096 shapes (kit/src/core.js MAX_SHAPES). One reply draws at most 512 commands, 2048 point pairs, 2048 text characters, and 32768 bytes (kit/test/budget.test.js ALPHY.frame).",
+    "Only in a ready plan. The run-time draws each(list, shape) for each row of a list or up to 500 (kit/src/core.js drawn), and read.plan draws its tiles so, with taps=$/units (kit/templates/read.plan, read.js). A scene line cannot: partFault accepts only the kinds with a prompt and use (kit/templates/scene.js), and each and image are not such kinds (kit/src/kinds.js).",
+    "The image kind takes its id as a text value (kit/src/kinds.js image, kit/src/core.js TEXTS), so each($/pieces, image(...)) can draw pictures from a list. Read in code, not compiled.",
+    "At most 8 different pictures in one drawing (app LibraryImages.MAX_IN_DRAWING = 8, counted as a set of ids in GraphicsContract.kt). A repeated id counts once. Chess has 12 piece kinds, so a full set of pictures passes the cap.",
+    "A tap on a drawing is only in a ready plan with taps= (kit/templates/set.plan, read.plan). A scene has no tap region."
+   ],
+   "readings": {
+    "lessons_and_tasks": "how a piece moves, find the right square: content_only on a part of the board, plus one template for a tap on a square (board.json).",
+    "game": "two people or the app play by the rules: legal moves, check, a win. Needs rule code in the run-time or the host, and the run-time has no room (owner decision)."
+   },
+   "in_order": [
+    {
+     "item": "dice faces for the dice and domino topics",
+     "stage": 13
+    },
+    {
+     "item": "shade: tap cells of an 8 x 8 grid and check a set, such as each square a knight reaches (if shade can stand on a board picture: not stated in the stage)",
+     "stage": 23
+    }
+   ],
+   "content_only": [
+    {
+     "item": "One board picture with no alpha and no letters (8 x 8), and 12 chess pieces as flat vector entries; checkers pieces as kit circles.",
+     "size": "1 board + 12 pieces; paid: 3 samples, then at most 13 image calls, or 0 if drawn as vector",
+     "first_age": 7
+    },
+    {
+     "item": "Ready screens: how each chess piece moves (6), how a checker moves and takes (2), a tic-tac-toe rule screen (1).",
+     "size": "9 ready screens with scene",
+     "first_age": 7
+    }
+   ],
+   "needs_code": [
+    {
+     "item": "A board template: squares and pieces from one list (each), a tap region on each square, one right square or a set, and a check.",
+     "lines": "about 200 kit lines with tests, as read and set",
+     "runtime_bytes": "0 if built on each, taps, and actions as the game stages; to measure",
+     "prompt_tokens": "0 for ready positions taken by search; about 150 if the model writes positions"
+    },
+    {
+     "item": "A game with rules (chess or checkers) for two people or against the app.",
+     "lines": "several hundred lines of rules, and an engine for the app",
+     "runtime_bytes": "far past the room",
+     "prompt_tokens": "0",
+     "blocked_by": "the host change that loads the run-time once (TASKS.md, not in the file yet)"
+    }
+   ]
+  },
+  {
+   "point": "weather",
+   "evidence": [
+    {
+     "what": "Requests about the weather, the seasons, and a thermometer.",
+     "kind": "request",
+     "pattern": "погод|weather|дожд|\\brain|снег|снеж|\\bsnow|ветер|\\bwind\\b|облак|cloud|гроз|thunder|радуг|rainbow|туман|\\bfog\\b|термометр|thermometer|прогноз|forecast|климат|climate|ураган|hurricane|осадк|температур|temperatur|градус|жар[уеа]\\b|мороз|времена года|временам года|seasons?\\b",
+     "exclude": {
+      "set:library-search.json#q094": "a wind turbine makes electricity",
+      "set:template-library-none.json#o-mill": "a windmill grinds flour",
+      "set:template-library-final.json#m2-angle": "degrees of an angle",
+      "set:template-data-final.json#y-boiling": "boiling points, not weather",
+      "set:template-data-tuning.json#x-terrestrial-temp": "temperatures of planets",
+      "fill-8-10:language.word-structure#0": "a word with the root of snow",
+      "set:template-changes.json#v-prices-weather": "a change of a price screen",
+      "set:template-changes.json#v-snow-line": "a change of a mountain screen",
+      "fill-5-7:world.materials-properties#3": "a material of an umbrella",
+      "fill-8-10:body.safety-8-10#1": "a fire",
+      "fill-5-7:world.observe-test#2": "a prediction of a test",
+      "fill-5-7:world.land-water#4": "erosion of rocks"
+     },
+     "ids": [
+      "fill-3-5:arts.beauty-around#1",
+      "fill-3-5:arts.beauty-around#3",
+      "fill-3-5:arts.colours#2",
+      "fill-3-5:language.telling-about#2",
+      "fill-3-5:people.children-world#3",
+      "fill-3-5:world.seasons-weather-early#0",
+      "fill-3-5:world.seasons-weather-early#1",
+      "fill-3-5:world.seasons-weather-early#3",
+      "fill-3-5:world.seasons-weather-early#4",
+      "fill-3-5:world.water-sand-ice#4",
+      "fill-5-7:numbers.charts-tables-early#3",
+      "fill-5-7:numbers.measuring#3",
+      "fill-5-7:world.heating-cooling#4",
+      "fill-5-7:world.weather-seasons#0",
+      "fill-5-7:world.weather-seasons#1",
+      "fill-5-7:world.weather-seasons#3",
+      "fill-5-7:world.weather-seasons#4",
+      "fill-8-10:numbers.graphs-data#1",
+      "fill-8-10:numbers.negative-numbers#0",
+      "fill-8-10:numbers.negative-numbers#1",
+      "fill-8-10:world.earth-space#2",
+      "fill-8-10:world.science-enquiry#3",
+      "fill-8-10:world.weather-climate#0",
+      "fill-8-10:world.weather-climate#1",
+      "fill-8-10:world.weather-climate#2",
+      "fill-8-10:world.weather-climate#3",
+      "set:fresh-requests.json#e-seasons-ru",
+      "set:fresh-requests.json#e-weather-en",
+      "set:library-search.json#q052",
+      "set:library-search.json#q055",
+      "set:library-search.json#q056",
+      "set:library-search.json#q057",
+      "set:library-search.json#q059",
+      "set:library-search.json#q060",
+      "set:template-data-final.json#y-moscow-rain",
+      "set:template-data-final.json#y-sochi-climate-nodata",
+      "set:template-data-final.json#y-week-nodata",
+      "set:template-data-tuning.json#x-moscow-today-nodata",
+      "set:template-library-tuning.json#l-thermometer",
+      "set:template-motion-final.json#q-rainbow",
+      "set:template-stand-tuning.json#a-kitewind-ru",
+      "set:template-tuning.json#t-snow"
+     ],
+     "count": 42
+    },
+    {
+     "what": "Requests for the present weather or a week of it. Two expect nodata today (template-data sets) and one expects outside (fresh-requests).",
+     "kind": "request",
+     "pattern": "today's weather|погод\\w* в москве|сегодня погода",
+     "ids": [
+      "fill-5-7:world.weather-seasons#0",
+      "set:fresh-requests.json#e-weather-en",
+      "set:template-data-final.json#y-week-nodata",
+      "set:template-data-tuning.json#x-moscow-today-nodata"
+     ],
+     "count": 4
+    },
+    {
+     "what": "Requests for weather data over days or months (the chart form serves them).",
+     "kind": "request",
+     "pattern": "осадк|климат\\w* \\w+ графиком|температура за неделю|дождя за месяц|погоды за неделю",
+     "ids": [
+      "fill-5-7:numbers.charts-tables-early#3",
+      "fill-8-10:numbers.graphs-data#1",
+      "fill-8-10:world.weather-climate#3",
+      "set:template-data-final.json#y-moscow-rain",
+      "set:template-data-final.json#y-sochi-climate-nodata"
+     ],
+     "count": 5
+    },
+    {
+     "what": "Topics whose things name the weather or a weather tool.",
+     "kind": "topic",
+     "pattern": "weather|rain gauge|wind sock|thermometer|a rainbow|snow",
+     "exclude": {
+      "world.water-sand-ice": "snow as a material",
+      "world.materials-properties": "a waterproof test",
+      "world.heating-cooling": "melting and freezing",
+      "body.ride-slide": "sledging",
+      "arts.colours": "a rainbow of colours",
+      "arts.beauty-around": "a snowflake as beauty",
+      "world.light-sound-early": "light and sound",
+      "numbers.measuring": "a thermometer as a measure",
+      "numbers.negative-numbers": "a thermometer below zero"
+     },
+     "ids": [
+      "language.l2-words",
+      "numbers.chance",
+      "world.science-enquiry",
+      "world.seasons-weather-early",
+      "world.states-of-matter",
+      "world.sunlight-warmth",
+      "world.weather-climate",
+      "world.weather-seasons"
+     ],
+     "count": 8
+    },
+    {
+     "what": "Goals that name the weather or the climate.",
+     "kind": "goal",
+     "pattern": "weather|climate|погод",
+     "exclude": {
+      "AU.v9.sci.y5.earth-and-space-sciences": "weathering of rock",
+      "US.ngss.4-ESS2-1": "weathering of rock",
+      "RU.noo.art.g2.painting": "a painting of the sea",
+      "RU.noo.art.g3.painting": "a painting of a landscape"
+     },
+     "ids": [
+      "AU.v9.hass.y5.geography",
+      "CN.cs.sci.g12.earth-system",
+      "CN.cs.sci.g34.earth-system",
+      "CN.cs.sci.g56.environment-life",
+      "CN.guide.sci.3",
+      "EN.nc.geo.ks1.human-physical",
+      "EN.nc.geo.ks2.physical",
+      "EN.nc.sci.y1.seasons",
+      "JP.cs.sci.g4.weather",
+      "JP.cs.sci.g5.weather-change",
+      "JP.cs.social.g5.land-and-life",
+      "RU.noo.eng.g3.topics",
+      "RU.noo.eng.g4.topics",
+      "RU.noo.world.g1.nature-environment",
+      "RU.noo.world.g4.natural-zones",
+      "US.ngss.3-ESS2-1",
+      "US.ngss.3-ESS2-2",
+      "US.ngss.3-ESS3-1",
+      "US.ngss.K-ESS2-1",
+      "US.ngss.K-ESS3-2"
+     ],
+     "count": 20
+    },
+    {
+     "what": "Activities with a thermometer, a temperature, a rainfall, a storm, or a climate.",
+     "kind": "activity",
+     "pattern": "thermometer|rainfall|temperature|storm|climate",
+     "ids": [
+      "fill-8-10:numbers.graphs-data#a3",
+      "fill-8-10:numbers.negative-numbers#a1",
+      "fill-8-10:world.science-enquiry#a3",
+      "fill-8-10:world.states-of-matter#a3",
+      "fill-8-10:world.weather-climate#a0",
+      "fill-8-10:world.weather-climate#a1",
+      "fill-8-10:world.weather-climate#a3"
+     ],
+     "count": 7
+    }
+   ],
+   "today": [
+    "8 pictures: world.weather.cloud, rain_cloud, thunder_cloud, rainbow, snowflake, snowman, wind_sock, and space.sky.sun (content/entries). Clothes for the seasons are in world.clothes.",
+    "The thermometer element shows a value from 0 to 1 with no scale (kit/src/elements.js thermometer).",
+    "The chat path answers the present weather as text: kind weather_answer with a required web search, and weather_location with the coarse location (app CloudProvider.kt, weather/WeatherLocation.kt). The voice path was not read.",
+    "chart(..., kind=\"bar\" | \"line\") draws a native chart of 2 to 8 points, each point(LABEL, NUMBER) with a text label, one series, and a tap marks a point (kit/templates/chart.js, kit/src/form-data.js DATA_BUDGET.points). It has no numeric x axis, no coordinate grid, no function, and no pie."
+   ],
+   "readings": {
+    "learning": "pictures and tools: content_only and stages in order (weather.json).",
+    "forecast_card": "a card of the present forecast: needs a data source, the routing, a card, and a decision, because the sets expect nodata today (weather.json)."
+   },
+   "in_order": [
+    {
+     "item": "a thermometer with a ground of snow, grass, or sand",
+     "stage": 5
+    },
+    {
+     "item": "the sound of thunder",
+     "stage": 3
+    },
+    {
+     "item": "the sound of rain",
+     "stage": 8
+    },
+    {
+     "item": "the birch in four seasons",
+     "stage": 9
+    },
+    {
+     "item": "the water cycle",
+     "stage": 20
+    },
+    {
+     "item": "a tapped month of a temperature or rainfall chart",
+     "stage": 23
+    }
+   ],
+   "content_only": [
+    {
+     "item": "10 more weather pictures (weather.json).",
+     "size": "paid: 3 samples, then at most 12 image calls",
+     "first_age": 3
+    },
+    {
+     "item": "6 ready screens for learning (weather.json).",
+     "size": "6",
+     "first_age": 3
+    }
+   ],
+   "needs_code": [
+    {
+     "item": "A forecast card: a day and 7 days, a picture for each weather kind, the temperatures checked against the source.",
+     "lines": "about 120 kit lines (a ready plan and a table of weather kinds to entry ids) and 60 to 120 host lines (routing and data)",
+     "runtime_bytes": 0,
+     "prompt_tokens": "about 100 in the data prompt",
+     "blocked_by": "owner decision: the sets expect nodata for the present weather"
+    }
+   ]
+  }
+ ],
+ "decisions": [
+  "The room of the run-time: a template with a list and taps (board) must fit beside the run-time; the host change that loads it once is not decided.",
+  "A total budget of prompt tokens for all new templates and elements (this study adds about 25 to 40 for each element, about 150 for a board template that the model fills, about 100 for a forecast card).",
+  "A background: one picture file for both themes with a veil rect, or two files.",
+  "A board: lessons and tasks only, or a game with rules (blocked by the run-time room).",
+  "Chess and checkers have one optional goal and no topic: add a topic to topics.json, or keep them as the wish of the owner.",
+  "The present weather: keep nodata and the text answer, or add a forecast card."
+ ]
+}

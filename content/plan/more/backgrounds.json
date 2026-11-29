@@ -1,0 +1,499 @@
+{
+ "about": "Backgrounds worth making, 24 of at most 30. Each one serves the topics and the ready screens named, which come from the evidence of gaps.json (points[0]). No background has a request of its own: the demand is the ground that the ready screens draw today and the habitats that the requests and topics name.",
+ "style_draft": "A full background scene on a fully opaque ground, wider than tall in feeling but square in frame. Soft 3D render in the same friendly educational style as the objects: smooth matte surfaces, gentle light from the upper left, rounded simple forms. Soft and low in contrast, with muted colors and no strong shadows. No main thing, no animal, no person, no text, no letters, no digits, no signs, no flags. The middle and the lower middle stay calm and empty, so that objects placed in front read clearly. The edges fade into a flat tone of the sky at the top and of the ground at the bottom.",
+ "rules": [
+  "Soft and low in contrast, so that a cut-out of the base stays the main thing.",
+  "No main thing, no text, no letter, no digit, no people, no flag, no sign.",
+  "The calm place is in the middle and the lower middle, where the scene puts its things (the ready screens put a ground from y = 225 to 274).",
+  "A photo file with no alpha, 1024 x 1024, made by cwebp -noalpha as content/GUIDE.md says for a photo.",
+  "Paid: 3 samples first for the look of the owner (forest_floor, desert, winter), then the rest."
+ ],
+ "on_the_theme": {
+  "light": "A cut-out stands on the picture as on the card tint today. A white or a pale thing needs its edge (content/GUIDE.md, step 5).",
+  "dark": "The picture keeps its colors in the dark theme (kit/src/library.js, app LibraryImages.kt), so a light background is a bright block. A veil rect(-150, -150, 600, 600, \"surface@40\") after the background follows the theme role surface. Not compiled and not seen on a device; the sample draws a stand-in.",
+  "seam": "A picture covers only the box of 300 (useFault SIZE cap). On a wide card the sides show a kit band of a matching tone, until the change of gaps.json (needs_code)."
+ },
+ "backgrounds": [
+  {
+   "id": "world.backgrounds.forest_floor",
+   "names": {
+    "ru": [
+     "лес",
+     "лесная поляна"
+    ],
+    "en": [
+     "forest",
+     "forest glade"
+    ]
+   },
+   "line": "A calm forest glade with tree trunks at the sides and moss on the ground.",
+   "topics": [
+    "world.wild-animals",
+    "world.habitats-needs",
+    "world.food-chains",
+    "world.natural-zones"
+   ],
+   "ready_screens": [
+    "world.animals.who_eats_what"
+   ],
+   "calm_place": "the glade in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.pond",
+   "names": {
+    "ru": [
+     "пруд"
+    ],
+    "en": [
+     "pond"
+    ]
+   },
+   "line": "A pond with reeds at the far edge and calm water.",
+   "topics": [
+    "world.birds-insects-fish",
+    "world.habitats-needs",
+    "world.food-chains"
+   ],
+   "ready_screens": [
+    "world.animals.frog_growth"
+   ],
+   "calm_place": "the water surface in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.under_sea",
+   "names": {
+    "ru": [
+     "море под водой",
+     "морское дно"
+    ],
+    "en": [
+     "under the sea",
+     "sea floor"
+    ]
+   },
+   "line": "Calm blue water with light from above and a sandy floor.",
+   "topics": [
+    "world.habitats-needs",
+    "world.land-water"
+   ],
+   "ready_screens": [],
+   "calm_place": "the open water in the middle"
+  },
+  {
+   "id": "world.backgrounds.sea_shore",
+   "names": {
+    "ru": [
+     "морской берег"
+    ],
+    "en": [
+     "sea shore"
+    ]
+   },
+   "line": "A sandy beach, a calm sea, and a pale sky.",
+   "topics": [
+    "world.land-water",
+    "world.landforms-waters"
+   ],
+   "ready_screens": [],
+   "calm_place": "the sand in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.farm_yard",
+   "names": {
+    "ru": [
+     "ферма",
+     "двор фермы"
+    ],
+    "en": [
+     "farm yard"
+    ]
+   },
+   "line": "A grass yard with a far fence and a barn at one side.",
+   "topics": [
+    "world.pets-farm-animals",
+    "people.jobs-work"
+   ],
+   "ready_screens": [],
+   "calm_place": "the grass in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.meadow",
+   "names": {
+    "ru": [
+     "луг"
+    ],
+    "en": [
+     "meadow"
+    ]
+   },
+   "line": "A green meadow with far hills and a pale sky.",
+   "topics": [
+    "world.food-chains",
+    "world.wild-animals"
+   ],
+   "ready_screens": [
+    "world.animals.animal_homes"
+   ],
+   "calm_place": "the grass in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.field_wheat",
+   "names": {
+    "ru": [
+     "поле"
+    ],
+    "en": [
+     "field"
+    ]
+   },
+   "line": "A field with far rows of wheat and a wide sky.",
+   "topics": [
+    "people.jobs-work",
+    "people.settlements-trade"
+   ],
+   "ready_screens": [
+    "world.food.bread_path"
+   ],
+   "calm_place": "the near field"
+  },
+  {
+   "id": "world.backgrounds.desert",
+   "names": {
+    "ru": [
+     "пустыня"
+    ],
+    "en": [
+     "desert"
+    ]
+   },
+   "line": "Sand dunes under a hot pale sky.",
+   "topics": [
+    "world.hot-cold-lands",
+    "world.habitats-needs",
+    "world.natural-zones"
+   ],
+   "ready_screens": [
+    "world.animals.hot_cold_lands"
+   ],
+   "calm_place": "the flat sand in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.ice_land",
+   "names": {
+    "ru": [
+     "льды",
+     "Арктика"
+    ],
+    "en": [
+     "icy land",
+     "arctic"
+    ]
+   },
+   "line": "Flat ice and snow with far ice blocks and a pale sky.",
+   "topics": [
+    "world.hot-cold-lands",
+    "world.natural-zones"
+   ],
+   "ready_screens": [
+    "world.animals.hot_cold_lands"
+   ],
+   "calm_place": "the flat ice in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.tundra",
+   "names": {
+    "ru": [
+     "тундра"
+    ],
+    "en": [
+     "tundra"
+    ]
+   },
+   "line": "Low moss and small shrubs on a flat land with a cool sky.",
+   "topics": [
+    "world.hot-cold-lands",
+    "world.natural-zones"
+   ],
+   "ready_screens": [
+    "world.animals.hot_cold_lands"
+   ],
+   "calm_place": "the flat land in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.taiga",
+   "names": {
+    "ru": [
+     "тайга"
+    ],
+    "en": [
+     "taiga"
+    ]
+   },
+   "line": "Dark fir trees at the sides and a path of needles.",
+   "topics": [
+    "world.hot-cold-lands",
+    "world.natural-zones"
+   ],
+   "ready_screens": [
+    "world.animals.hot_cold_lands"
+   ],
+   "calm_place": "the path in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.rainforest",
+   "names": {
+    "ru": [
+     "тропический лес"
+    ],
+    "en": [
+     "rainforest"
+    ]
+   },
+   "line": "Large green leaves at the sides and soft light between them.",
+   "topics": [
+    "world.hot-cold-lands",
+    "world.habitats-needs"
+   ],
+   "ready_screens": [
+    "world.animals.hot_cold_lands"
+   ],
+   "calm_place": "the clear place in the middle"
+  },
+  {
+   "id": "world.backgrounds.steppe",
+   "names": {
+    "ru": [
+     "степь"
+    ],
+    "en": [
+     "steppe"
+    ]
+   },
+   "line": "Flat dry grass to a far horizon and a wide sky.",
+   "topics": [
+    "world.natural-zones",
+    "world.hot-cold-lands"
+   ],
+   "ready_screens": [],
+   "calm_place": "the grass in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.mountains",
+   "names": {
+    "ru": [
+     "горы"
+    ],
+    "en": [
+     "mountains"
+    ]
+   },
+   "line": "Far mountains with snow tops and a green valley in front.",
+   "topics": [
+    "world.land-water",
+    "world.landforms-waters"
+   ],
+   "ready_screens": [],
+   "calm_place": "the valley in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.river_bank",
+   "names": {
+    "ru": [
+     "река",
+     "берег реки"
+    ],
+    "en": [
+     "river bank"
+    ]
+   },
+   "line": "A calm river that runs across the frame, with grass banks.",
+   "topics": [
+    "world.land-water",
+    "world.landforms-waters"
+   ],
+   "ready_screens": [
+    "world.land.river_path"
+   ],
+   "calm_place": "the near bank"
+  },
+  {
+   "id": "world.backgrounds.winter",
+   "names": {
+    "ru": [
+     "зима"
+    ],
+    "en": [
+     "winter"
+    ]
+   },
+   "line": "Snow on the ground, bare far trees, and a grey-blue sky.",
+   "topics": [
+    "world.seasons-weather-early",
+    "world.weather-seasons"
+   ],
+   "ready_screens": [
+    "world.plants.birch_seasons"
+   ],
+   "calm_place": "the snow in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.spring",
+   "names": {
+    "ru": [
+     "весна"
+    ],
+    "en": [
+     "spring"
+    ]
+   },
+   "line": "Young grass, small puddles, and a fresh sky.",
+   "topics": [
+    "world.seasons-weather-early",
+    "world.weather-seasons"
+   ],
+   "ready_screens": [
+    "world.plants.birch_seasons"
+   ],
+   "calm_place": "the grass in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.summer",
+   "names": {
+    "ru": [
+     "лето"
+    ],
+    "en": [
+     "summer"
+    ]
+   },
+   "line": "Green grass, a warm sky, and far trees in full leaf.",
+   "topics": [
+    "world.seasons-weather-early",
+    "world.weather-seasons"
+   ],
+   "ready_screens": [
+    "world.plants.birch_seasons"
+   ],
+   "calm_place": "the grass in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.autumn",
+   "names": {
+    "ru": [
+     "осень"
+    ],
+    "en": [
+     "autumn"
+    ]
+   },
+   "line": "Yellow and red far trees and leaves on the ground.",
+   "topics": [
+    "world.seasons-weather-early",
+    "world.weather-seasons"
+   ],
+   "ready_screens": [
+    "world.plants.birch_seasons"
+   ],
+   "calm_place": "the ground in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.sky_day",
+   "names": {
+    "ru": [
+     "небо днём"
+    ],
+    "en": [
+     "day sky"
+    ]
+   },
+   "line": "A clear soft blue sky with a low far horizon.",
+   "topics": [
+    "numbers.time-of-day",
+    "world.seasons-weather-early"
+   ],
+   "ready_screens": [
+    "space.sky.day_parts"
+   ],
+   "calm_place": "the whole sky"
+  },
+  {
+   "id": "world.backgrounds.sky_night",
+   "names": {
+    "ru": [
+     "ночное небо"
+    ],
+    "en": [
+     "night sky"
+    ]
+   },
+   "line": "A deep blue night sky with a far dark ground and no moon.",
+   "topics": [
+    "numbers.time-of-day",
+    "world.sky-patterns"
+   ],
+   "ready_screens": [
+    "space.sky.day_parts"
+   ],
+   "calm_place": "the whole sky"
+  },
+  {
+   "id": "world.backgrounds.street",
+   "names": {
+    "ru": [
+     "улица"
+    ],
+    "en": [
+     "street"
+    ]
+   },
+   "line": "A quiet street with houses at the sides and an empty sidewalk; no signs and no text.",
+   "topics": [
+    "people.home-place",
+    "people.settlements-trade"
+   ],
+   "ready_screens": [
+    "world.transport.road_crossing"
+   ],
+   "calm_place": "the sidewalk in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.park_playground",
+   "names": {
+    "ru": [
+     "парк",
+     "детская площадка"
+    ],
+    "en": [
+     "park",
+     "playground"
+    ]
+   },
+   "line": "A park with grass and far trees and a sand area.",
+   "topics": [
+    "people.home-place"
+   ],
+   "ready_screens": [],
+   "calm_place": "the grass in the lower middle"
+  },
+  {
+   "id": "world.backgrounds.kitchen",
+   "names": {
+    "ru": [
+     "кухня"
+    ],
+    "en": [
+     "kitchen"
+    ]
+   },
+   "line": "A light kitchen with a table top in front and soft shelves far behind.",
+   "topics": [
+    "world.fruit-vegetables",
+    "numbers.shapes-early"
+   ],
+   "ready_screens": [
+    "world.food.fruit_or_vegetable"
+   ],
+   "calm_place": "the table top"
+  }
+ ]
+}

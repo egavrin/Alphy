@@ -1,0 +1,141 @@
+{
+ "about": "Chess and checkers are the wish of the owner: one unused optional goal, no topic, no activity (gaps.json, points[2]). Tic-tac-toe and battleship have requests in the sets, each expected to give outside. This file plans the content and the one template that a lesson needs.",
+ "evidence": [
+  {
+   "what": "Requests that name a board or grid game.",
+   "kind": "request",
+   "pattern": "шахмат|chess|шашк|checkers|draughts|tic.tac|крестики|морской бой|battleship|настольн|board game",
+   "ids": [
+    "set:fresh-requests.json#e-tictactoe-en",
+    "set:template-holdout.json#u-chess",
+    "set:template-tasks-final.json#k-tictactoe",
+    "set:template-tasks-tuning.json#j-battleship"
+   ],
+   "count": 4
+  },
+  {
+   "what": "Goals that name chess.",
+   "kind": "goal",
+   "pattern": "chess|шахмат|checkers|draughts|board game",
+   "ids": [
+    "RU.noo.pe.g1.mod-mobile-chess"
+   ],
+   "count": 1
+  }
+ ],
+ "goals": [
+  "RU.noo.pe.g1.mod-mobile-chess"
+ ],
+ "boards": [
+  {
+   "id": "games.boards.board_8x8",
+   "line": "An 8 x 8 board of light and dark squares, no letters and no digits, a photo with no alpha.",
+   "serves": [
+    "chess",
+    "checkers"
+   ]
+  },
+  {
+   "id": "games.boards.grid_3x3",
+   "line": "A 3 x 3 grid for tic-tac-toe, drawn with 4 kit lines; no picture needed.",
+   "serves": [
+    "tic-tac-toe"
+   ]
+  }
+ ],
+ "pieces": {
+  "chess": [
+   "king",
+   "queen",
+   "rook",
+   "bishop",
+   "knight",
+   "pawn"
+  ],
+  "colors": [
+   "light",
+   "dark"
+  ],
+  "count": 12,
+  "form": "Flat vector entries with layers, not pictures: 12 kinds pass the cap of 8 pictures in one drawing (LibraryImages.MAX_IN_DRAWING), and a vector entry has no such cap. Each piece must read at 34 units (a square of 37.5), under the review size 56 (kit/src/library.js SMALLEST): a simple silhouette.",
+  "checkers": "kit circles with a radial gradient, and a king with a second ring: no picture."
+ },
+ "fit": {
+  "squares": "64 squares as 1 board picture (1 line and 1 of 8 pictures) or 32 dark rects in a ready plan (32 commands). A scene line cannot draw a list.",
+  "pieces": "32 pieces as 32 use lines pass the cap of 20 lines (BUDGET.shapes). A scene holds the board and up to 19 pieces: enough for a lesson, not a full start position. A full position needs each($/pieces, ...) in a ready plan (kit/src/core.js drawn).",
+  "frame": "32 vector pieces at about 30 point pairs each are about 960 pairs, under 2048; 64 squares plus 32 pieces are about 130 commands, under 512 (kit/test/budget.test.js ALPHY.frame). Estimate, not compiled.",
+  "square_on_phone": "8 squares in a scene box of 300 units give 37.5 units a square (41 in a drawing of 330 as read and set). The review rule says a picture reads at 56 (SMALLEST). So a lesson shows a part of the board: 5 x 5 gives 60 units a square, 4 x 4 gives 75. A full 8 x 8 board is for the start position only, with simple pieces."
+ },
+ "ready_screens": [
+  {
+   "id": "games.chess.king_moves",
+   "template": "scene",
+   "line": "Choice of a square: the king on a 5 x 5 part, with a soft mark on each square it reaches (8 circles).",
+   "first_age": 7
+  },
+  {
+   "id": "games.chess.rook_moves",
+   "template": "scene",
+   "line": "The rook with two soft bands along its row and its column.",
+   "first_age": 7
+  },
+  {
+   "id": "games.chess.bishop_moves",
+   "template": "scene",
+   "line": "The bishop with two soft bands along its diagonals.",
+   "first_age": 7
+  },
+  {
+   "id": "games.chess.queen_moves",
+   "template": "scene",
+   "line": "The queen with four soft bands: the rook and the bishop together.",
+   "first_age": 7
+  },
+  {
+   "id": "games.chess.knight_moves",
+   "template": "scene",
+   "line": "Steps: the knight jumps in an L; up to 8 marks on a 5 x 5 part.",
+   "first_age": 7
+  },
+  {
+   "id": "games.chess.pawn_moves",
+   "template": "scene",
+   "line": "Steps: one step forward, two from the start, a take to the side.",
+   "first_age": 7
+  },
+  {
+   "id": "games.checkers.move_take",
+   "template": "scene",
+   "line": "Steps: a checker moves on the dark squares and takes by a jump.",
+   "first_age": 7
+  },
+  {
+   "id": "games.checkers.king",
+   "template": "scene",
+   "line": "Steps: a checker reaches the last row and becomes a king.",
+   "first_age": 7
+  },
+  {
+   "id": "games.grid.tic_tac_toe_win",
+   "template": "predict",
+   "line": "Ask: where to put the cross to win (3 answers); run: the line of three lights.",
+   "first_age": 5
+  }
+ ],
+ "tasks_need_template": [
+  {
+   "task": "Tap the square where the knight goes.",
+   "kind": "one right square"
+  },
+  {
+   "task": "Tap each square that the rook can reach.",
+   "kind": "a set of squares (shade of stage 23 can check a set on 8 x 8)"
+  },
+  {
+   "task": "Tap the checker that can take.",
+   "kind": "one right piece"
+  }
+ ],
+ "voice": "The voice says a square only inside a sentence, such as «Конь идёт на поле е4.» The names of the squares are not written on the board.",
+ "not_planned": "Go, backgammon, dominoes as a game, and battleship: no count in topics or goals. Battleship has one request (expects outside)."
+}
