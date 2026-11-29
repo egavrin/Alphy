@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.oak",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дуб"
+  ],
+  "en": [
+   "oak"
+  ]
+ },
+ "line": {
+  "ru": "У этого дуба толстый ствол и широкая крона.",
+  "en": "This oak has a thick trunk and a wide crown."
+ },
+ "words": {
+  "ru": [
+   "ствол",
+   "крона",
+   "дерево"
+  ],
+  "en": [
+   "trunk",
+   "crown",
+   "tree"
+  ]
+ },
+ "topics": [
+  "world.plants_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole wide oak tree with a thick brown trunk and a round dark green crown of lobed leaves. No text, letters, digits, or logos.",
+ "box": [
+  88.5,
+  96.1
+ ]
+}

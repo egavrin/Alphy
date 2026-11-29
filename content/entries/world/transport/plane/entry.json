@@ -1,0 +1,47 @@
+{
+ "id": "world.transport.plane",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "самолёт"
+  ],
+  "en": [
+   "plane"
+  ]
+ },
+ "line": {
+  "ru": "У самолёта есть крылья и хвост.",
+  "en": "A plane has wings and a tail."
+ },
+ "words": {
+  "ru": [
+   "самолёт",
+   "крыло",
+   "лететь"
+  ],
+  "en": [
+   "airplane",
+   "wing",
+   "fly"
+  ]
+ },
+ "topics": [
+  "people.transport"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One passenger plane flying, three-quarter view, no text and no logo. No text, letters, digits, or logos.",
+ "box": [
+  95.3,
+  54.9
+ ]
+}

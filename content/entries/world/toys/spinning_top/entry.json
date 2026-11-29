@@ -1,0 +1,47 @@
+{
+ "id": "world.toys.spinning_top",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "юла"
+  ],
+  "en": [
+   "spinning top"
+  ]
+ },
+ "line": {
+  "ru": "Юла крутится на кончике.",
+  "en": "A spinning top turns on its tip."
+ },
+ "words": {
+  "ru": [
+   "вращаться",
+   "крутить",
+   "игрушка"
+  ],
+  "en": [
+   "spin",
+   "turn",
+   "toy"
+  ]
+ },
+ "topics": [
+  "people.then_now"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One wooden spinning top with painted stripes. No text, letters, digits, or logos.",
+ "box": [
+  77.3,
+  93
+ ]
+}

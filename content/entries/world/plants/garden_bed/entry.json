@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.garden_bed",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "грядка"
+  ],
+  "en": [
+   "garden bed"
+  ]
+ },
+ "line": {
+  "ru": "На грядке растут морковь и капуста.",
+  "en": "Carrots and cabbage grow in this garden bed."
+ },
+ "words": {
+  "ru": [
+   "огород",
+   "земля",
+   "овощи"
+  ],
+  "en": [
+   "garden",
+   "soil",
+   "vegetables"
+  ]
+ },
+ "topics": [
+  "world.fruit_vegetables"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One raised garden bed of dark soil with a row of carrot tops and two cabbage heads growing in it. No text, letters, digits, or logos.",
+ "box": [
+  94.3,
+  66.7
+ ]
+}

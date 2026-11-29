@@ -1,0 +1,47 @@
+{
+ "id": "world.toys.toy_phone",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "игрушечный телефон"
+  ],
+  "en": [
+   "toy phone"
+  ]
+ },
+ "line": {
+  "ru": "У игрушечного телефона большие кнопки.",
+  "en": "The toy phone has large buttons."
+ },
+ "words": {
+  "ru": [
+   "трубка",
+   "игрушка",
+   "кнопки"
+  ],
+  "en": [
+   "handset",
+   "toy",
+   "buttons"
+  ]
+ },
+ "topics": [
+  "language.listening_talk"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One bright toy telephone with a handset and big round buttons, with no numbers. No text, letters, digits, or logos.",
+ "box": [
+  95.3,
+  84.9
+ ]
+}

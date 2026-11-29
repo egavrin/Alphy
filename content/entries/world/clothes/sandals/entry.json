@@ -1,0 +1,48 @@
+{
+ "id": "world.clothes.sandals",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "сандалии"
+  ],
+  "en": [
+   "sandals"
+  ]
+ },
+ "line": {
+  "ru": "У сандалий ремешки держат стопу.",
+  "en": "Straps hold a sandal on your foot."
+ },
+ "words": {
+  "ru": [
+   "обувь",
+   "ремешок",
+   "лето"
+  ],
+  "en": [
+   "shoes",
+   "straps",
+   "summer"
+  ]
+ },
+ "topics": [
+  "world.seasons_weather_early",
+  "people.children_world"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One pair of child's summer sandals with straps, side view. No text, letters, digits, or logos.",
+ "box": [
+  90.4,
+  59.6
+ ]
+}

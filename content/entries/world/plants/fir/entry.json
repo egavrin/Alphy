@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.fir",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ель"
+  ],
+  "en": [
+   "fir tree"
+  ]
+ },
+ "line": {
+  "ru": "Еловые ветки покрыты иголками.",
+  "en": "A fir tree has needles on its branches."
+ },
+ "words": {
+  "ru": [
+   "дерево",
+   "хвоя",
+   "иголки"
+  ],
+  "en": [
+   "tree",
+   "needles",
+   "branches"
+  ]
+ },
+ "topics": [
+  "world.plants_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole tall dark green fir tree in a cone shape, with a short brown trunk and no decorations. No text, letters, digits, or logos.",
+ "box": [
+  67.2,
+  93.8
+ ]
+}

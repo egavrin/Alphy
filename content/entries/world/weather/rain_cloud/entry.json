@@ -1,0 +1,48 @@
+{
+ "id": "world.weather.rain_cloud",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дождевая туча"
+  ],
+  "en": [
+   "rain cloud"
+  ]
+ },
+ "line": {
+  "ru": "Из дождевой тучи падают капли воды.",
+  "en": "Raindrops fall from the rain cloud."
+ },
+ "words": {
+  "ru": [
+   "дождь",
+   "капли",
+   "погода"
+  ],
+  "en": [
+   "rain",
+   "drops",
+   "weather"
+  ]
+ },
+ "topics": [
+  "world.seasons_weather_early",
+  "arts.beauty_around"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One dark grey cloud with blue rain drops that fall from it. No text, letters, digits, or logos.",
+ "box": [
+  88,
+  92.4
+ ]
+}

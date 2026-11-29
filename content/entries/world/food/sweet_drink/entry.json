@@ -1,0 +1,47 @@
+{
+ "id": "world.food.sweet_drink",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "сладкая газировка"
+  ],
+  "en": [
+   "sweet fizzy drink"
+  ]
+ },
+ "line": {
+  "ru": "В газировке видны пузырьки.",
+  "en": "Bubbles rise in the fizzy drink."
+ },
+ "words": {
+  "ru": [
+   "пузырьки",
+   "напиток",
+   "стакан"
+  ],
+  "en": [
+   "bubbles",
+   "drink",
+   "glass"
+  ]
+ },
+ "topics": [
+  "body.food_sleep_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One glass of bright orange fizzy drink with bubbles and a straw, with no bottle and no label. No text, letters, digits, or logos.",
+ "box": [
+  67.2,
+  94.3
+ ]
+}

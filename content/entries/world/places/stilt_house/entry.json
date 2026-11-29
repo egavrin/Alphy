@@ -1,0 +1,47 @@
+{
+ "id": "world.places.stilt_house",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дом на сваях"
+  ],
+  "en": [
+   "stilt house"
+  ]
+ },
+ "line": {
+  "ru": "Сваи поднимают дом над землёй.",
+  "en": "Stilts lift the house above the ground."
+ },
+ "words": {
+  "ru": [
+   "сваи",
+   "лестница",
+   "жилище"
+  ],
+  "en": [
+   "stilts",
+   "ladder",
+   "home"
+  ]
+ },
+ "topics": [
+  "people.children_world"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One wooden house on tall stilts with a ladder, three-quarter view, no people. Show only the subject, with no people or flags. No text, letters, digits, or logos.",
+ "box": [
+  85.2,
+  97.1
+ ]
+}

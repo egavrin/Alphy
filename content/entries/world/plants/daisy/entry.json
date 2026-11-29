@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.daisy",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ромашка"
+  ],
+  "en": [
+   "daisy"
+  ]
+ },
+ "line": {
+  "ru": "У ромашки белые лепестки и жёлтая серединка.",
+  "en": "A daisy has white petals and a yellow center."
+ },
+ "words": {
+  "ru": [
+   "цветок",
+   "лепестки",
+   "стебель"
+  ],
+  "en": [
+   "flower",
+   "petals",
+   "stem"
+  ]
+ },
+ "topics": [
+  "world.plants_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole daisy flower with white petals and a yellow center, on a green stem with thin leaves. No text, letters, digits, or logos.",
+ "box": [
+  59.4,
+  95.1
+ ]
+}

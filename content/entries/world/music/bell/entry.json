@@ -1,0 +1,47 @@
+{
+ "id": "world.music.bell",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "колокольчик"
+  ],
+  "en": [
+   "bell"
+  ]
+ },
+ "line": {
+  "ru": "Когда ты качаешь колокольчик, он звенит.",
+  "en": "A bell rings when you shake it."
+ },
+ "words": {
+  "ru": [
+   "звон",
+   "звенеть",
+   "ручка"
+  ],
+  "en": [
+   "ring",
+   "chime",
+   "handle"
+  ]
+ },
+ "topics": [
+  "arts.songs_listening_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small brass hand bell with a handle. No text, letters, digits, or logos.",
+ "box": [
+  52.3,
+  90.9
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "world.transport.ambulance",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "скорая помощь"
+  ],
+  "en": [
+   "ambulance"
+  ]
+ },
+ "line": {
+  "ru": "Скорая помощь везёт медиков к тому, кому нужна помощь.",
+  "en": "An ambulance brings a medical team to someone who needs help."
+ },
+ "words": {
+  "ru": [
+   "медики",
+   "машина",
+   "мигалка"
+  ],
+  "en": [
+   "medics",
+   "vehicle",
+   "light"
+  ]
+ },
+ "topics": [
+  "people.transport"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One white ambulance with a red stripe and a blue light, side view, no text. No text, letters, digits, or logos.",
+ "box": [
+  94,
+  72.7
+ ]
+}

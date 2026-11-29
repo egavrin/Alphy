@@ -1,0 +1,47 @@
+{
+ "id": "world.household.pet_bowl",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "миска для питомца"
+  ],
+  "en": [
+   "pet bowl"
+  ]
+ },
+ "line": {
+  "ru": "Из такой миски ест питомец.",
+  "en": "A pet eats from this bowl."
+ },
+ "words": {
+  "ru": [
+   "корм",
+   "еда",
+   "питомец"
+  ],
+  "en": [
+   "kibble",
+   "food",
+   "pet"
+  ]
+ },
+ "topics": [
+  "world.care_for_nature_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One pet bowl with dry food, seen from above at a slight angle, no text. No text, letters, digits, or logos.",
+ "box": [
+  90.4,
+  80.7
+ ]
+}

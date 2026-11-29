@@ -1,0 +1,47 @@
+{
+ "id": "world.food.glass_of_water",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "стакан воды"
+  ],
+  "en": [
+   "glass of water"
+  ]
+ },
+ "line": {
+  "ru": "Через чистую воду в стакане видно насквозь.",
+  "en": "You can see through the clear water."
+ },
+ "words": {
+  "ru": [
+   "вода",
+   "стакан",
+   "пить"
+  ],
+  "en": [
+   "water",
+   "glass",
+   "drink"
+  ]
+ },
+ "topics": [
+  "body.food_sleep_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One clear glass full of clean water. No text, letters, digits, or logos.",
+ "box": [
+  66.4,
+  85.2
+ ]
+}

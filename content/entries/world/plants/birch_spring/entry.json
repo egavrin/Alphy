@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.birch_spring",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "берёза весной"
+  ],
+  "en": [
+   "birch in spring"
+  ]
+ },
+ "line": {
+  "ru": "Весной на берёзе появляются молодые листья и серёжки.",
+  "en": "A birch grows new leaves and catkins in spring."
+ },
+ "words": {
+  "ru": [
+   "весна",
+   "серёжки",
+   "дерево"
+  ],
+  "en": [
+   "spring",
+   "catkins",
+   "tree"
+  ]
+ },
+ "topics": [
+  "world.seasons_weather_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Single slim matte-white birch trunk in straight front view, slightly tapered and flat at the base. The trunk base is one ninth of total tree height, and the lowest branch forks start at 42 percent of tree height. Thin diagonal branches occupy the top three fifths, forming a wide, gently domed crown 0.72 times as wide as the tree is high. Small fresh pale green leaves and a few tiny catkins cluster around those same diagonal branches. No text, letters, digits, logos, roots, or ground. Show distinct dark diagonal bark scars.",
+ "box": [
+  59.1,
+  93.8
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "id": "world.weather.snowflake",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "снежинка"
+  ],
+  "en": [
+   "snowflake"
+  ]
+ },
+ "line": {
+  "ru": "У этой снежинки шесть лучей.",
+  "en": "This snowflake has six arms."
+ },
+ "words": {
+  "ru": [
+   "снег",
+   "лёд",
+   "кристалл"
+  ],
+  "en": [
+   "snow",
+   "ice",
+   "crystal"
+  ]
+ },
+ "topics": [
+  "world.seasons_weather_early",
+  "arts.beauty_around"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One large white-blue snowflake with six branched arms. No text, letters, digits, or logos.",
+ "box": [
+  83.1,
+  92.7
+ ]
+}

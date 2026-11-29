@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.birch_winter",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "берёза зимой"
+  ],
+  "en": [
+   "birch in winter"
+  ]
+ },
+ "line": {
+  "ru": "Зимой на берёзовых ветках может лежать снег.",
+  "en": "Snow can rest on a birch tree's branches in winter."
+ },
+ "words": {
+  "ru": [
+   "зима",
+   "ветки",
+   "снег"
+  ],
+  "en": [
+   "winter",
+   "branches",
+   "snow"
+  ]
+ },
+ "topics": [
+  "world.seasons_weather_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Single slim matte-white birch trunk in straight front view, slightly tapered and flat at the base. The trunk base is one ninth of total tree height, and the lowest branch forks start at 42 percent of tree height. Thin diagonal branches occupy the top three fifths, forming a wide, gently domed crown 0.72 times as wide as the tree is high. Snow dusts bare thin branches. The central trunk continues to the tip. Keep the twig tips in a wide rounded dome, widest midway up the crown. No text, letters, digits, logos, roots, or ground. Show distinct dark diagonal bark scars.",
+ "box": [
+  70.3,
+  98.2
+ ]
+}

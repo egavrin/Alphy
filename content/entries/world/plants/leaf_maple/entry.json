@@ -1,0 +1,48 @@
+{
+ "id": "world.plants.leaf_maple",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кленовый лист"
+  ],
+  "en": [
+   "maple leaf"
+  ]
+ },
+ "line": {
+  "ru": "У кленового листа заострённые края.",
+  "en": "A maple leaf has pointed lobes."
+ },
+ "words": {
+  "ru": [
+   "клён",
+   "лист",
+   "осень"
+  ],
+  "en": [
+   "maple",
+   "leaf",
+   "autumn"
+  ]
+ },
+ "topics": [
+  "world.plants_early",
+  "arts.beauty_around"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One bright orange-red autumn maple leaf with five pointed lobes and a stalk, seen from above. No text, letters, digits, or logos.",
+ "box": [
+  88.3,
+  95.3
+ ]
+}

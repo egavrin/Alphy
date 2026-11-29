@@ -1,0 +1,48 @@
+{
+ "id": "world.clothes.sun_hat",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "панама"
+  ],
+  "en": [
+   "sun hat"
+  ]
+ },
+ "line": {
+  "ru": "Широкий край панамы даёт тень лицу.",
+  "en": "The brim shades your face."
+ },
+ "words": {
+  "ru": [
+   "шляпа",
+   "солнце",
+   "тень"
+  ],
+  "en": [
+   "hat",
+   "brim",
+   "shade"
+  ]
+ },
+ "topics": [
+  "world.seasons_weather_early",
+  "people.children_world"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One child's cotton sun hat with a soft brim. No text, letters, digits, or logos.",
+ "box": [
+  94.5,
+  71.6
+ ]
+}

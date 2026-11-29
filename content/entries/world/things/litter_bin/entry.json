@@ -1,0 +1,47 @@
+{
+ "id": "world.things.litter_bin",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "мусорная урна"
+  ],
+  "en": [
+   "litter bin"
+  ]
+ },
+ "line": {
+  "ru": "В урну бросают мусор.",
+  "en": "A litter bin holds rubbish."
+ },
+ "words": {
+  "ru": [
+   "мусор",
+   "крышка",
+   "уборка"
+  ],
+  "en": [
+   "rubbish",
+   "trash",
+   "lid"
+  ]
+ },
+ "topics": [
+  "world.care_for_nature_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One street litter bin with a lid, no text. No text, letters, digits, or logos.",
+ "box": [
+  49.7,
+  96.6
+ ]
+}

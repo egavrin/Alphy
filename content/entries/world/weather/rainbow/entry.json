@@ -1,0 +1,48 @@
+{
+ "id": "world.weather.rainbow",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "радуга"
+  ],
+  "en": [
+   "rainbow"
+  ]
+ },
+ "line": {
+  "ru": "Радугу можно увидеть, когда светит солнце и в воздухе есть капли воды.",
+  "en": "A rainbow can appear when sunlight passes through drops of water."
+ },
+ "words": {
+  "ru": [
+   "дуга",
+   "цвета",
+   "дождь"
+  ],
+  "en": [
+   "arc",
+   "colors",
+   "rain"
+  ]
+ },
+ "topics": [
+  "world.seasons_weather_early",
+  "arts.colours"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One rainbow arc in seven colours, with a small white cloud at each end. No text, letters, digits, or logos.",
+ "box": [
+  93.8,
+  65.6
+ ]
+}

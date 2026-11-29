@@ -1,0 +1,47 @@
+{
+ "id": "world.plants.leaf_oak",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дубовый лист"
+  ],
+  "en": [
+   "oak leaf"
+  ]
+ },
+ "line": {
+  "ru": "У дубового листа округлые выступы по краям.",
+  "en": "The oak leaf has round lobes."
+ },
+ "words": {
+  "ru": [
+   "дуб",
+   "лист",
+   "край"
+  ],
+  "en": [
+   "oak",
+   "leaf",
+   "edge"
+  ]
+ },
+ "topics": [
+  "world.plants_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One green oak leaf with round lobes and a short stalk, flat, seen from above. No text, letters, digits, or logos.",
+ "box": [
+  66.4,
+  94.5
+ ]
+}

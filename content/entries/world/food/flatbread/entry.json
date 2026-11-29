@@ -1,0 +1,47 @@
+{
+ "id": "world.food.flatbread",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лепёшка"
+  ],
+  "en": [
+   "flatbread"
+  ]
+ },
+ "line": {
+  "ru": "Лепёшка круглая и плоская.",
+  "en": "A flatbread is round and flat."
+ },
+ "words": {
+  "ru": [
+   "тесто",
+   "печь",
+   "хлеб"
+  ],
+  "en": [
+   "dough",
+   "bake",
+   "bread"
+  ]
+ },
+ "topics": [
+  "people.children_world"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One round golden flatbread with a pattern of small dots pressed into its center. Show only the subject, with no people or flags. No text, letters, digits, or logos.",
+ "box": [
+  87.5,
+  86.5
+ ]
+}
