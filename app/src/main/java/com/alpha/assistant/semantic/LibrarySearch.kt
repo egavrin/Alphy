@@ -120,10 +120,10 @@ internal class LibrarySearch(
     /** The word match alone, with no model: the entries whose names or other words are in [request], best first (K1). */
     fun words(request: String, count: Int = LIBRARY_CANDIDATES): List<LibraryEntry> {
         val stems = stems(request)
-        val wholeName = normalizedName(request)
-        val permitted = permitted(wholeName)
+        val shortName = if (stems.isEmpty()) normalizedName(request) else ""
+        val permitted = permitted(request, stems, shortName)
         val match = FloatArray(entries.size)
-        for (index in permitted) match[index] = matchScore(stems, entries[index], wholeName)
+        for (index in permitted) match[index] = matchScore(stems, entries[index], shortName)
         return capped(permitted.filter { match[it] > 0f }.sortedByDescending { match[it] }.map(entries::get), count)
     }
 
@@ -134,8 +134,8 @@ internal class LibrarySearch(
     /** [candidates] with their source: the vectors, or the word match when the model is unavailable. */
     suspend fun found(request: String, count: Int = LIBRARY_CANDIDATES): LibraryFound {
         val stems = stems(request)
-        val wholeName = normalizedName(request)
-        val permitted = permitted(wholeName)
+        val shortName = if (stems.isEmpty()) normalizedName(request) else ""
+        val permitted = permitted(request, stems, shortName)
         // The scores stand in arrays by the place of each entry: a map by an entry hashes all its names, and a search of 10000 entries took 230 ms (C1.6).
         val cosine = try {
             vectors?.let { model ->
@@ -153,17 +153,18 @@ internal class LibrarySearch(
             null
         }
         if (cosine == null) return LibraryFound(words(request, count), LibraryFound.WORDS)
-        for (index in permitted) cosine[index] += MATCH_WEIGHT * matchScore(stems, entries[index], wholeName)
+        for (index in permitted) cosine[index] += MATCH_WEIGHT * matchScore(stems, entries[index], shortName)
         return LibraryFound(capped(permitted.sortedByDescending { cosine[it] }.map(entries::get), count), LibraryFound.VECTORS)
     }
 
-    private fun permitted(wholeName: String): List<Int> {
-        val terms = countryStems(wholeName)
+    private fun permitted(request: String, stems: Set<String>, shortName: String): List<Int> {
+        val terms = countryStems(request)
         val named = countries.filterValues { names -> names.any { it.isNotEmpty() && terms.containsAll(it) } }.keys
         val allowed = named.ifEmpty { setOf(region()) }
         return entries.indices.filter { index ->
             val entry = entries[index]
-            entry.country.isEmpty() || entry.country in allowed || entry.hasWholeName(wholeName)
+            entry.country.isEmpty() || entry.country in allowed ||
+                entry.nameStems.any(stems::matchesPhrase) || entry.hasWholeName(shortName)
         }
     }
 
@@ -283,11 +284,12 @@ private fun stems(text: String, minimum: Int): Set<String> =
 internal fun stems(text: String): Set<String> = stems(text, 3)
 internal fun countryStems(text: String): Set<String> = stems(text, 1)
 
+private fun Set<String>.matchesPhrase(phrase: Set<String>): Boolean = phrase.isNotEmpty() && containsAll(phrase)
+
 /** The word match of an entry: 1 for each name with all its stems in the request, 0.5 for each such other word. */
-private fun matchScore(request: Set<String>, entry: LibraryEntry, wholeName: String): Float {
-    fun hit(phrase: Set<String>) = phrase.isNotEmpty() && request.containsAll(phrase)
-    val score = entry.nameStems.count(::hit) + 0.5f * entry.wordStems.count(::hit)
-    return if (score == 0f && entry.country.isNotEmpty() && entry.hasWholeName(wholeName)) 1f else score
+private fun matchScore(request: Set<String>, entry: LibraryEntry, shortName: String): Float {
+    val score = entry.nameStems.count(request::matchesPhrase) + 0.5f * entry.wordStems.count(request::matchesPhrase)
+    return if (score == 0f && entry.country.isNotEmpty() && entry.hasWholeName(shortName)) 1f else score
 }
 
 /** The vector of length 1 in the direction of [vector], or the zero vector as it is. */

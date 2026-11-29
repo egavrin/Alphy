@@ -76,7 +76,7 @@ class LibrarySearchTest {
         assertTrue("found ${requests.length() - misses.size} of ${requests.length()}: $misses", requests.length() - misses.size >= 90)
     }
 
-    @Test fun countryNamesOverrideRegionAndAnExactNameCanCrossRegions() = runBlocking {
+    @Test fun countryNamesOverrideRegionAndOwnNamesCanCrossRegions() = runBlocking {
         val fixture = ContentBase(
             """{"format":1,"countries":{"ru":["Russia","Russian","Россия"],"jp":["Japan","Япония"],"gb":["UK"]},"entries":[
               {"id":"ru.symbols.flag","country":"ru","names":{"en":["Russian flag"],"ru":["флаг России"]},"words":["flag","флаг"]},
@@ -101,7 +101,8 @@ class LibrarySearchTest {
             assertTrue(flag in ids("Show the Russian flag"))
             assertTrue(doll in ids("Matryoshka."))
             assertTrue("ru.crafts.hedgehog" in ids("Ёж!"))
-            assertFalse(doll in ids("Show a matryoshka"))
+            assertTrue(doll in ids("Show a matryoshka"))
+            assertTrue(doll in ids("Покажи мне матрёшку."))
             region = ""
             assertFalse(flag in ids("Show a flag"))
             assertTrue(flag in ids("Show the flag of Russia"))

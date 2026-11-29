@@ -74,7 +74,7 @@ Give `credit` and `link` for each file from outside, such as a photo with a lice
 
 A country entry gives its lower-case ISO 3166-1 alpha-2 code in `country` and in the first part of its ID. For example, `ru.symbols.flag_bands` has `"country": "ru"`. A country screen can use pictures with that code and pictures for all children.
 
-Put search names in `content/countries/CODE.json` as word lists by language. The build puts the names in the catalog. The search uses the device region for a request with no country name. A named country overrides the region, and an exact entry name can find that entry from any region.
+Put search names in `content/countries/CODE.json` as word lists by language. A names file belongs to a country that has entries. The build puts the names in the catalog. The search uses the device region for a request with no country name. A named country overrides the region, and a request can find an entry from any region when it contains the stems of one of the entry names. For a name with no stems, the complete request must match the name.
 
 ## Picture files
 
