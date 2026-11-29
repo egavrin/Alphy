@@ -1,0 +1,15 @@
+set("Новый год в России", lang="ru", palette="red")
+i1 = picture("ru.holidays.ded_moroz", "Дед Мороз", "Дед Мороз берёт с собой посох и мешок подарков.")
+i2 = picture("ru.holidays.snegurochka", "Снегурочка", "Снегурочка приходит вместе с Дедом Морозом.")
+i3 = picture("world.holidays.new_year_tree", "Ёлка", "На ёлку вешают яркие украшения.")
+i4 = picture("world.holidays.gift", "Подарок", "На Новый год дарят подарки.")
+control = choice("Картинка")
+say = "Выбери картинку и посмотри, что увидишь на Новый год."
+
+set("New Year in Russia", lang="en", palette="red")
+i1 = picture("ru.holidays.ded_moroz", "Ded Moroz", "Ded Moroz carries a staff and a sack of gifts.")
+i2 = picture("ru.holidays.snegurochka", "Snow Maiden", "The Snow Maiden comes with Ded Moroz.")
+i3 = picture("world.holidays.new_year_tree", "Tree", "Bright decorations hang on the New Year tree.")
+i4 = picture("world.holidays.gift", "Gift", "People give gifts at New Year.")
+control = choice("Picture")
+say = "Choose a picture to see something from New Year."

@@ -1,0 +1,29 @@
+scene("Колобок в пути", lang="ru", palette="green")
+control = steps("Встреча", ["Заяц", "Волк", "Медведь", "Лиса"], "Заяц")
+s1 = rect(-150, -150, 600, 600, "land+2", 0, gradient="water+2")
+s2 = rect(-150, 190, 600, 260, "land", 0, gradient="land-1")
+s3 = path([15, 269, 55, 234, 98, 218, 160, 216, 206, 194, 275, 174], "sand", 30, smooth=true)
+s4 = use("ru.tales.kolobok", 84, 160, 120)
+s5 = use("world.animals.hare", 215, 148, 123, visible=$/v == "Заяц")
+s6 = use("world.animals.wolf", 215, 148, 145, visible=$/v == "Волк")
+s7 = use("world.animals.bear", 215, 148, 151, visible=$/v == "Медведь")
+s8 = use("world.animals.fox", 215, 148, 139, visible=$/v == "Лиса")
+say1 = "На тропинке Колобок встретил зайца."
+say2 = "Потом на пути появился волк."
+say3 = "Следом Колобок встретил медведя."
+say4 = "В конце пути Колобок увидел лису."
+
+scene("Kolobok on the path", lang="en", palette="green")
+control = steps("Meeting", ["Hare", "Wolf", "Bear", "Fox"], "Hare")
+s1 = rect(-150, -150, 600, 600, "land+2", 0, gradient="water+2")
+s2 = rect(-150, 190, 600, 260, "land", 0, gradient="land-1")
+s3 = path([15, 269, 55, 234, 98, 218, 160, 216, 206, 194, 275, 174], "sand", 30, smooth=true)
+s4 = use("ru.tales.kolobok", 84, 160, 120)
+s5 = use("world.animals.hare", 215, 148, 123, visible=$/v == "Hare")
+s6 = use("world.animals.wolf", 215, 148, 145, visible=$/v == "Wolf")
+s7 = use("world.animals.bear", 215, 148, 151, visible=$/v == "Bear")
+s8 = use("world.animals.fox", 215, 148, 139, visible=$/v == "Fox")
+say1 = "Kolobok meets a hare on the path."
+say2 = "A wolf comes along next."
+say3 = "Then Kolobok meets a bear."
+say4 = "At the end of the path Kolobok sees a fox."

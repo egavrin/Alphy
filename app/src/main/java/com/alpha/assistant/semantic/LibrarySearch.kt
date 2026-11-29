@@ -1,6 +1,7 @@
 package com.alpha.assistant.semantic
 
 import android.content.Context
+import android.content.res.Resources
 import android.util.Log
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -33,7 +34,7 @@ internal const val LIBRARY_WAIT_MS = 150L
  * (in English, else its first line), the ids of its parts, and the id of the sound of a picture, else "".
  */
 internal data class LibraryEntry(val id: String, val kind: String, val names: List<String>, val words: List<String>, val line: String, val parts: List<String>,
-    val sound: String = "") {
+    val sound: String = "", val country: String = "") {
     /** The text that the embedding model reads for this entry: its names, its line, and its other words. */
     val document: String by lazy { (names + line + words).joinToString(". ") }
     /** The stems of each name and of each other word, made once: a search of a base of 10000 entries makes none (C1.6). */
@@ -61,7 +62,8 @@ internal data class LibraryEntry(val id: String, val kind: String, val names: Li
                 else -> one.optString("line")
             }
             val parts = one.optJSONArray("parts")?.let { array -> List(array.length()) { array.getJSONObject(it).getString("id") } }.orEmpty()
-            return LibraryEntry(one.getString("id"), one.optString("kind", "picture"), texts(one.opt("names")), texts(one.opt("words")), line, parts, one.optString("sound"))
+            return LibraryEntry(one.getString("id"), one.optString("kind", "picture"), texts(one.opt("names")), texts(one.opt("words")), line, parts,
+                one.optString("sound"), one.optString("country"))
         }
     }
 }
@@ -101,6 +103,8 @@ internal class LibrarySearch(
     private val vectors: LibraryVectors?,
     private val store: File?,
     private val signature: String = VECTOR_SIGNATURE,
+    private val countries: Map<String, List<Set<String>>> = emptyMap(),
+    private val region: () -> String = { Resources.getSystem().configuration.locales[0]?.country?.lowercase().orEmpty() },
 ) {
     private val lock = Mutex()
     private var known: Map<String, FloatArray>? = null
@@ -116,8 +120,11 @@ internal class LibrarySearch(
     /** The word match alone, with no model: the entries whose names or other words are in [request], best first (K1). */
     fun words(request: String, count: Int = LIBRARY_CANDIDATES): List<LibraryEntry> {
         val stems = stems(request)
-        val match = FloatArray(entries.size) { matchScore(stems, entries[it]) }
-        return capped(entries.indices.filter { match[it] > 0f }.sortedByDescending { match[it] }.map(entries::get), count)
+        val shortName = if (stems.isEmpty()) normalizedName(request) else ""
+        val permitted = permitted(request, stems, shortName)
+        val match = FloatArray(entries.size)
+        for (index in permitted) match[index] = matchScore(stems, entries[index], shortName)
+        return capped(permitted.filter { match[it] > 0f }.sortedByDescending { match[it] }.map(entries::get), count)
     }
 
     /** Starts the search of [request] in [scope] and its word match beside it: the caller waits for them with [within]. */
@@ -127,12 +134,18 @@ internal class LibrarySearch(
     /** [candidates] with their source: the vectors, or the word match when the model is unavailable. */
     suspend fun found(request: String, count: Int = LIBRARY_CANDIDATES): LibraryFound {
         val stems = stems(request)
+        val shortName = if (stems.isEmpty()) normalizedName(request) else ""
+        val permitted = permitted(request, stems, shortName)
         // The scores stand in arrays by the place of each entry: a map by an entry hashes all its names, and a search of 10000 entries took 230 ms (C1.6).
         val cosine = try {
             vectors?.let { model ->
                 val query = model.query(request).map(::unit)
                 val document = documentVectors(model)
-                FloatArray(entries.size) { index -> document[entries[index].document]?.let { vector -> query.maxOfOrNull { dot(it, vector) } } ?: 0f }
+                FloatArray(entries.size).also { score ->
+                    for (index in permitted) {
+                        score[index] = document[entries[index].document]?.let { vector -> query.maxOfOrNull { dot(it, vector) } } ?: 0f
+                    }
+                }
             }
         } catch (error: CancellationException) {
             throw error
@@ -140,8 +153,19 @@ internal class LibrarySearch(
             null
         }
         if (cosine == null) return LibraryFound(words(request, count), LibraryFound.WORDS)
-        val score = FloatArray(entries.size) { cosine[it] + MATCH_WEIGHT * matchScore(stems, entries[it]) }
-        return LibraryFound(capped(entries.indices.sortedByDescending { score[it] }.map(entries::get), count), LibraryFound.VECTORS)
+        for (index in permitted) cosine[index] += MATCH_WEIGHT * matchScore(stems, entries[index], shortName)
+        return LibraryFound(capped(permitted.sortedByDescending { cosine[it] }.map(entries::get), count), LibraryFound.VECTORS)
+    }
+
+    private fun permitted(request: String, stems: Set<String>, shortName: String): List<Int> {
+        val terms = countryStems(request)
+        val named = countries.filterValues { names -> names.any { it.isNotEmpty() && terms.containsAll(it) } }.keys
+        val allowed = named.ifEmpty { setOf(region()) }
+        return entries.indices.filter { index ->
+            val entry = entries[index]
+            entry.country.isEmpty() || entry.country in allowed ||
+                entry.nameStems.any(stems::matchesPhrase) || entry.hasWholeName(shortName)
+        }
     }
 
     /** Makes the vectors of the entries now, so the first request does not wait for them (S5: the voice mode starts it). */
@@ -222,7 +246,8 @@ internal class LibrarySearch(
                     override suspend fun query(text: String) = runtime.queries(text)
                     override suspend fun documents(texts: List<String>) = runtime.documents(texts)
                 }
-                LibrarySearch(ContentBase.get(app).entries.map(LibraryEntry::of), model, File(app.noBackupFilesDir, "library-vectors.bin"))
+                val base = ContentBase.get(app)
+                LibrarySearch(base.entries.map(LibraryEntry::of), model, File(app.noBackupFilesDir, "library-vectors.bin"), countries = base.countries)
             }.also { instance = it }
         }
 
@@ -248,14 +273,23 @@ internal class LibrarySearch(
     }
 }
 
+private val WORD_SEPARATOR = Regex("[^\\p{L}\\p{N}]+")
+private fun normalizedName(text: String): String = text.lowercase().replace(WORD_SEPARATOR, " ").trim()
+private fun LibraryEntry.hasWholeName(name: String): Boolean = name.isNotEmpty() && names.any { normalizedName(it) == name }
+
+private fun stems(text: String, minimum: Int): Set<String> =
+    text.lowercase().split(WORD_SEPARATOR).filter { it.length >= minimum }.map { it.take(5) }.toSet()
+
 /** The word stems of a text: each word of 3 or more letters, cut to 5 letters, so a Russian word matches in each case form. */
-internal fun stems(text: String): Set<String> =
-    text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 3 }.map { it.take(5) }.toSet()
+internal fun stems(text: String): Set<String> = stems(text, 3)
+internal fun countryStems(text: String): Set<String> = stems(text, 1)
+
+private fun Set<String>.matchesPhrase(phrase: Set<String>): Boolean = phrase.isNotEmpty() && containsAll(phrase)
 
 /** The word match of an entry: 1 for each name with all its stems in the request, 0.5 for each such other word. */
-private fun matchScore(request: Set<String>, entry: LibraryEntry): Float {
-    fun hit(phrase: Set<String>) = phrase.isNotEmpty() && request.containsAll(phrase)
-    return entry.nameStems.count(::hit) + 0.5f * entry.wordStems.count(::hit)
+private fun matchScore(request: Set<String>, entry: LibraryEntry, shortName: String): Float {
+    val score = entry.nameStems.count(request::matchesPhrase) + 0.5f * entry.wordStems.count(request::matchesPhrase)
+    return if (score == 0f && entry.country.isNotEmpty() && entry.hasWholeName(shortName)) 1f else score
 }
 
 /** The vector of length 1 in the direction of [vector], or the zero vector as it is. */

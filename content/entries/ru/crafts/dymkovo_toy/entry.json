@@ -1,0 +1,51 @@
+{
+ "id": "ru.crafts.dymkovo_toy",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дымковская игрушка"
+  ],
+  "en": [
+   "Dymkovo clay toy"
+  ]
+ },
+ "line": {
+  "ru": "Дымковские игрушки лепят из глины и ярко расписывают.",
+  "en": "Dymkovo toys from Russia are made of clay and painted in bright colors."
+ },
+ "words": {
+  "ru": [
+   "дымково",
+   "Россия",
+   "глина",
+   "узор",
+   "лошадка"
+  ],
+  "en": [
+   "Russian craft",
+   "clay",
+   "painted horse",
+   "pattern"
+  ]
+ },
+ "topics": [
+  "arts.folk_toys_patterns"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://ar.culture.ru/kv/subject/naezdnik-na-kozle"
+ },
+ "recipe": "One small handmade clay horse painted matte white with many brightly painted red, blue, orange and yellow circles and bands. The sculpted horse is seen from the side. Rounded compact shape, visible feet, simple cheerful folk pattern. No text, letters, numbers, badges, or logos.",
+ "box": [
+  92.7,
+  93
+ ],
+ "country": "ru"
+}

@@ -14,7 +14,7 @@ import { PROMPT, changeText, repairText, templateChangeText, templateRepairText,
 import { DATA_HEAD, TEMPLATE_HEAD } from "./src/ready.js";
 import { runtime } from "./src/emit.js";
 import { useEntries } from "./src/library.js";
-import { catalogText, checkBase, indexEntries, outputs as contentOutputs } from "../content/build.js";
+import { catalogText, checkBase, countryNames, indexEntries, outputs as contentOutputs } from "../content/build.js";
 
 /**
  * The modules of the bundle in dependency order, by their path from kit/src: each one imports only modules before it. The line tables of the
@@ -173,7 +173,7 @@ export function planCopies(plans, to) {
 async function testContent() {
   const { main, test } = await testBase(), assets = at("../app/src/androidTest/assets/content"), own = contentOutputs(test, TEST_CONTENT, assets);
   const catalog = join(assets, "catalog.json");
-  return [...own.filter(([path]) => path !== catalog), [catalog, catalogText([...main, ...test].filter((one) => one.index))]];
+  return [...own.filter(([path]) => path !== catalog), [catalog, catalogText([...main, ...test].filter((one) => one.index), countryNames())]];
 }
 
 /**

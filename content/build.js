@@ -33,6 +33,7 @@ export const SOUND = { bytes: 256 * 1024, least: 0.4, most: 10, loudness: [-24, 
 export const SCREEN = { bytes: 16384 };
 export const TOTAL = 500 * 1024 * 1024;
 export const SCHEMA = JSON.parse(readFileSync(at("schema/entry.schema.json"), "utf8"));
+const COUNTRY_CODES = new Set(SCHEMA.properties.country.enum);
 
 /**
  * The faults of value against a JSON Schema, each as "PATH: message". The validator knows the keywords of entry.schema.json: $ref to $defs, type,
@@ -222,6 +223,9 @@ export function checkEntries(root = ROOT) {
     try { entry = JSON.parse(text); } catch (failure) { return { dir, path, text, entry: null, faults: [`entry.json: ${failure.message}`], index: null }; }
     const faults = validate(SCHEMA, entry);
     if (typeof entry.id === "string" && entry.id !== dir.split("/").join(".")) faults.push(`id: it is ${JSON.stringify(entry.id)}, and the folder gives ${dir.split("/").join(".")}`);
+    const countryFolder = dir.split("/")[0];
+    if (entry.country !== undefined && entry.country !== countryFolder) faults.push(`country: it must match the folder ${countryFolder}`);
+    else if (entry.country === undefined && COUNTRY_CODES.has(countryFolder)) faults.push(`country: the folder ${countryFolder} needs a country code`);
     if (entry.alias) {
       if (Object.hasOwn(ELEMENTS, entry.alias)) faults.push(`alias: ${entry.alias} is the name of an element of the kit`);
       if (aliases.has(entry.alias)) faults.push(`alias: ${entry.alias} is the alias of ${aliases.get(entry.alias)} too`);
@@ -267,9 +271,15 @@ export async function checkBase(root = ROOT, extra = []) {
   const before = new Map(LIBRARY.entries), gate = settings.gate;
   try {
     runtime.text ||= await (await import("../kit/build.js")).runtimeText();
-    useEntries([...results.filter((one) => one.index?.kind === "picture").map((one) => one.index), ...extra]);
+    const pictures = [...results.filter((one) => one.index?.kind === "picture").map((one) => one.index), ...extra];
+    let activeCountry = null;
     settings.gate = "smoke";
     for (const one of screens) {
+      const country = one.entry.country ?? "";
+      if (country !== activeCountry) {
+        useEntries(country ? pictures.filter((item) => !item.country || item.country === country) : pictures);
+        activeCountry = country;
+      }
       if (one.entry.file !== "screen.plan") {
         one.faults.push("file: a screen file is screen.plan in this stage; screen.json and an app file are not checked yet");
         continue;
@@ -302,8 +312,25 @@ export const statusOf = ({ entry, faults }) => (entry?.status === "planned" ? "p
 /** The text of entry.json with its status set: only the value of the field status changes, so the other bytes stay. */
 export const withStatus = (text, status) => text.replace(/("status"\s*:\s*")[a-z]+(")/, `$1${status}$2`);
 
-/** The text of index/catalog.json: the format version and each checked entry in the order of the ids, one entry on each line. */
-export const catalogText = (checked) => `{"format":${FORMAT},"entries":[\n${checked.map((one) => one.index).sort((a, b) => (a.id < b.id ? -1 : 1)).map((item) => JSON.stringify(item)).join(",\n")}\n]}\n`;
+/** The country names in all supported languages, for the search catalog. */
+export function countryNames(root = ROOT) {
+  const folder = join(root, "countries");
+  if (!existsSync(folder)) return {};
+  return Object.fromEntries(readdirSync(folder).filter((file) => file.endsWith(".json")).sort().map((file) => {
+    const code = file.slice(0, -5), path = join(folder, file), names = JSON.parse(readFileSync(path, "utf8"));
+    if (!COUNTRY_CODES.has(code)) throw new Error(`${path}: invalid ISO country code`);
+    const faults = validate(SCHEMA.$defs.wordLists, names, "names", SCHEMA);
+    if (faults.length) throw new Error(`${path}: ${faults.join(", ")}`);
+    return [code, Object.keys(names).sort().flatMap((lang) => names[lang])];
+  }));
+}
+
+/** The format version, country names when present, and one checked entry on each line in id order. */
+export const catalogText = (checked, countries = {}) => {
+  const names = Object.keys(countries).length ? `,"countries":${JSON.stringify(countries)}` : "";
+  const entries = checked.map((one) => one.index).sort((a, b) => (a.id < b.id ? -1 : 1));
+  return `{"format":${FORMAT}${names},"entries":[\n${entries.map((item) => JSON.stringify(item)).join(",\n")}\n]}\n`;
+};
 
 /** The text of index/coverage.md: for each topic and each kind, the entries that are planned, filled, and checked. */
 export function coverageText(results) {
@@ -327,7 +354,7 @@ export const indexEntries = (root = ROOT) => (existsSync(join(root, "index/catal
  * and to assets, each file of a checked entry to assets/<its path>, and the new status into each entry.json whose status changes.
  */
 export function outputs(results, root = ROOT, assets = ASSETS) {
-  const checked = results.filter((one) => one.index), catalog = catalogText(checked);
+  const checked = results.filter((one) => one.index), catalog = catalogText(checked, countryNames(root));
   const files = checked.filter((one) => one.index.file).map((one) => [join(assets, one.index.file.path), readFileSync(join(root, one.index.file.path))]);
   const kept = new Set(files.map(([path]) => path)), base = join(assets, "entries"), gone = [];
   const walk = (dir) => { for (const name of readdirSync(dir)) { const path = join(dir, name); if (statSync(path).isDirectory()) walk(path); else if (!kept.has(path)) gone.push([path, null]); } };

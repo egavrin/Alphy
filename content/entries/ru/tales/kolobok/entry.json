@@ -1,0 +1,48 @@
+{
+ "id": "ru.tales.kolobok",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Колобок"
+  ],
+  "en": [
+   "Kolobok"
+  ]
+ },
+ "line": {
+  "ru": "Колобок — круглый герой русской народной сказки.",
+  "en": "Kolobok is a round bun from a Russian folk tale."
+ },
+ "words": {
+  "ru": [
+   "круглая булочка",
+   "русская сказка",
+   "герой"
+  ],
+  "en": [
+   "round bun",
+   "Russian folk tale",
+   "character"
+  ]
+ },
+ "topics": [
+  "language.stories_retelling"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://www.culture.ru/events/992176/spektakl-kolobok"
+ },
+ "recipe": "One round golden bread bun with a subtle smiling face and friendly eyes in three-quarter view. The whole bun has a soft golden crust, round silhouette, no arms, no legs, no accessories. No text, letters, numbers, badges, or logos.",
+ "box": [
+  86.7,
+  78.9
+ ],
+ "country": "ru"
+}

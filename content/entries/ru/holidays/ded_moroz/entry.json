@@ -1,0 +1,50 @@
+{
+ "id": "ru.holidays.ded_moroz",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Дед Мороз"
+  ],
+  "en": [
+   "Ded Moroz"
+  ]
+ },
+ "line": {
+  "ru": "В России Дед Мороз приходит на Новый год.",
+  "en": "Ded Moroz is a figure in Russian New Year celebrations."
+ },
+ "words": {
+  "ru": [
+   "Новый год",
+   "Россия",
+   "посох",
+   "мешок"
+  ],
+  "en": [
+   "Russian New Year",
+   "Grandfather Frost",
+   "staff",
+   "sack"
+  ]
+ },
+ "topics": [
+  "people.holidays_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://ar.culture.ru/ru/subject/ded-moroz-1"
+ },
+ "recipe": "One full-body kind older man facing forward, with a long white beard in a long red winter coat with white fur. Plain red cap, a wooden staff in one hand and a sack of gifts in the other. Friendly face, soft round 3D forms and matte cloth. No text, letters, numbers, badges, or logos.",
+ "box": [
+  71.6,
+  97.7
+ ],
+ "country": "ru"
+}

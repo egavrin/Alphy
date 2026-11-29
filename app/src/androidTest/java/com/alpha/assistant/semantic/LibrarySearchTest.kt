@@ -17,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -73,6 +74,45 @@ class LibrarySearchTest {
             "search_median_ms=${sorted[sorted.size / 2]} search_max_ms=${sorted.last()} over_wait=${times.count { it > LIBRARY_WAIT_MS }} made=${search.made}")
         misses.forEach { Log.i("AlphyLibraryGate", "miss $it") }
         assertTrue("found ${requests.length() - misses.size} of ${requests.length()}: $misses", requests.length() - misses.size >= 90)
+    }
+
+    @Test fun countryNamesOverrideRegionAndOwnNamesCanCrossRegions() = runBlocking {
+        val fixture = ContentBase(
+            """{"format":1,"countries":{"ru":["Russia","Russian","Россия"],"jp":["Japan","Япония"],"gb":["UK"]},"entries":[
+              {"id":"ru.symbols.flag","country":"ru","names":{"en":["Russian flag"],"ru":["флаг России"]},"words":["flag","флаг"]},
+              {"id":"ru.crafts.doll","country":"ru","names":{"en":["matryoshka"],"ru":["матрёшка"]}},
+              {"id":"ru.crafts.hedgehog","country":"ru","names":["ёж"]},
+              {"id":"world.symbols.flag","names":["flag"],"words":["флаг"]}
+            ]}"""
+        ) { error("This catalog has no files") }
+        val entries = fixture.entries.map(LibraryEntry::of)
+        for (vectors in listOf(null, Letters())) {
+            var region = "ru"
+            val search = LibrarySearch(entries, vectors, null, countries = fixture.countries, region = { region })
+            val flag = "ru.symbols.flag"
+            val doll = "ru.crafts.doll"
+            suspend fun ids(request: String, count: Int = LIBRARY_CANDIDATES) = search.candidates(request, count).map(LibraryEntry::id)
+            assertTrue(flag in ids("Show a flag"))
+            assertEquals("world.symbols.flag", ids("Show the flag of Japan", 1).first())
+            assertFalse(flag in ids("Как выглядит флаг Японии?"))
+            assertFalse(flag in ids("Show the UK flag"))
+            region = "gb"
+            assertFalse(flag in ids("Show a flag"))
+            assertTrue(flag in ids("Show the Russian flag"))
+            assertTrue(doll in ids("Matryoshka."))
+            assertTrue("ru.crafts.hedgehog" in ids("Ёж!"))
+            assertTrue(doll in ids("Show a matryoshka"))
+            assertTrue(doll in ids("Покажи мне матрёшку."))
+            region = ""
+            assertFalse(flag in ids("Show a flag"))
+            assertTrue(flag in ids("Show the flag of Russia"))
+        }
+    }
+
+    @Test fun anUnsupportedCatalogDoesNotReadItsCountryData() {
+        val base = ContentBase("""{"format":2,"countries":{"ru":{"en":["Russia"]}},"entries":[]}""") { error("No files") }
+        assertTrue(base.entries.isEmpty())
+        assertTrue(base.countries.isEmpty())
     }
 
     @Test fun aNameInRussianOrEnglishFindsItsEntryFirst() = runBlocking {

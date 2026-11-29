@@ -1,0 +1,46 @@
+{
+ "id": "ru.tales.turnip_pull",
+ "kind": "screen",
+ "status": "checked",
+ "country": "ru",
+ "names": {
+  "ru": [
+   "репка из русской сказки"
+  ],
+  "en": [
+   "pulling the turnip in a Russian tale"
+  ]
+ },
+ "line": {
+  "ru": "Помощники по очереди приходят вытянуть репку.",
+  "en": "The helpers join in one by one to pull the giant turnip."
+ },
+ "words": {
+  "ru": [
+   "репка",
+   "русская сказка",
+   "дедушка",
+   "помощь"
+  ],
+  "en": [
+   "turnip",
+   "Russian folk tale",
+   "grandfather",
+   "help"
+  ]
+ },
+ "topics": [
+  "language.stories_retelling"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://skazki.irlc.msu.ru/russkie-narodnyie-skazki/repka"
+ },
+ "recipe": "Show six steps with ru.tales.turnip. Use people.family.grandfather, people.family.grandmother, people.children.girl, world.animals.dog, world.animals.cat. Draw the helpers without checked pictures."
+}

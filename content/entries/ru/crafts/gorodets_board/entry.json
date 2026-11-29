@@ -1,0 +1,51 @@
+{
+ "id": "ru.crafts.gorodets_board",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "городецкая роспись"
+  ],
+  "en": [
+   "Gorodets painted board"
+  ]
+ },
+ "line": {
+  "ru": "На городецкой росписи из России можно увидеть цветы и коня.",
+  "en": "Flowers and horses are motifs in Gorodets painting from Russia."
+ },
+ "words": {
+  "ru": [
+   "Россия",
+   "доска",
+   "конь",
+   "цветы",
+   "роспись"
+  ],
+  "en": [
+   "Russian craft",
+   "wooden board",
+   "flowers",
+   "painted horse"
+  ]
+ },
+ "topics": [
+  "arts.folk_toys_patterns"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://ar.culture.ru/ru/subject/donce-pryalki-2"
+ },
+ "recipe": "One oval wooden board with a painted black horse at center, large rose-pink flowers and buds, tiny white highlights and curved green leaves on a golden-yellow surface. Slight three-quarter view, entire outline in view. No text, letters, numbers, badges, or logos.",
+ "box": [
+  80.5,
+  96.4
+ ],
+ "country": "ru"
+}

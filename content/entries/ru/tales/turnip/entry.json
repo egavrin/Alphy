@@ -1,0 +1,48 @@
+{
+ "id": "ru.tales.turnip",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "репка из сказки"
+  ],
+  "en": [
+   "giant turnip from a Russian tale"
+  ]
+ },
+ "line": {
+  "ru": "В русской сказке дед вырастил большую репку.",
+  "en": "A grandfather grows a giant turnip in this Russian folk tale."
+ },
+ "words": {
+  "ru": [
+   "репка",
+   "русская сказка",
+   "урожай"
+  ],
+  "en": [
+   "turnip",
+   "Russian folk tale",
+   "root vegetable"
+  ]
+ },
+ "topics": [
+  "language.stories_retelling"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://skazki.irlc.msu.ru/russkie-narodnyie-skazki/repka"
+ },
+ "recipe": "One huge yellow turnip with sturdy green leaves, half out of a small compact oval clump of dark garden soil. The turnip and its soil are one cut-out group, not a landscape. Soft rounded 3D forms. No text, letters, numbers, badges, or logos.",
+ "box": [
+  84.9,
+  97.4
+ ],
+ "country": "ru"
+}

@@ -1,0 +1,46 @@
+{
+ "id": "ru.symbols.flag_bands",
+ "kind": "screen",
+ "status": "checked",
+ "country": "ru",
+ "names": {
+  "ru": [
+   "флаг России"
+  ],
+  "en": [
+   "flag of Russia"
+  ]
+ },
+ "line": {
+  "ru": "У флага России три равные полосы.",
+  "en": "Russia’s flag has three equal horizontal bands."
+ },
+ "words": {
+  "ru": [
+   "Россия",
+   "белый",
+   "синий",
+   "красный"
+  ],
+  "en": [
+   "Russia",
+   "white",
+   "blue",
+   "red"
+  ]
+ },
+ "topics": [
+  "people.my_country"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.minjust.gov.ru/ru/documents/8048/"
+ },
+ "recipe": "Draw the Russian flag at height to width 2:3, with three equal horizontal bands and a mark for each band."
+}

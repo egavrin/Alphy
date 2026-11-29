@@ -1,0 +1,23 @@
+scene("Флаг России", lang="ru", palette="blue")
+control = steps("Полоса", ["Белая", "Синяя", "Красная"], "Белая")
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="surface")
+s2 = rect(30, 67, 240, 53.333333, "#FFFFFF", 0)
+s3 = rect(30, 120.333333, 240, 53.333334, "#1653A6", 0)
+s4 = rect(30, 173.666667, 240, 53.333333, "#D52C32", 0)
+s5 = rect(30, 67, 240, 160, "ink@75", stroke=true)
+s6 = rect(39, $/v == "Белая" ? 76 : $/v == "Синяя" ? 129.333333 : 182.666667, 222, 35.333333, "#F0B54A", stroke=true)
+say1 = "Белая полоса находится сверху."
+say2 = "Синяя полоса находится посередине."
+say3 = "Красная полоса находится снизу."
+
+scene("Flag of Russia", lang="en", palette="blue")
+control = steps("Band", ["White", "Blue", "Red"], "White")
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="surface")
+s2 = rect(30, 67, 240, 53.333333, "#FFFFFF", 0)
+s3 = rect(30, 120.333333, 240, 53.333334, "#1653A6", 0)
+s4 = rect(30, 173.666667, 240, 53.333333, "#D52C32", 0)
+s5 = rect(30, 67, 240, 160, "ink@75", stroke=true)
+s6 = rect(39, $/v == "White" ? 76 : $/v == "Blue" ? 129.333333 : 182.666667, 222, 35.333333, "#F0B54A", stroke=true)
+say1 = "The white band is at the top."
+say2 = "The blue band is in the middle."
+say3 = "The red band is at the bottom."

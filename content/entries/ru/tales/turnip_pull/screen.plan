@@ -1,0 +1,41 @@
+scene("Тянем репку", lang="ru", palette="amber")
+control = steps("Помощник", ["Дедушка", "Бабушка", "Внучка", "Жучка", "Кошка", "Мышка"], "Дедушка")
+s1 = rect(-150, -150, 600, 600, "land+2", 0, gradient="water+2")
+s2 = rect(-150, 207, 600, 243, "land", 0, gradient="land-1")
+s3 = use("ru.tales.turnip", 236, 158, 130, visible=$/v != "Мышка")
+s4 = use("ru.tales.turnip", 236, 118, 130, visible=$/v == "Мышка")
+s5 = use("people.family.grandfather", 166, 181, 80)
+s6 = use("people.family.grandmother", 126, 184, 76, visible=$/v == "Бабушка" || $/v == "Внучка" || $/v == "Жучка" || $/v == "Кошка" || $/v == "Мышка")
+s7 = use("people.children.girl", 90, 192, 63, visible=$/v == "Внучка" || $/v == "Жучка" || $/v == "Кошка" || $/v == "Мышка")
+s8 = use("world.animals.dog", 60, 207, 47, visible=$/v == "Жучка" || $/v == "Кошка" || $/v == "Мышка")
+s9 = use("world.animals.cat", 38, 212, 40, visible=$/v == "Кошка" || $/v == "Мышка")
+s10 = circle(18, 221, 9, "gray+1", visible=$/v == "Мышка")
+s11 = circle(22, 212, 4, "pink+1", visible=$/v == "Мышка")
+s12 = line(10, 222, 4, 216, "gray", 2, visible=$/v == "Мышка")
+say1 = "Дедушка первым взялся за репку."
+say2 = "Бабушка пришла дедушке на помощь."
+say3 = "Внучка присоединилась к бабушке."
+say4 = "Собака Жучка встала за внучкой."
+say5 = "Кошка помогла Жучке тянуть."
+say6 = "Мышка взялась за кошку, и все вместе вытащили репку."
+
+scene("Pull the giant turnip", lang="en", palette="amber")
+control = steps("Helper", ["Grandpa", "Grandma", "Grandchild", "Dog", "Cat", "Mouse"], "Grandpa")
+s1 = rect(-150, -150, 600, 600, "land+2", 0, gradient="water+2")
+s2 = rect(-150, 207, 600, 243, "land", 0, gradient="land-1")
+s3 = use("ru.tales.turnip", 236, 158, 130, visible=$/v != "Mouse")
+s4 = use("ru.tales.turnip", 236, 118, 130, visible=$/v == "Mouse")
+s5 = use("people.family.grandfather", 166, 181, 80)
+s6 = use("people.family.grandmother", 126, 184, 76, visible=$/v == "Grandma" || $/v == "Grandchild" || $/v == "Dog" || $/v == "Cat" || $/v == "Mouse")
+s7 = use("people.children.girl", 90, 192, 63, visible=$/v == "Grandchild" || $/v == "Dog" || $/v == "Cat" || $/v == "Mouse")
+s8 = use("world.animals.dog", 60, 207, 47, visible=$/v == "Dog" || $/v == "Cat" || $/v == "Mouse")
+s9 = use("world.animals.cat", 38, 212, 40, visible=$/v == "Cat" || $/v == "Mouse")
+s10 = circle(18, 221, 9, "gray+1", visible=$/v == "Mouse")
+s11 = circle(22, 212, 4, "pink+1", visible=$/v == "Mouse")
+s12 = line(10, 222, 4, 216, "gray", 2, visible=$/v == "Mouse")
+say1 = "Grandpa takes hold of the turnip first."
+say2 = "Grandma comes to help Grandpa."
+say3 = "Their granddaughter joins Grandma."
+say4 = "The dog takes a place behind the girl."
+say5 = "The cat helps the dog pull."
+say6 = "The mouse joins the cat and they pull the turnip out together."

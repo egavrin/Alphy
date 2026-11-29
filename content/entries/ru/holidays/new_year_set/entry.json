@@ -1,0 +1,46 @@
+{
+ "id": "ru.holidays.new_year_set",
+ "kind": "screen",
+ "status": "checked",
+ "country": "ru",
+ "names": {
+  "ru": [
+   "Новый год в России"
+  ],
+  "en": [
+   "New Year in Russia"
+  ]
+ },
+ "line": {
+  "ru": "Выбери картинку из русской новогодней традиции.",
+  "en": "Choose a picture from the Russian New Year tradition."
+ },
+ "words": {
+  "ru": [
+   "Россия",
+   "Дед Мороз",
+   "Снегурочка",
+   "подарок"
+  ],
+  "en": [
+   "Russia",
+   "Ded Moroz",
+   "Snow Maiden",
+   "gift"
+  ]
+ },
+ "topics": [
+  "people.holidays_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://ar.culture.ru/ru/subject/ded-moroz-1"
+ },
+ "recipe": "Show and name ru.holidays.ded_moroz, ru.holidays.snegurochka, world.holidays.new_year_tree, world.holidays.gift."
+}
