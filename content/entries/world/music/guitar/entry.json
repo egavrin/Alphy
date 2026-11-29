@@ -45,5 +45,6 @@
  "box": [
   42.2,
   94
- ]
+ ],
+ "sound": "world.sounds.guitar"
 }

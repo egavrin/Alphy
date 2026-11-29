@@ -45,5 +45,6 @@
  "box": [
   53.6,
   96.9
- ]
+ ],
+ "sound": "world.sounds.violin"
 }

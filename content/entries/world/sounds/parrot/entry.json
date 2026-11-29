@@ -1,0 +1,42 @@
+{
+ "id": "world.sounds.parrot",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "крик попугая"
+  ],
+  "en": [
+   "parrot squawk"
+  ]
+ },
+ "line": {
+  "ru": "Крик попугая.",
+  "en": "Parrot squawk."
+ },
+ "words": {
+  "ru": [
+   "попугай",
+   "звук"
+  ],
+  "en": [
+   "parrot",
+   "sound"
+  ]
+ },
+ "topics": [
+  "world.hot_cold_lands"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "Two clear, gentle parrot squawks, with no spoken words. For a young child. Start the sound immediately and let it end naturally in three seconds. No speech, background or other source.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}

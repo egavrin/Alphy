@@ -1,0 +1,42 @@
+{
+ "id": "world.sounds.guitar",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "звук гитарной струны"
+  ],
+  "en": [
+   "plucked guitar string"
+  ]
+ },
+ "line": {
+  "ru": "Звук гитарной струны.",
+  "en": "Plucked guitar string."
+ },
+ "words": {
+  "ru": [
+   "гитара",
+   "звук"
+  ],
+  "en": [
+   "guitar",
+   "sound"
+  ]
+ },
+ "topics": [
+  "world.light_sound_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "One open string of an acoustic guitar, plucked just once at the start. One clean note ringing with a natural sustained decay until the end. Soft finger pluck, no chord, melody, second attack, or other sounds.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}

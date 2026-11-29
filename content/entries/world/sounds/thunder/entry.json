@@ -1,0 +1,42 @@
+{
+ "id": "world.sounds.thunder",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "раскат грома"
+  ],
+  "en": [
+   "thunder"
+  ]
+ },
+ "line": {
+  "ru": "Раскат грома.",
+  "en": "Thunder."
+ },
+ "words": {
+  "ru": [
+   "грозовая туча",
+   "звук"
+  ],
+  "en": [
+   "thunder cloud",
+   "sound"
+  ]
+ },
+ "topics": [
+  "world.weather_seasons"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "One distant, gentle, low thunder roll without a crack or rain. For a young child. Start the sound immediately and let it end naturally in three seconds. No speech, background or other source.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}
