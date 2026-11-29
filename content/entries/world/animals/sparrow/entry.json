@@ -1,0 +1,50 @@
+{
+ "id": "world.animals.sparrow",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "воробей"
+  ],
+  "en": [
+   "sparrow"
+  ]
+ },
+ "line": {
+  "ru": "Воробей — маленькая птица с коротким клювом.",
+  "en": "A sparrow is a small bird with a short beak."
+ },
+ "words": {
+  "ru": [
+   "птица",
+   "чирикать",
+   "крыло"
+  ],
+  "en": [
+   "bird",
+   "chirp",
+   "wing"
+  ]
+ },
+ "topics": [
+  "world.birds_insects_fish",
+  "world.care_for_nature_early",
+  "arts.songs_listening_early",
+  "arts.beauty_around"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole brown sparrow standing in a side view, with a short beak, both legs and folded wings. No text, letters, digits, or logos.",
+ "box": [
+  90.9,
+  79.2
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "world.toys.kokeshi",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кокэси"
+  ],
+  "en": [
+   "kokeshi doll"
+  ]
+ },
+ "line": {
+  "ru": "У деревянной куклы круглая голова и цветочный узор.",
+  "en": "The wooden doll has a round head and a flower pattern."
+ },
+ "words": {
+  "ru": [
+   "кукла",
+   "дерево",
+   "цветы"
+  ],
+  "en": [
+   "doll",
+   "wood",
+   "flowers"
+  ]
+ },
+ "topics": [
+  "arts.folk_toys_patterns"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One painted Japanese wooden kokeshi doll with a round head and a flower pattern. Show only the subject, with no people or flags. No text, letters, digits, or logos.",
+ "box": [
+  51,
+  96.1
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "world.animals.ant",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "муравей"
+  ],
+  "en": [
+   "ant"
+  ]
+ },
+ "line": {
+  "ru": "У муравья шесть ног и два усика.",
+  "en": "An ant has six legs and two antennae."
+ },
+ "words": {
+  "ru": [
+   "ножки",
+   "усики",
+   "насекомое"
+  ],
+  "en": [
+   "legs",
+   "antennae",
+   "insect"
+  ]
+ },
+ "topics": [
+  "world.birds_insects_fish"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole red-brown ant in a three-quarter view from above, with six legs, two antennae and three body parts. No text, letters, digits, or logos. Arrange the six legs in two visibly separate rows of three, all six feet visible from a high three-quarter view. Do not hide a leg behind the body.",
+ "box": [
+  93.8,
+  85.2
+ ]
+}

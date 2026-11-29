@@ -1,0 +1,50 @@
+{
+ "id": "world.animals.hare",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "заяц"
+  ],
+  "en": [
+   "hare"
+  ]
+ },
+ "line": {
+  "ru": "У зайца длинные уши и короткий хвост.",
+  "en": "A hare has long ears and a short tail."
+ },
+ "words": {
+  "ru": [
+   "уши",
+   "прыгать",
+   "хвост"
+  ],
+  "en": [
+   "ears",
+   "hop",
+   "tail"
+  ]
+ },
+ "topics": [
+  "language.speech_sounds",
+  "language.stories_retelling",
+  "world.wild_animals",
+  "arts.songs_listening_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole grey-brown hare sitting in a side view, with long upright ears, long hind legs and a short white tail. No text, letters, digits, or logos.",
+ "box": [
+  78.1,
+  96.6
+ ]
+}

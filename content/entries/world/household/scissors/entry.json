@@ -1,0 +1,47 @@
+{
+ "id": "world.household.scissors",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ножницы"
+  ],
+  "en": [
+   "scissors"
+  ]
+ },
+ "line": {
+  "ru": "У детских ножниц закруглённые концы.",
+  "en": "These child scissors have rounded tips."
+ },
+ "words": {
+  "ru": [
+   "бумага",
+   "резать",
+   "ручки"
+  ],
+  "en": [
+   "paper",
+   "cut",
+   "handles"
+  ]
+ },
+ "topics": [
+  "body.safety_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One pair of open child safety scissors with clearly rounded tips and plain bright handles, seen from above. No text, letters, digits, or logos.",
+ "box": [
+  82,
+  93
+ ]
+}

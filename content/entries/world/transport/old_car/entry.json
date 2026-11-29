@@ -1,0 +1,47 @@
+{
+ "id": "world.transport.old_car",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "старинная машина"
+  ],
+  "en": [
+   "old car"
+  ]
+ },
+ "line": {
+  "ru": "У этой старинной машины большие круглые фары.",
+  "en": "This old car has large round headlights."
+ },
+ "words": {
+  "ru": [
+   "автомобиль",
+   "фары",
+   "спицы"
+  ],
+  "en": [
+   "automobile",
+   "headlights",
+   "spokes"
+  ]
+ },
+ "topics": [
+  "people.then_now"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One old car of about 1920 with big round lamps and spoked wheels, side view. No text, letters, digits, or logos.",
+ "box": [
+  96.9,
+  71.4
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "world.animals.crow",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ворона"
+  ],
+  "en": [
+   "crow"
+  ]
+ },
+ "line": {
+  "ru": "У вороны сильный чёрный клюв.",
+  "en": "A hooded crow has a strong black beak."
+ },
+ "words": {
+  "ru": [
+   "клюв",
+   "перья",
+   "каркать"
+  ],
+  "en": [
+   "beak",
+   "feathers",
+   "caw"
+  ]
+ },
+ "topics": [
+  "world.birds_insects_fish"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole grey-and-black hooded crow standing in a side view, with a strong black beak and both legs. No text, letters, digits, or logos.",
+ "box": [
+  93.8,
+  91.1
+ ]
+}

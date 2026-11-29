@@ -1,0 +1,49 @@
+scene("Как мыть руки", lang="ru", palette="blue")
+control = steps("Шаг", ["Намочи", "Намыль", "Потри", "Смой", "Вытри"], "Намочи")
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="water+1")
+s2 = rect(20, 106, 260, 178, "#D6F0FC", 56, gradient="water+1")
+s3 = path([32, 130, 32, 42, 145, 42, 145, 69], "indigo+1", 17, visible=$/v == "Намочи" || $/v == "Смой")
+s4 = line(140, 77, 140, 145, "water-1", 8, visible=$/v == "Намочи" || $/v == "Смой")
+s5 = line(152, 80, 152, 161, "water-1", 5, visible=$/v == "Намочи" || $/v == "Смой")
+s6 = use("body.outside.hand", 152, 203, 165, turn=-22, visible=$/v == "Намочи")
+s7 = use("body.outside.hand", 112, 156, 145, turn=-19, visible=$/v == "Намыль")
+s8 = use("world.household.soap", 217, 177, 112, visible=$/v == "Намыль")
+s9 = use("body.outside.hand", 122, 146, 144, turn=-36, visible=$/v == "Потри")
+s10 = use("body.outside.hand", 179, 160, 144, turn=42, visible=$/v == "Потри")
+s11 = circle(101, 175, 11, "#F7FDFF", visible=$/v == "Потри")
+s12 = circle(151, 132, 9, "#F7FDFF", visible=$/v == "Потри")
+s13 = circle(184, 186, 13, "#F7FDFF", visible=$/v == "Потри")
+s14 = use("body.outside.hand", 127, 198, 126, turn=-25, visible=$/v == "Смой")
+s15 = use("body.outside.hand", 177, 199, 123, turn=27, visible=$/v == "Смой")
+s16 = use("world.household.towel", 169, 179, 213, visible=$/v == "Вытри")
+s17 = use("body.outside.hand", 119, 138, 124, turn=-34, visible=$/v == "Вытри")
+say1 = "Намочи руки под чистой проточной водой."
+say2 = "Возьми мыло и намыль руки."
+say3 = "Потри руки двадцать секунд, в том числе между пальцами."
+say4 = "Смой пену чистой проточной водой."
+say5 = "Вытри руки чистым полотенцем."
+
+scene("How to wash your hands", lang="en", palette="blue")
+control = steps("Step", ["Wet", "Soap", "Scrub", "Rinse", "Dry"], "Wet")
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="water+1")
+s2 = rect(20, 106, 260, 178, "#D6F0FC", 56, gradient="water+1")
+s3 = path([32, 130, 32, 42, 145, 42, 145, 69], "indigo+1", 17, visible=$/v == "Wet" || $/v == "Rinse")
+s4 = line(140, 77, 140, 145, "water-1", 8, visible=$/v == "Wet" || $/v == "Rinse")
+s5 = line(152, 80, 152, 161, "water-1", 5, visible=$/v == "Wet" || $/v == "Rinse")
+s6 = use("body.outside.hand", 152, 203, 165, turn=-22, visible=$/v == "Wet")
+s7 = use("body.outside.hand", 112, 156, 145, turn=-19, visible=$/v == "Soap")
+s8 = use("world.household.soap", 217, 177, 112, visible=$/v == "Soap")
+s9 = use("body.outside.hand", 122, 146, 144, turn=-36, visible=$/v == "Scrub")
+s10 = use("body.outside.hand", 179, 160, 144, turn=42, visible=$/v == "Scrub")
+s11 = circle(101, 175, 11, "#F7FDFF", visible=$/v == "Scrub")
+s12 = circle(151, 132, 9, "#F7FDFF", visible=$/v == "Scrub")
+s13 = circle(184, 186, 13, "#F7FDFF", visible=$/v == "Scrub")
+s14 = use("body.outside.hand", 127, 198, 126, turn=-25, visible=$/v == "Rinse")
+s15 = use("body.outside.hand", 177, 199, 123, turn=27, visible=$/v == "Rinse")
+s16 = use("world.household.towel", 169, 179, 213, visible=$/v == "Dry")
+s17 = use("body.outside.hand", 119, 138, 124, turn=-34, visible=$/v == "Dry")
+say1 = "Get your hands wet under clean running water."
+say2 = "Put soap on your wet hands."
+say3 = "Rub your hands for twenty seconds, including between your fingers."
+say4 = "Rinse the soap away under clean running water."
+say5 = "Dry your hands with a clean towel."

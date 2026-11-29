@@ -1,0 +1,47 @@
+{
+ "id": "world.places.sandbox",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "песочница"
+  ],
+  "en": [
+   "sandbox"
+  ]
+ },
+ "line": {
+  "ru": "В песочнице можно строить из песка.",
+  "en": "You can build with sand in a sandbox."
+ },
+ "words": {
+  "ru": [
+   "песок",
+   "игра",
+   "лопатка"
+  ],
+  "en": [
+   "sand",
+   "play",
+   "spade"
+  ]
+ },
+ "topics": [
+  "people.home_place"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One square wooden sandbox with sand in it. No text, letters, digits, or logos.",
+ "box": [
+  95.1,
+  67.4
+ ]
+}

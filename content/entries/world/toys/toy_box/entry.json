@@ -1,0 +1,47 @@
+{
+ "id": "world.toys.toy_box",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ящик для игрушек"
+  ],
+  "en": [
+   "toy box"
+  ]
+ },
+ "line": {
+  "ru": "В ящик можно сложить игрушки.",
+  "en": "A toy box holds toys."
+ },
+ "words": {
+  "ru": [
+   "хранить",
+   "крышка",
+   "убирать"
+  ],
+  "en": [
+   "store",
+   "lid",
+   "tidy"
+  ]
+ },
+ "topics": [
+  "body.self_care"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One open wooden toy box, empty, three-quarter view. No text, letters, digits, or logos.",
+ "box": [
+  90.4,
+  75
+ ]
+}

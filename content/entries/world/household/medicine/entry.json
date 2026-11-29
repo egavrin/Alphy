@@ -1,0 +1,47 @@
+{
+ "id": "world.household.medicine",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лекарство"
+  ],
+  "en": [
+   "medicine"
+  ]
+ },
+ "line": {
+  "ru": "Лекарство тебе даёт взрослый.",
+  "en": "An adult gives you medicine."
+ },
+ "words": {
+  "ru": [
+   "флакон",
+   "таблетки",
+   "взрослый"
+  ],
+  "en": [
+   "bottle",
+   "pills",
+   "adult"
+  ]
+ },
+ "topics": [
+  "body.safety_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One blank, logo-free bottle of medicine beside two plain pills, arranged as one compact group, viewed slightly from above. No text, letters, digits, or logos.",
+ "box": [
+  68,
+  90.6
+ ]
+}

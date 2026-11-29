@@ -1,0 +1,45 @@
+{
+ "id": "people.children.girl",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "девочка"
+  ],
+  "en": [
+   "girl"
+  ]
+ },
+ "line": {
+  "ru": "У девочки кудрявые волосы и очки.",
+  "en": "The girl has curly hair and glasses."
+ },
+ "words": {
+  "ru": [
+   "кудри",
+   "очки"
+  ],
+  "en": [
+   "curls",
+   "glasses"
+  ]
+ },
+ "topics": [
+  "feelings.group_belonging"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One girl of about 5 years with dark curly hair and glasses, full figure, front view. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. No text, letters, digits, or logos.",
+ "box": [
+  56.3,
+  98.4
+ ]
+}

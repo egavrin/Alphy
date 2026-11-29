@@ -1,0 +1,47 @@
+{
+ "id": "world.clothes.sneaker",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кроссовка со шнурками"
+  ],
+  "en": [
+   "sneaker with laces"
+  ]
+ },
+ "line": {
+  "ru": "Шнурки на кроссовке можно завязать бантом.",
+  "en": "You can tie the sneaker laces in a bow."
+ },
+ "words": {
+  "ru": [
+   "обувь",
+   "шнурки",
+   "завязать"
+  ],
+  "en": [
+   "shoe",
+   "laces",
+   "tie"
+  ]
+ },
+ "topics": [
+  "feelings.i_can"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One child's sneaker with untied laces, side view, no logo. No text, letters, digits, or logos.",
+ "box": [
+  91.4,
+  66.1
+ ]
+}

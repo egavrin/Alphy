@@ -1,0 +1,47 @@
+{
+ "id": "world.household.iron",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "утюг"
+  ],
+  "en": [
+   "iron"
+  ]
+ },
+ "line": {
+  "ru": "Утюгом взрослые разглаживают одежду.",
+  "en": "Adults use an iron to smooth clothes."
+ },
+ "words": {
+  "ru": [
+   "гладить",
+   "пар",
+   "одежда"
+  ],
+  "en": [
+   "steam",
+   "clothes",
+   "smooth"
+  ]
+ },
+ "topics": [
+  "body.safety_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One electric iron with a little steam, side view. No text, letters, digits, or logos.",
+ "box": [
+  97.1,
+  65.6
+ ]
+}

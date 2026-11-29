@@ -1,0 +1,45 @@
+{
+ "id": "body.outside.wash_hands",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "мытьё рук"
+  ],
+  "en": [
+   "handwashing"
+  ]
+ },
+ "line": {
+  "ru": "Намочи руки, намыль, потри, смой пену и вытри руки.",
+  "en": "Wet, soap, scrub, rinse, and dry your hands."
+ },
+ "words": {
+  "ru": [
+   "чистые руки",
+   "мыло",
+   "вода",
+   "полотенце"
+  ],
+  "en": [
+   "clean hands",
+   "soap",
+   "water",
+   "towel"
+  ]
+ },
+ "topics": [
+  "body.self_care"
+ ],
+ "ages": [
+  3,
+  7
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.cdc.gov/clean-hands/about/"
+ },
+ "recipe": "Show five handwashing steps with body.outside.hand, world.household.soap, and world.household.towel."
+}

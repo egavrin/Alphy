@@ -1,0 +1,47 @@
+{
+ "id": "people.feelings.sad",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "грусть"
+  ],
+  "en": [
+   "sad"
+  ]
+ },
+ "line": {
+  "ru": "Когда тебе грустно, ты можешь заплакать.",
+  "en": "You might cry when you feel sad."
+ },
+ "words": {
+  "ru": [
+   "печаль",
+   "слёзы",
+   "плакать"
+  ],
+  "en": [
+   "sadness",
+   "tears",
+   "cry"
+  ]
+ },
+ "topics": [
+  "feelings.emotions_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One child's head and shoulders with a sad face and one tear. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. No text, letters, digits, or logos.",
+ "box": [
+  69.8,
+  97.9
+ ]
+}

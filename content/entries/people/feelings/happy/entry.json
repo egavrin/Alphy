@@ -1,0 +1,45 @@
+{
+ "id": "people.feelings.happy",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "радость"
+  ],
+  "en": [
+   "happy"
+  ]
+ },
+ "line": {
+  "ru": "Когда тебе радостно, ты можешь улыбнуться.",
+  "en": "You might smile when you feel happy."
+ },
+ "words": {
+  "ru": [
+   "улыбка",
+   "весело"
+  ],
+  "en": [
+   "joy",
+   "smile"
+  ]
+ },
+ "topics": [
+  "feelings.emotions_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One child's head and shoulders with a happy smile. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. No text, letters, digits, or logos.",
+ "box": [
+  67.7,
+  99.2
+ ]
+}

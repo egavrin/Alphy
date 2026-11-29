@@ -1,0 +1,47 @@
+{
+ "id": "world.household.soap",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "мыло"
+  ],
+  "en": [
+   "soap"
+  ]
+ },
+ "line": {
+  "ru": "С водой мыло пенится.",
+  "en": "Soap makes bubbles when you add water."
+ },
+ "words": {
+  "ru": [
+   "пена",
+   "мыть",
+   "руки"
+  ],
+  "en": [
+   "bubbles",
+   "wash",
+   "hands"
+  ]
+ },
+ "topics": [
+  "body.self_care"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One bar of soap with a few soap bubbles. No text, letters, digits, or logos.",
+ "box": [
+  85.2,
+  70.8
+ ]
+}

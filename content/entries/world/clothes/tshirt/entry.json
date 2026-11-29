@@ -1,0 +1,45 @@
+{
+ "id": "world.clothes.tshirt",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "футболка"
+  ],
+  "en": [
+   "T-shirt"
+  ]
+ },
+ "line": {
+  "ru": "У футболки короткие рукава.",
+  "en": "A T-shirt has short sleeves."
+ },
+ "words": {
+  "ru": [
+   "одежда",
+   "рукав"
+  ],
+  "en": [
+   "clothes",
+   "sleeve"
+  ]
+ },
+ "topics": [
+  "body.self_care"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One plain child's T-shirt with short sleeves and no print, front view, laid flat. No text, letters, digits, or logos.",
+ "box": [
+  94.5,
+  85.2
+ ]
+}

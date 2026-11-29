@@ -1,0 +1,48 @@
+{
+ "id": "world.food.porridge",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "каша"
+  ],
+  "en": [
+   "porridge"
+  ]
+ },
+ "line": {
+  "ru": "Овсяную кашу можно есть ложкой.",
+  "en": "You can eat oatmeal with a spoon."
+ },
+ "words": {
+  "ru": [
+   "овсянка",
+   "ложка",
+   "завтрак"
+  ],
+  "en": [
+   "oatmeal",
+   "spoon",
+   "breakfast"
+  ]
+ },
+ "topics": [
+  "numbers.time_of_day",
+  "body.food_sleep_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One bowl of warm oat porridge with a few berries on top and a spoon in it. No text, letters, digits, or logos.",
+ "box": [
+  91.4,
+  83.9
+ ]
+}

@@ -1,0 +1,46 @@
+{
+ "id": "world.food.pear",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "груша"
+  ],
+  "en": [
+   "pear"
+  ]
+ },
+ "line": {
+  "ru": "У груши широкое основание и узкая верхушка.",
+  "en": "A pear has a wide base and a narrow top."
+ },
+ "words": {
+  "ru": [
+   "фрукт",
+   "плод"
+  ],
+  "en": [
+   "fruit",
+   "stem"
+  ]
+ },
+ "topics": [
+  "numbers.more_fewer",
+  "world.fruit_vegetables"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole ripe yellow-green pear with a short brown stem and one leaf. No text, letters, digits, or logos.",
+ "box": [
+  65.1,
+  93.8
+ ]
+}

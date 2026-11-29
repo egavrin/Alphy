@@ -1,0 +1,47 @@
+{
+ "id": "people.children.child_wheelchair",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ребёнок в коляске"
+  ],
+  "en": [
+   "child in a wheelchair"
+  ]
+ },
+ "line": {
+  "ru": "Кресло-коляска помогает ребёнку передвигаться.",
+  "en": "A wheelchair helps a child move around."
+ },
+ "words": {
+  "ru": [
+   "кресло",
+   "колёса",
+   "мяч"
+  ],
+  "en": [
+   "chair",
+   "wheels",
+   "ball"
+  ]
+ },
+ "topics": [
+  "feelings.group_belonging"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One smiling child of about 5 years in a wheelchair, who holds a ball. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. No text, letters, digits, or logos.",
+ "box": [
+  62.8,
+  99.5
+ ]
+}

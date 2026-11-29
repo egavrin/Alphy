@@ -1,0 +1,46 @@
+{
+ "id": "people.children.hug",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дети обнимаются"
+  ],
+  "en": [
+   "children hugging"
+  ]
+ },
+ "line": {
+  "ru": "Дети обнимают друг друга.",
+  "en": "The children give each other a hug."
+ },
+ "words": {
+  "ru": [
+   "объятие",
+   "друзья"
+  ],
+  "en": [
+   "hug",
+   "friends"
+  ]
+ },
+ "topics": [
+  "feelings.emotions_early",
+  "feelings.kindness_rules"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Two children of about 5 years who hug, full figures, as one group. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. No text, letters, digits, or logos.",
+ "box": [
+  72.4,
+  98.4
+ ]
+}

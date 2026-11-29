@@ -1,0 +1,47 @@
+{
+ "id": "world.toys.dala_horse",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "далекарлийская лошадка"
+  ],
+  "en": [
+   "Dala horse"
+  ]
+ },
+ "line": {
+  "ru": "На красной деревянной лошадке нарисованы цветы.",
+  "en": "Flowers decorate the red wooden horse."
+ },
+ "words": {
+  "ru": [
+   "дерево",
+   "лошадка",
+   "узор"
+  ],
+  "en": [
+   "wood",
+   "horse",
+   "pattern"
+  ]
+ },
+ "topics": [
+  "arts.folk_toys_patterns"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One red painted Swedish wooden Dala horse with a flower pattern on its back. Show only the subject, with no people or flags. No text, letters, digits, or logos.",
+ "box": [
+  89.1,
+  96.6
+ ]
+}

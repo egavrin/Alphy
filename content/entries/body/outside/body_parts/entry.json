@@ -1,0 +1,47 @@
+{
+ "id": "body.outside.body_parts",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "части тела"
+  ],
+  "en": [
+   "body parts"
+  ]
+ },
+ "line": {
+  "ru": "Выбери часть тела и найди её на рисунке.",
+  "en": "Choose a body part and find it in the picture."
+ },
+ "words": {
+  "ru": [
+   "тело",
+   "голова",
+   "рука",
+   "живот",
+   "нога"
+  ],
+  "en": [
+   "body",
+   "head",
+   "arm",
+   "tummy",
+   "leg"
+  ]
+ },
+ "topics": [
+  "body.my_body"
+ ],
+ "ages": [
+  3,
+  7
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Walk through the six marked parts of people.children.child_front with a parts control."
+}

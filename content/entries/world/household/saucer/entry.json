@@ -1,0 +1,47 @@
+{
+ "id": "world.household.saucer",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "блюдце"
+  ],
+  "en": [
+   "saucer"
+  ]
+ },
+ "line": {
+  "ru": "Блюдце — маленькая тарелка под чашку.",
+  "en": "A saucer is a small plate that sits under a cup."
+ },
+ "words": {
+  "ru": [
+   "тарелка",
+   "чашка",
+   "посуда"
+  ],
+  "en": [
+   "plate",
+   "cup",
+   "dish"
+  ]
+ },
+ "topics": [
+  "numbers.more_fewer"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One empty round saucer, seen from above at a slight angle. No text, letters, digits, or logos.",
+ "box": [
+  89.3,
+  75.5
+ ]
+}

@@ -1,0 +1,127 @@
+{
+ "id": "people.children.child_front",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ребёнок"
+  ],
+  "en": [
+   "child"
+  ]
+ },
+ "line": {
+  "ru": "У ребёнка есть голова, руки, живот и ноги.",
+  "en": "A child has a head, arms, a tummy, and legs."
+ },
+ "words": {
+  "ru": [
+   "тело",
+   "голова",
+   "рука",
+   "ноги"
+  ],
+  "en": [
+   "body",
+   "head",
+   "arms",
+   "legs"
+  ]
+ },
+ "topics": [
+  "people.then_now",
+  "body.my_body",
+  "body.safety_early",
+  "feelings.kindness_rules",
+  "feelings.group_belonging"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One smiling five-year-old boy in a fitted blue T-shirt, tan shorts and bare feet, facing forward with arms open slightly. Distinct arms, open hands with five fingers each and bare feet with five toes each. Leave space between the legs and between the hands and the shirt. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. No text, letters, digits, or logos.",
+ "box": [
+  68,
+  99
+ ],
+ "parts": [
+  {
+   "id": "head",
+   "names": {
+    "ru": "голова",
+    "en": "head"
+   },
+   "label": [
+    -1.7,
+    -27.0
+   ],
+   "ring": 15.5
+  },
+  {
+   "id": "arm",
+   "names": {
+    "ru": "рука",
+    "en": "arm"
+   },
+   "label": [
+    -15.0,
+    1.2
+   ],
+   "ring": 5.2
+  },
+  {
+   "id": "hand",
+   "names": {
+    "ru": "кисть",
+    "en": "hand"
+   },
+   "label": [
+    -25.1,
+    8.6
+   ],
+   "ring": 5.0
+  },
+  {
+   "id": "tummy",
+   "names": {
+    "ru": "живот",
+    "en": "tummy"
+   },
+   "label": [
+    0.0,
+    7.8
+   ],
+   "ring": 7.2
+  },
+  {
+   "id": "leg",
+   "names": {
+    "ru": "нога",
+    "en": "leg"
+   },
+   "label": [
+    -6.5,
+    32.1
+   ],
+   "ring": 5.7
+  },
+  {
+   "id": "foot",
+   "names": {
+    "ru": "ступня",
+    "en": "foot"
+   },
+   "label": [
+    -12.0,
+    45.0
+   ],
+   "ring": 3.6
+  }
+ ]
+}

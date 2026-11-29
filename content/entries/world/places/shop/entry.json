@@ -1,0 +1,47 @@
+{
+ "id": "world.places.shop",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "магазин"
+  ],
+  "en": [
+   "shop"
+  ]
+ },
+ "line": {
+  "ru": "В витрине магазина выставили фрукты.",
+  "en": "The shop has fruit in its window."
+ },
+ "words": {
+  "ru": [
+   "витрина",
+   "покупать",
+   "фрукты"
+  ],
+  "en": [
+   "window",
+   "buy",
+   "fruit"
+  ]
+ },
+ "topics": [
+  "people.home_place"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small shop building with a striped awning and a window with fruit, no text and no sign. No text, letters, digits, or logos.",
+ "box": [
+  89.1,
+  90.4
+ ]
+}

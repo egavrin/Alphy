@@ -1,0 +1,47 @@
+{
+ "id": "world.toys.matryoshka",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "матрёшка"
+  ],
+  "en": [
+   "nesting doll"
+  ]
+ },
+ "line": {
+  "ru": "В большую матрёшку помещается маленькая.",
+  "en": "A smaller doll fits inside the larger one."
+ },
+ "words": {
+  "ru": [
+   "кукла",
+   "внутри",
+   "дерево"
+  ],
+  "en": [
+   "doll",
+   "inside",
+   "wood"
+  ]
+ },
+ "topics": [
+  "arts.folk_toys_patterns"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One painted wooden nesting doll with a flower pattern on her apron. Show only the subject, with no people or flags. No text, letters, digits, or logos.",
+ "box": [
+  61.7,
+  97.1
+ ]
+}

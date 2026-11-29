@@ -1,0 +1,45 @@
+{
+ "id": "world.transport.road_crossing",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "переход дороги"
+  ],
+  "en": [
+   "crossing the road"
+  ]
+ },
+ "line": {
+  "ru": "У перехода смотри на сигнал светофора и переходи со взрослым.",
+  "en": "Check the crossing signal and cross the road with an adult."
+ },
+ "words": {
+  "ru": [
+   "светофор",
+   "зебра",
+   "дорога",
+   "безопасность"
+  ],
+  "en": [
+   "traffic light",
+   "crosswalk",
+   "road",
+   "pedestrian safety"
+  ]
+ },
+ "topics": [
+  "body.safety_early"
+ ],
+ "ages": [
+  3,
+  7
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.nhtsa.gov/road-safety/pedestrian-safety"
+ },
+ "recipe": "Show two pedestrian light states with people.family.mother and people.children.child_front beside the crosswalk and on it."
+}

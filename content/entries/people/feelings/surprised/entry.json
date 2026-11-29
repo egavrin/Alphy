@@ -1,0 +1,45 @@
+{
+ "id": "people.feelings.surprised",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "удивление"
+  ],
+  "en": [
+   "surprised"
+  ]
+ },
+ "line": {
+  "ru": "От удивления рот может приоткрыться.",
+  "en": "Your mouth might open when you feel surprised."
+ },
+ "words": {
+  "ru": [
+   "удивиться",
+   "рот"
+  ],
+  "en": [
+   "surprise",
+   "mouth"
+  ]
+ },
+ "topics": [
+  "feelings.emotions_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One child's head and shoulders with a surprised face and an open mouth. Rounded child-friendly proportions, warm brown hair and eyes, expressive faces and soft matte fabric. No text, letters, digits, or logos.",
+ "box": [
+  74,
+  99.2
+ ]
+}

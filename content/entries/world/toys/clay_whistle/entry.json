@@ -1,0 +1,47 @@
+{
+ "id": "world.toys.clay_whistle",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "глиняная свистулька"
+  ],
+  "en": [
+   "clay whistle toy"
+  ]
+ },
+ "line": {
+  "ru": "Эта расписная свистулька сделана из глины.",
+  "en": "This painted whistle is made of clay."
+ },
+ "words": {
+  "ru": [
+   "свист",
+   "птичка",
+   "глина"
+  ],
+  "en": [
+   "whistle",
+   "bird",
+   "clay"
+  ]
+ },
+ "topics": [
+  "arts.folk_toys_patterns"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One painted clay whistle toy in the shape of a bird, with dots and circles. Show only the subject, with no people or flags. No text, letters, digits, or logos.",
+ "box": [
+  89.8,
+  74
+ ]
+}

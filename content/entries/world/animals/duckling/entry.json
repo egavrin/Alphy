@@ -1,0 +1,47 @@
+{
+ "id": "world.animals.duckling",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "утёнок"
+  ],
+  "en": [
+   "duckling"
+  ]
+ },
+ "line": {
+  "ru": "У утёнка жёлтый пух и перепонки на лапках.",
+  "en": "A duckling has yellow down and webbed feet."
+ },
+ "words": {
+  "ru": [
+   "утка",
+   "пух",
+   "лапки"
+  ],
+  "en": [
+   "duck",
+   "down",
+   "webbed feet"
+  ]
+ },
+ "topics": [
+  "world.animal_babies"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole fluffy yellow duckling standing in a side view, with a small orange beak and orange webbed feet. No text, letters, digits, or logos.",
+ "box": [
+  83.6,
+  93.8
+ ]
+}

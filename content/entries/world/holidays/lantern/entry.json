@@ -1,0 +1,47 @@
+{
+ "id": "world.holidays.lantern",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "праздничный фонарик"
+  ],
+  "en": [
+   "festival lantern"
+  ]
+ },
+ "line": {
+  "ru": "Бумажный фонарик светится изнутри.",
+  "en": "The paper lantern glows from inside."
+ },
+ "words": {
+  "ru": [
+   "бумага",
+   "свет",
+   "праздник"
+  ],
+  "en": [
+   "paper",
+   "light",
+   "festival"
+  ]
+ },
+ "topics": [
+  "people.holidays_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One round red paper lantern with a warm light inside, no text. No text, letters, digits, or logos.",
+ "box": [
+  67.2,
+  96.4
+ ]
+}
