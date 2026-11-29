@@ -56,5 +56,6 @@
  "box": [
   94,
   87.2
- ]
+ ],
+ "sound": "world.sounds.pig"
 }

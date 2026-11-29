@@ -56,5 +56,6 @@
  "box": [
   67.4,
   95.6
- ]
+ ],
+ "sound": "world.sounds.chicken"
 }

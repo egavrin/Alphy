@@ -60,5 +60,6 @@
  "box": [
   96.9,
   91.9
- ]
+ ],
+ "sound": "world.sounds.cow"
 }

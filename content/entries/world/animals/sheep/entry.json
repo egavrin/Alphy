@@ -55,5 +55,6 @@
  "box": [
   93.8,
   90.9
- ]
+ ],
+ "sound": "world.sounds.sheep"
 }

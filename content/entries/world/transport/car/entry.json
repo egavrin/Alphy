@@ -99,5 +99,6 @@
    ],
    "ring": 5.6
   }
- ]
+ ],
+ "sound": "world.sounds.car"
 }

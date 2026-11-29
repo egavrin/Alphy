@@ -1,0 +1,42 @@
+{
+ "id": "world.sounds.lion",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "рык льва"
+  ],
+  "en": [
+   "lion roar"
+  ]
+ },
+ "line": {
+  "ru": "Рык льва.",
+  "en": "Lion roar."
+ },
+ "words": {
+  "ru": [
+   "лев",
+   "звук"
+  ],
+  "en": [
+   "lion",
+   "sound"
+  ]
+ },
+ "topics": [
+  "world.wild_animals"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "One soft, low lion roar, warm and short. For a young child. Start the sound immediately and let it end naturally in three seconds. No speech, background or other source.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}

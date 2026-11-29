@@ -46,5 +46,6 @@
  "box": [
   96.9,
   82
- ]
+ ],
+ "sound": "world.sounds.fire_engine"
 }

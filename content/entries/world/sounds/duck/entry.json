@@ -1,0 +1,43 @@
+{
+ "id": "world.sounds.duck",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кряканье утки"
+  ],
+  "en": [
+   "duck quack"
+  ]
+ },
+ "line": {
+  "ru": "Кряканье утки.",
+  "en": "Duck quack."
+ },
+ "words": {
+  "ru": [
+   "утка",
+   "звук"
+  ],
+  "en": [
+   "duck",
+   "sound"
+  ]
+ },
+ "topics": [
+  "world.pets_farm_animals",
+  "world.birds_insects_fish"
+ ],
+ "ages": [
+  3,
+  9
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "Two natural mallard quacks, close and clear. For a young child. Start the sound immediately and let it end naturally in three seconds. No speech, background or other source.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}

@@ -1,0 +1,42 @@
+{
+ "id": "world.sounds.dog",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лай собаки"
+  ],
+  "en": [
+   "dog bark"
+  ]
+ },
+ "line": {
+  "ru": "Лай собаки.",
+  "en": "Dog bark."
+ },
+ "words": {
+  "ru": [
+   "собака",
+   "звук"
+  ],
+  "en": [
+   "dog",
+   "sound"
+  ]
+ },
+ "topics": [
+  "world.pets_farm_animals"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "Five quiet, non-threatening barks from one calm dog in even succession over three seconds. The first gentle bark starts immediately. Brief natural pauses only, so the barking fills most of the clip. No speech, music, or background sounds. The first sound is audible within one tenth of a second. Keep the effect audible through most of the clip. Use several soft calls in natural succession, with only short pauses between them.",
+ "file": "sound.ogg",
+ "seconds": 3.0
+}
