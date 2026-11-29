@@ -1,0 +1,54 @@
+{
+ "id": "world.toys.toy_car",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "игрушечная машинка"
+  ],
+  "en": [
+   "toy car"
+  ]
+ },
+ "line": {
+  "ru": "У маленькой игрушечной машинки крутятся колёса.",
+  "en": "A small toy car has wheels that turn."
+ },
+ "words": {
+  "ru": [
+   "машинка",
+   "игрушка",
+   "пластик",
+   "колёса"
+  ],
+  "en": [
+   "model car",
+   "plastic toy",
+   "wheels",
+   "roll"
+  ]
+ },
+ "topics": [
+  "numbers.counting_to_10",
+  "numbers.position_words",
+  "numbers.sorting_early",
+  "world.explore_why",
+  "feelings.i_can",
+  "feelings.kindness_rules"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole child’s small plastic toy car in a slight three-quarter side view, with a rounded toy body and four chunky plastic wheels. Keep both near wheels and the plastic cabin windows in view. No text, letters, digits, or logos.",
+ "box": [
+  90.1,
+  93.2
+ ]
+}

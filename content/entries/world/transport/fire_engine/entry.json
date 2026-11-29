@@ -1,0 +1,50 @@
+{
+ "id": "world.transport.fire_engine",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пожарная машина"
+  ],
+  "en": [
+   "fire engine"
+  ]
+ },
+ "line": {
+  "ru": "Красная пожарная машина везёт лестницу к месту пожара.",
+  "en": "A red fire engine carries a ladder to a fire."
+ },
+ "words": {
+  "ru": [
+   "пожарный автомобиль",
+   "пожарные",
+   "лестница",
+   "пожар"
+  ],
+  "en": [
+   "fire truck",
+   "firefighters",
+   "ladder",
+   "fire"
+  ]
+ },
+ "topics": [
+  "people.jobs_early",
+  "people.transport"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One red fire engine with a ladder, side view, no text. No text, letters, digits, or logos.",
+ "box": [
+  96.9,
+  82
+ ]
+}

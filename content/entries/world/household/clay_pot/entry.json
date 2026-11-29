@@ -1,0 +1,49 @@
+{
+ "id": "world.household.clay_pot",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "глиняный горшок"
+  ],
+  "en": [
+   "clay pot"
+  ]
+ },
+ "line": {
+  "ru": "Глиняный горшок сделан из обожжённой глины.",
+  "en": "A plain clay pot is made of fired clay."
+ },
+ "words": {
+  "ru": [
+   "глина",
+   "керамика",
+   "гончар",
+   "посуда"
+  ],
+  "en": [
+   "clay",
+   "pottery",
+   "ceramic",
+   "potter"
+  ]
+ },
+ "topics": [
+  "world.materials_touch"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole plain terracotta clay pot in a slightly elevated three-quarter view, with its round opening, thick rim, curved sides and small flat base visible. No text, letters, digits, or logos.",
+ "box": [
+  79.7,
+  89.8
+ ]
+}

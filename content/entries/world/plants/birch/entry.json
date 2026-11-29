@@ -1,0 +1,54 @@
+{
+ "id": "world.plants.birch",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "берёза"
+  ],
+  "en": [
+   "birch"
+  ]
+ },
+ "line": {
+  "ru": "У берёзы летом зелёные листья и белый ствол с тёмными отметинами.",
+  "en": "A birch tree has green leaves in summer and dark marks on its white trunk."
+ },
+ "words": {
+  "ru": [
+   "берёзка",
+   "дерево",
+   "кора",
+   "ствол",
+   "листья"
+  ],
+  "en": [
+   "birch tree",
+   "bark",
+   "white trunk",
+   "leaves",
+   "summer"
+  ]
+ },
+ "topics": [
+  "numbers.position_words",
+  "world.plants_early",
+  "world.seasons_weather_early",
+  "people.home_place"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A whole small summer birch tree. Upright view of a white, black-marked trunk and a rounded crown of green leaves. Show the whole tree with a wide transparent margin on every side. Clean silhouette, no halo, no haze, no shadows, no sky, and no ground. No text, letters, digits, or logos.",
+ "box": [
+  68,
+  93.2
+ ]
+}

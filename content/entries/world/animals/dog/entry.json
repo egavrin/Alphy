@@ -41,12 +41,11 @@
   ]
  },
  "topics": [
-  "world.pets",
-  "world.animal_groups",
-  "world.animal_babies",
-  "world.animal_homes",
-  "world.animal_sounds",
-  "language.syllables"
+  "language.listening_talk",
+  "language.rhymes",
+  "language.letters_first",
+  "world.pets_farm_animals",
+  "world.animal_babies"
  ],
  "ages": [
   3,

@@ -1,0 +1,55 @@
+{
+ "id": "world.household.plate",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "тарелка"
+  ],
+  "en": [
+   "plate"
+  ]
+ },
+ "line": {
+  "ru": "На плоскую круглую тарелку кладут еду.",
+  "en": "A flat round plate holds food at the table."
+ },
+ "words": {
+  "ru": [
+   "посуда",
+   "круг",
+   "край",
+   "еда"
+  ],
+  "en": [
+   "dish",
+   "round",
+   "rim",
+   "food"
+  ]
+ },
+ "topics": [
+  "language.new_words",
+  "numbers.more_fewer",
+  "numbers.number_parts_early",
+  "numbers.shapes_early",
+  "people.my_family",
+  "body.food_sleep_early",
+  "feelings.group_belonging"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One empty round plate, seen from above at a slight angle. No text, letters, digits, or logos.",
+ "box": [
+  89.3,
+  87
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "id": "world.household.cup",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "чашка"
+  ],
+  "en": [
+   "cup"
+  ]
+ },
+ "line": {
+  "ru": "У чашки есть ручка, за которую её удобно держать.",
+  "en": "A cup has a handle to hold while you drink."
+ },
+ "words": {
+  "ru": [
+   "кружка",
+   "ручка",
+   "посуда",
+   "пить"
+  ],
+  "en": [
+   "mug",
+   "handle",
+   "dish",
+   "drink"
+  ]
+ },
+ "topics": [
+  "language.new_words",
+  "numbers.more_fewer",
+  "numbers.compare_size",
+  "body.self_care"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One empty cup with a handle, side view, plain with no pattern. No text, letters, digits, or logos.",
+ "box": [
+  88.5,
+  66.7
+ ]
+}

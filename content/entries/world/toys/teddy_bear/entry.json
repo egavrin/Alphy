@@ -1,0 +1,57 @@
+{
+ "id": "world.toys.teddy_bear",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "плюшевый мишка"
+  ],
+  "en": [
+   "teddy bear"
+  ]
+ },
+ "line": {
+  "ru": "Мягкий плюшевый мишка сидит и смотрит вперёд.",
+  "en": "A soft teddy bear sits facing us."
+ },
+ "words": {
+  "ru": [
+   "мишка",
+   "мягкая игрушка",
+   "плюш",
+   "лапа"
+  ],
+  "en": [
+   "teddy",
+   "stuffed bear",
+   "plush toy",
+   "paw"
+  ]
+ },
+ "topics": [
+  "language.telling_about",
+  "numbers.counting_to_10",
+  "numbers.compare_size",
+  "numbers.position_words",
+  "numbers.sorting_early",
+  "world.materials_touch",
+  "body.senses_early",
+  "body.self_care",
+  "feelings.i_can"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One soft brown teddy bear sitting, front view. No text, letters, digits, or logos.",
+ "box": [
+  76.3,
+  96.9
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "id": "world.household.glass_jar",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "стеклянная банка"
+  ],
+  "en": [
+   "glass jar"
+  ]
+ },
+ "line": {
+  "ru": "Сквозь стенки пустой стеклянной банки видно, что внутри.",
+  "en": "You can see through the sides of an empty glass jar."
+ },
+ "words": {
+  "ru": [
+   "банка",
+   "стекло",
+   "прозрачный",
+   "горлышко"
+  ],
+  "en": [
+   "jar",
+   "clear glass",
+   "container",
+   "rim"
+  ]
+ },
+ "topics": [
+  "world.materials_touch"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole empty clear glass jar in a slightly elevated three-quarter view, with the open rim, rounded sides and thick base visible. Use soft highlights so the glass edge reads clearly. No lid and no label. No text, letters, digits, or logos.",
+ "box": [
+  65.4,
+  90.9
+ ]
+}

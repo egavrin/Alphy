@@ -1,0 +1,51 @@
+{
+ "id": "world.clothes.winter_hat",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "шапка"
+  ],
+  "en": [
+   "winter hat"
+  ]
+ },
+ "line": {
+  "ru": "Вязаная шапка с помпоном греет голову зимой.",
+  "en": "A knitted hat with a pom-pom keeps the head warm in winter."
+ },
+ "words": {
+  "ru": [
+   "зимняя шапка",
+   "помпон",
+   "вязание",
+   "мороз"
+  ],
+  "en": [
+   "winter hat",
+   "beanie",
+   "pom-pom",
+   "knit"
+  ]
+ },
+ "topics": [
+  "language.new_words",
+  "world.seasons_weather_early",
+  "people.children_world"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole knitted winter hat in a front view, with a folded brim and one round pom-pom. Show the rounded crown and the simple knit texture. No text, letters, digits, or logos.",
+ "box": [
+  83.6,
+  93.2
+ ]
+}

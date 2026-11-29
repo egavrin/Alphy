@@ -39,11 +39,8 @@
   ]
  },
  "topics": [
-  "world.farm_animals",
-  "world.birds",
-  "world.animal_babies",
-  "world.life_cycles",
-  "people.food_sources"
+  "world.pets_farm_animals",
+  "world.animal_babies"
  ],
  "ages": [
   3,

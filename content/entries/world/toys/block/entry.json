@@ -1,0 +1,54 @@
+{
+ "id": "world.toys.block",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кубик"
+  ],
+  "en": [
+   "toy block"
+  ]
+ },
+ "line": {
+  "ru": "Деревянный кубик можно поставить на любую из его плоских сторон.",
+  "en": "A wooden toy block can stand on any of its flat sides."
+ },
+ "words": {
+  "ru": [
+   "куб",
+   "деревянный кубик",
+   "игрушка",
+   "строить"
+  ],
+  "en": [
+   "cube",
+   "wooden block",
+   "toy",
+   "stack"
+  ]
+ },
+ "topics": [
+  "numbers.counting_to_10",
+  "numbers.shapes_early",
+  "numbers.sorting_early",
+  "world.water_sand_ice",
+  "world.materials_touch",
+  "feelings.i_can"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One wooden toy block, three-quarter view, with no letter and no number. No text, letters, digits, or logos.",
+ "box": [
+  80.7,
+  81
+ ]
+}

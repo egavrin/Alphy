@@ -39,10 +39,12 @@
   ]
  },
  "topics": [
+  "language.word_sounds_early",
+  "language.letters_first",
+  "language.early_writing",
+  "numbers.sorting_early",
   "world.fruit_vegetables",
-  "body.healthy_food",
-  "language.syllables",
-  "numbers.charts_graphs"
+  "body.food_sleep_early"
  ],
  "ages": [
   3,

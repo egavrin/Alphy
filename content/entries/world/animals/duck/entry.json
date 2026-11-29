@@ -39,12 +39,12 @@
   ]
  },
  "topics": [
-  "world.farm_animals",
-  "world.birds",
+  "language.rhymes",
+  "numbers.counting_to_10",
+  "numbers.subitize",
+  "world.pets_farm_animals",
   "world.animal_babies",
-  "world.animal_bodies",
-  "world.animal_sounds",
-  "numbers.count_to_ten"
+  "world.birds_insects_fish"
  ],
  "ages": [
   3,

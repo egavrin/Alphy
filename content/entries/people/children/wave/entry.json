@@ -1,0 +1,49 @@
+{
+ "id": "people.children.wave",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ребёнок машет рукой"
+  ],
+  "en": [
+   "child waving"
+  ]
+ },
+ "line": {
+  "ru": "Ребёнок поднимает ладонь и машет рукой в знак приветствия.",
+  "en": "A child raises an open hand to say hello."
+ },
+ "words": {
+  "ru": [
+   "приветствие",
+   "привет",
+   "помахать",
+   "ладонь"
+  ],
+  "en": [
+   "waving",
+   "greeting",
+   "hello",
+   "open hand"
+  ]
+ },
+ "topics": [
+  "language.polite_talk"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One smiling child about five years old, full figure, facing forward in plain play clothes. The child waves with one open palm and holds the other hand down. Each hand has one thumb and four fingers. Keep both hands and shoes in view. No text, letters, digits, or logos.",
+ "box": [
+  56.5,
+  98.2
+ ]
+}

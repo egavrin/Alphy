@@ -1,0 +1,50 @@
+{
+ "id": "world.holidays.gift",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "подарок"
+  ],
+  "en": [
+   "gift"
+  ]
+ },
+ "line": {
+  "ru": "Подарочную коробку перевязали лентой с бантом.",
+  "en": "A gift box has a ribbon tied in a bow."
+ },
+ "words": {
+  "ru": [
+   "презент",
+   "подарочная коробка",
+   "лента",
+   "бант"
+  ],
+  "en": [
+   "present",
+   "gift box",
+   "ribbon",
+   "bow"
+  ]
+ },
+ "topics": [
+  "language.polite_talk",
+  "people.holidays_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One gift box with a ribbon and a bow, no text. No text, letters, digits, or logos.",
+ "box": [
+  78.4,
+  86.5
+ ]
+}

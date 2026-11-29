@@ -1,0 +1,50 @@
+{
+ "id": "world.household.kettle",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "чайник"
+  ],
+  "en": [
+   "kettle"
+  ]
+ },
+ "line": {
+  "ru": "У чайника есть ручка и носик, из которого наливают воду.",
+  "en": "A kettle has a handle and a spout that pours water."
+ },
+ "words": {
+  "ru": [
+   "носик",
+   "ручка",
+   "кипяток",
+   "пар"
+  ],
+  "en": [
+   "spout",
+   "handle",
+   "boiling water",
+   "steam"
+  ]
+ },
+ "topics": [
+  "language.new_words",
+  "body.safety_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One kettle with a spout and a handle, side view, with a little steam. No text, letters, digits, or logos.",
+ "box": [
+  94,
+  78.9
+ ]
+}

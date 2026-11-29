@@ -1,0 +1,50 @@
+{
+ "id": "world.clothes.sock",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "носок"
+  ],
+  "en": [
+   "sock"
+  ]
+ },
+ "line": {
+  "ru": "Мягкий полосатый носок надевают на ступню.",
+  "en": "A soft striped sock covers the foot."
+ },
+ "words": {
+  "ru": [
+   "носочек",
+   "одежда",
+   "ступня",
+   "полоски"
+  ],
+  "en": [
+   "clothes",
+   "foot",
+   "stripes",
+   "heel"
+  ]
+ },
+ "topics": [
+  "numbers.number_parts_early",
+  "body.self_care"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One single striped child's sock, side view. No text, letters, digits, or logos.",
+ "box": [
+  73.4,
+  85.7
+ ]
+}

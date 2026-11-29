@@ -1,0 +1,50 @@
+{
+ "id": "world.things.watering_can",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лейка"
+  ],
+  "en": [
+   "watering can"
+  ]
+ },
+ "line": {
+  "ru": "Лейка помогает поливать растения через длинный носик.",
+  "en": "A watering can pours water onto plants through a long spout."
+ },
+ "words": {
+  "ru": [
+   "полив",
+   "поливать",
+   "носик",
+   "ручка"
+  ],
+  "en": [
+   "watering",
+   "plants",
+   "spout",
+   "handle"
+  ]
+ },
+ "topics": [
+  "world.care_for_nature_early",
+  "feelings.group_belonging"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole watering can in a three-quarter side view, with a long spout and round sprinkler head at one end and a loop handle at the other. Leave the spout unobstructed. No text, letters, digits, or logos.",
+ "box": [
+  96.1,
+  63.3
+ ]
+}

@@ -1,0 +1,59 @@
+{
+ "id": "body.outside.five_senses",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "пять чувств",
+   "органы чувств"
+  ],
+  "en": [
+   "five senses",
+   "sense organs"
+  ]
+ },
+ "line": {
+  "ru": "Пять шагов показывают, чем мы видим, слышим, нюхаем, пробуем и трогаем.",
+  "en": "Five steps show how we use our eyes, ears, nose, mouth, and hand."
+ },
+ "words": {
+  "ru": [
+   "зрение",
+   "слух",
+   "обоняние",
+   "вкус",
+   "осязание",
+   "глаз",
+   "ухо",
+   "нос",
+   "рот",
+   "рука"
+  ],
+  "en": [
+   "sight",
+   "hearing",
+   "smell",
+   "taste",
+   "touch",
+   "eye",
+   "ear",
+   "nose",
+   "mouth",
+   "hand"
+  ]
+ },
+ "topics": [
+  "body.senses_early"
+ ],
+ "ages": [
+  3,
+  5
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A five-step scene. Mark the eye, ear, nose, and mouth on body.outside.face for sight, hearing, smell, and taste. Show body.outside.hand for touch. The stepper lets the child match each sense to a body part."
+}

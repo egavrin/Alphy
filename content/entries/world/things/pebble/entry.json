@@ -1,0 +1,50 @@
+{
+ "id": "world.things.pebble",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "камешек"
+  ],
+  "en": [
+   "pebble"
+  ]
+ },
+ "line": {
+  "ru": "Камешек круглый, серый и гладкий.",
+  "en": "This pebble is round, gray, and smooth."
+ },
+ "words": {
+  "ru": [
+   "камень",
+   "галька",
+   "серый",
+   "гладкий"
+  ],
+  "en": [
+   "stone",
+   "smooth",
+   "round",
+   "gray"
+  ]
+ },
+ "topics": [
+  "world.water_sand_ice",
+  "world.materials_touch"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One smooth round gray pebble in a close three-quarter view. Show the entire stone as a soft irregular oval with an unbroken surface. No text, letters, digits, or logos.",
+ "box": [
+  87,
+  65.4
+ ]
+}

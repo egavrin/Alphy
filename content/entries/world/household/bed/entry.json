@@ -1,0 +1,51 @@
+{
+ "id": "world.household.bed",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кровать"
+  ],
+  "en": [
+   "bed"
+  ]
+ },
+ "line": {
+  "ru": "На детской кровати лежат подушка и одеяло.",
+  "en": "A child’s bed has a pillow and a blanket."
+ },
+ "words": {
+  "ru": [
+   "кроватка",
+   "подушка",
+   "одеяло",
+   "сон"
+  ],
+  "en": [
+   "pillow",
+   "blanket",
+   "sleep",
+   "bedtime"
+  ]
+ },
+ "topics": [
+  "language.new_words",
+  "numbers.time_of_day",
+  "body.food_sleep_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One child's bed with a pillow and a blanket, three-quarter view. No text, letters, digits, or logos.",
+ "box": [
+  90.6,
+  82.8
+ ]
+}

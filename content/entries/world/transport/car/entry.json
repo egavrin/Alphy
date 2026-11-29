@@ -1,0 +1,103 @@
+{
+ "id": "world.transport.car",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "машина"
+  ],
+  "en": [
+   "car"
+  ]
+ },
+ "line": {
+  "ru": "У легковой машины есть колёса, двери, окна и фары.",
+  "en": "A car has wheels, doors, windows, and headlights."
+ },
+ "words": {
+  "ru": [
+   "автомобиль",
+   "колесо",
+   "дверь",
+   "окно",
+   "фара"
+  ],
+  "en": [
+   "automobile",
+   "wheel",
+   "door",
+   "window",
+   "headlight"
+  ]
+ },
+ "topics": [
+  "language.new_words",
+  "people.transport",
+  "people.then_now"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small family car in a side profile, with two near wheels, a clear front door, a clear side window, and a front headlight all visible and separated. The car has a rounded body, no badges, and no license plate text. No text, letters, digits, or logos.",
+ "box": [
+  96.9,
+  59.6
+ ],
+ "parts": [
+  {
+   "id": "wheel",
+   "names": {
+    "ru": "колесо",
+    "en": "wheel"
+   },
+   "label": [
+    27,
+    18.3
+   ],
+   "ring": 10.8
+  },
+  {
+   "id": "door",
+   "names": {
+    "ru": "дверь",
+    "en": "door"
+   },
+   "label": [
+    0.8,
+    7.1
+   ],
+   "ring": 9.0
+  },
+  {
+   "id": "window",
+   "names": {
+    "ru": "окно",
+    "en": "window"
+   },
+   "label": [
+    4.0,
+    -14.5
+   ],
+   "ring": 8.2
+  },
+  {
+   "id": "headlight",
+   "names": {
+    "ru": "фара",
+    "en": "headlight"
+   },
+   "label": [
+    41.4,
+    2.4
+   ],
+   "ring": 5.6
+  }
+ ]
+}

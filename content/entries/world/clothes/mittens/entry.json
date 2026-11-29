@@ -1,0 +1,52 @@
+{
+ "id": "world.clothes.mittens",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "варежки"
+  ],
+  "en": [
+   "mittens"
+  ]
+ },
+ "line": {
+  "ru": "Две вязаные варежки греют руки на холоде.",
+  "en": "Two knitted mittens keep hands warm in cold weather."
+ },
+ "words": {
+  "ru": [
+   "рукавицы",
+   "шерсть",
+   "вязание",
+   "зима"
+  ],
+  "en": [
+   "knit",
+   "wool",
+   "hands",
+   "winter"
+  ]
+ },
+ "topics": [
+  "language.new_words",
+  "world.seasons_weather_early",
+  "world.materials_touch",
+  "people.children_world"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One pair of knitted wool mittens, side by side. No text, letters, digits, or logos.",
+ "box": [
+  96.9,
+  71.9
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "id": "body.outside.hand",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "рука"
+  ],
+  "en": [
+   "hand"
+  ]
+ },
+ "line": {
+  "ru": "У раскрытой ладони пять пальцев, один из них — большой.",
+  "en": "An open hand has five fingers, including the thumb."
+ },
+ "words": {
+  "ru": [
+   "ладонь",
+   "пальцы",
+   "большой палец",
+   "трогать"
+  ],
+  "en": [
+   "palm",
+   "fingers",
+   "thumb",
+   "touch"
+  ]
+ },
+ "topics": [
+  "language.rhymes",
+  "body.my_body",
+  "body.senses_early",
+  "body.self_care"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One open child’s hand shown from the palm side, straight on, from the wrist to the fingertips. Show exactly five separated digits: one thumb and four fingers, all attached to the same palm. No text, letters, digits, or logos.",
+ "box": [
+  84.1,
+  98.2
+ ]
+}

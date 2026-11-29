@@ -1,0 +1,52 @@
+{
+ "id": "world.food.candy",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "конфета"
+  ],
+  "en": [
+   "sweet"
+  ]
+ },
+ "line": {
+  "ru": "Конфета завёрнута в яркий фантик.",
+  "en": "A piece of candy comes in a bright wrapper."
+ },
+ "words": {
+  "ru": [
+   "сладость",
+   "леденец",
+   "фантик",
+   "угощение"
+  ],
+  "en": [
+   "candy",
+   "sweets",
+   "wrapper",
+   "treat"
+  ]
+ },
+ "topics": [
+  "numbers.number_parts_early",
+  "body.senses_early",
+  "body.food_sleep_early",
+  "body.safety_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One sweet in a bright twisted wrapper with no text and no logo. No text, letters, digits, or logos.",
+ "box": [
+  94.8,
+  42.2
+ ]
+}

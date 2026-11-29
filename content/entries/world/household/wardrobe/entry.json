@@ -1,0 +1,49 @@
+{
+ "id": "world.household.wardrobe",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "шкаф"
+  ],
+  "en": [
+   "wardrobe"
+  ]
+ },
+ "line": {
+  "ru": "В деревянном шкафу с двумя дверцами хранят одежду.",
+  "en": "A wooden wardrobe with two doors stores clothes."
+ },
+ "words": {
+  "ru": [
+   "шкаф для одежды",
+   "дверцы",
+   "мебель",
+   "хранить"
+  ],
+  "en": [
+   "closet",
+   "cupboard",
+   "doors",
+   "clothes storage"
+  ]
+ },
+ "topics": [
+  "language.new_words"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One wooden wardrobe with two closed doors, front view. No text, letters, digits, or logos.",
+ "box": [
+  72.1,
+  94.3
+ ]
+}

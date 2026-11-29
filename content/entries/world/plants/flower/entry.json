@@ -37,9 +37,10 @@
   ]
  },
  "topics": [
-  "world.flowers",
-  "world.plants_parts",
-  "world.animal_food"
+  "world.plants_early",
+  "world.care_for_nature_early",
+  "body.senses_early",
+  "arts.beauty_around"
  ],
  "ages": [
   3,

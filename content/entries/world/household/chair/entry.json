@@ -1,0 +1,49 @@
+{
+ "id": "world.household.chair",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "стул"
+  ],
+  "en": [
+   "chair"
+  ]
+ },
+ "line": {
+  "ru": "У деревянного стула есть сиденье, спинка и четыре ножки.",
+  "en": "A wooden chair has a seat, a back, and four legs."
+ },
+ "words": {
+  "ru": [
+   "сиденье",
+   "спинка",
+   "ножка",
+   "сидеть"
+  ],
+  "en": [
+   "seat",
+   "back",
+   "legs",
+   "sit"
+  ]
+ },
+ "topics": [
+  "language.new_words"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One wooden chair with four legs and a back, three-quarter view. No text, letters, digits, or logos.",
+ "box": [
+  72.4,
+  96.6
+ ]
+}

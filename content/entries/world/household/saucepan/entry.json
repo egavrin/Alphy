@@ -1,0 +1,50 @@
+{
+ "id": "world.household.saucepan",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кастрюля"
+  ],
+  "en": [
+   "saucepan"
+  ]
+ },
+ "line": {
+  "ru": "У металлической кастрюли две ручки и крышка.",
+  "en": "A metal cooking pot has two handles and a lid."
+ },
+ "words": {
+  "ru": [
+   "кастрюлька",
+   "крышка",
+   "ручка",
+   "варить"
+  ],
+  "en": [
+   "cooking pot",
+   "lid",
+   "handles",
+   "cook"
+  ]
+ },
+ "topics": [
+  "language.new_words",
+  "people.jobs_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole metal saucepan in a slightly elevated three-quarter view, with two short side handles and a fitted lid with one center knob. Show both handles clearly. No text, letters, digits, or logos.",
+ "box": [
+  96.1,
+  74.2
+ ]
+}

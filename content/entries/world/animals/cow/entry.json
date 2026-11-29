@@ -40,11 +40,11 @@
   ]
  },
  "topics": [
-  "world.farm_animals",
+  "language.speech_sounds",
+  "language.word_sounds_early",
+  "world.pets_farm_animals",
   "world.animal_babies",
-  "world.animal_food",
-  "world.animal_sounds",
-  "people.food_sources"
+  "body.senses_early"
  ],
  "ages": [
   3,

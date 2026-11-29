@@ -1,0 +1,51 @@
+{
+ "id": "world.clothes.rubber_boots",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "резиновые сапоги"
+  ],
+  "en": [
+   "rubber boots"
+  ]
+ },
+ "line": {
+  "ru": "Резиновые сапоги помогают сохранить ноги сухими в дождь.",
+  "en": "Rubber boots help keep feet dry in the rain."
+ },
+ "words": {
+  "ru": [
+   "обувь",
+   "дождь",
+   "лужа",
+   "резина"
+  ],
+  "en": [
+   "rain boots",
+   "wellies",
+   "puddles",
+   "waterproof"
+  ]
+ },
+ "topics": [
+  "language.new_words",
+  "world.seasons_weather_early",
+  "body.self_care"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One matching pair of child-sized bright rubber boots, in a slight three-quarter side view so that both boots are clear. Show the two complete shafts, toes, soles and openings. No text, letters, digits, or logos.",
+ "box": [
+  85.9,
+  85.4
+ ]
+}

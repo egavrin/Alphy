@@ -39,14 +39,15 @@
   ]
  },
  "topics": [
+  "language.early_writing",
+  "numbers.counting_to_10",
+  "numbers.subitize",
+  "numbers.more_fewer",
+  "numbers.compare_size",
+  "numbers.sorting_early",
   "world.fruit_vegetables",
-  "world.plants_parts",
-  "world.trees",
-  "world.plant_growth",
-  "body.healthy_food",
-  "numbers.count_to_ten",
-  "numbers.add_within_ten",
-  "numbers.charts_graphs"
+  "body.food_sleep_early",
+  "arts.colours"
  ],
  "ages": [
   3,

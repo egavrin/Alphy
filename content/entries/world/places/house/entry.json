@@ -1,0 +1,50 @@
+{
+ "id": "world.places.house",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "дом"
+  ],
+  "en": [
+   "house"
+  ]
+ },
+ "line": {
+  "ru": "У небольшого дома есть крыша, дверь и два окна.",
+  "en": "A small house has a roof, a door, and two windows."
+ },
+ "words": {
+  "ru": [
+   "домик",
+   "жильё",
+   "крыша",
+   "окно"
+  ],
+  "en": [
+   "little house",
+   "home",
+   "roof",
+   "window"
+  ]
+ },
+ "topics": [
+  "people.my_family",
+  "people.home_place"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small whole house in a slight three-quarter front view, with a simple pitched roof, one door and two clear windows on the front. No people, yard, or writing. No text, letters, digits, or logos.",
+ "box": [
+  90.1,
+  81
+ ]
+}

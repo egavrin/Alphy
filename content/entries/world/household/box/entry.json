@@ -1,0 +1,50 @@
+{
+ "id": "world.household.box",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "коробка"
+  ],
+  "en": [
+   "box"
+  ]
+ },
+ "line": {
+  "ru": "У пустой картонной коробки открыты створки.",
+  "en": "An empty cardboard box has open flaps."
+ },
+ "words": {
+  "ru": [
+   "картонная коробка",
+   "картон",
+   "створки",
+   "хранить"
+  ],
+  "en": [
+   "cardboard box",
+   "open flaps",
+   "empty",
+   "storage"
+  ]
+ },
+ "topics": [
+  "language.word_forms_early",
+  "numbers.position_words"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One open empty cardboard box, three-quarter view, with no text. No text, letters, digits, or logos.",
+ "box": [
+  92.2,
+  79.4
+ ]
+}

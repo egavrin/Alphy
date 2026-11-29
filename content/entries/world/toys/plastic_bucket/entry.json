@@ -1,0 +1,50 @@
+{
+ "id": "world.toys.plastic_bucket",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ведёрко с лопаткой"
+  ],
+  "en": [
+   "sand bucket"
+  ]
+ },
+ "line": {
+  "ru": "В пластиковое ведёрко можно насыпать песок маленькой лопаткой.",
+  "en": "A small spade scoops sand into a plastic bucket."
+ },
+ "words": {
+  "ru": [
+   "ведёрко",
+   "лопатка",
+   "песок",
+   "песочница"
+  ],
+  "en": [
+   "pail",
+   "spade",
+   "sand",
+   "sandbox"
+  ]
+ },
+ "topics": [
+  "world.water_sand_ice",
+  "world.materials_touch"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One small plastic sand bucket with its own little spade tucked into the top, in a three-quarter view. Show the whole bucket, its curved handle, and the attached spade as one sand toy set. No text, letters, digits, or logos.",
+ "box": [
+  68.2,
+  91.7
+ ]
+}

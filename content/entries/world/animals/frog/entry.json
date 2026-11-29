@@ -40,13 +40,8 @@
   ]
  },
  "topics": [
-  "world.animal_groups",
-  "world.animal_babies",
-  "world.animal_homes",
-  "world.animal_sounds",
-  "world.life_cycles",
-  "numbers.count_to_ten",
-  "numbers.add_within_ten"
+  "language.rhymes",
+  "world.animal_babies"
  ],
  "ages": [
   3,

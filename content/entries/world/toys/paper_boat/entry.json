@@ -1,0 +1,50 @@
+{
+ "id": "world.toys.paper_boat",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "бумажный кораблик"
+  ],
+  "en": [
+   "paper boat"
+  ]
+ },
+ "line": {
+  "ru": "Бумажный кораблик складывают из листа бумаги.",
+  "en": "A paper boat is folded from one sheet of paper."
+ },
+ "words": {
+  "ru": [
+   "бумага",
+   "сгиб",
+   "складывать",
+   "оригами"
+  ],
+  "en": [
+   "paper",
+   "fold",
+   "origami",
+   "boat"
+  ]
+ },
+ "topics": [
+  "world.water_sand_ice",
+  "world.materials_touch"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One folded paper boat, side view. No text, letters, digits, or logos.",
+ "box": [
+  93.8,
+  46.4
+ ]
+}

@@ -1,0 +1,25 @@
+scene("Части суток", lang="ru", palette="blue")
+control = steps("Время суток", ["Утро", "День", "Вечер", "Ночь"], "Утро")
+s1 = rect(-150, -150, 600, 600, $/v == "Утро" ? "#9EBAEC" : $/v == "День" ? "#5EB3F2" : $/v == "Вечер" ? "#7A5189" : "#111B43", 0, gradient=$/v == "Утро" ? "#FFC69B" : $/v == "День" ? "#C4EDFF" : $/v == "Вечер" ? "#FA9875" : "#344573")
+s2 = use("space.sky.sun", $/v == "Утро" ? 78 : $/v == "День" ? 150 : $/v == "Вечер" ? 225 : 150, $/v == "Утро" ? 182 : $/v == "День" ? 96 : $/v == "Вечер" ? 184 : 150, 98, visible=$/v != "Ночь")
+s3 = use("space.sky.moon", 203, 86, 102, visible=$/v == "Ночь")
+s4 = use("space.sky.star", 71, 77, 70, visible=$/v == "Ночь")
+s5 = use("space.sky.star", 108, 168, 70, visible=$/v == "Ночь")
+s6 = polygon([-150, 235, 30, 218, 100, 230, 186, 219, 252, 226, 450, 213, 450, 450, -150, 450], $/v == "Утро" ? "#8AAD83" : $/v == "День" ? "#7DA96C" : $/v == "Вечер" ? "#6E8159" : "#313E55")
+say1 = "Утром солнце поднимается, и небо светлеет."
+say2 = "Днём солнце высоко, и на улице светло."
+say3 = "Вечером солнце опускается, и небо темнеет."
+say4 = "Ночью темно, и на небе часто видны луна и звёзды."
+
+scene("Parts of the day", lang="en", palette="blue")
+control = steps("Time of day", ["Morning", "Day", "Evening", "Night"], "Morning")
+s1 = rect(-150, -150, 600, 600, $/v == "Morning" ? "#9EBAEC" : $/v == "Day" ? "#5EB3F2" : $/v == "Evening" ? "#7A5189" : "#111B43", 0, gradient=$/v == "Morning" ? "#FFC69B" : $/v == "Day" ? "#C4EDFF" : $/v == "Evening" ? "#FA9875" : "#344573")
+s2 = use("space.sky.sun", $/v == "Morning" ? 78 : $/v == "Day" ? 150 : $/v == "Evening" ? 225 : 150, $/v == "Morning" ? 182 : $/v == "Day" ? 96 : $/v == "Evening" ? 184 : 150, 98, visible=$/v != "Night")
+s3 = use("space.sky.moon", 203, 86, 102, visible=$/v == "Night")
+s4 = use("space.sky.star", 71, 77, 70, visible=$/v == "Night")
+s5 = use("space.sky.star", 108, 168, 70, visible=$/v == "Night")
+s6 = polygon([-150, 235, 30, 218, 100, 230, 186, 219, 252, 226, 450, 213, 450, 450, -150, 450], $/v == "Morning" ? "#8AAD83" : $/v == "Day" ? "#7DA96C" : $/v == "Evening" ? "#6E8159" : "#313E55")
+say1 = "In the morning, the Sun rises and the sky grows brighter."
+say2 = "During the day, the Sun is high and it is light outside."
+say3 = "In the evening, the Sun sinks and the sky grows darker."
+say4 = "At night it is dark, and you can often see the Moon and stars."

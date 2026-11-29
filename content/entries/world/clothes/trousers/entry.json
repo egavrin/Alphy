@@ -1,0 +1,50 @@
+{
+ "id": "world.clothes.trousers",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "брюки"
+  ],
+  "en": [
+   "trousers"
+  ]
+ },
+ "line": {
+  "ru": "У синих брюк две штанины, по одной для каждой ноги.",
+  "en": "Blue trousers have one leg for each of your legs."
+ },
+ "words": {
+  "ru": [
+   "штаны",
+   "одежда",
+   "штанина",
+   "пояс"
+  ],
+  "en": [
+   "pants",
+   "clothes",
+   "trouser leg",
+   "waist"
+  ]
+ },
+ "topics": [
+  "language.new_words",
+  "body.self_care"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One pair of child's blue trousers, front view, laid flat. No text, letters, digits, or logos.",
+ "box": [
+  70.8,
+  92.2
+ ]
+}

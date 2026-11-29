@@ -1,0 +1,50 @@
+{
+ "id": "world.things.key",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "ключ"
+  ],
+  "en": [
+   "key"
+  ]
+ },
+ "line": {
+  "ru": "Зубцы металлического ключа подходят к замку.",
+  "en": "The teeth of a metal key fit a lock."
+ },
+ "words": {
+  "ru": [
+   "ключик",
+   "замок",
+   "зубцы",
+   "открывать"
+  ],
+  "en": [
+   "lock",
+   "key teeth",
+   "unlock",
+   "metal"
+  ]
+ },
+ "topics": [
+  "world.water_sand_ice",
+  "world.materials_touch"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole metal key lying diagonally, shown from just above so its round grip, shaft, and cut teeth are easy to see. No text, letters, digits, or logos.",
+ "box": [
+  94.3,
+  85.2
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "id": "space.sky.day_parts",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "части суток",
+   "утро, день, вечер и ночь"
+  ],
+  "en": [
+   "parts of the day",
+   "morning, day, evening, and night"
+  ]
+ },
+ "line": {
+  "ru": "Четыре шага показывают, как меняется небо от утра до ночи.",
+  "en": "Four steps show how the sky changes from morning to night."
+ },
+ "words": {
+  "ru": [
+   "время суток",
+   "утро",
+   "день",
+   "вечер",
+   "ночь",
+   "солнце",
+   "луна",
+   "звёзды"
+  ],
+  "en": [
+   "time of day",
+   "morning",
+   "daytime",
+   "evening",
+   "night",
+   "sun",
+   "moon",
+   "stars"
+  ]
+ },
+ "topics": [
+  "numbers.time_of_day"
+ ],
+ "ages": [
+  3,
+  5
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A four-step scene for morning, day, evening, and night. Change the sky color and the position of space.sky.sun by step. Show space.sky.moon and space.sky.star at night. The stepper lets the child compare when the sky is bright and when it is dark."
+}

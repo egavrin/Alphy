@@ -1,0 +1,50 @@
+{
+ "id": "world.plants.pine_cone",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "еловая шишка"
+  ],
+  "en": [
+   "fir cone"
+  ]
+ },
+ "line": {
+  "ru": "У коричневой еловой шишки твёрдые чешуйки.",
+  "en": "A brown cone from a fir tree has hard woody scales."
+ },
+ "words": {
+  "ru": [
+   "шишка",
+   "ель",
+   "чешуйки",
+   "хвойное дерево"
+  ],
+  "en": [
+   "fir cone",
+   "pine cone",
+   "scales",
+   "conifer"
+  ]
+ },
+ "topics": [
+  "world.materials_touch",
+  "body.senses_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole brown fir cone with rough woody scales, lying on its side. No text, letters, digits, or logos.",
+ "box": [
+  91.7,
+  59.1
+ ]
+}

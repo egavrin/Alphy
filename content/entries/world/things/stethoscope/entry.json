@@ -1,0 +1,49 @@
+{
+ "id": "world.things.stethoscope",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "стетоскоп"
+  ],
+  "en": [
+   "stethoscope"
+  ]
+ },
+ "line": {
+  "ru": "Стетоскоп помогает врачу слушать, как бьётся сердце и как мы дышим.",
+  "en": "A stethoscope helps a doctor listen to the heartbeat and breathing."
+ },
+ "words": {
+  "ru": [
+   "фонендоскоп",
+   "трубка",
+   "сердцебиение",
+   "врач"
+  ],
+  "en": [
+   "doctor",
+   "heartbeat",
+   "breathing",
+   "tube"
+  ]
+ },
+ "topics": [
+  "people.jobs_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole doctor’s stethoscope in a top view. Show two earpieces on their curved tubes, the coiled flexible tubing, and the round chest piece. No text, letters, digits, or logos.",
+ "box": [
+  77.9,
+  97.1
+ ]
+}

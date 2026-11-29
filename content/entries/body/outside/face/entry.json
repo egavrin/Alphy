@@ -1,0 +1,103 @@
+{
+ "id": "body.outside.face",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лицо"
+  ],
+  "en": [
+   "face"
+  ]
+ },
+ "line": {
+  "ru": "На лице видны глаза, нос и рот, а по бокам — уши.",
+  "en": "A face has eyes, a nose, a mouth, and an ear on each side."
+ },
+ "words": {
+  "ru": [
+   "глаз",
+   "ухо",
+   "нос",
+   "рот",
+   "лицо ребёнка"
+  ],
+  "en": [
+   "eye",
+   "ear",
+   "nose",
+   "mouth",
+   "child’s face"
+  ]
+ },
+ "topics": [
+  "language.speech_sounds",
+  "body.my_body",
+  "body.senses_early"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A single child’s face in a straight-on front view. Keep the whole head in frame with short hair away from both ears, two clear eyes, a small nose and a closed smiling mouth. Keep the ears, nose, eyes and mouth well separated. No text, letters, digits, or logos.",
+ "box": [
+  82.8,
+  93.8
+ ],
+ "parts": [
+  {
+   "id": "eye",
+   "names": {
+    "ru": "глаз",
+    "en": "eye"
+   },
+   "label": [
+    -15,
+    8.5
+   ],
+   "ring": 7.7
+  },
+  {
+   "id": "ear",
+   "names": {
+    "ru": "ухо",
+    "en": "ear"
+   },
+   "label": [
+    -33,
+    15.6
+   ],
+   "ring": 7.5
+  },
+  {
+   "id": "nose",
+   "names": {
+    "ru": "нос",
+    "en": "nose"
+   },
+   "label": [
+    0,
+    18.1
+   ],
+   "ring": 6.1
+  },
+  {
+   "id": "mouth",
+   "names": {
+    "ru": "рот",
+    "en": "mouth"
+   },
+   "label": [
+    0,
+    26.2
+   ],
+   "ring": 11.2
+  }
+ ]
+}

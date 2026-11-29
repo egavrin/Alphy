@@ -1,0 +1,49 @@
+{
+ "id": "people.jobs.doctor",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "врач"
+  ],
+  "en": [
+   "doctor"
+  ]
+ },
+ "line": {
+  "ru": "Врач в белом халате носит стетоскоп, чтобы слушать сердце и дыхание.",
+  "en": "A doctor in a white coat wears a stethoscope to listen to the heart and breathing."
+ },
+ "words": {
+  "ru": [
+   "доктор",
+   "медик",
+   "халат",
+   "стетоскоп"
+  ],
+  "en": [
+   "physician",
+   "white coat",
+   "stethoscope",
+   "checkup"
+  ]
+ },
+ "topics": [
+  "people.jobs_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One friendly doctor in a plain white coat with a stethoscope around the neck, full figure and front view. Show the whole person from head to shoes, with clear hands. The coat has no badge, crest, or printed marks. No text, letters, digits, or logos.",
+ "box": [
+  42.4,
+  98.4
+ ]
+}

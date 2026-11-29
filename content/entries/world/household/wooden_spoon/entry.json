@@ -1,0 +1,50 @@
+{
+ "id": "world.household.wooden_spoon",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "деревянная ложка"
+  ],
+  "en": [
+   "wooden spoon"
+  ]
+ },
+ "line": {
+  "ru": "У деревянной ложки длинная ручка и широкая выемка.",
+  "en": "A wooden spoon has a long handle and a shallow bowl."
+ },
+ "words": {
+  "ru": [
+   "ложка",
+   "дерево",
+   "ручка",
+   "мешать"
+  ],
+  "en": [
+   "spoon",
+   "wood",
+   "handle",
+   "stir"
+  ]
+ },
+ "topics": [
+  "language.new_words",
+  "arts.folk_toys_patterns"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One plain wooden spoon with no pattern, lying diagonally. No text, letters, digits, or logos.",
+ "box": [
+  88.5,
+  86.5
+ ]
+}

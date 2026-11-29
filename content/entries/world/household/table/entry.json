@@ -1,0 +1,50 @@
+{
+ "id": "world.household.table",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "стол"
+  ],
+  "en": [
+   "table"
+  ]
+ },
+ "line": {
+  "ru": "У деревянного стола есть столешница и четыре ножки.",
+  "en": "A wooden table has a top and four legs."
+ },
+ "words": {
+  "ru": [
+   "столешница",
+   "ножки",
+   "мебель",
+   "дерево"
+  ],
+  "en": [
+   "tabletop",
+   "legs",
+   "furniture",
+   "wood"
+  ]
+ },
+ "topics": [
+  "language.new_words",
+  "people.my_family"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One wooden table with four legs, three-quarter view, with nothing on it. No text, letters, digits, or logos.",
+ "box": [
+  94.5,
+  79.2
+ ]
+}

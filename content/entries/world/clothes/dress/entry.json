@@ -1,0 +1,49 @@
+{
+ "id": "world.clothes.dress",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "платье"
+  ],
+  "en": [
+   "dress"
+  ]
+ },
+ "line": {
+  "ru": "У летнего платья короткие рукава и широкая юбка.",
+  "en": "A summer dress has short sleeves and a wide skirt."
+ },
+ "words": {
+  "ru": [
+   "одежда",
+   "юбка",
+   "рукав",
+   "лето"
+  ],
+  "en": [
+   "clothes",
+   "skirt",
+   "short sleeves",
+   "summer"
+  ]
+ },
+ "topics": [
+  "language.new_words"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One child's summer dress with short sleeves, front view, laid flat. No text, letters, digits, or logos.",
+ "box": [
+  88.8,
+  91.7
+ ]
+}

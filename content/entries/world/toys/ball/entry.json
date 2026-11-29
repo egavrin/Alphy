@@ -1,0 +1,59 @@
+{
+ "id": "world.toys.ball",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "мяч"
+  ],
+  "en": [
+   "ball"
+  ]
+ },
+ "line": {
+  "ru": "Яркий резиновый мяч можно катать и бросать.",
+  "en": "A bright rubber ball can roll and bounce."
+ },
+ "words": {
+  "ru": [
+   "мячик",
+   "резина",
+   "катать",
+   "бросать"
+  ],
+  "en": [
+   "toy",
+   "bounce",
+   "roll",
+   "rubber"
+  ]
+ },
+ "topics": [
+  "language.word_forms_early",
+  "language.polite_talk",
+  "numbers.counting_to_10",
+  "numbers.compare_size",
+  "numbers.shapes_early",
+  "numbers.sorting_early",
+  "world.water_sand_ice",
+  "people.then_now",
+  "body.self_care",
+  "feelings.i_can",
+  "feelings.kindness_rules"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One whole bright rubber ball in a close three-quarter view, with two wide color panels. No markings or lettering. No text, letters, digits, or logos.",
+ "box": [
+  85.7,
+  89.1
+ ]
+}

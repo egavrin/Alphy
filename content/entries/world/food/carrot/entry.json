@@ -39,11 +39,10 @@
   ]
  },
  "topics": [
+  "language.early_writing",
+  "numbers.sorting_early",
   "world.fruit_vegetables",
-  "world.plants_parts",
-  "people.food_sources",
-  "body.healthy_food",
-  "body.five_senses"
+  "body.food_sleep_early"
  ],
  "ages": [
   3,

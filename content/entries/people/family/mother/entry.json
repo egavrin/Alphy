@@ -1,0 +1,51 @@
+{
+ "id": "people.family.mother",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "мама"
+  ],
+  "en": [
+   "mother"
+  ]
+ },
+ "line": {
+  "ru": "Мама улыбается и стоит лицом к нам.",
+  "en": "A smiling mother stands facing us."
+ },
+ "words": {
+  "ru": [
+   "мать",
+   "мамочка",
+   "родитель",
+   "семья"
+  ],
+  "en": [
+   "mom",
+   "mum",
+   "parent",
+   "family"
+  ]
+ },
+ "topics": [
+  "people.my_family",
+  "people.then_now",
+  "body.safety_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One smiling young mother, full figure, standing and facing forward in a plain soft purple sweater and jeans. Her arms hang naturally with hands relaxed and visible. Show her from the top of her head to the soles of her shoes. No text, letters, digits, or logos.",
+ "box": [
+  35.7,
+  98.4
+ ]
+}

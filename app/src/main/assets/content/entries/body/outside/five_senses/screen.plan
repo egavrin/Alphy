@@ -1,0 +1,19 @@
+scene("Пять чувств", lang="ru", palette="teal")
+control = steps("Чувство", ["Зрение", "Слух", "Обоняние", "Вкус", "Осязание"], "Зрение")
+s1 = use("body.outside.face", 150, 139, 242, visible=$/v != "Осязание", mark=$/v == "Зрение" ? "eye" : $/v == "Слух" ? "ear" : $/v == "Обоняние" ? "nose" : "mouth")
+s2 = use("body.outside.hand", 150, 150, 244, visible=$/v == "Осязание")
+say1 = "Глазами ты видишь свет, цвет и форму."
+say2 = "Ушами ты слышишь голоса и другие звуки."
+say3 = "Носом ты чувствуешь запахи."
+say4 = "Языком во рту ты чувствуешь вкус еды."
+say5 = "Рукой ты можешь почувствовать, гладкий предмет или шершавый."
+
+scene("Five senses", lang="en", palette="teal")
+control = steps("Sense", ["Sight", "Hearing", "Smell", "Taste", "Touch"], "Sight")
+s1 = use("body.outside.face", 150, 139, 242, visible=$/v != "Touch", mark=$/v == "Sight" ? "eye" : $/v == "Hearing" ? "ear" : $/v == "Smell" ? "nose" : "mouth")
+s2 = use("body.outside.hand", 150, 150, 244, visible=$/v == "Touch")
+say1 = "You use your eyes to see light, colors, and shapes."
+say2 = "You use your ears to hear voices and other sounds."
+say3 = "You use your nose to smell things."
+say4 = "You use the tongue in your mouth to taste food."
+say5 = "With your hand, you can feel whether something is smooth or rough."

@@ -1,0 +1,49 @@
+{
+ "id": "world.things.hammer",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "молоток"
+  ],
+  "en": [
+   "hammer"
+  ]
+ },
+ "line": {
+  "ru": "У молотка тяжёлая головка и деревянная ручка.",
+  "en": "A hammer has a heavy head and a wooden handle."
+ },
+ "words": {
+  "ru": [
+   "инструмент",
+   "рукоятка",
+   "гвоздь",
+   "стучать"
+  ],
+  "en": [
+   "tool",
+   "handle",
+   "head",
+   "nail"
+  ]
+ },
+ "topics": [
+  "people.jobs_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One hammer with a wooden handle, lying diagonally. No text, letters, digits, or logos.",
+ "box": [
+  93,
+  90.6
+ ]
+}

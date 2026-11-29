@@ -1,0 +1,51 @@
+{
+ "id": "world.household.toothbrush",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "зубная щётка"
+  ],
+  "en": [
+   "toothbrush"
+  ]
+ },
+ "line": {
+  "ru": "Мягкие щетинки зубной щётки помогают чистить зубы.",
+  "en": "The soft bristles of a toothbrush help clean teeth."
+ },
+ "words": {
+  "ru": [
+   "щётка",
+   "щетинки",
+   "зубы",
+   "чистить зубы"
+  ],
+  "en": [
+   "bristles",
+   "teeth",
+   "brush teeth",
+   "handle"
+  ]
+ },
+ "topics": [
+  "numbers.time_of_day",
+  "body.self_care",
+  "body.food_sleep_early"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A single whole child’s toothbrush with soft white bristles and a plain blue unmarked handle. Lay it diagonally in a three-quarter top view so the bristles, neck, and entire handle are visible. No shapes, marks, or pattern on the handle. No text, letters, digits, or logos.",
+ "box": [
+  91.9,
+  89.1
+ ]
+}

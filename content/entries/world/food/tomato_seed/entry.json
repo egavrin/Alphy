@@ -35,10 +35,8 @@
   ]
  },
  "topics": [
-  "world.plant_growth",
-  "world.plants_parts",
-  "world.life_cycles",
-  "world.fruit_vegetables"
+  "world.plants_early",
+  "world.explore_why"
  ],
  "ages": [
   3,

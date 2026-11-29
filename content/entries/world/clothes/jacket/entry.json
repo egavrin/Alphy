@@ -1,0 +1,50 @@
+{
+ "id": "world.clothes.jacket",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "куртка"
+  ],
+  "en": [
+   "jacket"
+  ]
+ },
+ "line": {
+  "ru": "У тёплой куртки есть капюшон и застёжка-молния.",
+  "en": "A warm jacket has a hood and a zipper."
+ },
+ "words": {
+  "ru": [
+   "одежда",
+   "капюшон",
+   "молния",
+   "тепло"
+  ],
+  "en": [
+   "clothes",
+   "hood",
+   "zipper",
+   "warm"
+  ]
+ },
+ "topics": [
+  "language.new_words",
+  "body.self_care"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One warm child's jacket with a hood and a zip, front view, no text and no logo. No text, letters, digits, or logos.",
+ "box": [
+  92.4,
+  94.5
+ ]
+}
