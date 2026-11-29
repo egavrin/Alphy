@@ -1,0 +1,1326 @@
+{
+ "format": "The ready games of the band 8-10, in the shape of content/plan/depth/ready-screens.json. tiles: picture (the game templates of the first game stage) or text (a tile with a word or a number).",
+ "note": "From the checked activities of plan.json: at most two for a topic, picture tiles first. The language topics have none: a game with words is content of one language, and the model writes it at request time. Two more are left out: a sort of landforms whose names come from the version of a country, and an order of the steps of an emergency call.",
+ "screens": [
+  {
+   "topic": "numbers.large-numbers",
+   "band": "8-10",
+   "kind": "compare",
+   "template": "quiz",
+   "tiles": "text",
+   "line": "Taps the greater of two large numbers, or the sign between them.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.negative-numbers",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts the numbers −7, −2, 0, 3 and 5 in order.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.roman-numerals",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins Roman numerals with their numbers in digits.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.roman-numerals",
+   "band": "8-10",
+   "kind": "pick",
+   "template": "quiz",
+   "tiles": "text",
+   "line": "Taps the Roman numeral of the chapter number that the voice says, among 4.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.times-tables",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each fact with its product.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.times-tables",
+   "band": "8-10",
+   "kind": "next",
+   "template": "quiz",
+   "tiles": "text",
+   "line": "Taps the next number of a skip count by 7 (7, 14, 21, …).",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.factors-primes",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "text",
+   "line": "Sorts numbers into prime and composite.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.factors-primes",
+   "band": "8-10",
+   "kind": "odd",
+   "template": "quiz",
+   "tiles": "text",
+   "line": "Taps the number that is not a multiple of 4 among 4.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.order-of-operations",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts the steps of an expression (4 × 4, then 3 + 16) in the order of the work.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.number-patterns",
+   "band": "8-10",
+   "kind": "next",
+   "template": "quiz",
+   "tiles": "text",
+   "line": "Taps the next number of a sequence with a rule (3, 7, 11, 15, …).",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.word-problems",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts the two expressions of a two-step plan in order (3 × 120, then 500 − 360).",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.fractions",
+   "band": "8-10",
+   "kind": "compare",
+   "template": "quiz",
+   "tiles": "text",
+   "line": "Taps the greater of two fractions.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.fractions",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins equal fractions (1/2 and 2/4, 2/3 and 4/6).",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.fraction-operations",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins mixed numbers with improper fractions (1 3/4 and 7/4).",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.decimals",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts decimals in order (0.5, 0.45, 0.405).",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.units-convert",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins equal amounts (1 kg and 1000 g, 1 l and 1000 ml, 1 km and 1000 m).",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.units-convert",
+   "band": "8-10",
+   "kind": "pick",
+   "template": "quiz",
+   "tiles": "text",
+   "line": "Taps the unit that fits a thing (the truck: tons, the apple: grams) among 4 units.",
+   "pictures": [
+    "world.transport.truck",
+    "world.food.apple"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "numbers.time-units",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts the events of a day in the order of their 24-hour times.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.time-units",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each 12-hour time with its 24-hour time (5:45 pm and 17:45).",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.angles-lines",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "text",
+   "line": "Sorts angles into acute, right and obtuse.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.shape-properties",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "text",
+   "line": "Sorts quadrilaterals into those with parallel sides and those without.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.symmetry",
+   "band": "8-10",
+   "kind": "pick",
+   "template": "quiz",
+   "tiles": "text",
+   "line": "Taps the shape that has a line of symmetry, among 4.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.logic",
+   "band": "8-10",
+   "kind": "pick",
+   "template": "quiz",
+   "tiles": "text",
+   "line": "Hears a statement with «все» or «некоторые» and taps true or false.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.logic",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts numbers into the three regions of a Venn diagram: even only, both, multiple of 3 only.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "numbers.chance",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts short events on a scale from impossible to certain.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "world.plant-life",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Puts seeds into wind, animal, and water groups: dandelion, maple seed, burr, coconut palm.",
+   "pictures": [
+    "world.plants.dandelion",
+    "world.plants.maple_seed",
+    "world.plants.burdock_burr",
+    "world.plants.palm_tree"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.plant-life",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each part of a plant to its job: root takes water, leaf makes food, flower makes seeds.",
+   "pictures": [
+    "world.plants.plant_parts"
+   ],
+   "needs_pictures": false
+  },
+  {
+   "topic": "world.classification",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts animals into with a backbone and without: fish, frog, snail, spider, beetle, octopus.",
+   "pictures": [
+    "world.animals.fish",
+    "world.animals.frog",
+    "world.animals.snail",
+    "world.animals.spider",
+    "world.animals.beetle",
+    "world.animals.octopus"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.classification",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts plants into trees, shrubs, and herbs.",
+   "pictures": [
+    "world.plants.oak",
+    "world.plants.birch",
+    "world.plants.bush",
+    "world.plants.daisy",
+    "world.plants.grass"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.life-cycles",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Puts the stages of a frog, a butterfly, or a hen in order on a ring: egg, young, adult.",
+   "pictures": [
+    "world.animals.frog_eggs",
+    "world.animals.tadpole",
+    "world.animals.tadpole_legs",
+    "world.animals.frog",
+    "world.food.egg",
+    "world.animals.chick",
+    "world.animals.chicken"
+   ],
+   "needs_pictures": false
+  },
+  {
+   "topic": "world.life-cycles",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Puts seed, sprout, flower, and fruit in order on a ring.",
+   "pictures": [
+    "world.food.tomato_seed",
+    "world.plants.sprout",
+    "world.plants.tomato_flower",
+    "world.food.tomato"
+   ],
+   "needs_pictures": false
+  },
+  {
+   "topic": "world.food-chains",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Builds a chain in order: sun, grass, mouse, owl; or leaf, caterpillar, sparrow, eagle.",
+   "pictures": [
+    "space.sky.sun",
+    "world.plants.grass",
+    "world.animals.mouse",
+    "world.animals.owl",
+    "world.animals.caterpillar",
+    "world.animals.sparrow",
+    "world.animals.eagle"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.food-chains",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts living things of a forest into producers, consumers, and decomposers.",
+   "pictures": [
+    "world.plants.oak",
+    "world.animals.squirrel",
+    "world.animals.fox",
+    "world.plants.mushroom",
+    "world.animals.earthworm"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.adaptation-endangered",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each animal to the place it is fit for: polar bear to ice, camel to desert, arctic fox to tundra.",
+   "pictures": [
+    "world.animals.polar_bear",
+    "world.animals.camel",
+    "world.animals.arctic_fox"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.inheritance-fossils",
+   "band": "8-10",
+   "kind": "pick",
+   "template": "quiz",
+   "tiles": "picture",
+   "line": "Picks the young that comes from these parents: a cat and kittens, a hen and chicks.",
+   "pictures": [
+    "world.animals.cat",
+    "world.animals.kitten",
+    "world.animals.chick",
+    "world.animals.puppy"
+   ],
+   "needs_pictures": false
+  },
+  {
+   "topic": "world.inheritance-fossils",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each beak to its food: hook to meat, flat to water plants, chisel to bark insects, spear to fish.",
+   "pictures": [
+    "world.animals.eagle",
+    "world.animals.duck",
+    "world.animals.woodpecker",
+    "world.animals.heron"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.rocks-soil",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts rocks into hard and soft after a scratch test: granite, marble, chalk, sandstone.",
+   "pictures": [
+    "world.rocks.granite",
+    "world.rocks.marble",
+    "world.rocks.chalk",
+    "world.rocks.sandstone"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.rocks-soil",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each mineral to what people make of it: coal to heat, iron ore to steel, oil to fuel.",
+   "pictures": [
+    "world.rocks.coal",
+    "world.rocks.iron_ore",
+    "world.rocks.crude_oil"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.states-of-matter",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts things into solid, liquid, and gas: ice cube, milk, steam of a kettle, stone, juice.",
+   "pictures": [
+    "world.food.ice_cube",
+    "world.food.milk_glass",
+    "world.household.kettle",
+    "world.things.pebble",
+    "world.food.glass_of_water"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.mixtures-solutions",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts what dissolves in water and what does not: sugar, salt, sand, a pebble.",
+   "pictures": [
+    "world.food.sugar_cubes",
+    "world.household.salt_shaker",
+    "world.things.pebble"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.mixtures-solutions",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each mixture to the way to separate it: sand and water to a filter, salt water to evaporation, peas and flour to a sieve.",
+   "pictures": [
+    "world.science.funnel_filter",
+    "world.household.sieve",
+    "world.household.salt_shaker"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.material-changes",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts things into conductors and insulators: metal spoon, nail, wooden spoon, plastic bottle, rubber band.",
+   "pictures": [
+    "world.household.metal_spoon",
+    "world.science.iron_nail",
+    "world.household.wooden_spoon",
+    "world.things.plastic_bottle",
+    "world.things.rubber_band"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.material-changes",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts changes into ones that go back (ice melts) and ones that do not (paper burns, iron rusts).",
+   "pictures": [
+    "world.food.ice_cube",
+    "world.things.candle",
+    "world.science.rusty_nail",
+    "world.food.egg",
+    "world.food.boiled_egg"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.forces",
+   "band": "8-10",
+   "kind": "pick",
+   "template": "quiz",
+   "tiles": "text",
+   "line": "Picks the sentence that says when a box stays still: the pushes are equal, the push is larger, or the pull is larger.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "world.magnets",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts things into magnetic and not: iron nail, steel clips, wooden spoon, rubber band, pebble.",
+   "pictures": [
+    "world.science.iron_nail",
+    "world.science.paper_clips",
+    "world.household.wooden_spoon",
+    "world.things.rubber_band",
+    "world.things.pebble"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.light-shadows",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts things into light sources and not: torch, sun, candle, mirror, moon.",
+   "pictures": [
+    "world.things.torch",
+    "space.sky.sun",
+    "world.things.candle",
+    "world.household.hand_mirror",
+    "space.sky.moon"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.energy",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts energy sources into renewable and not: sun, wind, water, coal, oil.",
+   "pictures": [
+    "world.energy.solar_panel",
+    "world.energy.wind_turbine",
+    "world.rocks.coal",
+    "world.rocks.crude_oil"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.energy",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Puts the path of energy in order: sun, grass, cow, milk, child.",
+   "pictures": [
+    "space.sky.sun",
+    "world.plants.grass",
+    "world.animals.cow",
+    "world.food.milk_glass"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.earth-space",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Puts the four near planets in order from the Sun: Mercury, Venus, Earth, Mars; a second round does the four far planets.",
+   "pictures": [
+    "space.sky.mercury",
+    "space.sky.venus",
+    "space.sky.earth",
+    "space.sky.mars",
+    "space.sky.jupiter",
+    "space.sky.saturn",
+    "space.sky.uranus",
+    "space.sky.neptune"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.earth-space",
+   "band": "8-10",
+   "kind": "pick",
+   "template": "quiz",
+   "tiles": "picture",
+   "line": "Picks the star among the Sun, the Moon, and the Earth.",
+   "pictures": [
+    "space.sky.sun",
+    "space.sky.moon",
+    "space.sky.earth"
+   ],
+   "needs_pictures": false
+  },
+  {
+   "topic": "world.natural-zones",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts animals and plants into three zones: tundra, forest, and desert.",
+   "pictures": [
+    "world.animals.reindeer",
+    "world.plants.lichen",
+    "world.animals.bear",
+    "world.plants.fir",
+    "world.animals.camel",
+    "world.plants.cactus"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.natural-zones",
+   "band": "8-10",
+   "kind": "odd",
+   "template": "quiz",
+   "tiles": "picture",
+   "line": "Finds the animal that does not live in the zone: a camel in the tundra.",
+   "pictures": [
+    "world.animals.reindeer",
+    "world.animals.arctic_fox",
+    "world.animals.camel"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.landforms-waters",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts landforms into high and flat: mountain, hill, plain, volcano, ravine.",
+   "pictures": [
+    "world.land.mountain",
+    "world.land.hill",
+    "world.land.volcano"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.environment-resources",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Puts waste into the right bins: plastic bottle, tin can, box, apple core.",
+   "pictures": [
+    "world.things.plastic_bottle",
+    "world.things.tin_can",
+    "world.household.box",
+    "world.food.apple"
+   ],
+   "needs_pictures": false
+  },
+  {
+   "topic": "world.environment-resources",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts resources into renewable and non-renewable.",
+   "pictures": [
+    "world.energy.solar_panel",
+    "world.energy.wind_turbine",
+    "world.rocks.coal",
+    "world.rocks.crude_oil",
+    "world.plants.oak"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.science-enquiry",
+   "band": "8-10",
+   "kind": "pick",
+   "template": "quiz",
+   "tiles": "picture",
+   "line": "Picks the fair test: two plants that differ in one thing only (light), among three pairs.",
+   "pictures": [
+    "world.plants.potted_plant",
+    "world.plants.sprout"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "world.science-enquiry",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each measure to its tool: time to stopwatch, mass to scale, temperature to thermometer.",
+   "pictures": [
+    "world.things.stopwatch",
+    "world.household.kitchen_scale"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "people.country-history",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts things into long ago and today: oil lamp and lamp, sailing ship and ship, old phone and smartphone.",
+   "pictures": [
+    "world.things.oil_lamp",
+    "world.household.lamp",
+    "world.transport.sailing_ship",
+    "world.transport.ship",
+    "world.things.old_phone",
+    "world.things.smartphone"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "people.prehistory",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts things into hunters and gatherers and first farmers: stone tools, berries, wheat, grindstone, clay pot.",
+   "pictures": [
+    "world.history.stone_tools",
+    "world.food.berries",
+    "world.plants.wheat",
+    "world.history.grindstone",
+    "world.household.clay_pot"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "people.ancient-civilisations",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each thing to its civilisation: pyramid to Egypt, temple with columns to Greece, road to Rome.",
+   "pictures": [
+    "world.history.amphora",
+    "world.history.laurel_wreath"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "people.world-cultures",
+   "band": "8-10",
+   "kind": "odd",
+   "template": "quiz",
+   "tiles": "picture",
+   "line": "Finds the home that is not made of wood among four.",
+   "pictures": [
+    "world.places.log_house",
+    "world.places.stilt_house",
+    "world.places.clay_house",
+    "world.places.yurt"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "people.world-cultures",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each home to the place it fits: yurt to the steppe, stilt house to wet land, clay house to a hot dry land, log house to a forest.",
+   "pictures": [
+    "world.places.yurt",
+    "world.places.stilt_house",
+    "world.places.clay_house",
+    "world.places.log_house"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "people.state-citizens",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "text",
+   "line": "Sorts rules into rules of a school and laws of a state.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "people.state-citizens",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each right of the child to an example: to learn to a school, to rest to a game, to health to a doctor.",
+   "pictures": [
+    "world.school.school_bag",
+    "world.toys.ball",
+    "people.jobs.doctor"
+   ],
+   "needs_pictures": false
+  },
+  {
+   "topic": "people.settlements-trade",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Puts a village, a town, and a city in order by size.",
+   "pictures": [
+    "world.places.log_house",
+    "world.places.house",
+    "world.places.skyscraper"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "people.settlements-trade",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each place of work to what it makes: farm to wheat, factory to cars, port to goods from far away.",
+   "pictures": [
+    "world.places.factory",
+    "world.plants.wheat",
+    "world.transport.ship",
+    "world.transport.tractor"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "body.skeleton-muscles",
+   "band": "8-10",
+   "kind": "pick",
+   "template": "quiz",
+   "tiles": "picture",
+   "line": "Picks the good posture between two children at a desk.",
+   "pictures": [
+    "people.children.desk_posture",
+    "people.children.slouching"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "body.skeleton-muscles",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Joins each bone to what it protects: skull to brain, ribs to heart and lungs.",
+   "pictures": [
+    "body.human.skeleton",
+    "body.human.brain",
+    "body.human.heart"
+   ],
+   "needs_pictures": false
+  },
+  {
+   "topic": "body.digestion-teeth",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts the organs in the order that food passes: mouth, gullet, stomach, small intestine, large intestine.",
+   "pictures": [
+    "body.human.digestive_system"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "body.digestion-teeth",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each kind of tooth to its job: cut, tear, grind.",
+   "pictures": [
+    "body.human.jaw"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "body.nutrition",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts foods into mostly protein, mostly fat, and mostly carbohydrate.",
+   "pictures": [
+    "world.food.meat",
+    "world.food.egg",
+    "world.food.nuts",
+    "world.food.oil_bottle",
+    "world.food.bread",
+    "world.food.potato"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "body.senses-nerves",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts the path of a signal in order: finger, nerve, spinal cord, brain, muscle.",
+   "pictures": [
+    "body.human.nervous_system",
+    "body.human.brain",
+    "body.outside.hand"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "body.health-prevention",
+   "band": "8-10",
+   "kind": "pick",
+   "template": "quiz",
+   "tiles": "picture",
+   "line": "Picks what protects from the sun at noon among a hat, sunglasses, sun cream, and a scarf.",
+   "pictures": [
+    "world.clothes.sun_hat",
+    "world.clothes.sunglasses",
+    "world.household.sunscreen",
+    "world.clothes.mittens"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "body.health-prevention",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts habits into healthy and not healthy: sleep, washing hands, a sweet drink every day, a walk.",
+   "pictures": [
+    "people.children.sleeping",
+    "world.household.soap",
+    "world.food.sweet_drink",
+    "people.children.running"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "body.sport-history",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts three runners on the podium by their times: the shortest time on the top step.",
+   "pictures": [
+    "world.sport.podium",
+    "world.sport.medal",
+    "people.children.running"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "body.safety-8-10",
+   "band": "8-10",
+   "kind": "pick",
+   "template": "quiz",
+   "tiles": "picture",
+   "line": "Picks what a cyclist needs: a helmet, a light, a reflector, or a big bag.",
+   "pictures": [
+    "world.clothes.bike_helmet",
+    "world.things.torch",
+    "world.school.school_bag"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "arts.sculpture-monuments",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts sculptures by material: stone, wood, clay.",
+   "pictures": [
+    "world.art.stone_lion",
+    "world.art.wood_carving",
+    "world.toys.clay_whistle",
+    "world.art.relief_tile"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "arts.sculpture-monuments",
+   "band": "8-10",
+   "kind": "pick",
+   "template": "quiz",
+   "tiles": "picture",
+   "line": "Picks the sculpture in the round between a statue and a relief.",
+   "pictures": [
+    "world.art.stone_lion",
+    "world.art.relief_tile"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "arts.architecture",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Puts buildings in order from old to new: cave, log house, fortress, skyscraper.",
+   "pictures": [
+    "world.places.cave",
+    "world.places.log_house",
+    "world.places.fortress",
+    "world.places.skyscraper"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "arts.great-artists",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts paintings into portrait, landscape, and still life.",
+   "pictures": [
+    "world.art.framed_portrait",
+    "world.art.framed_landscape",
+    "world.art.still_life"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "arts.music-genres-composers",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts instruments into strings, wind, and percussion.",
+   "pictures": [
+    "world.music.violin",
+    "world.music.cello",
+    "world.music.flute",
+    "world.music.clarinet",
+    "world.music.trumpet",
+    "world.music.french_horn",
+    "world.music.drum"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "arts.music-genres-composers",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each job to its person: composer writes, conductor leads, player plays, listener listens.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "arts.music-from-the-world",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts folk instruments into strings, wind, and drums.",
+   "pictures": [
+    "world.music.balalaika",
+    "world.music.sitar",
+    "world.music.bagpipes",
+    "world.music.pan_flute",
+    "world.music.djembe",
+    "world.music.drum"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "arts.theatre-opera-film",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each art to what the performer does: opera sings, ballet dances, a play speaks, a puppet show moves puppets.",
+   "pictures": [
+    "people.arts.opera_singer",
+    "people.arts.ballet_dancer",
+    "world.art.theatre_masks",
+    "world.toys.hand_puppet"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "arts.theatre-opera-film",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts the steps of making a cartoon in order: idea, script, drawings, voices, sound.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "making.design-technology",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts the steps of a design in order: brief, sketch, prototype, test, improve.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "making.design-technology",
+   "band": "8-10",
+   "kind": "pick",
+   "template": "quiz",
+   "tiles": "text",
+   "line": "Picks the design that meets all criteria of a brief among three.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "making.robots",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Sorts parts into inputs and outputs: sensor, switch, motor, bulb.",
+   "pictures": [
+    "world.devices.distance_sensor",
+    "world.science.electric_motor",
+    "world.science.light_bulb"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "making.robots",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each part of a robot to its job: battery gives energy, motor moves, sensor senses, bulb shows light.",
+   "pictures": [
+    "world.science.battery",
+    "world.science.electric_motor",
+    "world.devices.distance_sensor",
+    "world.science.light_bulb"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "making.programming",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each condition to its action: if it rains, take an umbrella; if the light is red, stop.",
+   "pictures": [
+    "world.things.umbrella"
+   ],
+   "needs_pictures": false
+  },
+  {
+   "topic": "making.internet-networks",
+   "band": "8-10",
+   "kind": "pick",
+   "template": "quiz",
+   "tiles": "text",
+   "line": "Picks the most reliable source for a school question among three.",
+   "pictures": [
+    "world.things.encyclopedia"
+   ],
+   "needs_pictures": false
+  },
+  {
+   "topic": "making.internet-networks",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts search results in order by how well they answer the question.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "making.digital-content",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts the steps of a presentation in order: topic, plan, slides, pictures, practice.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "making.digital-content",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts files into folders by kind: photos, texts, videos.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "making.technology-jobs",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Joins each old thing to the new thing that does its job: oil lamp to lamp, old phone to smartphone, sailing ship to ship.",
+   "pictures": [
+    "world.things.oil_lamp",
+    "world.household.lamp",
+    "world.things.old_phone",
+    "world.things.smartphone",
+    "world.transport.sailing_ship",
+    "world.transport.ship"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "making.technology-jobs",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "picture",
+   "line": "Joins each job to its tool: programmer to computer, engineer to drawing, designer to tablet.",
+   "pictures": [
+    "people.jobs.programmer",
+    "people.jobs.engineer",
+    "people.jobs.designer",
+    "world.devices.computer"
+   ],
+   "needs_pictures": true
+  },
+  {
+   "topic": "feelings.relationships-respect",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "text",
+   "line": "Sorts acts into kind and unkind: share, laugh at, help, push, listen.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "feelings.relationships-respect",
+   "band": "8-10",
+   "kind": "order",
+   "template": "place",
+   "tiles": "text",
+   "line": "Puts the steps of solving a disagreement in order: stop, say how you feel, listen, find a way together.",
+   "pictures": [
+    "people.children.toy_argument",
+    "people.children.handshake"
+   ],
+   "needs_pictures": false
+  },
+  {
+   "topic": "feelings.values-ethics",
+   "band": "8-10",
+   "kind": "pairs",
+   "template": "place",
+   "tiles": "text",
+   "line": "Joins each value to an act: honesty to telling the truth about a broken cup, courage to speaking up, gratitude to a thank-you.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "feelings.online-wellbeing",
+   "band": "8-10",
+   "kind": "compare",
+   "template": "quiz",
+   "tiles": "text",
+   "line": "Picks the stronger of three invented passwords; the screen never asks for a real password.",
+   "pictures": [],
+   "needs_pictures": false
+  },
+  {
+   "topic": "feelings.online-wellbeing",
+   "band": "8-10",
+   "kind": "sort",
+   "template": "place",
+   "tiles": "text",
+   "line": "Sorts things into safe to share and keep private: favourite colour, home address, school, pet's name.",
+   "pictures": [],
+   "needs_pictures": false
+  }
+ ]
+}

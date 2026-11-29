@@ -1,0 +1,394 @@
+{
+ "format": "The new activity kinds of the band 8-10, in the form of content/plan/depth/kinds.json. forms: a new form of a tile of quiz and place.",
+ "note": "Each build note is an estimate from a read of the kit. None is tested.",
+ "kinds": [
+  {
+   "id": "type",
+   "name": "type the answer",
+   "logic_or_recognition": true,
+   "child_does": "reads or hears a question and types a number on a keypad of the screen: a whole number, a negative number, a decimal, a fraction, or two numbers of a point; then presses Check. In the column form the child fills each digit and each carry of a written calculation from right to left.",
+   "host_checks": "the typed text equals the answer that the kit computes from the expression of the answer line, so a wrong sum of the model cannot become the right answer; in the column form each slot equals the digit that the kit computes",
+   "check_family": "value",
+   "template": "type",
+   "model_lines": [
+    "type(\"Сколько стоят 4 тетради?\", lang=\"ru\", palette=\"teal\")",
+    "ask = \"Тетрадь стоит 35 рублей. Сколько стоят 4 тетради?\"",
+    "answer = answer(4 * 35, \"Верно! 4 × 35 = 140.\", \"Пока нет. Умножь цену на количество.\")",
+    "say = \"Посчитай и набери ответ.\"",
+    "column form: column = column(478, \"+\", 356)  with check = check(RIGHT_TEXT, WRONG_TEXT); the kit computes the digits, the carries, and the places"
+   ],
+   "harder_steps": [
+    "one step with whole numbers to 100",
+    "larger numbers or two steps",
+    "decimals, fractions, or negative numbers",
+    "q1 to q6: several questions in a row with a count of right answers (times tables)"
+   ],
+   "ages_fit": {
+    "8-10": "a child of 8 to 10 types numbers; a keypad of 12 large keys fits the phone width"
+   },
+   "build": {
+    "template": "type (new ready plan and line table)",
+    "evidence": [
+     "kit/src/core.js NODES has NumberField and TextField",
+     "kit/src/parts.js deck(answer=) types an answer, checks it with a Button action (when, inc, set), and shows Right or Wrong",
+     "core formulas give + of texts, split, join, len; actions set, flip, append",
+     "the place mechanic of games-1 (a drawing with bind=, taps=, action=) can append a tapped key to the typed text"
+    ],
+    "ways": [
+     "A: a drawn keypad of 12 tap regions (0 to 9, a minus or a point, Clear) whose action appends $/v to the typed text and clears $/v; no soft keyboard over the stage",
+     "B: the native NumberField, which opens the soft keyboard over the stage"
+    ],
+    "unknowns": [
+     "the voice stage may not show a NumberField, and a soft keyboard covers half of the stage (way B)",
+     "number(\"3,5\") gives 0: a decimal comma must be compared as text, or the keypad writes a point",
+     "no action deletes the last digit of a text, so the cheap keypad has a Clear key",
+     "the source bytes of 12 tap regions and up to 20 slots against the 7 KB room"
+    ],
+    "column": "the line table function of column computes the digits, the carries, and the slot places at compile time (kit code, not run-time code). Long division is the largest part, and its layout differs by country.",
+    "runtime": "none (Assumption: test one kit test of a drawn keypad with action= first)",
+    "size": "type: 150 to 250 lines with tests; column form: 250 to 400 lines more, long division the most",
+    "tested": false
+   }
+  },
+  {
+   "id": "mark",
+   "name": "mark the parts",
+   "logic_or_recognition": true,
+   "child_does": "taps each unit of a word or a sentence on the reading screen that fits the rule: the root, the subject and the predicate, each noun, the stressed syllable, the place of a comma, a rhyme word; then presses Check",
+   "host_checks": "the set of tapped units equals the set of answer units; a wrong unit gets an error ring, a missed unit a soft ring",
+   "check_family": "places",
+   "template": "read",
+   "model_lines": [
+    "read(\"Найди подлежащее и сказуемое\", lang=\"ru\", palette=\"indigo\")",
+    "u1 = unit(\"Весной\")",
+    "u2 = unit(\"прилетели\")",
+    "u3 = unit(\"скворцы\")",
+    "answer = answer([u2, u3], \"Верно! Скворцы прилетели.\", \"Подлежащее отвечает на вопрос кто?\")",
+    "say = \"Нажми на главные слова предложения.\""
+   ],
+   "harder_steps": [
+    "one unit in a short word",
+    "two units of two kinds (subject and predicate)",
+    "each unit of a kind in a sentence of 8 to 12 words"
+   ],
+   "ages_fit": {
+    "8-10": "the child reads the units; the voice says the sentence and the hint, never one letter or one sound"
+   },
+   "build": {
+    "template": "read (a task form: answer line, check button, no stepper)",
+    "evidence": [
+     "read binds $/v and each tile is a tap region (taps=$/units), kit/README.md section The template read",
+     "core.js action flip($/list, value) adds a value to a list or removes it",
+     "the check of collect sets a checked value and the caption compares"
+    ],
+    "unknowns": [
+     "action= on the read drawing (games-1 tests a drawing with bind=, taps=, and action= first)",
+     "a tap and the steps control both set $/v, so the task form drops the stepper or binds another value"
+    ],
+    "runtime": "none (Assumption)",
+    "size": "100 to 200 lines in templates/read.js and read.plan with tests",
+    "tested": false
+   }
+  },
+  {
+   "id": "shade",
+   "name": "shade the cells",
+   "logic_or_recognition": true,
+   "child_does": "taps cells of a grid of up to 10 x 10 (with numbers for a hundred square) to colour or clear them: an area, a fraction or a percent, the bar of a chart, the mirror image or the move of a shape, the multiples of a number; then presses Check",
+   "host_checks": "the count of coloured cells equals the target (12 squares, 3/8, 35%), or the set equals the answer set, which the kit computes from the rule (a mirror line, a move, multiples of a number)",
+   "check_family": "places",
+   "template": "grid",
+   "model_lines": [
+    "grid(\"Закрась 3/8 полоски\", lang=\"ru\", palette=\"green\")",
+    "cells = cells(8, 1)",
+    "target = count(3)  or  target = mirror(\"x\", [12, 13, 22])  or  target = multiples(3)",
+    "check = check(\"Верно! Три восьмых.\", \"Посчитай закрашенные части.\")",
+    "say = \"Закрась три части из восьми.\""
+   ],
+   "harder_steps": [
+    "a count in a strip of 4 to 8 cells",
+    "a count in a 10 x 10 grid",
+    "an exact set: a mirror image or a move",
+    "a set of a rule: the multiples of 3 on a hundred square"
+   ],
+   "ages_fit": {
+    "8-10": "a cell of a 10 x 10 grid on a phone is about 28 dp, at the lower limit of a finger"
+   },
+   "build": {
+    "template": "grid (new ready plan and line table)",
+    "evidence": [
+     "read draws up to 48 tiles from one list with each() shapes and taps=$/units, and the source grows little with each unit",
+     "core.js action flip toggles a value in a list",
+     "the cells template draws up to 100 cells"
+    ],
+    "unknowns": [
+     "100 tap regions in one drawing and a cell size of a finger",
+     "a screen reader needs a control beside the grid (a row and a column choice)",
+     "the source bytes of a list of 100 cells"
+    ],
+    "runtime": "none (Assumption)",
+    "size": "200 to 300 lines with tests",
+    "tested": false
+   }
+  },
+  {
+   "id": "graph",
+   "name": "read the chart and answer",
+   "child_does": "reads a bar chart, a line graph, or a table and taps the bar, point, or row that answers a question (the highest, the month with most rain, the change after exercise)",
+   "host_checks": "the tapped label is the answer",
+   "check_family": "tap",
+   "template": "chart and table of the data family, with an answer line",
+   "ages_fit": {
+    "8-10": "fits: the chart and table forms are on main; a child of 8 reads labels and numbers"
+   },
+   "harder_steps": [
+    "4 bars, one clear highest",
+    "6 to 8 points, a question of change (where it grows most)",
+    "two series or a table of 3 columns and a question across them"
+   ],
+   "model_lines": [
+    "chart(\"Осадки за год\", lang=\"ru\", palette=\"blue\", kind=\"bar\")",
+    "p1 = point(\"Янв\", 40)",
+    "p2 = point(\"Апр\", 35)",
+    "p3 = point(\"Июл\", 90)",
+    "p4 = point(\"Окт\", 60)",
+    "answer = answer(\"Июл\", \"Верно! В июле больше всего дождей.\", \"Посмотри, какой столбик выше.\")",
+    "say = \"В каком месяце выпало больше всего осадков?\""
+   ],
+   "build": {
+    "template": "chart and table of the data family",
+    "state": "$/v: the marked label; the data form already binds it with selectedKeyBind and sets it by the action of a tap",
+    "new": [
+     "an answer line in the line tables of chart and table",
+     "a caption formula of $/v == ANSWER, as quiz"
+    ],
+    "runtime": "none. Assumption, not tested: the native Table and Chart nodes already set $/v by a tap, so the check is a formula. Test it with one kit test of a chart with an answer line.",
+    "note": "not tested"
+   },
+   "topics": {
+    "8-10": 11
+   },
+   "topic_ids": [
+    "body.heart-lungs",
+    "body.nutrition",
+    "feelings.online-wellbeing",
+    "making.design-technology",
+    "people.country-geography",
+    "people.family-life",
+    "people.settlements-trade",
+    "world.environment-resources",
+    "world.landforms-waters",
+    "world.science-enquiry",
+    "world.weather-climate"
+   ],
+   "topic_count": 11,
+   "activities": 13,
+   "covered_today": "no",
+   "rank": 1
+  },
+  {
+   "id": "situation",
+   "name": "choose what to do",
+   "child_does": "hears a short situation (a fire alarm, a teased friend, a strange message) and taps one of 2 or 3 actions; each action has its own reply that says what happens next",
+   "host_checks": "the tapped action; the screen shows the reply of that action, and marks the safe action as right when the screen has one",
+   "check_family": "tap",
+   "template": "quiz with a reply for each tile",
+   "ages_fit": {
+    "8-10": "fits: a child reads 2 or 3 short actions; the voice reads the situation"
+   },
+   "harder_steps": [
+    "2 actions, one clearly safe",
+    "3 actions, two look good, one is safest",
+    "a situation with a second step after the first choice"
+   ],
+   "model_lines": [
+    "situation(\"Если пахнет дымом\", lang=\"ru\", palette=\"red\")",
+    "i1 = action(\"Выйти и позвать взрослого\", \"Верно: уйди от дыма и скажи взрослому.\")",
+    "i2 = action(\"Спрятаться под кровать\", \"Там тебя трудно найти. Лучше выйти и позвать взрослого.\")",
+    "i3 = action(\"Открыть все окна\", \"Воздух раздувает огонь. Лучше выйти и позвать взрослого.\")",
+    "safe = safe(\"i1\")",
+    "say = \"Ты дома и чувствуешь запах дыма. Что ты сделаешь?\""
+   ],
+   "build": {
+    "template": "quiz with text tiles and a reply text for each tile",
+    "state": "$/v: the tapped action",
+    "new": [
+     "an action line with its own reply",
+     "the caption formula picks the reply of $/v",
+     "an optional safe line; with no safe line, no tile is marked wrong"
+    ],
+    "runtime": "none. Assumption, not tested: the caption is a formula of $/v over 2 or 3 texts, as the caption of scene.",
+    "note": "not tested; the replies of a sensitive topic are a decision of the owner"
+   },
+   "topics": {
+    "8-10": 8
+   },
+   "topic_ids": [
+    "body.safety-8-10",
+    "feelings.online-wellbeing",
+    "feelings.relationships-respect",
+    "feelings.values-ethics",
+    "feelings.wellbeing",
+    "world.adaptation-endangered",
+    "world.landforms-waters",
+    "world.weather-climate"
+   ],
+   "topic_count": 8,
+   "activities": 8,
+   "covered_today": "no",
+   "rank": 2
+  },
+  {
+   "id": "key",
+   "name": "follow a key",
+   "child_does": "answers yes or no at each question of a branching key (has it six legs? has it a backbone?) until the key names the thing on the picture",
+   "host_checks": "the end that the child reached is the end of the picture",
+   "check_family": "places",
+   "template": "new: key, a scene with a branch drawing and two buttons",
+   "ages_fit": {
+    "8-10": "fits: classification keys are a goal of ages 8 to 10 (England year 4 and 6)"
+   },
+   "harder_steps": [
+    "one question, two ends",
+    "two levels, four ends",
+    "three levels, six ends, two pictures to name one after the other"
+   ],
+   "model_lines": [
+    "key(\"Кто это?\", lang=\"ru\", palette=\"green\")",
+    "picture = picture(\"world.animals.spider\")",
+    "q1 = ask(\"Есть позвоночник?\", yes=\"q2\", no=\"q3\")",
+    "q3 = ask(\"Шесть ног?\", yes=\"Насекомое\", no=\"Паукообразное\")",
+    "answer = answer(\"Паукообразное\", \"Верно! У паука восемь ног.\", \"Посчитай ноги ещё раз.\")"
+   ],
+   "build": {
+    "template": "new template key",
+    "state": "$/v: the present node; a yes or no button sets it to the next node",
+    "new": [
+     "the line table of ask and answer lines",
+     "a ready plan with the branch drawing of node and branch elements",
+     "two buttons whose actions set $/v by a formula of the present node"
+    ],
+    "runtime": "none. Assumption, not tested: a button action can set $/v to a formula of $/v (lists formulas and when() exist).",
+    "note": "not tested"
+   },
+   "topics": {
+    "8-10": 2
+   },
+   "topic_ids": [
+    "world.classification",
+    "world.rocks-soil"
+   ],
+   "topic_count": 2,
+   "activities": 2,
+   "covered_today": "no",
+   "rank": 3
+  },
+  {
+   "id": "program",
+   "name": "make a program and run it",
+   "child_does": "puts 3 to 8 command blocks (step, turn, repeat) into a row and runs it; a robot walks the grid and reaches the goal or not",
+   "host_checks": "after the run, the robot stands on the goal square",
+   "check_family": "run",
+   "template": "new: program, place with a run line of predict",
+   "ages_fit": {
+    "8-10": "fits: sequence, repetition, and debugging are goals of ages 7 to 10"
+   },
+   "harder_steps": [
+    "3 blocks, a straight path",
+    "5 blocks with turns",
+    "a repeat block, or one wrong block to find and change"
+   ],
+   "model_lines": [
+    "program(\"Доведи робота\", lang=\"ru\", palette=\"indigo\")",
+    "grid = grid(5, 5, start=\"A1\", goal=\"C3\")",
+    "blocks = blocks([\"Вперёд\", \"Направо\", \"Вперёд\", \"Повтори 2\"])",
+    "say = \"Собери программу, чтобы робот дошёл до звезды.\""
+   ],
+   "build": {
+    "template": "new template program",
+    "state": "$/v: the list of placed blocks; $/t: the step of the run",
+    "new": [
+     "the place mechanic for blocks into a row",
+     "a run that walks the robot by a formula of the block list"
+    ],
+    "runtime": "probably a change: a walk of a list of commands needs a fold of the list into positions (a loop over items). The present formulas (at, map, count) may not give a running position. Not tested; size estimate 40 to 120 bytes of run-time or a host step.",
+    "note": "not tested"
+   },
+   "topics": {
+    "8-10": 2
+   },
+   "topic_ids": [
+    "making.programming",
+    "making.robots"
+   ],
+   "topic_count": 2,
+   "activities": 2,
+   "covered_today": "no",
+   "rank": 4
+  }
+ ],
+ "forms": [
+  {
+   "id": "text-tiles",
+   "for": [
+    "quiz",
+    "place"
+   ],
+   "what": "a tile holds a short text, a number, an expression, a fraction, or a small kit drawing in place of a base picture",
+   "why": "prompts/games-1.md asks for 2 to 6 pictures of the base in tiles and one line for each picture with its entry id; the band 8-10 sorts words, orders numbers, and joins fractions",
+   "model_lines": [
+    "i1 = tile(\"3/4\")",
+    "i2 = tile(\"существительное\")"
+   ],
+   "build": "a second form of the item line in the line tables of quiz and place; the tile draws a text shape in place of the image; the text cap of an option (16 characters, 12 for 5 or 6 tiles). Not tested. Run-time: none. Size: 50 to 120 lines with tests.",
+   "also": {
+    "name": "a tile with a text or a number in place of a picture",
+    "why": "a child of 8 to 10 reads; many choices of the band are terms, events, rules, or numbers with no picture (study kinds.json pick, ages 5-7: a word or a number can be a tile). prompts/games-1.md builds tiles of pictures only.",
+    "build": "a second form of the item line of quiz and place, such as i1 = word(TEXT); the tile draws the text in the place of the picture. Assumption, not tested: no run-time change, because a tile already has a label.",
+    "used_by": [
+     "pick",
+     "odd",
+     "compare",
+     "next",
+     "sort",
+     "order",
+     "pairs"
+    ],
+    "topics": [
+     "arts.music-genres-composers",
+     "arts.theatre-opera-film",
+     "body.digestion-teeth",
+     "body.safety-8-10",
+     "body.senses-nerves",
+     "body.sport-history",
+     "feelings.online-wellbeing",
+     "feelings.relationships-respect",
+     "feelings.values-ethics",
+     "making.design-technology",
+     "making.digital-content",
+     "making.internet-networks",
+     "making.programming",
+     "making.robots",
+     "people.ancient-civilisations",
+     "people.country-geography",
+     "people.country-history",
+     "people.maps-countries",
+     "people.prehistory",
+     "people.settlements-trade",
+     "people.state-citizens",
+     "people.world-cultures",
+     "world.adaptation-endangered",
+     "world.energy",
+     "world.forces",
+     "world.inheritance-fossils",
+     "world.mixtures-solutions",
+     "world.plant-life",
+     "world.rocks-soil",
+     "world.science-enquiry",
+     "world.states-of-matter"
+    ],
+    "activities": 47
+   }
+  }
+ ]
+}

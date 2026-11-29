@@ -1,0 +1,1244 @@
+{
+ "format": "The visualizations made with code of the band 8-10. A tool of content/plan/depth/tools.json keeps its id.",
+ "tools": [
+  {
+   "id": "data_table",
+   "name": "a data table",
+   "in_study": false,
+   "change": "tap a row or a cell to mark it",
+   "checks": "nothing by itself",
+   "topics": [
+    "language.parts-of-speech",
+    "numbers.graphs-data",
+    "numbers.logic",
+    "numbers.percent-ratio",
+    "numbers.price-quantity-cost",
+    "numbers.speed-distance",
+    "numbers.time-units",
+    "numbers.times-tables"
+   ],
+   "kit_today": [
+    "the data form table (2 to 4 columns, 12 rows)"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "4 columns and 12 rows at most"
+  },
+  {
+   "id": "square_grid",
+   "name": "squared paper and a hundred grid",
+   "in_study": false,
+   "change": "colour or clear cells: an area, a fraction, a percent, a bar of a chart, a mirror image, a moved shape",
+   "checks": "the count of coloured cells or the exact set (shade)",
+   "topics": [
+    "numbers.decimals",
+    "numbers.fractions",
+    "numbers.geometry-drawing",
+    "numbers.graphs-data",
+    "numbers.grid-coordinates",
+    "numbers.percent-ratio",
+    "numbers.perimeter-area",
+    "numbers.symmetry"
+   ],
+   "kit_today": [
+    "grid element (to 10 x 10)",
+    "cells template (count by a slider)"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": "grid",
+   "limits": "grid draws lines only and cells counts by a slider: a tap on a cell is the new kind shade"
+  },
+  {
+   "id": "number_line",
+   "name": "a number line through zero, with decimals, fractions, and large ranges",
+   "in_study": true,
+   "change": "move the point to a number; jump by a step; set the range (to 1000 or 1 000 000, from -10, from 0 to 1 in tenths or eighths); stand it upright for floors",
+   "checks": "the value of the point at the check (target); the number that a run lands on (predict)",
+   "topics": [
+    "numbers.decimals",
+    "numbers.fractions",
+    "numbers.large-numbers",
+    "numbers.negative-numbers",
+    "numbers.rounding-estimating",
+    "numbers.times-tables"
+   ],
+   "kit_today": [
+    "number_line element",
+    "axis element",
+    "text shapes"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "11 fixed ticks and labels only at the two ends: the model writes each other label as a text shape; no upright form"
+  },
+  {
+   "id": "timeline",
+   "name": "a time line of a day, of a hero, or of centuries",
+   "in_study": true,
+   "change": "put events on the line; walk them in order",
+   "checks": "the order of the events (order)",
+   "topics": [
+    "body.sport-history",
+    "language.characters-authors",
+    "numbers.time-units",
+    "people.ancient-civilisations",
+    "people.country-history",
+    "people.prehistory"
+   ],
+   "kit_today": [
+    "time_line element (8 points, no names)"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "time_line has 8 points and no names or pictures",
+   "change_more": "move the mark along centuries; put events in their place"
+  },
+  {
+   "id": "map_grid",
+   "name": "a map with a grid, symbols, and a key",
+   "in_study": false,
+   "change": "tap a square by its reference; pick a symbol of the key",
+   "topics": [
+    "people.regions-cities",
+    "people.maps-countries",
+    "people.country-geography",
+    "body.safety-8-10"
+   ],
+   "kit_today": "grid element, rect, text, path",
+   "limits": "an invented place only; no real map",
+   "built_by": null
+  },
+  {
+   "id": "ruler",
+   "name": "a ruler in centimetres and millimetres",
+   "in_study": true,
+   "change": "move an end of a segment to a length; read a length in cm and mm",
+   "checks": "the length at the check (target)",
+   "topics": [
+    "body.senses-nerves",
+    "numbers.decimals",
+    "numbers.geometry-drawing",
+    "numbers.units-convert"
+   ],
+   "kit_today": [
+    "ruler element (to 20 marks)"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "labels only at 0 and the end; at most 20 marks, so millimetres do not fit",
+   "change_more": "move an end to a length"
+  },
+  {
+   "id": "clock",
+   "name": "a clock to the minute, with Roman or Arabic numbers, and a 24-hour time",
+   "in_study": true,
+   "change": "turn the hands to the minute; see the 12-hour and the 24-hour time",
+   "checks": "the time at the check (target)",
+   "topics": [
+    "body.health-prevention",
+    "numbers.roman-numerals",
+    "numbers.time-units"
+   ],
+   "kit_today": [
+    "clock element (hours and minutes)",
+    "text shapes"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "no numbers on the face: 12 text shapes take most of the shape cap",
+   "change_more": "move the hands"
+  },
+  {
+   "id": "column_layout",
+   "name": "a written calculation in columns: addition and subtraction with carries, multiplication, long division",
+   "in_study": false,
+   "change": "fill each digit and each carry from right to left; walk the solution step by step",
+   "checks": "each digit slot against the digit that the kit computes (type, column form)",
+   "topics": [
+    "numbers.add-sub-written",
+    "numbers.decimals",
+    "numbers.written-multiply-divide"
+   ],
+   "kit_today": [
+    "text shapes (a 3-digit sum fits in 13 shapes)"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": "type",
+   "limits": "no layout in the kit: the model places each digit, so a 4-digit sum with carries comes near 20 shapes and the columns can slip; the layout of long division differs by country"
+  },
+  {
+   "id": "place_value_chart",
+   "name": "a place value chart to millions and to hundredths",
+   "in_study": false,
+   "change": "put digits or counters into columns; a digit moves left or right when the number is multiplied or divided by 10, 100, 1000",
+   "checks": "the digit of each column (place with number tiles)",
+   "topics": [
+    "numbers.decimals",
+    "numbers.large-numbers",
+    "numbers.written-multiply-divide"
+   ],
+   "kit_today": [
+    "rect and text shapes"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "7 columns of a head, a box, and a digit are 21 shapes, over the cap of 20"
+  },
+  {
+   "id": "array",
+   "name": "rows and columns of dots, and factor rectangles",
+   "in_study": true,
+   "change": "change the rows and the columns; pick a factor pair",
+   "checks": "the product or the factor pair (type or pick)",
+   "topics": [
+    "numbers.factors-primes",
+    "numbers.times-tables"
+   ],
+   "kit_today": [
+    "cell_block element (to 6 x 6)",
+    "rect shapes"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "cell_block stops at 6 x 6, and 1 x 12 or 7 x 8 needs more"
+  },
+  {
+   "id": "balance",
+   "name": "a balance with a box for the unknown",
+   "in_study": true,
+   "change": "put a weight on a pan; the beam tilts or stands level",
+   "checks": "the weight that makes the beam level (target)",
+   "topics": [
+    "numbers.equations-unknown",
+    "world.mixtures-solutions"
+   ],
+   "kit_today": [
+    "free shapes; tools-1 writes math.tools.balance"
+   ],
+   "ready_today": false,
+   "stage": "tools-1",
+   "drawn_by": null,
+   "limits": "nothing in the kit; the ready screen of tools-1 has a fixed left weight and no box",
+   "change_more": "put loads on the pans and see the beam tilt or stand level"
+  },
+  {
+   "id": "class_key",
+   "name": "a branching key",
+   "in_study": false,
+   "change": "answer yes or no to go down the key",
+   "topics": [
+    "world.classification",
+    "world.rocks-soil"
+   ],
+   "kit_today": "branch, node elements, text",
+   "limits": "at most three levels and six ends fit",
+   "built_by": null
+  },
+  {
+   "id": "code_blocks",
+   "name": "command blocks and a robot on a grid",
+   "in_study": false,
+   "change": "put commands in a row and run them",
+   "topics": [
+    "making.robots",
+    "making.programming"
+   ],
+   "kit_today": "rect, text, grid element, path, animate",
+   "limits": "a run of a block row needs a formula for each step; loops multiply the steps",
+   "built_by": null
+  },
+  {
+   "id": "coins",
+   "name": "coins and notes of no country",
+   "in_study": true,
+   "change": "put coins and notes into a hand until the sum is right; take the change",
+   "checks": "the sum in the hand (build)",
+   "topics": [
+    "numbers.price-quantity-cost",
+    "people.settlements-trade"
+   ],
+   "kit_today": [
+    "circle and text shapes"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "nothing in the kit; real coins differ by country",
+   "change_more": "add coins to a sum"
+  },
+  {
+   "id": "coordinate_grid",
+   "name": "a coordinate grid with numbered axes",
+   "in_study": false,
+   "change": "tap a point; move a shape by steps; read a pair of numbers",
+   "checks": "the tapped point (spot) or the cells of the moved shape (shade)",
+   "topics": [
+    "numbers.grid-coordinates",
+    "numbers.number-patterns"
+   ],
+   "kit_today": [
+    "grid element",
+    "math.figures.coordinate_plane (a still vector entry)"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "two axes with 11 numbers each pass the shape cap; four quadrants need negative labels"
+  },
+  {
+   "id": "data_chart",
+   "name": "a bar chart and a line graph",
+   "in_study": false,
+   "change": "tap a bar or a point to mark it",
+   "checks": "nothing by itself; a type task can ask about it",
+   "topics": [
+    "numbers.chance",
+    "numbers.graphs-data"
+   ],
+   "kit_today": [
+    "the data form chart (bar or line, 8 points)"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "no pie chart, no line plot, no pictogram; a type screen draws its bars with bar elements"
+  },
+  {
+   "id": "feelings_scale",
+   "name": "a scale of feelings or of mood colours",
+   "in_study": true,
+   "change": "move the level",
+   "checks": "nothing",
+   "topics": [
+    "feelings.wellbeing",
+    "language.poetry-devices"
+   ],
+   "kit_today": [
+    "level_bar element"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "level_bar has no faces; the colours are shapes",
+   "change_more": "move along a scale from calm to strong"
+  },
+  {
+   "id": "fraction_parts",
+   "name": "fraction strips and parts of a circle",
+   "in_study": true,
+   "change": "cut into 2 to 12 equal parts; colour parts; join two strips",
+   "checks": "the coloured parts (shade) or the sum (predict)",
+   "topics": [
+    "numbers.fraction-operations",
+    "numbers.fractions"
+   ],
+   "kit_today": [
+    "fraction_bar element (to 12 parts)",
+    "sector element"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "sector draws one part of a circle; no pie cut into equal pieces"
+  },
+  {
+   "id": "fraction_wall",
+   "name": "a fraction wall",
+   "in_study": false,
+   "change": "pick a row (halves to eighths); see which parts are equal",
+   "checks": "the greater or the equal fraction (compare, pairs)",
+   "topics": [
+    "numbers.fraction-operations",
+    "numbers.fractions"
+   ],
+   "kit_today": [
+    "fraction_bar element in rows"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "more than 6 rows with labels pass the shape cap"
+  },
+  {
+   "id": "globe",
+   "name": "a globe with lines, zones, and day and night",
+   "in_study": false,
+   "change": "turn the globe; pick the equator, a zone, or a time zone",
+   "topics": [
+    "world.weather-climate",
+    "people.maps-countries"
+   ],
+   "kit_today": "circle, arc, path",
+   "limits": "no country borders; continents need a ready drawing",
+   "built_by": null
+  },
+  {
+   "id": "particles",
+   "name": "particles of a solid, a liquid, and a gas",
+   "in_study": false,
+   "change": "heat or cool to change the state",
+   "topics": [
+    "world.states-of-matter",
+    "world.mixtures-solutions"
+   ],
+   "kit_today": "dots, circle, animate",
+   "limits": "the play line moves the dots; spacing is a formula of $/v",
+   "built_by": null
+  },
+  {
+   "id": "polygon_family",
+   "name": "polygons and their properties",
+   "in_study": false,
+   "change": "pick a triangle or a quadrilateral; its equal sides, right angles, parallel sides, and lines of symmetry are marked",
+   "checks": "the group of a shape (sort)",
+   "topics": [
+    "numbers.shape-properties",
+    "numbers.symmetry"
+   ],
+   "kit_today": [
+    "polygon and line shapes"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "the marks of equal sides are lines that the model places"
+  },
+  {
+   "id": "rock_layers",
+   "name": "layers of rock and soil",
+   "in_study": false,
+   "change": "step through the layers; dig deeper",
+   "topics": [
+    "world.inheritance-fossils",
+    "world.rocks-soil"
+   ],
+   "kit_today": "layers element, use of fossil and stone pictures",
+   "limits": "fixed count of layers",
+   "built_by": null
+  },
+  {
+   "id": "solids",
+   "name": "solids as kit figures: cube, cuboid, sphere, cylinder, cone, pyramid",
+   "in_study": false,
+   "change": "pick a solid; its faces, edges, and vertices are marked",
+   "checks": "the tapped part (spot)",
+   "topics": [
+    "numbers.shape-properties",
+    "numbers.volume"
+   ],
+   "kit_today": [
+    "math.figures.cube, cylinder, cone (vector entries with parts)"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "the base has no sphere, cuboid, or pyramid; set and quiz take no vector figure as a tile"
+  },
+  {
+   "id": "thermometer",
+   "name": "a thermometer with a scale below zero",
+   "in_study": true,
+   "change": "move the column to a temperature below or above zero",
+   "checks": "the temperature at the check (target)",
+   "topics": [
+    "numbers.negative-numbers",
+    "world.states-of-matter"
+   ],
+   "kit_today": [
+    "thermometer element (0 to 1, no numbers)"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "a value from 0 to 1 with no scale, so a negative temperature needs text marks; tools-1 math.tools.thermometer has marks only",
+   "change_more": "move the column to a temperature"
+  },
+  {
+   "id": "timer",
+   "name": "a timer",
+   "in_study": false,
+   "change": "start the timer; see the time run down",
+   "checks": "nothing",
+   "topics": [
+    "language.handwriting-fluent",
+    "language.speaking-presenting"
+   ],
+   "kit_today": [
+    "dial element",
+    "arc shape",
+    "the play line"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "none"
+  },
+  {
+   "id": "abacus",
+   "name": "an abacus with rods and beads",
+   "in_study": false,
+   "change": "move beads up and down on a rod",
+   "checks": "the number that the beads show (target)",
+   "topics": [
+    "numbers.large-numbers"
+   ],
+   "kit_today": [
+    "circle and line shapes"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "nothing in the kit; 9 beads on 6 rods pass the shape cap"
+  },
+  {
+   "id": "area_model",
+   "name": "an area model of multiplication",
+   "in_study": false,
+   "change": "change the tens and the ones of each factor; walk the four parts and their sum",
+   "checks": "the sum of the parts (type)",
+   "topics": [
+    "numbers.written-multiply-divide"
+   ],
+   "kit_today": [
+    "rect and text shapes"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "4 parts, 4 products, and a sum fit in about 10 shapes"
+  },
+  {
+   "id": "arm_muscles",
+   "name": "an arm with two muscles",
+   "in_study": false,
+   "change": "bend and straighten the arm",
+   "topics": [
+    "body.skeleton-muscles"
+   ],
+   "kit_today": "path, polygon, animate",
+   "limits": "one arm only, a simple model",
+   "built_by": null
+  },
+  {
+   "id": "bar_model",
+   "name": "a bar model",
+   "in_study": true,
+   "change": "fill the parts and the whole; compare two bars for more by and times more",
+   "checks": "each part of the bar (build with number tiles)",
+   "topics": [
+    "numbers.word-problems"
+   ],
+   "kit_today": [
+    "stacked_bar element (three shares, no labels)",
+    "brace element"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "stacked_bar draws three shares with no labels; the brace and the question mark are separate lines"
+  },
+  {
+   "id": "calendar",
+   "name": "a week strip and a circle of months",
+   "in_study": true,
+   "change": "step a day or a month",
+   "topics": [
+    "people.religious-cultures"
+   ],
+   "kit_today": "rect, text",
+   "limits": "names of days and months are words of the request language",
+   "built_by": "tools-1 builds one fixed screen of this tool; it does not do the activities of this plan"
+  },
+  {
+   "id": "chance_scale",
+   "name": "a scale from impossible to certain",
+   "in_study": false,
+   "change": "put an event on the scale",
+   "checks": "the order of events (order)",
+   "topics": [
+    "numbers.chance"
+   ],
+   "kit_today": [
+    "axis element",
+    "level_bar element"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "event names longer than 16 characters do not fit a tile"
+  },
+  {
+   "id": "circuit",
+   "name": "an electric circuit",
+   "in_study": false,
+   "change": "close or open the switch; add a cell; take out a part",
+   "topics": [
+    "world.electricity"
+   ],
+   "kit_today": "line, rect, circle, glow on the bulb",
+   "limits": "the model draws wires and symbols slowly; a ready plan with gaps in fixed places is needed",
+   "built_by": null
+  },
+  {
+   "id": "compass",
+   "name": "a compass rose",
+   "in_study": true,
+   "change": "turn to one of eight points",
+   "topics": [
+    "people.maps-countries"
+   ],
+   "kit_today": "straight_arrow, circle, text",
+   "limits": "eight points and their names fit; the names are words of the request language",
+   "built_by": null
+  },
+  {
+   "id": "construction",
+   "name": "a construction with a ruler, a set square, and a compass",
+   "in_study": false,
+   "change": "walk the steps; the compass arc grows with a slider",
+   "checks": "nothing: the child draws on paper",
+   "topics": [
+    "numbers.geometry-drawing"
+   ],
+   "kit_today": [
+    "line and arc shapes"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "a free drawing by a finger is the kind trace"
+  },
+  {
+   "id": "conversion_ladder",
+   "name": "a ladder of units",
+   "in_study": false,
+   "change": "move a value up or down the ladder (km, m, cm, mm; t, kg, g; l, ml; h, min, s)",
+   "checks": "the converted value (type, pairs)",
+   "topics": [
+    "numbers.units-convert"
+   ],
+   "kit_today": [
+    "rect, arrow, and text shapes"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "the steps of one ladder only; a mixed unit (3 km 250 m) is a text"
+  },
+  {
+   "id": "dice",
+   "name": "dice faces and domino tiles",
+   "in_study": true,
+   "change": "roll; read the face",
+   "checks": "nothing: no random number",
+   "topics": [
+    "numbers.chance"
+   ],
+   "kit_today": [
+    "circle shapes"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "dots draws 5 in a row, not the dice pattern; no random number"
+  },
+  {
+   "id": "expression_tree",
+   "name": "a calculation tree with step numbers",
+   "in_study": false,
+   "change": "walk the operations in their order; see the value of each step",
+   "checks": "the order of the steps (order) or the value (type, predict)",
+   "topics": [
+    "numbers.order-of-operations"
+   ],
+   "kit_today": [
+    "branch and node elements",
+    "text shapes"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "branch has one level; a tree of three steps is drawn from nodes and lines by the model"
+  },
+  {
+   "id": "family_tree",
+   "name": "a family tree of three generations",
+   "in_study": false,
+   "change": "step from the child to the parents and grandparents",
+   "topics": [
+    "people.family-life"
+   ],
+   "kit_today": "branch element, use of family pictures",
+   "limits": "a fixed tree of seven places; families differ",
+   "built_by": null
+  },
+  {
+   "id": "food_plate",
+   "name": "a plate with food groups",
+   "in_study": false,
+   "change": "put foods into the parts of a plate",
+   "topics": [
+    "body.nutrition"
+   ],
+   "kit_today": "sector element, use of food pictures",
+   "limits": "the parts of a plate differ by country guide",
+   "built_by": null
+  },
+  {
+   "id": "force_meter",
+   "name": "a force meter",
+   "in_study": false,
+   "change": "hang a load and read the scale",
+   "topics": [
+    "world.forces"
+   ],
+   "kit_today": "spring element, rect, text",
+   "limits": "plain marks; no unit of a country",
+   "built_by": null
+  },
+  {
+   "id": "function_machine",
+   "name": "a function machine with an in and out table",
+   "in_study": false,
+   "change": "put a number in; the rule acts; find the rule from the table",
+   "checks": "the output for a new input (type)",
+   "topics": [
+    "numbers.number-patterns"
+   ],
+   "kit_today": [
+    "rect, arrow, and text shapes"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "a table of more than 4 rows passes the shape cap"
+  },
+  {
+   "id": "hundred_square",
+   "name": "a hundred square",
+   "in_study": true,
+   "change": "tap a number; colour the multiples of a number; cross out numbers for a sieve",
+   "checks": "the set of coloured numbers (shade)",
+   "topics": [
+    "numbers.factors-primes"
+   ],
+   "kit_today": [
+    "cells template (100 cells, no numbers, no tap)"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": "grid",
+   "limits": "the template cells draws up to 100 cells with a slider, with no numbers and no tap"
+  },
+  {
+   "id": "illusion",
+   "name": "an optical illusion",
+   "in_study": false,
+   "change": "switch the helper lines on and off",
+   "topics": [
+    "body.senses-nerves"
+   ],
+   "kit_today": "line, arrow, circle",
+   "limits": "a few classic illusions only",
+   "built_by": null
+  },
+  {
+   "id": "jug",
+   "name": "a measuring jug in litres and millilitres",
+   "in_study": true,
+   "change": "fill to a mark",
+   "checks": "the level at the check (target)",
+   "topics": [
+    "numbers.units-convert"
+   ],
+   "kit_today": [
+    "beaker element"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "beaker and tank have no marks with numbers"
+  },
+  {
+   "id": "light_ray",
+   "name": "a light ray, a thing, and its shadow",
+   "in_study": false,
+   "change": "move the torch or the thing; turn a mirror",
+   "topics": [
+    "world.light-shadows"
+   ],
+   "kit_today": "line, polygon, arrow, use of torch picture",
+   "limits": "a shadow length is a formula; reflection only on a flat mirror",
+   "built_by": null
+  },
+  {
+   "id": "lines_angles",
+   "name": "lines and angles",
+   "in_study": false,
+   "change": "pick a segment, a ray, a line, parallel or perpendicular lines, an acute, right, or obtuse angle",
+   "checks": "the tapped line or angle (spot); the group of an angle (sort)",
+   "topics": [
+    "numbers.angles-lines"
+   ],
+   "kit_today": [
+    "line and arrow shapes",
+    "angle_mark element"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "none for a drawing of up to 6 lines"
+  },
+  {
+   "id": "magnet_field",
+   "name": "a bar magnet and its poles",
+   "in_study": false,
+   "change": "turn one magnet so poles meet; bring a thing near",
+   "topics": [
+    "world.magnets"
+   ],
+   "kit_today": "rect, text of N and S, arrow",
+   "limits": "pole letters are text of the request language",
+   "built_by": null
+  },
+  {
+   "id": "mean_towers",
+   "name": "towers of cubes made level (the mean)",
+   "in_study": false,
+   "change": "play the towers until they are level",
+   "checks": "nothing; a type task asks for the mean",
+   "topics": [
+    "numbers.graphs-data"
+   ],
+   "kit_today": [
+    "rect shapes",
+    "the play line"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "at most 5 towers"
+  },
+  {
+   "id": "morpheme_marks",
+   "name": "the scheme marks of word parts",
+   "in_study": false,
+   "change": "walk the parts of a word; each part gets its mark (an arc, a roof, a box)",
+   "checks": "nothing by itself; mark checks the tapped part",
+   "topics": [
+    "language.word-structure"
+   ],
+   "kit_today": [
+    "none: read has kinds 1 to 3 and an accent only"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "read has 3 kinds for 4 types of parts and no arc, roof, or box over a unit"
+  },
+  {
+   "id": "motion_line",
+   "name": "a road with distance marks and moving things",
+   "in_study": false,
+   "change": "play the motion; change the speed; see where two things meet",
+   "checks": "the hour or the place of the meeting (predict)",
+   "topics": [
+    "numbers.speed-distance"
+   ],
+   "kit_today": [
+    "line, text shapes",
+    "use() of a base picture",
+    "the play line"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "a road of more than 10 marks passes the shape cap"
+  },
+  {
+   "id": "nets",
+   "name": "nets of a cube and a pyramid",
+   "in_study": false,
+   "change": "fold and unfold a net",
+   "checks": "the net that folds into the solid (pick)",
+   "topics": [
+    "numbers.shape-properties"
+   ],
+   "kit_today": [
+    "polygon shapes",
+    "the play line"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "a fold in 3D is not a shape of the kit; the model can only slide flat faces"
+  },
+  {
+   "id": "network",
+   "name": "computers joined in a network",
+   "in_study": false,
+   "change": "send a message from one computer to another",
+   "topics": [
+    "making.internet-networks"
+   ],
+   "kit_today": "node, link elements, flow",
+   "limits": "a fixed small network",
+   "built_by": null
+  },
+  {
+   "id": "orbit",
+   "name": "the Earth, the Sun, and the Moon",
+   "in_study": false,
+   "change": "move the Earth along its path or turn it; move the Moon",
+   "topics": [
+    "world.earth-space"
+   ],
+   "kit_today": "circle, arc, use of earth, sun, moon pictures, animate",
+   "limits": "the lit half of the Moon needs a shape formula; seasons need a tilted axis",
+   "built_by": null
+  },
+  {
+   "id": "paper_bridge",
+   "name": "a paper bridge test",
+   "in_study": false,
+   "change": "pick a shape of paper and add weights",
+   "topics": [
+    "making.design-technology"
+   ],
+   "kit_today": "polygon, rect, use of coin-like shapes",
+   "limits": "a model of the result, not a measured result",
+   "built_by": null
+  },
+  {
+   "id": "pie_chart",
+   "name": "a pie chart",
+   "in_study": false,
+   "change": "tap a sector; see its share",
+   "checks": "the matching chart (pick)",
+   "topics": [
+    "numbers.graphs-data"
+   ],
+   "kit_today": [
+    "sector and donut elements (one share)"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "sector and donut draw one share only"
+  },
+  {
+   "id": "pixel_grid",
+   "name": "a pixel grid",
+   "in_study": false,
+   "change": "tap cells to colour a picture",
+   "topics": [
+    "arts.digital-art"
+   ],
+   "kit_today": "grid element, rect, tap regions",
+   "limits": "a tap sets one bound value; a grid of many cells needs one value for each cell",
+   "built_by": null
+  },
+  {
+   "id": "protractor",
+   "name": "a protractor",
+   "in_study": false,
+   "change": "turn a ray until the scale shows the degrees",
+   "checks": "the angle at the check (target)",
+   "topics": [
+    "numbers.angles-lines"
+   ],
+   "kit_today": [
+    "angle_mark element (no scale)",
+    "arc and text shapes"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "angle_mark has no scale of degrees"
+  },
+  {
+   "id": "ramp",
+   "name": "a ramp with a car",
+   "in_study": true,
+   "change": "change the slope or the surface",
+   "topics": [
+    "world.forces"
+   ],
+   "kit_today": "polygon, use of a car picture, animate",
+   "limits": "friction is a choice of three surfaces, not a number",
+   "built_by": null
+  },
+  {
+   "id": "sentence_marks",
+   "name": "the marks of sentence parts",
+   "in_study": false,
+   "change": "walk the parts of a sentence; each part gets its underline (one line, two lines, a wavy line) or a clause bracket",
+   "checks": "nothing by itself; mark checks the tapped words",
+   "topics": [
+    "language.sentence-structure"
+   ],
+   "kit_today": [
+    "none: read has kinds 1 to 3 and an accent only"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "read has no underline or bracket under a unit"
+  },
+  {
+   "id": "solar_system",
+   "name": "the planets in their order",
+   "in_study": false,
+   "change": "step from the Sun to Neptune",
+   "topics": [
+    "world.earth-space"
+   ],
+   "kit_today": "circle, arc, use of planet pictures",
+   "limits": "sizes and distances are not to one scale; the screen must say so",
+   "built_by": null
+  },
+  {
+   "id": "sound_wave",
+   "name": "a sound wave",
+   "in_study": false,
+   "change": "change loudness and pitch",
+   "topics": [
+    "world.sound"
+   ],
+   "kit_today": "wave element",
+   "limits": "a picture of a wave, no sound",
+   "built_by": null
+  },
+  {
+   "id": "spinner",
+   "name": "a spinner and a bag of coloured balls",
+   "in_study": false,
+   "change": "change the share of a colour; spin",
+   "checks": "nothing: a run of the kit is the same each time",
+   "topics": [
+    "numbers.chance"
+   ],
+   "kit_today": [
+    "polygon and arc shapes",
+    "the play line"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "the kit has no random number, so a spin always lands in one place"
+  },
+  {
+   "id": "staff",
+   "name": "a music staff with notes",
+   "in_study": false,
+   "change": "move a note up or down; change its length",
+   "topics": [
+    "arts.music-notation"
+   ],
+   "kit_today": "line, circle, path, text",
+   "limits": "note names differ by country (do-re-mi or letters); the model writes them",
+   "built_by": null
+  },
+  {
+   "id": "times_grid",
+   "name": "a multiplication table grid to 10 x 10 or 12 x 12",
+   "in_study": false,
+   "change": "pick a row and a column; their cell and its product light",
+   "checks": "the tapped cell (spot); the coloured cells of a pattern (shade)",
+   "topics": [
+    "numbers.times-tables"
+   ],
+   "kit_today": [
+    "cells template (100 cells, no numbers, no tap)"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "144 cells with numbers pass the cells template and the shape cap"
+  },
+  {
+   "id": "unit_cubes",
+   "name": "a cuboid of unit cubes in layers",
+   "in_study": false,
+   "change": "add or take a layer; change the length, the width, and the height",
+   "checks": "the count of cubes (type)",
+   "topics": [
+    "numbers.volume"
+   ],
+   "kit_today": [
+    "box element",
+    "polygon shapes"
+   ],
+   "ready_today": false,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "each cube is one shape, so 24 cubes pass the cap; the model draws faces with layer lines"
+  },
+  {
+   "id": "venn",
+   "name": "a Venn diagram of two sets",
+   "in_study": false,
+   "change": "put an item into a region",
+   "checks": "the region of each item (sort)",
+   "topics": [
+    "numbers.logic"
+   ],
+   "kit_today": [
+    "circle shapes with opacity",
+    "text shapes"
+   ],
+   "ready_today": true,
+   "stage": null,
+   "drawn_by": null,
+   "limits": "4 regions (with neither) pass the 3 groups of place"
+  },
+  {
+   "id": "water_cycle",
+   "name": "the water cycle",
+   "in_study": false,
+   "change": "step through evaporation, condensation, rain, and flow",
+   "topics": [
+    "world.states-of-matter"
+   ],
+   "kit_today": "path, flow, arrow, use of cloud and sun pictures",
+   "limits": "one fixed layout; steps only",
+   "built_by": null
+  },
+  {
+   "id": "world_map",
+   "name": "a world map with land and water",
+   "in_study": true,
+   "change": "pick a continent, an ocean, or a zone to light it",
+   "topics": [
+    "world.natural-zones"
+   ],
+   "kit_today": "path shapes only (no map element)",
+   "limits": "the model cannot draw continents from shapes in time; needs a ready drawing with no borders",
+   "built_by": null
+  }
+ ],
+ "diagrams": [
+  {
+   "diagram": "a food chain",
+   "topics": [
+    "world.food-chains"
+   ],
+   "best": "ready pictures in a place row (sun, plant, prey, predator) plus one ready screen with arrows (world.animals.forest_chain)",
+   "why": "each link is a thing of the world with a picture of the base; the arrows are two kit shapes",
+   "child_does": "puts the links in order; finds the missing link"
+  },
+  {
+   "diagram": "a life cycle",
+   "topics": [
+    "world.life-cycles"
+   ],
+   "best": "ready pictures on a ring of place; the steps screens world.animals.frog_growth and butterfly_growth are on main",
+   "why": "the stages are pictures of the base; a ring is a layout of place",
+   "child_does": "puts the stages on the ring; taps what comes next"
+  },
+  {
+   "diagram": "the water cycle",
+   "topics": [
+    "world.states-of-matter"
+   ],
+   "best": "a ready screen (world.weather.water_cycle) drawn by the kit (tool water_cycle) with the sun and cloud pictures",
+   "why": "the arrows and the moving drop are kit shapes; a fixed picture cannot show the steps",
+   "child_does": "steps through the cycle; puts the four steps in order"
+  },
+  {
+   "diagram": "an electric circuit",
+   "topics": [
+    "world.electricity",
+    "making.robots"
+   ],
+   "best": "a kit drawing (tool circuit) with fixed gaps; the battery and the bulb are ready pictures only for naming",
+   "why": "a circuit must open and close and the bulb must glow by a formula; symbols are figures, not things",
+   "child_does": "closes the switch; puts parts into gaps; picks the circuit that lights"
+  },
+  {
+   "diagram": "the planets",
+   "topics": [
+    "world.earth-space"
+   ],
+   "best": "ready pictures of the eight planets (four on main or planned here) on a kit row (tool solar_system), in a ready screen",
+   "why": "planets are things of the world; the order and the orbit lines are kit shapes; sizes and distances cannot be to one scale",
+   "child_does": "steps from the Sun; puts four planets in order in each round"
+  },
+  {
+   "diagram": "the skeleton",
+   "topics": [
+    "body.skeleton-muscles"
+   ],
+   "best": "the ready picture body.human.skeleton with part marks (it has parts) and a parts walk",
+   "why": "the base has it with parts; a find needs only the spot template",
+   "child_does": "taps the bone that the voice names; joins a bone to what it protects"
+  },
+  {
+   "diagram": "the heart",
+   "topics": [
+    "body.heart-lungs"
+   ],
+   "best": "the ready picture body.human.heart with part marks; the blood vessels as a vector entry with layers (body.human.circulation)",
+   "why": "the heart has parts in the base; a whole-body picture of vessels from the image model may draw wrong vessels, so a plain vector outline is safer",
+   "child_does": "taps the part that the voice names; breathes with the lungs"
+  },
+  {
+   "diagram": "the digestive system and the teeth",
+   "topics": [
+    "body.digestion-teeth"
+   ],
+   "best": "new ready pictures with part marks (body.human.digestive_system, body.human.jaw) and a parts walk",
+   "why": "organs and teeth are things that the image model can draw in the style; parts give the walk and the find",
+   "child_does": "puts the organs in the order of food; taps a kind of tooth"
+  },
+  {
+   "diagram": "the eye, the ear, and the nerves",
+   "topics": [
+    "body.senses-nerves",
+    "world.sound",
+    "world.light-shadows"
+   ],
+   "best": "the ready pictures body.human.eye and body.human.ear with part marks; nerves as a vector entry with layers (body.human.nervous_system)",
+   "why": "eye and ear have parts in the base; a nerve net from the image model is doubtful",
+   "child_does": "taps a part; orders the path of a signal"
+  },
+  {
+   "diagram": "particles of solids, liquids, and gases",
+   "topics": [
+    "world.states-of-matter",
+    "world.mixtures-solutions"
+   ],
+   "best": "a kit drawing (tool particles) in a ready screen",
+   "why": "the dots move with a slider of heat; no picture can do it",
+   "child_does": "moves the heat slider and sees the state change"
+  },
+  {
+   "diagram": "rock and soil layers",
+   "topics": [
+    "world.rocks-soil",
+    "world.inheritance-fossils"
+   ],
+   "best": "a kit drawing (tool rock_layers, the layers element) with fossil pictures of the base",
+   "why": "layers are bands of colour; the fossils are pictures on main",
+   "child_does": "taps the oldest layer or the layer with the fossil"
+  },
+  {
+   "diagram": "a shadow and a light ray",
+   "topics": [
+    "world.light-shadows"
+   ],
+   "best": "a kit drawing (tool light_ray) with the torch picture, in a ready screen",
+   "why": "the length of the shadow follows the light by a formula",
+   "child_does": "moves the light and sees the shadow; predicts where it falls"
+  }
+ ]
+}

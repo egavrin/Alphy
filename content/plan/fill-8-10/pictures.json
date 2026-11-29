@@ -1,0 +1,1490 @@
+[
+ {
+  "id": "space.sky.jupiter",
+  "names": {
+   "ru": "Юпитер",
+   "en": "Jupiter"
+  },
+  "line": "The planet Jupiter, a striped ball with a red spot.",
+  "topics": [
+   "world.earth-space"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "space.sky.mars",
+  "names": {
+   "ru": "Марс",
+   "en": "Mars"
+  },
+  "line": "The planet Mars, a red-orange ball with white poles.",
+  "topics": [
+   "world.earth-space"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "space.sky.mercury",
+  "names": {
+   "ru": "Меркурий",
+   "en": "Mercury"
+  },
+  "line": "The planet Mercury, a grey cratered ball.",
+  "topics": [
+   "world.earth-space"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "space.sky.neptune",
+  "names": {
+   "ru": "Нептун",
+   "en": "Neptune"
+  },
+  "line": "The planet Neptune, a deep blue ball.",
+  "topics": [
+   "world.earth-space"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "space.sky.uranus",
+  "names": {
+   "ru": "Уран",
+   "en": "Uranus"
+  },
+  "line": "The planet Uranus, a pale blue-green ball with a thin ring.",
+  "topics": [
+   "world.earth-space"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "space.sky.venus",
+  "names": {
+   "ru": "Венера",
+   "en": "Venus"
+  },
+  "line": "The planet Venus, a pale yellow cloudy ball.",
+  "topics": [
+   "world.earth-space"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.arctic_fox",
+  "names": {
+   "ru": "песец",
+   "en": "arctic fox"
+  },
+  "line": "One white arctic fox, side view.",
+  "topics": [
+   "world.adaptation-endangered",
+   "world.natural-zones"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.beetle",
+  "names": {
+   "ru": "жук",
+   "en": "beetle"
+  },
+  "line": "One brown beetle with hard wing cases, top view.",
+  "topics": [
+   "world.classification"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.chameleon",
+  "names": {
+   "ru": "хамелеон",
+   "en": "chameleon"
+  },
+  "line": "One green chameleon with a curled tail, side view.",
+  "topics": [
+   "world.adaptation-endangered"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.heron",
+  "names": {
+   "ru": "цапля",
+   "en": "heron"
+  },
+  "line": "One grey heron with a long pointed beak and long legs, side view.",
+  "topics": [
+   "world.food-chains",
+   "world.inheritance-fossils"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.kittens_litter",
+  "names": {
+   "ru": "котята одного помёта",
+   "en": "litter of kittens"
+  },
+  "line": "Three kittens of one litter with different coat colours, sitting side by side.",
+  "topics": [
+   "world.inheritance-fossils"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.mouse",
+  "names": {
+   "ru": "мышь",
+   "en": "mouse"
+  },
+  "line": "One field mouse, side view.",
+  "topics": [
+   "world.food-chains"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.snow_leopard",
+  "names": {
+   "ru": "снежный барс",
+   "en": "snow leopard"
+  },
+  "line": "One snow leopard with grey spotted fur and a long thick tail, side view.",
+  "topics": [
+   "world.adaptation-endangered"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.spider",
+  "names": {
+   "ru": "паук",
+   "en": "spider"
+  },
+  "line": "One garden spider with eight legs, top view.",
+  "topics": [
+   "world.classification"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.animals.woodpecker",
+  "names": {
+   "ru": "дятел",
+   "en": "woodpecker"
+  },
+  "line": "One woodpecker with a strong straight beak, side view.",
+  "topics": [
+   "world.inheritance-fossils"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.clothes.sunglasses",
+  "names": {
+   "ru": "солнцезащитные очки",
+   "en": "sunglasses"
+  },
+  "line": "One pair of sunglasses with dark lenses, front view.",
+  "topics": [
+   "world.light-shadows",
+   "body.health-prevention"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.dinosaurs.dinosaur_skeleton",
+  "names": {
+   "ru": "скелет динозавра",
+   "en": "dinosaur skeleton"
+  },
+  "line": "One fossil skeleton of a long-necked dinosaur, side view, with no stand and no text.",
+  "topics": [
+   "world.inheritance-fossils"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.energy.solar_panel",
+  "names": {
+   "ru": "солнечная батарея",
+   "en": "solar panel"
+  },
+  "line": "One blue solar panel on a small stand, tilted to the light.",
+  "topics": [
+   "world.energy",
+   "world.environment-resources"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.energy.wind_turbine",
+  "names": {
+   "ru": "ветряк",
+   "en": "wind turbine"
+  },
+  "line": "One white wind turbine with three blades on a tall tower.",
+  "topics": [
+   "world.energy",
+   "world.environment-resources"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.food.milk_glass",
+  "names": {
+   "ru": "стакан молока",
+   "en": "glass of milk"
+  },
+  "line": "One glass of milk, side view.",
+  "topics": [
+   "world.states-of-matter",
+   "world.energy"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.food.sugar_cubes",
+  "names": {
+   "ru": "кусочки сахара",
+   "en": "sugar cubes"
+  },
+  "line": "Four white sugar cubes in a small heap.",
+  "topics": [
+   "world.mixtures-solutions",
+   "body.nutrition"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.history.amphora",
+  "names": {
+   "ru": "амфора",
+   "en": "amphora"
+  },
+  "line": "One plain clay amphora with two handles, no painting on it.",
+  "topics": [
+   "people.ancient-civilisations",
+   "body.sport-history"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.history.laurel_wreath",
+  "names": {
+   "ru": "лавровый венок",
+   "en": "laurel wreath"
+  },
+  "line": "One green laurel wreath.",
+  "topics": [
+   "people.ancient-civilisations",
+   "body.sport-history"
+  ],
+  "priority": 1,
+  "batch": 1
+ },
+ {
+  "id": "world.household.cold_glass",
+  "names": {
+   "ru": "запотевший стакан",
+   "en": "glass with condensation"
+  },
+  "line": "One glass of ice water with water drops on the outside.",
+  "topics": [
+   "world.states-of-matter"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.household.kitchen_scale",
+  "names": {
+   "ru": "кухонные весы",
+   "en": "kitchen scale"
+  },
+  "line": "One kitchen scale with a flat pan and a round dial with plain marks, no digits.",
+  "topics": [
+   "world.mixtures-solutions",
+   "world.science-enquiry"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.household.metal_spoon",
+  "names": {
+   "ru": "металлическая ложка",
+   "en": "metal spoon"
+  },
+  "line": "One shiny metal spoon, top view.",
+  "topics": [
+   "world.material-changes",
+   "world.electricity"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.household.sieve",
+  "names": {
+   "ru": "сито",
+   "en": "sieve"
+  },
+  "line": "One round kitchen sieve with a fine metal mesh and a handle.",
+  "topics": [
+   "world.mixtures-solutions"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.music.cello",
+  "names": {
+   "ru": "виолончель",
+   "en": "cello"
+  },
+  "line": "One cello with its bow, front view.",
+  "topics": [
+   "world.sound",
+   "arts.music-genres-composers"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.plants.flower_parts",
+  "names": {
+   "ru": "цветок в разрезе",
+   "en": "flower cross-section"
+  },
+  "line": "One large flower cut in half: petals, stamens, the pistil and sepals; parts petal, stamen, pistil, sepal, stem.",
+  "topics": [
+   "world.plant-life"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.plants.fly_agaric",
+  "names": {
+   "ru": "мухомор",
+   "en": "fly agaric"
+  },
+  "line": "One red fly agaric mushroom with white spots, side view.",
+  "topics": [
+   "world.classification"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.plants.palm_tree",
+  "names": {
+   "ru": "пальма",
+   "en": "palm tree"
+  },
+  "line": "One coconut palm tree with a curved trunk.",
+  "topics": [
+   "world.plant-life",
+   "world.natural-zones"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.plants.tree_stump",
+  "names": {
+   "ru": "пень",
+   "en": "tree stump"
+  },
+  "line": "One cut tree stump with year rings on top, side view.",
+  "topics": [
+   "world.adaptation-endangered"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.rocks.chalk",
+  "names": {
+   "ru": "мел",
+   "en": "chalk"
+  },
+  "line": "One white lump of natural chalk, soft and powdery.",
+  "topics": [
+   "world.rocks-soil"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.rocks.coal",
+  "names": {
+   "ru": "каменный уголь",
+   "en": "coal"
+  },
+  "line": "One black shiny lump of coal.",
+  "topics": [
+   "world.rocks-soil",
+   "world.energy",
+   "world.environment-resources"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.rocks.crude_oil",
+  "names": {
+   "ru": "нефть",
+   "en": "crude oil"
+  },
+  "line": "One small glass flask filled with black crude oil, no label.",
+  "topics": [
+   "world.rocks-soil",
+   "world.energy",
+   "world.environment-resources"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.rocks.granite",
+  "names": {
+   "ru": "гранит",
+   "en": "granite"
+  },
+  "line": "One grey-pink granite stone with speckled grains.",
+  "topics": [
+   "world.rocks-soil"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.rocks.iron_ore",
+  "names": {
+   "ru": "железная руда",
+   "en": "iron ore"
+  },
+  "line": "One reddish-brown heavy lump of iron ore.",
+  "topics": [
+   "world.rocks-soil"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.rocks.marble",
+  "names": {
+   "ru": "мрамор",
+   "en": "marble"
+  },
+  "line": "One white polished marble block with grey veins.",
+  "topics": [
+   "world.rocks-soil"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.rocks.mine_cart",
+  "names": {
+   "ru": "вагонетка",
+   "en": "mine cart"
+  },
+  "line": "One mine cart on a short piece of rail, full of dark ore.",
+  "topics": [
+   "world.rocks-soil"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "world.rocks.quartz",
+  "names": {
+   "ru": "кварц",
+   "en": "quartz crystal"
+  },
+  "line": "One clear quartz crystal cluster with pointed six-sided tips.",
+  "topics": [
+   "world.rocks-soil"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.rocks.sandstone",
+  "names": {
+   "ru": "песчаник",
+   "en": "sandstone"
+  },
+  "line": "One yellow-brown sandstone block with fine layers.",
+  "topics": [
+   "world.rocks-soil"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.science.battery",
+  "names": {
+   "ru": "батарейка",
+   "en": "battery"
+  },
+  "line": "One cylinder battery with a flat end and a raised end, no letters or signs.",
+  "topics": [
+   "world.electricity",
+   "making.robots"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.science.electric_motor",
+  "names": {
+   "ru": "электромотор",
+   "en": "electric motor"
+  },
+  "line": "One small toy electric motor with a metal case, a shaft and two contact tabs.",
+  "topics": [
+   "world.energy",
+   "making.robots"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.science.funnel_filter",
+  "names": {
+   "ru": "воронка с фильтром",
+   "en": "funnel with filter paper"
+  },
+  "line": "One glass funnel with a folded white filter paper inside, side view.",
+  "topics": [
+   "world.mixtures-solutions"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.science.iron_nail",
+  "names": {
+   "ru": "железный гвоздь",
+   "en": "iron nail"
+  },
+  "line": "One grey iron nail, side view.",
+  "topics": [
+   "world.material-changes",
+   "world.magnets",
+   "world.electricity"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.science.light_bulb",
+  "names": {
+   "ru": "лампочка",
+   "en": "light bulb"
+  },
+  "line": "One clear glass light bulb with a thin filament and a screw base, not lit.",
+  "topics": [
+   "world.electricity",
+   "world.energy",
+   "world.environment-resources",
+   "making.robots"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.science.magnet",
+  "names": {
+   "ru": "подковообразный магнит",
+   "en": "horseshoe magnet"
+  },
+  "line": "One red horseshoe magnet with silver tips, no letters on it.",
+  "topics": [
+   "world.material-changes",
+   "world.magnets"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.science.microscope",
+  "names": {
+   "ru": "микроскоп",
+   "en": "microscope"
+  },
+  "line": "One school microscope with an eyepiece, a stage and a small mirror, side view.",
+  "topics": [
+   "world.classification"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.science.paper_clips",
+  "names": {
+   "ru": "скрепки",
+   "en": "paper clips"
+  },
+  "line": "Three silver paper clips in a small heap.",
+  "topics": [
+   "world.material-changes",
+   "world.magnets"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.science.rain_gauge",
+  "names": {
+   "ru": "дождемер",
+   "en": "rain gauge"
+  },
+  "line": "One clear rain gauge cylinder with plain marks and some water inside, no digits.",
+  "topics": [
+   "world.weather-climate"
+  ],
+  "priority": 3,
+  "batch": 1
+ },
+ {
+  "id": "world.science.rusty_nail",
+  "names": {
+   "ru": "ржавый гвоздь",
+   "en": "rusty nail"
+  },
+  "line": "One iron nail covered with orange-brown rust, side view.",
+  "topics": [
+   "world.material-changes"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.toys.periscope",
+  "names": {
+   "ru": "перископ",
+   "en": "periscope"
+  },
+  "line": "One cardboard periscope tube bent at both ends, with a small mirror in each end.",
+  "topics": [
+   "world.light-shadows"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.toys.string_phone",
+  "names": {
+   "ru": "телефон из стаканчиков",
+   "en": "string telephone"
+  },
+  "line": "Two paper cups joined by a tight string, side view.",
+  "topics": [
+   "world.sound"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.toys.toy_parachute",
+  "names": {
+   "ru": "игрушечный парашют",
+   "en": "toy parachute"
+  },
+  "line": "One toy parachute with a round canopy and strings to a small weight.",
+  "topics": [
+   "world.forces"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.weather.hurricane",
+  "names": {
+   "ru": "ураган",
+   "en": "hurricane"
+  },
+  "line": "One spiral storm cloud with a clear eye in the middle, seen from above.",
+  "topics": [
+   "world.weather-climate"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "world.weather.puddle",
+  "names": {
+   "ru": "лужа",
+   "en": "puddle"
+  },
+  "line": "One shallow puddle of water on bare ground, seen at an angle.",
+  "topics": [
+   "world.states-of-matter"
+  ],
+  "priority": 2,
+  "batch": 1
+ },
+ {
+  "id": "body.human.circulation",
+  "names": {
+   "ru": "кровеносная система",
+   "en": "blood circulation"
+  },
+  "line": "Vector entry with layers, not the image model: a plain child outline with the heart and red and blue vessels; parts heart, arteries, veins.",
+  "topics": [
+   "body.heart-lungs"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "body.human.digestive_system",
+  "names": {
+   "ru": "пищеварительная система",
+   "en": "digestive system"
+  },
+  "line": "The digestive system of a child's body, front view; parts mouth, gullet, stomach, liver, small intestine, large intestine.",
+  "topics": [
+   "body.digestion-teeth"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "body.human.jaw",
+  "names": {
+   "ru": "зубы в челюсти",
+   "en": "teeth in a jaw"
+  },
+  "line": "A lower jaw with a full row of child teeth, top view; parts incisors, canines, molars.",
+  "topics": [
+   "body.digestion-teeth"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "body.human.nervous_system",
+  "names": {
+   "ru": "нервная система",
+   "en": "nervous system"
+  },
+  "line": "Vector entry with layers, not the image model: a plain child outline with the brain, the spinal cord and nerves; parts brain, spinal cord, nerves.",
+  "topics": [
+   "body.senses-nerves"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.art.framed_portrait",
+  "names": {
+   "ru": "портрет в раме",
+   "en": "framed portrait"
+  },
+  "line": "One framed painting of an invented smiling woman, head and shoulders, no signature.",
+  "topics": [
+   "arts.great-artists"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.art.relief_tile",
+  "names": {
+   "ru": "рельеф",
+   "en": "relief tile"
+  },
+  "line": "One square stone tile with a raised leaf relief.",
+  "topics": [
+   "arts.sculpture-monuments"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.art.stone_lion",
+  "names": {
+   "ru": "каменный лев",
+   "en": "stone lion statue"
+  },
+  "line": "One stone lion statue of no real place, lying on a plain plinth, no inscription.",
+  "topics": [
+   "arts.sculpture-monuments"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.art.theatre_masks",
+  "names": {
+   "ru": "театральные маски",
+   "en": "theatre masks"
+  },
+  "line": "Two theatre masks side by side, one smiling and one sad.",
+  "topics": [
+   "arts.theatre-opera-film"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.art.wood_carving",
+  "names": {
+   "ru": "деревянная скульптура",
+   "en": "wood carving"
+  },
+  "line": "One carved wooden bear figure with chisel marks.",
+  "topics": [
+   "arts.sculpture-monuments"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.clothes.bike_helmet",
+  "names": {
+   "ru": "велошлем",
+   "en": "bicycle helmet"
+  },
+  "line": "One bicycle helmet with air vents and a strap, side view.",
+  "topics": [
+   "body.safety-8-10"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.clothes.life_jacket",
+  "names": {
+   "ru": "спасательный жилет",
+   "en": "life jacket"
+  },
+  "line": "One orange life jacket with straps, front view.",
+  "topics": [
+   "body.safety-8-10"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.devices.distance_sensor",
+  "names": {
+   "ru": "датчик расстояния",
+   "en": "distance sensor"
+  },
+  "line": "One small robot distance sensor board with two round silver eyes.",
+  "topics": [
+   "making.robots"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.food.cheese",
+  "names": {
+   "ru": "сыр",
+   "en": "cheese"
+  },
+  "line": "One wedge of yellow cheese with holes.",
+  "topics": [
+   "body.nutrition"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.food.jar_of_beans",
+  "names": {
+   "ru": "банка с фасолью",
+   "en": "jar of beans"
+  },
+  "line": "One tall glass jar full of brown and white dry beans, closed with a lid, front view.",
+  "topics": [
+   "numbers.rounding-estimating"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.food.nuts",
+  "names": {
+   "ru": "орехи",
+   "en": "nuts"
+  },
+  "line": "A small heap of walnuts and hazelnuts.",
+  "topics": [
+   "body.nutrition"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.food.oil_bottle",
+  "names": {
+   "ru": "растительное масло",
+   "en": "cooking oil"
+  },
+  "line": "One bottle of yellow cooking oil, no label.",
+  "topics": [
+   "body.nutrition"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.history.grindstone",
+  "names": {
+   "ru": "зернотёрка",
+   "en": "grinding stone"
+  },
+  "line": "One flat stone with a round grinding stone on it and a little grain.",
+  "topics": [
+   "people.prehistory"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.history.stone_tools",
+  "names": {
+   "ru": "каменные орудия",
+   "en": "stone tools"
+  },
+  "line": "A flint hand axe and a flint scraper side by side.",
+  "topics": [
+   "people.prehistory"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.household.first_aid_kit",
+  "names": {
+   "ru": "аптечка",
+   "en": "first aid kit"
+  },
+  "line": "One white first aid box with a plain green square on the lid, no cross, no letters.",
+  "topics": [
+   "body.safety-8-10"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.household.sunscreen",
+  "names": {
+   "ru": "солнцезащитный крем",
+   "en": "sun cream"
+  },
+  "line": "One tube of sun cream with a cap, no letters or signs.",
+  "topics": [
+   "body.health-prevention"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.land.volcano",
+  "names": {
+   "ru": "вулкан",
+   "en": "volcano"
+  },
+  "line": "One cone-shaped volcano with a crater and a light plume of smoke.",
+  "topics": [
+   "world.landforms-waters"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.music.bagpipes",
+  "names": {
+   "ru": "волынка",
+   "en": "bagpipes"
+  },
+  "line": "One set of bagpipes with a bag and three drone pipes, no tartan.",
+  "topics": [
+   "arts.music-from-the-world"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.music.balalaika",
+  "names": {
+   "ru": "балалайка",
+   "en": "balalaika"
+  },
+  "line": "One balalaika with a triangle body and three strings, front view.",
+  "topics": [
+   "arts.music-from-the-world"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.music.clarinet",
+  "names": {
+   "ru": "кларнет",
+   "en": "clarinet"
+  },
+  "line": "One black clarinet, side view.",
+  "topics": [
+   "arts.music-genres-composers"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.music.djembe",
+  "names": {
+   "ru": "джембе",
+   "en": "djembe"
+  },
+  "line": "One djembe drum with a goblet shape and a skin top.",
+  "topics": [
+   "arts.music-from-the-world"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.music.french_horn",
+  "names": {
+   "ru": "валторна",
+   "en": "French horn"
+  },
+  "line": "One brass French horn, side view.",
+  "topics": [
+   "arts.music-genres-composers"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.music.pan_flute",
+  "names": {
+   "ru": "флейта Пана",
+   "en": "pan flute"
+  },
+  "line": "One pan flute of bamboo tubes in a row.",
+  "topics": [
+   "arts.music-from-the-world"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.music.sitar",
+  "names": {
+   "ru": "ситар",
+   "en": "sitar"
+  },
+  "line": "One sitar with a long neck and a round gourd body.",
+  "topics": [
+   "arts.music-from-the-world"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.places.cave",
+  "names": {
+   "ru": "пещера",
+   "en": "cave"
+  },
+  "line": "One rocky cave entrance in a hillside.",
+  "topics": [
+   "people.prehistory",
+   "arts.architecture"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.places.clay_house",
+  "names": {
+   "ru": "глинобитный дом",
+   "en": "clay house"
+  },
+  "line": "One flat-roofed clay house with small windows.",
+  "topics": [
+   "people.world-cultures"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.places.factory",
+  "names": {
+   "ru": "завод",
+   "en": "factory"
+  },
+  "line": "One factory building with two chimneys and light smoke.",
+  "topics": [
+   "world.environment-resources",
+   "people.settlements-trade",
+   "making.technology-jobs"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.places.fortress",
+  "names": {
+   "ru": "крепость",
+   "en": "fortress"
+  },
+  "line": "One stone fortress of no real place, with walls and round towers, no flags.",
+  "topics": [
+   "people.country-history",
+   "arts.architecture"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.places.hill_fort",
+  "names": {
+   "ru": "городище",
+   "en": "hill fort"
+  },
+  "line": "One wooden palisade with a gate on top of a round hill.",
+  "topics": [
+   "people.prehistory"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.places.market_stall",
+  "names": {
+   "ru": "рыночный прилавок",
+   "en": "market stall"
+  },
+  "line": "One market stall with an awning and boxes of fruit and vegetables.",
+  "topics": [
+   "people.world-cultures"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.places.museum",
+  "names": {
+   "ru": "музей",
+   "en": "museum"
+  },
+  "line": "One museum building of no real city, with columns and steps, no letters.",
+  "topics": [
+   "arts.great-artists"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.places.skyscraper",
+  "names": {
+   "ru": "небоскрёб",
+   "en": "skyscraper"
+  },
+  "line": "One tall glass skyscraper of no real city, front view.",
+  "topics": [
+   "people.regions-cities",
+   "people.settlements-trade",
+   "arts.architecture"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.plants.feather_grass",
+  "names": {
+   "ru": "ковыль",
+   "en": "feather grass"
+  },
+  "line": "One tuft of silvery feather grass.",
+  "topics": [
+   "world.natural-zones"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.plants.lichen",
+  "names": {
+   "ru": "лишайник",
+   "en": "lichen"
+  },
+  "line": "One grey-green lichen patch on a small stone.",
+  "topics": [
+   "world.natural-zones"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.school.drawing_compass",
+  "names": {
+   "ru": "циркуль",
+   "en": "drawing compass"
+  },
+  "line": "One drawing compass with two metal legs, a needle point and a pencil lead, legs a little apart.",
+  "topics": [
+   "numbers.geometry-drawing"
+  ],
+  "priority": 1,
+  "batch": 2
+ },
+ {
+  "id": "world.school.ink_brush",
+  "names": {
+   "ru": "кисть для каллиграфии",
+   "en": "calligraphy brush"
+  },
+  "line": "One calligraphy brush with a bamboo handle and a black pointed tip, no characters.",
+  "topics": [
+   "language.handwriting-fluent"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.sport.flame_torch",
+  "names": {
+   "ru": "факел",
+   "en": "flaming torch"
+  },
+  "line": "One flaming torch with a metal handle, no logo.",
+  "topics": [
+   "body.sport-history"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.sport.medal",
+  "names": {
+   "ru": "медаль",
+   "en": "medal"
+  },
+  "line": "One gold medal on a ribbon, no text and no logo.",
+  "topics": [
+   "body.sport-history"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.sport.podium",
+  "names": {
+   "ru": "пьедестал",
+   "en": "winners' podium"
+  },
+  "line": "One three-step winners' podium in white, no numbers.",
+  "topics": [
+   "body.sport-history"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.things.ballot_box",
+  "names": {
+   "ru": "урна для голосования",
+   "en": "ballot box"
+  },
+  "line": "One clear ballot box with a slot and a folded blank paper going in, no text.",
+  "topics": [
+   "people.state-citizens"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.things.gavel",
+  "names": {
+   "ru": "судейский молоток",
+   "en": "gavel"
+  },
+  "line": "One wooden judge's gavel on a round wooden block.",
+  "topics": [
+   "people.state-citizens"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.things.stopwatch",
+  "names": {
+   "ru": "секундомер",
+   "en": "stopwatch"
+  },
+  "line": "One round stopwatch with a button on top and a face with plain marks, no digits.",
+  "topics": [
+   "world.science-enquiry"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "world.things.treasure_chest",
+  "names": {
+   "ru": "сундук с сокровищами",
+   "en": "treasure chest"
+  },
+  "line": "One small wooden treasure chest with metal bands, the lid open, gold coins of no country inside.",
+  "topics": [
+   "numbers.grid-coordinates"
+  ],
+  "priority": 3,
+  "batch": 2
+ },
+ {
+  "id": "world.transport.truck",
+  "names": {
+   "ru": "грузовик",
+   "en": "truck"
+  },
+  "line": "One large dump truck of no brand with a full load of sand in its tipper body, side view.",
+  "topics": [
+   "numbers.units-convert"
+  ],
+  "priority": 2,
+  "batch": 2
+ },
+ {
+  "id": "people.arts.ballet_dancer",
+  "names": {
+   "ru": "балерина",
+   "en": "ballet dancer"
+  },
+  "line": "One ballet dancer on her toes with arms raised.",
+  "topics": [
+   "arts.theatre-opera-film"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.arts.opera_singer",
+  "names": {
+   "ru": "оперный певец",
+   "en": "opera singer"
+  },
+  "line": "One opera singer in a dark suit singing with an open mouth and one hand raised.",
+  "topics": [
+   "arts.theatre-opera-film"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.children.cyclist",
+  "names": {
+   "ru": "ребёнок на велосипеде в шлеме",
+   "en": "child cycling in a helmet"
+  },
+  "line": "One child riding a bicycle and wearing a helmet, side view.",
+  "topics": [
+   "body.safety-8-10"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.children.experiment",
+  "names": {
+   "ru": "ребёнок ставит опыт",
+   "en": "child doing an experiment"
+  },
+  "line": "One child in safety glasses pouring water from a jug into a jar.",
+  "topics": [
+   "world.science-enquiry"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.children.slouching",
+  "names": {
+   "ru": "ребёнок сутулится",
+   "en": "slouching child"
+  },
+  "line": "One child slouched over a desk with a bent back, side view.",
+  "topics": [
+   "body.skeleton-muscles"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.jobs.dentist",
+  "names": {
+   "ru": "стоматолог",
+   "en": "dentist"
+  },
+  "line": "One dentist with a mask on the chin and a small mirror tool.",
+  "topics": [
+   "body.digestion-teeth"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.jobs.designer",
+  "names": {
+   "ru": "дизайнер",
+   "en": "designer"
+  },
+  "line": "One designer at a drawing tablet with a stylus.",
+  "topics": [
+   "making.technology-jobs"
+  ],
+  "priority": 2,
+  "batch": 3
+ },
+ {
+  "id": "people.jobs.engineer",
+  "names": {
+   "ru": "инженер",
+   "en": "engineer"
+  },
+  "line": "One engineer in a hard hat holding a rolled drawing.",
+  "topics": [
+   "making.technology-jobs"
+  ],
+  "priority": 2,
+  "batch": 3
+ }
+]
