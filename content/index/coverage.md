@@ -49,7 +49,6 @@ Written by `bun content/build.js`. Do not edit.
 | language.rhymes | picture | 0 | 0 | 7 |
 | language.speaking_group | picture | 0 | 0 | 2 |
 | language.speech_sounds | picture | 0 | 0 | 5 |
-| language.speech_sounds | sound | 0 | 0 | 1 |
 | language.stories_retelling | picture | 0 | 0 | 7 |
 | language.telling_about | picture | 0 | 0 | 6 |
 | language.word_forms_early | picture | 0 | 0 | 4 |
@@ -155,4 +154,4 @@ Written by `bun content/build.js`. Do not edit.
 | world.wild_africa | screen | 0 | 0 | 1 |
 | world.wild_animals | picture | 0 | 0 | 12 |
 | world.young_and_parents | picture | 0 | 0 | 1 |
-| All | | 0 | 0 | 679 |
+| All | | 0 | 0 | 678 |

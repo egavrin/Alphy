@@ -4,15 +4,15 @@
  "status": "checked",
  "names": {
   "ru": [
-   "гудок поезда"
+   "стук колёс поезда"
   ],
   "en": [
-   "train whistle"
+   "train on rails"
   ]
  },
  "line": {
-  "ru": "Гудок поезда.",
-  "en": "Train whistle."
+  "ru": "Стук колёс поезда.",
+  "en": "Train on rails."
  },
  "words": {
   "ru": [
@@ -25,7 +25,6 @@
   ]
  },
  "topics": [
-  "language.speech_sounds",
   "people.transport",
   "body.senses_early"
  ],
