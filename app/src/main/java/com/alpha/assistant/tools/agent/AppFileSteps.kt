@@ -267,6 +267,8 @@ internal class AppFileSteps(
     private suspend fun templateSteps(task: String, stored: AppFilePrevious?, limits: AppFileLimits, preview: ((StagePreviewFrame) -> Unit)?,
         instructions: String, check: DataCheck?, read: suspend (String) -> AppFileRead): AppFileOutcome {
         fun end(detail: String, outcome: AppFileOutcome) = outcome.also { if (stored == null) phase(AppFileNames.TEMPLATE_OUTCOME, detail, null) }
+        // The candidate lines of the task name the entries that the kit gets with each compile and frame of this call (content base plan, C1.4).
+        compiler.task = task
         var calls = 1
         val streamed = streamed(task, limits, stored, preview, instructions, check, read)
         if (streamed is Streamed.Early) return end("clean0", streamed.outcome)

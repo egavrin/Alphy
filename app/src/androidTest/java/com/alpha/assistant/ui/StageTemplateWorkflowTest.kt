@@ -338,7 +338,7 @@ internal class TemplateTalk(private val templates: AgentScriptProvider = AgentSc
         const val CHANGE_REQUEST = "Покажи ещё гвоздь"
         /** A change that names a ready object, the third step of the live heart talk (fix list 4, K3). */
         const val HEART_CHANGE = "Покажи, как кровь течёт по сердцу"
-        private val LIBRARY_BLOCK = Regex("\nReady objects that may fit this request[^\n]*(\n- [^\n]*)*")
+        private val LIBRARY_BLOCK = Regex("\nReady pictures of the base that may fit this request[^\n]*(\n- [^\n]*)*")
         /**
          * The task [text] with no block of ready objects, and the number of its candidates. The search of the app gives the vectors or the word
          * match by the time its model needs (fix list 4, K1), so a test compares the rest and the count of the trace mark library_candidates.

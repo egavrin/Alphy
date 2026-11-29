@@ -1,0 +1,252 @@
+// The build command of the content base (content/GUIDE.md): it checks each entry, sets its status, and writes the index and the assets of the app.
+//   bun content/build.js            checks content/entries, writes content/index/catalog.json and coverage.md, copies the index and the files of
+//                                   the checked entries to app/src/main/assets/content/, and writes the review sheets of the new and changed
+//                                   entries to evidence/content/sheets/ (outside Git). It exits 1 when an entry has a fault.
+//   bun content/build.js --check    writes nothing, and exits 1 when an entry has a fault or a file that the build writes differs.
+// A second run with no change writes the same bytes: the index holds no time, and each list is in the order of the ids.
+
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { TONES } from "../kit/src/core.js";
+import { ELEMENTS } from "../kit/src/elements.js";
+import { SEGMENTS, segmentsOfEntry } from "../kit/src/library.js";
+
+const at = (path) => fileURLToPath(new URL(path, import.meta.url));
+/** The folder of the base, the app assets that the build fills, and the folder of the review sheets. */
+export const ROOT = at(".");
+export const ASSETS = at("../app/src/main/assets/content");
+export const SHEETS = at("../evidence/content/sheets");
+/** The version of the format of index/catalog.json. The app reads only this version. */
+export const FORMAT = 1;
+/** The limits of a picture file: a WebP file, its longer side in pixels, its shorter side, and its bytes. The base holds at most TOTAL bytes. */
+export const PICTURE = { side: 1024, least: 256, bytes: 256 * 1024 };
+export const TOTAL = 500 * 1024 * 1024;
+export const SCHEMA = JSON.parse(readFileSync(at("schema/entry.schema.json"), "utf8"));
+
+/**
+ * The faults of value against a JSON Schema, each as "PATH: message". The validator knows the keywords of entry.schema.json: $ref to $defs, type,
+ * enum, const, pattern, the lengths and the counts, minimum, maximum, properties, required, additionalProperties, propertyNames, allOf, and if
+ * with then. A schema false refuses each value.
+ */
+export function validate(schema, value, path = "", root = schema) {
+  if (schema === true) return [];
+  if (schema === false) return [`${path || "entry"}: this field is not allowed here`];
+  if (schema.$ref) return validate(schema.$ref.split("/").slice(1).reduce((node, key) => node[key], root), value, path, root);
+  const out = [], name = path || "entry", fault = (message) => out.push(`${name}: ${message}`);
+  const type = Array.isArray(value) ? "array" : value === null ? "null" : typeof value;
+  const types = { string: type === "string", number: type === "number", integer: Number.isInteger(value), array: type === "array", object: type === "object", boolean: type === "boolean" };
+  if (schema.type && !types[schema.type]) return [`${name}: it is ${type}, and it must be ${schema.type === "integer" ? "a whole number" : `${/^[ao]/.test(schema.type) ? "an" : "a"} ${schema.type}`}`];
+  if (schema.const !== undefined && value !== schema.const) fault(`it must be ${JSON.stringify(schema.const)}`);
+  if (schema.enum && !schema.enum.includes(value)) fault(`it must be one of ${schema.enum.map((one) => JSON.stringify(one)).join(", ")}`);
+  if (type === "string") {
+    if (schema.minLength !== undefined && [...value].length < schema.minLength) fault(`it has fewer than ${schema.minLength} characters`);
+    if (schema.maxLength !== undefined && [...value].length > schema.maxLength) fault(`it has more than ${schema.maxLength} characters`);
+    if (schema.pattern && !new RegExp(schema.pattern, "u").test(value)) fault(`${JSON.stringify(value)} does not match ${schema.pattern}`);
+  }
+  if (type === "number") {
+    if (schema.minimum !== undefined && value < schema.minimum) fault(`it is below ${schema.minimum}`);
+    if (schema.maximum !== undefined && value > schema.maximum) fault(`it is above ${schema.maximum}`);
+  }
+  if (type === "array") {
+    if (schema.minItems !== undefined && value.length < schema.minItems) fault(`it has fewer than ${schema.minItems} items`);
+    if (schema.maxItems !== undefined && value.length > schema.maxItems) fault(`it has more than ${schema.maxItems} items`);
+    if (schema.items) value.forEach((item, index) => out.push(...validate(schema.items, item, `${name}[${index}]`, root)));
+  }
+  if (type === "object") {
+    const keys = Object.keys(value), known = schema.properties ?? {};
+    if (schema.minProperties !== undefined && keys.length < schema.minProperties) fault(`it has fewer than ${schema.minProperties} fields`);
+    for (const key of schema.required ?? []) if (!Object.hasOwn(value, key)) fault(`it needs the field ${key}`);
+    for (const key of keys) {
+      const at = path ? `${path}.${key}` : key;
+      if (schema.propertyNames) out.push(...validate(schema.propertyNames, key, `${at} (the key)`, root));
+      if (Object.hasOwn(known, key)) out.push(...validate(known[key], value[key], at, root));
+      else if (schema.additionalProperties === false) out.push(`${at}: an entry has no field ${key}`);
+      else if (schema.additionalProperties) out.push(...validate(schema.additionalProperties, value[key], at, root));
+    }
+  }
+  for (const part of schema.allOf ?? []) {
+    if (part.if && validate(part.if, value, path, root).length) continue;
+    out.push(...validate(part.then ?? part, value, path, root));
+  }
+  return out;
+}
+
+/**
+ * The pixels and the alpha of a WebP file as {width, height, alpha}, or {fault}. The header of the first chunk gives them: VP8X (extended, with
+ * its alpha flag), VP8 (lossy, no alpha), or VP8L (lossless, with its alpha hint).
+ */
+export function pictureInfo(bytes) {
+  const text = (from, to) => String.fromCharCode(...bytes.subarray(from, to)), u24 = (at) => bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16);
+  if (bytes.length < 30 || text(0, 4) !== "RIFF" || text(8, 12) !== "WEBP") return { fault: "it is not a WebP file" };
+  const chunk = text(12, 16);
+  if (chunk === "VP8X") return { width: 1 + u24(24), height: 1 + u24(27), alpha: Boolean(bytes[20] & 0x10) };
+  if (chunk === "VP8 " && bytes[23] === 0x9d && bytes[24] === 0x01 && bytes[25] === 0x2a) return { width: (bytes[26] | (bytes[27] << 8)) & 0x3fff, height: (bytes[28] | (bytes[29] << 8)) & 0x3fff, alpha: false };
+  if (chunk === "VP8L" && bytes[20] === 0x2f) {
+    const bits = bytes[21] | (bytes[22] << 8) | (bytes[23] << 16) | (bytes[24] << 24);
+    return { width: 1 + (bits & 0x3fff), height: 1 + ((bits >>> 14) & 0x3fff), alpha: Boolean((bits >>> 28) & 1) };
+  }
+  return { fault: "its first chunk is not VP8X, VP8, or VP8L" };
+}
+
+/** The box of a picture with no box of its own: the picture in a square of 100 units, its longer side 100. */
+export const boxOf = ({ width, height }) => (width >= height ? [100, Math.round((1000 * height) / width) / 10] : [Math.round((1000 * width) / height) / 10, 100]);
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+
+/** Each folder of entries/ with an entry.json, as {dir, path, text}: dir is AREA/TOPIC/NAME with "/", in the order of the paths. */
+export function entryFiles(root = ROOT) {
+  const base = join(root, "entries"), out = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir).sort()) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (name === "entry.json") out.push({ dir: relative(base, dir).split(sep).join("/"), path, text: readFileSync(path, "utf8") });
+    }
+  };
+  if (existsSync(base)) walk(base);
+  return out;
+}
+
+/** The limits of a picture: its file or its layers, its box, its parts, and its focus (kit/README.md, section "The library"). */
+function pictureFaults(entry, folder) {
+  const out = [], parts = entry.parts ?? [], ids = parts.map((part) => part.id);
+  let info = null;
+  if (entry.file) {
+    const path = join(folder, entry.file);
+    if (!existsSync(path)) return { faults: [`file: the folder has no ${entry.file}`] };
+    const bytes = readFileSync(path);
+    info = pictureInfo(bytes);
+    if (info.fault) return { faults: [`file: ${info.fault}`] };
+    const [long, short] = [Math.max(info.width, info.height), Math.min(info.width, info.height)];
+    if (long > PICTURE.side || short < PICTURE.least) out.push(`file: it is ${info.width} x ${info.height} pixels, and a picture has at most ${PICTURE.side} and at least ${PICTURE.least} pixels on a side`);
+    if (bytes.length > PICTURE.bytes) out.push(`file: it has ${bytes.length} bytes, and its cap is ${PICTURE.bytes}`);
+    info = { ...info, bytes: bytes.length, sha256: sha256(bytes) };
+  }
+  if (entry.layers && segmentsOfEntry(entry) > SEGMENTS) out.push(`layers: they draw ${segmentsOfEntry(entry)} path segments, and the cap is ${SEGMENTS}`);
+  const steps = (layer) => [layer.tone, layer.outline, ...(layer.gradient ?? []).slice(0, 2)].filter((step) => step !== undefined);
+  (entry.layers ?? []).forEach((layer, index) => {
+    if (!Object.hasOwn(TONES, layer.role)) out.push(`layers[${index}].role: it must be one of ${Object.keys(TONES).join(", ")}`);
+    if (!steps(layer).every((step) => Number.isInteger(step) && Math.abs(step) <= 3)) out.push(`layers[${index}]: a tone step is a whole number from -3 to 3`);
+    if (layer.part && !ids.includes(layer.part)) out.push(`layers[${index}].part: the entry has no part ${layer.part}`);
+  });
+  const box = entry.box ?? (info ? boxOf(info) : [100, 100]), [w, h] = box;
+  if (new Set(ids).size !== ids.length) out.push("parts: two parts have one id");
+  for (const part of parts) {
+    const [x, y] = part.label, ring = part.ring ?? 0;
+    if (Math.abs(x) + ring > w / 2 + 0.01 || Math.abs(y) + ring > h / 2 + 0.01) out.push(`parts.${part.id}: its label point and its ring are not inside the box ${w} x ${h}`);
+    if (entry.file && !part.ring) out.push(`parts.${part.id}: a part of a picture file needs ring, the radius of its mark`);
+    if (entry.layers && !entry.layers.some((layer) => layer.part === part.id)) out.push(`parts.${part.id}: no layer draws this part`);
+  }
+  return { faults: out, info, box };
+}
+
+/**
+ * The check of each entry file: the JSON, the schema, the id against its folder, the alias, and the limits of its kind. Returns [{dir, entry, faults,
+ * index}] with index the catalog item of an entry with no fault that is filled or checked, else null. Job C1 checks the files of pictures only:
+ * a sound or a screen with a file stays filled (the checks of stage 2 and 3).
+ */
+export function checkEntries(root = ROOT) {
+  const files = entryFiles(root), aliases = new Map();
+  const out = files.map(({ dir, path, text }) => {
+    let entry;
+    try { entry = JSON.parse(text); } catch (failure) { return { dir, path, text, entry: null, faults: [`entry.json: ${failure.message}`], index: null }; }
+    const faults = validate(SCHEMA, entry);
+    if (typeof entry.id === "string" && entry.id !== dir.split("/").join(".")) faults.push(`id: it is ${JSON.stringify(entry.id)}, and the folder gives ${dir.split("/").join(".")}`);
+    if (entry.alias) {
+      if (Object.hasOwn(ELEMENTS, entry.alias)) faults.push(`alias: ${entry.alias} is the name of an element of the kit`);
+      if (aliases.has(entry.alias)) faults.push(`alias: ${entry.alias} is the alias of ${aliases.get(entry.alias)} too`);
+      aliases.set(entry.alias, entry.id);
+    }
+    if (faults.length || entry.status === "planned") return { dir, path, text, entry, faults, index: null };
+    if (entry.kind !== "picture") return { dir, path, text, entry, faults: [`kind: the build checks the files of a ${entry.kind} in a later stage, so this entry stays filled`], index: null };
+    const picture = pictureFaults(entry, dirname(path));
+    if (picture.faults.length) return { dir, path, text, entry, faults: picture.faults, index: null };
+    const { status, recipe, file, ...kept } = entry;
+    const index = { ...kept, box: picture.box, ...(picture.info && { file: { path: `entries/${dir}/${file}`, bytes: picture.info.bytes, sha256: picture.info.sha256, width: picture.info.width, height: picture.info.height, alpha: picture.info.alpha } }) };
+    return { dir, path, text, entry, faults: [], index };
+  });
+  const total = out.reduce((sum, one) => sum + (one.index?.file?.bytes ?? 0), 0);
+  if (total > TOTAL) out.forEach((one) => { if (one.index) { one.faults.push(`the files of the base have ${total} bytes, and its cap is ${TOTAL}`); one.index = null; } });
+  return out;
+}
+
+/** The status that the build sets: planned stays planned, an entry with no fault is checked, and a filled or checked entry with a fault is filled. */
+export const statusOf = ({ entry, faults }) => (entry?.status === "planned" ? "planned" : faults.length ? "filled" : "checked");
+/** The text of entry.json with its status set: only the value of the field status changes, so the other bytes stay. */
+export const withStatus = (text, status) => text.replace(/("status"\s*:\s*")[a-z]+(")/, `$1${status}$2`);
+
+/** The text of index/catalog.json: the format version and each checked entry in the order of the ids, one entry on each line. */
+export const catalogText = (checked) => `{"format":${FORMAT},"entries":[\n${checked.map((one) => one.index).sort((a, b) => (a.id < b.id ? -1 : 1)).map((item) => JSON.stringify(item)).join(",\n")}\n]}\n`;
+
+/** The text of index/coverage.md: for each topic and each kind, the entries that are planned, filled, and checked. */
+export function coverageText(results) {
+  const rows = new Map(), add = (key, status) => { const row = rows.get(key) ?? { planned: 0, filled: 0, checked: 0 }; row[status]++; rows.set(key, row); };
+  for (const one of results.filter((each) => each.entry)) for (const topic of one.entry.topics ?? ["(no topic)"]) add(`${topic} | ${one.entry.kind}`, statusOf(one));
+  const keys = [...rows.keys()].sort(), sum = (status) => [...rows.values()].reduce((all, row) => all + row[status], 0);
+  return ["# Coverage of the content base", "", "Written by `bun content/build.js`. Do not edit.", "",
+    "| Topic | Kind | Planned | Filled | Checked |", "| --- | --- | --- | --- | --- |",
+    ...keys.map((key) => { const row = rows.get(key); return `| ${key} | ${row.planned} | ${row.filled} | ${row.checked} |`; }),
+    `| All | | ${sum("planned")} | ${sum("filled")} | ${sum("checked")} |`, ""].join("\n");
+}
+
+/** The entries of a catalog text as a list of catalog items (the kit takes them with useEntries, kit/src/library.js). */
+export const catalogEntries = (text) => JSON.parse(text).entries;
+/** The entries of index/catalog.json of a base. */
+export const indexEntries = (root = ROOT) => (existsSync(join(root, "index/catalog.json")) ? catalogEntries(readFileSync(join(root, "index/catalog.json"), "utf8")) : []);
+
+/**
+ * Each file that a build of root writes, as [path, bytes or text], and null for a copied file whose entry is gone. The index goes to root/index
+ * and to assets, each file of a checked entry to assets/<its path>, and the new status into each entry.json whose status changes.
+ */
+export function outputs(results, root = ROOT, assets = ASSETS) {
+  const checked = results.filter((one) => one.index), catalog = catalogText(checked);
+  const files = checked.filter((one) => one.index.file).map((one) => [join(assets, one.index.file.path), readFileSync(join(root, one.index.file.path))]);
+  const kept = new Set(files.map(([path]) => path)), base = join(assets, "entries"), gone = [];
+  const walk = (dir) => { for (const name of readdirSync(dir)) { const path = join(dir, name); if (statSync(path).isDirectory()) walk(path); else if (!kept.has(path)) gone.push([path, null]); } };
+  if (existsSync(base)) walk(base);
+  return [[join(root, "index/catalog.json"), catalog], [join(root, "index/coverage.md"), coverageText(results)], [join(assets, "catalog.json"), catalog], ...files, ...gone,
+    ...results.filter((one) => one.entry && one.entry.status !== statusOf(one)).map((one) => [one.path, withStatus(one.text, statusOf(one))])];
+}
+
+/** Writes each output that differs (null deletes the file), and returns the paths that differ. With check, it writes nothing. */
+export function writeOutputs(list, check = false) {
+  const differs = [];
+  for (const [path, data] of list) {
+    if (data === null ? !existsSync(path) : existsSync(path) && (Buffer.isBuffer(data) ? readFileSync(path).equals(data) : readFileSync(path, "utf8") === data)) continue;
+    differs.push(path);
+    if (check) continue;
+    if (data === null) { rmSync(path); continue; }
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, data);
+  }
+  return differs;
+}
+
+/**
+ * The review sheets of the checked entries whose catalog item is new or changed against before (the items of the last index): each picture with
+ * its parts, its first part marked, and at the smallest size of a scene, in the light and the dark theme (kit/sheet.js). [] when none is new.
+ */
+export async function sheetPages(results, before, root = ROOT) {
+  const old = new Set(before.map((item) => JSON.stringify(item))), fresh = results.filter((one) => one.index && !old.has(JSON.stringify(one.index))).map((one) => one.index);
+  if (!fresh.length) return [];
+  const { useEntries } = await import("../kit/src/library.js"), sheet = await import("../kit/sheet.js");
+  useEntries(results.filter((one) => one.index).map((one) => one.index));
+  sheet.IMAGES.href = (id) => new URL(`file://${join(root, "entries", ...id.split("."), "picture.webp")}`).href;
+  return sheet.sheetPages(sheet.objectCells(fresh), "content");
+}
+
+if (import.meta.main) {
+  const check = process.argv.includes("--check"), before = indexEntries(), results = checkEntries();
+  for (const one of results) for (const fault of one.faults) console.error(`${relative(process.cwd(), one.path)}: ${fault}`);
+  const differs = writeOutputs(outputs(results), check);
+  for (const path of differs) console.log(`${check ? "differs" : "wrote"} ${relative(process.cwd(), path)}`);
+  if (!check) for (const [name, html] of await sheetPages(results, before)) {
+    mkdirSync(SHEETS, { recursive: true });
+    writeFileSync(join(SHEETS, name), html);
+    console.log(`wrote ${relative(process.cwd(), join(SHEETS, name))}`);
+  }
+  const faulty = results.filter((one) => one.faults.length).length;
+  console.log(`${results.filter((one) => one.index).length} checked, ${results.filter((one) => statusOf(one) === "planned").length} planned, ${faulty} with a fault`);
+  if (faulty || (check && differs.length)) process.exit(1);
+}

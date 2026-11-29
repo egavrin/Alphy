@@ -5,6 +5,8 @@ import android.content.res.Resources
 import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
+import com.alpha.assistant.semantic.ContentBase
+import com.alpha.assistant.semantic.testContentBase
 import com.alpha.assistant.tools.AgentScriptProvider
 import com.alpha.assistant.voice.FakeLiveTransport
 import org.junit.Assume.assumeTrue
@@ -27,13 +29,18 @@ class StageLibraryLookTest {
         val out = File(context.getExternalFilesDir(null), "look").apply { mkdirs() }
         val size = if (context.resources.configuration.smallestScreenWidthDp < 600) "phone" else "fold"
         val night = checkNotNull(Regex("""Night mode: (\S+)""").find(robot.shell("cmd uimode night"))).groupValues[1]
+        // The files can show the test pictures of the kit too (content base plan, T7): the base of the test assets holds them.
+        ContentBase.use(testContentBase())
         try {
             for ((theme, mode) in listOf("light" to Configuration.UI_MODE_NIGHT_NO, "dark" to Configuration.UI_MODE_NIGHT_YES)) {
                 robot.shell("cmd uimode night ${if (mode == Configuration.UI_MODE_NIGHT_YES) "yes" else "no"}")
                 robot.waitUntil { (Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == mode }
                 for (file in files) picture(file.readText(), File(out, "${file.nameWithoutExtension}-$theme-$size.png"))
             }
-        } finally { robot.shell("cmd uimode night $night") }
+        } finally {
+            robot.shell("cmd uimode night $night")
+            ContentBase.use(null)
+        }
     }
 
     /**

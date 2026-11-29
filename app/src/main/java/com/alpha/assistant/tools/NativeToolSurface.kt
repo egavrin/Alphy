@@ -49,6 +49,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.alpha.assistant.sandbox.SurfaceFrameMetrics
+import com.alpha.assistant.semantic.ContentBase
 import kotlinx.coroutines.*
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.CloudFailure
@@ -372,10 +373,15 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
                 val large=largePicture && room!=null
                 // A shape past the box shows up to the edges of the card. With more than one surface, each surface keeps its own box.
                 val clipBox=!large || placements.size>1
+                // A photo of the content base covers the large card. The base is read when its picture is decoded (rememberLibraryImages).
+                val cover=if(large && placements.size==1 && pictures.isNotEmpty()) placements[0].surface.let {surface ->
+                    LibraryImages.cover(ContentBase.get(context),drawn?.surfaces?.optJSONObject(surface.id)?.optJSONArray("commands"),surface.width,surface.height)
+                } else null
                 val canvasModifier=if(viewportSurface!=null) {
                     val measured=if(immersive)Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(room ?: if (stageAvailableHeight != null) maxHeight else minOf(maxCanvasHeight, maxHeight))
                     measured
-                } else Modifier.width(minOf(maxWidth,(if(immersive)maxHeight else room ?: minOf(stageAvailableHeight ?: maxCanvasHeight,maxHeight))*ratio)).aspectRatio(ratio)
+                } else if(large) largeCanvas(maxWidth,checkNotNull(room),ratio,cover)
+                else Modifier.width(minOf(maxWidth,(if(immersive)maxHeight else room ?: minOf(stageAvailableHeight ?: maxCanvasHeight,maxHeight))*ratio)).aspectRatio(ratio)
                 Box(if(large) Modifier.fillMaxWidth().height(checkNotNull(room)).clipToBounds().background(canvasBackground).testTag(STAGE_PICTURE_TAG) else Modifier,
                     contentAlignment=Alignment.Center) {
                 Canvas(canvasModifier.onSizeChanged {

@@ -1,0 +1,139 @@
+// The build of the content base (content base plan, C1.2, tests T1 and T2): the checks of each entry, the index, the coverage, and the copies.
+
+import { expect, test } from "bun:test";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { PICTURE, catalogEntries, checkEntries, indexEntries, outputs, writeOutputs } from "../../content/build.js";
+import "./helpers.js";
+import { compileStep } from "../src/compile.js";
+import { LIBRARY, useEntries } from "../src/library.js";
+import { candidatesText } from "../prompt.js";
+import { TEST_CONTENT } from "../build.js";
+
+const TEST = join(TEST_CONTENT, "entries/test");
+/** A new base in a temporary folder with the given test folders (AREA/TOPIC/NAME of kit/test/fixtures/content), and its assets folder. */
+function base(...dirs) {
+  const root = mkdtempSync(join(tmpdir(), "content-")), assets = join(root, "assets");
+  for (const dir of dirs) cpSync(join(TEST, dir), join(root, "entries/test", dir), { recursive: true });
+  return { root, assets, at: (dir) => join(root, "entries/test", dir, "entry.json") };
+}
+const read = (path) => JSON.parse(readFileSync(path, "utf8"));
+const write = (path, value) => writeFileSync(path, JSON.stringify(value, null, 1) + "\n");
+/** The faults of the one entry of a base after a change of its entry.json. */
+function faultsAfter(change) {
+  const { root, at } = base("animals/cat"), entry = read(at("animals/cat"));
+  write(at("animals/cat"), change(entry) ?? entry);
+  try { return checkEntries(root)[0].faults; } finally { rmSync(root, { recursive: true }); }
+}
+/** A WebP header of the extended form with its canvas size, padded to bytes. */
+function webp(width, height, bytes = 64) {
+  const out = Buffer.alloc(bytes);
+  out.write("RIFF", 0); out.writeUInt32LE(bytes - 8, 4); out.write("WEBPVP8X", 8); out.writeUInt32LE(10, 16);
+  out[20] = 0x10; out.writeUIntLE(width - 1, 24, 3); out.writeUIntLE(height - 1, 27, 3);
+  return out;
+}
+
+test("T1: the schema gives a fault with the path of each wrong field", () => {
+  expect(faultsAfter(() => null)).toEqual([]);
+  const cases = [
+    [(entry) => { delete entry.line; }, "entry: it needs the field line"],
+    [(entry) => { entry.id = "Test.animals.cat"; }, 'id: "Test.animals.cat" does not match'],
+    [(entry) => { entry.names = { rus: ["кошка"] }; }, "names.rus (the key): "],
+    [(entry) => { entry.line.en = "Ca"; }, "line.en: it has fewer than 3 characters"],
+    [(entry) => { entry.ages = [2, 8]; }, "ages[0]: it is below 3"],
+    [(entry) => { entry.source.made = "camera"; }, "source.made: it must be one of "],
+    [(entry) => { entry.source.link = "http://example.org/cat"; }, "source.link: "],
+    [(entry) => { entry.color = "red"; }, "color: an entry has no field color"],
+    [(entry) => { entry.kind = "film"; }, "kind: it must be one of "],
+    [(entry) => { entry.parts = [{ id: "head", names: { en: "head" }, label: [0, -60], ring: 5 }]; }, "parts[0].label[1]: it is below -50"],
+    [(entry) => { delete entry.file; }, "file"],
+    [(entry) => { entry.status = "planned"; }, "file"],
+  ];
+  for (const [change, fault] of cases) {
+    const faults = faultsAfter(change);
+    expect([fault, faults.some((one) => one.startsWith(fault) || (fault === "file" && one.includes("file")))]).toEqual([fault, true]);
+  }
+});
+
+test("T1: the id names its folder, an alias is unique and no element name, and the build checks no file of a sound yet", () => {
+  expect(faultsAfter((entry) => { entry.id = "test.animals.dog"; })).toEqual(['id: it is "test.animals.dog", and the folder gives test.animals.cat']);
+  expect(faultsAfter((entry) => { entry.alias = "thermometer"; })).toEqual(["alias: thermometer is the name of an element of the kit"]);
+  const { root, at } = base("animals/cat", "animals/fish");
+  for (const dir of ["animals/cat", "animals/fish"]) write(at(dir), { ...read(at(dir)), alias: "pet" });
+  expect(checkEntries(root).map((one) => one.faults)).toEqual([[], ["alias: pet is the alias of test.animals.cat too"]]);
+  const sound = { ...read(at("animals/cat")), kind: "sound", file: "sound.ogg", alias: undefined };
+  write(at("animals/cat"), sound);
+  writeFileSync(join(root, "entries/test/animals/cat/sound.ogg"), "OggS");
+  expect(checkEntries(root)[0].faults).toEqual(["kind: the build checks the files of a sound in a later stage, so this entry stays filled"]);
+  rmSync(root, { recursive: true });
+});
+
+test("T1: a picture file is a WebP file inside the limits of size and bytes", () => {
+  const { root, at } = base("animals/cat"), file = join(root, "entries/test/animals/cat/picture.webp"), faults = () => checkEntries(root)[0].faults;
+  try {
+    writeFileSync(file, "not a picture of the base, only text");
+    expect(faults()).toEqual(["file: it is not a WebP file"]);
+    writeFileSync(file, webp(200, 200));
+    expect(faults()).toEqual([`file: it is 200 x 200 pixels, and a picture has at most ${PICTURE.side} and at least ${PICTURE.least} pixels on a side`]);
+    writeFileSync(file, webp(512, 512, PICTURE.bytes + 2));
+    expect(faults()).toEqual([`file: it has ${PICTURE.bytes + 2} bytes, and its cap is ${PICTURE.bytes}`]);
+    rmSync(file);
+    expect(faults()).toEqual(["file: the folder has no picture.webp"]);
+    write(at("animals/cat"), { ...read(at("animals/cat")), file: "picture.webp" });
+  } finally { rmSync(root, { recursive: true }); }
+});
+
+test("T1: the index holds the checked entries in the order of the ids, a planned entry stays out, the coverage counts each status, and a second build writes the same bytes", () => {
+  const { root, assets, at } = base("animals/owl", "animals/cat", "plants/sunflower");
+  // The owl is planned with no file, and the sunflower has a fault.
+  write(at("animals/owl"), (({ file, ...rest }) => ({ ...rest, status: "planned" }))(read(at("animals/owl"))));
+  rmSync(join(root, "entries/test/animals/owl/picture.webp"));
+  write(at("plants/sunflower"), { ...read(at("plants/sunflower")), status: "filled", ages: [3, 30] });
+  try {
+    const results = checkEntries(root), list = outputs(results, root, assets);
+    expect(results.map((one) => [one.dir, one.faults.length, Boolean(one.index)])).toEqual([["test/animals/cat", 0, true], ["test/animals/owl", 0, false], ["test/plants/sunflower", 1, false]]);
+    const catalog = list.find(([path]) => path === join(root, "index/catalog.json"))[1];
+    expect([JSON.parse(catalog).format, catalogEntries(catalog).map((item) => item.id), catalogEntries(catalog)[0].file]).toEqual([1, ["test.animals.cat"],
+      { path: "entries/test/animals/cat/picture.webp", bytes: results[0].index.file.bytes, sha256: results[0].index.file.sha256, width: 1024, height: 683, alpha: false }]);
+    // The catalog keeps no status and no recipe, and the entry files get their new status.
+    expect([Object.hasOwn(catalogEntries(catalog)[0], "status"), Object.hasOwn(catalogEntries(catalog)[0], "recipe")]).toEqual([false, false]);
+    const coverage = list.find(([path]) => path.endsWith("coverage.md"))[1];
+    expect(coverage).toContain("| test.animals | picture | 1 | 0 | 1 |");
+    expect(coverage).toContain("| test.plants | picture | 0 | 1 | 0 |");
+    expect(coverage).toContain("| All | | 1 | 1 | 1 |");
+    writeOutputs(list);
+    expect([read(at("animals/cat")).status, read(at("plants/sunflower")).status, read(at("animals/owl")).status]).toEqual(["checked", "filled", "planned"]);
+    expect([existsSync(join(assets, "catalog.json")), existsSync(join(assets, "entries/test/animals/cat/picture.webp"))]).toEqual([true, true]);
+    expect(writeOutputs(outputs(checkEntries(root), root, assets))).toEqual([]);
+    // A copied file whose entry is gone is deleted from the assets.
+    rmSync(join(root, "entries/test/animals/cat"), { recursive: true });
+    const after = outputs(checkEntries(root), root, assets);
+    expect(after.filter(([, data]) => data === null).map(([path]) => path)).toEqual([join(assets, "entries/test/animals/cat/picture.webp")]);
+  } finally { rmSync(root, { recursive: true }); }
+});
+
+test("T2: a new picture folder and one build make an entry that the candidates name and a show screen and a scene draw, with no other file changed", async () => {
+  const { root, assets } = base();
+  mkdirSync(join(root, "entries/test/things"), { recursive: true });
+  cpSync(join(TEST, "things/kite"), join(root, "entries/test/things/kite"), { recursive: true });
+  const entryPath = join(root, "entries/test/things/kite/entry.json");
+  write(entryPath, { ...read(entryPath), status: "filled" });
+  const before = [...new Set(LIBRARY.entries.values())];
+  try {
+    const written = writeOutputs(outputs(checkEntries(root), root, assets));
+    expect(written.map((path) => path.slice(root.length + 1)).sort()).toEqual(["assets/catalog.json", "assets/entries/test/things/kite/picture.webp", "entries/test/things/kite/entry.json",
+      "index/catalog.json", "index/coverage.md"]);
+    const [kite] = indexEntries(root);
+    expect(candidatesText([kite]).split("\n")[1]).toBe("- test.things.kite (picture): A kite with a tail of bows");
+    // The host gives the new entry with the call, and the kit draws it.
+    const show = `show("Kite", lang="en", palette="blue")\npicture = picture("test.things.kite")\ncaption = "A kite flies on the wind."\nsay = "Look."\n`;
+    const shown = await compileStep({ text: show, plan: null, read: true, previous: null, cap: 65536, entries: [kite] });
+    expect([shown.result.faults, Object.values(shown.result.frame.drawing)[0].commands[0]]).toEqual([[], { type: "image", id: "test.things.kite", x: 0, y: 0, width: 225, height: 300 }]);
+    const scene = `scene("Kite", lang="en", palette="blue")\ns1 = use("test.things.kite", 150, 150, 200)\ncaption = "A kite."\nsay = "Look."\n`;
+    expect((await compileStep({ text: scene, plan: null, read: true, previous: null, cap: 65536, entries: [kite] })).result.faults).toEqual([]);
+  } finally {
+    useEntries(before);
+    rmSync(root, { recursive: true });
+  }
+});

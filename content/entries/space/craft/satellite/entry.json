@@ -1,0 +1,85 @@
+{
+ "id": "space.craft.satellite",
+ "kind": "picture",
+ "status": "checked",
+ "alias": "satellite",
+ "names": {
+  "ru": [
+   "спутник",
+   "искусственный спутник"
+  ],
+  "en": [
+   "satellite"
+  ]
+ },
+ "line": {
+  "en": "an artificial satellite"
+ },
+ "words": {
+  "ru": [
+   "орбита",
+   "связь",
+   "антенна спутника"
+  ],
+  "en": [
+   "orbit",
+   "communication satellite"
+  ]
+ },
+ "topics": [
+  "space.craft"
+ ],
+ "ages": [
+  4,
+  12
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One satellite, whole, centered, on a transparent background, in the one style of the library (content/GUIDE.md), 768 x 768 pixels.",
+ "box": [
+  100.0,
+  66.6
+ ],
+ "parts": [
+  {
+   "id": "solar_panels",
+   "names": {
+    "ru": "солнечные батареи",
+    "en": "solar panels"
+   },
+   "label": [
+    -36.9,
+    3.6
+   ],
+   "ring": 9.2
+  },
+  {
+   "id": "body",
+   "names": {
+    "ru": "корпус",
+    "en": "body"
+   },
+   "label": [
+    -4.0,
+    17.0
+   ],
+   "ring": 8.2
+  },
+  {
+   "id": "dish",
+   "names": {
+    "ru": "антенна",
+    "en": "dish antenna"
+   },
+   "label": [
+    10.4,
+    -21.1
+   ],
+   "ring": 9.2
+  }
+ ]
+}

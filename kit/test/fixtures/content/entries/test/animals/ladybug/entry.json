@@ -1,0 +1,87 @@
+{
+ "id": "test.animals.ladybug",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "божья коровка"
+  ],
+  "en": [
+   "ladybug"
+  ]
+ },
+ "line": {
+  "ru": "Божья коровка с красными крыльями в точках",
+  "en": "A ladybug with red spotted wings"
+ },
+ "words": {
+  "ru": [
+   "жук",
+   "точки",
+   "крылья",
+   "насекомое"
+  ],
+  "en": [
+   "beetle",
+   "spots",
+   "wings",
+   "insect"
+  ]
+ },
+ "topics": [
+  "test.animals"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "drawn",
+  "credit": "Alphy test drawing",
+  "link": ""
+ },
+ "recipe": "One ladybug from above, on a transparent background.",
+ "parts": [
+  {
+   "id": "head",
+   "names": {
+    "ru": "голова",
+    "en": "head"
+   },
+   "label": [
+    0.0,
+    -22.7
+   ],
+   "ring": 9.0
+  },
+  {
+   "id": "wing",
+   "names": {
+    "ru": "крыло",
+    "en": "wing"
+   },
+   "label": [
+    -16.0,
+    8.0
+   ],
+   "ring": 12.0
+  },
+  {
+   "id": "spot",
+   "names": {
+    "ru": "пятнышко",
+    "en": "spot"
+   },
+   "label": [
+    11.7,
+    17.7
+   ],
+   "ring": 6.5
+  }
+ ],
+ "box": [
+  66.0,
+  86.0
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "id": "space.sky.star",
+ "kind": "picture",
+ "status": "checked",
+ "alias": "star",
+ "names": {
+  "ru": [
+   "звезда"
+  ],
+  "en": [
+   "star"
+  ]
+ },
+ "line": {
+  "en": "a star"
+ },
+ "words": {
+  "ru": [
+   "звёзды",
+   "ночное небо",
+   "свечение"
+  ],
+  "en": [
+   "stars",
+   "night sky",
+   "shining star"
+  ]
+ },
+ "topics": [
+  "space.sky"
+ ],
+ "ages": [
+  4,
+  12
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One star, whole, centered, on a transparent background, in the one style of the library (content/GUIDE.md), 768 x 768 pixels.",
+ "box": [
+  100.0,
+  96.5
+ ],
+ "parts": []
+}

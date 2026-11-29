@@ -12,6 +12,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.data.Draft
+import com.alpha.assistant.semantic.ContentBase
+import com.alpha.assistant.semantic.testContentBase
 import com.alpha.assistant.tools.AgentScriptProvider
 import com.alpha.assistant.tools.ShownScreen
 import com.alpha.assistant.tools.StagePreviewFrame
@@ -268,6 +270,50 @@ class StageLargePictureTest {
     private fun waitFor(what: () -> String, check: () -> Boolean) =
         try { robot.waitUntil(10_000) { check() } } catch (failure: AssertionError) { throw AssertionError("${what()}: ${stageTexts(robot)}", failure) }
 
+    /**
+     * Content base plan, T4 (C1.7): the show screens of the test base. The photo of the cat (3:2) and of the owl (2:3) covers the whole picture
+     * card and keeps its ratio, and the cut-out fish stands in its square box on the tint of the card. The source line of each picture stands under
+     * the card, over the caption: the credit, and the site of the link of the cat. The kit test show.test.js holds an entry with no source line. Each screen goes to large-picture/show-<name>-<size>.png.
+     */
+    @Test fun aShowScreenCoversTheCardWithAPhotoAndKeepsACutOutOnTheTint() {
+        ContentBase.use(testContentBase())
+        try {
+            val shows = listOf(Triple("show-cat", "Кошка", 1024f / 683), Triple("show-owl", "Сова", 683f / 1024), Triple("show-fish", "Fish", 1f))
+                .map { (name, title, ratio) -> Triple(name to title, ratio, newUi(frame(appFilePlan("template/$name")), holds = "whole")) }
+            previews { scenario, model ->
+                for ((named, ratio, frame) in shows) {
+                    val (name, title) = named
+                    show(model, frame)
+                    robot.waitUntil(30_000) { picture() != null && canvas(title) != null }
+                    robot.awaitFrames(30)
+                    val card = checkNotNull(picture())
+                    val drawn = checkNotNull(canvas(title))
+                    val wide = robot.composedBounds(scenario, STAGE).first.width() / density >= 600
+                    val found = "$name: canvas $drawn, card $card"
+                    assertTrue("$found: the canvas keeps the ratio $ratio", abs(drawn.width().toFloat() / drawn.height() - ratio) <= 0.02f * ratio)
+                    val photo = name != "show-fish"
+                    if (photo) assertTrue("$found: the photo covers the card", drawn.left <= card.left + 1 && drawn.right >= card.right - 1 && drawn.top <= card.top + 1 && drawn.bottom >= card.bottom - 1)
+                    else assertTrue("$found: the cut-out stands inside the card", drawn.left >= card.left - 1 && drawn.right <= card.right + 1 && drawn.top >= card.top - 1 && drawn.bottom <= card.bottom + 1)
+                    val caption = checkNotNull(stageBounds(robot, CAPTIONS.getValue(name))) { "$name: no caption" }
+                    val source = checkNotNull(stageBounds(robot, SOURCES.getValue(name))) { "$name: no source line: ${stageTexts(robot)}" }
+                    assertTrue("$name: the source $source stands under the card $card and over the caption $caption", source.top >= card.bottom && caption.top >= source.bottom)
+                    val origin = IntArray(2)
+                    scenario.onActivity { it.window.decorView.getLocationOnScreen(origin) }
+                    val shot = checkNotNull(robot.automation.takeScreenshot())
+                    try {
+                        File(checkNotNull(context.getExternalFilesDir("large-picture")), "$name-${if (wide) "fold" else "phone"}.png").outputStream().use {
+                            check(shot.compress(Bitmap.CompressFormat.PNG, 100, it))
+                        }
+                        // A corner of the card is the photo, or the tint of the card around a cut-out.
+                        val corner = shot.getPixel(origin[0] + card.left + dp(4), origin[1] + card.top + dp(4))
+                        val tint = shot.getPixel(origin[0] + card.left + 1, origin[1] + card.bottom - 2)
+                        if (!photo) assertTrue("$name: the corner #${Integer.toHexString(corner)} is the tint #${Integer.toHexString(tint)}", near(corner, tint))
+                    } finally { shot.recycle() }
+                }
+            }
+        } finally { ContentBase.use(null) }
+    }
+
     /** TH4: a drawing with a rect from x = -150 to x = 450 passes the contract, and the rect shows past the box up to the edges of the card. */
     @Test fun aShapePastTheBoxShowsUpToTheEdgesOfTheCard() {
         val shell = TemplateShell(stage.fixture, robot, stage.socket)
@@ -461,6 +507,11 @@ class StageLargePictureTest {
     private fun box(): Rect? = readStage(robot) { nodes -> nodes.firstOrNull { node ->
         node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.startsWith(SHIP_TITLE) && WATER in it } == true }?.bounds() }
 
+    /** The bounds of the canvas of the drawing [title] (its accessible name starts with the title), or null. */
+    private fun canvas(title: String): Rect? = readStage(robot) { nodes ->
+        // A drawing with no text and no label, such as one picture of show, has the title alone as its name.
+        nodes.firstOrNull { it.description().let { name -> name == title || name?.startsWith("$title.") == true } }?.bounds() }
+
     /** The bounds of the first node on the stage whose accessible name holds [name], or null. */
     private fun named(name: String): Rect? = readStage(robot) { nodes -> nodes.firstOrNull { it.description()?.contains(name) == true }?.bounds() }
 
@@ -506,6 +557,11 @@ class StageLargePictureTest {
         const val HEART_CAPTION = "Полая вена приносит в сердце кровь от тела."
         const val LONG_CAPTION = "Полый корабль вытесняет много воды, и вода давит на его дно снизу вверх сильнее, чем весит сам корабль."
         const val CHOICE = "Предмет"
+        /** The source line of the test photo of the cat, and the captions of the show fixtures (kit/test/fixtures/template). */
+        /** The source line of each test picture: its credit, and the site of its link (only the cat has one). */
+        val SOURCES = mapOf("show-cat" to "Alphy test drawing · example.org", "show-owl" to "Alphy test drawing", "show-fish" to "Alphy test drawing")
+        val CAPTIONS = mapOf("show-cat" to "Кошка сидит на траве. Усы помогают ей чувствовать, что рядом.", "show-owl" to "Сова охотится ночью. Большие глаза видят в темноте.",
+            "show-fish" to "A fish swims with its tail and steers with its fins.")
         const val WATER = "Вода"
         /** The hints and the buttons of the task fixtures collect-stones and predict-cart (stage B). */
         const val COLLECT_HINT = "Добавляй камешки, пока не станет пять, и нажми «Проверить»."

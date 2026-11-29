@@ -8,15 +8,24 @@ import { compileAppFile, compileStep } from "../src/compile.js";
 import { KINDS, PROPERTIES } from "../src/kinds.js";
 import { TONES } from "../src/core.js";
 import { ELEMENTS } from "../src/elements.js";
-import { OBJECTS } from "../src/catalog.js";
 import * as SCENE_FORM from "../templates/scene.js";
-import { LABEL, LEAST, SEGMENTS, entryOf, lineWidth, partName, segmentsOfEntry, useFault, useShapes } from "../src/library.js";
+import { LABEL, LEAST, LIBRARY, SEGMENTS, entryOf, lineWidth, partName, segmentsOfEntry, useEntries, useFault, useShapes } from "../src/library.js";
 import { parseExpression } from "../src/dsl.js";
 import { COLOR_NAMES, toneColor } from "../src/form-base.js";
 import { runtime } from "../src/emit.js";
 import { expandTemplate, mergeTemplate, readTemplate } from "../src/template.js";
 import { PROMPT, candidatesText, filled, registryValues } from "../prompt.js";
-import { IMAGE, catalogAsset, imageAsset, imageFault, libraryEntries, libraryImages } from "../build.js";
+import { indexEntries } from "../../content/build.js";
+
+/** The entries of the content base (content/index/catalog.json), and each ready object by its short name, as a scene names it. */
+const entries = indexEntries();
+const OBJECTS = Object.fromEntries(entries.map((entry) => [entry.alias, entry]));
+/** Runs work with the entries list as the entries of the kit, and gives the kit its entries back after it. */
+async function withEntries(list, work) {
+  const before = [...new Set(LIBRARY.entries.values())];
+  useEntries(list);
+  try { return await work(); } finally { useEntries(before); }
+}
 
 /** A scene template with the shape lines, a slider that each shape reads, a caption, and a say line. */
 const scene = (...shapes) => [`scene("Probe", lang="en", palette="blue")`, `control = slider("Size", 1, 10, 1, 5)`,
@@ -72,13 +81,13 @@ test("each ready object draws with the name chip of its marked part, a dot at ea
   const accent = (await compiled('circle(150, 150, 4, "accent")')).commands[0].color;
   for (const name of Object.keys(OBJECTS)) {
     // An entry with no part (the star) takes no mark.
-    const first = OBJECTS[name].parts[0]?.id;
+    const first = (OBJECTS[name].parts ?? [])[0]?.id;
     const { faults, leftOut, commands } = await compiled(`use("${name}", 90, 150, 120, parts=true${first ? `, mark="${first}"` : ""})`);
     expect([name, faults, leftOut]).toEqual([name, [], []]);
     // One group for the object, the name of the marked part in its chip, and a dot at each other part (stage A, K3).
     const texts = commands.filter((command) => command.type === "text").map((command) => command.text);
     const dots = commands.filter((command) => command.type === "circle" && command.color === accent && command.radius < 4);
-    expect([name, commands[0].type, texts, dots.length]).toEqual([name, "group", first ? [OBJECTS[name].parts[0].names.en] : [], Math.max(0, OBJECTS[name].parts.length - 1)]);
+    expect([name, commands[0].type, texts, dots.length]).toEqual([name, "group", first ? [(OBJECTS[name].parts ?? [])[0].names.en] : [], Math.max(0, (OBJECTS[name].parts ?? []).length - 1)]);
   }
   // A mark that is a formula of $/v becomes the id of its part once, by its id or by its name in the language of the scene.
   const choose = (value) => [`scene("Heart", lang="ru", palette="red")`, `control = choice("Часть", ["Аорта", "Желудочек"], "${value}")`,
@@ -138,7 +147,7 @@ test("K3: a change reply that adds a ready object to a scene of shapes merges by
   const shapes = scene('rect(60, 100, 80, 90, "error", 8)', 'rect(160, 100, 80, 90, "water", 8)', 'text(150, 40, "Chambers", "ink", 14)');
   const merged = mergeTemplate(shapes, 's4 = use("heart", 150, 150, 200, parts=true, visible=$/v > 0)\ndelete s1\ndelete s2\n');
   const result = await compileAppFile(merged, null);
-  expect([result.faults, merged.includes('s4 = use("heart"'), merged.includes("s1 ="), JSON.stringify(result.definition).includes("body.heart")]).toEqual([[], true, false, true]);
+  expect([result.faults, merged.includes('s4 = use("heart"'), merged.includes("s1 ="), JSON.stringify(result.definition).includes("body.human.heart")]).toEqual([[], true, false, true]);
 });
 
 test("K3: the name chip of a marked part stands above its point when it has room, else under it, inside the picture, and the object keeps its place and size", () => {
@@ -147,12 +156,12 @@ test("K3: the name chip of a marked part stands above its point when it has room
   const numbers = (shape) => /^\w+\(([-\d.]+), ([-\d.]+), ([-\d.]+), ([-\d.]+)/.exec(shape).slice(1).map(Number);
   for (const name of Object.keys(OBJECTS)) {
     for (const lang of ["en", "ru"]) {
-      for (const part of OBJECTS[name].parts) {
+      for (const part of (OBJECTS[name].parts ?? [])) {
         const at = `${name} ${lang} ${part.id}`, { shapes, marks } = useShapes(parseExpression(`use("${name}", 150, 150, 300, parts=true, mark="${part.id}")`), lang);
         // The object keeps X, Y, and SIZE: no name column takes room from it.
         expect([at, shapes[0].startsWith("group(150, 150, 3, [")]).toEqual([at, true]);
         // Two shapes of a dot at each other part, then the box and the text of the chip.
-        expect([at, marks.length, marks.at(-1).includes(JSON.stringify(partName(part, lang)))]).toEqual([at, 2 * (OBJECTS[name].parts.length - 1) + 2, true]);
+        expect([at, marks.length, marks.at(-1).includes(JSON.stringify(partName(part, lang)))]).toEqual([at, 2 * ((OBJECTS[name].parts ?? []).length - 1) + 2, true]);
         const [x, y, w, h] = numbers(marks.at(-2)), py = 150 + part.label[1] * 3, ring = (part.ring ?? 8) * 3, room = py - ring - LABEL.gap - LABEL.height >= LABEL.margin;
         expect([at, x >= 0 && y >= 0 && x + w <= 300 && y + h <= 300, room ? y + h <= py - ring + 0.01 : y >= Math.min(py + ring + LABEL.gap, 300 - LABEL.margin - LABEL.height) - 0.01]).toEqual([at, true, true]);
       }
@@ -228,41 +237,42 @@ test("G2: a number of an element that is a formula is written one time, and a pl
   }
 });
 
-test("a change of a registry changes the prompt, the grammar, and the faults", () => {
+test("a change of a registry changes the prompt, the grammar, and the faults", async () => {
   const before = registryValues();
   KINDS.star = { args: ["x", "y", "r"], prompt: "star(x, y, r, color)", draw: () => null };
   ELEMENTS.kite = { group: "marks", numbers: [], defaults: [], color: "accent", prompt: "a kite", draw: () => ['circle(0, 0, 10, "accent")'] };
-  OBJECTS.moon = { id: "space.moon", box: [100, 100], layers: [{ role: "muted", circle: [0, 0, 40] }], parts: [{ id: "crater", names: { en: "crater" }, label: [10, 10] }] };
+  const moon = { id: "test.sky.moon", kind: "picture", alias: "moon2", box: [100, 100], layers: [{ role: "muted", circle: [0, 0, 40] }], parts: [{ id: "crater", names: { en: "crater" }, label: [10, 10] }] };
   try {
     const after = registryValues();
     expect([before.kinds.includes("star("), after.kinds.includes("star(x, y, r, color)"), after.elements.includes("kite() a kite")]).toEqual([false, true, true]);
     expect(filled("Kinds: {{kinds}}. {{candidates}}", after)).toBe(`Kinds: ${after.kinds}. {{candidates}}`);
     expect(SCENE_FORM.partFault(parseExpression('star(1, 2, 3, "ink")'))).toBeNull();
     expect(SCENE_FORM.partFault(parseExpression('comet(1, 2, 3, "ink")'))).toContain("star");
-    expect([entryOf("moon")?.kind, entryOf("space.moon")?.kind, useFault(parseExpression('use("moon", 150, 150, 100, mark="crater")'))]).toEqual(["object", "object", null]);
+    // A new entry of the content base is a ready object by its id and by its short name.
+    await withEntries([...entries, moon], () => expect([entryOf("moon2")?.kind, entryOf("test.sky.moon")?.kind, useFault(parseExpression('use("moon2", 150, 150, 100, mark="crater")'))])
+      .toEqual(["object", "object", null]));
   } finally {
     delete KINDS.star;
     delete ELEMENTS.kite;
-    delete OBJECTS.moon;
   }
-  expect(registryValues()).toEqual(before);
+  expect([registryValues(), entryOf("moon2")]).toEqual([before, null]);
 });
 
-test("the candidates of a request are one line each, with the name, the line, and the parts", () => {
-  const objects = JSON.parse(catalogAsset()).objects.slice(0, 2);
-  const text = candidatesText(objects);
+test("the candidates of a request are one line each, with the id, the kind, the line, and the parts", () => {
+  const two = entries.slice(0, 2), text = candidatesText(two);
   expect(text.split("\n")[0]).toBe(PROMPT["Template library"].split("\n")[0]);
-  for (const object of objects) expect(text).toContain(`- ${object.name}: ${object.line}. Parts: ${object.parts.map((part) => part.id).join(", ")}`);
+  for (const entry of two) expect(text).toContain(`- ${entry.id} (picture): ${entry.line.en}. Parts: ${entry.parts.map((part) => part.id).join(", ")}`);
+  // An entry with no line in English gives its first line, and an entry with no part gives no part list.
+  expect(candidatesText([{ id: "test.animals.cat", kind: "picture", line: { ru: "Кошка" } }]).split("\n")[1]).toBe("- test.animals.cat (picture): Кошка");
   expect(candidatesText([])).toBe("");
 });
 
-// ---- The catalog checks of L7.
+// ---- The checks of the moved objects (L7). content/build.js checks the files, the parts, and the layers of each entry (content.test.js).
 
-const entries = libraryEntries();
 const names = JSON.parse(readFileSync(new URL("./fixtures/library-names.json", import.meta.url), "utf8")).entries;
 
 test("catalog: each name is unique across the objects, the elements, and the names of the spec list", () => {
-  const ids = entries.map((entry) => entry.id.split(".")[1]);
+  const ids = entries.map((entry) => entry.alias);
   expect(new Set([...ids, ...Object.keys(ELEMENTS)]).size).toBe(ids.length + Object.keys(ELEMENTS).length);
   for (const lang of ["ru", "en"]) {
     const all = entries.flatMap((entry) => entry.names[lang]);
@@ -270,13 +280,13 @@ test("catalog: each name is unique across the objects, the elements, and the nam
   }
   const listed = names.map((entry) => entry.name);
   expect(new Set(listed).size).toBe(listed.length);
-  for (const entry of entries) expect([entry.id, listed.includes(entry.id.split(".")[1]) || entry.id === "chem.water_molecule"]).toEqual([entry.id, true]);
+  for (const entry of entries) expect([entry.id, listed.includes(entry.alias) || entry.alias === "water_molecule"]).toEqual([entry.id, true]);
 });
 
 test("I1, I4, I5: an image entry compiles to a node with its image, its box, its labels, and its mark, keeps its colors, and a missing image is a miss", async () => {
   const { faults, commands } = await compiled('use("eye", 150, 150, 200, parts=true, mark="lens")');
   const group = commands[0], image = group.children[0];
-  expect([faults, group.type, image]).toEqual([[], "group", { type: "image", id: "body.eye", x: -50, y: -50, width: 100, height: 100 }]);
+  expect([faults, group.type, image]).toEqual([[], "group", { type: "image", id: "body.human.eye", x: -50, y: -50, width: 100, height: 100 }]);
   // The picture fills the box of the line: the group scales the 100 units of the entry to SIZE.
   const lens = OBJECTS.eye.parts.find((part) => part.id === "lens"), ring = group.children[1], accent = (await compiled('circle(150, 150, 4, "accent")')).commands[0].color;
   expect([group.children.length, ring.type, ring.color, ring.width, ring.x + ring.width / 2, ring.y + ring.height / 2]).toEqual([2, "arc", accent, 2 * lens.ring, lens.label[0], lens.label[1]]);
@@ -289,20 +299,20 @@ test("I1, I4, I5: an image entry compiles to a node with its image, its box, its
   expect(useFault(parseExpression('use("eye", 150, 150, 120, tone=1)'))).toContain("tone= is not one");
   const [a, b] = (await compiled('use("rocket", 150, 150, 120, turn=30)')).commands[0].transform;
   expect(Math.round((Math.atan2(-b, a) * 180) / Math.PI)).toBe(30);
-  // An image that the host cannot open makes its name a miss: the repair draws it with shapes or an emoji.
-  const plan = scene('use("eye", 150, 150, 120)');
-  const missing = await compileStep({ text: plan, plan: null, read: false, previous: null, cap: 100000, missing: ["body.eye"] });
+  // The host gives no entry whose file it cannot open, so its name is a miss: the repair draws it with shapes or an emoji.
+  const plan = scene('use("eye", 150, 150, 120)'), step = (list) => compileStep({ text: plan, plan: null, read: false, previous: null, cap: 100000, entries: list });
+  const missing = await withEntries(entries, () => step(entries.filter((entry) => entry.id !== "body.human.eye")));
   expect([missing.result.misses, missing.result.faults[0]]).toEqual([["eye"], 's1: the library has no "eye". Draw it with shapes, or with an emoji in a text shape']);
-  expect((await compileStep({ text: plan, plan: null, read: false, previous: null, cap: 100000 })).result.faults).toEqual([]);
+  expect((await withEntries(entries, () => step(entries))).result.faults).toEqual([]);
 });
 
 test("catalog: each entry has at most 40 segments, roles and tone steps only, and a label point inside its box for each part", () => {
   const steps = (layer) => [layer.tone, layer.outline, ...(layer.gradient ?? []).slice(0, 2)].filter((step) => step !== undefined);
   for (const entry of entries) {
     const [w, h] = entry.box, parts = entry.parts.map((part) => part.id);
-    expect([entry.id, segmentsOfEntry(entry) <= SEGMENTS, Boolean(entry.image) !== Boolean(entry.layers)]).toEqual([entry.id, true, true]);
-    // An image entry: its label points and its mark rings lie inside its box (I1, I3).
-    if (entry.image) for (const part of entry.parts) {
+    expect([entry.id, segmentsOfEntry(entry) <= SEGMENTS, Boolean(entry.file) !== Boolean(entry.layers)]).toEqual([entry.id, true, true]);
+    // An entry with a picture file: its label points and its mark rings lie inside its box (I1, I3).
+    if (entry.file) for (const part of entry.parts) {
       const [x, y] = part.label;
       expect([entry.id, part.id, part.ring > 0 && Math.abs(x) + part.ring <= w / 2 + 0.01 && Math.abs(y) + part.ring <= h / 2 + 0.01]).toEqual([entry.id, part.id, true]);
     }
@@ -320,37 +330,24 @@ test("catalog: each entry has at most 40 segments, roles and tone steps only, an
   }
 });
 
-test("catalog: each image is a WebP file with alpha inside the limits of I2, and the build refuses one past them", () => {
-  const images = libraryImages();
-  expect([images.length, images.every(([, bytes]) => imageFault(bytes) === null)]).toEqual([20, true]);
-  expect(images.reduce((sum, [, bytes]) => sum + bytes.length, 0)).toBeLessThanOrEqual(IMAGE.total);
-  expect(images.map(([path]) => path)).toEqual(entries.filter((entry) => entry.image).map((entry) => imageAsset(entry.id)));
-  // 28 entries: 20 images and 8 vector entries (the two of round 1 that stay, and the six figures of mathematics).
-  expect([entries.length, entries.filter((entry) => !entry.image).map((entry) => entry.id).sort()]).toEqual([28, ["chem.water_molecule", "math.circle_radius", "math.cone",
-    "math.coordinate_plane", "math.cube", "math.cylinder", "math.right_triangle", "math.square_grid"]]);
-  const [, heart] = images[0], wrong = Buffer.from(heart);
-  wrong[24] = 0;
-  expect(imageFault(wrong)).toBe("it is 513 x 768 pixels, and an image is 768 x 768");
-  expect(imageFault(Buffer.concat([heart, Buffer.alloc(IMAGE.bytes)]))).toContain("and its cap is 153600");
-  expect(imageFault(Buffer.from("RIFF0000WEBPVP8 0000000000000000000000"))).toBe("it is not a WebP file with alpha");
+test("catalog: the base holds the 28 moved objects, 20 pictures and 8 vector entries, each with its short name", () => {
+  expect([entries.length, entries.filter((entry) => entry.file).length, entries.filter((entry) => !entry.file).map((entry) => entry.id)]).toEqual([28, 20, ["chem.molecules.water_molecule",
+    "math.figures.circle_radius", "math.figures.cone", "math.figures.coordinate_plane", "math.figures.cube", "math.figures.cylinder", "math.figures.right_triangle", "math.figures.square_grid"]]);
+  expect(entries.every((entry) => entry.alias === entry.id.split(".")[2])).toBe(true);
 });
 
-test("catalog: the format, the build, and the checks hold for 27 objects", async () => {
-  // 27 copies of the samples under other names stand for the first set of round 2: each one compiles, and the asset lists each one.
+test("catalog: the checks hold for 27 more objects", async () => {
+  // 27 copies of the samples under other ids stand for the first set of round 2: each one compiles by its id.
   const copies = Array.from({ length: 27 }, (_, index) => {
     const entry = entries[index % entries.length], name = `copy_${index}`;
-    return { ...entry, id: `test.${name}`, names: { ru: [`копия ${index}`], en: [`copy ${index}`] } };
+    return { ...entry, id: `test.copies.${name}`, alias: undefined, names: { ru: [`копия ${index}`], en: [`copy ${index}`] } };
   });
-  expect(JSON.parse(catalogAsset(copies)).objects.map((object) => object.name)).toEqual(copies.map((entry) => entry.id.split(".")[1]));
-  try {
-    for (const entry of copies) OBJECTS[entry.id.split(".")[1]] = entry;
+  await withEntries([...entries, ...copies], async () => {
     // Three objects of a scene at a time: Alphy draws at most 32768 bytes and 512 path segments in one reply, so a scene holds a few objects.
     for (let index = 0; index < copies.length; index += 3) {
-      const three = copies.slice(index, index + 3).map((entry, k) => `use("${entry.id.split(".")[1]}", ${60 + k * 90}, 150, 80)`);
+      const three = copies.slice(index, index + 3).map((entry, k) => `use("${entry.id}", ${60 + k * 90}, 150, 80)`);
       const { faults, leftOut } = await compiled(...three);
       expect([index, faults, leftOut]).toEqual([index, [], []]);
     }
-  } finally {
-    for (const entry of copies) delete OBJECTS[entry.id.split(".")[1]];
-  }
+  });
 });

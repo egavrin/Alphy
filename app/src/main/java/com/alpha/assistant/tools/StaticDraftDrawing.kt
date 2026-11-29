@@ -19,12 +19,14 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.alpha.assistant.R
+import com.alpha.assistant.semantic.ContentBase
 import org.json.JSONObject
 
 @Composable internal fun StaticDraftDrawing(spec: ToolSpec, surfacesJson: String?, maxHeight: Dp, ids: List<String> = spec.surfaces.keys.toList(),
@@ -56,6 +58,7 @@ import org.json.JSONObject
     val canvasBackground = LocalToolBackground.current.takeOrElse { scheme.surface }
     val roleColors = remember(scheme) { scheme.drawingRoles(canvasBackground) }
     val pictures = rememberLibraryImages(remember(surfacesJson) { JSONObject(surfacesJson) })
+    val context = LocalContext.current
 
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         // A bound of the column also limits the drawing. In a fitted stage column the preview takes the size of the final picture (stage 6, F1),
@@ -65,9 +68,13 @@ import org.json.JSONObject
         val large = stagePicture && room != null
         val clipBox = !large || frames.size > 1
         val width = minOf(maxWidth, (room ?: minOf(maxHeight, this.maxHeight)) * ratio)
+        // A photo of the content base covers the large card, as in NativeToolSurface.
+        val cover = if (large && frames.size == 1 && pictures.isNotEmpty())
+            frames[0].let { (placement, commands) -> LibraryImages.cover(ContentBase.get(context), commands, placement.surface.width, placement.surface.height) } else null
+        val canvasSize = if (large) largeCanvas(maxWidth, checkNotNull(room), ratio, cover) else Modifier.width(width).aspectRatio(ratio)
         Box(if (large) Modifier.fillMaxWidth().height(checkNotNull(room)).clipToBounds().background(canvasBackground).testTag(STAGE_PICTURE_TAG) else Modifier,
             contentAlignment = Alignment.Center) {
-        Canvas(Modifier.width(width).aspectRatio(ratio)
+        Canvas(canvasSize
             .then(if (large) Modifier else Modifier.clip(MaterialTheme.shapes.medium))
             .background(canvasBackground).semantics { contentDescription = description }) {
             val canvas = drawContext.canvas.nativeCanvas

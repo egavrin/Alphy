@@ -265,7 +265,7 @@ class StageChangeWorkflowTest {
         templateChange(Scripted.Text(SHIP_S4), request = TemplateTalk.HEART_CHANGE) { _, talk, _, phases ->
             assertEquals(List(2) { APP_FILE_TEMPLATE }, talk.stages)
             val text = talk.calls[1].turns.single().text
-            assertTrue(text, text.startsWith("User request: ${TemplateTalk.HEART_CHANGE}\nReady objects that may fit this request") && "\n- heart: " in text)
+            assertTrue(text, text.startsWith("User request: ${TemplateTalk.HEART_CHANGE}\nReady pictures of the base that may fit this request") && "\n- body.human.heart (picture): " in text)
             val (task, count) = TemplateTalk.withoutLibrary(text)
             assertEquals(prompt.templateChangeText(ChatToolReply.generationPrompt(TemplateTalk.HEART_CHANGE, TemplateTalk.CHANGE_BRIEF, "Готово.", emptyList()), ship), task)
             assertEquals(phases.toString(), listOf(count), TemplateTalk.libraryMarks(phases))

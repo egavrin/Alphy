@@ -1,0 +1,14 @@
+[
+ {"id": "b-fish-ru", "request": "Как выглядит рыбка?", "expect": "template", "entry": "test.animals.fish", "word": "show"},
+ {"id": "b-cat-en", "request": "Show me a cat", "expect": "template", "entry": "test.animals.cat", "word": "show"},
+ {"id": "b-owl-ru", "request": "Покажи сову", "expect": "template", "entry": "test.animals.owl", "word": "show"},
+ {"id": "b-earth-en", "request": "What does the Earth look like from space?", "expect": "template", "entry": "space.sky.earth", "word": "show"},
+ {"id": "b-tooth-ru", "request": "Покажи зуб", "expect": "template", "entry": "body.human.tooth", "word": "show"},
+ {"id": "b-kite-en", "request": "Show me a kite", "expect": "template", "entry": "test.things.kite", "word": "show"},
+ {"id": "b-sunflower-ru", "request": "Покажи подсолнух", "expect": "template", "entry": "test.plants.sunflower", "word": "show"},
+ {"id": "b-ladybug-en", "request": "Show me the parts of a ladybug", "expect": "template", "entry": "test.animals.ladybug", "word": "scene"},
+ {"id": "b-skeleton-ru", "request": "Из каких костей состоит скелет?", "expect": "template", "entry": "body.human.skeleton", "word": "scene"},
+ {"id": "b-comet-en", "request": "What is a comet?", "expect": "template", "entry": "space.sky.comet"},
+ {"id": "b-tiger-ru", "request": "Покажи тигра", "expect": "outside", "entry": null},
+ {"id": "b-add-ru", "request": "Сколько будет два плюс три?", "expect": "template", "entry": null}
+]

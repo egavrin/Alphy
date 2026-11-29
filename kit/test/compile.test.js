@@ -303,7 +303,8 @@ test("build (K1 fix 1): a copy of the sources at a different path gives the same
   // A merge puts the kit into a checkout at another path: there the check failed, and a build wrote other short names into the run-time.
   const root = fileURLToPath(new URL("../..", import.meta.url)), copy = join(realpathSync(mkdtempSync(join(tmpdir(), "kit-checkout-"))), "a", "deeper", "checkout");
   try {
-    cpSync(join(root, "kit"), join(copy, "kit"), { recursive: true });
+    // The kit reads the content base too: its index and the entries of the test base.
+    for (const name of ["kit", "content"]) cpSync(join(root, name), join(copy, name), { recursive: true });
     for (const name of ["ToolUiCatalog", "ToolIcons"]) {
       const path = `app/src/main/java/com/alpha/assistant/tools/${name}.kt`;
       mkdirSync(dirname(join(copy, path)), { recursive: true });

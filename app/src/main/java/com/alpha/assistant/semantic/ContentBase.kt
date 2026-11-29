@@ -1,0 +1,101 @@
+package com.alpha.assistant.semantic
+
+import android.content.Context
+import android.content.res.AssetManager
+import android.util.Log
+import androidx.annotation.VisibleForTesting
+import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.ConcurrentHashMap
+import org.json.JSONException
+import org.json.JSONObject
+
+/**
+ * The content base of the app (content/GUIDE.md): the index that `bun content/build.js` copies to the assets (content/catalog.json, format
+ * [FORMAT]) and the files of its entries. The kit gets the entries that a text names with each compile (AppFileCompiler), the search ranks
+ * them (LibrarySearch), and LibraryImages draws their pictures.
+ */
+internal class ContentBase(catalog: String, private val files: (String) -> InputStream) {
+    /** Each entry of the index, in the order of the ids. A catalog of another format version gives no entry. */
+    val entries: List<JSONObject>
+    private val byName: Map<String, JSONObject>
+    private val present = ConcurrentHashMap<String, Boolean>()
+
+    init {
+        val json = try { JSONObject(catalog) } catch (_: JSONException) { JSONObject() }
+        val list = json.optJSONArray("entries")
+        val all = if (json.optInt("format") == FORMAT && list != null) List(list.length(), list::getJSONObject) else {
+            Log.w(TAG, "the content index has no entries of format $FORMAT")
+            emptyList()
+        }
+        entries = all
+        // An entry by its id, by its short name, and by the id of a moved object of Alpha 26 (AREA.NAME, such as body.heart): a stored app
+        // draws its picture by that id, because a stored app runs its stored definition. An id wins over each short name.
+        byName = buildMap {
+            for (entry in all) entry.optString("alias").takeIf { it.isNotEmpty() }?.let { alias ->
+                put(alias, entry)
+                put("${entry.getString("id").substringBefore('.')}.$alias", entry)
+            }
+            for (entry in all) put(entry.getString("id"), entry)
+        }
+    }
+
+    /** The entry of [name]: an id, a short name, or the id of a moved object of Alpha 26. */
+    fun entry(name: String): JSONObject? = byName[name]
+
+    /** The asset path of the file of the entry of [name], or null for an entry with no file, such as a vector figure. */
+    fun filePath(name: String): String? = entry(name)?.optJSONObject("file")?.optString("path")?.takeIf { it.isNotEmpty() }?.let { "content/$it" }
+
+    /** The bytes of the file at [path], or null when the base cannot open it. */
+    fun open(path: String): InputStream? = try { files(path) } catch (_: IOException) { null }
+
+    /**
+     * The point of an opaque picture that stays in view when it covers the large picture card, as fractions of its width and height, or null for
+     * a cut-out picture with alpha and for each other entry. The center is the default.
+     */
+    fun cover(name: String): Pair<Float, Float>? {
+        val entry = entry(name) ?: return null
+        entry.optJSONObject("file")?.takeUnless { it.optBoolean("alpha", true) } ?: return null
+        val focus = entry.optJSONArray("focus")
+        return if (focus != null && focus.length() == 2) focus.getDouble(0).toFloat() to focus.getDouble(1).toFloat() else 0.5f to 0.5f
+    }
+
+    /**
+     * The entries that [texts] name, as the kit takes them (kit/src/library.js useEntries): an id or a short name in quotes, or an id with no
+     * quotes, such as a candidate line of a task. An entry whose file the base cannot open is left out, so the kit gives the fault of a missing
+     * picture and the repair draws it in another way.
+     */
+    fun named(vararg texts: String?): List<JSONObject> {
+        val names = texts.filterNotNull().flatMap { text -> (ID.findAll(text) + QUOTED.findAll(text)).map { it.groupValues[1] } }.toSet()
+        return names.mapNotNull(::entry).distinct().filter(::opens)
+    }
+
+    private fun opens(entry: JSONObject): Boolean {
+        val path = filePath(entry.getString("id")) ?: return true
+        return present.getOrPut(path) { open(path)?.use { true } ?: false }
+    }
+
+    companion object {
+        /** The format version of content/catalog.json that the app reads (content/build.js FORMAT). */
+        const val FORMAT = 1
+        private const val CATALOG = "content/catalog.json"
+        private const val TAG = "AlphyContent"
+        private val ID = Regex("\\b([a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*)\\b")
+        private val QUOTED = Regex("\"([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)?)\"")
+        @Volatile private var instance: ContentBase? = null
+
+        /** The content base of the assets of the app, read once. */
+        // shortcut: the first caller (the search warm, a compile, or a picture decode on Dispatchers.IO) reads the index on its own thread and
+        // blocks the others: a few ms for the base of today (31 KB) and 0.5 s for 10,000 entries. Warm it at app start before the base grows.
+        fun get(context: Context): ContentBase = instance ?: synchronized(this) {
+            instance ?: of(context.applicationContext.assets).also { instance = it }
+        }
+
+        /** The base of the index and the files of [assets]. */
+        fun of(assets: AssetManager): ContentBase =
+            ContentBase(try { assets.open(CATALOG).use { it.readBytes().decodeToString() } } catch (_: IOException) { "{}" }, assets::open)
+
+        /** Sets the base of the process: a device test gives the test base of the kit (kit/test/fixtures/content). Null reads the assets again. */
+        @VisibleForTesting fun use(base: ContentBase?) { synchronized(this) { instance = base } }
+    }
+}

@@ -98,7 +98,7 @@ caption = "Полый корабль вытесняет достаточно в�
 
 The lines of a template file (the narration lines are optional):
 
-- The first line names the template: `scene(TITLE, lang=CODE, palette=NAME)`, or `items(…)`, `cells(…)`, `collect(…)`, or `predict(…)` with the same arguments (section "Task templates" for the last two).
+- The first line names the template: `scene(TITLE, lang=CODE, palette=NAME)`, or `items(…)`, `cells(…)`, `collect(…)`, `predict(…)`, or `show(…)` with the same arguments (section "Task templates" for `collect` and `predict`, section "The template show" for `show`).
   `isTemplateFile` finds the word of a ready plan of `READY` on the first line that is not empty, so it tells a template file from an app file. `TEMPLATE_HEAD` is the same pattern for the templates that the app ships.
   `lang=` is a code of two small letters. `palette=` is optional: `teal`, `green`, `blue` (the default), `amber`, `orange`, `red`, `pink`, `purple`, `indigo`, `brown`, or `graphite`.
 - The control line `control = …`:
@@ -159,7 +159,7 @@ Each template is a ready plan and a line table (`templates/`, `src/ready.js`). T
   So the plan line of a control form that the file does not use goes, and so does the caption line of a file with no caption.
 - The line table `templates/WORD.js` is plain data: one entry for each line of the template file, in the fixed order of `readTemplate`.
   A function of a template gives what a list of arguments cannot state: the marks of a diagram, the caption of a walk, the rows and the mark of a data form, the cells of `cells`, the play line (FROM and TO differ), and the two cuts of a data label and of a nodata card. The engine holds no function of one template.
-- `build.js` writes `src/plans.js` from the ready plans, as it writes `src/catalog.js`, so the bundle stays one plain script.
+- `build.js` writes `src/plans.js` from the ready plans, so the bundle stays one plain script.
 - The task templates `collect` and `predict` (section "Task templates") are ready plans and line tables of `templates/` with no line of engine code, as the other templates.
 
 The fields of a line table:
@@ -214,6 +214,27 @@ A task is a screen where the person does a thing and the screen checks it (plan 
 - The prompt asks for `outside("learn")` for a practice request that fits no task, such as a quiz, a test, a timer, a list, a form, or a game.
 - Sets J (12 tuning requests) and K (14 held-out requests) of `modelcheck.js` check the choice of a task, and of `outside` for other practice.
 
+### The template show
+
+`show` puts one picture of the content base on the large picture card (plan "content base", C1.7). The fixtures `test/fixtures/template/show-cat.plan` (a photo), `show-owl.plan`, and `show-fish.plan` show each line:
+
+```
+show("Кошка", lang="ru", palette="amber")
+picture = picture("test.animals.cat")
+caption = "Кошка сидит на траве. Усы помогают ей чувствовать, что рядом."
+say = "Посмотри на рыжую кошку."
+```
+
+- `picture = picture(ID)`: the id of a picture entry of the list under the request. An id that the call has no entry of is a fault that names it, and a whole fault, because the screen has no other part.
+- `caption` and `say` are the caption and the narration line of `scene`.
+- The ready plan `templates/show.plan` has no layout of its own: the drawing `need picture` is the large picture of stage A, its source line `content(TEXT, variant="source")` under it, and the caption last.
+  The drawing box has the ratio of the file (its longer side 300), and the picture fills it with the command `{type:"image", id, x, y, width, height}`. A vector figure fills a square box as its library line draws it.
+- The kit writes the source line from `credit` and the site of `link` of the entry (`sourceText` of `templates/show.js`). With neither, the line goes. The model writes no source.
+- The first preview frame waits for the picture line (`first`), so the box has its final size from that frame. The caption comes after the source line, so a late caption moves no node.
+- The host covers the card with a photo (an entry with no alpha) and keeps its ratio, and a cut-out stands on the tint of the card (`docs/tool-integration.md`, paragraph "The content base").
+- The prompt asks for `show` when the person asks what a thing looks like, or when the answer is one thing that a picture of the list shows. A request for a photo that the list does not have gets `outside("other")`, and each other request with no fitting entry gets a screen as before.
+- Sets A (12 tuning requests) and B (12 held-out requests) of `modelcheck.js` are the stand of the base (section "The library").
+
 ### Budget and colors
 
 `BUDGET` holds the caps of the texts in characters and of the lists in items:
@@ -252,26 +273,33 @@ The library (stage 6) has three registries. The grammar, the faults, the prompt 
 - `src/kinds.js`: the shape kinds (`KINDS`) and the shape properties (`PROPERTIES`). A kind has its arguments, its prompt text, and its draw rule.
 - `src/elements.js`: the generic elements (`ELEMENTS`), in 8 groups (arrows, marks, formulas, measures, quantities, motion, containers, and structure).
   An element draws from its numbers in a box of 100 units, and each number may be a formula of `$/v`.
-- `kit/library/objects/AREA/NAME.json`: the ready objects. `build.js` writes `src/catalog.js` (what the kit draws) and the asset
-  `app/src/main/assets/library/catalog.json` (what the host searches) from them. The id of an object is `AREA.NAME`, and its name is `NAME`.
+- The content base `content/` (plan "content base", job C1): the ready objects are its picture entries. `content/GUIDE.md` tells how to add
+  one, and `bun content/build.js` checks each entry and writes the index `content/index/catalog.json` and its copy in
+  `app/src/main/assets/content/`. The bundle holds no catalog: the host gives the entries of each call (below).
 
-An object entry has `names` and `words` in Russian and English, a `line`, a `box`, and its `parts`. A part has an id, its names, and a label
-point inside the box. An entry is one of two kinds:
+The id of an entry is `AREA.TOPIC.NAME`, such as `body.human.heart`. A library line names an entry by its id. The 28 objects that moved from
+the library of Alpha 26 also have `alias`, their old short name, such as `heart`, so the lines of a stored screen still compile. An entry has
+`names` and `words` in each language, a `line`, its `box`, and its `parts`. A part has an id, its names, and a label point inside the box. A
+picture entry is one of two kinds:
 
 - A vector entry has an optional ground `shadow` and its `layers`. A layer has a role of `TONES`, a tone step, an optional gradient between two
   tone steps, a shape (`path`, `circle`, or `ellipse`), and an optional outline, line, and highlight. The figures of mathematics and the water
   molecule are vector entries.
-- An image entry (the objects of the world) has `image`, the file `NAME.webp` beside its JSON: a WebP file with alpha, 768 x 768 pixels, at most
-  150 KB, and at most 3 MB for all images (`IMAGE`, `imageFault`). The picture fills a square of 100 units, and `box` is the part of that square
-  that the picture covers. Each part also has `ring`, the radius of its mark ring, inside the box. The build copies each image to
-  `app/src/main/assets/library/AREA/NAME.webp` and stops at an image past its limits. The PNG sources stay out of the repository.
+- A file entry has `file`, the path of its WebP file in the base, with its pixels, its bytes, its SHA-256, and its alpha flag. The limits are
+  in `content/GUIDE.md`. The picture fills its box (by default the ratio of the file in a square of 100 units). Each part also has `ring`, the
+  radius of its mark ring, inside the box.
 
-The catalog has 20 image entries (11 of the human body and 9 of space) and 8 vector entries (the water molecule and 7 figures of mathematics).
+The base has 20 file entries (11 of the human body and 9 of space) and 8 vector entries (the water molecule and 7 figures of mathematics).
+
+The entries of a call come from the host (`useEntries` of `src/library.js`): `compileStep` and `previewStep` take `entries`, the catalog items
+of each entry that the text names (an id, or a name in quotes) and of each candidate of the request (`AppFileCompiler.kt`, `ContentBase.kt`).
+So a stored screen compiles from its text and the index. A run of the sources in Bun takes the entries of `content/index` and of the test base
+`test/fixtures/content` from `build.js`. A test that gives other entries puts the old ones back after it.
 
 A library line of a `scene`:
 
 ```
-s1 = use("heart", 150, 130, 220, parts=true, mark=$/v == "Аорта" ? "aorta" : "left_ventricle")
+s1 = use("body.human.heart", 150, 130, 220, parts=true, mark=$/v == "Аорта" ? "aorta" : "left_ventricle")
 s2 = use("thermometer", 150, 262, 60, [$/v / 100], label="Тепло")
 ```
 
@@ -292,13 +320,21 @@ s2 = use("thermometer", 150, 262, 60, [$/v / 100], label="Тепло")
 - A name that the library does not have is a fault that names it, and the screen compiles without that line. `compileAppFile` gives
   `misses`, the names of the miss log, and the host writes them to its release log (`AppFileCompiler.kt`, tag `AlphyLibrary`).
 
-The kit expands a library line into one `group` of the shapes of the kind registry, so the run-time draws no catalog. The picture of an image
-entry is the kind `image`, which only a library line writes: the drawing command `{type:"image", id, x, y, width, height}`, which the host draws
-from its assets (`LibraryImages.kt`). The host gives `compileStep` and `previewStep` the ids of each image that it cannot open (`missing`), and
-the kit treats such a name as one that the library does not have (`LIBRARY`).
-`bun kit/build.js --sheet DIR` writes the review sheet of the objects and of the elements, in light and dark, as HTML pages.
-The checks of `test/library.test.js` hold for each entry: unique names, at most 40 path segments (`SEGMENTS`), roles and tone steps only, and a
-label point inside the box for each part, and for each image entry its file inside the limits and each mark ring inside the box. `test/fixtures/library-names.json` holds the names of spec 12.5 for the search gate of the host.
+The kit expands a library line into one `group` of the shapes of the kind registry, so the run-time draws no catalog. The picture of a file
+entry is the kind `image`, which only a library line or `show` writes: the drawing command `{type:"image", id, x, y, width, height}`, which the
+host draws from the file of the entry (`LibraryImages.kt`). The host leaves out each entry whose file it cannot open, so the kit treats its
+name as one that the base does not have, and the repair draws the thing with shapes.
+`bun kit/build.js --sheet DIR` writes the review sheet of the elements, in light and dark, as HTML pages. `bun content/build.js` writes the
+sheet of each new or changed entry to `evidence/content/sheets/`.
+The checks of `content/build.js` and `test/content.test.js` hold for each entry: the schema, the id of its folder, a unique alias that is no
+element name, at most 40 path segments (`SEGMENTS`), roles and tone steps only, a label point and a mark ring inside the box for each part, and
+for each file its format and limits. `test/fixtures/library-names.json` holds the names of spec 12.5 for the search gate of the host.
+
+The stand of the base (plan "content base", C1.9) is the sets A (12 tuning requests) and B (12 held-out requests) of `modelcheck.js`, in Russian
+and English, as small children ask: `test/fixtures/template-stand-tuning.json` and `template-stand-final.json`. Each request names its right
+entry, or none. `LibrarySearchTest#theStandRequestsFindTheirEntries` runs the real search of the device for each request and writes the
+found ids to `stand-found.json`, which the job pulls to `test/fixtures/template-stand-found.json`. A run of A or B sends these candidates, and
+`bun kit/modelcheck.js stand LABEL` prints two numbers: how often the right entry is among the found ones, and how often the screen uses it.
 
 ### Faults by line
 
@@ -343,8 +379,8 @@ It replies `outside("other")` to each other request that no template shows. `rea
 "Template repair" asks again for each line with a fault. "Template change" asks for each changed line, and `delete NAME` for a part that goes.
 A change that a template cannot hold gets `outside("other")`. A change that the screen already shows gets the one line `same()` (stage 7b, R2): `readPlanReply` gives `{kind: "same"}`, and the host keeps the screen, runs no other call, and says one host sentence (`docs/voice-integration.md`). For a new screen, the host takes `same()` as a whole fault (`template_whole`). Set S of `modelcheck.js` holds 4 changes that expect `same()`.
 "Template rest" is the rule of the call for the missing lines (section "The preview step").
-"Template library" is the host line of the candidates of the search (`candidatesText`): one line for each ready object, with its name, its line, and its parts.
-The host puts it under the request of a template call and of a template change call: the candidates that the search gives within 150 ms, else the word match alone (`docs/voice-integration.md`). The change sets V and W of `modelcheck.js` send the candidates of the catalog the same way.
+"Template library" is the host text of the candidates of the search (`candidatesText`): one short line for each entry, `- ID (KIND): LINE`, and `. Parts: …` for an entry with parts.
+The host puts it under the request of a template call and of a template change call: the candidates that the search gives within 150 ms, else the word match alone (`docs/voice-integration.md`). The change sets V and W of `modelcheck.js` send the candidates of the whole base the same way, and the stand sets A and B send the candidates that the device search found.
 Each record of the template check holds `TEMPLATE_HASH` (row `prompt.js`).
 
 ### The data family
@@ -633,7 +669,9 @@ The kit has no dependencies and no install step.
 
 - `bun test kit` runs the tests. The summary of the output shows `0 fail`.
 - `bun kit/build.js` writes `src/icons.js` from the host's sources, the sandbox bundle `app/src/main/assets/appfile/kit.js`, and the prompt asset `app/src/main/assets/appfile/prompt.json`, and copies `plans/*.plan`, the test plans `nodes`, `looks`, `lists`, `rich`, `cards`, `free`, `shapes`, `bytes`, and `model`, and the fixtures `water-ko`, `units-pl`, `shopping`, `habits`, `price-filter`, `look-water-ko`, `look-shopping-it`, `look-deck-es`, `look-guide-es`, and the five `mock-*` plans to `app/src/androidTest/assets/appfile/` for the device tests. It copies the model plans of `test/fixtures/model/` and their `index.json` to `app/src/androidTest/assets/appfile/model/`, and the template files of `test/fixtures/template/` to `app/src/androidTest/assets/appfile/template/`.
+  It also writes the test base (the entries of `content/` and of `test/fixtures/content/`) to `app/src/androidTest/assets/content/`, and the stand requests of sets A and B to `app/src/androidTest/assets/library/stand.json`.
 - `bun kit/build.js --check` writes nothing. It exits 1 when one of these files differs from what the build writes, and it prints the version of Bun that ran.
+- `bun content/build.js` checks the content base and writes its index and app assets (`content/GUIDE.md`). Run it before `bun kit/build.js` after a change of the base.
 
 The minifier of Bun makes the run-time text, so the bundle depends on the version of Bun.
 Bun 1.3.9 wrote the checked-in bundle, and the first line of the bundle names that version.

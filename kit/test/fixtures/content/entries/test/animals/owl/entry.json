@@ -1,0 +1,52 @@
+{
+ "id": "test.animals.owl",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "сова",
+   "филин"
+  ],
+  "en": [
+   "owl"
+  ]
+ },
+ "line": {
+  "ru": "Сова сидит на ветке ночью",
+  "en": "An owl sits on a branch at night"
+ },
+ "words": {
+  "ru": [
+   "птица",
+   "ночь",
+   "перья",
+   "большие глаза",
+   "лес"
+  ],
+  "en": [
+   "bird",
+   "night",
+   "feathers",
+   "big eyes",
+   "forest"
+  ]
+ },
+ "topics": [
+  "test.animals"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "drawn",
+  "credit": "Alphy test drawing",
+  "link": ""
+ },
+ "recipe": "One owl on a branch at night, front view, the whole owl in the middle.",
+ "focus": [
+  0.5,
+  0.38
+ ]
+}

@@ -1,0 +1,73 @@
+{
+ "id": "body.human.dna",
+ "kind": "picture",
+ "status": "checked",
+ "alias": "dna",
+ "names": {
+  "ru": [
+   "днк"
+  ],
+  "en": [
+   "dna"
+  ]
+ },
+ "line": {
+  "en": "a DNA double helix"
+ },
+ "words": {
+  "ru": [
+   "двойная спираль",
+   "гены",
+   "наследственность"
+  ],
+  "en": [
+   "double helix",
+   "genes",
+   "heredity"
+  ]
+ },
+ "topics": [
+  "body.human"
+ ],
+ "ages": [
+  6,
+  14
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One dna, whole, centered, on a transparent background, in the one style of the library (content/GUIDE.md), 768 x 768 pixels.",
+ "box": [
+  54.9,
+  100.0
+ ],
+ "parts": [
+  {
+   "id": "strand",
+   "names": {
+    "ru": "цепочка",
+    "en": "strand"
+   },
+   "label": [
+    -19.0,
+    -38.1
+   ],
+   "ring": 7.5
+  },
+  {
+   "id": "base_pair",
+   "names": {
+    "ru": "пара оснований",
+    "en": "base pair"
+   },
+   "label": [
+    3.6,
+    -34.8
+   ],
+   "ring": 7.5
+  }
+ ]
+}

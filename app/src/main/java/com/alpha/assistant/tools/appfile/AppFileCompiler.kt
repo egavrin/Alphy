@@ -3,7 +3,7 @@ package com.alpha.assistant.tools.appfile
 import android.content.Context
 import android.util.Log
 import com.alpha.assistant.sandbox.SandboxClient
-import com.alpha.assistant.tools.LibraryImages
+import com.alpha.assistant.semantic.ContentBase
 import com.alpha.assistant.tools.StagePreviewFrame
 import com.alpha.assistant.tools.ToolSpec
 import org.json.JSONArray
@@ -79,12 +79,14 @@ internal sealed interface AppFileRead {
 /**
  * Runs the kit bundle (kit/build.js) in a fresh sandbox isolate: one evaluation of compileStep (kit/src/compile.js) for each call. It reads the
  * reply (when read is true), merges it into plan (when plan is not null), and compiles the text with the stored app. A text past cap is not compiled.
+ * The bundle holds no entry of the content base: each call gives the kit the entries that its texts and [task] name (content base plan, C1.4).
  */
-internal class AppFileCompiler(private val context: Context,private val sandbox: SandboxClient) {
+internal class AppFileCompiler(private val context: Context,private val sandbox: SandboxClient,private val base: () -> ContentBase={ContentBase.get(context)}) {
     private val kit by lazy {context.assets.open(KIT_ASSET).use {it.readBytes().decodeToString()}}
-    /** The image entries of the library whose image the assets do not hold: the kit treats each one as a name it does not have (stage 6, I4). */
-    internal var missingImages: Set<String>?=null
-    private fun missing()=JSONArray((missingImages ?: LibraryImages.missing(context.assets).also {missingImages=it}).sorted())
+    /** The task of the present model call (AppFileSteps): its candidate lines name the entries that the search found for the request. */
+    @Volatile internal var task: String=""
+    /** The entries of the base that [texts] and the task name, whose files open (ContentBase.named): the kit leaves out each other name. */
+    private fun entries(vararg texts: String?)=JSONArray(base().named(task,*texts))
 
     /** A plan with the stored app of a change. Without read, no result is Outside. */
     suspend fun compile(appFile: String,previous: AppFilePrevious?=null): AppFileCompilation=(evaluate(appFile,null,false,previous) as AppFileRead.Plan).compilation
@@ -101,7 +103,7 @@ internal class AppFileCompiler(private val context: Context,private val sandbox:
     suspend fun preview(text: String,plan: String?,previous: AppFilePrevious?,check: DataCheck?=null): StagePreviewFrame? {
         if(listOfNotNull(text,plan,previous?.appFile).any {it.length>APP_FILE_MAX_CHARS}) return null
         val input=JSONObject().put("text",text).put("plan",plan ?: JSONObject.NULL).put("previous",previousJson(previous))
-            .put("data",check?.json() ?: JSONObject.NULL).put("missing",missing())
+            .put("data",check?.json() ?: JSONObject.NULL).put("entries",entries(text,plan,previous?.appFile))
         val hold=previewHoldMs.takeIf {it>0}?.let {"(()=>{const end=Date.now()+$it;while(Date.now()<end){}})();\n"}.orEmpty()
         val result=sandbox.evaluateScript(kit,"${hold}Promise.resolve(previewStep(JSON.parse(${JSONObject.quote(input.toString())}))).then(JSON.stringify)",
             APP_FILE_PREVIEW_MS,APP_FILE_RETURN_BYTES)
@@ -121,7 +123,7 @@ internal class AppFileCompiler(private val context: Context,private val sandbox:
             return AppFileRead.Plan(given,failed("INVALID_REQUEST"))
         // All inputs come in as one JSON text, so they stay data.
         val input=JSONObject().put("text",text).put("plan",plan ?: JSONObject.NULL).put("read",read).put("cap",APP_FILE_MAX_CHARS)
-            .put("previous",previousJson(previous)).put("data",check?.json() ?: JSONObject.NULL).put("missing",missing())
+            .put("previous",previousJson(previous)).put("data",check?.json() ?: JSONObject.NULL).put("entries",entries(text,plan,previous?.appFile))
         val result=sandbox.evaluateScript(kit,"compileStep(JSON.parse(${JSONObject.quote(input.toString())})).then(JSON.stringify)",APP_FILE_COMPILE_MS,APP_FILE_RETURN_BYTES)
         if(result.status!="OK") return AppFileRead.Plan(given,failed(result.status))
         // A promise that the engine does not resolve gives an empty text, not JSON. An output without its faults or notes is not a result either.

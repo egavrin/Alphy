@@ -117,7 +117,7 @@ The templates stay ready plans (Alpha 25). The first set for the stand:
 | Template | What it shows | Entries |
 | --- | --- | --- |
 | scene (today) | A drawing with objects, a control, a caption | Pictures as objects |
-| show | One picture that fills the card, a caption, a source line | 1 picture, 0 or 1 sound |
+| show | One picture that fills the card, its source line under it, a caption | 1 picture, 0 or 1 sound |
 | set | Some pictures side by side, one selected, its caption | 2 to 6 pictures, a sound for each |
 | collect (today) | A counting task | A picture as the piece |
 | a ready screen | A visualization from the base, as it is or with changed lines | 1 screen |

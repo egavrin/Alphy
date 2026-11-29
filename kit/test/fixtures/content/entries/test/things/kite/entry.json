@@ -1,0 +1,45 @@
+{
+ "id": "test.things.kite",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "воздушный змей"
+  ],
+  "en": [
+   "kite"
+  ]
+ },
+ "line": {
+  "ru": "Воздушный змей с хвостом из бантиков",
+  "en": "A kite with a tail of bows"
+ },
+ "words": {
+  "ru": [
+   "ветер",
+   "летать",
+   "нитка",
+   "небо"
+  ],
+  "en": [
+   "wind",
+   "fly",
+   "string",
+   "sky"
+  ]
+ },
+ "topics": [
+  "test.things"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "drawn",
+  "credit": "Alphy test drawing",
+  "link": ""
+ },
+ "recipe": "One kite with its tail, on a transparent background."
+}

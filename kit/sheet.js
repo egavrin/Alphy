@@ -1,12 +1,12 @@
-// The review sheet of the library (stage 6, L7; spec 12.8): each ready object with its named parts and at the smallest size of a scene, and
-// each generic element, in the light and in the dark theme. The kit compiles each cell as a template scene, as the app does, and this file
-// draws the commands of its first frame as SVG with the roles of the theme (SurfaceDrawing.kt draws the same commands on the phone).
-//   bun kit/build.js --sheet DIR   writes library-objects-light.html, library-objects-dark.html, library-elements-light.html, and library-elements-dark.html
+// The review sheets of the library (stage 6, L7; spec 12.8): each picture entry of the content base with its named parts and at the smallest
+// size of a scene (content/build.js writes them for the new and changed entries), and each generic element, in the light and in the dark theme.
+// The kit compiles each cell as a template scene, as the app does, and this file draws the commands of its first frame as SVG with the roles of
+// the theme (SurfaceDrawing.kt draws the same commands on the phone).
+//   bun kit/build.js --sheet DIR   writes library-elements-light.html and library-elements-dark.html
 
 import { compileAppFile } from "./src/compile.js";
 import { runtime } from "./src/emit.js";
 import { ELEMENTS } from "./src/elements.js";
-import { OBJECTS } from "./src/catalog.js";
 import { SMALLEST } from "./src/library.js";
 
 /**
@@ -30,6 +30,9 @@ function colorOf(value, roles) {
   if (/^#[0-9a-fA-F]{8}$/.test(value)) return [`#${value.slice(3)}`, parseInt(value.slice(1, 3), 16) / 255];
   return [value, 1];
 }
+
+/** The address of the file of a picture entry in a sheet: the copy in the app assets, or another folder that content/build.js sets. */
+export const IMAGES = { href: (id) => new URL(`../app/src/main/assets/content/entries/${id.split(".").join("/")}/picture.webp`, import.meta.url).href };
 
 /** The SVG of the commands of one surface. */
 let svgs = 0;
@@ -60,8 +63,8 @@ export function svgOf(commands, roles, width, height) {
         const [a, b] = [at(c.start), at(c.start + c.sweep)];
         return `<path d="M${a[0]} ${a[1]} A${rx} ${ry} 0 ${Math.abs(c.sweep) > 180 ? 1 : 0} ${c.sweep > 0 ? 1 : 0} ${b[0]} ${b[1]}" ${paint(c, "stroke")}/>`;
       }
-      // The picture of an image entry, from the assets of the app, as the phone draws it (LibraryImages.kt).
-      case "image": return `<image href="${new URL(`../app/src/main/assets/library/${c.id.replace(".", "/")}.webp`, import.meta.url).href}" x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" preserveAspectRatio="none"/>`;
+      // The picture of a picture entry, from its file, as the phone draws it (LibraryImages.kt).
+      case "image": return `<image href="${IMAGES.href(c.id)}" x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" preserveAspectRatio="none"/>`;
       case "polyline": return `<polyline points="${c.points.flat().join(" ")}" ${paint(c, "stroke")}/>`;
       case "polygon": return `<polygon points="${c.points.flat().join(" ")}" ${paint(c)}/>`;
       case "path": {
@@ -89,33 +92,29 @@ export async function sceneCommands(lines, lang = "ru") {
 }
 
 /**
- * The cells of the sheet: [title, part lines] of each object with its parts, with its parts and its first part marked, and at the smallest
- * size, and of each element.
+ * The cells of a sheet: [title, part lines] of each picture entry of the content base (catalog items, which the kit must have: useEntries) with its
+ * parts, with its parts and its first part marked, and at the smallest size, and of each element.
  */
-export const objectCells = () => Object.entries(OBJECTS).flatMap(([name, entry]) => [
-  [`${entry.id}: parts`, [`use("${name}", 150, 150, 300, parts=true)`]],
+export const objectCells = (items) => items.flatMap((entry) => [
+  [`${entry.id}: parts`, [`use("${entry.id}", 150, 150, 300, parts=true)`]],
   // An entry with no part (the star) has no mark cell.
-  ...(entry.parts.length ? [[`${entry.id}: mark ${entry.parts[0].id}`, [`use("${name}", 150, 150, 300, parts=true, mark="${entry.parts[0].id}")`]]] : []),
-  [`${entry.id}: size ${SMALLEST}, no label`, [`use("${name}", 150, 150, ${SMALLEST})`]],
+  ...(entry.parts?.length ? [[`${entry.id}: mark ${entry.parts[0].id}`, [`use("${entry.id}", 150, 150, 300, parts=true, mark="${entry.parts[0].id}")`]]] : []),
+  [`${entry.id}: size ${SMALLEST}, no label`, [`use("${entry.id}", 150, 150, ${SMALLEST})`]],
 ]);
 export const elementCells = () => Object.entries(ELEMENTS).map(([name, entry]) => [`${entry.group}: ${name}`,
   [`use("${name}", 150, 140, 200${entry.text ? `, label="${name === "formula" ? "a^2 + b^2 = c^2" : "Привет!"}"` : ""})`]]);
 
-/** The pages of the sheet: [file name, html] for the objects and the elements, each in the light and the dark theme. */
-export async function sheetPages() {
+/** The pages of a sheet of cells: [NAME-THEME.html, html] in the light and the dark theme. */
+export async function sheetPages(cells, name) {
   if (!runtime.text) runtime.text = await (await import("./build.js")).runtimeText();
-  const pages = [];
-  for (const [kind, cells] of [["objects", objectCells()], ["elements", elementCells()]]) {
-    const drawn = await Promise.all(cells.map(async ([title, lines]) => [title, await sceneCommands(lines)]));
-    for (const [theme, roles] of Object.entries(THEMES)) {
-      const cards = drawn.map(([title, commands]) => `<figure>${svgOf(commands, roles, 300, 300)}<figcaption>${title}</figcaption></figure>`).join("\n");
-      pages.push([`library-${kind}-${theme}.html`, `<!doctype html><meta charset="utf-8"><title>Library ${kind}, ${theme}</title>
+  const drawn = await Promise.all(cells.map(async ([title, lines]) => [title, await sceneCommands(lines)]));
+  return Object.entries(THEMES).map(([theme, roles]) => {
+    const cards = drawn.map(([title, commands]) => `<figure>${svgOf(commands, roles, 300, 300)}<figcaption>${title}</figcaption></figure>`).join("\n");
+    return [`${name}-${theme}.html`, `<!doctype html><meta charset="utf-8"><title>${name}, ${theme}</title>
 <style>body{margin:16px;background:${roles.background};color:${roles.default};font:13px Roboto,Helvetica,Arial,sans-serif}main{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0}figcaption{margin-top:4px;opacity:.7}svg{display:block;border:1px solid ${roles.muted}40;border-radius:8px}</style>
 <main>
 ${cards}
 </main>
-`]);
-    }
-  }
-  return pages;
+`];
+  });
 }

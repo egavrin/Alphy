@@ -1,0 +1,72 @@
+{
+ "id": "space.sky.galaxy",
+ "kind": "picture",
+ "status": "checked",
+ "alias": "galaxy",
+ "names": {
+  "ru": [
+   "галактика"
+  ],
+  "en": [
+   "galaxy"
+  ]
+ },
+ "line": {
+  "en": "a spiral galaxy"
+ },
+ "words": {
+  "ru": [
+   "млечный путь",
+   "спиральная галактика",
+   "звёздная система"
+  ],
+  "en": [
+   "milky way",
+   "spiral galaxy"
+  ]
+ },
+ "topics": [
+  "space.sky"
+ ],
+ "ages": [
+  4,
+  12
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One galaxy, whole, centered, on a transparent background, in the one style of the library (content/GUIDE.md), 768 x 768 pixels.",
+ "box": [
+  100.0,
+  93.8
+ ],
+ "parts": [
+  {
+   "id": "core",
+   "names": {
+    "ru": "ядро",
+    "en": "core"
+   },
+   "label": [
+    -3.2,
+    -1.1
+   ],
+   "ring": 8.7
+  },
+  {
+   "id": "spiral_arm",
+   "names": {
+    "ru": "спиральный рукав",
+    "en": "spiral arm"
+   },
+   "label": [
+    37.2,
+    -24.0
+   ],
+   "ring": 9.8
+  }
+ ]
+}

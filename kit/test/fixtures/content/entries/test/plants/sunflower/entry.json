@@ -1,0 +1,47 @@
+{
+ "id": "test.plants.sunflower",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "подсолнух"
+  ],
+  "en": [
+   "sunflower"
+  ]
+ },
+ "line": {
+  "ru": "Подсолнух растёт в поле",
+  "en": "A sunflower grows in a field"
+ },
+ "words": {
+  "ru": [
+   "цветок",
+   "семечки",
+   "лепестки",
+   "лето",
+   "солнце"
+  ],
+  "en": [
+   "flower",
+   "seeds",
+   "petals",
+   "summer",
+   "sun"
+  ]
+ },
+ "topics": [
+  "test.plants"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "drawn",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One sunflower in a field, front view, the flower in the middle."
+}

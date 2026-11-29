@@ -1,0 +1,99 @@
+{
+ "id": "body.human.stomach",
+ "kind": "picture",
+ "status": "checked",
+ "alias": "stomach",
+ "names": {
+  "ru": [
+   "желудок",
+   "кишечник"
+  ],
+  "en": [
+   "stomach",
+   "gut"
+  ]
+ },
+ "line": {
+  "en": "the stomach and the gut"
+ },
+ "words": {
+  "ru": [
+   "пищеварение",
+   "кишка",
+   "переваривание пищи"
+  ],
+  "en": [
+   "digestion",
+   "intestine",
+   "digestive system"
+  ]
+ },
+ "topics": [
+  "body.human"
+ ],
+ "ages": [
+  6,
+  14
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One stomach, whole, centered, on a transparent background, in the one style of the library (content/GUIDE.md), 768 x 768 pixels.",
+ "box": [
+  63.4,
+  100.0
+ ],
+ "parts": [
+  {
+   "id": "esophagus",
+   "names": {
+    "ru": "пищевод",
+    "en": "esophagus"
+   },
+   "label": [
+    -1.2,
+    -43.6
+   ],
+   "ring": 5.1
+  },
+  {
+   "id": "stomach",
+   "names": {
+    "ru": "желудок",
+    "en": "stomach"
+   },
+   "label": [
+    15.3,
+    -31.3
+   ],
+   "ring": 10.2
+  },
+  {
+   "id": "small_intestine",
+   "names": {
+    "ru": "тонкая кишка",
+    "en": "small intestine"
+   },
+   "label": [
+    4.0,
+    16.0
+   ],
+   "ring": 12.3
+  },
+  {
+   "id": "large_intestine",
+   "names": {
+    "ru": "толстая кишка",
+    "en": "large intestine"
+   },
+   "label": [
+    -24.8,
+    7.8
+   ],
+   "ring": 6.8
+  }
+ ]
+}

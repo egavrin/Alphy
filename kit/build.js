@@ -1,8 +1,8 @@
 // Builds the sandbox bundle of the kit and the prompt asset of the app, and copies the saved plans for the device tests.
-//   bun kit/build.js           writes kit/src/icons.js, kit/src/catalog.js, and kit/src/plans.js, app/src/main/assets/appfile/kit.js and prompt.json,
-//                              app/src/main/assets/library/catalog.json with the images of the library, and the test assets of app/src/androidTest/assets
+//   bun kit/build.js           writes kit/src/icons.js and kit/src/plans.js, app/src/main/assets/appfile/kit.js and prompt.json, and the test assets
+//                              of app/src/androidTest/assets, with the test base of the content base (content/ with the test pictures of the kit)
 //   bun kit/build.js --check   writes nothing, and exits 1 when a file that the build writes differs or a copied plan has no source
-//   bun kit/build.js --sheet DIR   also writes the review sheet of the library (kit/sheet.js) to DIR, in the light and the dark theme
+//   bun kit/build.js --sheet DIR   also writes the review sheet of the elements of the library (kit/sheet.js) to DIR, in the light and the dark theme
 // The sandbox evaluates plain script text, not modules, so the bundle is one script with no import and no export.
 // The bundle also holds the run-time as text: the emitter puts it into the source of each app. Bun's minifier makes that
 // text, so the bundle depends on the version of Bun (kit/README.md names the version of the checked-in bundle).
@@ -12,13 +12,15 @@ import { basename, dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PROMPT, changeText, repairText, templateChangeText, templateRepairText, templateRestText } from "./prompt.js";
 import { DATA_HEAD, TEMPLATE_HEAD } from "./src/ready.js";
+import { useEntries } from "./src/library.js";
+import { catalogText, checkEntries, indexEntries, outputs as contentOutputs } from "../content/build.js";
 
 /**
  * The modules of the bundle in dependency order, by their path from kit/src: each one imports only modules before it. The line tables of the
  * ready plans are in kit/templates.
  */
-const MODULES = ["icons", "dsl", "kinds", "core", "words", "parts", "check", "rows", "draw", "drag", "run", "emit", "change", "form-base", "elements", "catalog", "library", "form-data", "plans",
-  ...["scene", "items", "cells", "compare", "table", "chart", "nodata", "collect", "predict"].map((word) => `../templates/${word}`), "ready", "template", "compile"];
+const MODULES = ["icons", "dsl", "kinds", "core", "words", "parts", "check", "rows", "draw", "drag", "run", "emit", "change", "form-base", "elements", "library", "form-data", "plans",
+  ...["scene", "items", "cells", "compare", "table", "chart", "nodata", "collect", "predict", "show"].map((word) => `../templates/${word}`), "ready", "template", "compile"];
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 /** The host's sources of its icon names (ToolUiCatalog.icons): the shell glyphs and the domain icons. */
 const HOST_SOURCES = ["ToolUiCatalog", "ToolIcons"].map((name) => at(`../app/src/main/java/com/alpha/assistant/tools/${name}.kt`));
@@ -38,70 +40,21 @@ export const HOST_ICONS = ${JSON.stringify(names)};
 `;
 }
 
-/** The directory of the ready objects of the library (spec 12.6): a directory for each area, and one data file for each object, area/name.json. */
-export const OBJECTS_DIR = at("library/objects");
-/** The entries of the ready objects, by area and name. The id of each entry is area.name of its file, so the name of an object is its file name. */
-export function libraryEntries(directory = OBJECTS_DIR) {
-  return readdirSync(directory).sort().flatMap((area) => readdirSync(join(directory, area)).filter((file) => file.endsWith(".json")).sort().map((file) => {
-    const entry = JSON.parse(readFileSync(join(directory, area, file), "utf8")), id = `${area}.${basename(file, ".json")}`;
-    if (entry.id !== id) throw new Error(`kit/library/objects/${area}/${file}: its id is ${JSON.stringify(entry.id)}, and the file gives ${id}`);
-    return entry;
-  }));
-}
-/** The limits of the image of an image entry (stage 6, I2): a WebP file with alpha, its side in pixels, its bytes, and the bytes of all of them. */
-export const IMAGE = { side: 768, bytes: 150 * 1024, total: 3 * 1024 * 1024 };
-/** The asset path of the image of an image entry, as the host opens it (LibraryImages.kt). */
-export const imageAsset = (id) => `library/${id.replace(".", "/")}.webp`;
+/** The test pictures of the kit (job C1, C1.11): a content base of their own, which the test assets and a run of the sources add to the base. */
+export const TEST_CONTENT = at("test/fixtures/content");
 /**
- * The fault of the bytes of the image of an entry, or null: a WebP file with alpha (an extended header with its alpha flag), IMAGE.side
- * pixels on each side, and at most IMAGE.bytes.
+ * The test base: the checked entries of content/ and of the test pictures. It goes to app/src/androidTest/assets/content, where the device tests
+ * read it (ContentBase.kt), and a run of the sources in Bun takes it as its entries. The test pictures are no entries of the shipped base.
  */
-export function imageFault(bytes) {
-  const text = (from, to) => String.fromCharCode(...bytes.subarray(from, to)), side = (at) => 1 + (bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16));
-  if (bytes.length < 30 || text(0, 4) !== "RIFF" || text(8, 12) !== "WEBP" || text(12, 16) !== "VP8X" || !(bytes[20] & 0x10)) return "it is not a WebP file with alpha";
-  if (side(24) !== IMAGE.side || side(27) !== IMAGE.side) return `it is ${side(24)} x ${side(27)} pixels, and an image is ${IMAGE.side} x ${IMAGE.side}`;
-  return bytes.length > IMAGE.bytes ? `it has ${bytes.length} bytes, and its cap is ${IMAGE.bytes}` : null;
+export function testBase() {
+  const main = checkEntries(), test = checkEntries(TEST_CONTENT);
+  const faults = test.flatMap((one) => one.faults.map((fault) => `${one.dir}: ${fault}`));
+  if (faults.length) throw new Error(`kit/test/fixtures/content: ${faults.join("; ")}`);
+  return { main, test };
 }
-/** The image of each image entry as [asset path, bytes]. An image past its limits, a missing image, and images past IMAGE.total stop the build. */
-export function libraryImages(entries = libraryEntries(), directory = OBJECTS_DIR) {
-  const out = entries.filter((entry) => entry.image).map((entry) => {
-    const [area, name] = entry.id.split("."), file = join(directory, area, entry.image);
-    if (entry.image !== `${name}.webp` || !existsSync(file)) throw new Error(`kit/library/objects/${area}: ${entry.id} needs its image ${name}.webp beside its entry`);
-    const bytes = readFileSync(file), fault = imageFault(bytes);
-    if (fault) throw new Error(`kit/library/objects/${area}/${entry.image}: ${fault}`);
-    return [imageAsset(entry.id), bytes];
-  });
-  const total = out.reduce((sum, [, bytes]) => sum + bytes.length, 0);
-  if (total > IMAGE.total) throw new Error(`the images of the library have ${total} bytes, and their cap is ${IMAGE.total}`);
-  return out;
-}
-/** The text of src/catalog.js: what the kit draws of each ready object (library.js), by its name. The words of the search stay in the asset of the host. */
-export function catalogModule(entries = libraryEntries()) {
-  // An image entry has its image in place of layers, and a mark radius for each part (stage 6, I1).
-  const objects = Object.fromEntries(entries.map(({ id, box, shadow, layers, image, parts }) => [id.split(".")[1],
-    { id, box, ...(shadow ? { shadow } : {}), ...(image ? { image: true } : { layers }),
-      parts: parts.map(({ id: part, names, label, ring }) => ({ id: part, names, label, ...(ring ? { ring } : {}) })) }]));
-  return `// Built by kit/build.js from kit/library/objects. Do not edit: run bun kit/build.js.
-
-/** The ready objects of the library by their name: the box, the layers, and the parts of each one (library.js). */
-export const OBJECTS = ${JSON.stringify(objects)};
-`;
-}
-/**
- * The catalog asset of the host (LibrarySearch.kt): for each ready object, its id, its name, its names and other words in Russian and English,
- * its one line, and its parts. The host searches it and gives the candidates to the template prompt (spec 12.2, 12.3). An image entry also
- * names its asset, so the host tells the kit each image that it cannot open (LibraryImages.kt).
- */
-export const catalogAsset = (entries = libraryEntries()) => JSON.stringify({ objects: entries.map(({ id, names, words, line, image, parts }) => ({ id, name: id.split(".")[1], names, words, line,
-  ...(image ? { image: imageAsset(id) } : {}), parts: parts.map(({ id: part, names: partNames }) => ({ id: part, names: partNames })) })) }, null, 1) + "\n";
-
-/** Each image of the library in the app assets, and null for an image in the assets whose entry is gone: the build deletes it. */
-function imageCopies() {
-  const images = libraryImages(), root = at("../app/src/main/assets/library"), paths = images.map(([path]) => join(root, "..", path));
-  const gone = existsSync(root) ? readdirSync(root, { withFileTypes: true }).filter((one) => one.isDirectory())
-    .flatMap((area) => readdirSync(join(root, area.name)).filter((file) => file.endsWith(".webp")).map((file) => join(root, area.name, file))).filter((path) => !paths.includes(path)) : [];
-  return [...images.map(([path, bytes]) => [join(root, "..", path), bytes]), ...gone.map((path) => [path, null])];
-}
+// The bundle holds no catalog: the host gives the entries of each call. A run of the sources (the kit tests, modelcheck.js, the golden check)
+// imports this module, so it gets the entries of the test base here.
+useEntries([...indexEntries(), ...indexEntries(TEST_CONTENT)]);
 
 /** The text of src/plans.js: the ready plan of each template (kit/templates/WORD.plan) by its word. */
 export function plansModule(directory = at("templates")) {
@@ -113,8 +66,8 @@ export const PLANS = ${JSON.stringify(plans, null, 1)};
 `;
 }
 
-/** A module of the kit as [name, text]. The icon names, the catalog, and the ready plans come from their sources, so the bundle never holds an old copy. */
-const source = (name) => [name, name === "icons" ? iconModule() : name === "catalog" ? catalogModule() : name === "plans" ? plansModule() : readFileSync(at(`src/${name}.js`), "utf8")];
+/** A module of the kit as [name, text]. The icon names and the ready plans come from their sources, so the bundle never holds an old copy. */
+const source = (name) => [name, name === "icons" ? iconModule() : name === "plans" ? plansModule() : readFileSync(at(`src/${name}.js`), "utf8")];
 const scanner = new Bun.Transpiler({ loader: "js" });
 
 /**
@@ -209,6 +162,24 @@ export function planCopies(plans, to) {
   return [...plans.map((path) => [join(to, basename(path)), readFileSync(path, "utf8")]), ...gone.map((name) => [join(to, name), null])];
 }
 
+/**
+ * The test base in the test assets (content/catalog.json and the files of the test pictures): its catalog lists the entries of content/ and the
+ * test pictures, and the device tests open the files of content/ from the app assets (ContentBase.kt). The index of the test pictures stays
+ * in kit/test/fixtures/content/index.
+ */
+function testContent() {
+  const { main, test } = testBase(), assets = at("../app/src/androidTest/assets/content"), own = contentOutputs(test, TEST_CONTENT, assets);
+  const catalog = join(assets, "catalog.json");
+  return [...own.filter(([path]) => path !== catalog), [catalog, catalogText([...main, ...test].filter((one) => one.index))]];
+}
+
+/**
+ * The requests of the stand of the content base (content base plan, C1.9), sets A and B of modelcheck.js, for LibrarySearchTest#standFound: the
+ * device test writes the entries that the search found for each request, and modelcheck.js sends them as the candidates of the request.
+ */
+const standRequests = () => JSON.stringify({ requests: ["tuning", "final"].flatMap((name) => JSON.parse(readFileSync(at(`test/fixtures/template-stand-${name}.json`), "utf8"))
+  .map(({ id, request, entry }) => ({ id, text: request, entry }))) }, null, 1) + "\n";
+
 /** The fixtures that share a name with a case of the corpus: the pictures of AppFileLookTest and kit/look.js show them beside the saved plans. */
 export const LOOK_FIXTURES = ["water-ko", "units-pl", "shopping", "habits", "price-filter", "look-water-ko", "look-shopping-it", "mock-water-ko", "mock-units-pl", "mock-shopping-it", "mock-habits-uk", "mock-price-filter", "look-deck-es", "look-guide-es"].map((name) => at(`test/fixtures/${name}.plan`));
 
@@ -217,9 +188,10 @@ export const LOOK_FIXTURES = ["water-ko", "units-pl", "shopping", "habits", "pri
  * The plans that a model wrote (test/fixtures/model) go to a directory of their own, appfile/model, with their index: the device test reads the request of each plan.
  * The template files (test/fixtures/template: the examples and the cap files) go to appfile/template.
  */
-export const outputs = async () => [[at("src/icons.js"), iconModule()], [at("src/catalog.js"), catalogModule()], [at("src/plans.js"), plansModule()], [at("../app/src/main/assets/appfile/kit.js"), await bundle()],
-  [at("../app/src/main/assets/library/catalog.json"), catalogAsset()], ...imageCopies(),
+export const outputs = async () => [[at("src/icons.js"), iconModule()], [at("src/plans.js"), plansModule()], [at("../app/src/main/assets/appfile/kit.js"), await bundle()],
+  ...testContent(),
   ...["names", "search"].map((name) => [at(`../app/src/androidTest/assets/library/${name}.json`), readFileSync(at(`test/fixtures/library-${name}.json`), "utf8")]),
+  [at("../app/src/androidTest/assets/library/stand.json"), standRequests()],
   [at("../app/src/main/assets/appfile/prompt.json"), JSON.stringify(promptAsset(), null, 2) + "\n"],
   ...planCopies([...plansIn(at("plans")), ...["nodes", "looks", "lists", "rich", "cards", "free", "shapes", "bytes", "model"].map((name) => at(`test/${name}.plan`)), ...LOOK_FIXTURES],
     at("../app/src/androidTest/assets/appfile")),
@@ -231,7 +203,7 @@ if (import.meta.main) {
   const check = process.argv.includes("--check");
   let differs = 0;
   for (const [path, text] of await outputs()) {
-    // An image of the library is bytes, each other output is text.
+    // A picture of the test base is bytes, each other output is text.
     if (text === null ? !existsSync(path) : existsSync(path) && (Buffer.isBuffer(text) ? readFileSync(path).equals(text) : readFileSync(path, "utf8") === text)) continue;
     if (check) { console.error(`${text === null ? "no source" : "differs"}: ${path}`); differs++; continue; }
     if (text === null) { unlinkSync(path); console.log(`deleted ${path}`); continue; }
@@ -241,8 +213,8 @@ if (import.meta.main) {
   }
   const sheet = process.argv.indexOf("--sheet");
   if (sheet > 0) {
-    const { sheetPages } = await import("./sheet.js");
-    for (const [name, text] of await sheetPages()) { mkdirSync(process.argv[sheet + 1], { recursive: true }); writeFileSync(join(process.argv[sheet + 1], name), text); console.log(`wrote ${join(process.argv[sheet + 1], name)}`); }
+    const { elementCells, sheetPages } = await import("./sheet.js");
+    for (const [name, text] of await sheetPages(elementCells(), "library-elements")) { mkdirSync(process.argv[sheet + 1], { recursive: true }); writeFileSync(join(process.argv[sheet + 1], name), text); console.log(`wrote ${join(process.argv[sheet + 1], name)}`); }
   }
   // The minified run-time depends on the version of Bun: a different version can be the only difference.
   if (differs) { console.error(`Run bun kit/build.js to write them. This check ran with Bun ${Bun.version}.`); process.exit(1); }

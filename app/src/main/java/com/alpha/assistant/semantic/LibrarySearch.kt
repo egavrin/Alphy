@@ -21,33 +21,47 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** The candidates that the template prompt gets for one request (stage 6, S1 and S3). */
+/** The pictures that the template prompt gets for one request (stage 6, S1 and S3). */
 internal const val LIBRARY_CANDIDATES = 24
+/** The sounds and the stored screens that the prompt gets for one request beside the pictures (content base plan, C1.5). */
+internal const val LIBRARY_SOUNDS = 4
+internal const val LIBRARY_SCREENS = 8
 /** The longest wait of a template call for its candidates (S4): a later search gives the call the elements only. */
 internal const val LIBRARY_WAIT_MS = 150L
-private const val CATALOG_ASSET = "library/catalog.json"
 
-/** One ready object of the catalog asset that kit/build.js writes: its names and other words in each language, its one line, and its parts. */
-internal data class LibraryEntry(val id: String, val name: String, val names: List<String>, val words: List<String>, val line: String, val parts: List<String>) {
+/**
+ * One entry of the content base (content/catalog.json, ContentBase): its id, its kind, its names and other words in each language, its one line
+ * (in English, else its first line), and the ids of its parts.
+ */
+internal data class LibraryEntry(val id: String, val kind: String, val names: List<String>, val words: List<String>, val line: String, val parts: List<String>) {
     /** The text that the embedding model reads for this entry: its names, its line, and its other words. */
-    val document: String get() = (names + line + words).joinToString(". ")
+    val document: String by lazy { (names + line + words).joinToString(". ") }
+    /** The stems of each name and of each other word, made once: a search of a base of 10000 entries makes none (C1.6). */
+    val nameStems: List<Set<String>> by lazy { names.map(::stems) }
+    val wordStems: List<Set<String>> by lazy { words.map(::stems) }
 
     companion object {
-        /** The entries of a catalog JSON text {objects: [...]}, as the asset and the test fixtures hold them. */
+        /** The entries of a catalog JSON text {entries: [...]}, as content/catalog.json and the test fixtures hold them. */
         fun parse(text: String): List<LibraryEntry> {
-            val list = JSONObject(text).getJSONArray(if (JSONObject(text).has("objects")) "objects" else "entries")
+            val list = JSONObject(text).getJSONArray("entries")
+            return List(list.length()) { of(list.getJSONObject(it)) }
+        }
+
+        /** The entry of one catalog item. */
+        fun of(one: JSONObject): LibraryEntry {
             fun texts(value: Any?): List<String> = when (value) {
                 is JSONArray -> List(value.length()) { value.get(it) }.flatMap(::texts)
                 is JSONObject -> value.keys().asSequence().toList().sorted().flatMap { texts(value.get(it)) }
                 is String -> listOf(value)
                 else -> emptyList()
             }
-            return List(list.length()) { index ->
-                val one = list.getJSONObject(index)
-                val parts = one.optJSONArray("parts")?.let { array -> List(array.length()) { array.getJSONObject(it).getString("id") } }.orEmpty()
-                LibraryEntry(one.getString("id"), one.optString("name", one.getString("id").substringAfter('.')), texts(one.opt("names")),
-                    texts(one.opt("words")), one.optString("line"), parts)
+            // The line of the candidate line of kit/prompt.js: its English line, else its first line.
+            val line = when (val value = one.opt("line")) {
+                is JSONObject -> value.optString("en").ifEmpty { value.keys().asSequence().firstOrNull()?.let(value::optString).orEmpty() }
+                else -> one.optString("line")
             }
+            val parts = one.optJSONArray("parts")?.let { array -> List(array.length()) { array.getJSONObject(it).getString("id") } }.orEmpty()
+            return LibraryEntry(one.getString("id"), one.optString("kind", "picture"), texts(one.opt("names")), texts(one.opt("words")), line, parts)
         }
     }
 }
@@ -93,14 +107,17 @@ internal class LibrarySearch(
     /** The number of entry vectors that the model made in this process: a test reads it to see that old vectors were not used. */
     @Volatile internal var made = 0
 
-    /** The [count] best entries for [request], best first: all scored entries with the model, the matched entries with no model. */
+    /**
+     * The best entries for [request], best first: [count] pictures, [LIBRARY_SOUNDS] sounds, and [LIBRARY_SCREENS] stored screens, all scored
+     * entries with the model, the matched entries with no model.
+     */
     suspend fun candidates(request: String, count: Int = LIBRARY_CANDIDATES): List<LibraryEntry> = found(request, count).entries
 
     /** The word match alone, with no model: the entries whose names or other words are in [request], best first (K1). */
     fun words(request: String, count: Int = LIBRARY_CANDIDATES): List<LibraryEntry> {
         val stems = stems(request)
-        val match = entries.associateWith { entry -> matchScore(stems, entry) }
-        return entries.filter { match.getValue(it) > 0f }.sortedByDescending { match.getValue(it) }.take(count)
+        val match = FloatArray(entries.size) { matchScore(stems, entries[it]) }
+        return capped(entries.indices.filter { match[it] > 0f }.sortedByDescending { match[it] }.map(entries::get), count)
     }
 
     /** Starts the search of [request] in [scope] and its word match beside it: the caller waits for them with [within]. */
@@ -110,20 +127,21 @@ internal class LibrarySearch(
     /** [candidates] with their source: the vectors, or the word match when the model is unavailable. */
     suspend fun found(request: String, count: Int = LIBRARY_CANDIDATES): LibraryFound {
         val stems = stems(request)
-        val match = entries.associateWith { entry -> matchScore(stems, entry) }
+        // The scores stand in arrays by the place of each entry: a map by an entry hashes all its names, and a search of 10000 entries took 230 ms (C1.6).
         val cosine = try {
             vectors?.let { model ->
-                val query = model.query(request)
+                val query = model.query(request).map(::unit)
                 val document = documentVectors(model)
-                entries.associateWith { entry -> document[entry.document]?.let { vector -> query.maxOfOrNull { cosine(it, vector) } } ?: 0f }
+                FloatArray(entries.size) { index -> document[entries[index].document]?.let { vector -> query.maxOfOrNull { dot(it, vector) } } ?: 0f }
             }
         } catch (error: CancellationException) {
             throw error
         } catch (_: SemanticUnavailable) {
             null
         }
-        return if (cosine == null) LibraryFound(words(request, count), LibraryFound.WORDS)
-            else LibraryFound(entries.sortedByDescending { cosine.getValue(it) + MATCH_WEIGHT * match.getValue(it) }.take(count), LibraryFound.VECTORS)
+        if (cosine == null) return LibraryFound(words(request, count), LibraryFound.WORDS)
+        val score = FloatArray(entries.size) { cosine[it] + MATCH_WEIGHT * matchScore(stems, entries[it]) }
+        return LibraryFound(capped(entries.indices.sortedByDescending { score[it] }.map(entries::get), count), LibraryFound.VECTORS)
     }
 
     /** Makes the vectors of the entries now, so the first request does not wait for them (S5: the voice mode starts it). */
@@ -132,12 +150,19 @@ internal class LibrarySearch(
         try { documentVectors(model) } catch (error: CancellationException) { throw error } catch (_: SemanticUnavailable) {}
     }
 
+    /** The entries of [ranked] in their order, at most [pictures] pictures and the cap of each other kind. */
+    private fun capped(ranked: List<LibraryEntry>, pictures: Int): List<LibraryEntry> {
+        val taken = HashMap<String, Int>()
+        val cap = { kind: String -> when (kind) { "picture" -> pictures; "sound" -> LIBRARY_SOUNDS; "screen" -> LIBRARY_SCREENS; else -> 0 } }
+        return ranked.filter { entry -> (taken.merge(entry.kind, 1, Int::plus) ?: 0) <= cap(entry.kind) }
+    }
+
     private suspend fun documentVectors(model: LibraryVectors): Map<String, FloatArray> = lock.withLock {
-        val texts = entries.map { it.document }.distinct()
+        val texts = entries.mapTo(LinkedHashSet()) { it.document }
         val have = (known ?: withContext(Dispatchers.IO) { read() }).filterKeys { it in texts }
         val missing = texts.filter { it !in have }
         if (missing.isEmpty()) return@withLock have.also { known = it }
-        val fresh = missing.zip(model.documents(missing)).toMap()
+        val fresh = missing.zip(model.documents(missing).map(::unit)).toMap()
         made += fresh.size
         (have + fresh).also { all ->
             known = all
@@ -154,7 +179,7 @@ internal class LibrarySearch(
                 buildMap {
                     repeat(count) {
                         val text = input.readUTF()
-                        put(text, FloatArray(input.readInt()) { input.readFloat() })
+                        put(text, unit(FloatArray(input.readInt()) { input.readFloat() }))
                     }
                 }
             }
@@ -188,7 +213,7 @@ internal class LibrarySearch(
         @Volatile private var instance: LibrarySearch? = null
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-        /** The search of the catalog asset with the embedding model of the app, made once. */
+        /** The search of the content base (ContentBase) with the embedding model of the app, made once. */
         fun get(context: Context): LibrarySearch = instance ?: synchronized(this) {
             instance ?: run {
                 val app = context.applicationContext
@@ -197,8 +222,7 @@ internal class LibrarySearch(
                     override suspend fun query(text: String) = runtime.queries(text)
                     override suspend fun documents(texts: List<String>) = runtime.documents(texts)
                 }
-                LibrarySearch(LibraryEntry.parse(app.assets.open(CATALOG_ASSET).use { it.readBytes().decodeToString() }), model,
-                    File(app.noBackupFilesDir, "library-vectors.bin"))
+                LibrarySearch(ContentBase.get(app).entries.map(LibraryEntry::of), model, File(app.noBackupFilesDir, "library-vectors.bin"))
             }.also { instance = it }
         }
 
@@ -230,19 +254,23 @@ internal fun stems(text: String): Set<String> =
 
 /** The word match of an entry: 1 for each name with all its stems in the request, 0.5 for each such other word. */
 private fun matchScore(request: Set<String>, entry: LibraryEntry): Float {
-    fun hit(phrase: String) = stems(phrase).let { it.isNotEmpty() && request.containsAll(it) }
-    return entry.names.count(::hit) + 0.5f * entry.words.count(::hit)
+    fun hit(phrase: Set<String>) = phrase.isNotEmpty() && request.containsAll(phrase)
+    return entry.nameStems.count(::hit) + 0.5f * entry.wordStems.count(::hit)
 }
 
-private fun cosine(left: FloatArray, right: FloatArray): Float {
+/** The vector of length 1 in the direction of [vector], or the zero vector as it is. */
+private fun unit(vector: FloatArray): FloatArray {
+    var sum = 0.0
+    for (value in vector) sum += value * value
+    if (sum == 0.0) return vector
+    val scale = (1 / sqrt(sum)).toFloat()
+    return FloatArray(vector.size) { vector[it] * scale }
+}
+
+/** The cosine of two unit vectors (unit), 0 for vectors of two sizes. */
+private fun dot(left: FloatArray, right: FloatArray): Float {
     if (left.size != right.size) return 0f
-    var dot = 0.0
-    var a = 0.0
-    var b = 0.0
-    for (index in left.indices) {
-        dot += left[index] * right[index]
-        a += left[index] * left[index]
-        b += right[index] * right[index]
-    }
-    return if (a == 0.0 || b == 0.0) 0f else (dot / sqrt(a * b)).toFloat()
+    var sum = 0f
+    for (index in left.indices) sum += left[index] * right[index]
+    return sum
 }

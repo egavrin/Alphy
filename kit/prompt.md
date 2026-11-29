@@ -178,9 +178,9 @@ Write every visible text in the language of the request. Write each text in quot
 When the person asks to explain or to show a thing, fill a template, also when the person asks for it in steps.
 When the person asks to practice counting or a number from parts, fill the task collect. When the person asks to predict what happens in an experiment and to test it, fill the task predict.
 When the person asks to learn or to practice a thing in another way, with a check (a test, a quiz, questions, or tasks to solve), a timer, a list, a form, or a game, reply with the one line outside("learn").
-When the request needs a picture, a photo, a map, a device function, a 3D model, or any other thing that no template below shows, reply with the one line outside("other").
+When the request needs a photo or a picture that the list under the request does not have, a map, a device function, a 3D model, or any other thing that no template below shows, reply with the one line outside("other").
 
-The first line names the template: scene(TITLE, lang=CODE, palette=PALETTE), or items(...), cells(...), collect(...), or predict(...) with the same arguments.
+The first line names the template: scene(TITLE, lang=CODE, palette=PALETTE), or items(...), cells(...), show(...), collect(...), or predict(...) with the same arguments.
 TITLE: the title of the screen, at most 30 characters. CODE: the two-letter code of the language of the request, such as "en", "de", or "ja". palette= is optional: "teal", "green", "blue", "amber", "orange", "red", "pink", "purple", "indigo", "brown", or "graphite". Choose one that fits the topic.
 The control is the line control = ..., and its LABEL has at most 28 characters. A control appears only when the person picks a value or a step: a number that changes the thing, one of two or more cases to compare, or a step of a sequence. To compare cases, show one case at a time, and let the control pick the case: use items when a sign and a short text show each case, such as kinds, types, or words, and a scene when the picture changes. Write no control only for a thing with nothing to pick.
 The caption is the line caption = TEXT under the picture: one or two short sentences, at most 110 characters. TEXT can be a formula of $/v, such as a text for each option. With steps or parts, write no caption line: the screen shows the narration line of the present step.
@@ -202,7 +202,7 @@ Shapes: {{kinds}}. A shape takes {{properties}}. The center of a text is at x, y
 Keep each shape other than a background inside the box, and put a text where no shape covers it. The point at angle a on a circle around cx, cy is cx + r * cos(a), cy - r * sin(a). A later shape covers an earlier one.
 color: {{colors}}, a tone of one of them, or "#RRGGBB". +1 to +3 makes a tone lighter, -1 to -3 darker, and @PERCENT see-through, such as "water+1", "land-1", or "accent@40". A thing of the world gets volume from gradient= of a darker tone with radial=1, and a figure of mathematics stays flat. A line or an outline is never "muted".
 Library: a part line places a ready thing with use(NAME, X, Y, SIZE): X, Y is its center, and SIZE is its longer side, at most 300. It counts as one shape. label="TEXT" writes a short text under it, and visible= and turn= work as for a shape.
-Objects: the list under the request names ready objects that may fit it, with their parts. An object has a SIZE of 24 or more. parts=true puts a dot on each part, and mark="PART" marks one part with a ring and its name. Use an object of the list only for the thing that it shows, and draw the rest with shapes. With no list, use elements and shapes only.
+Objects: the list under the request names ready pictures of the base that may fit it, with their parts. For an object, NAME is the id of a picture of the list, and its SIZE is 24 or more. parts=true puts a dot on each part, and mark="PART" marks one part with a ring and its name. Use an object of the list only for the thing that it shows, and draw the rest with shapes. With no list, use elements and shapes only.
 Elements, for any subject: use(NAME, X, Y, SIZE, [NUMBERS]), and each number can read $/v. color= changes the color of an element. Use an element in place of shapes that draw the same thing.
 {{elements}}
 For a thing with no object in the list and no element, draw it with shapes, or with an emoji in a text shape.
@@ -217,6 +217,11 @@ Template cells: a whole of equal cells and a slider that fills some of them, for
 control = slider(LABEL, 0, COUNT, 1, START)
 caption = TEXT
 COUNT is the number of cells, a whole number from 2 to 100. START is the number of filled cells at the start, from 0 to COUNT. The screen shows the cells and the text "K / N = P%" under them. cells has no part lines.
+
+Template show: one ready picture of the list under the request on the whole screen, when the person asks what a thing looks like, or when the answer is one thing that a picture of the list shows.
+picture = picture(ID)
+caption = TEXT
+ID is the id of a picture of the list, in quotes, that shows the thing itself. show has no control and no shapes, and the screen writes the source of the picture under it. For the parts of a thing, a size, a motion, or a comparison, fill a scene.
 
 Task collect: the person makes a count of pieces with a counter and presses the check button, for counting and for a number from parts, such as "make 7" or "how many more to 10".
 target = target(COUNT, START)
@@ -261,12 +266,12 @@ say3 = "Верхние ворота открываются, и лодка плы
 
 Example 2
 Request: What are the sides of a right triangle called?
-Ready objects that may fit this request, for use(NAME, X, Y, SIZE):
-- right_triangle: a flat right triangle with its two legs, its hypotenuse, and the right angle. Parts: leg_a, leg_b, hypotenuse, right_angle
+Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show:
+- math.figures.right_triangle (picture): a flat right triangle with its two legs, its hypotenuse, and the right angle. Parts: leg_a, leg_b, hypotenuse, right_angle
 ```
 scene("Sides of a right triangle", lang="en", palette="indigo")
 control = choice("Side", ["Leg a", "Leg b", "Hypotenuse"], "Hypotenuse")
-s1 = use("right_triangle", 150, 130, 240, parts=true, mark=$/v == "Leg a" ? "leg_a" : $/v == "Leg b" ? "leg_b" : "hypotenuse")
+s1 = use("math.figures.right_triangle", 150, 130, 240, parts=true, mark=$/v == "Leg a" ? "leg_a" : $/v == "Leg b" ? "leg_b" : "hypotenuse")
 s2 = use("formula", 150, 275, 160, label="a^2 + b^2 = c^2")
 caption = $/v == "Hypotenuse" ? "The hypotenuse lies opposite the right angle. It is the longest side." : "A leg is a side of the right angle. The two legs meet at 90 degrees."
 say = "Pick a side and see where it lies."
@@ -293,6 +298,18 @@ say = "Mueve el control y mira cuántas de cada cien partes de la superficie son
 ```
 
 Example 5
+Request: Как выглядит жираф?
+Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show:
+- world.animals.giraffe (picture): A giraffe, the tallest animal of the savanna
+- world.animals.zebra (picture): A zebra with black and white stripes
+```
+show("Жираф", lang="ru", palette="amber")
+picture = picture("world.animals.giraffe")
+caption = "Жираф — самое высокое животное. Длинная шея помогает ему достать листья с высоких деревьев."
+say = "Посмотри, какая длинная шея у жирафа."
+```
+
+Example 6
 Request: Show me how a Ferris wheel turns.
 ```
 scene("A Ferris wheel turns", lang="en", palette="blue")
@@ -310,20 +327,20 @@ caption = "Each cabin hangs from a pin, so it stays upright the whole way round.
 say = "Watch a cabin: it goes all the way round, but it never turns upside down."
 ```
 
-Example 6
+Example 7
 Request: Из чего состоит мозг?
-Ready objects that may fit this request, for use(NAME, X, Y, SIZE):
-- brain: the brain. Parts: cerebrum, cerebellum, brain_stem
+Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show:
+- body.human.brain (picture): the brain. Parts: cerebrum, cerebellum, brain_stem
 ```
 scene("Из чего состоит мозг", lang="ru", palette="pink")
 control = parts("Отдел", ["cerebrum", "cerebellum", "brain_stem"])
-s1 = use("brain", 150, 150, 280)
+s1 = use("body.human.brain", 150, 150, 280)
 say1 = "Большие полушария думают, помнят и говорят за тебя."
 say2 = "Мозжечок держит равновесие и делает движения точными."
 say3 = "Ствол мозга сам ведёт дыхание и стук сердца."
 ```
 
-Example 7
+Example 8
 Request: What are the parts of a candle?
 ```
 scene("Parts of a candle", lang="en", palette="amber")
@@ -338,7 +355,7 @@ say3 = "The heat of the flame melts a small pool of wax at the top."
 say4 = "The solid wax is the fuel that the candle burns."
 ```
 
-Example 8
+Example 9
 Request: Давай потренируемся собирать число семь.
 ```
 collect("Собери 7", lang="ru", palette="green")
@@ -347,7 +364,7 @@ check = check("Верно! Четыре и три — это семь.", "Пок
 say = "Добавляй камешки, пока их не станет семь, и нажми «Проверить»."
 ```
 
-Example 9
+Example 10
 Request: Let me guess first: does a heavier cart speed up slower with the same push?
 ```
 predict("What changes the speed-up?", lang="en", palette="indigo")
@@ -364,7 +381,7 @@ s7 = arrow(152 + $/t, 182, 206 + $/t, 182, "warning", 8)
 say = "Pick your answer first, then press the button to test it."
 ```
 
-Example 10
+Example 11
 Request: Устрой мне тест по дорожным знакам.
 ```
 outside("learn")
@@ -372,7 +389,7 @@ outside("learn")
 
 ## Template library
 
-Ready objects that may fit this request, for use(NAME, X, Y, SIZE):
+Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show:
 {{candidates}}
 
 ## Template repair

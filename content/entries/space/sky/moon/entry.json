@@ -1,0 +1,74 @@
+{
+ "id": "space.sky.moon",
+ "kind": "picture",
+ "status": "checked",
+ "alias": "moon",
+ "names": {
+  "ru": [
+   "луна"
+  ],
+  "en": [
+   "moon"
+  ]
+ },
+ "line": {
+  "en": "the Moon with its phase"
+ },
+ "words": {
+  "ru": [
+   "фаза луны",
+   "полнолуние",
+   "месяц",
+   "спутник земли"
+  ],
+  "en": [
+   "lunar phase",
+   "full moon",
+   "crescent"
+  ]
+ },
+ "topics": [
+  "space.sky"
+ ],
+ "ages": [
+  4,
+  12
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One moon, whole, centered, on a transparent background, in the one style of the library (content/GUIDE.md), 768 x 768 pixels.",
+ "box": [
+  99.6,
+  100.0
+ ],
+ "parts": [
+  {
+   "id": "crater",
+   "names": {
+    "ru": "кратер",
+    "en": "crater"
+   },
+   "label": [
+    -29.6,
+    18.1
+   ],
+   "ring": 6.8
+  },
+  {
+   "id": "mare",
+   "names": {
+    "ru": "лунное море",
+    "en": "lunar sea"
+   },
+   "label": [
+    25.0,
+    -4.7
+   ],
+   "ring": 10.2
+  }
+ ]
+}

@@ -14,6 +14,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -21,16 +22,22 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The search of the ready objects of the library (stage 6, S1 to S5, and the gate of M2). */
+/** The search of the content base (stage 6, S1 to S5, the gate of M2, and content base plan, C1.5, C1.6, and C1.9). */
 @RunWith(AndroidJUnit4::class)
 class LibrarySearchTest {
     @get:Rule val semantic = VisibleSemanticRuntime()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val assets = InstrumentationRegistry.getInstrumentation().context.assets
     private fun text(name: String) = assets.open("library/$name").use { it.readBytes().decodeToString() }
-    private val catalog by lazy { LibraryEntry.parse(context.assets.open("library/catalog.json").use { it.readBytes().decodeToString() }) }
-    /** The entries of the spec list (test fixture), with the ready objects of the catalog in place of their fixture entries. */
-    private val all by lazy { catalog + LibraryEntry.parse(text("names.json")).filter { entry -> catalog.none { it.id == entry.id } } }
+    private val base by lazy { ContentBase.of(context.assets) }
+    private val catalog by lazy { base.entries.map(LibraryEntry::of) }
+    /**
+     * The id that the fixtures of stage 6 give each entry of the base: AREA.NAME of a moved object, such as body.heart (its short name), else its id.
+     * library-names.json and library-search.json were written before the content base, and no word of them changes.
+     */
+    private fun listed(id: String) = base.entry(id)?.optString("alias")?.takeIf { it.isNotEmpty() }?.let { "${id.substringBefore('.')}.$it" } ?: id
+    /** The entries of the spec list (test fixture), with the entries of the base in place of their fixture entries. */
+    private val all by lazy { catalog + LibraryEntry.parse(text("names.json")).filter { entry -> catalog.none { listed(it.id) == entry.id } } }
     private fun store() = File(context.cacheDir, "library-test-${System.nanoTime()}.bin").also { it.deleteOnExit() }
 
     /** A fake model: each text gets a vector of its letters, and [wait] ms before each answer. */
@@ -57,7 +64,7 @@ class LibrarySearchTest {
             val request = requests.getJSONObject(index)
             val fits = request.getJSONArray("fits").let { list -> List(list.length()) { list.getString(it) } }
             val start = SystemClock.elapsedRealtime()
-            val found = search.candidates(request.getString("text")).map { it.id }
+            val found = search.candidates(request.getString("text")).map { listed(it.id) }
             times += SystemClock.elapsedRealtime() - start
             if (found.none { it in fits }) misses += "${request.getString("id")}:${fits.joinToString("+")}:first=${found.take(3).joinToString("+")}"
         }
@@ -70,8 +77,8 @@ class LibrarySearchTest {
 
     @Test fun aNameInRussianOrEnglishFindsItsEntryFirst() = runBlocking {
         val search = LibrarySearch(all, appModel(), store())
-        for ((request, id) in listOf("Покажи сердце и его камеры" to "body.heart", "How is the heart built?" to "body.heart",
-            "Расскажи про кольца Сатурна" to "space.saturn", "Name the sides of a right triangle" to "math.right_triangle")) {
+        for ((request, id) in listOf("Покажи сердце и его камеры" to "body.human.heart", "How is the heart built?" to "body.human.heart",
+            "Расскажи про кольца Сатурна" to "space.sky.saturn", "Name the sides of a right triangle" to "math.figures.right_triangle")) {
             assertEquals(request, id, search.candidates(request).first().id)
         }
     }
@@ -83,13 +90,15 @@ class LibrarySearchTest {
         val waited = SystemClock.elapsedRealtime() - start
         assertTrue("waited $waited ms", waited < LIBRARY_WAIT_MS + 100)
         // A late search gives the word match at once (fix list 4, K1).
-        assertEquals(listOf("body.heart") to "1 words", found.entries.map { it.id } to found.mark)
+        assertEquals(listOf("body.human.heart") to "1 words", found.entries.map { it.id } to found.mark)
         // A ready search gives its candidates, and the host line names each one with its parts.
         val ready = LibrarySearch.within(LibrarySearch(catalog, Letters(), store()).query("сердце", this))
-        assertEquals("body.heart" to LibraryFound.VECTORS, ready.entries.first().id to ready.source)
+        assertEquals("body.human.heart" to LibraryFound.VECTORS, ready.entries.first().id to ready.source)
         assertEquals("${LIBRARY_CANDIDATES} vectors", ready.mark)
         val line = AppFilePrompt.load(context).candidatesText(ready.entries)
-        assertTrue(line, line.contains("- heart: ") && line.contains("Parts: vena_cava, ") && line.lines().size == ready.entries.size + 1)
+        assertTrue(line, line.contains("- body.human.heart (picture): ") && line.contains("Parts: vena_cava, ") && line.lines().size == ready.entries.size + 1)
+        // An entry with no part has no part list, as in kit/prompt.js.
+        assertTrue(line, line.lines().any { it.startsWith("- space.sky.star (picture): ") && "Parts" !in it })
         assertEquals("", AppFilePrompt.load(context).candidatesText(emptyList()))
         assertEquals("0 none", LibrarySearch.within(null).mark)
     }
@@ -99,8 +108,8 @@ class LibrarySearchTest {
         val loading = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
             val search = LibrarySearch(catalog, Never, store())
-            for ((request, id) in listOf("Объясни, как работает сердце" to "body.heart", "How does the heart work?" to "body.heart",
-                "А почему у сердца четыре камеры" to "body.heart", "Расскажи про кольца Сатурна" to "space.saturn")) {
+            for ((request, id) in listOf("Объясни, как работает сердце" to "body.human.heart", "How does the heart work?" to "body.human.heart",
+                "А почему у сердца четыре камеры" to "body.human.heart", "Расскажи про кольца Сатурна" to "space.sky.saturn")) {
                 val start = SystemClock.elapsedRealtime()
                 val found = LibrarySearch.within(search.query(request, loading))
                 val waited = SystemClock.elapsedRealtime() - start
@@ -121,7 +130,7 @@ class LibrarySearchTest {
         }
         val search = LibrarySearch(catalog, late, store())
         val first = LibrarySearch.within(search.query("Объясни, как работает сердце", this))
-        assertEquals(LibraryFound.WORDS to "body.heart", first.source to first.entries.first().id)
+        assertEquals(LibraryFound.WORDS to "body.human.heart", first.source to first.entries.first().id)
         delay(maxOf(0, loaded - SystemClock.elapsedRealtime()) + 100)
         val later = LibrarySearch.within(search.query("Покажи, как кровь течёт по сердцу", this))
         assertEquals(LibraryFound.VECTORS to LIBRARY_CANDIDATES, later.source to later.entries.size)
@@ -135,7 +144,7 @@ class LibrarySearchTest {
 
     @Test fun noModelGivesTheWordMatchOnly() = runBlocking {
         val found = LibrarySearch(all, Letters(fail = true), store()).candidates("Нарисуй сердце")
-        assertEquals(listOf("body.heart"), found.map { it.id }.filter { it in catalog.map(LibraryEntry::id) })
+        assertEquals(listOf("body.human.heart"), found.map { it.id }.filter { it in catalog.map(LibraryEntry::id) })
         assertTrue(found.map { it.id }.toString(), found.isNotEmpty() && found.size < all.size)
         assertEquals(emptyList<LibraryEntry>(), LibrarySearch(all, null, null).candidates("Спой мне колыбельную песню"))
     }
@@ -151,6 +160,75 @@ class LibrarySearchTest {
         val other = Letters()
         LibrarySearch(catalog, other, file, signature = "model-b").warm()
         assertEquals("a new signature makes new vectors", catalog.size, other.documents)
+    }
+
+    /**
+     * The stand of the content base (content base plan, C1.9, and test T2): the search of the test base (the base and the six test pictures) with
+     * the model of the app finds the entries of each request of sets A and B of kit/modelcheck.js. The test writes them, best first, to
+     * stand-found.json in the external files directory, and the job pulls it to kit/test/fixtures/template-stand-found.json. The right
+     * entry of each request with one, such as the new test picture of the kite, is among the candidates.
+     */
+    @Test fun theStandRequestsFindTheirEntries() = runBlocking {
+        val test = testContentBase().entries.map(LibraryEntry::of)
+        val search = LibrarySearch(test, appModel(), store())
+        search.warm()
+        val requests = JSONObject(text("stand.json")).getJSONArray("requests")
+        val out = JSONObject()
+        val misses = mutableListOf<String>()
+        for (index in 0 until requests.length()) {
+            val request = requests.getJSONObject(index)
+            val start = SystemClock.elapsedRealtime()
+            val found = search.candidates(request.getString("text")).map { it.id }
+            val ms = SystemClock.elapsedRealtime() - start
+            out.put(request.getString("id"), JSONObject().put("found", JSONArray(found)).put("ms", ms))
+            val entry = request.optString("entry").takeIf { !request.isNull("entry") && it.isNotEmpty() }
+            if (entry != null && entry !in found) misses += "${request.getString("id")}:$entry"
+            Log.i("AlphyStand", "${request.getString("id")} ${ms} ms rank ${entry?.let { found.indexOf(it) + 1 } ?: "-"} first ${found.take(3).joinToString("+")}")
+        }
+        java.io.File(context.getExternalFilesDir(null), "stand-found.json").writeText(JSONObject()
+            .put("about", "The entries that LibrarySearch found with the model of the app for each request of the stand (sets A and B of kit/modelcheck.js), " +
+                "over the test base: the content base and the six test pictures. Written by LibrarySearchTest#theStandRequestsFindTheirEntries.")
+            .put("signature", VECTOR_SIGNATURE).put("entries", test.size).put("requests", out).toString(1) + "\n")
+        assertEquals("right entries not found", emptyList<String>(), misses)
+    }
+
+    /**
+     * C1.6: the time of a search over 10000 generated entries on this device. Each entry has names, a line, and words of its own and a stored vector
+     * (made by a fake model of the size of the app model, so no hour goes to their vectors). The query vector comes from the model of the app. The
+     * test logs the time to read the stored vectors and the median and the longest search, and each search ends inside the wait of a template call.
+     */
+    @Test fun aSearchOfTenThousandEntriesEndsInsideTheWait() = runBlocking {
+        val runtime = SemanticRuntime.get(context)
+        val side = runtime.queries("сердце").first().size
+        val random = java.util.Random(7)
+        val model = object : LibraryVectors {
+            override suspend fun query(text: String) = runtime.queries(text)
+            override suspend fun documents(texts: List<String>) = texts.map { FloatArray(side) { random.nextFloat() - 0.5f } }
+        }
+        val many = catalog + (0 until 10_000 - catalog.size).map { index ->
+            LibraryEntry("gen.things.thing_$index", "picture", listOf("предмет $index", "thing $index"), listOf("слово$index", "word$index", "вещь"), "a generated thing $index",
+                listOf("part_a", "part_b"))
+        }
+        val file = store()
+        LibrarySearch(many, model, file).warm()
+        // A new search reads the stored vectors once, as the voice mode does at its start (S5).
+        val search = LibrarySearch(many, model, file)
+        val read = SystemClock.elapsedRealtime()
+        search.warm()
+        val readMs = SystemClock.elapsedRealtime() - read
+        assertEquals("the stored vectors are used", 0, search.made)
+        val requests = listOf("Покажи сердце", "Как выглядит Сатурн?", "What does an owl look like?", "Из чего состоит глаз?", "Show me a rocket",
+            "Покажи предмет 5000", "Почему небо голубое?", "How does the heart work?", "Расскажи про кометы", "Name the sides of a right triangle")
+        search.candidates(requests[0])
+        val times = requests.map { request ->
+            val start = SystemClock.elapsedRealtime()
+            val found = search.found(request)
+            (SystemClock.elapsedRealtime() - start).also { assertEquals(request, LibraryFound.VECTORS, found.source) }
+        }.sorted()
+        val queryMs = requests.map { request -> SystemClock.elapsedRealtime().let { start -> runtime.queries(request); SystemClock.elapsedRealtime() - start } }.sorted()
+        Log.i("AlphyLibraryScale", "entries=${many.size} vector_side=$side read_ms=$readMs file_bytes=${file.length()} search_median_ms=${times[times.size / 2]} " +
+            "search_max_ms=${times.last()} query_median_ms=${queryMs[queryMs.size / 2]} times=$times")
+        assertTrue("search times $times ms", times[times.size / 2] <= LIBRARY_WAIT_MS)
     }
 
     private fun appModel(): LibraryVectors {

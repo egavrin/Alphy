@@ -1,0 +1,71 @@
+{
+ "id": "space.sky.comet",
+ "kind": "picture",
+ "status": "checked",
+ "alias": "comet",
+ "names": {
+  "ru": [
+   "комета"
+  ],
+  "en": [
+   "comet"
+  ]
+ },
+ "line": {
+  "en": "a comet with its tail"
+ },
+ "words": {
+  "ru": [
+   "хвост кометы",
+   "ледяное тело"
+  ],
+  "en": [
+   "comet tail",
+   "icy body"
+  ]
+ },
+ "topics": [
+  "space.sky"
+ ],
+ "ages": [
+  4,
+  12
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "One comet, whole, centered, on a transparent background, in the one style of the library (content/GUIDE.md), 768 x 768 pixels.",
+ "box": [
+  100.0,
+  82.4
+ ],
+ "parts": [
+  {
+   "id": "nucleus",
+   "names": {
+    "ru": "ядро",
+    "en": "nucleus"
+   },
+   "label": [
+    -34.5,
+    22.4
+   ],
+   "ring": 9.7
+  },
+  {
+   "id": "tail",
+   "names": {
+    "ru": "хвост",
+    "en": "tail"
+   },
+   "label": [
+    24.7,
+    -25.0
+   ],
+   "ring": 10.7
+  }
+ ]
+}

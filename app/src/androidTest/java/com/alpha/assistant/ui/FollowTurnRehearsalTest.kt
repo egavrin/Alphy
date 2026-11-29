@@ -120,7 +120,7 @@ class FollowTurnRehearsalTest {
         voiceOnly(HEART_WORDS, "Две камеры принимают кровь, две её выталкивают.", 3_000)
         robot.waitUntil(60_000) { model.stageToolId.let { it != null && it != first.id } && !model.tools.busy }
         val text = talk.calls.filter { it.generationStage == APP_FILE_TEMPLATE }.last().turns.joinToString("\n") { it.text }
-        assertTrue(text, text.startsWith("User request: $HEART_WORDS\nReady objects that may fit this request") && "\n- heart: " in text)
+        assertTrue(text, text.startsWith("User request: $HEART_WORDS\nReady pictures of the base that may fit this request") && "\n- body.human.heart (picture): " in text)
         assertTrue(phases.toString(), phases.any { it.startsWith("library_candidates:") && !it.endsWith(" none") })
     }
 

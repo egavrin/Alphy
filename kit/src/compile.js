@@ -10,7 +10,7 @@ import { handle, kitOf, screen } from "./run.js";
 import { dataOf, emit } from "./emit.js";
 import { nextState } from "./change.js";
 import { buildTemplate, checkData, expandTemplate, isTemplateFile, mergeTemplate, readTemplate } from "./template.js";
-import { LIBRARY } from "./library.js";
+import { useEntries } from "./library.js";
 
 /** The compile of an app file, and with no fault the expanded file and what the emitter gives. */
 function build(text) {
@@ -125,10 +125,11 @@ export function patchAppFile(plan, reply) {
  * JSON makes the step reject. The result is {kind: "outside", word}, {kind: "same"}, or {kind: "plan", text, result}, where text is the merged text.
  * data is {excerpts, site, time} for a new searched data screen, or null: the merged text then gets the host check of template.js checkData
  * before the compile, and result.rejected is the value that no excerpt holds, or null.
+ * entries are the catalog items of the content base that the texts of the call name (library.js useEntries). The host gives them with each
+ * call. With no entries, the kit keeps the entries that it has: none in the bundle, the base of content/index in a run of the sources.
  */
-export async function compileStep({ text, plan, read, previous, cap, data = null, missing = [] }) {
-  // An image entry whose image the host cannot open is no entry of this call: its name is a miss (library.js LIBRARY).
-  LIBRARY.missing = new Set(missing);
+export async function compileStep({ text, plan, read, previous, cap, data = null, entries = null }) {
+  if (entries) useEntries(entries);
   const reply = read ? readPlanReply(text) : { kind: "plan", text };
   if (reply.kind !== "plan") return reply;
   const { text: merged, rejected } = data ? checkData(mergedOf(plan, reply.text), data) : { text: mergedOf(plan, reply.text), rejected: null };
@@ -146,9 +147,10 @@ const storedOf = (previous) => previous && { appFile: previous.appFile, stateSch
  * as compileStep takes it, so a value that the person moved stays. The compile runs with no check run (settings.gate off) and keeps the lines so far
  * of a template: a line with a fault is left out with no repair (a change keeps its stored version), and the first line alone gives the frame with
  * the picture card at its final size. A free plan gives holds "whole". An outside reply, a text with no usable first line, and each throw give none.
+ * entries are as compileStep takes them.
  */
-export async function previewStep({ text, plan = null, previous = null, data = null, missing = [] }) {
-  LIBRARY.missing = new Set(missing);
+export async function previewStep({ text, plan = null, previous = null, data = null, entries = null }) {
+  if (entries) useEntries(entries);
   const gate = settings.gate;
   settings.gate = "off";
   try {

@@ -1,0 +1,14 @@
+[
+ {"id": "a-cat-ru", "request": "Покажи кошку", "expect": "template", "entry": "test.animals.cat", "word": "show"},
+ {"id": "a-owl-en", "request": "What does an owl look like?", "expect": "template", "entry": "test.animals.owl", "word": "show"},
+ {"id": "a-saturn-ru", "request": "Как выглядит Сатурн?", "expect": "template", "entry": "space.sky.saturn", "word": "show"},
+ {"id": "a-moon-en", "request": "Show me the Moon", "expect": "template", "entry": "space.sky.moon", "word": "show"},
+ {"id": "a-kite-ru", "request": "Какой бывает воздушный змей?", "expect": "template", "entry": "test.things.kite", "word": "show"},
+ {"id": "a-sunflower-en", "request": "What does a sunflower look like?", "expect": "template", "entry": "test.plants.sunflower", "word": "show"},
+ {"id": "a-ladybug-parts-ru", "request": "Из каких частей состоит божья коровка?", "expect": "template", "entry": "test.animals.ladybug", "word": "scene"},
+ {"id": "a-heart-parts-en", "request": "What are the parts of the heart?", "expect": "template", "entry": "body.human.heart", "word": "scene"},
+ {"id": "a-rocket-ru", "request": "Как ракета летит в космос?", "expect": "template", "entry": "space.craft.rocket", "word": "scene"},
+ {"id": "a-giraffe-ru", "request": "Покажи жирафа", "expect": "outside", "entry": null},
+ {"id": "a-elephant-en", "request": "What does an elephant look like?", "expect": "outside", "entry": null},
+ {"id": "a-count-en", "request": "Let's count apples: how many are three and two?", "expect": "template", "entry": null}
+]

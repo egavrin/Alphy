@@ -1,0 +1,4 @@
+show("Сова", lang="ru", palette="indigo")
+picture = picture("test.animals.owl")
+caption = "Сова охотится ночью. Большие глаза видят в темноте."
+say = "Посмотри на сову на ветке."

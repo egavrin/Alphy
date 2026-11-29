@@ -27,9 +27,13 @@ export function registryValues() {
 export const filled = (text, values = registryValues()) => text.replace(/\{\{(\w+)\}\}/g, (all, name) => values[name] ?? all);
 /** The sections of the prompt, the template section with the values of the registries. */
 export const PROMPT = { ...SECTIONS, Template: filled(SECTIONS.Template) };
-/** The text of the ready objects that fit a request (the section "Template library"): one line for each candidate, with its name, its line, and its parts. */
-export const candidatesText = (objects) => (objects.length ? PROMPT["Template library"].replace("{{candidates}}",
-  objects.map((object) => `- ${object.name}: ${object.line}. Parts: ${object.parts.map((part) => part.id).join(", ")}`).join("\n")) : "");
+/**
+ * The line of a candidate of the content base (a catalog item, content/build.js): its id, its kind, its line in English (else its first line),
+ * and the ids of its parts. LibrarySearch.kt and AppFilePrompt.kt write the same line.
+ */
+export const candidateLine = (item) => `- ${item.id} (${item.kind}): ${item.line.en ?? Object.values(item.line)[0]}${item.parts?.length ? `. Parts: ${item.parts.map((part) => part.id).join(", ")}` : ""}`;
+/** The text of the entries of the base that fit a request (the section "Template library"): one line for each candidate. */
+export const candidatesText = (items) => (items.length ? PROMPT["Template library"].replace("{{candidates}}", items.map(candidateLine).join("\n")) : "");
 /** The first 12 hex digits of the SHA-256 of the named sections of sections, in the order of names. */
 export const hashOf = (names, sections = PROMPT) => new Bun.CryptoHasher("sha256").update(JSON.stringify(Object.fromEntries(names.map((name) => [name, sections[name]])))).digest("hex").slice(0, 12);
 /**

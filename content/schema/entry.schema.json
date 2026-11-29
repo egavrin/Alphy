@@ -1,0 +1,54 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "An entry of the content base",
+ "description": "The file entry.json of one folder content/entries/AREA/TOPIC/NAME/. bun content/build.js checks each entry against this schema (content/GUIDE.md).",
+ "type": "object",
+ "required": ["id", "kind", "status", "names", "line", "topics", "ages", "source", "recipe"],
+ "additionalProperties": false,
+ "properties": {
+  "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$", "description": "AREA.TOPIC.NAME, the same as the path of its folder."},
+  "kind": {"enum": ["picture", "sound", "screen"]},
+  "status": {"enum": ["planned", "filled", "checked"], "description": "planned: a description with no file. filled: a fill agent made the file. checked: the build command set it."},
+  "alias": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "A short name that a line use(NAME, ...) can give, unique in the base. Only the moved entries of the library of Alpha 26 have one."},
+  "names": {"$ref": "#/$defs/wordLists", "description": "The names of the thing in each language: the first words of the search."},
+  "line": {"type": "object", "propertyNames": {"$ref": "#/$defs/language"}, "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 3, "maxLength": 160},
+   "description": "One line about the thing in each language. The model reads it under the request."},
+  "words": {"$ref": "#/$defs/wordLists", "description": "Other words of the search in each language."},
+  "topics": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"}},
+  "ages": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 3, "maximum": 18}, "description": "The youngest and the oldest age of the person, in years."},
+  "file": {"enum": ["picture.webp", "sound.ogg", "screen.plan", "screen.json"], "description": "The file of the entry in its folder. A planned entry has none."},
+  "source": {"type": "object", "required": ["made", "credit", "link"], "additionalProperties": false, "properties": {
+   "made": {"enum": ["image model", "drawn", "photo", "vector", "sound model", "recorded", "written"]},
+   "credit": {"type": "string", "maxLength": 80, "description": "The author and the licence of a file from outside. The screen shows it in the source line."},
+   "link": {"type": "string", "maxLength": 300, "pattern": "^(https://\\S+)?$"}}},
+  "recipe": {"type": "string", "minLength": 3, "maxLength": 600, "description": "What a fill agent makes for this entry."},
+  "box": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": 1, "maximum": 100},
+   "description": "A picture: the width and height of the thing in a square of 100 units."},
+  "focus": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": 0, "maximum": 1},
+   "description": "A photo: the point of the main thing, from 0 to 1 in x and in y. A screen that covers its card with the photo keeps this point inside the card."},
+  "shadow": {"type": "array", "minItems": 4, "maxItems": 5, "items": {"type": "number"}},
+  "layers": {"type": "array", "minItems": 1, "items": {"type": "object"}, "description": "A vector picture: its layers in the format of kit/README.md, section \"The library\"."},
+  "parts": {"type": "array", "items": {"$ref": "#/$defs/part"}},
+  "seconds": {"type": "number", "minimum": 0.2, "maximum": 30, "description": "A sound: its length."},
+  "settings": {"type": "array", "items": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}}},
+   "description": "A screen: the names and ranges of the values that a control can set."}
+ },
+ "allOf": [
+  {"if": {"properties": {"kind": {"const": "picture"}}}, "then": {"properties": {"file": {"const": "picture.webp"}, "seconds": false, "settings": false}}},
+  {"if": {"properties": {"kind": {"const": "sound"}}}, "then": {"properties": {"file": {"const": "sound.ogg"}, "box": false, "layers": false, "parts": false, "settings": false}}},
+  {"if": {"properties": {"kind": {"const": "screen"}}}, "then": {"properties": {"file": {"enum": ["screen.plan", "screen.json"]}, "box": false, "layers": false, "parts": false, "seconds": false}}},
+  {"if": {"properties": {"status": {"enum": ["filled", "checked"]}}, "required": ["layers"]}, "then": {"properties": {"file": false}}},
+  {"if": {"properties": {"status": {"enum": ["filled", "checked"]}, "layers": false}}, "then": {"required": ["file"]}},
+  {"if": {"properties": {"status": {"const": "planned"}}}, "then": {"properties": {"file": false}}}
+ ],
+ "$defs": {
+  "language": {"type": "string", "pattern": "^[a-z]{2}$"},
+  "wordLists": {"type": "object", "propertyNames": {"$ref": "#/$defs/language"}, "minProperties": 1,
+   "additionalProperties": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "maxLength": 60}}},
+  "part": {"type": "object", "required": ["id", "names", "label"], "additionalProperties": false, "properties": {
+   "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+   "names": {"type": "object", "propertyNames": {"$ref": "#/$defs/language"}, "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 40}},
+   "label": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": -50, "maximum": 50}},
+   "ring": {"type": "number", "minimum": 1, "maximum": 50}}}
+ }
+}

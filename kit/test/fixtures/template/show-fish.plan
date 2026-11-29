@@ -1,0 +1,4 @@
+show("Fish", lang="en", palette="blue")
+picture = picture("test.animals.fish")
+caption = "A fish swims with its tail and steers with its fins."
+say = "Look at the blue fish."

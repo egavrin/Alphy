@@ -1,0 +1,48 @@
+{
+ "id": "test.animals.fish",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "рыба",
+   "рыбка"
+  ],
+  "en": [
+   "fish"
+  ]
+ },
+ "line": {
+  "ru": "Синяя рыбка с хвостом и плавниками",
+  "en": "A blue fish with its tail and fins"
+ },
+ "words": {
+  "ru": [
+   "плавник",
+   "чешуя",
+   "жабры",
+   "аквариум",
+   "плавать"
+  ],
+  "en": [
+   "fin",
+   "scales",
+   "gills",
+   "aquarium",
+   "swim"
+  ]
+ },
+ "topics": [
+  "test.animals"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "drawn",
+  "credit": "Alphy test drawing",
+  "link": ""
+ },
+ "recipe": "One blue fish, side view, on a transparent background."
+}

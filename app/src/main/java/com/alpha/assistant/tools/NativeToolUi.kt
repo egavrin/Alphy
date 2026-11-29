@@ -121,6 +121,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.window.DialogProperties
@@ -877,6 +878,20 @@ internal const val STAGE_TASK_PANEL_TAG = "stage_task_panel"
  */
 internal fun fitSpace(maxHeight: Int): Int? =
     maxHeight.takeIf { it != Constraints.Infinity && it >= STAGE_FIT_MARK / 2 }?.let { (it - STAGE_FIT_MARK).coerceAtLeast(0) }
+
+/**
+ * The canvas of the large stage picture (Stage A, AH3) in its card of [width] x [height]: the drawing keeps its [ratio] in the center. A photo
+ * that covers the card ([cover], LibraryImages.cover) fills the whole card and keeps its ratio, with its point [cover] in view as far as the card
+ * allows (content base plan, C1.7).
+ */
+internal fun largeCanvas(width: Dp, height: Dp, ratio: Float, cover: Pair<Float, Float>?): Modifier {
+    if (cover == null) return Modifier.width(minOf(width, height * ratio)).aspectRatio(ratio)
+    val (w, h) = if (width / height > ratio) width to width / ratio else height * ratio to height
+    // The offset from the center that brings the point to the center of the card, at most the part of the photo outside the card.
+    val dx = (w * (0.5f - cover.first)).coerceIn(-(w - width) / 2, (w - width) / 2)
+    val dy = (h * (0.5f - cover.second)).coerceIn(-(h - height) / 2, (h - height) / 2)
+    return Modifier.requiredSize(w, h).offset(dx, dy)
+}
 
 /** The side of a picture in a fitted phone column: the height that its bound leaves, at most [cap], at least LocalPictureFloor; else null. */
 @Composable internal fun fittedPicture(constraints: Constraints, cap: Dp): Dp? {

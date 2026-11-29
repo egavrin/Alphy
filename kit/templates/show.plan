@@ -1,0 +1,4 @@
+app({{title}}, lang={{lang}}, preset="clean", palette={{palette}})
+need picture = drawing({{title}}, {{width}}, {{height}}, [{{shapes}}])
+need source = content({{source}}, variant="source")
+need caption = content({{caption}}, variant="caption")

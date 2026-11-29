@@ -8,6 +8,7 @@ import { ICON_NAMES } from "../src/core.js";
 import { HOST_ICONS } from "../src/icons.js";
 import { BUDGET, TEMPLATE_HEAD } from "../src/template.js";
 import { compileStep } from "../src/compile.js";
+import { LIBRARY, entryOf, useEntries } from "../src/library.js";
 import * as prompts from "../prompt.js";
 import { PROMPT as SECTIONS, changeText, repairText } from "../prompt.js";
 import { bundle, promptAsset } from "../build.js";
@@ -189,6 +190,19 @@ const TEMPLATE = SECTIONS.Template ?? "";
  */
 const TEMPLATE_EXAMPLES = [...TEMPLATE.matchAll(/^Request: (.*)\n(?:(?!```|Request: ).*\n)*```\n([\s\S]*?)```$/gm)].map(([, request, reply]) => [request, reply]);
 const ship = readFileSync(new URL("./fixtures/template/ship.plan", import.meta.url), "utf8");
+/**
+ * Compiles each example of the section Template with the entries of the kit and the pictures of its candidate lines that the base lacks, such as
+ * the giraffe of the show example: the prompt teaches the form with pictures that no request of a check names.
+ */
+async function exampleSteps() {
+  const before = [...new Set(LIBRARY.entries.values())];
+  const more = [...TEMPLATE.matchAll(/^- ([a-z]+\.[a-z_]+\.[a-z_]+) \(picture\): (.*)$/gm)].filter(([, id]) => !entryOf(id))
+    .map(([, id, line]) => ({ id, kind: "picture", names: {}, line: { en: line }, box: [100, 75], file: { path: "", width: 1024, height: 768, alpha: false } }));
+  useEntries([...before, ...more]);
+  try {
+    return await Promise.all(TEMPLATE_EXAMPLES.map(async ([request, reply]) => [request, reply, await compileStep({ text: reply, plan: null, read: true, previous: null, cap: 65536 })]));
+  } finally { useEntries(before); }
+}
 
 test("theFreeHashStays", () => {
   // The free records and fixtures carry this hash, so a template section is in no part of it.
@@ -210,21 +224,19 @@ test("eachTemplateExampleCompilesClean", async () => {
   // Each fence pair of the section is the reply of an example.
   expect(TEMPLATE.split("```").length - 1).toBe(TEMPLATE_EXAMPLES.length * 2);
   const words = [], outside = [];
-  for (const [request, reply] of TEMPLATE_EXAMPLES) {
-    const step = await compileStep({ text: reply, plan: null, read: true, previous: null, cap: 65536 });
+  for (const [request, , step] of await exampleSteps()) {
     if (step.kind === "outside") { outside.push(step.word); continue; }
     expect([request, step.result.faults, step.result.leftOut, step.result.definition === null]).toEqual([request, [], [], false]);
     words.push(step.result.template);
   }
-  expect([...new Set(words)].sort()).toEqual(["cells", "collect", "items", "predict", "scene"]);
+  expect([...new Set(words)].sort()).toEqual(["cells", "collect", "items", "predict", "scene", "show"]);
   expect(outside.length).toBeGreaterThan(0);
 });
 
 test("each example of Template compiles clean with its narration", async () => {
   // Plan "one scene", Task 26: each template example teaches the narration lines, and one of them is a steps scene with one say line for each step.
   let stepped = 0;
-  for (const [request, reply] of TEMPLATE_EXAMPLES) {
-    const step = await compileStep({ text: reply, plan: null, read: true, previous: null, cap: 65536 });
+  for (const [request, reply, step] of await exampleSteps()) {
     if (step.kind === "outside") continue;
     const says = step.result.kept.split("\n").filter((line) => line.startsWith("say"));
     expect([request, step.result.faults, step.result.leftOut, says.length > 0]).toEqual([request, [], [], true]);
@@ -262,7 +274,7 @@ test("theBundleReadsATemplate", async () => {
 test("theRestSectionChangesNoHash", () => {
   // The hashes of the free records and of the records of gate 2b: the rest section came after them.
   const { PROMPT_HASH, TEMPLATE_HASH, hashOf } = prompts, rest = SECTIONS["Template rest"];
-  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "82a7b9f60b57"]);
+  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "b8df370bfd86"]);
   expect(rest?.length).toBeGreaterThan(100);
   const copy = { ...SECTIONS, "Template rest": `${rest} Write it.` };
   expect([hashOf(["System", "Repair", "Dialogue", "Change"], copy), hashOf(["Template", "Template repair", "Template change"], copy)]).toEqual([PROMPT_HASH, TEMPLATE_HASH]);
@@ -279,7 +291,7 @@ const DATA_EXAMPLES = [...DATA.matchAll(/^Request: (.*)\n((?:Source \[\d+\] exce
 
 test("the data family has its own section and hash, and the explain sections and hashes stay (block 2 plan, D1)", () => {
   const { PROMPT_HASH, TEMPLATE_HASH, DATA_HASH, hashOf } = prompts;
-  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "82a7b9f60b57"]);
+  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "b8df370bfd86"]);
   expect(DATA_HASH).toBe(hashOf(["Template data", "Template repair", "Template change"]));
   expect([DATA_HASH === TEMPLATE_HASH, DATA_HASH === PROMPT_HASH]).toEqual([false, false]);
   // The explain prompt does not grow: it names no data form.

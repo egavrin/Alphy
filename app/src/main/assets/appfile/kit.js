@@ -4518,29 +4518,20 @@ function formulaShapes(text, c, u) {
 
 return { toneOf, ELEMENTS };
 })();
-// catalog.js
-const { OBJECTS } = (() => {
-// Built by kit/build.js from kit/library/objects. Do not edit: run bun kit/build.js.
-
-/** The ready objects of the library by their name: the box, the layers, and the parts of each one (library.js). */
-const OBJECTS = {"brain":{"id":"body.brain","box":[100,91.4],"image":true,"parts":[{"id":"cerebrum","names":{"ru":"большие полушария","en":"cerebrum"},"label":[-23.9,-23.4],"ring":15.2},{"id":"cerebellum","names":{"ru":"мозжечок","en":"cerebellum"},"label":[15.2,22.3],"ring":10.8},{"id":"brain_stem","names":{"ru":"ствол мозга","en":"brain stem"},"label":[4.3,37.5],"ring":6.5}]},"dna":{"id":"body.dna","box":[54.9,100],"image":true,"parts":[{"id":"strand","names":{"ru":"цепочка","en":"strand"},"label":[-19,-38.1],"ring":7.5},{"id":"base_pair","names":{"ru":"пара оснований","en":"base pair"},"label":[3.6,-34.8],"ring":7.5}]},"ear":{"id":"body.ear","box":[100,79.1],"image":true,"parts":[{"id":"outer_ear","names":{"ru":"ушная раковина","en":"outer ear"},"label":[-39.1,-12],"ring":10.2},{"id":"ear_canal","names":{"ru":"слуховой проход","en":"ear canal"},"label":[-16.6,4.4],"ring":6.1},{"id":"eardrum","names":{"ru":"барабанная перепонка","en":"eardrum"},"label":[-3.2,4.4],"ring":6.1},{"id":"small_bones","names":{"ru":"слуховые косточки","en":"small bones"},"label":[8.1,-3.8],"ring":7.1},{"id":"cochlea","names":{"ru":"улитка","en":"cochlea"},"label":[33.7,9.5],"ring":10.2}]},"eye":{"id":"body.eye","box":[100,86],"image":true,"parts":[{"id":"cornea","names":{"ru":"роговица","en":"cornea"},"label":[-44.9,-11],"ring":5.1},{"id":"iris","names":{"ru":"радужка","en":"iris"},"label":[-33,-13.2],"ring":6.5},{"id":"lens","names":{"ru":"хрусталик","en":"lens"},"label":[-18.9,2],"ring":7.5},{"id":"retina","names":{"ru":"сетчатка","en":"retina"},"label":[29.9,-21.8],"ring":8.6},{"id":"optic_nerve","names":{"ru":"зрительный нерв","en":"optic nerve"},"label":[45,6.3],"ring":5}]},"heart":{"id":"body.heart","box":[68.6,100],"image":true,"parts":[{"id":"vena_cava","names":{"ru":"полая вена","en":"vena cava"},"label":[-20.2,-35],"ring":6.3},{"id":"aorta","names":{"ru":"аорта","en":"aorta"},"label":[-3.3,-39.2],"ring":7.3},{"id":"pulmonary_artery","names":{"ru":"лёгочная артерия","en":"pulmonary artery"},"label":[24.1,-24.4],"ring":6.3},{"id":"right_atrium","names":{"ru":"правое предсердие","en":"right atrium"},"label":[-25.5,-4.4],"ring":8.7},{"id":"left_atrium","names":{"ru":"левое предсердие","en":"left atrium"},"label":[26.2,-6.5],"ring":8},{"id":"right_ventricle","names":{"ru":"правый желудочек","en":"right ventricle"},"label":[-11.8,23],"ring":12.6},{"id":"left_ventricle","names":{"ru":"левый желудочек","en":"left ventricle"},"label":[17.7,20.9],"ring":12.6}]},"lungs":{"id":"body.lungs","box":[92.7,100],"image":true,"parts":[{"id":"trachea","names":{"ru":"трахея","en":"trachea"},"label":[0.3,-34.4],"ring":6.4},{"id":"bronchi","names":{"ru":"бронхи","en":"bronchi"},"label":[-8.2,-1.3],"ring":6.4},{"id":"right_lung","names":{"ru":"правое лёгкое","en":"right lung"},"label":[-31.8,19],"ring":14.5},{"id":"left_lung","names":{"ru":"левое лёгкое","en":"left lung"},"label":[32.4,19],"ring":13.9}]},"muscle":{"id":"body.muscle","box":[98.8,100],"image":true,"parts":[{"id":"biceps","names":{"ru":"бицепс","en":"biceps"},"label":[-3.1,9.4],"ring":11.1},{"id":"triceps","names":{"ru":"трицепс","en":"triceps"},"label":[10.4,22.3],"ring":9},{"id":"forearm_bones","names":{"ru":"кости предплечья","en":"forearm bones"},"label":[-38.9,-5.1],"ring":7.8},{"id":"elbow","names":{"ru":"локоть","en":"elbow"},"label":[-32.2,39.7],"ring":7.8},{"id":"humerus","names":{"ru":"плечевая кость","en":"humerus"},"label":[19.3,-14.1],"ring":7.8},{"id":"shoulder_blade","names":{"ru":"лопатка","en":"shoulder blade"},"label":[41.7,-8.5],"ring":7.6}]},"skeleton":{"id":"body.skeleton","box":[43.9,100],"image":true,"parts":[{"id":"skull","names":{"ru":"череп","en":"skull"},"label":[-2,-40.6],"ring":7.1},{"id":"rib_cage","names":{"ru":"грудная клетка","en":"rib cage"},"label":[-6.1,-22.2],"ring":8.1},{"id":"spine","names":{"ru":"позвоночник","en":"spine"},"label":[1.1,-7.8],"ring":5.1},{"id":"pelvis","names":{"ru":"таз","en":"pelvis"},"label":[6.2,1.4],"ring":6.1},{"id":"thigh_bone","names":{"ru":"бедренная кость","en":"thigh bone"},"label":[-7.1,22.9],"ring":6.1}]},"skin":{"id":"body.skin","box":[95.1,100],"image":true,"parts":[{"id":"epidermis","names":{"ru":"эпидермис","en":"epidermis"},"label":[22.6,-29.7],"ring":7.8},{"id":"dermis","names":{"ru":"дерма","en":"dermis"},"label":[-40.2,5],"ring":7.3},{"id":"hair","names":{"ru":"волос","en":"hair"},"label":[-5.4,-35.3],"ring":6.7},{"id":"sweat_gland","names":{"ru":"потовая железа","en":"sweat gland"},"label":[15.8,11.8],"ring":8.9},{"id":"fat_layer","names":{"ru":"жировой слой","en":"fat layer"},"label":[-22.2,34.2],"ring":10}]},"stomach":{"id":"body.stomach","box":[63.4,100],"image":true,"parts":[{"id":"esophagus","names":{"ru":"пищевод","en":"esophagus"},"label":[-1.2,-43.6],"ring":5.1},{"id":"stomach","names":{"ru":"желудок","en":"stomach"},"label":[15.3,-31.3],"ring":10.2},{"id":"small_intestine","names":{"ru":"тонкая кишка","en":"small intestine"},"label":[4,16],"ring":12.3},{"id":"large_intestine","names":{"ru":"толстая кишка","en":"large intestine"},"label":[-24.8,7.8],"ring":6.8}]},"tooth":{"id":"body.tooth","box":[75.3,100],"image":true,"parts":[{"id":"enamel","names":{"ru":"эмаль","en":"enamel"},"label":[-23.4,-39.6],"ring":6.5},{"id":"dentin","names":{"ru":"дентин","en":"dentin"},"label":[-23.4,-11.1],"ring":6.5},{"id":"pulp","names":{"ru":"пульпа","en":"pulp"},"label":[9.6,-17.7],"ring":7.6},{"id":"root","names":{"ru":"корень","en":"root"},"label":[16.2,28.5],"ring":6.5},{"id":"gum","names":{"ru":"десна","en":"gum"},"label":[-28.9,27.4],"ring":8.7}]},"water_molecule":{"id":"chem.water_molecule","box":[100,66],"layers":[{"part":"bonds","role":"muted","tone":1,"line":true,"open":true,"width":7,"path":[0,-8,-34,18]},{"part":"bonds","role":"muted","tone":1,"line":true,"open":true,"width":7,"path":[0,-8,34,18]},{"part":"hydrogen","role":"muted","tone":3,"gradient":[3,1,"radial"],"circle":[-34,18,14],"highlight":[-39,12,4.5]},{"part":"hydrogen","role":"muted","tone":3,"gradient":[3,1,"radial"],"circle":[34,18,14],"highlight":[29,12,4.5]},{"part":"oxygen","role":"error","tone":0,"gradient":[1,-1,"radial"],"circle":[0,-8,24],"highlight":[-8,-17,7]}],"parts":[{"id":"oxygen","names":{"ru":"атом кислорода","en":"oxygen atom"},"label":[8,-16]},{"id":"hydrogen","names":{"ru":"атом водорода","en":"hydrogen atom"},"label":[36,20]},{"id":"bonds","names":{"ru":"связь","en":"bond"},"label":[-17,5]}]},"circle_radius":{"id":"math.circle_radius","box":[100,100],"layers":[{"part":"circle","role":"water","tone":2,"outline":-2,"circle":[0,0,47]},{"part":"diameter","role":"water","tone":-2,"line":true,"open":true,"width":1.6,"path":[-47,0,47,0]},{"part":"radius","role":"water","tone":-2,"line":true,"open":true,"width":2.4,"path":[0,0,33.2,-33.2]},{"part":"center","role":"water","tone":-2,"circle":[0,0,3]}],"parts":[{"id":"circle","names":{"ru":"окружность","en":"circle"},"label":[-33.2,-33.2]},{"id":"center","names":{"ru":"центр","en":"center"},"label":[-1,1]},{"id":"radius","names":{"ru":"радиус","en":"radius"},"label":[16.6,-16.6]},{"id":"diameter","names":{"ru":"диаметр","en":"diameter"},"label":[-30,0]}]},"cone":{"id":"math.cone","box":[80,100],"layers":[{"role":"error","tone":2,"outline":-2,"path":[0,-48,-36,34,-31.2,39.5,-18,43.5,0,45,18,43.5,31.2,39.5,36,34]},{"part":"base","role":"error","tone":1,"outline":-2,"ellipse":[0,34,36,11]},{"part":"height","role":"error","tone":-2,"line":true,"open":true,"width":1.6,"path":[0,-48,0,34]},{"part":"slant","role":"error","tone":-2,"line":true,"open":true,"width":3,"path":[0,-48,-36,34]},{"part":"apex","role":"error","tone":-3,"circle":[0,-48,3]}],"parts":[{"id":"apex","names":{"ru":"вершина","en":"apex"},"label":[0,-48]},{"id":"slant","names":{"ru":"образующая","en":"slant height"},"label":[-18,-7]},{"id":"height","names":{"ru":"высота","en":"height"},"label":[0,5]},{"id":"base","names":{"ru":"основание","en":"base"},"label":[20,38]}]},"coordinate_plane":{"id":"math.coordinate_plane","box":[100,100],"layers":[{"part":"grid","role":"muted","tone":0,"line":true,"open":true,"width":1,"path":[-40,-48,-40,48]},{"part":"grid","role":"muted","tone":0,"line":true,"open":true,"width":1,"path":[-20,-48,-20,48]},{"part":"grid","role":"muted","tone":0,"line":true,"open":true,"width":1,"path":[20,-48,20,48]},{"part":"grid","role":"muted","tone":0,"line":true,"open":true,"width":1,"path":[40,-48,40,48]},{"part":"grid","role":"muted","tone":0,"line":true,"open":true,"width":1,"path":[-48,-40,48,-40]},{"part":"grid","role":"muted","tone":0,"line":true,"open":true,"width":1,"path":[-48,-20,48,-20]},{"part":"grid","role":"muted","tone":0,"line":true,"open":true,"width":1,"path":[-48,20,48,20]},{"part":"grid","role":"muted","tone":0,"line":true,"open":true,"width":1,"path":[-48,40,48,40]},{"part":"x_axis","role":"ink","tone":0,"line":true,"open":true,"width":2.4,"path":[-48,0,44,0]},{"part":"x_axis","role":"ink","tone":0,"path":[50,0,42,-4,42,4]},{"part":"y_axis","role":"ink","tone":0,"line":true,"open":true,"width":2.4,"path":[0,48,0,-44]},{"part":"y_axis","role":"ink","tone":0,"path":[0,-50,-4,-42,4,-42]},{"part":"origin","role":"ink","tone":0,"circle":[0,0,3]},{"part":"point","role":"error","tone":0,"circle":[20,-20,4]}],"parts":[{"id":"x_axis","names":{"ru":"ось x","en":"x axis"},"label":[36,0]},{"id":"y_axis","names":{"ru":"ось y","en":"y axis"},"label":[-1,-36]},{"id":"origin","names":{"ru":"начало координат","en":"origin"},"label":[-2,2]},{"id":"point","names":{"ru":"точка","en":"point"},"label":[20,-20]},{"id":"grid","names":{"ru":"сетка","en":"grid"},"label":[-40,30]}]},"cube":{"id":"math.cube","box":[100,100],"layers":[{"part":"face","role":"water","tone":1,"outline":-2,"path":[-50,-20,20,-20,20,50,-50,50]},{"role":"water","tone":2,"outline":-2,"path":[-50,-20,-20,-50,50,-50,20,-20]},{"role":"water","tone":0,"outline":-2,"path":[20,-20,50,-50,50,20,20,50]},{"part":"edge","role":"water","tone":-2,"line":true,"open":true,"width":3,"path":[20,-20,20,50]},{"part":"vertex","role":"water","tone":-3,"circle":[50,-50,3]}],"parts":[{"id":"face","names":{"ru":"грань","en":"face"},"label":[-15,15]},{"id":"edge","names":{"ru":"ребро","en":"edge"},"label":[20,30]},{"id":"vertex","names":{"ru":"вершина","en":"vertex"},"label":[50,-50]}]},"cylinder":{"id":"math.cylinder","box":[80,100],"layers":[{"part":"side","role":"land","tone":2,"outline":-2,"path":[-30,-38,-30,38,-26,43,-15,46.7,0,48,15,46.7,26,43,30,38,30,-38]},{"part":"base","role":"land","tone":1,"outline":-2,"ellipse":[0,-38,30,10]},{"part":"radius","role":"land","tone":-2,"line":true,"open":true,"width":2,"path":[0,-38,30,-38]},{"part":"height","role":"land","tone":-2,"line":true,"open":true,"width":2,"path":[38,-38,38,38]}],"parts":[{"id":"base","names":{"ru":"основание","en":"base"},"label":[-15,-38]},{"id":"side","names":{"ru":"боковая поверхность","en":"lateral surface"},"label":[-15,10]},{"id":"radius","names":{"ru":"радиус","en":"radius"},"label":[15,-38]},{"id":"height","names":{"ru":"высота","en":"height"},"label":[38,0]}]},"right_triangle":{"id":"math.right_triangle","box":[100,70],"layers":[{"role":"land","tone":2,"path":[-46,33,46,33,-46,-33]},{"part":"leg_a","role":"land","tone":-2,"line":true,"open":true,"width":2.4,"path":[-46,-33,-46,33]},{"part":"leg_b","role":"land","tone":-2,"line":true,"open":true,"width":2.4,"path":[-46,33,46,33]},{"part":"hypotenuse","role":"land","tone":-2,"line":true,"open":true,"width":2.4,"path":[46,33,-46,-33]},{"part":"right_angle","role":"land","tone":-2,"line":true,"open":true,"width":1.6,"path":[-46,22,-35,22,-35,33]}],"parts":[{"id":"leg_a","names":{"ru":"катет a","en":"leg a"},"label":[-46,0]},{"id":"leg_b","names":{"ru":"катет b","en":"leg b"},"label":[10,33]},{"id":"hypotenuse","names":{"ru":"гипотенуза c","en":"hypotenuse c"},"label":[4,-3]},{"id":"right_angle","names":{"ru":"прямой угол","en":"right angle"},"label":[-40,28]}]},"square_grid":{"id":"math.square_grid","box":[100,100],"layers":[{"part":"side","role":"sun","tone":2,"outline":-2,"path":[-48,-48,48,-48,48,48,-48,48]},{"part":"cell","role":"sun","tone":0,"path":[-48,-48,-24,-48,-24,-24,-48,-24]},{"part":"grid","role":"sun","tone":-2,"line":true,"open":true,"width":1,"path":[-24,-48,-24,48]},{"part":"grid","role":"sun","tone":-2,"line":true,"open":true,"width":1,"path":[0,-48,0,48]},{"part":"grid","role":"sun","tone":-2,"line":true,"open":true,"width":1,"path":[24,-48,24,48]},{"part":"grid","role":"sun","tone":-2,"line":true,"open":true,"width":1,"path":[-48,-24,48,-24]},{"part":"grid","role":"sun","tone":-2,"line":true,"open":true,"width":1,"path":[-48,0,48,0]},{"part":"grid","role":"sun","tone":-2,"line":true,"open":true,"width":1,"path":[-48,24,48,24]},{"part":"side","role":"sun","tone":-2,"line":true,"open":true,"width":3,"path":[-48,48,48,48]},{"part":"vertex","role":"sun","tone":-3,"circle":[48,-48,3]}],"parts":[{"id":"side","names":{"ru":"сторона","en":"side"},"label":[10,48]},{"id":"cell","names":{"ru":"клетка","en":"unit square"},"label":[-36,-36]},{"id":"grid","names":{"ru":"сетка","en":"grid"},"label":[0,12]},{"id":"vertex","names":{"ru":"вершина","en":"vertex"},"label":[48,-48]}]},"comet":{"id":"space.comet","box":[100,82.4],"image":true,"parts":[{"id":"nucleus","names":{"ru":"ядро","en":"nucleus"},"label":[-34.5,22.4],"ring":9.7},{"id":"tail","names":{"ru":"хвост","en":"tail"},"label":[24.7,-25],"ring":10.7}]},"earth":{"id":"space.earth","box":[100,99.2],"image":true,"parts":[{"id":"ocean","names":{"ru":"океан","en":"ocean"},"label":[-8.8,-6.3],"ring":7.9},{"id":"south_america","names":{"ru":"Южная Америка","en":"South America"},"label":[-13.4,15.4],"ring":9.1},{"id":"clouds","names":{"ru":"облака","en":"clouds"},"label":[-40.7,1.7],"ring":6.8},{"id":"africa","names":{"ru":"Африка","en":"Africa"},"label":[29.9,8.6],"ring":11.3},{"id":"europe","names":{"ru":"Европа","en":"Europe"},"label":[20.8,-25.6],"ring":7.9}]},"galaxy":{"id":"space.galaxy","box":[100,93.8],"image":true,"parts":[{"id":"core","names":{"ru":"ядро","en":"core"},"label":[-3.2,-1.1],"ring":8.7},{"id":"spiral_arm","names":{"ru":"спиральный рукав","en":"spiral arm"},"label":[37.2,-24],"ring":9.8}]},"moon":{"id":"space.moon","box":[99.6,100],"image":true,"parts":[{"id":"crater","names":{"ru":"кратер","en":"crater"},"label":[-29.6,18.1],"ring":6.8},{"id":"mare","names":{"ru":"лунное море","en":"lunar sea"},"label":[25,-4.7],"ring":10.2}]},"rocket":{"id":"space.rocket","box":[65.2,100],"image":true,"parts":[{"id":"nose_cone","names":{"ru":"носовой обтекатель","en":"nose cone"},"label":[-3.7,-40.1],"ring":7.3},{"id":"window","names":{"ru":"иллюминатор","en":"window"},"label":[2.7,-7.4],"ring":9.4},{"id":"body","names":{"ru":"корпус","en":"body"},"label":[16.4,-23.3],"ring":7.3},{"id":"fins","names":{"ru":"стабилизаторы","en":"fins"},"label":[-24.7,27.4],"ring":7.9},{"id":"nozzle","names":{"ru":"сопло","en":"nozzle"},"label":[-5.8,44.2],"ring":5.7}]},"satellite":{"id":"space.satellite","box":[100,66.6],"image":true,"parts":[{"id":"solar_panels","names":{"ru":"солнечные батареи","en":"solar panels"},"label":[-36.9,3.6],"ring":9.2},{"id":"body","names":{"ru":"корпус","en":"body"},"label":[-4,17],"ring":8.2},{"id":"dish","names":{"ru":"антенна","en":"dish antenna"},"label":[10.4,-21.1],"ring":9.2}]},"saturn":{"id":"space.saturn","box":[100,61.6],"image":true,"parts":[{"id":"planet","names":{"ru":"газовый шар","en":"ball of gas"},"label":[-18.6,-7.9],"ring":12.3},{"id":"bands","names":{"ru":"полосы облаков","en":"cloud bands"},"label":[6.1,20.9],"ring":7.2},{"id":"rings","names":{"ru":"кольца","en":"rings"},"label":[43.3,-7.9],"ring":6.7}]},"star":{"id":"space.star","box":[100,96.5],"image":true,"parts":[]},"sun":{"id":"space.sun","box":[99.6,100],"image":true,"parts":[{"id":"surface","names":{"ru":"поверхность","en":"surface"},"label":[-13.1,9.6],"ring":13.4},{"id":"prominence","names":{"ru":"протуберанец","en":"prominence"},"label":[40.8,-35.4],"ring":8.9}]}};
-
-return { OBJECTS };
-})();
 // library.js
-const { UNITS, SMALLEST, LEAST, SEGMENTS, USE_NAMED, LIBRARY, entryOf, partName, missOf, useFault, LABEL, lineWidth, useShapes, freeMarks, FREE, segmentsOfEntry } = (() => {
-// The library of a scene (stage 6, L4 to L6): the generic elements (elements.js) and the ready objects (catalog.js, which build.js writes
-// from kit/library/objects). A template line places one of them:
+const { UNITS, SMALLEST, LEAST, SEGMENTS, USE_NAMED, LIBRARY, useEntries, entryOf, partName, missOf, useFault, LABEL, lineWidth, useShapes, pictureBox, freeMarks, FREE, segmentsOfEntry } = (() => {
+// The library of a scene (stage 6, L4 to L6): the generic elements (elements.js) and the ready objects, which are the picture entries of the
+// content base (content/GUIDE.md). A template line places one of them:
 //
-//   s3 = use("heart", 150, 150, 180, mark="left_ventricle", parts=true)      a ready object: its name, its center, its size
+//   s3 = use("heart", 150, 150, 180, mark="left_ventricle", parts=true)      a ready object: its id or alias, its center, its size
 //   s4 = use("thermometer", 60, 150, 120, [0.7], label="Вода")              an element: its name, its center, its size, and its numbers
 //
-// The kit expands the line into the shapes of the kind registry (kinds.js) when it expands the file (template.js), so the run-time draws
-// no catalog. A name that the library does not have is a fault with that name (the miss log of spec 12.8).
+// The kit holds no catalog: the host gives the entries of each call (useEntries), the entries that the texts of the call name. The kit expands
+// the line into the shapes of the kind registry (kinds.js) when it expands the file (template.js), so the run-time draws no catalog. A name that
+// the call has no entry of is a fault with that name (the miss log of spec 12.8).
 //
-// A ready object is a vector entry (layers of paths in the roles of the theme) or an image entry (stage 6, I1): a ready picture that the host
-// draws from its assets with its own colors, in both themes. Both kinds have the same names, parts, labels, and marks.
-
+// A ready object is a vector entry (layers of paths in the roles of the theme) or a picture file (stage 6, I1): a ready picture that the host
+// draws from the base with its own colors, in both themes. Both kinds have the same names, parts, labels, and marks.
 
 
 
@@ -4559,14 +4550,24 @@ const SEGMENTS = 40;
 /** The named arguments of a library line. */
 const USE_NAMED = { label: "a text under it", mark: "the name of a part to mark", parts: "true to put a dot at each part", turn: "degrees", color: "a color of an element" };
 
-/** The state of the library in one call of the host: the ids of the image entries whose image the host cannot open (compile.js sets it). */
-const LIBRARY = { missing: new Set() };
+/**
+ * The entries of the content base in one call of the host, by id and by alias (useEntries). The bundle starts with none. A run of the sources
+ * in Bun gets the base of content/index from kit/build.js.
+ */
+const LIBRARY = { entries: new Map() };
+/**
+ * Takes the catalog items of the content base (index/catalog.json, content/build.js) as the entries of this call: each one by its id and by its
+ * alias. The host gives only the entries whose file it can open, so a missing file makes a name that the call has no entry of.
+ */
+function useEntries(items) {
+  LIBRARY.entries = new Map(items.flatMap((item) => [[item.id, item], ...(item.alias ? [[item.alias, item]] : [])]));
+}
 
-/** The entry of a name: an object or an element, by its name or by the id of an object (area.name). An image entry with no image is no entry. */
+/** The entry of a name: a ready object (a picture entry with a file or layers) by its id or alias, or an element by its name. */
 function entryOf(name) {
   if (typeof name !== "string") return null;
-  const key = name.includes(".") ? name.split(".").pop() : name;
-  if (Object.hasOwn(OBJECTS, key) && (key === name || OBJECTS[key].id === name) && !LIBRARY.missing.has(OBJECTS[key].id)) return { kind: "object", name: key, entry: OBJECTS[key] };
+  const item = LIBRARY.entries.get(name);
+  if (item?.kind === "picture" && (item.file || item.layers)) return { kind: "object", name, entry: item };
   return Object.hasOwn(ELEMENTS, name) ? { kind: "element", name, entry: ELEMENTS[name] } : null;
 }
 
@@ -4578,8 +4579,8 @@ const partName = (part, lang) => part.names[lang] ?? part.names.en;
 /** The name of a part in a picture: the name that the model gives in names= of the line (stage 7b, R3), else partName. Only the kit writes names=. */
 const shownName = (part, lang, named) => named.names?.v?.[part.id] ?? partName(part, lang);
 
-/** The name of a library line whose name the library does not have (the miss log of spec 12.8), or null. */
-const missOf = (tree) => (tree?.k === "call" && tree.name === "use" && isText(tree.args?.[0]) && !entryOf(tree.args[0].v) ? tree.args[0].v : null);
+/** The name of a line use(NAME, ...) or picture(ID) whose name the call has no entry of (the miss log of spec 12.8), or null. */
+const missOf = (tree) => (tree?.k === "call" && (tree.name === "use" || tree.name === "picture") && isText(tree.args?.[0]) && !entryOf(tree.args[0].v) ? tree.args[0].v : null);
 
 /**
  * The fault of a library line use(NAME, X, Y, SIZE, [NUMBERS], ...), or null. A mark, a label, and the numbers are literals or formulas of
@@ -4604,7 +4605,7 @@ function useFault(tree) {
   const parts = found.entry.parts ?? [], mark = tree.named.mark;
   if (mark && found.kind === "element") return `${name.v} is an element: it has no parts to mark`;
   if (isText(mark) && !parts.some((part) => part.id === mark.v || Object.values(part.names).includes(mark.v))) return `${name.v} has no part ${JSON.stringify(mark.v)}. Its parts are ${parts.map((part) => part.id).join(", ")}`;
-  if (tree.named.color && found.entry.image) return `${name.v} is a ready picture with its own colors, so it takes no color=`;
+  if (tree.named.color && found.entry.file) return `${name.v} is a ready picture with its own colors, so it takes no color=`;
   if (tree.named.color && isText(tree.named.color) && !isColor(tree.named.color.v) && !namedColor(tree.named.color.v)) return `the color ${JSON.stringify(tree.named.color.v)} is not a color of the kit`;
   if (found.entry.text && !tree.named.label) return `${name.v} shows the text of label=, and this line has no label=`;
   // A SIZE under LEAST or past the picture is a fault (H2).
@@ -4733,10 +4734,11 @@ function useShapes(tree, lang, picture = [300, 300], key = "s") {
   const shapes = [];
   // The ground shadow darkens what is under it in both themes, so it is black with an alpha: the draw path gives it, not the entry.
   if (entry.shadow) shapes.push(`path([${ellipse(entry.shadow).join(", ")}], "#40000000", smooth=true, closed=true, gradient="#00000000", radial=0)`);
-  if (entry.image) {
-    // An image entry (I4, I5): its picture fills a square of UNITS around the center, and its box is the part of the square that the picture
+  if (entry.file) {
+    // A picture file (I4, I5): it fills a square of UNITS around the center with its ratio, and its box is the part of the square that the thing
     // covers. Over the picture, a marked part gets an accent ring of its mark radius around its point. The picture keeps its colors.
-    shapes.push(`image(${-UNITS / 2}, ${-UNITS / 2}, ${UNITS}, ${UNITS}, ${JSON.stringify(entry.id)})`);
+    const [w, h] = pictureBox(entry);
+    shapes.push(`image(${-w / 2}, ${-h / 2}, ${w}, ${h}, ${JSON.stringify(entry.id)})`);
     for (const part of list) shapes.push(...ringOf(part.label, part.ring, MARK_RIM, marked(part)));
   }
   // A marked part keeps its own colors, and each other part keeps its full opacity (F3). Under the first layer of the marked part, an accent
@@ -4767,6 +4769,9 @@ function useShapes(tree, lang, picture = [300, 300], key = "s") {
   }
   return { shapes: out, lines, marks: [...dots, ...chips] };
 }
+
+/** The size of a picture file in a square of UNITS: its longer side is UNITS, and the other side keeps the ratio of its pixels. */
+const pictureBox = ({ file: { width, height } }) => (width >= height ? [UNITS, fixed((UNITS * height) / width)] : [fixed((UNITS * width) / height), UNITS]);
 
 /** The accent ring of a marked point [x, y] with its radius and its width, while on holds (I4, I5): no shape when on is "false". */
 const ringOf = ([x, y], radius, width, on, color = "accent") => (on === "false" ? [] : [`arc(${fixed(x)}, ${fixed(y)}, ${radius}, 0, 360, "${color}", ${width}${on === "true" ? "" : `, visible=${on}`})`]);
@@ -4804,13 +4809,13 @@ function rimOf(layer, when) {
   return `path([${points.join(", ")}], "accent", ${width}, smooth=${Boolean(layer.ellipse || layer.smooth)}, closed=${!(layer.line && layer.open)}, stroke=true${when})`;
 }
 
-/** The number of path segments that an entry draws: each point of a path or an ellipse, again for its outline (L5 limit). An image entry draws none. */
+/** The number of path segments that an entry draws: each point of a path or an ellipse, again for its outline (L5 limit). A picture file draws none. */
 const segmentsOfEntry = (entry) => (entry.layers ?? []).reduce((sum, layer) => {
   const points = layer.circle ? 0 : layer.ellipse ? 8 : layer.path.length / 2;
   return sum + (layer.line ? 0 : points) + (layer.outline !== undefined || layer.line ? points : 0);
 }, 0);
 
-return { UNITS, SMALLEST, LEAST, SEGMENTS, USE_NAMED, LIBRARY, entryOf, partName, missOf, useFault, LABEL, lineWidth, useShapes, freeMarks, FREE, segmentsOfEntry };
+return { UNITS, SMALLEST, LEAST, SEGMENTS, USE_NAMED, LIBRARY, useEntries, entryOf, partName, missOf, useFault, LABEL, lineWidth, useShapes, pictureBox, freeMarks, FREE, segmentsOfEntry };
 })();
 // form-data.js
 const { DATA_BUDGET, cardLine, cutLabel, cutLabels, cellText, rowFault, markFault, contextFaults, markLine, SOURCE_LINE, dataFill, tableLine, markStart, sentences, numbersIn, checkSource } = (() => {
@@ -4997,6 +5002,7 @@ const PLANS = {
  "nodata": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\nneed card = card({{cardTitle}}, {{cardText}}, icon=\"Search\")\ndata_source = Text({{source}}, variant=\"source\")\ndata_wait = Divider({{wait}})\nroot = Column([{{top}}])\n",
  "predict": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n$/t = {{from}}\n$/pick = \"\"\n$/ran = \"\"\n{{lines}}\nneed picture = drawing({{title}}, 300, 300, [{{shapes}}])\nneed task = content({{title}}, variant=\"task\")\nneed caption = content($/ran != \"\" && $/ran == $/pick && {{ended}} ? ($/pick == {{right}} ? {{rightText}} : {{wrongText}}) : {{hint}}, variant=\"caption\")\n$/v = {{held}}\nneed v = input(\"slider\", {{label}}, {{start}}, min={{min}}, max={{max}}, step={{step}})\nneed v = input(\"choice\", {{label}}, {{start}}, options={{options}})\nneed pick = answers({{question}}, {{answers}})\nneed go = button({{button}}, [set($/ran, $/pick), set($/t, {{from}}), animate($/t, {{to}}, max(0.5, min(120, {{seconds}})) * 1000)], icon=\"Flask\", enabled={{ready}})\n",
  "scene": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n{{lines}}\nneed picture = drawing({{title}}, 300, 300, [{{shapes}}])\n$/v = {{held}}\nneed v = input(\"slider\", {{label}}, {{start}}, min={{min}}, max={{max}}, step={{step}})\nneed v = input(\"choice\", {{label}}, {{start}}, options={{options}}, variant=\"inline\")\nneed v = input(\"choice\", {{label}}, {{start}}, options={{steps}}, variant=\"stepper\")\nneed t = {{play}}\nneed caption = content({{caption}}, variant=\"caption\")\n",
+ "show": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\nneed picture = drawing({{title}}, {{width}}, {{height}}, [{{shapes}}])\nneed source = content({{source}}, variant=\"source\")\nneed caption = content({{caption}}, variant=\"caption\")\n",
  "table": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n$/v = {{mark}}\ndata_view = {{main}}\nneed card = card({{cardTitle}}, {{cardText}})\ndata_source = Text({{source}}, variant=\"source\")\ndata_wait = Divider({{wait}})\nroot = Column([{{top}}])\n"
 };
 
@@ -5573,11 +5579,61 @@ const PREDICT = {
 
 return { PREDICT };
 })();
+// ../templates/show.js
+const { sourceText, SHOW } = (() => {
+// The line table of the ready plan show.plan (content base plan, C1.7): one picture entry of the content base on the large picture card of the
+// stage, the source line of the entry under it, and a caption. The drawing box has the ratio of the picture file, and the picture fills it. The host
+// covers the card with a photo and keeps its ratio, and a cut-out picture stands on the tint of the card (docs/tool-integration.md).
+// The reply names the entry by its id. The kit writes the source line from the credit and the link of the entry, so the model writes none.
+
+
+
+
+
+const FORM = "the picture is picture(ID), with the id of a picture of the list under the request in quotes";
+
+/** The fault of the line picture = picture(ID): one id in quotes of a picture entry with a file that the call has. */
+function pictureFault(tree) {
+  if (tree.k !== "call" || tree.name !== "picture" || tree.args.length !== 1 || Object.keys(tree.named).length || !isText(tree.args[0])) return FORM;
+  return entryOf(tree.args[0].v)?.kind === "object" ? null : `the base has no picture ${JSON.stringify(tree.args[0].v)}. Write the id of a picture of the list under the request`;
+}
+
+/** The text of the source line of an entry: its credit and the site of its link, or null when it has neither. */
+function sourceText(entry) {
+  const site = /^https:\/\/([^/?#]+)/.exec(entry.source?.link ?? "")?.[1]?.replace(/^www\./, "");
+  return [entry.source?.credit, site].filter(Boolean).join(" · ") || null;
+}
+
+const SHOW = {
+  word: "show",
+  text: "picture, caption, and say",
+  values: [],
+  whole: { line: "picture", count: 1, fault: "show: the screen needs a line picture = picture(ID) with no fault" },
+  // The picture box comes with the picture line, so the first frame waits for it and no part moves later.
+  first: "picture",
+  lines: [{ name: "picture", part: true, fault: pictureFault }, CAPTION, NARRATION],
+  /**
+   * The box of the picture: its longer side is WIDTH, and the other side keeps the ratio of the file. A vector figure fills a square box as its
+   * library line draws it. The source line comes with the picture, and the caption is the last node, so a caption that comes later moves no node.
+   */
+  fill({ line, lang }) {
+    const entry = line("picture") && entryOf(line("picture").tree.args[0].v).entry, caption = line("caption") ? show(line("caption").tree) : undefined;
+    if (!entry) return { width: String(WIDTH), height: String(WIDTH), shapes: "", caption };
+    const [width, height] = entry.file ? pictureBox(entry).map((side) => String(Math.round((side * WIDTH) / 100))) : [WIDTH, WIDTH].map(String), source = sourceText(entry);
+    const shapes = entry.file ? `image(0, 0, ${width}, ${height}, ${JSON.stringify(entry.id)})`
+      : useShapes(parseExpression(`use(${JSON.stringify(entry.id)}, ${WIDTH / 2}, ${WIDTH / 2}, ${WIDTH})`), lang, [WIDTH, WIDTH]).shapes.join(", ");
+    return { width, height, shapes, caption, source: source ? JSON.stringify(source) : undefined };
+  },
+};
+
+return { sourceText, SHOW };
+})();
 // ready.js
 const { READY, register, DATA_WORDS, TEMPLATE_HEAD, DATA_HEAD } = (() => {
 // The registry of the ready plans (kit/README.md, section "Ready plans"): each template is a ready plan (kit/templates/WORD.plan, in the module
 // plans.js that kit/build.js writes) and its line table (kit/templates/WORD.js). template.js reads, merges, fills, and builds a template file
 // with the entry of its word. A test can add a ready plan with register.
+
 
 
 
@@ -5597,8 +5653,8 @@ function register(table, plan) {
   READY[table.word] = { ...table, plan };
   return READY[table.word];
 }
-// The explain family first, then the data family, then the tasks (stage B): placeOf takes the first table that names a line.
-for (const table of [SCENE, ITEMS, CELLS, COMPARE, TABLE, CHART, NODATA, COLLECT, PREDICT]) register(table, PLANS[table.word]);
+// The explain family first, then the data family, then the tasks (stage B), then show (content base): placeOf takes the first table that names a line.
+for (const table of [SCENE, ITEMS, CELLS, COMPARE, TABLE, CHART, NODATA, COLLECT, PREDICT, SHOW]) register(table, PLANS[table.word]);
 
 /** The words of the data family. */
 const DATA_WORDS = new Set(Object.values(READY).filter((entry) => entry.family === "data").map((entry) => entry.word));
@@ -6067,10 +6123,11 @@ function patchAppFile(plan, reply) {
  * JSON makes the step reject. The result is {kind: "outside", word}, {kind: "same"}, or {kind: "plan", text, result}, where text is the merged text.
  * data is {excerpts, site, time} for a new searched data screen, or null: the merged text then gets the host check of template.js checkData
  * before the compile, and result.rejected is the value that no excerpt holds, or null.
+ * entries are the catalog items of the content base that the texts of the call name (library.js useEntries). The host gives them with each
+ * call. With no entries, the kit keeps the entries that it has: none in the bundle, the base of content/index in a run of the sources.
  */
-async function compileStep({ text, plan, read, previous, cap, data = null, missing = [] }) {
-  // An image entry whose image the host cannot open is no entry of this call: its name is a miss (library.js LIBRARY).
-  LIBRARY.missing = new Set(missing);
+async function compileStep({ text, plan, read, previous, cap, data = null, entries = null }) {
+  if (entries) useEntries(entries);
   const reply = read ? readPlanReply(text) : { kind: "plan", text };
   if (reply.kind !== "plan") return reply;
   const { text: merged, rejected } = data ? checkData(mergedOf(plan, reply.text), data) : { text: mergedOf(plan, reply.text), rejected: null };
@@ -6088,9 +6145,10 @@ const storedOf = (previous) => previous && { appFile: previous.appFile, stateSch
  * as compileStep takes it, so a value that the person moved stays. The compile runs with no check run (settings.gate off) and keeps the lines so far
  * of a template: a line with a fault is left out with no repair (a change keeps its stored version), and the first line alone gives the frame with
  * the picture card at its final size. A free plan gives holds "whole". An outside reply, a text with no usable first line, and each throw give none.
+ * entries are as compileStep takes them.
  */
-async function previewStep({ text, plan = null, previous = null, data = null, missing = [] }) {
-  LIBRARY.missing = new Set(missing);
+async function previewStep({ text, plan = null, previous = null, data = null, entries = null }) {
+  if (entries) useEntries(entries);
   const gate = settings.gate;
   settings.gate = "off";
   try {

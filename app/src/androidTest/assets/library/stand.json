@@ -1,0 +1,124 @@
+{
+ "requests": [
+  {
+   "id": "a-cat-ru",
+   "text": "Покажи кошку",
+   "entry": "test.animals.cat"
+  },
+  {
+   "id": "a-owl-en",
+   "text": "What does an owl look like?",
+   "entry": "test.animals.owl"
+  },
+  {
+   "id": "a-saturn-ru",
+   "text": "Как выглядит Сатурн?",
+   "entry": "space.sky.saturn"
+  },
+  {
+   "id": "a-moon-en",
+   "text": "Show me the Moon",
+   "entry": "space.sky.moon"
+  },
+  {
+   "id": "a-kite-ru",
+   "text": "Какой бывает воздушный змей?",
+   "entry": "test.things.kite"
+  },
+  {
+   "id": "a-sunflower-en",
+   "text": "What does a sunflower look like?",
+   "entry": "test.plants.sunflower"
+  },
+  {
+   "id": "a-ladybug-parts-ru",
+   "text": "Из каких частей состоит божья коровка?",
+   "entry": "test.animals.ladybug"
+  },
+  {
+   "id": "a-heart-parts-en",
+   "text": "What are the parts of the heart?",
+   "entry": "body.human.heart"
+  },
+  {
+   "id": "a-rocket-ru",
+   "text": "Как ракета летит в космос?",
+   "entry": "space.craft.rocket"
+  },
+  {
+   "id": "a-giraffe-ru",
+   "text": "Покажи жирафа",
+   "entry": null
+  },
+  {
+   "id": "a-elephant-en",
+   "text": "What does an elephant look like?",
+   "entry": null
+  },
+  {
+   "id": "a-count-en",
+   "text": "Let's count apples: how many are three and two?",
+   "entry": null
+  },
+  {
+   "id": "b-fish-ru",
+   "text": "Как выглядит рыбка?",
+   "entry": "test.animals.fish"
+  },
+  {
+   "id": "b-cat-en",
+   "text": "Show me a cat",
+   "entry": "test.animals.cat"
+  },
+  {
+   "id": "b-owl-ru",
+   "text": "Покажи сову",
+   "entry": "test.animals.owl"
+  },
+  {
+   "id": "b-earth-en",
+   "text": "What does the Earth look like from space?",
+   "entry": "space.sky.earth"
+  },
+  {
+   "id": "b-tooth-ru",
+   "text": "Покажи зуб",
+   "entry": "body.human.tooth"
+  },
+  {
+   "id": "b-kite-en",
+   "text": "Show me a kite",
+   "entry": "test.things.kite"
+  },
+  {
+   "id": "b-sunflower-ru",
+   "text": "Покажи подсолнух",
+   "entry": "test.plants.sunflower"
+  },
+  {
+   "id": "b-ladybug-en",
+   "text": "Show me the parts of a ladybug",
+   "entry": "test.animals.ladybug"
+  },
+  {
+   "id": "b-skeleton-ru",
+   "text": "Из каких костей состоит скелет?",
+   "entry": "body.human.skeleton"
+  },
+  {
+   "id": "b-comet-en",
+   "text": "What is a comet?",
+   "entry": "space.sky.comet"
+  },
+  {
+   "id": "b-tiger-ru",
+   "text": "Покажи тигра",
+   "entry": null
+  },
+  {
+   "id": "b-add-ru",
+   "text": "Сколько будет два плюс три?",
+   "entry": null
+  }
+ ]
+}

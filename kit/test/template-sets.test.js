@@ -47,12 +47,31 @@ test("the library check has 10 tuning, 20 final, and 10 no-entry requests, and i
   expect([tuning.length, final.length, none.length]).toEqual([10, 20, 10]);
   expect(free.map(({ id, request }) => [id, request])).toEqual(final.map(({ id, request }) => [id, request]));
   // The motion sets P and Q of stage 7, and the parts sets G and H of stage 7b, send the candidates too.
-  expect(LIBRARY_ARMS).toEqual({ L: "library", M: "library", N: "free", O: "library", P: "library", Q: "library", G: "library", H: "library", J: "library", K: "library" });
+  expect(LIBRARY_ARMS).toEqual({ L: "library", M: "library", N: "free", O: "library", P: "library", Q: "library", G: "library", H: "library", J: "library", K: "library",
+    A: "stand", B: "stand" });
   const all = [...tuning, ...final, ...none];
   expect(new Set(all.map(({ id }) => id)).size).toBe(40);
   expect(new Set(all.map(({ request }) => request.trim())).size).toBe(40);
   for (const { id, expect: wanted, request } of all) expect([id, wanted, words(request) >= 4 && words(request) <= 20]).toEqual([id, "template", true]);
   expect(libraryNames('s1 = use("heart", 90, 150, 160)\ns2 = circle(1, 2, 3, "ink")\ns3 = use("formula", 150, 270, 160, label="x")')).toEqual(["heart", "formula"]);
+  expect(libraryNames('show("Кот", lang="ru", palette="amber")\npicture = picture("test.animals.cat")')).toEqual(["test.animals.cat"]);
+});
+
+test("the stand of the content base: small requests in Russian and English, a right entry of the base or none, and its report counts found and used entries", async () => {
+  // Content base plan, C1.9: set A tunes the prompt, and set B runs one time at the end.
+  const { standNumbers, templateOf, templateSet } = await import("../modelcheck.js"), { PROMPT } = await import("../prompt.js");
+  const { indexEntries } = await import("../../content/build.js"), { TEST_CONTENT } = await import("../build.js");
+  const [tuning, final] = ["A", "B"].map(templateSet), all = [...tuning, ...final], ids = new Set([...indexEntries(), ...indexEntries(TEST_CONTENT)].map((entry) => entry.id));
+  const examples = [...PROMPT.Template.matchAll(/^Request: (.*)$/gm)].map(([, request]) => request);
+  expect([tuning.length, final.length, new Set(all.map((item) => item.id)).size, new Set(all.map((item) => item.request)).size]).toEqual([12, 12, 24, 24]);
+  for (const item of all) expect([item.id, examples.includes(item.request), item.entry === null || ids.has(item.entry), item.expect === "outside" ? item.entry : "-"]).toEqual([item.id, false, true, item.expect === "outside" ? null : "-"]);
+  for (const items of [tuning, final]) expect([items.some((item) => /[а-я]/i.test(item.request)), items.some((item) => /^[a-z ,.:?'!]+$/i.test(item.request)), items.some((item) => item.word === "show"), items.some((item) => item.word === "scene")]).toEqual([true, true, true, true]);
+  // A right entry is found at its rank, and used when the file names it, by its id or its short name, in the right template.
+  const record = (id, more) => ({ id, expect: "template", outcome: "clean0", firstCallMs: 3000, found: ["test.animals.cat", "body.human.heart"], names: [], template: "show", entry: null, word: null, ...more });
+  const numbers = standNumbers([record("a", { entry: "test.animals.cat", word: "show", names: ["test.animals.cat"] }), record("b", { entry: "body.human.heart", word: "scene", template: "scene", names: ["heart"] }),
+    record("c", { entry: "space.sky.moon", word: "show", names: ["test.animals.cat"] }), record("d", { template: "cells" }), record("e", { expect: "outside", outcome: "outside", template: null })]);
+  expect([numbers.foundRight, numbers.withEntry, numbers.usedRight, numbers.size, numbers.rows.map((row) => row.found)]).toEqual([2, 3, 4, 5, [1, 2, 0, null, null]]);
+  expect([templateOf('show("Кот", lang="ru")\npicture = picture("x")'), templateOf(null)]).toEqual(["show", null]);
 });
 
 test("the task sets hold practice requests of both tasks and practice requests that stay outside, and none is a request of the other set or the prompt", async () => {

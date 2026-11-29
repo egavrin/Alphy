@@ -1,21 +1,21 @@
-// The library of a scene (stage 6, L4 to L6): the generic elements (elements.js) and the ready objects (catalog.js, which build.js writes
-// from kit/library/objects). A template line places one of them:
+// The library of a scene (stage 6, L4 to L6): the generic elements (elements.js) and the ready objects, which are the picture entries of the
+// content base (content/GUIDE.md). A template line places one of them:
 //
-//   s3 = use("heart", 150, 150, 180, mark="left_ventricle", parts=true)      a ready object: its name, its center, its size
+//   s3 = use("heart", 150, 150, 180, mark="left_ventricle", parts=true)      a ready object: its id or alias, its center, its size
 //   s4 = use("thermometer", 60, 150, 120, [0.7], label="Вода")              an element: its name, its center, its size, and its numbers
 //
-// The kit expands the line into the shapes of the kind registry (kinds.js) when it expands the file (template.js), so the run-time draws
-// no catalog. A name that the library does not have is a fault with that name (the miss log of spec 12.8).
+// The kit holds no catalog: the host gives the entries of each call (useEntries), the entries that the texts of the call name. The kit expands
+// the line into the shapes of the kind registry (kinds.js) when it expands the file (template.js), so the run-time draws no catalog. A name that
+// the call has no entry of is a fault with that name (the miss log of spec 12.8).
 //
-// A ready object is a vector entry (layers of paths in the roles of the theme) or an image entry (stage 6, I1): a ready picture that the host
-// draws from its assets with its own colors, in both themes. Both kinds have the same names, parts, labels, and marks.
+// A ready object is a vector entry (layers of paths in the roles of the theme) or a picture file (stage 6, I1): a ready picture that the host
+// draws from the base with its own colors, in both themes. Both kinds have the same names, parts, labels, and marks.
 
 import { parseExpression, show } from "./dsl.js";
 import { isColor } from "./core.js";
 import { fixed } from "./kinds.js";
 import { ELEMENTS } from "./elements.js";
 import { namedColor, namedColors } from "./form-base.js";
-import { OBJECTS } from "./catalog.js";
 
 /** The size of the box of an object in the units of its entry: its longer side. */
 export const UNITS = 100;
@@ -28,14 +28,24 @@ export const SEGMENTS = 40;
 /** The named arguments of a library line. */
 export const USE_NAMED = { label: "a text under it", mark: "the name of a part to mark", parts: "true to put a dot at each part", turn: "degrees", color: "a color of an element" };
 
-/** The state of the library in one call of the host: the ids of the image entries whose image the host cannot open (compile.js sets it). */
-export const LIBRARY = { missing: new Set() };
+/**
+ * The entries of the content base in one call of the host, by id and by alias (useEntries). The bundle starts with none. A run of the sources
+ * in Bun gets the base of content/index from kit/build.js.
+ */
+export const LIBRARY = { entries: new Map() };
+/**
+ * Takes the catalog items of the content base (index/catalog.json, content/build.js) as the entries of this call: each one by its id and by its
+ * alias. The host gives only the entries whose file it can open, so a missing file makes a name that the call has no entry of.
+ */
+export function useEntries(items) {
+  LIBRARY.entries = new Map(items.flatMap((item) => [[item.id, item], ...(item.alias ? [[item.alias, item]] : [])]));
+}
 
-/** The entry of a name: an object or an element, by its name or by the id of an object (area.name). An image entry with no image is no entry. */
+/** The entry of a name: a ready object (a picture entry with a file or layers) by its id or alias, or an element by its name. */
 export function entryOf(name) {
   if (typeof name !== "string") return null;
-  const key = name.includes(".") ? name.split(".").pop() : name;
-  if (Object.hasOwn(OBJECTS, key) && (key === name || OBJECTS[key].id === name) && !LIBRARY.missing.has(OBJECTS[key].id)) return { kind: "object", name: key, entry: OBJECTS[key] };
+  const item = LIBRARY.entries.get(name);
+  if (item?.kind === "picture" && (item.file || item.layers)) return { kind: "object", name, entry: item };
   return Object.hasOwn(ELEMENTS, name) ? { kind: "element", name, entry: ELEMENTS[name] } : null;
 }
 
@@ -47,8 +57,8 @@ export const partName = (part, lang) => part.names[lang] ?? part.names.en;
 /** The name of a part in a picture: the name that the model gives in names= of the line (stage 7b, R3), else partName. Only the kit writes names=. */
 const shownName = (part, lang, named) => named.names?.v?.[part.id] ?? partName(part, lang);
 
-/** The name of a library line whose name the library does not have (the miss log of spec 12.8), or null. */
-export const missOf = (tree) => (tree?.k === "call" && tree.name === "use" && isText(tree.args?.[0]) && !entryOf(tree.args[0].v) ? tree.args[0].v : null);
+/** The name of a line use(NAME, ...) or picture(ID) whose name the call has no entry of (the miss log of spec 12.8), or null. */
+export const missOf = (tree) => (tree?.k === "call" && (tree.name === "use" || tree.name === "picture") && isText(tree.args?.[0]) && !entryOf(tree.args[0].v) ? tree.args[0].v : null);
 
 /**
  * The fault of a library line use(NAME, X, Y, SIZE, [NUMBERS], ...), or null. A mark, a label, and the numbers are literals or formulas of
@@ -73,7 +83,7 @@ export function useFault(tree) {
   const parts = found.entry.parts ?? [], mark = tree.named.mark;
   if (mark && found.kind === "element") return `${name.v} is an element: it has no parts to mark`;
   if (isText(mark) && !parts.some((part) => part.id === mark.v || Object.values(part.names).includes(mark.v))) return `${name.v} has no part ${JSON.stringify(mark.v)}. Its parts are ${parts.map((part) => part.id).join(", ")}`;
-  if (tree.named.color && found.entry.image) return `${name.v} is a ready picture with its own colors, so it takes no color=`;
+  if (tree.named.color && found.entry.file) return `${name.v} is a ready picture with its own colors, so it takes no color=`;
   if (tree.named.color && isText(tree.named.color) && !isColor(tree.named.color.v) && !namedColor(tree.named.color.v)) return `the color ${JSON.stringify(tree.named.color.v)} is not a color of the kit`;
   if (found.entry.text && !tree.named.label) return `${name.v} shows the text of label=, and this line has no label=`;
   // A SIZE under LEAST or past the picture is a fault (H2).
@@ -202,10 +212,11 @@ export function useShapes(tree, lang, picture = [300, 300], key = "s") {
   const shapes = [];
   // The ground shadow darkens what is under it in both themes, so it is black with an alpha: the draw path gives it, not the entry.
   if (entry.shadow) shapes.push(`path([${ellipse(entry.shadow).join(", ")}], "#40000000", smooth=true, closed=true, gradient="#00000000", radial=0)`);
-  if (entry.image) {
-    // An image entry (I4, I5): its picture fills a square of UNITS around the center, and its box is the part of the square that the picture
+  if (entry.file) {
+    // A picture file (I4, I5): it fills a square of UNITS around the center with its ratio, and its box is the part of the square that the thing
     // covers. Over the picture, a marked part gets an accent ring of its mark radius around its point. The picture keeps its colors.
-    shapes.push(`image(${-UNITS / 2}, ${-UNITS / 2}, ${UNITS}, ${UNITS}, ${JSON.stringify(entry.id)})`);
+    const [w, h] = pictureBox(entry);
+    shapes.push(`image(${-w / 2}, ${-h / 2}, ${w}, ${h}, ${JSON.stringify(entry.id)})`);
     for (const part of list) shapes.push(...ringOf(part.label, part.ring, MARK_RIM, marked(part)));
   }
   // A marked part keeps its own colors, and each other part keeps its full opacity (F3). Under the first layer of the marked part, an accent
@@ -236,6 +247,9 @@ export function useShapes(tree, lang, picture = [300, 300], key = "s") {
   }
   return { shapes: out, lines, marks: [...dots, ...chips] };
 }
+
+/** The size of a picture file in a square of UNITS: its longer side is UNITS, and the other side keeps the ratio of its pixels. */
+export const pictureBox = ({ file: { width, height } }) => (width >= height ? [UNITS, fixed((UNITS * height) / width)] : [fixed((UNITS * width) / height), UNITS]);
 
 /** The accent ring of a marked point [x, y] with its radius and its width, while on holds (I4, I5): no shape when on is "false". */
 const ringOf = ([x, y], radius, width, on, color = "accent") => (on === "false" ? [] : [`arc(${fixed(x)}, ${fixed(y)}, ${radius}, 0, 360, "${color}", ${width}${on === "true" ? "" : `, visible=${on}`})`]);
@@ -273,7 +287,7 @@ function rimOf(layer, when) {
   return `path([${points.join(", ")}], "accent", ${width}, smooth=${Boolean(layer.ellipse || layer.smooth)}, closed=${!(layer.line && layer.open)}, stroke=true${when})`;
 }
 
-/** The number of path segments that an entry draws: each point of a path or an ellipse, again for its outline (L5 limit). An image entry draws none. */
+/** The number of path segments that an entry draws: each point of a path or an ellipse, again for its outline (L5 limit). A picture file draws none. */
 export const segmentsOfEntry = (entry) => (entry.layers ?? []).reduce((sum, layer) => {
   const points = layer.circle ? 0 : layer.ellipse ? 8 : layer.path.length / 2;
   return sum + (layer.line ? 0 : points) + (layer.outline !== undefined || layer.line ? points : 0);

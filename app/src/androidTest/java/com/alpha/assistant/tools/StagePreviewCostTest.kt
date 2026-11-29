@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.sandbox.SandboxClient
+import com.alpha.assistant.semantic.ContentBase
 import com.alpha.assistant.tools.appfile.APP_FILE_COMPILE_MS
 import com.alpha.assistant.tools.appfile.APP_FILE_RETURN_BYTES
 import com.alpha.assistant.tools.appfile.AppFilePrevious
@@ -27,6 +28,7 @@ import com.alpha.assistant.ui.AlphaTheme
 import com.alpha.assistant.ui.ShellFixture
 import com.alpha.assistant.ui.stageCanvasHeight
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,9 +43,11 @@ private const val UPDATE_MS = 1000L
 private fun kitScript(context: Context) = context.assets.open("appfile/kit.js").use { it.readBytes().decodeToString() }
 
 /** One call of the kit preview step (Task 13), with its input as one JSON text so each value stays data, as AppFileCompiler sends compileStep. */
-private fun previewExpression(text: String, plan: String?, previous: AppFilePrevious?): String {
+private fun previewExpression(context: Context, text: String, plan: String?, previous: AppFilePrevious?): String {
+    // The entries of the content base that the texts name, as AppFileCompiler gives them (content base plan, C1.4).
     val input = JSONObject().put("text", text).put("plan", plan ?: JSONObject.NULL).put("previous",
         previous?.let { JSONObject().put("appFile", it.appFile).put("stateSchema", it.stateSchema).put("state", it.state) } ?: JSONObject.NULL)
+        .put("entries", JSONArray(ContentBase.get(context).named(text, plan, previous?.appFile)))
     // The step can give its result or a promise of it.
     return "Promise.resolve(previewStep(JSON.parse(${JSONObject.quote(input.toString())}))).then(JSON.stringify)"
 }
@@ -62,7 +66,7 @@ private fun previewFrame(json: String): StagePreviewFrame? {
  * evaluation throws. The stage tests use it until the host step (AppFileCompiler.preview of batch A) can take its place.
  */
 internal suspend fun kitPreview(context: Context, text: String, plan: String? = null, previous: AppFilePrevious? = null): StagePreviewFrame? {
-    val result = SandboxClient(context).evaluateScript(kitScript(context), previewExpression(text, plan, previous), APP_FILE_COMPILE_MS, APP_FILE_RETURN_BYTES)
+    val result = SandboxClient(context).evaluateScript(kitScript(context), previewExpression(context, text, plan, previous), APP_FILE_COMPILE_MS, APP_FILE_RETURN_BYTES)
     check(result.status == "OK") { "previewStep: ${result.status}" }
     return previewFrame(checkNotNull(result.json))
 }
@@ -120,7 +124,7 @@ class StagePreviewCostTest {
                         val (opened, start) = timed { runBlocking { sandbox.evaluateScript(kit, "1", APP_FILE_COMPILE_MS, APP_FILE_RETURN_BYTES) } }
                         if (opened.status != "OK") faults += "$name $count: the isolate start gave ${opened.status}"
                         val (result, evaluate) = timed {
-                            runBlocking { sandbox.evaluateScript(kit, previewExpression(text, null, null), bar, APP_FILE_RETURN_BYTES) }
+                            runBlocking { sandbox.evaluateScript(kit, previewExpression(context, text, null, null), bar, APP_FILE_RETURN_BYTES) }
                         }
                         val line = JSONObject().put("gate", "1a").put("file", name).put("lines", count).put("start", ms(start)).put("evaluate", ms(evaluate))
                         var frame: StagePreviewFrame? = null

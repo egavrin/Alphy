@@ -30,11 +30,14 @@ internal class AppFilePrompt(val system: String,
     fun templateRepairText(task: String,plan: String,faults: List<String>)=
         fill(templateRepairTask,mapOf("task" to task,"plan" to plan.trimEnd(),"faults" to faults.joinToString("\n- ")))
     /**
-     * The host line of a template call with the ready objects that may fit its request, as candidatesText of kit/prompt.js builds it: one line for
-     * each, with its name, its line, and its parts. No candidates give no text, so the call has the elements of its section only (S4).
+     * The host line of a template call with the entries of the content base that may fit its request, as candidatesText of kit/prompt.js builds
+     * it: one line for each, with its id, its kind, its line, and its parts. No candidates give no text, so the call has the elements of its
+     * section only (S4).
      */
     fun candidatesText(candidates: List<LibraryEntry>)=if(candidates.isEmpty()) "" else
-        fill(templateLibrary,mapOf("candidates" to candidates.joinToString("\n") {"- ${it.name}: ${it.line}. Parts: ${it.parts.joinToString(", ")}"}))
+        fill(templateLibrary,mapOf("candidates" to candidates.joinToString("\n") {
+            "- ${it.id} (${it.kind}): ${it.line}${if(it.parts.isEmpty()) "" else ". Parts: ${it.parts.joinToString(", ")}"}"
+        }))
     /** The text of a template change call, as templateChangeText of kit/prompt.js builds it. */
     fun templateChangeText(request: String,plan: String)=fill(templateChangeTask,mapOf("request" to request,"plan" to plan.trimEnd()))
     /** The text of the call for the missing lines of a template call that stopped, as templateRestText of kit/prompt.js builds it. */

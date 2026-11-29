@@ -1,0 +1,48 @@
+{
+ "id": "test.animals.cat",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кошка",
+   "кот"
+  ],
+  "en": [
+   "cat"
+  ]
+ },
+ "line": {
+  "ru": "Рыжая кошка сидит на траве",
+  "en": "A ginger cat sits in the grass"
+ },
+ "words": {
+  "ru": [
+   "котёнок",
+   "мурлыкать",
+   "усы",
+   "хвост",
+   "домашнее животное"
+  ],
+  "en": [
+   "kitten",
+   "purr",
+   "whiskers",
+   "tail",
+   "pet"
+  ]
+ },
+ "topics": [
+  "test.animals"
+ ],
+ "ages": [
+  3,
+  8
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "drawn",
+  "credit": "Alphy test drawing",
+  "link": "https://example.org/test-cat"
+ },
+ "recipe": "One ginger cat in the grass, front view, the whole cat in the middle."
+}
