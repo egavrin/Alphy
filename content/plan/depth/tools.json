@@ -1,0 +1,397 @@
+{
+ "format": "alphy.depth.tools/1",
+ "note": "library: the element of kit/src/elements.js that draws it today (null: none). limits: why the model draws it slowly or wrongly today.",
+ "tools": [
+  {
+   "id": "number_line",
+   "name": "a number line",
+   "library": "number_line",
+   "change": "move the point to a number; jump by a step",
+   "limits": "11 fixed ticks; only the two end numbers have labels",
+   "topics": [
+    "numbers.counting-to-10",
+    "numbers.add-sub-hundred",
+    "numbers.add-subtract-20",
+    "numbers.counting-to-20",
+    "numbers.numbers-to-100"
+   ],
+   "topic_count": {
+    "3-5": 1,
+    "5-7": 4
+   }
+  },
+  {
+   "id": "pattern_row",
+   "name": "a pattern row with a gap",
+   "library": null,
+   "change": "tap the item for the gap",
+   "limits": "nothing in the kit",
+   "topics": [
+    "arts.folk-toys-patterns",
+    "numbers.patterns-early",
+    "numbers.equal-groups",
+    "numbers.numbers-to-100",
+    "numbers.patterns-sequences"
+   ],
+   "topic_count": {
+    "3-5": 2,
+    "5-7": 3
+   }
+  },
+  {
+   "id": "ten_frame",
+   "name": "a ten frame",
+   "library": null,
+   "change": "add or take a piece; two colours for the parts of 10",
+   "limits": "collect draws rows of five, which look like a ten frame, but only to 10 and with no second colour",
+   "topics": [
+    "numbers.counting-to-10",
+    "numbers.number-parts-early",
+    "numbers.counting-to-20",
+    "numbers.number-bonds"
+   ],
+   "topic_count": {
+    "3-5": 2,
+    "5-7": 2
+   }
+  },
+  {
+   "id": "dice",
+   "name": "dice faces and domino tiles",
+   "library": null,
+   "change": "tap a face; show for 2 seconds and hide",
+   "limits": "dots draws 5 in a row, not the dice pattern",
+   "topics": [
+    "numbers.counting-to-10",
+    "numbers.subitize",
+    "numbers.number-bonds"
+   ],
+   "topic_count": {
+    "3-5": 2,
+    "5-7": 1
+   }
+  },
+  {
+   "id": "balance",
+   "name": "a balance",
+   "library": null,
+   "change": "put a thing on a pan and see the pan go down",
+   "limits": "nothing in the kit; the model draws it from free shapes",
+   "topics": [
+    "numbers.compare-size",
+    "numbers.compare-numerals",
+    "numbers.measuring"
+   ],
+   "topic_count": {
+    "3-5": 1,
+    "5-7": 2
+   }
+  },
+  {
+   "id": "grid_path",
+   "name": "a grid with a robot path",
+   "library": "grid",
+   "change": "give arrow moves and run them",
+   "limits": "grid draws lines only; no robot, no path, no run of moves",
+   "topics": [
+    "making.algorithms",
+    "numbers.directions-turns",
+    "people.local-maps"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 3
+   }
+  },
+  {
+   "id": "pictogram",
+   "name": "a pictogram and a tally",
+   "library": null,
+   "change": "put a picture into a column; count",
+   "limits": "the data form chart draws bars from numbers, not pictures",
+   "topics": [
+    "numbers.charts-tables-early",
+    "world.observe-test",
+    "world.weather-seasons"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 3
+   }
+  },
+  {
+   "id": "world_map",
+   "name": "a world map with land and water",
+   "library": null,
+   "change": "tap a continent or an ocean",
+   "limits": "no map element; an image model draws land shapes wrongly",
+   "topics": [
+    "people.continents-oceans",
+    "people.my-country",
+    "world.land-water"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 3
+   }
+  },
+  {
+   "id": "base_ten",
+   "name": "tens rods and ones cubes",
+   "library": null,
+   "change": "add or take a rod or a cube; trade ten ones for a ten",
+   "limits": "nothing in the kit",
+   "topics": [
+    "numbers.add-sub-hundred",
+    "numbers.numbers-to-100"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 2
+   }
+  },
+  {
+   "id": "part_whole",
+   "name": "a part and whole house",
+   "library": null,
+   "change": "fill the missing part",
+   "limits": "nothing in the kit",
+   "topics": [
+    "numbers.add-subtract-20",
+    "numbers.number-bonds"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 2
+   }
+  },
+  {
+   "id": "shape_set",
+   "name": "flat shapes and their holes",
+   "library": null,
+   "change": "tap or put a shape into its hole",
+   "limits": "the shape lines draw each shape, but no set and no hole",
+   "topics": [
+    "numbers.shapes-early",
+    "numbers.shapes-2d-3d"
+   ],
+   "topic_count": {
+    "3-5": 1,
+    "5-7": 1
+   }
+  },
+  {
+   "id": "thermometer",
+   "name": "a thermometer",
+   "library": "thermometer",
+   "change": "move the level to a temperature",
+   "limits": "a value from 0 to 1 with no numbers",
+   "topics": [
+    "numbers.measuring",
+    "world.heating-cooling"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 2
+   }
+  },
+  {
+   "id": "traffic_light",
+   "name": "a traffic light and a zebra crossing",
+   "library": null,
+   "change": "step through stop, look, go",
+   "limits": "drawn from free shapes in the planned ready screen road_crossing",
+   "topics": [
+    "body.safety-early",
+    "body.safety-roads-home"
+   ],
+   "topic_count": {
+    "3-5": 1,
+    "5-7": 1
+   }
+  },
+  {
+   "id": "ramp",
+   "name": "a ramp with a car",
+   "library": null,
+   "change": "change the height; let the car roll",
+   "limits": "drawn from free shapes",
+   "topics": [
+    "world.explore-why",
+    "world.push-pull"
+   ],
+   "topic_count": {
+    "3-5": 1,
+    "5-7": 1
+   }
+  },
+  {
+   "id": "hundred_square",
+   "name": "a hundred square",
+   "library": null,
+   "change": "tap a number; mark a jump of ten",
+   "limits": "the template cells draws up to 100 cells with a slider, with no numbers and no tap",
+   "topics": [
+    "numbers.numbers-to-100"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 1
+   }
+  },
+  {
+   "id": "bar_model",
+   "name": "a bar model",
+   "library": null,
+   "change": "fill the parts and the whole",
+   "limits": "stacked_bar draws three shares with no labels",
+   "topics": [
+    "numbers.word-problems-early"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 1
+   }
+  },
+  {
+   "id": "array",
+   "name": "rows and columns of dots",
+   "library": "cell_block",
+   "change": "change the rows and the columns",
+   "limits": "cell_block stops at 6 by 6",
+   "topics": [
+    "numbers.equal-groups"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 1
+   }
+  },
+  {
+   "id": "clock",
+   "name": "a clock",
+   "library": "clock",
+   "change": "turn the hands",
+   "limits": "one slider moves both hands; no numbers on the face",
+   "topics": [
+    "numbers.clock-calendar"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 1
+   }
+  },
+  {
+   "id": "calendar",
+   "name": "a week strip and a circle of months",
+   "library": "time_line",
+   "change": "tap a day; put the days in order",
+   "limits": "time_line has 8 points and no names",
+   "topics": [
+    "numbers.clock-calendar"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 1
+   }
+  },
+  {
+   "id": "ruler",
+   "name": "a ruler",
+   "library": "ruler",
+   "change": "read a length; move an end",
+   "limits": "labels only at 0 and the end; at most 20 marks",
+   "topics": [
+    "numbers.measuring"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 1
+   }
+  },
+  {
+   "id": "jug",
+   "name": "a measuring jug",
+   "library": "beaker",
+   "change": "fill to a mark",
+   "limits": "beaker and tank have no marks with numbers",
+   "topics": [
+    "numbers.measuring"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 1
+   }
+  },
+  {
+   "id": "fraction_parts",
+   "name": "halves and quarters of a shape",
+   "library": "fraction_bar",
+   "change": "cut into 2, 3 or 4 parts; colour a part",
+   "limits": "fraction_bar is a strip; sector is one part of a circle; no cut of a pizza into equal pieces",
+   "topics": [
+    "numbers.halves-quarters"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 1
+   }
+  },
+  {
+   "id": "coins",
+   "name": "coins of no country",
+   "library": null,
+   "change": "put coins into a hand until the sum is right",
+   "limits": "nothing in the kit",
+   "topics": [
+    "numbers.money-early"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 1
+   }
+  },
+  {
+   "id": "compass",
+   "name": "a compass rose",
+   "library": "dial",
+   "change": "turn the needle to a direction",
+   "limits": "dial is a half circle with no directions",
+   "topics": [
+    "people.local-maps"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 1
+   }
+  },
+  {
+   "id": "timeline",
+   "name": "a time line of old and new",
+   "library": "time_line",
+   "change": "put pictures on the line",
+   "limits": "time_line has points and no pictures",
+   "topics": [
+    "people.long-ago"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 1
+   }
+  },
+  {
+   "id": "feelings_scale",
+   "name": "a scale of feelings",
+   "library": "level_bar",
+   "change": "move the level",
+   "limits": "level_bar has no faces",
+   "topics": [
+    "feelings.emotions-words"
+   ],
+   "topic_count": {
+    "3-5": 0,
+    "5-7": 1
+   }
+  }
+ ]
+}

@@ -1,0 +1,1386 @@
+{
+ "format": "alphy.depth.kinds/1",
+ "today_rule": "A kind has a template of today only when that template does the child's action as the line says, the check included. set selects with no check, and show and scene steps only show, so they cover no task. predict has text answers, so it covers no task of the band 3-5, where a child cannot read. collect covers a count of 2 to 10 pieces.",
+ "kit_today": {
+  "taps": "tap regions of a drawing (drawing bind= and taps=): a tap sets ONE bound value to the value of the region (src/drag.js); set and read use it",
+  "choice": "an inline choice and a slider control (scene, predict)",
+  "counter": "the counter of collect: two round buttons and the value",
+  "check": "the check of collect (a check button sets $/at, the caption compares) and the check of predict (answers, a run, the caption compares)",
+  "walk": "the walk with the voice: steps and parts controls, one narration line for each step",
+  "marks": "the library elements check, cross, ring, pulse, and the mark= ring and name chip of a part of a base picture",
+  "motion": "animate and the play line: a value that moves over time (once from a button, or in a loop)",
+  "lists": "formulas over lists (at, has, count, filter, map, find) and button actions (set, inc, append, remove, when)",
+  "sound": "a button with sound=ID plays one sound entry of the base; the base has no sound file yet"
+ },
+ "check_families": {
+  "tap": "one tap on one of 2 to 6 tiles; the screen compares the tapped label with the answer",
+  "region": "one tap on a place of one large picture; the screen compares the tapped part with the answer",
+  "value": "the child moves a control and presses Check; the screen compares the value with the target",
+  "count": "the child makes a count with the counter and presses Check (collect)",
+  "places": "the child puts several items into places (groups, slots, a sequence, pairs); the screen compares each place",
+  "cards": "the child opens two face-down cards; equal cards stay open",
+  "run": "the child picks an answer, then runs the experiment (predict)",
+  "timing": "the child taps in time with sounds; the screen compares the times",
+  "path": "the child moves a finger along a path; the screen compares the path",
+  "none": "no check by the host: the child explores, follows, or talks"
+ },
+ "templates": {
+  "quiz": "new: picture tiles with one right answer (from set: tiles, tap regions, labels)",
+  "spot": "new: one large base picture or tool with a tap region for each part, one right part",
+  "target": "new: a scene control on a tool element, a target value, and the check button of collect",
+  "place": "new: items and places; a tap selects an item, a second tap puts it into a place",
+  "memory": "new: face-down card pairs on the place mechanic",
+  "collect": "today: a count of 2 to 10 pieces with a check",
+  "predict": "today: a prediction with text answers, then a run",
+  "scene": "today: a drawing with a slider, a choice, steps, or a play line",
+  "show": "today: one base picture with a caption and the voice",
+  "rhythm": "new host part: timed sounds and timed taps",
+  "trace": "new host part: a finger path with a check"
+ },
+ "source_limit": {
+  "limit": "SandboxContract.MAX_SOURCE_BYTES = 65536 UTF-8 bytes; the kit bar is SOURCE_BAR = 64400 (kit/test/budget.test.js)",
+  "measured": "the kit run-time text (kit/build.js runtimeText) is 57062 bytes, measured on 2026-11-29 with bun in a working tree that holds the edits of another job. Each screen source carries it in full (emit.js sourceOf), so a plan has about 7 KB under the bar.",
+  "not_measured": "the 344 bytes of room of the largest test screen (a figure of the coordinator) and the source bytes of any plan of a new template.",
+  "risk": "place and memory expand one when() for each item; each adds source bytes. Measure a compiled plan of 8 items before the template is accepted.",
+  "proposal": "one way out, not decided: the host loads the kit run-time once as its own asset, and a screen source holds only the plan (about 7 KB today). It frees about 57 KB for each screen. Cost: a change of the sandbox loader in the host (Kotlin) and of kit emit.js and budget.test.js, an estimate of 150 to 300 lines, one device suite run. No compatibility work (AGENTS.md: no legacy support)."
+ },
+ "sound": {
+  "facts": [
+   "docs/voice-integration.md: a touch closes the microphone gate; it opens 1000 ms after the down and closes for a 300 ms tail after the up.",
+   "a sound of a screen sends zero samples to the voice until 300 ms after its planned end",
+   "C2 live test: each screen sound that played while Alphy spoke stopped the voice by barge-in",
+   "GPT-Live costs $0.05 a minute, silence included; the base has no sound file yet"
+  ],
+  "options": [
+   "A. no sound in the voice talk; sounds only in a game with no voice. Cost: none.",
+   "B. short effect sounds that wait for the end of Alphy's output. Cost: a host queue (small); the feedback comes late.",
+   "C. a game mode with music: the microphone stays closed for the whole game, the child taps only, the voice speaks at the start and the end. Cost: a host mode change (medium); talk stops during the game.",
+   "D. echo cancellation research, so sound and voice play together. Cost: unknown, needs device tests on phones.",
+   "E. visual and haptic rewards only. Cost: small (haptic is a host call)."
+  ]
+ },
+ "bright": {
+  "kit_has": [
+   "the palette with tints and accents",
+   "radial gradient and glow of shapes",
+   "the large picture card",
+   "the accent ring and the name chip of a part",
+   "the check, cross, ring, and pulse elements",
+   "animate and the play line"
+  ],
+  "missing": [
+   "a reward moment after the last right answer (a star burst, a picture that jumps)",
+   "effect sounds (see sound)",
+   "background music (see sound)",
+   "picture pieces in collect",
+   "the picture answers of predict for the band 3-5"
+  ]
+ },
+ "summary": {
+  "topics": {
+   "3-5": 53,
+   "5-7": 71
+  },
+  "activities": 377,
+  "definitions": {
+   "checked": "an activity whose host checks a right answer (make, talk, explore, follow are not checked)",
+   "made": "a template of today makes it as described, or the added template does",
+   "greedy": "each step adds the template that raises the count of topics most; it stops when no template raises it"
+  },
+  "today_checked_ge1": {
+   "3-5": 8,
+   "5-7": 19
+  },
+  "today_checked_ge2": {},
+  "today_any_ge1": {
+   "3-5": 22,
+   "5-7": 29
+  },
+  "today_any_ge2": {
+   "3-5": 2,
+   "5-7": 4
+  },
+  "greedy_templates_checked_ge2": [
+   {
+    "add": "place",
+    "topics": {
+     "3-5": 16,
+     "5-7": 32
+    }
+   },
+   {
+    "add": "quiz",
+    "topics": {
+     "3-5": 41,
+     "5-7": 63
+    }
+   },
+   {
+    "add": "spot",
+    "topics": {
+     "3-5": 45,
+     "5-7": 68
+    }
+   },
+   {
+    "add": "trace",
+    "topics": {
+     "3-5": 46,
+     "5-7": 69
+    }
+   },
+   {
+    "add": "predict_pictures",
+    "topics": {
+     "3-5": 48,
+     "5-7": 69
+    }
+   }
+  ],
+  "greedy_templates_any_ge2": [
+   {
+    "add": "place",
+    "topics": {
+     "3-5": 27,
+     "5-7": 43
+    }
+   },
+   {
+    "add": "quiz",
+    "topics": {
+     "3-5": 48,
+     "5-7": 66
+    }
+   },
+   {
+    "add": "spot",
+    "topics": {
+     "3-5": 51,
+     "5-7": 70
+    }
+   },
+   {
+    "add": "trace",
+    "topics": {
+     "3-5": 52,
+     "5-7": 71
+    }
+   },
+   {
+    "add": "predict_pictures",
+    "topics": {
+     "3-5": 53,
+     "5-7": 71
+    }
+   }
+  ],
+  "greedy_templates_checked_ge1_first3": [
+   {
+    "add": "place",
+    "topics": {
+     "3-5": 41,
+     "5-7": 64
+    }
+   },
+   {
+    "add": "quiz",
+    "topics": {
+     "3-5": 53,
+     "5-7": 70
+    }
+   },
+   {
+    "add": "trace",
+    "topics": {
+     "3-5": 53,
+     "5-7": 71
+    }
+   }
+  ],
+  "greedy_kinds_ge2_first3": [
+   {
+    "add": "pick",
+    "topics_ge2": {
+     "3-5": 9,
+     "5-7": 10
+    }
+   },
+   {
+    "add": "order",
+    "topics_ge2": {
+     "3-5": 18,
+     "5-7": 27
+    }
+   },
+   {
+    "add": "sort",
+    "topics_ge2": {
+     "3-5": 28,
+     "5-7": 40
+    }
+   }
+  ],
+  "smallest_sets_any_ge2": [
+   [
+    "place",
+    "predict_pictures",
+    "quiz",
+    "spot",
+    "trace"
+   ]
+  ],
+  "short_of_two_checked_with_all_new": [
+   "arts.beauty-around",
+   "feelings.group-belonging",
+   "feelings.i-can",
+   "language.listening-talk",
+   "language.speech-sounds",
+   "arts.artists-artworks",
+   "feelings.emotions-words"
+  ],
+  "activities_blocked": {
+   "pictures only": 17,
+   "mechanic and pictures": 103,
+   "mechanic only": 217,
+   "ready": 40
+  },
+  "tree_picture_files": 248,
+  "snapshot": "2026-11-29, the working tree app-file-parts while another job edits it"
+ },
+ "kinds": [
+  {
+   "rank": 1,
+   "id": "pick",
+   "name": "pick the right one",
+   "logic_or_recognition": false,
+   "child_does": "hears a question, a riddle, or a description and taps the picture that answers it among 2 to 6",
+   "host_checks": "the tapped tile is the answer",
+   "check_family": "tap",
+   "template": "quiz",
+   "topics": {
+    "3-5": 34,
+    "5-7": 38
+   },
+   "activities": 78,
+   "ages_fit": {
+    "3-5": "easy with 2 to 4 pictures and the question by voice",
+    "5-7": "easy; a word or a number can be a tile"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "2 pictures far apart (a cat and a car)",
+    "4 pictures of one group (four animals)",
+    "6 pictures, or a description with two features (yellow and sweet)"
+   ],
+   "model_lines": [
+    "quiz(\"Кто лишний?\", lang=\"ru\", palette=\"green\")",
+    "i1 = picture(\"world.food.apple\", \"Яблоко\")",
+    "i2 = picture(\"world.food.banana\", \"Банан\")",
+    "i3 = picture(\"world.food.orange\", \"Апельсин\")",
+    "i4 = picture(\"world.food.carrot\", \"Морковь\")",
+    "answer = answer(\"Морковь\", \"Верно! Морковь — овощ, а остальные — фрукты.\", \"Это фрукт. Найди овощ.\")",
+    "say = \"Найди, кто здесь лишний.\""
+   ],
+   "build": {
+    "template": "quiz",
+    "state": "$/v: the label of the tapped tile, \"\" at the start (set starts at i1, so the start changes).",
+    "tap": "a tap on a tile sets $/v to its label (the tap regions of set, no change).",
+    "right_wrong": "the formula $/v == ANSWER. The caption is the hint while $/v is \"\", then RIGHT_TEXT or WRONG_TEXT. A wrong tap can be followed by another tap.",
+    "feedback": "the right tile gets a success ring and the check element; a wrong tile gets an error ring and the cross element; the caption shows the text. Assumption: the voice says only the hint (as in collect); spoken feedback needs the host to send the new caption to the voice. Test it on collect first.",
+    "kit_has": [
+     "taps",
+     "marks",
+     "check"
+    ],
+    "new": [
+     "the line table and the plan of quiz (from set.js and set.plan)",
+     "the answer line and the caption formula"
+    ],
+    "runtime": "none"
+   }
+  },
+  {
+   "rank": 2,
+   "id": "order",
+   "name": "put in order",
+   "logic_or_recognition": true,
+   "child_does": "puts 3 to 6 cards in order: a story, a life cycle, a size, the steps of a task, letters or syllables of a word",
+   "host_checks": "the order of the cards is the answer",
+   "check_family": "places",
+   "template": "place",
+   "topics": {
+    "3-5": 16,
+    "5-7": 27
+   },
+   "activities": 46,
+   "ages_fit": {
+    "3-5": "medium with 3 cards of a known process",
+    "5-7": "easy to medium with 4 to 6 cards"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "3 cards of a well-known order (morning, day, night)",
+    "4 cards of a process (a frog grows)",
+    "5 or 6 cards, or two cards that look alike"
+   ],
+   "model_lines": [
+    "place(\"Как растёт лягушка\", lang=\"ru\", palette=\"teal\")",
+    "i1 = picture(\"world.animals.frog_eggs\", \"Икра\", 1)",
+    "i2 = picture(\"world.animals.tadpole\", \"Головастик\", 2)",
+    "i3 = picture(\"world.animals.tadpole_legs\", \"С лапками\", 3)",
+    "i4 = picture(\"world.animals.frog\", \"Лягушка\", 4)",
+    "done = done(\"Верно! Так растёт лягушка.\", \"Посмотри ещё: что было сначала?\")",
+    "say = \"Поставь картинки по порядку.\""
+   ],
+   "build": {
+    "template": "place",
+    "state": "$/tap: the bound value of the drawing; $/sel: the selected item (\"\" when none); one field $/p_ITEM for each item (2 to 8) with its place (\"\" when not placed); $/ok: a formula, the count of items whose place is their answer. At most 10 fields of the 40 of the host.",
+    "tap": "a tap on a card puts it into the next free slot of the row; a tap on a placed card takes it back (the same tap action as place)",
+    "right_wrong": "$/ok == ITEMS. When each $/p_ITEM is not \"\", the caption is RIGHT_TEXT if $/ok == ITEMS, else WRONG_TEXT, and each wrong item gets the cross element.",
+    "feedback": "the item is drawn inside its place; after the last item each right one gets a check and each wrong one a cross; the caption shows the text.",
+    "kit_has": [
+     "taps",
+     "lists",
+     "marks",
+     "check"
+    ],
+    "new": [
+     "the line table and the plan of place",
+     "the kit expansion of the tap action (one when() for each item)"
+    ],
+    "runtime": "none. Evidence: core.js accepts action= on a node with bind= (the property check at line 488: key === \"action\" && props.bind), the drawing part passes each named argument to the Drawing node (parts.js drawing), and core.js change() runs node.props.action after the write of the bind. Not tested yet: write one kit test of a Drawing with bind=, taps=, and action= first. Not measured: the source bytes of the expanded action (see source_limit)."
+   }
+  },
+  {
+   "rank": 3,
+   "id": "sort",
+   "name": "sort into groups",
+   "logic_or_recognition": true,
+   "child_does": "puts 4 to 8 pictures into 2 or 3 groups (baskets, hoops, bins)",
+   "host_checks": "each picture is in its group",
+   "check_family": "places",
+   "template": "place",
+   "topics": {
+    "3-5": 21,
+    "5-7": 19
+   },
+   "activities": 42,
+   "ages_fit": {
+    "3-5": "medium with 2 groups of a visible feature",
+    "5-7": "easy to medium with 3 groups of a class"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "2 groups, 4 pictures, a visible rule (colour)",
+    "2 groups, 6 pictures, a class rule (fruit or vegetable)",
+    "3 groups, 8 pictures, or a rule of two features"
+   ],
+   "model_lines": [
+    "place(\"Фрукты и овощи\", lang=\"ru\", palette=\"green\")",
+    "g1 = group(\"Фрукты\", \"world.things.basket\")",
+    "g2 = group(\"Овощи\", \"world.plants.garden_bed\")",
+    "i1 = picture(\"world.food.apple\", \"Яблоко\", g1)",
+    "i2 = picture(\"world.food.carrot\", \"Морковь\", g2)",
+    "done = done(\"Всё на месте!\", \"Одна вещь не на месте. Найди её.\")",
+    "say = \"Разложи: фрукты в корзину, овощи на грядку.\""
+   ],
+   "build": {
+    "template": "place",
+    "state": "$/tap: the bound value of the drawing; $/sel: the selected item (\"\" when none); one field $/p_ITEM for each item (2 to 8) with its place (\"\" when not placed); $/ok: a formula, the count of items whose place is their answer. At most 10 fields of the 40 of the host.",
+    "tap": "the drawing has bind=$/tap, one tap region for each item and each place, and action=[...]. The kit expands the action at compile, one when() for each item: when($/tap == \"ITEM\", set($/sel, \"ITEM\")) and when($/sel == \"ITEM\" && PLACE($/tap), set($/p_ITEM, $/tap)), then set($/sel, \"\") after a place, and set($/tap, \"\") at the end. The last line is necessary: drag.js ignores a tap on a region whose value is the bound value, so a second item into the same place needs $/tap cleared. A tap on a placed item selects it again.",
+    "right_wrong": "$/ok == ITEMS. When each $/p_ITEM is not \"\", the caption is RIGHT_TEXT if $/ok == ITEMS, else WRONG_TEXT, and each wrong item gets the cross element.",
+    "feedback": "the item is drawn inside its place; after the last item each right one gets a check and each wrong one a cross; the caption shows the text.",
+    "kit_has": [
+     "taps",
+     "lists",
+     "marks",
+     "check"
+    ],
+    "new": [
+     "the line table and the plan of place",
+     "the kit expansion of the tap action (one when() for each item)"
+    ],
+    "runtime": "none. Evidence: core.js accepts action= on a node with bind= (the property check at line 488: key === \"action\" && props.bind), the drawing part passes each named argument to the Drawing node (parts.js drawing), and core.js change() runs node.props.action after the write of the bind. Not tested yet: write one kit test of a Drawing with bind=, taps=, and action= first. Not measured: the source bytes of the expanded action (see source_limit)."
+   }
+  },
+  {
+   "rank": 4,
+   "id": "pairs",
+   "name": "join pairs",
+   "logic_or_recognition": true,
+   "child_does": "joins 2 to 4 pairs: a baby and its mother, a tool and its job, a letter and a picture",
+   "host_checks": "each pair is right",
+   "check_family": "places",
+   "template": "place",
+   "topics": {
+    "3-5": 12,
+    "5-7": 22
+   },
+   "activities": 34,
+   "ages_fit": {
+    "3-5": "medium with 3 pairs of pictures",
+    "5-7": "easy to medium with 4 pairs; one side can be a word"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "2 pairs that look alike (a cat and a kitten)",
+    "3 or 4 pairs that look alike",
+    "4 pairs that do not look alike (a caterpillar and a butterfly), or a word and a picture"
+   ],
+   "model_lines": [
+    "place(\"Найди маму\", lang=\"ru\", palette=\"orange\")",
+    "p1 = picture(\"world.animals.cat\", \"Кошка\")",
+    "p2 = picture(\"world.animals.cow\", \"Корова\")",
+    "i1 = picture(\"world.animals.kitten\", \"Котёнок\", p1)",
+    "i2 = picture(\"world.animals.calf\", \"Телёнок\", p2)",
+    "done = done(\"Все малыши нашли маму!\", \"Один малыш не у своей мамы.\")",
+    "say = \"Отведи каждого малыша к маме.\""
+   ],
+   "build": {
+    "template": "place",
+    "state": "$/tap: the bound value of the drawing; $/sel: the selected item (\"\" when none); one field $/p_ITEM for each item (2 to 8) with its place (\"\" when not placed); $/ok: a formula, the count of items whose place is their answer. At most 10 fields of the 40 of the host.",
+    "tap": "a tap on a picture of one side selects it; a tap on a picture of the other side joins them with a line",
+    "right_wrong": "$/ok == ITEMS. When each $/p_ITEM is not \"\", the caption is RIGHT_TEXT if $/ok == ITEMS, else WRONG_TEXT, and each wrong item gets the cross element.",
+    "feedback": "the item is drawn inside its place; after the last item each right one gets a check and each wrong one a cross; the caption shows the text.",
+    "kit_has": [
+     "taps",
+     "lists",
+     "marks",
+     "check"
+    ],
+    "new": [
+     "the line table and the plan of place",
+     "the kit expansion of the tap action (one when() for each item)"
+    ],
+    "runtime": "none. Evidence: core.js accepts action= on a node with bind= (the property check at line 488: key === \"action\" && props.bind), the drawing part passes each named argument to the Drawing node (parts.js drawing), and core.js change() runs node.props.action after the write of the bind. Not tested yet: write one kit test of a Drawing with bind=, taps=, and action= first. Not measured: the source bytes of the expanded action (see source_limit)."
+   }
+  },
+  {
+   "rank": 5,
+   "id": "find",
+   "name": "find on the picture",
+   "logic_or_recognition": true,
+   "child_does": "taps the part, the place, or the thing that the voice names on one large picture",
+   "host_checks": "the tap is inside the region of the answer",
+   "check_family": "region",
+   "template": "spot",
+   "topics": {
+    "3-5": 8,
+    "5-7": 20
+   },
+   "activities": 30,
+   "ages_fit": {
+    "3-5": "easy with big parts (the nose, the bear on the box)",
+    "5-7": "easy to medium with small parts and a tool (a hundred square)"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "3 big parts",
+    "6 parts, some small",
+    "find two things, or a thing that hides among others"
+   ],
+   "model_lines": [
+    "spot(\"Где нос?\", lang=\"ru\", palette=\"teal\")",
+    "picture = picture(\"body.outside.face\")",
+    "answer = answer(\"nose\", \"Да, это нос! Им ты чувствуешь запахи.\", \"Это не нос. Нос посередине лица.\")",
+    "say = \"Покажи, где у мальчика нос.\""
+   ],
+   "build": {
+    "template": "spot",
+    "state": "$/v: the id of the tapped part, \"\" at the start",
+    "tap": "the kit makes one tap region around the label point of each part of the entry (its ring), or around each use line of a scene; a tap sets $/v",
+    "right_wrong": "$/v == ANSWER; the caption is the hint, the right text, or the wrong text",
+    "feedback": "the tapped part gets the mark= ring and its name chip (library), in the success or the error colour; the caption shows the text",
+    "kit_has": [
+     "taps",
+     "marks"
+    ],
+    "new": [
+     "the line table and the plan of spot",
+     "tap regions from the parts of an entry (kit code at compile, not run-time)",
+     "parts for the planned pictures that need them (fill work)"
+    ],
+    "runtime": "none"
+   }
+  },
+  {
+   "rank": 6,
+   "id": "count",
+   "name": "count and make the number",
+   "logic_or_recognition": false,
+   "child_does": "counts things and makes the count with the counter (or taps the number among 3)",
+   "host_checks": "the made count is the target",
+   "check_family": "count",
+   "template": "collect",
+   "topics": {
+    "3-5": 8,
+    "5-7": 10
+   },
+   "activities": 19,
+   "ages_fit": {
+    "3-5": "easy up to 5, medium up to 10",
+    "5-7": "easy up to 10; 11 to 20 needs more places"
+   },
+   "covered_today": "yes, collect (2 to 10)",
+   "harder_steps": [
+    "make 1 to 5",
+    "make 6 to 10, or add to a start count",
+    "make 11 to 20 as ten and more (collect stops at 10 today)"
+   ],
+   "model_lines": [
+    "collect(\"Положи 5 кубиков\", lang=\"ru\", palette=\"amber\")",
+    "target = target(5)",
+    "check = check(\"Верно, пять!\", \"Посчитай ещё раз.\")",
+    "say = \"Положи столько кубиков, сколько пальцев на руке.\""
+   ],
+   "build": {
+    "template": "collect",
+    "state": "$/v: the count; $/at: the count at the last check (collect, no change)",
+    "tap": "the counter adds or removes a piece; the Check button sets $/at",
+    "right_wrong": "$/at == $/v and $/v == COUNT (collect)",
+    "feedback": "the caption shows the right or the wrong text; the count K / N stands under the rows",
+    "kit_has": [
+     "counter",
+     "check"
+    ],
+    "new": [
+     "optional: a piece line that draws a base picture in place of the ball",
+     "optional: up to 20 places in 4 rows of five"
+    ],
+    "runtime": "none"
+   }
+  },
+  {
+   "rank": 7,
+   "id": "talk",
+   "name": "tell or answer by voice",
+   "logic_or_recognition": false,
+   "child_does": "answers, retells, or describes by voice while the screen shows a picture",
+   "host_checks": "nothing: the model listens, the host checks nothing",
+   "check_family": "none",
+   "template": "show",
+   "topics": {
+    "3-5": 11,
+    "5-7": 6
+   },
+   "activities": 19,
+   "ages_fit": {
+    "3-5": "easy",
+    "5-7": "easy"
+   },
+   "covered_today": "yes, show and the voice",
+   "harder_steps": [
+    "one question"
+   ],
+   "model_lines": [
+    "show(…) or scene(…) steps, and the voice talk"
+   ],
+   "build": {
+    "template": "show",
+    "state": "show",
+    "tap": "none",
+    "right_wrong": "none: the model answers",
+    "feedback": "the voice",
+    "kit_has": [
+     "walk"
+    ],
+    "new": [],
+    "runtime": "none"
+   }
+  },
+  {
+   "rank": 8,
+   "id": "predict",
+   "name": "predict, then test",
+   "logic_or_recognition": false,
+   "child_does": "picks what will happen, then runs the experiment and sees",
+   "host_checks": "the picked answer is the result of the run",
+   "check_family": "run",
+   "template": "predict",
+   "topics": {
+    "3-5": 4,
+    "5-7": 11
+   },
+   "activities": 16,
+   "ages_fit": {
+    "3-5": "not today: the answers are text buttons; needs picture answers",
+    "5-7": "fits today"
+   },
+   "covered_today": "only 5-7 (text answers)",
+   "harder_steps": [
+    "2 answers",
+    "3 answers",
+    "a control that changes the run (the ramp height)"
+   ],
+   "model_lines": [
+    "predict(\"Утонет или поплывёт?\", lang=\"ru\", palette=\"blue\")",
+    "control = choice(\"Предмет\", [\"Мяч\", \"Ключ\"])",
+    "ask = ask(\"Что будет?\", [\"Поплывёт\", \"Утонет\"], \"Поплывёт\", \"Верно, мяч лёгкий и плавает.\", \"Нет, мяч остался на воде.\")",
+    "run = run(\"Бросить\", 0, 1, 2)",
+    "s1 = rect(0, 150, 300, 150, \"water\", 0)",
+    "say = \"Как ты думаешь: мяч утонет или поплывёт?\""
+   ],
+   "build": {
+    "template": "predict",
+    "state": "predict, no change",
+    "tap": "predict, no change",
+    "right_wrong": "predict, no change",
+    "feedback": "the caption after the run",
+    "kit_has": [
+     "check",
+     "motion"
+    ],
+    "new": [
+     "for the band 3-5: answers as picture tiles in the drawing (tap regions) in place of text buttons"
+    ],
+    "runtime": "none"
+   }
+  },
+  {
+   "rank": 9,
+   "id": "build",
+   "name": "build from parts",
+   "logic_or_recognition": true,
+   "child_does": "puts parts into the slots of a whole: shapes into a house, foods onto a plate, tens and ones into a number",
+   "host_checks": "each slot holds its part; extra parts stay out",
+   "check_family": "places",
+   "template": "place",
+   "topics": {
+    "3-5": 3,
+    "5-7": 8
+   },
+   "activities": 11,
+   "ages_fit": {
+    "3-5": "medium with 2 or 3 slots",
+    "5-7": "medium; tens and ones, coins, a bar model"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "2 slots, no extra part",
+    "3 or 4 slots and one extra part",
+    "slots by a rule (a sum of coins, 34 as tens and ones)"
+   ],
+   "model_lines": [
+    "place(\"Полезная тарелка\", lang=\"ru\", palette=\"green\")",
+    "g1 = slot(\"Овощи\")",
+    "g2 = slot(\"Каша\")",
+    "i1 = picture(\"world.food.carrot\", \"Морковь\", g1)",
+    "i2 = picture(\"world.food.porridge\", \"Каша\", g2)",
+    "i3 = picture(\"world.food.candy\", \"Конфета\", none)",
+    "done = done(\"Вкусно и полезно!\", \"Что-то лишнее на тарелке.\")",
+    "say = \"Собери полезный обед.\""
+   ],
+   "build": {
+    "template": "place",
+    "state": "$/tap: the bound value of the drawing; $/sel: the selected item (\"\" when none); one field $/p_ITEM for each item (2 to 8) with its place (\"\" when not placed); $/ok: a formula, the count of items whose place is their answer. At most 10 fields of the 40 of the host.",
+    "tap": "the drawing has bind=$/tap, one tap region for each item and each place, and action=[...]. The kit expands the action at compile, one when() for each item: when($/tap == \"ITEM\", set($/sel, \"ITEM\")) and when($/sel == \"ITEM\" && PLACE($/tap), set($/p_ITEM, $/tap)), then set($/sel, \"\") after a place, and set($/tap, \"\") at the end. The last line is necessary: drag.js ignores a tap on a region whose value is the bound value, so a second item into the same place needs $/tap cleared. A tap on a placed item selects it again.",
+    "right_wrong": "$/ok == ITEMS. When each $/p_ITEM is not \"\", the caption is RIGHT_TEXT if $/ok == ITEMS, else WRONG_TEXT, and each wrong item gets the cross element.",
+    "feedback": "the item is drawn inside its place; after the last item each right one gets a check and each wrong one a cross; the caption shows the text.",
+    "kit_has": [
+     "taps",
+     "lists",
+     "marks",
+     "check"
+    ],
+    "new": [
+     "the line table and the plan of place",
+     "the kit expansion of the tap action (one when() for each item)"
+    ],
+    "runtime": "none. Evidence: core.js accepts action= on a node with bind= (the property check at line 488: key === \"action\" && props.bind), the drawing part passes each named argument to the Drawing node (parts.js drawing), and core.js change() runs node.props.action after the write of the bind. Not tested yet: write one kit test of a Drawing with bind=, taps=, and action= first. Not measured: the source bytes of the expanded action (see source_limit)."
+   }
+  },
+  {
+   "rank": 10,
+   "id": "compare",
+   "name": "compare two",
+   "logic_or_recognition": false,
+   "child_does": "sees two things or groups and taps the one with more, the bigger one, or the sign for the same",
+   "host_checks": "the tapped tile (left, right, or same) is the answer",
+   "check_family": "tap",
+   "template": "quiz",
+   "topics": {
+    "3-5": 5,
+    "5-7": 4
+   },
+   "activities": 9,
+   "ages_fit": {
+    "3-5": "easy for big differences; 'the same' is harder",
+    "5-7": "easy; numbers and signs come in"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "two groups with a big difference",
+    "two groups with a difference of one, and 'the same'",
+    "two numbers or two measures, the sign between them"
+   ],
+   "model_lines": [
+    "quiz(\"Где больше?\", lang=\"ru\", palette=\"amber\")",
+    "i1 = group(\"world.food.cookie\", 3, \"Слева\")",
+    "i2 = group(\"world.food.cookie\", 5, \"Справа\")",
+    "i3 = sign(\"=\", \"Поровну\")",
+    "answer = answer(\"Справа\", \"Верно, справа пять, а слева три.\", \"Посчитай ещё раз.\")",
+    "say = \"На какой тарелке больше печенья?\""
+   ],
+   "build": {
+    "template": "quiz",
+    "state": "$/v: the label of the tapped tile, \"\" at the start (set starts at i1, so the start changes).",
+    "tap": "a tap on a tile sets $/v to its label (the tap regions of set, no change).",
+    "right_wrong": "the formula $/v == ANSWER. The caption is the hint while $/v is \"\", then RIGHT_TEXT or WRONG_TEXT. A wrong tap can be followed by another tap.",
+    "feedback": "the right tile gets a success ring and the check element; a wrong tile gets an error ring and the cross element; the caption shows the text. Assumption: the voice says only the hint (as in collect); spoken feedback needs the host to send the new caption to the voice. Test it on collect first.",
+    "kit_has": [
+     "taps",
+     "marks",
+     "check"
+    ],
+    "new": [
+     "the line table and the plan of quiz (from set.js and set.plan)",
+     "the answer line and the caption formula",
+     "the group and sign tiles"
+    ],
+    "runtime": "none",
+    "lines_extra": [
+     "iN = group(ID, COUNT, LABEL): a tile with COUNT copies of a base picture",
+     "iN = sign(TEXT, LABEL)"
+    ]
+   }
+  },
+  {
+   "rank": 11,
+   "id": "make",
+   "name": "make your own",
+   "logic_or_recognition": false,
+   "child_does": "colours or decorates a thing, or picks parts of a design; no answer is wrong",
+   "host_checks": "nothing, or only that each part has a colour",
+   "check_family": "places",
+   "template": "place",
+   "topics": {
+    "3-5": 6,
+    "5-7": 3
+   },
+   "activities": 9,
+   "ages_fit": {
+    "3-5": "easy",
+    "5-7": "easy"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "2 parts and 4 colours",
+    "6 parts and 6 colours",
+    "a pattern that repeats"
+   ],
+   "model_lines": [
+    "place(…) with places that are the parts of a picture, items that are colours, and no answer"
+   ],
+   "build": {
+    "template": "place",
+    "state": "$/tap: the bound value of the drawing; $/sel: the selected item (\"\" when none); one field $/p_ITEM for each item (2 to 8) with its place (\"\" when not placed); $/ok: a formula, the count of items whose place is their answer. At most 10 fields of the 40 of the host.",
+    "tap": "the drawing has bind=$/tap, one tap region for each item and each place, and action=[...]. The kit expands the action at compile, one when() for each item: when($/tap == \"ITEM\", set($/sel, \"ITEM\")) and when($/sel == \"ITEM\" && PLACE($/tap), set($/p_ITEM, $/tap)), then set($/sel, \"\") after a place, and set($/tap, \"\") at the end. The last line is necessary: drag.js ignores a tap on a region whose value is the bound value, so a second item into the same place needs $/tap cleared. A tap on a placed item selects it again.",
+    "right_wrong": "none: the caption says the end text when each part has a colour",
+    "feedback": "the item is drawn inside its place; after the last item each right one gets a check and each wrong one a cross; the caption shows the text.",
+    "kit_has": [
+     "taps",
+     "lists",
+     "marks",
+     "check"
+    ],
+    "new": [
+     "the line table and the plan of place",
+     "the kit expansion of the tap action (one when() for each item)"
+    ],
+    "runtime": "none. Evidence: core.js accepts action= on a node with bind= (the property check at line 488: key === \"action\" && props.bind), the drawing part passes each named argument to the Drawing node (parts.js drawing), and core.js change() runs node.props.action after the write of the bind. Not tested yet: write one kit test of a Drawing with bind=, taps=, and action= first. Not measured: the source bytes of the expanded action (see source_limit)."
+   }
+  },
+  {
+   "rank": 12,
+   "id": "dial",
+   "name": "set to a value",
+   "logic_or_recognition": false,
+   "child_does": "moves a control until the tool shows the asked value: a clock time, a point of a number line, a temperature, a jug level",
+   "host_checks": "the value at the check is the target",
+   "check_family": "value",
+   "template": "target",
+   "topics": {
+    "3-5": 1,
+    "5-7": 7
+   },
+   "activities": 9,
+   "ages_fit": {
+    "3-5": "hard: a number line to 10 only",
+    "5-7": "medium: a clock, a number line, a thermometer"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "whole hours, or numbers to 10",
+    "half hours, or numbers to 20",
+    "5 minutes, or numbers to 100"
+   ],
+   "model_lines": [
+    "target(\"Поставь 3 часа\", lang=\"ru\", palette=\"indigo\")",
+    "control = slider(\"Время\", 0, 720, 30, 0)",
+    "s1 = use(\"clock\", 150, 150, 240, [$/v / 60, $/v % 60])",
+    "target = target(180, \"Верно, 3 часа!\", \"Пока не 3 часа. Двигай стрелку.\")",
+    "say = \"Поставь стрелки на 3 часа.\""
+   ],
+   "build": {
+    "template": "target",
+    "state": "$/v: the control value; $/at: the value at the last check",
+    "tap": "the slider moves the tool; the Check button sets $/at (as collect)",
+    "right_wrong": "$/at == $/v and $/v == TARGET (or near(), for a value with a step)",
+    "feedback": "the caption shows the right or the wrong text; the tool shows the value",
+    "kit_has": [
+     "choice",
+     "check"
+    ],
+    "new": [
+     "the line table and the plan of target (scene control and shapes plus the check of collect)"
+    ],
+    "runtime": "none"
+   }
+  },
+  {
+   "rank": 13,
+   "id": "explore",
+   "name": "move to change and see",
+   "logic_or_recognition": false,
+   "child_does": "moves a slider or picks a choice and sees a cause and its effect (the sun moves, the ramp gets steeper)",
+   "host_checks": "nothing",
+   "check_family": "none",
+   "template": "scene",
+   "topics": {
+    "3-5": 2,
+    "5-7": 6
+   },
+   "activities": 8,
+   "ages_fit": {
+    "3-5": "easy with a slider",
+    "5-7": "easy"
+   },
+   "covered_today": "yes, scene",
+   "harder_steps": [
+    "one control"
+   ],
+   "model_lines": [
+    "scene(…) with control = slider(…) and shapes that read $/v"
+   ],
+   "build": {
+    "template": "scene",
+    "state": "scene",
+    "tap": "scene",
+    "right_wrong": "none",
+    "feedback": "the picture changes",
+    "kit_has": [
+     "choice",
+     "motion"
+    ],
+    "new": [],
+    "runtime": "none"
+   }
+  },
+  {
+   "rank": 14,
+   "id": "listen",
+   "name": "listen, then pick",
+   "logic_or_recognition": false,
+   "child_does": "hears a sound first (an animal, an instrument, a vehicle) and taps the picture of what made it",
+   "host_checks": "the tapped tile is the thing of the sound",
+   "check_family": "tap",
+   "template": "quiz",
+   "topics": {
+    "3-5": 5,
+    "5-7": 2
+   },
+   "activities": 7,
+   "ages_fit": {
+    "3-5": "easy",
+    "5-7": "easy; instruments are harder"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "2 sounds far apart",
+    "4 sounds of one group (farm animals)",
+    "4 instruments"
+   ],
+   "model_lines": [
+    "quiz(\"Кто так кричит?\", lang=\"ru\", palette=\"green\")",
+    "sound = sound(\"world.animals.cow.moo\")",
+    "i1 = picture(\"world.animals.cow\", \"Корова\")",
+    "i2 = picture(\"world.animals.sheep\", \"Овца\")",
+    "i3 = picture(\"world.animals.pig\", \"Свинья\")",
+    "answer = answer(\"Корова\", \"Да, это мычит корова!\", \"Послушай ещё раз.\")",
+    "say = \"Послушай и найди, кто так кричит.\""
+   ],
+   "build": {
+    "template": "quiz",
+    "state": "$/v: the label of the tapped tile, \"\" at the start (set starts at i1, so the start changes).",
+    "tap": "a tap on a tile sets $/v to its label (the tap regions of set, no change).",
+    "right_wrong": "the formula $/v == ANSWER. The caption is the hint while $/v is \"\", then RIGHT_TEXT or WRONG_TEXT. A wrong tap can be followed by another tap.",
+    "feedback": "the right tile gets a success ring and the check element; a wrong tile gets an error ring and the cross element; the caption shows the text. Assumption: the voice says only the hint (as in collect); spoken feedback needs the host to send the new caption to the voice. Test it on collect first.",
+    "kit_has": [
+     "taps",
+     "marks",
+     "check"
+    ],
+    "new": [
+     "the line table and the plan of quiz (from set.js and set.plan)",
+     "the answer line and the caption formula",
+     "sound entries of the base (fill work; the base has no sound file and no sound generator)",
+     "the sound gate of the voice talk applies"
+    ],
+    "runtime": "none",
+    "lines_extra": [
+     "sound = sound(ID): a round Listen button that plays the sound entry (button sound= of show and set)"
+    ]
+   }
+  },
+  {
+   "rank": 15,
+   "id": "odd",
+   "name": "the odd one out",
+   "logic_or_recognition": true,
+   "child_does": "finds the one picture that does not belong to the others and taps it",
+   "host_checks": "the tapped tile is the odd one",
+   "check_family": "tap",
+   "template": "quiz",
+   "topics": {
+    "3-5": 1,
+    "5-7": 5
+   },
+   "activities": 6,
+   "ages_fit": {
+    "3-5": "medium: the rule must be one visible feature (colour, kind)",
+    "5-7": "medium to hard: the rule can be a class (not a bird)"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "4 pictures, one of another colour",
+    "4 pictures, one of another kind (three fruits and a carrot)",
+    "5 or 6 pictures, the rule is a class or two features"
+   ],
+   "model_lines": [
+    "quiz(\"Кто лишний?\", lang=\"ru\", palette=\"green\")",
+    "i1 = picture(\"world.food.apple\", \"Яблоко\")",
+    "i2 = picture(\"world.food.banana\", \"Банан\")",
+    "i3 = picture(\"world.food.orange\", \"Апельсин\")",
+    "i4 = picture(\"world.food.carrot\", \"Морковь\")",
+    "answer = answer(\"Морковь\", \"Верно! Морковь — овощ, а остальные — фрукты.\", \"Это фрукт. Найди овощ.\")",
+    "say = \"Найди, кто здесь лишний.\""
+   ],
+   "build": {
+    "template": "quiz",
+    "state": "$/v: the label of the tapped tile, \"\" at the start (set starts at i1, so the start changes).",
+    "tap": "a tap on a tile sets $/v to its label (the tap regions of set, no change).",
+    "right_wrong": "the formula $/v == ANSWER. The caption is the hint while $/v is \"\", then RIGHT_TEXT or WRONG_TEXT. A wrong tap can be followed by another tap.",
+    "feedback": "the right tile gets a success ring and the check element; a wrong tile gets an error ring and the cross element; the caption shows the text. Assumption: the voice says only the hint (as in collect); spoken feedback needs the host to send the new caption to the voice. Test it on collect first.",
+    "kit_has": [
+     "taps",
+     "marks",
+     "check"
+    ],
+    "new": [
+     "the line table and the plan of quiz (from set.js and set.plan)",
+     "the answer line and the caption formula"
+    ],
+    "runtime": "none"
+   }
+  },
+  {
+   "rank": 16,
+   "id": "next",
+   "name": "what comes next",
+   "logic_or_recognition": true,
+   "child_does": "sees a known sequence (a day, a life cycle, the numbers, a story) and taps what comes next",
+   "host_checks": "the tapped tile is the next item",
+   "check_family": "tap",
+   "template": "quiz",
+   "topics": {
+    "3-5": 2,
+    "5-7": 4
+   },
+   "activities": 6,
+   "ages_fit": {
+    "3-5": "medium: only well-known sequences",
+    "5-7": "easy to medium; numbers and letters come in"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "the next of 2 shown items",
+    "the next of 3 or 4 items",
+    "the item before, or the next after a gap"
+   ],
+   "model_lines": [
+    "quiz(\"Что дальше?\", lang=\"ru\", palette=\"teal\")",
+    "row = row([\"world.animals.butterfly_eggs\", \"world.animals.caterpillar\", \"world.animals.pupa\", \"?\"])",
+    "i1 = picture(\"world.animals.butterfly\", \"Бабочка\")",
+    "i2 = picture(\"world.animals.frog\", \"Лягушка\")",
+    "i3 = picture(\"world.animals.caterpillar\", \"Гусеница\")",
+    "answer = answer(\"Бабочка\", \"Верно! Из куколки выходит бабочка.\", \"Подумай, кто выходит из куколки.\")",
+    "say = \"Кто появится из куколки?\""
+   ],
+   "build": {
+    "template": "quiz",
+    "state": "$/v: the label of the tapped tile, \"\" at the start (set starts at i1, so the start changes).",
+    "tap": "a tap on a tile sets $/v to its label (the tap regions of set, no change).",
+    "right_wrong": "the formula $/v == ANSWER. The caption is the hint while $/v is \"\", then RIGHT_TEXT or WRONG_TEXT. A wrong tap can be followed by another tap.",
+    "feedback": "the right tile gets a success ring and the check element; a wrong tile gets an error ring and the cross element; the caption shows the text. Assumption: the voice says only the hint (as in collect); spoken feedback needs the host to send the new caption to the voice. Test it on collect first.",
+    "kit_has": [
+     "taps",
+     "marks",
+     "check"
+    ],
+    "new": [
+     "the line table and the plan of quiz (from set.js and set.plan)",
+     "the answer line and the caption formula",
+     "the row line and its drawing"
+    ],
+    "runtime": "none",
+    "lines_extra": [
+     "row = row([ITEM, …, \"?\"]): a row of 2 to 6 base pictures, kit shapes, colours, or numbers with one \"?\" slot"
+    ]
+   }
+  },
+  {
+   "rank": 17,
+   "id": "shadow",
+   "name": "find the shadow or the same shape",
+   "logic_or_recognition": true,
+   "child_does": "sees a silhouette or a hole and taps the thing or the shape that fits it",
+   "host_checks": "the tapped tile is the thing of the silhouette",
+   "check_family": "tap",
+   "template": "quiz",
+   "topics": {
+    "3-5": 3,
+    "5-7": 2
+   },
+   "activities": 5,
+   "ages_fit": {
+    "3-5": "medium: shapes far apart are easy, close shapes are hard",
+    "5-7": "medium; solids and their prints"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "3 things of different outline (a fish, a bird, a car)",
+    "4 things of one group (four leaves)",
+    "a turned or a partly hidden silhouette"
+   ],
+   "model_lines": [
+    "quiz(\"Чья это тень?\", lang=\"ru\", palette=\"indigo\")",
+    "shadow = shadow(\"world.plants.leaf_oak\")",
+    "i1 = picture(\"world.plants.leaf_oak\", \"Дуб\")",
+    "i2 = picture(\"world.plants.leaf_birch\", \"Берёза\")",
+    "i3 = picture(\"world.plants.leaf_maple\", \"Клён\")",
+    "answer = answer(\"Дуб\", \"Верно, это тень дубового листа.\", \"Сравни края листа с тенью.\")",
+    "say = \"Найди лист, чья это тень.\""
+   ],
+   "build": {
+    "template": "quiz",
+    "state": "$/v: the label of the tapped tile, \"\" at the start (set starts at i1, so the start changes).",
+    "tap": "a tap on a tile sets $/v to its label (the tap regions of set, no change).",
+    "right_wrong": "the formula $/v == ANSWER. The caption is the hint while $/v is \"\", then RIGHT_TEXT or WRONG_TEXT. A wrong tap can be followed by another tap.",
+    "feedback": "the right tile gets a success ring and the check element; a wrong tile gets an error ring and the cross element; the caption shows the text. Assumption: the voice says only the hint (as in collect); spoken feedback needs the host to send the new caption to the voice. Test it on collect first.",
+    "kit_has": [
+     "taps",
+     "marks",
+     "check"
+    ],
+    "new": [
+     "the line table and the plan of quiz (from set.js and set.plan)",
+     "the answer line and the caption formula",
+     "a silhouette of a picture file: the host draws an image only in its own colours, so a tint is a new field of the image command (host drawing code and draw.js), or each silhouette is one more WebP file of the base (fill work)",
+     "for kit shapes (a shape sorter) no new part: the outline is a shape"
+    ],
+    "runtime": "a tint field of the image command (a few dozen bytes), or none with silhouette files",
+    "lines_extra": [
+     "shadow = shadow(ID): the base picture drawn as a one-colour silhouette above the tiles"
+    ]
+   }
+  },
+  {
+   "rank": 18,
+   "id": "pattern",
+   "name": "continue the pattern",
+   "logic_or_recognition": true,
+   "child_does": "sees a row with a rule (red, blue, red, …) and taps the item that comes next",
+   "host_checks": "the tapped tile is the next item of the rule",
+   "check_family": "tap",
+   "template": "quiz",
+   "topics": {
+    "3-5": 2,
+    "5-7": 3
+   },
+   "activities": 6,
+   "ages_fit": {
+    "3-5": "medium with an AB rule of colour",
+    "5-7": "easy to medium; ABC, AAB, growing rules, numbers"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "AB with colours",
+    "ABC or AAB with shapes",
+    "a rule of two features (colour and shape), or a growing rule (2, 4, 6)"
+   ],
+   "model_lines": [
+    "quiz(\"Продолжи бусы\", lang=\"ru\", palette=\"pink\")",
+    "row = row([\"red\", \"blue\", \"red\", \"blue\", \"?\"])",
+    "i1 = shape(\"circle\", \"red\", \"Красная\")",
+    "i2 = shape(\"circle\", \"blue\", \"Синяя\")",
+    "i3 = shape(\"circle\", \"green\", \"Зелёная\")",
+    "answer = answer(\"Красная\", \"Верно: красная, синяя, красная!\", \"Посмотри, какие бусины повторяются.\")",
+    "say = \"Какая бусина будет следующей?\""
+   ],
+   "build": {
+    "template": "quiz",
+    "state": "$/v: the label of the tapped tile, \"\" at the start (set starts at i1, so the start changes).",
+    "tap": "a tap on a tile sets $/v to its label (the tap regions of set, no change).",
+    "right_wrong": "the formula $/v == ANSWER. The caption is the hint while $/v is \"\", then RIGHT_TEXT or WRONG_TEXT. A wrong tap can be followed by another tap.",
+    "feedback": "the right tile gets a success ring and the check element; a wrong tile gets an error ring and the cross element; the caption shows the text. Assumption: the voice says only the hint (as in collect); spoken feedback needs the host to send the new caption to the voice. Test it on collect first.",
+    "kit_has": [
+     "taps",
+     "marks",
+     "check"
+    ],
+    "new": [
+     "the line table and the plan of quiz (from set.js and set.plan)",
+     "the answer line and the caption formula",
+     "the row line",
+     "shape tiles"
+    ],
+    "runtime": "none",
+    "lines_extra": [
+     "row = row([ITEM, …, \"?\"])",
+     "iN = shape(KIND, COLOUR, LABEL): a kit shape tile"
+    ]
+   }
+  },
+  {
+   "rank": 19,
+   "id": "missing",
+   "name": "what is missing",
+   "logic_or_recognition": true,
+   "child_does": "sees a row or a group, then finds what is missing: a gap of a pattern, a number of a sum, or a thing that hid",
+   "host_checks": "the tapped tile is the missing item",
+   "check_family": "tap",
+   "template": "quiz",
+   "topics": {
+    "3-5": 2,
+    "5-7": 3
+   },
+   "activities": 5,
+   "ages_fit": {
+    "3-5": "medium: one thing hides among 3 or 4",
+    "5-7": "medium: a missing number or a gap in a rule"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "one of 3 things hides",
+    "one of 5 things hides, or a gap in the middle of a pattern",
+    "two things hide, or a missing number of a sum"
+   ],
+   "model_lines": [
+    "quiz(\"Кто спрятался?\", lang=\"ru\", palette=\"green\")",
+    "row = row([\"world.animals.duck\", \"world.animals.duck\", \"world.animals.duck\", \"world.animals.duck\"])",
+    "hide = hide(\"Запомни\", 2, 3)",
+    "i1 = number(1)",
+    "i2 = number(2)",
+    "i3 = number(3)",
+    "answer = answer(\"2\", \"Верно, спрятались две уточки!\", \"Посчитай, сколько осталось.\")",
+    "say = \"Запомни уточек. Сколько спрятались?\""
+   ],
+   "build": {
+    "template": "quiz",
+    "state": "$/v: the label of the tapped tile, \"\" at the start (set starts at i1, so the start changes).",
+    "tap": "a tap on a tile sets $/v to its label (the tap regions of set, no change).",
+    "right_wrong": "the formula $/v == ANSWER. The caption is the hint while $/v is \"\", then RIGHT_TEXT or WRONG_TEXT. A wrong tap can be followed by another tap.",
+    "feedback": "the right tile gets a success ring and the check element; a wrong tile gets an error ring and the cross element; the caption shows the text. Assumption: the voice says only the hint (as in collect); spoken feedback needs the host to send the new caption to the voice. Test it on collect first.",
+    "kit_has": [
+     "taps",
+     "marks",
+     "check"
+    ],
+    "new": [
+     "the line table and the plan of quiz (from set.js and set.plan)",
+     "the answer line and the caption formula",
+     "the hide line: one animate from a button (predict has it)"
+    ],
+    "runtime": "none",
+    "lines_extra": [
+     "hide = hide(LABEL, COUNT, SECONDS): a button that starts the hide; after SECONDS the last COUNT items of the row go (an animate, as the run of predict)"
+    ]
+   }
+  },
+  {
+   "rank": 20,
+   "id": "memory",
+   "name": "find two equal cards",
+   "logic_or_recognition": true,
+   "child_does": "opens two face-down cards at a time and finds the equal pairs",
+   "host_checks": "the two open cards are equal; the game ends when each pair is found",
+   "check_family": "cards",
+   "template": "memory",
+   "topics": {
+    "3-5": 3,
+    "5-7": 0
+   },
+   "activities": 3,
+   "ages_fit": {
+    "3-5": "medium with 3 pairs (6 cards)",
+    "5-7": "easy to medium with 4 to 6 pairs"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "3 pairs",
+    "6 pairs",
+    "pairs that are not equal but go together (a letter and its picture, a baby and its mother)"
+   ],
+   "model_lines": [
+    "memory(\"Найди пары\", lang=\"ru\", palette=\"purple\")",
+    "i1 = picture(\"world.household.cup\", \"Чашка\")",
+    "i2 = picture(\"world.household.chair\", \"Стул\")",
+    "i3 = picture(\"world.clothes.jacket\", \"Куртка\")",
+    "say = \"Найди две одинаковые карточки.\""
+   ],
+   "build": {
+    "template": "memory",
+    "state": "$/open: the open cards (at most 2); $/found: the found labels",
+    "tap": "a tap opens a card; a third tap closes two unequal cards and opens the tapped one, so no timer is needed",
+    "right_wrong": "two open cards of one label go into $/found; the caption counts the pairs found and says the end text when all are found",
+    "feedback": "a found pair keeps a success ring; the count «2 из 3» stands under the cards",
+    "kit_has": [
+     "taps",
+     "lists",
+     "marks"
+    ],
+    "new": [
+     "the line table and the plan of memory; the kit puts 2 cards of each item in a fixed mixed order at compile",
+     "the tap action of place, with when() lines that compare the labels of the two open cards"
+    ],
+    "runtime": "none (Assumption, as place: the compare is a formula of when() and set(); test it with one kit test)"
+   }
+  },
+  {
+   "rank": 21,
+   "id": "follow",
+   "name": "do along with the screen",
+   "logic_or_recognition": false,
+   "child_does": "does a movement or a breath along with a moving picture",
+   "host_checks": "nothing",
+   "check_family": "none",
+   "template": "scene",
+   "topics": {
+    "3-5": 1,
+    "5-7": 2
+   },
+   "activities": 3,
+   "ages_fit": {
+    "3-5": "easy",
+    "5-7": "easy"
+   },
+   "covered_today": "yes, scene",
+   "harder_steps": [
+    "one movement"
+   ],
+   "model_lines": [
+    "scene(…) with play = play(…) and shapes that read $/t"
+   ],
+   "build": {
+    "template": "scene",
+    "state": "scene",
+    "tap": "the play row",
+    "right_wrong": "none",
+    "feedback": "motion",
+    "kit_has": [
+     "motion"
+    ],
+    "new": [],
+    "runtime": "none"
+   }
+  },
+  {
+   "rank": 22,
+   "id": "rhythm",
+   "name": "repeat a rhythm",
+   "logic_or_recognition": false,
+   "child_does": "hears claps or drum beats and taps the same rhythm",
+   "host_checks": "the count of taps and the gaps between them",
+   "check_family": "timing",
+   "template": "rhythm",
+   "topics": {
+    "3-5": 2,
+    "5-7": 1
+   },
+   "activities": 3,
+   "ages_fit": {
+    "3-5": "medium: 3 to 4 even beats",
+    "5-7": "medium: long and short beats"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "3 even beats",
+    "4 beats with one pause",
+    "long and short beats"
+   ],
+   "model_lines": [
+    "rhythm(\"Повтори ритм\", lang=\"ru\")",
+    "beats = beats([1, 1, 2, 1])",
+    "say = \"Послушай и похлопай так же.\""
+   ],
+   "build": {
+    "template": "rhythm",
+    "state": "the times of the taps",
+    "tap": "each tap writes its time",
+    "right_wrong": "the count and the gaps within a tolerance",
+    "feedback": "a mark for each beat",
+    "kit_has": [
+     "sound"
+    ],
+    "new": [
+     "a sound that plays at a state change (today only a button plays a sound)",
+     "the time of each tap in the state"
+    ],
+    "runtime": "new run-time code: a timed sound row and the times of taps"
+   }
+  },
+  {
+   "rank": 23,
+   "id": "trace",
+   "name": "trace with a finger",
+   "logic_or_recognition": false,
+   "child_does": "moves a finger along a path or a letter from its start dot",
+   "host_checks": "the finger stays near the path from the start to the end",
+   "check_family": "path",
+   "template": "trace",
+   "topics": {
+    "3-5": 2,
+    "5-7": 1
+   },
+   "activities": 3,
+   "ages_fit": {
+    "3-5": "medium: lines and waves",
+    "5-7": "medium: letters in stroke order"
+   },
+   "covered_today": "no",
+   "harder_steps": [
+    "a straight line",
+    "a wave or a loop",
+    "a letter in stroke order"
+   ],
+   "model_lines": [
+    "trace(\"Обведи волну\", lang=\"ru\")",
+    "path = path([20, 150, 80, 100, 140, 150, 200, 100, 260, 150])",
+    "say = \"Веди пальцем от зелёной точки.\""
+   ],
+   "build": {
+    "template": "trace",
+    "state": "the progress along the path",
+    "tap": "a drag follows the finger",
+    "right_wrong": "the distance of the finger to the path",
+    "feedback": "the path fills behind the finger",
+    "kit_has": [],
+    "new": [
+     "a drag of a finger that is not a model turn (drag.js has only taps and turns)",
+     "stroke data for each script, for letters"
+    ],
+    "runtime": "new run-time code in drag.js and run.js"
+   }
+  }
+ ]
+}

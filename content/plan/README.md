@@ -41,6 +41,7 @@ A fill agent reads it with `content/GUIDE.md`. The app does not read these files
 | Folder | Content |
 | --- | --- |
 | `fill-5-7/` | The work list of the 71 screen topics of the band `5-7`, in the form of `fill-3-5/`: 100 new pictures (all on `main` now), 8 ready screens, 8 sounds. |
+| `depth/` | A study of what a child can do in each of the 124 screen topics of ages 3 to 7: 377 activities of 23 kinds (`activities.json`), each kind with what the screen checks and how a template can build it (`kinds.json`), the visualizations made with code that topics share (`tools.json`), and 109 ready screens worth writing (`ready-screens.json`). |
 | `country/CODE/` | The plan of the version of a country (`ru`, `us`, `gb`, `cn`): for each topic with a country side, the things of that country, how to make each one right (`kit`, `photo`, `image model`, `text`), the fact with its link, and what waits for a decision (`open`) or for a checked source (`todo`). `later.json` lists the topics of the band `8-10`. |
 
 ## The order of the fill

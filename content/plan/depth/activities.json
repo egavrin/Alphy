@@ -1,0 +1,6490 @@
+{
+ "format": "alphy.depth.activities/1",
+ "note": "pictures_state: files = each picture has a file in this tree now; planned = at least one is in a work list only; none = no picture.",
+ "topics": [
+  {
+   "id": "arts.beauty-around",
+   "band": "3-5",
+   "title_ru": "Красота вокруг",
+   "activities": [
+    {
+     "kind": "talk",
+     "does": "Says what is beautiful in a picture: a leaf, a snowflake, a sunset.",
+     "source": {
+      "goal": "CN.guide.art.1"
+     },
+     "pictures": [
+      "world.plants.leaf_maple",
+      "world.weather.snowflake"
+     ],
+     "pictures_state": "planned",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "listen",
+     "does": "Hears a bird song or rain and taps the picture of it.",
+     "source": {
+      "thing": "a bird song"
+     },
+     "pictures": [
+      "world.animals.sparrow",
+      "world.weather.rain_cloud"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "make",
+     "does": "Colours a snowflake or a leaf with own colours.",
+     "source": {
+      "thing": "a snowflake"
+     },
+     "pictures": [
+      "world.weather.snowflake",
+      "world.plants.leaf_maple"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "arts.colours",
+   "band": "3-5",
+   "title_ru": "Цвета и их смешивание",
+   "activities": [
+    {
+     "kind": "predict",
+     "does": "Guesses the colour that two paints make, then mixes them.",
+     "source": {
+      "thing": "mixing two paints"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the thing of the colour that the voice names.",
+     "source": {
+      "thing": "colour names on things around"
+     },
+     "pictures": [
+      "world.food.apple",
+      "world.food.strawberry",
+      "world.food.tomato",
+      "world.food.banana",
+      "world.animals.ladybug"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "sort",
+     "does": "Sorts things by colour into red and yellow.",
+     "source": {
+      "goal": "RU.do.art.a3.drawing"
+     },
+     "pictures": [
+      "world.food.apple",
+      "world.food.strawberry",
+      "world.food.banana",
+      "world.food.lemon"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "arts.folk-toys-patterns",
+   "band": "3-5",
+   "title_ru": "Народная игрушка и узоры",
+   "activities": [
+    {
+     "kind": "make",
+     "does": "Decorates a wooden spoon by tapping patterns and colours.",
+     "source": {
+      "thing": "a painted spoon"
+     },
+     "pictures": [
+      "world.household.wooden_spoon"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pattern",
+     "does": "Continues a pattern of dots and stripes on a scarf.",
+     "source": {
+      "thing": "dots, stripes and flowers in a pattern"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "pattern_row",
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the folk toy that the voice names.",
+     "source": {
+      "thing": "folk toys of other countries"
+     },
+     "pictures": [
+      "world.toys.matryoshka",
+      "world.toys.clay_whistle",
+      "world.toys.kokeshi",
+      "world.toys.dala_horse"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "shadow",
+     "does": "Finds the folk toy that fits a silhouette among 3.",
+     "source": {
+      "goal": "RU.do.art.a3.folkart"
+     },
+     "pictures": [
+      "world.toys.matryoshka",
+      "world.toys.dala_horse",
+      "world.toys.clay_whistle"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "arts.songs-listening-early",
+   "band": "3-5",
+   "title_ru": "Слушаем музыку и поём",
+   "activities": [
+    {
+     "kind": "compare",
+     "does": "Hears two sounds and taps the loud one, or the high one.",
+     "source": {
+      "thing": "loud and quiet"
+     },
+     "pictures": [
+      "world.music.drum",
+      "world.music.bell"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Hears fast or slow music and taps the animal that moves that way.",
+     "source": {
+      "thing": "fast and slow"
+     },
+     "pictures": [
+      "world.animals.hare",
+      "world.animals.turtle",
+      "world.animals.bear"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "follow",
+     "does": "Claps or marches along with the beat that the screen shows.",
+     "source": {
+      "goal": "EN.eyfs.ead.6"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "scene",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "body.food-sleep-early",
+   "band": "3-5",
+   "title_ru": "Полезная еда, вода и сон",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Sorts foods into every day and only sometimes.",
+     "source": {
+      "thing": "fruit and sweets"
+     },
+     "pictures": [
+      "world.food.apple",
+      "world.food.carrot",
+      "world.food.banana",
+      "world.food.candy",
+      "world.holidays.birthday_cake"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the better drink: water or a sweet drink.",
+     "source": {
+      "thing": "water and a sweet drink"
+     },
+     "pictures": [
+      "world.food.glass_of_water",
+      "world.food.sweet_drink"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "order",
+     "does": "Puts the bedtime steps in order.",
+     "source": {
+      "thing": "a bedtime routine"
+     },
+     "pictures": [
+      "world.household.toothbrush",
+      "world.household.bed",
+      "world.things.book"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "body.my-body",
+   "band": "3-5",
+   "title_ru": "Моё тело",
+   "activities": [
+    {
+     "kind": "find",
+     "does": "Taps the body part that the voice names on a child picture.",
+     "source": {
+      "thing": "a body outline"
+     },
+     "pictures": [
+      "people.children.child_front"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "count",
+     "does": "Counts the fingers of a hand and makes the count; the screen checks it.",
+     "source": {
+      "thing": "fingers and toes"
+     },
+     "pictures": [
+      "body.outside.hand"
+     ],
+     "pictures_state": "files",
+     "today": "collect",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "find",
+     "does": "Taps the eyes, the ears, the nose or the mouth on a face.",
+     "source": {
+      "thing": "eyes, ears, nose and mouth"
+     },
+     "pictures": [
+      "body.outside.face"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "body.safety-early",
+   "band": "3-5",
+   "title_ru": "Безопасность дома и на улице",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Sorts things into safe to touch and dangerous.",
+     "source": {
+      "thing": "sharp and hot things"
+     },
+     "pictures": [
+      "world.household.knife",
+      "world.household.scissors",
+      "world.household.iron",
+      "world.household.kettle",
+      "world.toys.teddy_bear",
+      "world.toys.ball"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps who to ask for help when lost among 3.",
+     "source": {
+      "thing": "a lost child asking a police officer"
+     },
+     "pictures": [
+      "people.jobs.police_officer",
+      "people.family.mother",
+      "people.children.child_front"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "order",
+     "does": "Puts the steps of crossing a road with an adult in order.",
+     "source": {
+      "thing": "crossing the road with an adult"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "traffic_light",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "body.self-care",
+   "band": "3-5",
+   "title_ru": "Умываемся, одеваемся, убираем за собой",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts the steps of hand washing in order.",
+     "source": {
+      "thing": "washing hands with soap"
+     },
+     "pictures": [
+      "body.outside.hand",
+      "world.household.soap",
+      "world.household.towel"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "order",
+     "does": "Puts clothes in the order of dressing.",
+     "source": {
+      "thing": "getting dressed in order"
+     },
+     "pictures": [
+      "world.clothes.tshirt",
+      "world.clothes.trousers",
+      "world.clothes.sock",
+      "world.clothes.jacket",
+      "world.clothes.rubber_boots"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "sort",
+     "does": "Puts toys into the toy box and the other things into their places.",
+     "source": {
+      "thing": "putting toys away"
+     },
+     "pictures": [
+      "world.toys.toy_box",
+      "world.toys.ball",
+      "world.toys.teddy_bear",
+      "world.household.toothbrush"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "body.senses-early",
+   "band": "3-5",
+   "title_ru": "Органы чувств",
+   "activities": [
+    {
+     "kind": "pairs",
+     "does": "Joins each sense with its organ: to hear and the ear.",
+     "source": {
+      "goal": "RU.do.cog.a3.sensory"
+     },
+     "pictures": [
+      "body.human.eye",
+      "body.human.ear",
+      "body.outside.hand"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "listen",
+     "does": "Hears a sound (a cow, a drum, a train) and taps what made it.",
+     "source": {
+      "thing": "sounds to guess"
+     },
+     "pictures": [
+      "world.animals.cow",
+      "world.transport.train",
+      "world.music.drum"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "sort",
+     "does": "Sorts foods into sweet, sour and salty.",
+     "source": {
+      "thing": "sweet, sour and salty tastes"
+     },
+     "pictures": [
+      "world.food.lemon",
+      "world.food.candy",
+      "world.household.salt_shaker"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "feelings.emotions-early",
+   "band": "3-5",
+   "title_ru": "Радость, грусть, злость, страх",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Hears a short scene and taps the face that fits it.",
+     "source": {
+      "thing": "a happy face"
+     },
+     "pictures": [
+      "people.feelings.happy",
+      "people.feelings.sad",
+      "people.feelings.angry",
+      "people.feelings.scared",
+      "people.feelings.surprised"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins each face with its scene: a gift and joy.",
+     "source": {
+      "goal": "RU.do.social.a3.relations"
+     },
+     "pictures": [
+      "people.feelings.happy",
+      "people.feelings.sad",
+      "world.holidays.gift"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps what helps a friend who cries among 3.",
+     "source": {
+      "thing": "a child crying and a friend helping"
+     },
+     "pictures": [
+      "people.children.hug"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "feelings.group-belonging",
+   "band": "3-5",
+   "title_ru": "Моя группа и разные люди",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Taps how everyone can join a game among 3 pictures.",
+     "source": {
+      "thing": "everyone can join"
+     },
+     "pictures": [
+      "people.children.child_wheelchair",
+      "people.children.girl",
+      "people.children.child_front"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "talk",
+     "does": "Says what is the same and what is different about two children.",
+     "source": {
+      "goal": "CA.on.k.oe.5"
+     },
+     "pictures": [
+      "people.children.girl",
+      "people.children.child_front"
+     ],
+     "pictures_state": "planned",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "feelings.i-can",
+   "band": "3-5",
+   "title_ru": "Я могу: пробую и не сдаюсь",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts the tries of building a tower in order: it falls, a new try, it stands.",
+     "source": {
+      "thing": "a first try and a second try"
+     },
+     "pictures": [
+      "world.toys.block"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "make",
+     "does": "Chooses own favourite things for a picture of itself.",
+     "source": {
+      "thing": "my favourite things"
+     },
+     "pictures": [
+      "world.toys.ball",
+      "world.toys.teddy_bear",
+      "world.toys.toy_car",
+      "world.toys.block"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "talk",
+     "does": "Says one thing that was hard and how it got done.",
+     "source": {
+      "goal": "EN.eyfs.psed.4"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "feelings.kindness-rules",
+   "band": "3-5",
+   "title_ru": "Доброта, вежливость, правила",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Sorts pictures of acts into kind and unkind.",
+     "source": {
+      "thing": "good and bad actions"
+     },
+     "pictures": [
+      "people.children.hug"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps what to do when a friend falls.",
+     "source": {
+      "thing": "helping a friend who fell"
+     },
+     "pictures": [
+      "people.children.hug",
+      "people.children.child_front"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "talk",
+     "does": "Says a rule of the group and why it helps.",
+     "source": {
+      "goal": "EN.eyfs.psed.5"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.early-writing",
+   "band": "3-5",
+   "title_ru": "От каракулей к первым буквам",
+   "activities": [
+    {
+     "kind": "trace",
+     "does": "Follows a dotted path with a finger from the start to the end: a line, a wave, a loop.",
+     "source": {
+      "thing": "a tracing path"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "build",
+     "does": "Fills a shopping list of 3 picture slots with the foods that the voice says.",
+     "source": {
+      "thing": "a shopping list of pictures"
+     },
+     "pictures": [
+      "world.food.apple",
+      "world.food.carrot",
+      "world.food.banana",
+      "world.food.cucumber"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.letters-first",
+   "band": "3-5",
+   "title_ru": "Первые буквы и их звуки",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Sees one letter and taps the picture whose word starts with it among 3; the voice says a word, never the lone letter.",
+     "source": {
+      "thing": "a letter and picture matching game"
+     },
+     "pictures": [
+      "world.animals.cat",
+      "world.animals.fish",
+      "world.animals.dog",
+      "world.food.banana"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "trace",
+     "does": "Traces a large letter with a finger from its start dot.",
+     "source": {
+      "thing": "a letter traced in sand"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "find",
+     "does": "Taps the letters of own name in a row of letter tiles that the model writes.",
+     "source": {
+      "thing": "own name card"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "memory",
+     "does": "Finds a letter card and the picture card that starts with it among face-down cards.",
+     "source": {
+      "thing": "a letter and picture matching game"
+     },
+     "pictures": [
+      "world.animals.cat",
+      "world.animals.fish",
+      "world.animals.dog",
+      "world.food.banana"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.listening-talk",
+   "band": "3-5",
+   "title_ru": "Слушаем и разговариваем",
+   "activities": [
+    {
+     "kind": "talk",
+     "does": "Hears a short question about a picture and answers by voice; the model asks one more question back.",
+     "source": {
+      "goal": "EN.eyfs.cl.1"
+     },
+     "pictures": [
+      "world.animals.cat"
+     ],
+     "pictures_state": "files",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Follows a spoken instruction: taps the animal that the voice names among 2 to 4 pictures.",
+     "source": {
+      "goal": "EN.eyfs.cl.1"
+     },
+     "pictures": [
+      "world.animals.cat",
+      "world.animals.dog"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "talk",
+     "does": "Plays a toy phone call: answers the caller and asks one question back, turn by turn.",
+     "source": {
+      "thing": "a toy phone call"
+     },
+     "pictures": [
+      "world.toys.toy_phone"
+     ],
+     "pictures_state": "planned",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.new-words",
+   "band": "3-5",
+   "title_ru": "Новые слова: предметы и действия",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Hears a group word (furniture, clothes, dishes) and taps the picture that belongs to it among 4.",
+     "source": {
+      "goal": "RU.do.speech.a3.vocab"
+     },
+     "pictures": [
+      "world.household.chair",
+      "world.household.table",
+      "world.household.cup",
+      "world.clothes.jacket"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "sort",
+     "does": "Puts 6 pictures into two groups: clothes and dishes.",
+     "source": {
+      "thing": "a group of clothes"
+     },
+     "pictures": [
+      "world.clothes.jacket",
+      "world.clothes.trousers",
+      "world.clothes.dress",
+      "world.household.cup",
+      "world.household.plate",
+      "world.household.saucepan"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "find",
+     "does": "Taps the part of a car that the voice names: a wheel, a door, a light.",
+     "source": {
+      "thing": "parts of a car"
+     },
+     "pictures": [
+      "world.transport.car"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "memory",
+     "does": "Finds two equal picture cards among 6 to 12 face-down cards and says the name of the thing.",
+     "source": {
+      "thing": "picture cards of everyday objects"
+     },
+     "pictures": [
+      "world.household.chair",
+      "world.household.table",
+      "world.household.cup",
+      "world.household.plate",
+      "world.clothes.jacket",
+      "world.clothes.dress"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.polite-talk",
+   "band": "3-5",
+   "title_ru": "Вежливые слова",
+   "activities": [
+    {
+     "kind": "talk",
+     "does": "Plays a short scene with the voice and says hello, please, thank you or sorry at the right turn.",
+     "source": {
+      "goal": "RU.do.speech.a3.coherent"
+     },
+     "pictures": [
+      "people.children.wave",
+      "world.holidays.gift"
+     ],
+     "pictures_state": "files",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Hears what happened (a gift, a bump) and taps the picture of the polite answer among 3.",
+     "source": {
+      "thing": "a thank-you scene"
+     },
+     "pictures": [
+      "people.children.wave",
+      "world.holidays.gift"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the place where a quiet voice fits among 3 drawn places.",
+     "source": {
+      "thing": "a quiet voice sign"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.print-awareness",
+   "band": "3-5",
+   "title_ru": "Книга, надписи и знаки вокруг",
+   "activities": [
+    {
+     "kind": "find",
+     "does": "Taps the place where the words are on a book page, and then the picture.",
+     "source": {
+      "thing": "a picture with a caption"
+     },
+     "pictures": [
+      "world.things.book"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "order",
+     "does": "Taps the word tiles of a short line in the reading direction, from the first word to the last.",
+     "source": {
+      "thing": "a line of text with a reading direction arrow"
+     },
+     "pictures": [
+      "world.animals.cat"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.rhymes",
+   "band": "3-5",
+   "title_ru": "Потешки, загадки, считалки",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Hears a riddle and taps the picture of the answer among 4.",
+     "source": {
+      "thing": "a riddle card with a hidden object"
+     },
+     "pictures": [
+      "world.animals.cat",
+      "world.animals.dog",
+      "world.animals.frog",
+      "world.animals.bear"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins two pictures whose words rhyme in the language of the request.",
+     "source": {
+      "thing": "two pictures that rhyme"
+     },
+     "pictures": [
+      "world.animals.cat",
+      "world.animals.dog",
+      "world.animals.fish",
+      "world.animals.duck",
+      "world.animals.frog",
+      "world.animals.bear"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "rhythm",
+     "does": "Claps a counting rhyme with the voice, one clap for each beat, and the screen checks the beats.",
+     "source": {
+      "thing": "clapping hands to a rhythm"
+     },
+     "pictures": [
+      "body.outside.hand"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.speech-sounds",
+   "band": "3-5",
+   "title_ru": "Говорим чётко: звуки речи",
+   "activities": [
+    {
+     "kind": "talk",
+     "does": "Copies an animal noise or a train call after the voice, first loud and then quiet.",
+     "source": {
+      "thing": "an animal noise to copy"
+     },
+     "pictures": [
+      "world.animals.cow",
+      "world.transport.train"
+     ],
+     "pictures_state": "planned",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Hears one of two whole words that differ in one sound and taps its picture; the model picks a pair of pictures of the base for the language.",
+     "source": {
+      "thing": "a sound to tell apart from a similar sound"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "talk",
+     "does": "Looks at the mouth shape of a syllable and says the syllable after the voice.",
+     "source": {
+      "thing": "a mouth showing a sound"
+     },
+     "pictures": [
+      "body.outside.face"
+     ],
+     "pictures_state": "files",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.stories-retelling",
+   "band": "3-5",
+   "title_ru": "Слушаем сказки и пересказываем",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts 3 to 4 pictures of a known tale into the order of the story.",
+     "source": {
+      "thing": "story order cards"
+     },
+     "pictures": [
+      "world.animals.fox",
+      "world.animals.hare",
+      "world.animals.bear",
+      "world.animals.wolf"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "next",
+     "does": "Hears the story stop and taps the picture of what comes next among 3.",
+     "source": {
+      "goal": "EN.eyfs.lit.2"
+     },
+     "pictures": [
+      "world.animals.fox",
+      "world.animals.hare",
+      "world.animals.hedgehog"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "talk",
+     "does": "Retells the story in own words while the steps of the story show its pictures.",
+     "source": {
+      "goal": "EN.eyfs.lit.1"
+     },
+     "pictures": [
+      "world.animals.fox",
+      "world.animals.hare"
+     ],
+     "pictures_state": "planned",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.telling-about",
+   "band": "3-5",
+   "title_ru": "Рассказываем по картинке",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts 3 pictures in order (a sprout, a plant, a tomato) and tells the story by voice.",
+     "source": {
+      "thing": "three pictures in order"
+     },
+     "pictures": [
+      "world.plants.sprout",
+      "world.plants.tomato_plant",
+      "world.food.tomato"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "talk",
+     "does": "Describes a toy by colour, shape and size while the screen shows the plan of icons step by step.",
+     "source": {
+      "thing": "a plan of colour, shape and size icons"
+     },
+     "pictures": [
+      "world.toys.teddy_bear"
+     ],
+     "pictures_state": "files",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Hears 'why did the snowman melt?' and taps the picture of the cause among 3.",
+     "source": {
+      "goal": "EN.eyfs.cl.5"
+     },
+     "pictures": [
+      "world.weather.snowman",
+      "space.sky.sun",
+      "world.animals.cat"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.word-forms-early",
+   "band": "3-5",
+   "title_ru": "Говорим правильно: формы слов",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Hears 'where are many balls?' and taps the tile with one ball or the tile with many.",
+     "source": {
+      "thing": "one object and many objects"
+     },
+     "pictures": [
+      "world.toys.ball"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "find",
+     "does": "Taps the place that the voice names for the ball: in, on or under the box.",
+     "source": {
+      "goal": "RU.do.speech.a3.grammar"
+     },
+     "pictures": [
+      "world.toys.ball",
+      "world.household.box"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins each animal with its baby, and the voice says both names.",
+     "source": {
+      "thing": "an animal and its baby"
+     },
+     "pictures": [
+      "world.animals.cat",
+      "world.animals.kitten",
+      "world.animals.cow",
+      "world.animals.calf"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "order",
+     "does": "Puts 3 picture cards into the order of a sentence that it hears (who, does what, what).",
+     "source": {
+      "thing": "a sentence strip with picture slots"
+     },
+     "pictures": [
+      "world.animals.cat",
+      "world.toys.ball"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.word-sounds-early",
+   "band": "3-5",
+   "title_ru": "Слово и звук",
+   "activities": [
+    {
+     "kind": "compare",
+     "does": "Hears two words and taps the picture whose word is longer.",
+     "source": {
+      "goal": "RU.do.speech.a4.literacy"
+     },
+     "pictures": [
+      "world.animals.cow",
+      "world.animals.cat",
+      "world.animals.elephant"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "count",
+     "does": "Says a word by syllables with the voice and puts one piece for each syllable; the screen checks the count.",
+     "source": {
+      "thing": "one clap for each syllable"
+     },
+     "pictures": [
+      "world.animals.cow"
+     ],
+     "pictures_state": "files",
+     "today": "collect",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Hears a syllable and taps the picture whose word starts with it among 3.",
+     "source": {
+      "thing": "a first-sound marker"
+     },
+     "pictures": [
+      "world.animals.cat",
+      "world.animals.cow",
+      "world.animals.elephant",
+      "world.food.banana"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.compare-size",
+   "band": "3-5",
+   "title_ru": "Сравниваем: большой, маленький, длинный, короткий",
+   "activities": [
+    {
+     "kind": "compare",
+     "does": "Taps the bigger, the longer or the taller of two pictures.",
+     "source": {
+      "goal": "RU.do.cog.a3.math"
+     },
+     "pictures": [
+      "world.animals.giraffe",
+      "world.animals.elephant",
+      "world.toys.ball"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "order",
+     "does": "Puts 3 toys in order from small to big.",
+     "source": {
+      "thing": "three things in order of size"
+     },
+     "pictures": [
+      "world.toys.teddy_bear",
+      "world.toys.ball"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "predict",
+     "does": "Guesses which pan of a balance goes down (a watermelon or an apple) and then sees it.",
+     "source": {
+      "thing": "heavy and light on a scale"
+     },
+     "pictures": [
+      "world.food.watermelon",
+      "world.food.apple"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": "balance",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.counting-to-10",
+   "band": "3-5",
+   "title_ru": "Считаем до пяти и до десяти",
+   "activities": [
+    {
+     "kind": "count",
+     "does": "Puts as many pieces as the voice says, up to 10; the screen checks the count.",
+     "source": {
+      "goal": "RU.do.cog.a4.math"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "collect",
+     "tool": "ten_frame",
+     "ready": true
+    },
+    {
+     "kind": "count",
+     "does": "Counts the toys of a picture with a finger and taps the number of them among 3.",
+     "source": {
+      "thing": "toys counted one by one"
+     },
+     "pictures": [
+      "world.toys.ball",
+      "world.toys.block",
+      "world.toys.toy_car",
+      "world.toys.teddy_bear",
+      "world.animals.duck"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "dial",
+     "does": "Moves the point of a number line to the number that the voice says.",
+     "source": {
+      "thing": "a number line to 10"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "number_line",
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the dice face with the number of dots that the voice says.",
+     "source": {
+      "thing": "dots on a dice"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "dice",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.more-fewer",
+   "band": "3-5",
+   "title_ru": "Больше, меньше, поровну",
+   "activities": [
+    {
+     "kind": "compare",
+     "does": "Taps the plate with more cookies, or the sign for the same.",
+     "source": {
+      "goal": "EN.eyfs.math.5"
+     },
+     "pictures": [
+      "world.food.cookie",
+      "world.household.plate"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins each cup with a saucer and sees which group has one left.",
+     "source": {
+      "thing": "cups and saucers"
+     },
+     "pictures": [
+      "world.household.cup",
+      "world.household.saucer"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "count",
+     "does": "Adds pieces until two groups are equal; the screen checks the count.",
+     "source": {
+      "thing": "adding one to make groups equal"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "collect",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.number-parts-early",
+   "band": "3-5",
+   "title_ru": "Состав числа и удвоение",
+   "activities": [
+    {
+     "kind": "count",
+     "does": "Sees 3 pieces and adds pieces up to 5; the screen checks the total.",
+     "source": {
+      "goal": "EN.eyfs.math.3"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "collect",
+     "tool": "ten_frame",
+     "ready": false
+    },
+    {
+     "kind": "build",
+     "does": "Splits 5 sweets between two plates in the way that the voice asks, such as 2 and 3.",
+     "source": {
+      "thing": "sharing sweets equally"
+     },
+     "pictures": [
+      "world.food.candy",
+      "world.household.plate"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins socks into pairs and sees whether one is left.",
+     "source": {
+      "thing": "odd and even pairs of socks"
+     },
+     "pictures": [
+      "world.clothes.sock"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.patterns-early",
+   "band": "3-5",
+   "title_ru": "Узоры и закономерности",
+   "activities": [
+    {
+     "kind": "pattern",
+     "does": "Taps the next bead of a colour pattern: red, blue, red, blue, ...",
+     "source": {
+      "goal": "AU.v9.math.f.algebra"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "pattern_row",
+     "ready": true
+    },
+    {
+     "kind": "missing",
+     "does": "Taps the piece that fills a gap in the middle of a pattern of shapes.",
+     "source": {
+      "thing": "a gap to fill in a pattern"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "pattern_row",
+     "ready": false
+    },
+    {
+     "kind": "rhythm",
+     "does": "Repeats a clap and stamp pattern after the voice, and the screen checks the beats.",
+     "source": {
+      "thing": "a sound pattern of clap and stamp"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "make",
+     "does": "Makes an own pattern on a scarf by tapping colours in turn.",
+     "source": {
+      "thing": "a pattern on a scarf"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "pattern_row",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.position-words",
+   "band": "3-5",
+   "title_ru": "Где? Вверху, внизу, впереди, сзади",
+   "activities": [
+    {
+     "kind": "find",
+     "does": "Taps the place where the voice says to put the bear: on, under or in the box.",
+     "source": {
+      "goal": "CN.guide.sci.6"
+     },
+     "pictures": [
+      "world.toys.teddy_bear",
+      "world.household.box"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the car that is in front, or the one behind.",
+     "source": {
+      "thing": "a car in front and behind"
+     },
+     "pictures": [
+      "world.toys.toy_car"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the hand that the voice names, left or right, on a child seen from the back.",
+     "source": {
+      "thing": "a child with a left and a right hand"
+     },
+     "pictures": [
+      "people.children.child_back"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.shapes-early",
+   "band": "3-5",
+   "title_ru": "Круг, квадрат, треугольник",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Taps the shape that the voice names among 4: a circle, a square, a triangle, an oval.",
+     "source": {
+      "goal": "RU.do.cog.a4.sensory"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "shape_set",
+     "ready": true
+    },
+    {
+     "kind": "sort",
+     "does": "Puts things into the round box or the square box: a plate, a book, an orange, a block.",
+     "source": {
+      "thing": "shapes found in a room"
+     },
+     "pictures": [
+      "world.household.plate",
+      "world.things.book",
+      "world.food.orange",
+      "world.toys.block",
+      "world.toys.ball"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "shadow",
+     "does": "Puts each shape into the hole of the same shape, as in a shape sorter.",
+     "source": {
+      "thing": "a shape sorter"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "shape_set",
+     "ready": true
+    },
+    {
+     "kind": "build",
+     "does": "Builds a house from shapes: picks the right shape for each slot of the outline.",
+     "source": {
+      "thing": "a picture built from shapes"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "shape_set",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.sorting-early",
+   "band": "3-5",
+   "title_ru": "Сортируем и считаем по группам",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Puts toys into hoops by colour.",
+     "source": {
+      "thing": "toys sorted by colour"
+     },
+     "pictures": [
+      "world.toys.ball",
+      "world.toys.block",
+      "world.toys.toy_car",
+      "world.toys.teddy_bear"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "odd",
+     "does": "Taps the odd one out among 4 pictures: three fruits and a carrot.",
+     "source": {
+      "thing": "the odd one out"
+     },
+     "pictures": [
+      "world.food.apple",
+      "world.food.banana",
+      "world.food.orange",
+      "world.food.carrot"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "count",
+     "does": "Counts the toys of one kind and makes that count; the screen checks it.",
+     "source": {
+      "thing": "a tally of toys"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "collect",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.subitize",
+   "band": "3-5",
+   "title_ru": "Сколько? Узнаём сразу",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Sees a dot pattern for 2 seconds and taps the number of dots among 3 dot cards.",
+     "source": {
+      "goal": "EN.eyfs.math.2"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "dice",
+     "ready": true
+    },
+    {
+     "kind": "compare",
+     "does": "Sees two groups of ducks at a glance and taps the group with more.",
+     "source": {
+      "goal": "CN.guide.sci.5"
+     },
+     "pictures": [
+      "world.animals.duck"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "missing",
+     "does": "Sees a group of ducks, some hide behind a bush, and taps how many hid.",
+     "source": {
+      "thing": "a quick look and hide game"
+     },
+     "pictures": [
+      "world.animals.duck"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "memory",
+     "does": "Finds two domino tiles with the same number of dots among face-down tiles.",
+     "source": {
+      "thing": "domino tiles"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "dice",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.time-of-day",
+   "band": "3-5",
+   "title_ru": "Части суток; вчера, сегодня, завтра",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts the morning, the day, the evening and the night in order.",
+     "source": {
+      "thing": "morning, day, evening and night pictures"
+     },
+     "pictures": [
+      "space.sky.sun",
+      "space.sky.moon",
+      "space.sky.star"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Hears an act (brush teeth before sleep, eat porridge) and taps the part of the day for it.",
+     "source": {
+      "thing": "a daily routine in order"
+     },
+     "pictures": [
+      "world.household.toothbrush",
+      "world.household.bed",
+      "world.food.porridge"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "next",
+     "does": "Taps the part of the day that comes after the one shown.",
+     "source": {
+      "goal": "RU.do.res.a4.by5"
+     },
+     "pictures": [
+      "space.sky.sun",
+      "space.sky.moon"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "explore",
+     "does": "Moves the sun across the sky with a slider and sees the sky change from morning to night.",
+     "source": {
+      "thing": "the sun moving across the sky"
+     },
+     "pictures": [
+      "space.sky.sun",
+      "space.sky.moon"
+     ],
+     "pictures_state": "files",
+     "today": "scene",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "people.children-world",
+   "band": "3-5",
+   "title_ru": "Дети разных стран",
+   "activities": [
+    {
+     "kind": "pairs",
+     "does": "Joins each home with its land: a yurt, a house on stilts, a log house.",
+     "source": {
+      "thing": "homes in different lands"
+     },
+     "pictures": [
+      "world.places.yurt",
+      "world.places.stilt_house",
+      "world.places.log_house"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "sort",
+     "does": "Dresses for hot and cold lands: puts clothes into two groups.",
+     "source": {
+      "thing": "clothes for hot and cold climates"
+     },
+     "pictures": [
+      "world.clothes.winter_hat",
+      "world.clothes.mittens",
+      "world.clothes.sun_hat",
+      "world.clothes.sandals"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "talk",
+     "does": "Says hello in another language after the voice, with a wave.",
+     "source": {
+      "thing": "greetings around the world"
+     },
+     "pictures": [
+      "people.children.wave"
+     ],
+     "pictures_state": "files",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "people.holidays-early",
+   "band": "3-5",
+   "title_ru": "Праздники и традиции",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Taps the thing of a holiday that the voice names: a birthday cake, a New Year tree.",
+     "source": {
+      "thing": "a birthday cake"
+     },
+     "pictures": [
+      "world.holidays.birthday_cake",
+      "world.holidays.new_year_tree",
+      "world.holidays.gift",
+      "world.holidays.lantern"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "make",
+     "does": "Decorates a New Year tree by tapping toys and colours.",
+     "source": {
+      "thing": "a New Year tree"
+     },
+     "pictures": [
+      "world.holidays.new_year_tree"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "count",
+     "does": "Puts as many pieces as own age (candles when collect gets a picture piece); the screen checks the count.",
+     "source": {
+      "thing": "a birthday cake"
+     },
+     "pictures": [
+      "world.holidays.birthday_cake"
+     ],
+     "pictures_state": "planned",
+     "today": "collect",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "people.home-place",
+   "band": "3-5",
+   "title_ru": "Моя улица, мой город, моя страна",
+   "activities": [
+    {
+     "kind": "find",
+     "does": "Taps the shop, the park or the playground on a simple street picture.",
+     "source": {
+      "thing": "a simple town map"
+     },
+     "pictures": [
+      "world.places.house",
+      "world.places.shop",
+      "world.places.slide",
+      "world.places.swing",
+      "world.places.sandbox"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the place where people buy bread among 3.",
+     "source": {
+      "thing": "a shop"
+     },
+     "pictures": [
+      "world.places.shop",
+      "world.places.house",
+      "world.places.slide"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "make",
+     "does": "Makes an own street: puts a house, a shop and a playground where it wants.",
+     "source": {
+      "thing": "a house and a street"
+     },
+     "pictures": [
+      "world.places.house",
+      "world.places.shop",
+      "world.places.slide"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "people.jobs-early",
+   "band": "3-5",
+   "title_ru": "Профессии взрослых",
+   "activities": [
+    {
+     "kind": "pairs",
+     "does": "Joins each worker with the tool of the job.",
+     "source": {
+      "thing": "tools of each job"
+     },
+     "pictures": [
+      "people.jobs.doctor",
+      "people.jobs.cook",
+      "people.jobs.builder",
+      "world.things.stethoscope",
+      "world.things.hammer",
+      "world.household.saucepan"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps who helps in a case: a fire, a sick child, a lost child.",
+     "source": {
+      "thing": "a firefighter"
+     },
+     "pictures": [
+      "people.jobs.firefighter",
+      "people.jobs.doctor",
+      "people.jobs.police_officer"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "people.my-family",
+   "band": "3-5",
+   "title_ru": "Моя семья",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Taps the family member that the voice names: the grandmother, the baby.",
+     "source": {
+      "goal": "RU.do.cog.a3.world"
+     },
+     "pictures": [
+      "people.family.mother",
+      "people.family.father",
+      "people.family.grandmother",
+      "people.family.grandfather",
+      "people.family.baby"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "order",
+     "does": "Puts the family from the youngest to the oldest.",
+     "source": {
+      "thing": "a baby"
+     },
+     "pictures": [
+      "people.family.baby",
+      "people.family.sister",
+      "people.family.mother",
+      "people.family.grandmother"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "talk",
+     "does": "Tells who is in own family while the screen shows family pictures.",
+     "source": {
+      "goal": "EN.eyfs.uw.1"
+     },
+     "pictures": [
+      "people.family.mother",
+      "people.family.father"
+     ],
+     "pictures_state": "planned",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "people.then-now",
+   "band": "3-5",
+   "title_ru": "Раньше и теперь",
+   "activities": [
+    {
+     "kind": "pairs",
+     "does": "Joins each old thing with its new one: a candle and a lamp, an old and a new phone.",
+     "source": {
+      "thing": "an old and a new telephone"
+     },
+     "pictures": [
+      "world.things.old_phone",
+      "world.things.smartphone",
+      "world.things.candle",
+      "world.household.lamp",
+      "world.transport.old_car",
+      "world.transport.car"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "order",
+     "does": "Puts a baby, a child and an adult in the order of growing.",
+     "source": {
+      "thing": "a baby, a child and an adult"
+     },
+     "pictures": [
+      "people.family.baby",
+      "people.family.mother",
+      "people.children.child_front"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "sort",
+     "does": "Sorts toys into old and new.",
+     "source": {
+      "thing": "old and new toys"
+     },
+     "pictures": [
+      "world.toys.ball",
+      "world.toys.spinning_top"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "people.transport",
+   "band": "3-5",
+   "title_ru": "Транспорт",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Sorts transport into road, rail, water and air.",
+     "source": {
+      "thing": "a road, a rail track and an airport"
+     },
+     "pictures": [
+      "world.transport.car",
+      "world.transport.train",
+      "world.transport.plane",
+      "world.transport.ship",
+      "world.transport.bicycle",
+      "world.things.bus"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "listen",
+     "does": "Hears a train or a fire engine and taps it.",
+     "source": {
+      "thing": "a fire engine"
+     },
+     "pictures": [
+      "world.transport.train",
+      "world.transport.fire_engine",
+      "world.transport.ambulance"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps who goes to a fire and who goes to a sick person.",
+     "source": {
+      "thing": "an ambulance"
+     },
+     "pictures": [
+      "world.transport.fire_engine",
+      "world.transport.ambulance",
+      "world.things.bus"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.animal-babies",
+   "band": "3-5",
+   "title_ru": "Животные и их детёныши",
+   "activities": [
+    {
+     "kind": "pairs",
+     "does": "Joins each baby with its mother: kitten and cat, calf and cow, chick and hen, puppy and dog.",
+     "source": {
+      "goal": "RU.do.speech.a3.grammar"
+     },
+     "pictures": [
+      "world.animals.cat",
+      "world.animals.kitten",
+      "world.animals.cow",
+      "world.animals.calf",
+      "world.animals.chicken",
+      "world.animals.chick",
+      "world.animals.dog",
+      "world.animals.puppy"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Hears the name of a baby and taps its mother among 3.",
+     "source": {
+      "thing": "a duck and a duckling"
+     },
+     "pictures": [
+      "world.animals.duck",
+      "world.animals.chicken",
+      "world.animals.cat",
+      "world.animals.duckling"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "order",
+     "does": "Puts frog eggs, a tadpole, a tadpole with legs and a frog in order.",
+     "source": {
+      "thing": "a frog and a tadpole"
+     },
+     "pictures": [
+      "world.animals.frog_eggs",
+      "world.animals.tadpole",
+      "world.animals.tadpole_legs",
+      "world.animals.frog"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "id": "world.birds-insects-fish",
+   "band": "3-5",
+   "title_ru": "Птицы, насекомые, рыбы",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Puts animals into birds, insects and fish.",
+     "source": {
+      "goal": "RU.do.cog.a4.nature"
+     },
+     "pictures": [
+      "world.animals.sparrow",
+      "world.animals.duck",
+      "world.animals.owl",
+      "world.animals.butterfly",
+      "world.animals.bee",
+      "world.animals.ladybug",
+      "world.animals.fish"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the good food for birds in winter among 3.",
+     "source": {
+      "thing": "a bird feeder in winter"
+     },
+     "pictures": [
+      "world.things.bird_feeder"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "find",
+     "does": "Finds the ladybird, the bee and the butterfly in a meadow picture.",
+     "source": {
+      "goal": "EN.eyfs.uw.7"
+     },
+     "pictures": [
+      "world.animals.ladybug",
+      "world.animals.bee",
+      "world.animals.butterfly"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.care-for-nature-early",
+   "band": "3-5",
+   "title_ru": "Бережём природу",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Puts litter into the bin with the same picture mark.",
+     "source": {
+      "thing": "recycling bins"
+     },
+     "pictures": [
+      "world.things.litter_bin"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps what a flower needs to grow among 3.",
+     "source": {
+      "thing": "watering a plant"
+     },
+     "pictures": [
+      "world.things.watering_can",
+      "world.plants.potted_plant"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps what is good to give birds in winter.",
+     "source": {
+      "thing": "feeding birds in winter"
+     },
+     "pictures": [
+      "world.things.bird_feeder",
+      "world.animals.sparrow"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.explore-why",
+   "band": "3-5",
+   "title_ru": "Почемучки: наблюдаем и пробуем",
+   "activities": [
+    {
+     "kind": "predict",
+     "does": "Guesses which car rolls farther, from a high or a low ramp, then lets it roll.",
+     "source": {
+      "thing": "a toy car on a ramp"
+     },
+     "pictures": [
+      "world.toys.toy_car"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": "ramp",
+     "ready": true
+    },
+    {
+     "kind": "order",
+     "does": "Puts a before and an after picture in order: a seed and a sprout.",
+     "source": {
+      "thing": "a before and after picture"
+     },
+     "pictures": [
+      "world.food.tomato_seed",
+      "world.plants.sprout"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "explore",
+     "does": "Moves a magnifier over a picture and sees the ladybird large.",
+     "source": {
+      "thing": "a magnifying glass"
+     },
+     "pictures": [
+      "world.things.magnifier",
+      "world.animals.ladybug"
+     ],
+     "pictures_state": "planned",
+     "today": "scene",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.fruit-vegetables",
+   "band": "3-5",
+   "title_ru": "Овощи, фрукты, ягоды",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Puts foods into the fruit basket or the vegetable bed.",
+     "source": {
+      "goal": "RU.do.cog.a3.nature"
+     },
+     "pictures": [
+      "world.food.apple",
+      "world.food.banana",
+      "world.food.orange",
+      "world.food.carrot",
+      "world.food.potato",
+      "world.food.cucumber"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the food that the voice describes by colour and taste: yellow and sweet.",
+     "source": {
+      "goal": "CN.guide.sci.3"
+     },
+     "pictures": [
+      "world.food.banana",
+      "world.food.lemon",
+      "world.food.carrot"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "count",
+     "does": "Puts as many pieces into the basket as the voice says (strawberries when collect gets a picture piece); the screen checks the count.",
+     "source": {
+      "thing": "a basket"
+     },
+     "pictures": [
+      "world.food.strawberry",
+      "world.things.basket"
+     ],
+     "pictures_state": "files",
+     "today": "collect",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.materials-touch",
+   "band": "3-5",
+   "title_ru": "Материалы: какие они на ощупь",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Hears a feel word (soft, hard, rough) and taps the thing that fits among 3.",
+     "source": {
+      "thing": "hard and soft"
+     },
+     "pictures": [
+      "world.toys.teddy_bear",
+      "world.things.pebble",
+      "world.plants.pine_cone",
+      "world.clothes.mittens"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "sort",
+     "does": "Puts things into soft and hard.",
+     "source": {
+      "thing": "hard and soft"
+     },
+     "pictures": [
+      "world.toys.teddy_bear",
+      "world.toys.block",
+      "world.clothes.mittens",
+      "world.things.pebble",
+      "world.things.key"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Hears a description of a hidden thing in a feely bag and taps what is in the bag.",
+     "source": {
+      "thing": "a feely bag"
+     },
+     "pictures": [
+      "world.things.key",
+      "world.things.pebble",
+      "world.toys.teddy_bear",
+      "world.plants.pine_cone"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.pets-farm-animals",
+   "band": "3-5",
+   "title_ru": "Домашние животные",
+   "activities": [
+    {
+     "kind": "listen",
+     "does": "Hears an animal sound first and taps the animal among 4.",
+     "source": {
+      "thing": "animal sounds"
+     },
+     "pictures": [
+      "world.animals.cow",
+      "world.animals.sheep",
+      "world.animals.pig",
+      "world.animals.dog"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "sort",
+     "does": "Puts the animals into the farm yard or the house.",
+     "source": {
+      "thing": "a farm yard"
+     },
+     "pictures": [
+      "world.animals.cow",
+      "world.animals.pig",
+      "world.animals.sheep",
+      "world.animals.cat",
+      "world.animals.dog",
+      "world.animals.rabbit"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the animal that the voice describes: it gives milk, it says meow.",
+     "source": {
+      "goal": "RU.do.cog.a3.nature"
+     },
+     "pictures": [
+      "world.animals.cow",
+      "world.animals.cat",
+      "world.animals.dog",
+      "world.animals.chicken"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.plants-early",
+   "band": "3-5",
+   "title_ru": "Деревья, кустарники, цветы",
+   "activities": [
+    {
+     "kind": "pairs",
+     "does": "Joins each leaf with its tree: oak, birch, maple.",
+     "source": {
+      "thing": "leaves of different shapes"
+     },
+     "pictures": [
+      "world.plants.leaf_oak",
+      "world.plants.leaf_birch",
+      "world.plants.leaf_maple",
+      "world.plants.oak",
+      "world.plants.birch"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "sort",
+     "does": "Puts plants into trees, bushes and flowers.",
+     "source": {
+      "goal": "RU.do.cog.a3.nature"
+     },
+     "pictures": [
+      "world.plants.birch",
+      "world.plants.oak",
+      "world.plants.fir",
+      "world.plants.bush",
+      "world.plants.dandelion",
+      "world.plants.daisy"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "order",
+     "does": "Puts a seed, a sprout and a flower in the order of growth.",
+     "source": {
+      "thing": "a seed and a sprout"
+     },
+     "pictures": [
+      "world.food.tomato_seed",
+      "world.plants.sprout",
+      "world.plants.flower"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "shadow",
+     "does": "Taps the leaf that fits a leaf shadow among 3.",
+     "source": {
+      "thing": "leaves of different shapes"
+     },
+     "pictures": [
+      "world.plants.leaf_oak",
+      "world.plants.leaf_birch",
+      "world.plants.leaf_maple"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.seasons-weather-early",
+   "band": "3-5",
+   "title_ru": "Времена года и погода",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Dresses for the season: puts clothes into winter and summer.",
+     "source": {
+      "thing": "clothes for each season"
+     },
+     "pictures": [
+      "world.clothes.winter_hat",
+      "world.clothes.mittens",
+      "world.clothes.rubber_boots",
+      "world.clothes.sun_hat",
+      "world.clothes.sandals"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "order",
+     "does": "Puts the birch of winter, spring, summer and autumn in order.",
+     "source": {
+      "thing": "a winter, a spring, a summer and an autumn scene"
+     },
+     "pictures": [
+      "world.plants.birch_winter",
+      "world.plants.birch_spring",
+      "world.plants.birch",
+      "world.plants.birch_autumn"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the weather that the voice describes: wet, white and cold.",
+     "source": {
+      "thing": "sun, rain, snow, wind and clouds"
+     },
+     "pictures": [
+      "space.sky.sun",
+      "world.weather.cloud",
+      "world.weather.rain_cloud",
+      "world.weather.snowflake"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.water-sand-ice",
+   "band": "3-5",
+   "title_ru": "Вода, песок, снег и лёд",
+   "activities": [
+    {
+     "kind": "predict",
+     "does": "Guesses whether a toy floats or sinks, then drops it into the water.",
+     "source": {
+      "thing": "floating and sinking toys"
+     },
+     "pictures": [
+      "world.toys.ball",
+      "world.toys.paper_boat",
+      "world.things.key",
+      "world.things.pebble"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "predict",
+     "does": "Guesses what happens to ice in a warm room, then runs the time.",
+     "source": {
+      "thing": "ice melting"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "sort",
+     "does": "Puts things into the groups 'floats' and 'sinks'.",
+     "source": {
+      "thing": "floating and sinking toys"
+     },
+     "pictures": [
+      "world.toys.ball",
+      "world.toys.paper_boat",
+      "world.things.key",
+      "world.things.pebble"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.wild-animals",
+   "band": "3-5",
+   "title_ru": "Дикие животные и где они живут",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Puts animals into the forest or the hot land.",
+     "source": {
+      "thing": "a forest and a hot land compared"
+     },
+     "pictures": [
+      "world.animals.fox",
+      "world.animals.bear",
+      "world.animals.wolf",
+      "world.animals.lion",
+      "world.animals.elephant",
+      "world.animals.giraffe"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins each animal with its home: a den, a burrow, a nest.",
+     "source": {
+      "thing": "a den, a hole and a nest"
+     },
+     "pictures": [
+      "world.animals.bear",
+      "world.animals.fox",
+      "world.animals.owl",
+      "world.homes.den",
+      "world.homes.burrow",
+      "world.homes.nest"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "listen",
+     "does": "Hears a wolf howl or a lion roar and taps the animal.",
+     "source": {
+      "goal": "RU.do.cog.a3.nature"
+     },
+     "pictures": [
+      "world.animals.wolf",
+      "world.animals.lion",
+      "world.animals.bear"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "arts.artists-artworks",
+   "band": "5-7",
+   "title_ru": "Художники, картины, архитектура",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Sorts pictures into portrait, landscape and still life.",
+     "source": {
+      "thing": "a portrait"
+     },
+     "pictures": [
+      "world.art.framed_landscape",
+      "world.art.still_life"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "make",
+     "does": "Designs a fairy-tale house by picking a roof, walls and windows.",
+     "source": {
+      "thing": "a fairy-tale house design"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "talk",
+     "does": "Describes a painting after the voice asks what is in it.",
+     "source": {
+      "goal": "RU.noo.art.g1.art-perception"
+     },
+     "pictures": [
+      "world.art.framed_landscape"
+     ],
+     "pictures_state": "files",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "arts.music-listening",
+   "band": "5-7",
+   "title_ru": "Слушание музыки",
+   "activities": [
+    {
+     "kind": "listen",
+     "does": "Hears an instrument and taps it among 4.",
+     "source": {
+      "thing": "an orchestra"
+     },
+     "pictures": [
+      "world.music.violin",
+      "world.music.piano",
+      "world.music.trumpet",
+      "world.music.flute"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Hears a march or a dance and taps the matching picture.",
+     "source": {
+      "thing": "a march, a dance and a song"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "compare",
+     "does": "Hears two pieces and taps the faster one.",
+     "source": {
+      "thing": "fast and slow"
+     },
+     "pictures": [
+      "world.animals.hare",
+      "world.animals.turtle"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "body.body-senses",
+   "band": "5-7",
+   "title_ru": "Части тела и органы чувств",
+   "activities": [
+    {
+     "kind": "find",
+     "does": "Taps the body part or the organ that the voice names on a body picture.",
+     "source": {
+      "thing": "a labelled body diagram"
+     },
+     "pictures": [
+      "body.human.heart",
+      "body.human.skeleton"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins each sense with its organ.",
+     "source": {
+      "thing": "the five senses and their organs"
+     },
+     "pictures": [
+      "body.human.eye",
+      "body.human.ear",
+      "body.outside.face",
+      "body.outside.hand"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "explore",
+     "does": "Moves a slider from rest to running and sees the heart beat faster.",
+     "source": {
+      "thing": "a heartbeat"
+     },
+     "pictures": [
+      "body.human.heart"
+     ],
+     "pictures_state": "files",
+     "today": "scene",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "body.healthy-habits",
+   "band": "5-7",
+   "title_ru": "Здоровый образ жизни: еда, движение, гигиена",
+   "activities": [
+    {
+     "kind": "build",
+     "does": "Fills a healthy plate: puts foods into its parts.",
+     "source": {
+      "thing": "a healthy plate"
+     },
+     "pictures": [
+      "world.household.plate",
+      "world.food.carrot",
+      "world.food.apple",
+      "world.food.bread",
+      "world.food.porridge"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "order",
+     "does": "Puts the steps of brushing teeth in order.",
+     "source": {
+      "thing": "brushing teeth twice a day"
+     },
+     "pictures": [
+      "world.household.toothbrush",
+      "world.household.toothpaste"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "follow",
+     "does": "Does morning exercises along with a moving figure.",
+     "source": {
+      "thing": "morning exercises"
+     },
+     "pictures": [
+      "people.children.stretching",
+      "people.children.jumping"
+     ],
+     "pictures_state": "files",
+     "today": "scene",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "body.safety-roads-home",
+   "band": "5-7",
+   "title_ru": "Безопасность: дорога, дом, незнакомые люди",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts the steps of a zebra crossing in order: stop, look, go.",
+     "source": {
+      "thing": "a zebra crossing"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "traffic_light",
+     "ready": true
+    },
+    {
+     "kind": "sort",
+     "does": "Sorts home things into safe and dangerous.",
+     "source": {
+      "thing": "a fire hazard"
+     },
+     "pictures": [
+      "world.things.candle",
+      "world.things.matches",
+      "world.household.iron",
+      "world.household.scissors",
+      "world.household.knife",
+      "world.household.medicine"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps what to do when lost in a crowd among 3.",
+     "source": {
+      "thing": "a plan for being lost in a crowd"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "feelings.emotions-words",
+   "band": "5-7",
+   "title_ru": "Называем чувства и справляемся с ними",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Taps the face that a feeling word names, worried and proud included.",
+     "source": {
+      "goal": "EN.rshe.health.wellbeing"
+     },
+     "pictures": [
+      "people.feelings.happy",
+      "people.feelings.sad",
+      "people.feelings.worried",
+      "people.feelings.proud",
+      "people.feelings.angry"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "make",
+     "does": "Sets a scale of feelings to show how strong its own feeling is; no answer is wrong.",
+     "source": {
+      "thing": "a scale of feelings"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "feelings_scale",
+     "ready": false
+    },
+    {
+     "kind": "follow",
+     "does": "Breathes with a circle that grows and shrinks, to calm down.",
+     "source": {
+      "thing": "a calm breathing picture"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "scene",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "feelings.friendship-conflict",
+   "band": "5-7",
+   "title_ru": "Дружба и решение споров",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts the steps of making up in order: stop, say sorry, play again.",
+     "source": {
+      "thing": "making up"
+     },
+     "pictures": [
+      "people.children.toy_argument",
+      "people.children.hug"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps what to do when a friend sits alone.",
+     "source": {
+      "thing": "a friend who feels left out"
+     },
+     "pictures": [
+      "people.children.alone",
+      "people.children.teamwork"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "feelings.online-safety-early",
+   "band": "5-7",
+   "title_ru": "Безопасно с экраном и интернетом",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Sorts details into safe to share and private.",
+     "source": {
+      "thing": "a private detail kept secret"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps what to do when something online upsets: tell an adult, keep it secret, click more.",
+     "source": {
+      "thing": "telling an adult about something upsetting"
+     },
+     "pictures": [
+      "people.family.mother",
+      "world.devices.tablet"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "feelings.respect-manners",
+   "band": "5-7",
+   "title_ru": "Уважение и вежливость",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Sorts acts into polite and rude.",
+     "source": {
+      "thing": "please, thank you and sorry"
+     },
+     "pictures": [
+      "people.children.handshake",
+      "people.children.bow",
+      "people.children.wave"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps who to give a seat to on a bus.",
+     "source": {
+      "thing": "respect for older people"
+     },
+     "pictures": [
+      "people.family.grandmother",
+      "people.family.grandfather",
+      "world.household.chair"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "talk",
+     "does": "Plays a greeting with the voice in several ways: a wave, a handshake, a bow.",
+     "source": {
+      "thing": "greetings"
+     },
+     "pictures": [
+      "people.children.wave",
+      "people.children.handshake",
+      "people.children.bow"
+     ],
+     "pictures_state": "files",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "feelings.responsibility",
+   "band": "5-7",
+   "title_ru": "Честность, ответственность, старание",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts the steps of putting a mistake right in order: a broken cup, say it, sweep, sorry.",
+     "source": {
+      "thing": "a mistake and putting it right"
+     },
+     "pictures": [
+      "world.household.cup",
+      "world.household.broom"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins each duty with its tool: feed the cat and a bowl, water the plant and a can.",
+     "source": {
+      "thing": "caring for a pet"
+     },
+     "pictures": [
+      "world.animals.cat",
+      "world.household.pet_bowl",
+      "world.things.watering_can"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the honest answer in a short story.",
+     "source": {
+      "thing": "telling the truth"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.alphabet-order",
+   "band": "5-7",
+   "title_ru": "Алфавит: порядок букв",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts 4 to 5 letter cards in the order of the alphabet.",
+     "source": {
+      "thing": "an ordering game with letter cards"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "next",
+     "does": "Taps the letter that comes after a given letter in a strip with a gap.",
+     "source": {
+      "thing": "a letter strip in script order"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.blending-reading",
+   "band": "5-7",
+   "title_ru": "Читаем по слогам и целыми словами",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts syllable tiles in order to make the word of the picture.",
+     "source": {
+      "thing": "a word builder with tiles"
+     },
+     "pictures": [
+      "world.animals.fish",
+      "world.food.berries"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Reads a word under a row of pictures and taps the picture that the word names among 3.",
+     "source": {
+      "thing": "a word under a picture"
+     },
+     "pictures": [
+      "world.animals.cat",
+      "world.animals.fish",
+      "world.food.berries"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins 3 whole-word cards with their pictures.",
+     "source": {
+      "thing": "a whole-word card"
+     },
+     "pictures": [
+      "world.animals.cat",
+      "world.animals.fish",
+      "world.things.book"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.books-library",
+   "band": "5-7",
+   "title_ru": "Книга: обложка, оглавление, выбор книги",
+   "activities": [
+    {
+     "kind": "find",
+     "does": "Taps the title, the author line and the picture on a book cover.",
+     "source": {
+      "thing": "a book cover with a title area"
+     },
+     "pictures": [
+      "world.things.book"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "sort",
+     "does": "Puts books on two shelves: tales and encyclopedias.",
+     "source": {
+      "thing": "a library shelf"
+     },
+     "pictures": [
+      "world.things.book",
+      "world.things.encyclopedia",
+      "world.household.bookshelf"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the right way to care for a book among 3 pictures.",
+     "source": {
+      "thing": "a book care sign"
+     },
+     "pictures": [
+      "world.things.book",
+      "world.things.bookmark"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.folk-tales-fables",
+   "band": "5-7",
+   "title_ru": "Сказки, басни, малые фольклорные жанры",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts 4 cards of a tale in the order of the story.",
+     "source": {
+      "thing": "story order cards"
+     },
+     "pictures": [
+      "world.animals.fox",
+      "world.animals.hare",
+      "world.animals.wolf"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Hears a riddle about an animal and taps the answer among 4 pictures.",
+     "source": {
+      "thing": "a riddle card"
+     },
+     "pictures": [
+      "world.animals.fox",
+      "world.animals.hare",
+      "world.animals.wolf",
+      "world.animals.fish"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "odd",
+     "does": "Taps the one ordinary thing among magic things of tales.",
+     "source": {
+      "goal": "RU.noo.lit.g1.wonders-fantasy"
+     },
+     "pictures": [
+      "world.things.magic_wand",
+      "world.things.flying_carpet",
+      "world.things.oil_lamp",
+      "world.things.key"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "talk",
+     "does": "Says the lesson of a short fable after the voice tells it.",
+     "source": {
+      "thing": "a fable with a moral card"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.handwriting",
+   "band": "5-7",
+   "title_ru": "Учимся писать буквы",
+   "activities": [
+    {
+     "kind": "trace",
+     "does": "Traces a letter from its start dot in the stroke order, inside the writing line.",
+     "source": {
+      "thing": "stroke order numbers"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "find",
+     "does": "Taps the start dot of a letter among 3 dots on a big letter.",
+     "source": {
+      "thing": "a starting point dot"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.letters-sounds",
+   "band": "5-7",
+   "title_ru": "Буквы и звуки",
+   "activities": [
+    {
+     "kind": "pairs",
+     "does": "Joins each letter tile with the picture whose word starts with it, 3 pairs.",
+     "source": {
+      "thing": "a sound to letter matching game"
+     },
+     "pictures": [
+      "world.food.carrot",
+      "world.animals.fox",
+      "world.animals.owl",
+      "world.animals.cat"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the big form of a letter among its small and big forms, in a script that has them.",
+     "source": {
+      "thing": "a big and a small form of a letter where the script has them"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "find",
+     "does": "Taps on a letter wall the letter of a word that the voice says.",
+     "source": {
+      "thing": "a letter wall"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.poems",
+   "band": "5-7",
+   "title_ru": "Стихи: рифма и ритм",
+   "activities": [
+    {
+     "kind": "pairs",
+     "does": "Joins pairs of pictures whose words rhyme in the language of the request.",
+     "source": {
+      "thing": "two rhyming pictures"
+     },
+     "pictures": [
+      "world.animals.cat",
+      "world.weather.snowflake"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Hears a short poem and taps the mood face that fits it.",
+     "source": {
+      "thing": "a mood face for a poem"
+     },
+     "pictures": [
+      "people.feelings.happy",
+      "people.feelings.sad"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "rhythm",
+     "does": "Taps the beat of a line of a poem with the voice, and the screen checks the beats.",
+     "source": {
+      "thing": "a rhythm beat bar"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.reading-short-texts",
+   "band": "5-7",
+   "title_ru": "Читаем короткие тексты и понимаем их",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Reads one sentence and taps the picture that fits it among 3.",
+     "source": {
+      "thing": "a picture and sentence match"
+     },
+     "pictures": [
+      "world.animals.dog",
+      "world.animals.hedgehog",
+      "world.animals.cat",
+      "world.animals.squirrel"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Hears or reads a short text and answers who and where by taps on pictures.",
+     "source": {
+      "thing": "who, where and what question cards"
+     },
+     "pictures": [
+      "world.animals.hedgehog",
+      "world.animals.squirrel"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "order",
+     "does": "Puts 3 sentence cards of a short story in order.",
+     "source": {
+      "goal": "EN.nc.eng.y2.comp"
+     },
+     "pictures": [
+      "world.animals.hedgehog"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.sentence-punctuation",
+   "band": "5-7",
+   "title_ru": "Предложение и знаки в конце предложения",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts word tiles into a sentence and puts the end mark at its end.",
+     "source": {
+      "thing": "a jumbled sentence to rebuild"
+     },
+     "pictures": [
+      "world.animals.cat",
+      "world.animals.dog"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Hears a sentence said as a question, a statement or a call and taps its end mark among 3.",
+     "source": {
+      "thing": "a question mark"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "find",
+     "does": "Taps the place where one sentence ends and the next one starts in a row of word tiles.",
+     "source": {
+      "goal": "RU.noo.rus.g1.syntax"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.sound-analysis",
+   "band": "5-7",
+   "title_ru": "Слышим звуки в слове: слоги, первый и последний звук",
+   "activities": [
+    {
+     "kind": "count",
+     "does": "Hears a word by syllables and makes the count of syllables with pieces; the screen checks it.",
+     "source": {
+      "goal": "RU.do.speech.a5.literacy"
+     },
+     "pictures": [
+      "world.animals.cow"
+     ],
+     "pictures_state": "files",
+     "today": "collect",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "find",
+     "does": "Taps the stressed syllable in a row of syllable tiles of a word.",
+     "source": {
+      "thing": "a stress mark"
+     },
+     "pictures": [
+      "world.transport.car"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "find",
+     "does": "Taps the chip of the vowel in the chip row of a short word.",
+     "source": {
+      "thing": "vowel and consonant colour chips"
+     },
+     "pictures": [
+      "world.animals.cat"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Hears a word and taps the chip scheme that fits it among 3.",
+     "source": {
+      "thing": "a word scheme strip"
+     },
+     "pictures": [
+      "world.animals.cat"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.speaking-group",
+   "band": "5-7",
+   "title_ru": "Говорим и слушаем в группе",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts 3 to 4 story pictures in order and tells the story by voice.",
+     "source": {
+      "thing": "a story told from pictures"
+     },
+     "pictures": [
+      "world.animals.puppy",
+      "world.toys.ball"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "talk",
+     "does": "Plays a phone call or a table talk with the voice, turn by turn.",
+     "source": {
+      "thing": "an etiquette scene at a table or on the phone"
+     },
+     "pictures": [
+      "world.things.smartphone"
+     ],
+     "pictures_state": "planned",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps what to do to speak in class among 3 pictures: raise a hand, shout, wait.",
+     "source": {
+      "thing": "a raised hand"
+     },
+     "pictures": [
+      "people.children.raised_hand"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.spelling-early",
+   "band": "5-7",
+   "title_ru": "Пишем слова: первые правила",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts letter tiles in order to spell a word that the voice says; the screen checks the order.",
+     "source": {
+      "thing": "a letter tile set"
+     },
+     "pictures": [
+      "world.animals.hedgehog"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "find",
+     "does": "Taps the tricky place of a word in a row of letter tiles.",
+     "source": {
+      "thing": "a word with a tricky part marked"
+     },
+     "pictures": [
+      "world.animals.hedgehog"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "sort",
+     "does": "Sorts word cards into the words of one family and the others.",
+     "source": {
+      "thing": "a word family list"
+     },
+     "pictures": [
+      "world.plants.fir"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.word-forms",
+   "band": "5-7",
+   "title_ru": "Формы слов и согласование в речи",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Taps the tile with one thing or with many, as the word form that it hears says.",
+     "source": {
+      "thing": "one and many objects"
+     },
+     "pictures": [
+      "world.animals.hedgehog",
+      "world.food.apple"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins two pictures that make one compound word in the language of the request.",
+     "source": {
+      "thing": "a word built from two pictures"
+     },
+     "pictures": [
+      "world.transport.ship"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "order",
+     "does": "Puts pictures of yesterday, today and tomorrow in the order of the tense that the voice uses.",
+     "source": {
+      "thing": "past, present and future pictures"
+     },
+     "pictures": [
+      "world.plants.sprout",
+      "world.plants.tomato_plant"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.word-kinds-early",
+   "band": "5-7",
+   "title_ru": "Слова-предметы, слова-действия, слова-признаки",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Sorts 6 cards into three groups: things, actions and features.",
+     "source": {
+      "thing": "a sorting board with three groups"
+     },
+     "pictures": [
+      "world.toys.ball",
+      "world.household.cup",
+      "world.household.chair",
+      "people.children.running",
+      "people.children.jumping",
+      "people.children.drawing"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Hears a question word (who? what does he do?) and taps the picture that answers it.",
+     "source": {
+      "thing": "who, what does and which question cards"
+     },
+     "pictures": [
+      "people.children.running",
+      "people.children.sleeping",
+      "world.toys.ball"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.word-meanings-early",
+   "band": "5-7",
+   "title_ru": "Значение слова: синонимы, антонимы, многозначность",
+   "activities": [
+    {
+     "kind": "pairs",
+     "does": "Joins each picture with its opposite: big and small, full and empty.",
+     "source": {
+      "thing": "a pair of opposite pictures"
+     },
+     "pictures": [
+      "world.animals.elephant",
+      "world.animals.hamster"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "odd",
+     "does": "Taps the picture that the group word does not name among 4 (three fruits and a key).",
+     "source": {
+      "thing": "a group name for a set of pictures"
+     },
+     "pictures": [
+      "world.food.apple",
+      "world.food.banana",
+      "world.food.orange",
+      "world.things.key"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "talk",
+     "does": "Says the same feeling with another word after the voice.",
+     "source": {
+      "goal": "RU.do.speech.a6.vocab"
+     },
+     "pictures": [
+      "people.feelings.happy"
+     ],
+     "pictures_state": "planned",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "language.writing-short-texts",
+   "band": "5-7",
+   "title_ru": "Пишем предложения и маленькие тексты",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts the start, the middle and the end of a short story in order from pictures.",
+     "source": {
+      "thing": "a three-part story plan"
+     },
+     "pictures": [
+      "world.weather.snowman",
+      "world.animals.puppy"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "talk",
+     "does": "Says a sentence for a picture prompt, and the model writes it under the picture with the child.",
+     "source": {
+      "thing": "a picture prompt"
+     },
+     "pictures": [
+      "world.weather.snowman"
+     ],
+     "pictures_state": "planned",
+     "today": "show",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "build",
+     "does": "Fills a sentence frame with picture cards: who, does what, where.",
+     "source": {
+      "thing": "a sentence frame"
+     },
+     "pictures": [
+      "world.animals.puppy",
+      "world.weather.snowman"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "making.algorithms",
+   "band": "5-7",
+   "title_ru": "Алгоритмы и простые программы",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts the steps of brushing teeth in order as an algorithm.",
+     "source": {
+      "thing": "a sequence of steps"
+     },
+     "pictures": [
+      "world.household.toothbrush"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "order",
+     "does": "Gives a robot a list of arrow moves through a maze and runs it.",
+     "source": {
+      "thing": "a maze with commands"
+     },
+     "pictures": [
+      "world.toys.toy_robot"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": "grid_path",
+     "ready": false
+    },
+    {
+     "kind": "find",
+     "does": "Finds the wrong step in a list of steps and taps it.",
+     "source": {
+      "thing": "finding a mistake in steps"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "making.design-process",
+   "band": "5-7",
+   "title_ru": "Проект: придумать, сделать, проверить",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts the steps of a project in order: think, draw, make, test, improve.",
+     "source": {
+      "thing": "a problem to solve"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "predict",
+     "does": "Guesses whether a paper bridge holds a load, then tests it.",
+     "source": {
+      "thing": "testing it"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "predict",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the best material for a bird feeder among 3.",
+     "source": {
+      "thing": "choosing materials"
+     },
+     "pictures": [
+      "world.things.bird_feeder",
+      "world.household.box",
+      "world.toys.block"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "making.digital-devices",
+   "band": "5-7",
+   "title_ru": "Компьютер и устройства",
+   "activities": [
+    {
+     "kind": "find",
+     "does": "Taps the screen, the keyboard and the mouse on a computer.",
+     "source": {
+      "thing": "a keyboard and a mouse"
+     },
+     "pictures": [
+      "world.devices.computer"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins each device with its work: a camera takes pictures.",
+     "source": {
+      "thing": "a camera"
+     },
+     "pictures": [
+      "world.devices.camera",
+      "world.devices.tablet",
+      "world.devices.computer",
+      "world.things.smartphone"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.add-sub-hundred",
+   "band": "5-7",
+   "title_ru": "Сложение и вычитание в пределах ста",
+   "activities": [
+    {
+     "kind": "build",
+     "does": "Adds two numbers with tens and ones blocks and trades ten ones for a ten.",
+     "source": {
+      "thing": "ten ones exchanged for a ten"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "base_ten",
+     "ready": false
+    },
+    {
+     "kind": "dial",
+     "does": "Jumps by tens on a number line from 47 and stops at 57.",
+     "source": {
+      "thing": "jumps of ten on a number line"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "number_line",
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the right answer of a sum among 3, then checks it with the inverse arrow.",
+     "source": {
+      "thing": "an inverse check arrow"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.add-subtract-20",
+   "band": "5-7",
+   "title_ru": "Сложение и вычитание в пределах двадцати",
+   "activities": [
+    {
+     "kind": "count",
+     "does": "Hears a story (5 birds, 2 fly away) and makes the count that is left; the screen checks it.",
+     "source": {
+      "goal": "US.ccss.K.OA.A.2"
+     },
+     "pictures": [
+      "world.animals.sparrow",
+      "world.plants.birch"
+     ],
+     "pictures_state": "planned",
+     "today": "collect",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "dial",
+     "does": "Jumps on a number line from 8 by 5 and stops at the sum.",
+     "source": {
+      "thing": "a jump on a number line"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "number_line",
+     "ready": false
+    },
+    {
+     "kind": "missing",
+     "does": "Taps the missing number of 7 + ? = 10 among 3.",
+     "source": {
+      "thing": "a missing number box"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "part_whole",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.charts-tables-early",
+   "band": "5-7",
+   "title_ru": "Таблицы и пиктограммы",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Sorts weather pictures into groups, and the chart grows a bar for each group.",
+     "source": {
+      "goal": "US.ccss.K.MD.B.3"
+     },
+     "pictures": [
+      "space.sky.sun",
+      "world.weather.cloud",
+      "world.weather.rain_cloud"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Reads a pictogram and taps the group with the most.",
+     "source": {
+      "thing": "a question about the most and the fewest"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "pictogram",
+     "ready": false
+    },
+    {
+     "kind": "count",
+     "does": "Counts the marks of a tally chart and makes the count; the screen checks it.",
+     "source": {
+      "thing": "a tally chart"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "collect",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.clock-calendar",
+   "band": "5-7",
+   "title_ru": "Часы и календарь",
+   "activities": [
+    {
+     "kind": "dial",
+     "does": "Turns the hands of a clock to the time that the voice says: 3 o'clock, half past 2.",
+     "source": {
+      "thing": "times to the hour and half hour"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "clock",
+     "ready": true
+    },
+    {
+     "kind": "order",
+     "does": "Puts the days of the week in order; the model writes the day names in the language of the request.",
+     "source": {
+      "thing": "a days of the week strip"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "calendar",
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Reads a clock and taps the time among 3.",
+     "source": {
+      "thing": "an analogue clock face"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "clock",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.compare-numerals",
+   "band": "5-7",
+   "title_ru": "Сравниваем числа: больше, меньше, равно",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Taps the sign (less, greater, equal) that fits between two numbers.",
+     "source": {
+      "goal": "US.ccss.K.CC.C.7"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "compare",
+     "does": "Taps the taller of two towers of cubes and the voice says which number is more.",
+     "source": {
+      "thing": "two towers of cubes"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "predict",
+     "does": "Guesses which pan of a balance goes down for 12 and 15, and then sees it.",
+     "source": {
+      "thing": "balance scales with numbers"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "predict",
+     "tool": "balance",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.counting-to-20",
+   "band": "5-7",
+   "title_ru": "Счёт до двадцати; порядковый счёт",
+   "activities": [
+    {
+     "kind": "count",
+     "does": "Puts as many apples as the voice says, from 11 to 20, as ten and some more.",
+     "source": {
+      "goal": "US.ccss.K.CC.B.5"
+     },
+     "pictures": [
+      "world.food.apple"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": "ten_frame",
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the animal that came first, second or third in a race.",
+     "source": {
+      "thing": "first, second and third places in a race"
+     },
+     "pictures": [
+      "world.animals.hare",
+      "world.animals.turtle",
+      "world.animals.dog"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "next",
+     "does": "Taps the number that comes after, or before, a given number on a number track.",
+     "source": {
+      "goal": "US.ccss.K.CC.A.2"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "number_line",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.directions-turns",
+   "band": "5-7",
+   "title_ru": "Направление и повороты",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Gives a robot a list of 3 to 5 arrow moves to reach a goal on a grid; the robot runs the list.",
+     "source": {
+      "thing": "a grid path for a robot"
+     },
+     "pictures": [
+      "world.toys.toy_robot"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": "grid_path",
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the arrow of a quarter turn, a half turn or a full turn.",
+     "source": {
+      "thing": "quarter, half and full turns"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "find",
+     "does": "Taps the top left corner or the bottom right corner of a sheet.",
+     "source": {
+      "thing": "orientation on a sheet of paper"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.equal-groups",
+   "band": "5-7",
+   "title_ru": "Делим поровну: начало умножения и деления",
+   "activities": [
+    {
+     "kind": "build",
+     "does": "Shares 12 cookies on 3 plates so that each plate has the same.",
+     "source": {
+      "thing": "cookies shared among children"
+     },
+     "pictures": [
+      "world.food.cookie",
+      "world.household.plate"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "count",
+     "does": "Counts the dots of 3 rows of 4 and taps the total among 3.",
+     "source": {
+      "thing": "rows and columns of dots"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "array",
+     "ready": false
+    },
+    {
+     "kind": "pattern",
+     "does": "Counts on in jumps of 2, 5 or 10 and taps the next number of the row.",
+     "source": {
+      "thing": "skip counting jumps by 2, 5 and 10"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "pattern_row",
+     "ready": false
+    },
+    {
+     "kind": "pairs",
+     "does": "Puts socks into pairs to see whether a number is odd or even.",
+     "source": {
+      "thing": "odd and even socks"
+     },
+     "pictures": [
+      "world.clothes.sock"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.halves-quarters",
+   "band": "5-7",
+   "title_ru": "Половина и четверть",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Taps the shape cut into equal parts among shapes cut into equal and unequal parts.",
+     "source": {
+      "thing": "equal and unequal parts"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "fraction_parts",
+     "ready": true
+    },
+    {
+     "kind": "explore",
+     "does": "Moves a slider to cut a pizza into 2, 3 or 4 equal parts and sees each part get smaller.",
+     "source": {
+      "thing": "a pizza cut in halves and quarters"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "scene",
+     "tool": "fraction_parts",
+     "ready": false
+    },
+    {
+     "kind": "count",
+     "does": "Puts half of 8 apples on a plate; the screen checks 4.",
+     "source": {
+      "thing": "half of a group of objects"
+     },
+     "pictures": [
+      "world.food.apple"
+     ],
+     "pictures_state": "files",
+     "today": "collect",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.measuring",
+   "band": "5-7",
+   "title_ru": "Измеряем длину, массу, объём",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Measures a pencil on a ruler and taps its length among 3.",
+     "source": {
+      "thing": "a ruler in centimetres"
+     },
+     "pictures": [
+      "world.school.pencil"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": "ruler",
+     "ready": true
+    },
+    {
+     "kind": "predict",
+     "does": "Guesses which is heavier on a balance, an apple or a watermelon, and then sees the balance.",
+     "source": {
+      "thing": "a balance scale"
+     },
+     "pictures": [
+      "world.food.apple",
+      "world.food.watermelon"
+     ],
+     "pictures_state": "files",
+     "today": "predict",
+     "tool": "balance",
+     "ready": false
+    },
+    {
+     "kind": "dial",
+     "does": "Fills a jug to the mark that the voice says, such as 1 litre.",
+     "source": {
+      "thing": "a measuring jug"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "jug",
+     "ready": false
+    },
+    {
+     "kind": "dial",
+     "does": "Moves a thermometer to the temperature that the voice says.",
+     "source": {
+      "thing": "a thermometer"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "thermometer",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.money-early",
+   "band": "5-7",
+   "title_ru": "Деньги: монеты и купюры",
+   "activities": [
+    {
+     "kind": "build",
+     "does": "Pays a price with coins of no country: puts coins in the hand until the sum is right.",
+     "source": {
+      "thing": "a shop with price tags"
+     },
+     "pictures": [
+      "world.toys.ball",
+      "world.toys.toy_car"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": "coins",
+     "ready": true
+    },
+    {
+     "kind": "compare",
+     "does": "Taps the dearer of two toys by their price tags.",
+     "source": {
+      "thing": "two prices compared"
+     },
+     "pictures": [
+      "world.toys.ball",
+      "world.toys.toy_car"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "count",
+     "does": "Gives change: makes the count of coins that is left of 10.",
+     "source": {
+      "thing": "paying and getting change"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "collect",
+     "tool": "coins",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.number-bonds",
+   "band": "5-7",
+   "title_ru": "Состав чисел до десяти и двадцати",
+   "activities": [
+    {
+     "kind": "count",
+     "does": "Sees 6 pieces and adds pieces to make 10; the screen checks it.",
+     "source": {
+      "goal": "US.ccss.K.OA.A.4"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "collect",
+     "tool": "ten_frame",
+     "ready": true
+    },
+    {
+     "kind": "missing",
+     "does": "Taps the missing number of a number house: 7 is 3 and what?",
+     "source": {
+      "goal": "EN.nc.math.y1.addsub"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "part_whole",
+     "ready": false
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins domino halves that make 10 together.",
+     "source": {
+      "thing": "domino pairs"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "dice",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.numbers-to-100",
+   "band": "5-7",
+   "title_ru": "Числа до ста: десятки и единицы",
+   "activities": [
+    {
+     "kind": "build",
+     "does": "Makes a number from tens rods and ones cubes, such as 34 from 3 tens and 4 ones.",
+     "source": {
+      "thing": "ten rods and unit cubes"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "base_ten",
+     "ready": true
+    },
+    {
+     "kind": "dial",
+     "does": "Moves the point of a number line to 50, 70 or another number that the voice says.",
+     "source": {
+      "thing": "a number line to 100"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "number_line",
+     "ready": false
+    },
+    {
+     "kind": "find",
+     "does": "Taps the number on a hundred square that the voice says.",
+     "source": {
+      "thing": "a hundred square"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "hundred_square",
+     "ready": false
+    },
+    {
+     "kind": "pattern",
+     "does": "Counts on in twos, fives or tens: taps the next number of a row.",
+     "source": {
+      "thing": "counting in twos, fives and tens"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "pattern_row",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.patterns-sequences",
+   "band": "5-7",
+   "title_ru": "Закономерности в рядах",
+   "activities": [
+    {
+     "kind": "pattern",
+     "does": "Taps the next shape of a pattern: circle, square, circle, ...",
+     "source": {
+      "thing": "a shape pattern to continue"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "pattern_row",
+     "ready": true
+    },
+    {
+     "kind": "missing",
+     "does": "Taps the missing number of a sequence: 2, 4, ?, 8.",
+     "source": {
+      "thing": "a number sequence with a gap"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "pattern_row",
+     "ready": false
+    },
+    {
+     "kind": "pattern",
+     "does": "Taps the next step of a growing pattern of squares.",
+     "source": {
+      "thing": "a growing pattern"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "pattern_row",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.shapes-2d-3d",
+   "band": "5-7",
+   "title_ru": "Плоские и объёмные фигуры",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Sorts shapes and things into flat and solid.",
+     "source": {
+      "goal": "US.ccss.K.G.A.3"
+     },
+     "pictures": [
+      "math.figures.cube",
+      "math.figures.cylinder",
+      "math.figures.cone",
+      "world.toys.ball",
+      "world.household.box"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins each solid with a thing of its shape: a sphere and a ball, a cuboid and a box.",
+     "source": {
+      "thing": "a cube, a cuboid, a cylinder, a cone, a sphere, a pyramid"
+     },
+     "pictures": [
+      "math.figures.cube",
+      "math.figures.cylinder",
+      "math.figures.cone",
+      "world.toys.ball",
+      "world.household.box"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "shadow",
+     "does": "Taps the solid that makes the flat print shown: a circle, a square or a triangle.",
+     "source": {
+      "goal": "JP.cs.math.g1.shapes"
+     },
+     "pictures": [
+      "math.figures.cube",
+      "math.figures.cylinder",
+      "math.figures.cone"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": "shape_set",
+     "ready": false
+    },
+    {
+     "kind": "count",
+     "does": "Counts the faces of a cube and makes the count; the screen checks it.",
+     "source": {
+      "thing": "faces, edges and corners marked"
+     },
+     "pictures": [
+      "math.figures.cube"
+     ],
+     "pictures_state": "files",
+     "today": "collect",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "find",
+     "does": "Taps the line of symmetry of a shape among 3 lines.",
+     "source": {
+      "thing": "a line of symmetry on a shape"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "shape_set",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "numbers.word-problems-early",
+   "band": "5-7",
+   "title_ru": "Простые задачи по картинке",
+   "activities": [
+    {
+     "kind": "count",
+     "does": "Hears a picture problem and makes the answer with pieces; the screen checks it.",
+     "source": {
+      "goal": "US.ccss.K.OA.A.2"
+     },
+     "pictures": [
+      "world.food.apple",
+      "world.food.pear"
+     ],
+     "pictures_state": "planned",
+     "today": "collect",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "find",
+     "does": "Taps the condition and the question of a problem on its card.",
+     "source": {
+      "thing": "the condition and the question marked"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "build",
+     "does": "Fills a bar model with the two parts and the whole.",
+     "source": {
+      "thing": "a bar model"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "bar_model",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "people.continents-oceans",
+   "band": "5-7",
+   "title_ru": "Материки и океаны",
+   "activities": [
+    {
+     "kind": "find",
+     "does": "Taps the continent or the ocean that the voice names on a world map.",
+     "source": {
+      "thing": "the seven continents"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "world_map",
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps where it is hot and where it is cold on a globe.",
+     "source": {
+      "thing": "hot and cold areas on a map"
+     },
+     "pictures": [
+      "space.sky.earth"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "people.family-traditions",
+   "band": "5-7",
+   "title_ru": "Семья, родственники, семейные традиции",
+   "activities": [
+    {
+     "kind": "build",
+     "does": "Builds a family tree: puts the grandparents, the parents and the child into its slots.",
+     "source": {
+      "thing": "a family tree"
+     },
+     "pictures": [
+      "people.family.grandmother",
+      "people.family.grandfather",
+      "people.family.mother",
+      "people.family.father",
+      "people.family.baby"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins each home chore with its tool: watering, sweeping, ironing.",
+     "source": {
+      "thing": "chores shared in the family"
+     },
+     "pictures": [
+      "world.things.watering_can",
+      "world.household.broom",
+      "world.household.iron"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "people.holidays-customs",
+   "band": "5-7",
+   "title_ru": "Праздники и обычаи народов",
+   "activities": [
+    {
+     "kind": "pairs",
+     "does": "Joins each holiday food with its holiday.",
+     "source": {
+      "thing": "traditional food for a holiday"
+     },
+     "pictures": [
+      "world.food.pancakes",
+      "world.food.dumplings",
+      "world.holidays.birthday_cake"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "make",
+     "does": "Makes a holiday card: picks a picture, a colour and a wish.",
+     "source": {
+      "thing": "a holiday card"
+     },
+     "pictures": [
+      "world.holidays.greeting_card"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "odd",
+     "does": "Taps the thing that does not belong to a harvest festival among 4.",
+     "source": {
+      "thing": "a harvest festival"
+     },
+     "pictures": [
+      "world.plants.wheat",
+      "world.food.pumpkin",
+      "world.things.basket",
+      "world.holidays.lantern"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "people.jobs-work",
+   "band": "5-7",
+   "title_ru": "Профессии и труд людей",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts the path of bread in order: wheat, harvest, flour, bread, shop.",
+     "source": {
+      "thing": "bread from the field to the shop"
+     },
+     "pictures": [
+      "world.plants.wheat",
+      "world.transport.tractor",
+      "world.food.flour_bag",
+      "world.food.bread",
+      "world.places.shop"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins each worker with the place of work.",
+     "source": {
+      "thing": "a farm, a factory and a building site"
+     },
+     "pictures": [
+      "people.jobs.farmer",
+      "people.jobs.factory_worker",
+      "people.jobs.builder",
+      "people.jobs.pilot"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Hears what a worker does and taps the job.",
+     "source": {
+      "goal": "RU.do.social.a5.labor"
+     },
+     "pictures": [
+      "people.jobs.programmer",
+      "people.jobs.pilot",
+      "people.jobs.doctor"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "people.local-maps",
+   "band": "5-7",
+   "title_ru": "Моя местность и простые карты",
+   "activities": [
+    {
+     "kind": "find",
+     "does": "Taps the place on a simple plan that the voice names: the school, the park.",
+     "source": {
+      "thing": "a map of a school"
+     },
+     "pictures": [
+      "world.places.house",
+      "world.plants.oak"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": "grid_path",
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins each map sign with the thing that it shows.",
+     "source": {
+      "thing": "a map key"
+     },
+     "pictures": [
+      "world.places.house",
+      "world.plants.oak"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "dial",
+     "does": "Turns a compass needle to the direction that the voice says.",
+     "source": {
+      "thing": "compass directions north, south, east and west"
+     },
+     "pictures": [
+      "world.things.compass"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": "compass",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "people.long-ago",
+   "band": "5-7",
+   "title_ru": "Давным-давно: события и знаменитые люди",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts 3 to 4 pictures on a time line from old to new.",
+     "source": {
+      "thing": "a timeline"
+     },
+     "pictures": [
+      "world.transport.old_car",
+      "world.transport.car",
+      "world.transport.early_plane",
+      "world.transport.plane"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": "timeline",
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins each old thing with the thing of today.",
+     "source": {
+      "thing": "toys of grandparents' time"
+     },
+     "pictures": [
+      "world.things.old_phone",
+      "world.things.smartphone",
+      "world.toys.spinning_top",
+      "world.toys.rocking_horse"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the oldest of three ways to travel.",
+     "source": {
+      "goal": "EN.nc.hist.ks1.beyond-memory"
+     },
+     "pictures": [
+      "world.transport.sailing_ship",
+      "world.transport.early_plane",
+      "world.transport.car"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "people.my-country",
+   "band": "5-7",
+   "title_ru": "Моя страна: столица, символы, народы",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Taps the flag of own country among 3 drawn flags; a version for each country.",
+     "source": {
+      "thing": "the national flag"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "find",
+     "does": "Taps the capital on a simple map of the country; a version for each country.",
+     "source": {
+      "thing": "a map of the country"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "world_map",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "people.school-life",
+   "band": "5-7",
+   "title_ru": "Школа: правила, одноклассники, распорядок",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Packs a school bag: puts the school things in and leaves the toys out.",
+     "source": {
+      "thing": "a school bag with things"
+     },
+     "pictures": [
+      "world.school.school_bag",
+      "world.school.pencil_case",
+      "world.school.exercise_book",
+      "world.school.pencil",
+      "world.school.eraser",
+      "world.toys.ball"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "order",
+     "does": "Puts the parts of a school day in order.",
+     "source": {
+      "thing": "a timetable"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "find",
+     "does": "Taps the board, a desk and the teacher on a class picture.",
+     "source": {
+      "thing": "a classroom"
+     },
+     "pictures": [
+      "world.school.blackboard",
+      "world.school.school_desk",
+      "people.jobs.school_teacher"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.animal-bodies",
+   "band": "5-7",
+   "title_ru": "Части тела животных и их работа",
+   "activities": [
+    {
+     "kind": "pairs",
+     "does": "Joins each body part with its work: a beak to eat, a fin to swim, a shell to hide.",
+     "source": {
+      "thing": "a beak"
+     },
+     "pictures": [
+      "world.animals.owl",
+      "world.animals.fish",
+      "world.animals.turtle",
+      "world.animals.hedgehog"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "find",
+     "does": "Taps the part of an animal that the voice names: the tail, the fin.",
+     "source": {
+      "thing": "a tail"
+     },
+     "pictures": [
+      "world.animals.fish",
+      "world.animals.fox"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the plant part that an invention copies: a burr and a hook fastener.",
+     "source": {
+      "thing": "a burr fastener copied from nature"
+     },
+     "pictures": [
+      "world.plants.burdock_burr",
+      "world.things.velcro_strap"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.animal-groups",
+   "band": "5-7",
+   "title_ru": "Группы животных: звери, птицы, рыбы, насекомые",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Sorts animals into mammals, birds, fish and insects.",
+     "source": {
+      "goal": "RU.noo.world.g1.animals"
+     },
+     "pictures": [
+      "world.animals.bear",
+      "world.animals.owl",
+      "world.animals.fish",
+      "world.animals.bee",
+      "world.animals.crocodile",
+      "world.animals.frog"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins each animal with its body cover: fur, feathers, scales.",
+     "source": {
+      "thing": "fur, feathers and scales"
+     },
+     "pictures": [
+      "world.animals.bear",
+      "world.animals.owl",
+      "world.animals.fish"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "sort",
+     "does": "Sorts animals by food: meat, plants, both.",
+     "source": {
+      "thing": "a carnivore, a herbivore and an omnivore"
+     },
+     "pictures": [
+      "world.animals.lion",
+      "world.animals.cow",
+      "world.animals.bear"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "odd",
+     "does": "Taps the animal that is not a bird among 4.",
+     "source": {
+      "goal": "RU.do.cog.a4.nature"
+     },
+     "pictures": [
+      "world.animals.owl",
+      "world.animals.duck",
+      "world.animals.sparrow",
+      "world.animals.fish"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.habitats-needs",
+   "band": "5-7",
+   "title_ru": "Что нужно живым существам и где они живут",
+   "activities": [
+    {
+     "kind": "pairs",
+     "does": "Joins each animal with its habitat: a pond, a forest, a desert.",
+     "source": {
+      "thing": "a pond habitat"
+     },
+     "pictures": [
+      "world.animals.frog",
+      "world.animals.camel",
+      "world.animals.fox",
+      "world.homes.pond",
+      "world.plants.cactus"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps what an animal needs among 4 icons: food, water, air, a toy.",
+     "source": {
+      "thing": "food, water, air and shelter icons"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "order",
+     "does": "Puts a food chain in order: a plant, an eater, a hunter.",
+     "source": {
+      "thing": "a simple food chain"
+     },
+     "pictures": [
+      "world.plants.grass",
+      "world.animals.rabbit",
+      "world.animals.fox"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.heating-cooling",
+   "band": "5-7",
+   "title_ru": "Нагревание и охлаждение: таяние и замерзание",
+   "activities": [
+    {
+     "kind": "predict",
+     "does": "Guesses what happens to ice, chocolate or an egg in the heat, then runs it.",
+     "source": {
+      "thing": "ice melting"
+     },
+     "pictures": [
+      "world.food.ice_cube",
+      "world.food.chocolate_bar",
+      "world.food.egg"
+     ],
+     "pictures_state": "files",
+     "today": "predict",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "sort",
+     "does": "Sorts changes into ones that go back and ones that do not.",
+     "source": {
+      "thing": "a change that goes back and one that does not"
+     },
+     "pictures": [
+      "world.food.ice_cube",
+      "world.food.chocolate_bar",
+      "world.food.boiled_egg",
+      "world.food.egg"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "dial",
+     "does": "Moves a thermometer to the temperature where water freezes.",
+     "source": {
+      "thing": "a thermometer"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "thermometer",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.hot-cold-lands",
+   "band": "5-7",
+   "title_ru": "Природа жарких и холодных стран",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Sorts animals into hot lands and cold lands.",
+     "source": {
+      "goal": "EN.nc.geo.ks1.human-physical"
+     },
+     "pictures": [
+      "world.animals.polar_bear",
+      "world.animals.camel",
+      "world.animals.reindeer",
+      "world.animals.monkey",
+      "world.animals.parrot",
+      "world.animals.whale"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins each animal with its land: a desert, the ice, the tundra, the taiga, a rainforest.",
+     "source": {
+      "thing": "a desert with a camel"
+     },
+     "pictures": [
+      "world.animals.camel",
+      "world.animals.polar_bear",
+      "world.animals.reindeer",
+      "world.animals.lynx",
+      "world.animals.parrot"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.land-water",
+   "band": "5-7",
+   "title_ru": "Суша и вода: горы, реки, моря",
+   "activities": [
+    {
+     "kind": "pick",
+     "does": "Taps the island, the mountain or the hill among 3 pictures.",
+     "source": {
+      "thing": "an island"
+     },
+     "pictures": [
+      "world.land.mountain",
+      "world.land.hill",
+      "world.land.island"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "find",
+     "does": "Taps the land and the water on a simple map.",
+     "source": {
+      "thing": "a map with land and water colours"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "world_map",
+     "ready": false
+    },
+    {
+     "kind": "predict",
+     "does": "Guesses what rain does to a sand hill, then runs the rain.",
+     "source": {
+      "thing": "land worn away by wind and water"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "predict",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.light-sound-early",
+   "band": "5-7",
+   "title_ru": "Свет и звук",
+   "activities": [
+    {
+     "kind": "predict",
+     "does": "Guesses which object lets the torch light through: clear, cloudy or solid.",
+     "source": {
+      "thing": "clear, cloudy and solid objects in a light beam"
+     },
+     "pictures": [
+      "world.things.torch"
+     ],
+     "pictures_state": "files",
+     "today": "predict",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "explore",
+     "does": "Moves a torch with a slider and sees the shadow grow and shrink.",
+     "source": {
+      "thing": "a shadow"
+     },
+     "pictures": [
+      "world.things.torch",
+      "world.toys.teddy_bear"
+     ],
+     "pictures_state": "files",
+     "today": "scene",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "listen",
+     "does": "Hears a drum or a guitar and taps the one that played.",
+     "source": {
+      "thing": "a drum that vibrates"
+     },
+     "pictures": [
+      "world.music.drum",
+      "world.music.guitar"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "shadow",
+     "does": "Taps the thing that casts the shadow shown among 3.",
+     "source": {
+      "thing": "a shadow"
+     },
+     "pictures": [
+      "world.toys.teddy_bear",
+      "world.toys.ball",
+      "world.things.torch"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.living-nonliving",
+   "band": "5-7",
+   "title_ru": "Живая и неживая природа",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Sorts things into living and never alive: a snail, a stone, a plant, a toy.",
+     "source": {
+      "thing": "a sorting board for living, dead and never alive"
+     },
+     "pictures": [
+      "world.animals.snail",
+      "world.animals.puppy",
+      "world.things.pebble",
+      "world.plants.potted_plant",
+      "world.plants.sprout",
+      "world.plants.pine_cone",
+      "world.toys.teddy_bear",
+      "world.toys.block"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the sign of life that a thing shows: it grows, it eats, it breathes.",
+     "source": {
+      "thing": "signs of life: grow, eat, breathe"
+     },
+     "pictures": [
+      "world.animals.puppy",
+      "world.plants.sprout"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "sort",
+     "does": "Sorts things into made by nature and made by people.",
+     "source": {
+      "thing": "natural and man-made things"
+     },
+     "pictures": [
+      "world.things.pebble",
+      "world.plants.pine_cone",
+      "world.toys.block",
+      "world.toys.teddy_bear"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.materials-properties",
+   "band": "5-7",
+   "title_ru": "Материалы и их свойства",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Sorts things by material: wood, metal, plastic, glass.",
+     "source": {
+      "goal": "EN.nc.sci.y1.materials"
+     },
+     "pictures": [
+      "world.household.wooden_spoon",
+      "world.household.saucepan",
+      "world.household.glass_jar",
+      "world.toys.plastic_bucket"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "predict",
+     "does": "Guesses which material soaks up water, then pours water on it.",
+     "source": {
+      "thing": "a waterproof test"
+     },
+     "pictures": [
+      "world.things.sponge",
+      "world.household.towel",
+      "world.toys.plastic_bucket"
+     ],
+     "pictures_state": "planned",
+     "today": "predict",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the best material for an umbrella among 3.",
+     "source": {
+      "thing": "a material chosen for an umbrella"
+     },
+     "pictures": [
+      "world.things.umbrella"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "odd",
+     "does": "Taps the thing of another material among 4.",
+     "source": {
+      "goal": "RU.do.cog.a6.sensory"
+     },
+     "pictures": [
+      "world.household.wooden_spoon",
+      "world.household.saucepan",
+      "world.household.glass_jar",
+      "world.toys.block"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.observe-test",
+   "band": "5-7",
+   "title_ru": "Наблюдаем, проводим опыты, записываем",
+   "activities": [
+    {
+     "kind": "predict",
+     "does": "Guesses in which cup the ice melts first, then runs the test.",
+     "source": {
+      "thing": "a test of two cups"
+     },
+     "pictures": [
+      "world.food.ice_cube",
+      "world.household.cup"
+     ],
+     "pictures_state": "files",
+     "today": "predict",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "sort",
+     "does": "Puts each result picture into the column of the chart.",
+     "source": {
+      "thing": "a chart of results"
+     },
+     "pictures": [],
+     "pictures_state": "none",
+     "today": "none",
+     "tool": "pictogram",
+     "ready": false
+    },
+    {
+     "kind": "explore",
+     "does": "Moves a magnifier over a ladybird and sees its parts.",
+     "source": {
+      "thing": "a magnifying glass"
+     },
+     "pictures": [
+      "world.things.magnifier",
+      "world.animals.ladybug"
+     ],
+     "pictures_state": "planned",
+     "today": "scene",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.plants-growth",
+   "band": "5-7",
+   "title_ru": "Строение растения и как оно растёт",
+   "activities": [
+    {
+     "kind": "find",
+     "does": "Taps the root, the stem, the leaf, the flower and the fruit on a plant picture.",
+     "source": {
+      "thing": "root, stem, leaf, flower, fruit and seed"
+     },
+     "pictures": [
+      "world.plants.plant_parts"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "order",
+     "does": "Puts the steps of a seed that grows in order.",
+     "source": {
+      "thing": "a seed that grows step by step"
+     },
+     "pictures": [
+      "world.food.tomato_seed",
+      "world.plants.sprout",
+      "world.plants.tomato_plant"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "predict",
+     "does": "Guesses how a plant without light looks after a week, then runs the days.",
+     "source": {
+      "thing": "a plant with and without light"
+     },
+     "pictures": [
+      "world.plants.potted_plant"
+     ],
+     "pictures_state": "planned",
+     "today": "predict",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.protect-nature",
+   "band": "5-7",
+   "title_ru": "Охрана природы и сортировка отходов",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Sorts litter into bins for paper, glass, plastic and metal.",
+     "source": {
+      "thing": "recycling bins"
+     },
+     "pictures": [
+      "world.household.glass_jar",
+      "world.household.box",
+      "world.things.plastic_bottle",
+      "world.things.tin_can",
+      "world.things.recycling_bin"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the act that saves water among 3.",
+     "source": {
+      "thing": "a tap turned off"
+     },
+     "pictures": [
+      "world.household.tap"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "order",
+     "does": "Puts the steps of planting a tree in order.",
+     "source": {
+      "thing": "planting a tree"
+     },
+     "pictures": [
+      "world.things.spade",
+      "world.plants.sprout"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.push-pull",
+   "band": "5-7",
+   "title_ru": "Толкаем и тянем: движение",
+   "activities": [
+    {
+     "kind": "predict",
+     "does": "Guesses which push sends the ball farther, then pushes it.",
+     "source": {
+      "thing": "a strong and a gentle push"
+     },
+     "pictures": [
+      "world.toys.ball"
+     ],
+     "pictures_state": "files",
+     "today": "predict",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "sort",
+     "does": "Sorts pictures into push and pull: a wagon, a door, a ball.",
+     "source": {
+      "thing": "a wagon pulled"
+     },
+     "pictures": [
+      "world.toys.toy_wagon",
+      "world.toys.ball"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "explore",
+     "does": "Moves the height of a ramp with a slider and sees the car go faster.",
+     "source": {
+      "thing": "a ramp with a toy car"
+     },
+     "pictures": [
+      "world.toys.toy_car"
+     ],
+     "pictures_state": "files",
+     "today": "scene",
+     "tool": "ramp",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.seeds-pollination",
+   "band": "5-7",
+   "title_ru": "Опыление и распространение семян",
+   "activities": [
+    {
+     "kind": "pairs",
+     "does": "Joins each seed with how it travels: by the wind, on fur, with a bird.",
+     "source": {
+      "thing": "a seed with wings"
+     },
+     "pictures": [
+      "world.plants.maple_seed",
+      "world.plants.burdock_burr",
+      "world.plants.dandelion",
+      "world.food.berries",
+      "world.animals.sparrow"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "order",
+     "does": "Puts pollination in order: a bee on a flower, the flower, the fruit.",
+     "source": {
+      "goal": "US.ngss.2-LS2-2"
+     },
+     "pictures": [
+      "world.animals.bee",
+      "world.plants.flower",
+      "world.food.apple"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.sky-patterns",
+   "band": "5-7",
+   "title_ru": "Солнце, Луна, звёзды",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts the phases of the Moon in order.",
+     "source": {
+      "thing": "phases of the Moon"
+     },
+     "pictures": [
+      "space.sky.moon"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "next",
+     "does": "Taps where the sun will be next: low in the morning, high at noon, low in the evening.",
+     "source": {
+      "thing": "sunrise and sunset"
+     },
+     "pictures": [
+      "space.sky.sun"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "explore",
+     "does": "Turns the Earth with a slider and sees day and night move.",
+     "source": {
+      "thing": "day and night on a globe"
+     },
+     "pictures": [
+      "space.sky.earth",
+      "space.sky.sun"
+     ],
+     "pictures_state": "files",
+     "today": "scene",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.sunlight-warmth",
+   "band": "5-7",
+   "title_ru": "Солнце греет землю",
+   "activities": [
+    {
+     "kind": "predict",
+     "does": "Guesses which heats more in the sun, a dark or a light shirt, then runs the time.",
+     "source": {
+      "thing": "a dark and a light surface"
+     },
+     "pictures": [
+      "world.clothes.tshirt"
+     ],
+     "pictures_state": "planned",
+     "today": "predict",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pick",
+     "does": "Taps the best shade for a hot day among 3.",
+     "source": {
+      "thing": "a shade structure"
+     },
+     "pictures": [
+      "world.things.umbrella",
+      "world.plants.oak",
+      "world.clothes.sun_hat"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.weather-seasons",
+   "band": "5-7",
+   "title_ru": "Погода, сезоны, долгота дня",
+   "activities": [
+    {
+     "kind": "sort",
+     "does": "Puts the weather pictures of a week into a chart and counts the sunny days.",
+     "source": {
+      "thing": "a weather chart"
+     },
+     "pictures": [
+      "space.sky.sun",
+      "world.weather.cloud",
+      "world.weather.rain_cloud",
+      "world.weather.snowflake"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": "pictogram",
+     "ready": true
+    },
+    {
+     "kind": "order",
+     "does": "Puts one tree in four seasons in order.",
+     "source": {
+      "thing": "one tree in four seasons"
+     },
+     "pictures": [
+      "world.plants.birch_winter",
+      "world.plants.birch_spring",
+      "world.plants.birch",
+      "world.plants.birch_autumn"
+     ],
+     "pictures_state": "planned",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "compare",
+     "does": "Taps the longer day of two, winter or summer, by the path of the sun.",
+     "source": {
+      "goal": "US.ngss.1-ESS1-2"
+     },
+     "pictures": [
+      "space.sky.sun"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "world.young-and-parents",
+   "band": "5-7",
+   "title_ru": "Детёныши и взрослые: как растут животные",
+   "activities": [
+    {
+     "kind": "order",
+     "does": "Puts an egg, a chick, a young chick and a hen in order.",
+     "source": {
+      "thing": "an egg, a chick and a hen"
+     },
+     "pictures": [
+      "world.food.egg",
+      "world.animals.chick",
+      "world.animals.chicken"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "order",
+     "does": "Puts the butterfly life cycle in order: eggs, caterpillar, pupa, butterfly.",
+     "source": {
+      "thing": "a butterfly life cycle"
+     },
+     "pictures": [
+      "world.animals.butterfly_eggs",
+      "world.animals.caterpillar",
+      "world.animals.pupa",
+      "world.animals.butterfly"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": true
+    },
+    {
+     "kind": "pairs",
+     "does": "Joins each young animal with its parent.",
+     "source": {
+      "goal": "US.ngss.1-LS3-1"
+     },
+     "pictures": [
+      "world.animals.puppy",
+      "world.animals.dog",
+      "world.animals.chick",
+      "world.animals.chicken",
+      "world.animals.kitten",
+      "world.animals.cat"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    },
+    {
+     "kind": "next",
+     "does": "Taps the stage that comes after the one shown, such as what comes out of the pupa.",
+     "source": {
+      "thing": "a butterfly life cycle"
+     },
+     "pictures": [
+      "world.animals.caterpillar",
+      "world.animals.pupa",
+      "world.animals.butterfly"
+     ],
+     "pictures_state": "files",
+     "today": "none",
+     "tool": null,
+     "ready": false
+    }
+   ]
+  }
+ ]
+}

@@ -33,13 +33,14 @@ Alphy is an Android app with a voice mode for children of 3 to 10 years. A child
 | 4 | `prompts/ready-screens-1.md` | 5 ready screens for ages 5 to 7. | nothing | none |
 | 5 | `prompts/tools-1.md` | 14 ready screens with a control: a number line, a clock, a balance, and others. | nothing | none |
 | 6 | `prompts/country-1.md` | Versions by country (code with tests), and the first entries of Russia. | nothing | 12 image calls |
-| 7 | `prompts/games-1.md` | The game templates `pick` and `sort` (code with tests, a paid model check, look sheets). | nothing | 400 model check calls |
+| 7 | `prompts/games-1.md` | The game templates `quiz` (tap the right tile) and `place` (put a picture into a place: groups, an order, pairs), as code with tests, a paid model check, and look sheets. | nothing | 400 model check calls |
 | 8 | this file, "Stage 8" | 10 sounds of ages 3 to 5 whose pictures come with stage 1. | stage 1 merged | 18 sound calls |
 | 9 | this file, "Stage 9" | The 4 planned ready screens that wait for pictures of stage 1. | stage 1 merged | none |
 | 10 | `prompts/country-2.md` | The rest of the version of Russia: money and road signs as kit drawings, the emergency number, places and paintings as photos with a free licence, the holiday list. | stage 6 merged | 4 image calls |
 | 11 | `prompts/country-3.md` | The versions of the United States, the United Kingdom, and China, one pull request for each. Each fact is checked on an official page first. | stage 6 merged | 10 image calls for each country |
+| 12 | `prompts/game-sounds-1.md` | The sounds of the games, as content and code with tests: four effect sounds in each game, and one background track for a game with no voice mode. | stage 7 merged | 12 sound calls and 6 track calls |
 
-Stages 1 to 7 can start now. Stages 6 and 7 change code. Do them one after the other, and not at the same time as each other.
+Stages 1 to 7 can start now. Stages 6 and 7 change code. Do them one after the other, and not at the same time as each other. Stage 12 changes code too.
 
 ## Stage 8: the sounds that wait for stage 1
 
@@ -62,8 +63,9 @@ Follow `prompts/ready-screens-1.md` in each point, with these changes:
 
 These parts wait for a decision of the owner or for checked facts. Do not start them.
 
-- The next game kinds: put in order, join pairs, continue a pattern, find the same shape or the shadow, find two equal cards, what is missing. They come after the owner accepted the look of stage 7.
-- Sounds or music inside a game.
+- The next game templates and kinds of the study in `content/plan/depth/kinds.json`: `spot` (find a part on a picture), the shadow of a thing, what is missing, two equal cards, a count with pictures, and a path to trace. They come after the owner accepted the look of stage 7.
+- The ready screens of the study that need the new game templates (`content/plan/depth/ready-screens.json`).
+- A track in the voice mode, and a button or a setting that stops the track.
 - A thing of a country that the decisions of the owner leave out: a picture of a day with a military side or of a religious day, a person or a coat of arms on money, a map with borders, folk costumes, a painting with a religious building. `prompts/country-2.md` lists the decisions.
 - The work list of ages 8 to 10.
 

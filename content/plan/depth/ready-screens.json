@@ -1,0 +1,1784 @@
+{
+ "format": "alphy.depth.ready/1",
+ "note": "now = a template of today makes it (with a check where the kind has one). Others wait for the new template of the kind.",
+ "screens": [
+  {
+   "topic": "arts.colours",
+   "band": "3-5",
+   "kind": "predict",
+   "template": "predict",
+   "line": "Guesses the colour that two paints make, then mixes them.",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "arts.folk-toys-patterns",
+   "band": "3-5",
+   "kind": "make",
+   "template": "place",
+   "line": "Decorates a wooden spoon by tapping patterns and colours.",
+   "pictures": [
+    "world.household.wooden_spoon"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "body.food-sleep-early",
+   "band": "3-5",
+   "kind": "sort",
+   "template": "place",
+   "line": "Sorts foods into every day and only sometimes.",
+   "pictures": [
+    "world.food.apple",
+    "world.food.carrot",
+    "world.food.banana",
+    "world.food.candy",
+    "world.holidays.birthday_cake"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "body.my-body",
+   "band": "3-5",
+   "kind": "find",
+   "template": "spot",
+   "line": "Taps the body part that the voice names on a child picture.",
+   "pictures": [
+    "people.children.child_front"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [
+    "body.outside.body_parts"
+   ],
+   "task_version_of": [
+    "body.outside.body_parts"
+   ]
+  },
+  {
+   "topic": "body.safety-early",
+   "band": "3-5",
+   "kind": "sort",
+   "template": "place",
+   "line": "Sorts things into safe to touch and dangerous.",
+   "pictures": [
+    "world.household.knife",
+    "world.household.scissors",
+    "world.household.iron",
+    "world.household.kettle",
+    "world.toys.teddy_bear",
+    "world.toys.ball"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [
+    "world.transport.road_crossing"
+   ],
+   "task_version_of": []
+  },
+  {
+   "topic": "body.self-care",
+   "band": "3-5",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts the steps of hand washing in order.",
+   "pictures": [
+    "body.outside.hand",
+    "world.household.soap",
+    "world.household.towel"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [
+    "body.outside.wash_hands"
+   ],
+   "task_version_of": [
+    "body.outside.wash_hands"
+   ]
+  },
+  {
+   "topic": "body.senses-early",
+   "band": "3-5",
+   "kind": "listen",
+   "template": "quiz",
+   "line": "Hears a sound (a cow, a drum, a train) and taps what made it.",
+   "pictures": [
+    "world.animals.cow",
+    "world.transport.train",
+    "world.music.drum"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [
+    "body.outside.five_senses"
+   ],
+   "task_version_of": []
+  },
+  {
+   "topic": "feelings.emotions-early",
+   "band": "3-5",
+   "kind": "pick",
+   "template": "quiz",
+   "line": "Hears a short scene and taps the face that fits it.",
+   "pictures": [
+    "people.feelings.happy",
+    "people.feelings.sad",
+    "people.feelings.angry",
+    "people.feelings.scared",
+    "people.feelings.surprised"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.letters-first",
+   "band": "3-5",
+   "kind": "pick",
+   "template": "quiz",
+   "line": "Sees one letter and taps the picture whose word starts with it among 3; the voice says a word, never the lone letter.",
+   "pictures": [
+    "world.animals.cat",
+    "world.animals.fish",
+    "world.animals.dog",
+    "world.food.banana"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.new-words",
+   "band": "3-5",
+   "kind": "sort",
+   "template": "place",
+   "line": "Puts 6 pictures into two groups: clothes and dishes.",
+   "pictures": [
+    "world.clothes.jacket",
+    "world.clothes.trousers",
+    "world.clothes.dress",
+    "world.household.cup",
+    "world.household.plate",
+    "world.household.saucepan"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.rhymes",
+   "band": "3-5",
+   "kind": "pick",
+   "template": "quiz",
+   "line": "Hears a riddle and taps the picture of the answer among 4.",
+   "pictures": [
+    "world.animals.cat",
+    "world.animals.dog",
+    "world.animals.frog",
+    "world.animals.bear"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.stories-retelling",
+   "band": "3-5",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts 3 to 4 pictures of a known tale into the order of the story.",
+   "pictures": [
+    "world.animals.fox",
+    "world.animals.hare",
+    "world.animals.bear",
+    "world.animals.wolf"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.telling-about",
+   "band": "3-5",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts 3 pictures in order (a sprout, a plant, a tomato) and tells the story by voice.",
+   "pictures": [
+    "world.plants.sprout",
+    "world.plants.tomato_plant",
+    "world.food.tomato"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.word-forms-early",
+   "band": "3-5",
+   "kind": "find",
+   "template": "spot",
+   "line": "Taps the place that the voice names for the ball: in, on or under the box.",
+   "pictures": [
+    "world.toys.ball",
+    "world.household.box"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.word-sounds-early",
+   "band": "3-5",
+   "kind": "count",
+   "template": "collect",
+   "line": "Says a word by syllables with the voice and puts one piece for each syllable; the screen checks the count.",
+   "pictures": [
+    "world.animals.cow"
+   ],
+   "pictures_state": "files",
+   "now": true,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.compare-size",
+   "band": "3-5",
+   "kind": "compare",
+   "template": "quiz",
+   "line": "Taps the bigger, the longer or the taller of two pictures.",
+   "pictures": [
+    "world.animals.giraffe",
+    "world.animals.elephant",
+    "world.toys.ball"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.counting-to-10",
+   "band": "3-5",
+   "kind": "count",
+   "template": "collect",
+   "line": "Puts as many pieces as the voice says, up to 10; the screen checks the count.",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": true,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.more-fewer",
+   "band": "3-5",
+   "kind": "compare",
+   "template": "quiz",
+   "line": "Taps the plate with more cookies, or the sign for the same.",
+   "pictures": [
+    "world.food.cookie",
+    "world.household.plate"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.patterns-early",
+   "band": "3-5",
+   "kind": "pattern",
+   "template": "quiz",
+   "line": "Taps the next bead of a colour pattern: red, blue, red, blue, ...",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.position-words",
+   "band": "3-5",
+   "kind": "find",
+   "template": "spot",
+   "line": "Taps the place where the voice says to put the bear: on, under or in the box.",
+   "pictures": [
+    "world.toys.teddy_bear",
+    "world.household.box"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.shapes-early",
+   "band": "3-5",
+   "kind": "pick",
+   "template": "quiz",
+   "line": "Taps the shape that the voice names among 4: a circle, a square, a triangle, an oval.",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.shapes-early",
+   "band": "3-5",
+   "kind": "shadow",
+   "template": "quiz",
+   "line": "Puts each shape into the hole of the same shape, as in a shape sorter.",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.sorting-early",
+   "band": "3-5",
+   "kind": "sort",
+   "template": "place",
+   "line": "Puts toys into hoops by colour.",
+   "pictures": [
+    "world.toys.ball",
+    "world.toys.block",
+    "world.toys.toy_car",
+    "world.toys.teddy_bear"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.sorting-early",
+   "band": "3-5",
+   "kind": "odd",
+   "template": "quiz",
+   "line": "Taps the odd one out among 4 pictures: three fruits and a carrot.",
+   "pictures": [
+    "world.food.apple",
+    "world.food.banana",
+    "world.food.orange",
+    "world.food.carrot"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.subitize",
+   "band": "3-5",
+   "kind": "pick",
+   "template": "quiz",
+   "line": "Sees a dot pattern for 2 seconds and taps the number of dots among 3 dot cards.",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.time-of-day",
+   "band": "3-5",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts the morning, the day, the evening and the night in order.",
+   "pictures": [
+    "space.sky.sun",
+    "space.sky.moon",
+    "space.sky.star"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [
+    "space.sky.day_parts"
+   ],
+   "task_version_of": [
+    "space.sky.day_parts"
+   ]
+  },
+  {
+   "topic": "people.children-world",
+   "band": "3-5",
+   "kind": "pairs",
+   "template": "place",
+   "line": "Joins each home with its land: a yurt, a house on stilts, a log house.",
+   "pictures": [
+    "world.places.yurt",
+    "world.places.stilt_house",
+    "world.places.log_house"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "people.holidays-early",
+   "band": "3-5",
+   "kind": "make",
+   "template": "place",
+   "line": "Decorates a New Year tree by tapping toys and colours.",
+   "pictures": [
+    "world.holidays.new_year_tree"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "people.home-place",
+   "band": "3-5",
+   "kind": "find",
+   "template": "spot",
+   "line": "Taps the shop, the park or the playground on a simple street picture.",
+   "pictures": [
+    "world.places.house",
+    "world.places.shop",
+    "world.places.slide",
+    "world.places.swing",
+    "world.places.sandbox"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "people.jobs-early",
+   "band": "3-5",
+   "kind": "pairs",
+   "template": "place",
+   "line": "Joins each worker with the tool of the job.",
+   "pictures": [
+    "people.jobs.doctor",
+    "people.jobs.cook",
+    "people.jobs.builder",
+    "world.things.stethoscope",
+    "world.things.hammer",
+    "world.household.saucepan"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "people.my-family",
+   "band": "3-5",
+   "kind": "pick",
+   "template": "quiz",
+   "line": "Taps the family member that the voice names: the grandmother, the baby.",
+   "pictures": [
+    "people.family.mother",
+    "people.family.father",
+    "people.family.grandmother",
+    "people.family.grandfather",
+    "people.family.baby"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "people.then-now",
+   "band": "3-5",
+   "kind": "pairs",
+   "template": "place",
+   "line": "Joins each old thing with its new one: a candle and a lamp, an old and a new phone.",
+   "pictures": [
+    "world.things.old_phone",
+    "world.things.smartphone",
+    "world.things.candle",
+    "world.household.lamp",
+    "world.transport.old_car",
+    "world.transport.car"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "people.transport",
+   "band": "3-5",
+   "kind": "sort",
+   "template": "place",
+   "line": "Sorts transport into road, rail, water and air.",
+   "pictures": [
+    "world.transport.car",
+    "world.transport.train",
+    "world.transport.plane",
+    "world.transport.ship",
+    "world.transport.bicycle",
+    "world.things.bus"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.animal-babies",
+   "band": "3-5",
+   "kind": "pairs",
+   "template": "place",
+   "line": "Joins each baby with its mother: kitten and cat, calf and cow, chick and hen, puppy and dog.",
+   "pictures": [
+    "world.animals.cat",
+    "world.animals.kitten",
+    "world.animals.cow",
+    "world.animals.calf",
+    "world.animals.chicken",
+    "world.animals.chick",
+    "world.animals.dog",
+    "world.animals.puppy"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [
+    "world.animals.animal_babies",
+    "world.animals.frog_growth"
+   ],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.animal-babies",
+   "band": "3-5",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts frog eggs, a tadpole, a tadpole with legs and a frog in order.",
+   "pictures": [
+    "world.animals.frog_eggs",
+    "world.animals.tadpole",
+    "world.animals.tadpole_legs",
+    "world.animals.frog"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [
+    "world.animals.animal_babies",
+    "world.animals.frog_growth"
+   ],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.birds-insects-fish",
+   "band": "3-5",
+   "kind": "sort",
+   "template": "place",
+   "line": "Puts animals into birds, insects and fish.",
+   "pictures": [
+    "world.animals.sparrow",
+    "world.animals.duck",
+    "world.animals.owl",
+    "world.animals.butterfly",
+    "world.animals.bee",
+    "world.animals.ladybug",
+    "world.animals.fish"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.care-for-nature-early",
+   "band": "3-5",
+   "kind": "sort",
+   "template": "place",
+   "line": "Puts litter into the bin with the same picture mark.",
+   "pictures": [
+    "world.things.litter_bin"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.explore-why",
+   "band": "3-5",
+   "kind": "predict",
+   "template": "predict",
+   "line": "Guesses which car rolls farther, from a high or a low ramp, then lets it roll.",
+   "pictures": [
+    "world.toys.toy_car"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.fruit-vegetables",
+   "band": "3-5",
+   "kind": "sort",
+   "template": "place",
+   "line": "Puts foods into the fruit basket or the vegetable bed.",
+   "pictures": [
+    "world.food.apple",
+    "world.food.banana",
+    "world.food.orange",
+    "world.food.carrot",
+    "world.food.potato",
+    "world.food.cucumber"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [
+    "world.food.fruit_chart",
+    "world.food.fruit_or_vegetable"
+   ],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.materials-touch",
+   "band": "3-5",
+   "kind": "pick",
+   "template": "quiz",
+   "line": "Hears a feel word (soft, hard, rough) and taps the thing that fits among 3.",
+   "pictures": [
+    "world.toys.teddy_bear",
+    "world.things.pebble",
+    "world.plants.pine_cone",
+    "world.clothes.mittens"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.pets-farm-animals",
+   "band": "3-5",
+   "kind": "listen",
+   "template": "quiz",
+   "line": "Hears an animal sound first and taps the animal among 4.",
+   "pictures": [
+    "world.animals.cow",
+    "world.animals.sheep",
+    "world.animals.pig",
+    "world.animals.dog"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.plants-early",
+   "band": "3-5",
+   "kind": "pairs",
+   "template": "place",
+   "line": "Joins each leaf with its tree: oak, birch, maple.",
+   "pictures": [
+    "world.plants.leaf_oak",
+    "world.plants.leaf_birch",
+    "world.plants.leaf_maple",
+    "world.plants.oak",
+    "world.plants.birch"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.seasons-weather-early",
+   "band": "3-5",
+   "kind": "sort",
+   "template": "place",
+   "line": "Dresses for the season: puts clothes into winter and summer.",
+   "pictures": [
+    "world.clothes.winter_hat",
+    "world.clothes.mittens",
+    "world.clothes.rubber_boots",
+    "world.clothes.sun_hat",
+    "world.clothes.sandals"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [
+    "world.plants.birch_seasons"
+   ],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.water-sand-ice",
+   "band": "3-5",
+   "kind": "predict",
+   "template": "predict",
+   "line": "Guesses whether a toy floats or sinks, then drops it into the water.",
+   "pictures": [
+    "world.toys.ball",
+    "world.toys.paper_boat",
+    "world.things.key",
+    "world.things.pebble"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.wild-animals",
+   "band": "3-5",
+   "kind": "sort",
+   "template": "place",
+   "line": "Puts animals into the forest or the hot land.",
+   "pictures": [
+    "world.animals.fox",
+    "world.animals.bear",
+    "world.animals.wolf",
+    "world.animals.lion",
+    "world.animals.elephant",
+    "world.animals.giraffe"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "arts.artists-artworks",
+   "band": "5-7",
+   "kind": "sort",
+   "template": "place",
+   "line": "Sorts pictures into portrait, landscape and still life.",
+   "pictures": [
+    "world.art.framed_landscape",
+    "world.art.still_life"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "arts.music-listening",
+   "band": "5-7",
+   "kind": "listen",
+   "template": "quiz",
+   "line": "Hears an instrument and taps it among 4.",
+   "pictures": [
+    "world.music.violin",
+    "world.music.piano",
+    "world.music.trumpet",
+    "world.music.flute"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "body.body-senses",
+   "band": "5-7",
+   "kind": "find",
+   "template": "spot",
+   "line": "Taps the body part or the organ that the voice names on a body picture.",
+   "pictures": [
+    "body.human.heart",
+    "body.human.skeleton"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "body.healthy-habits",
+   "band": "5-7",
+   "kind": "build",
+   "template": "place",
+   "line": "Fills a healthy plate: puts foods into its parts.",
+   "pictures": [
+    "world.household.plate",
+    "world.food.carrot",
+    "world.food.apple",
+    "world.food.bread",
+    "world.food.porridge"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "body.safety-roads-home",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts the steps of a zebra crossing in order: stop, look, go.",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "feelings.emotions-words",
+   "band": "5-7",
+   "kind": "pick",
+   "template": "quiz",
+   "line": "Taps the face that a feeling word names, worried and proud included.",
+   "pictures": [
+    "people.feelings.happy",
+    "people.feelings.sad",
+    "people.feelings.worried",
+    "people.feelings.proud",
+    "people.feelings.angry"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "feelings.friendship-conflict",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts the steps of making up in order: stop, say sorry, play again.",
+   "pictures": [
+    "people.children.toy_argument",
+    "people.children.hug"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "feelings.online-safety-early",
+   "band": "5-7",
+   "kind": "sort",
+   "template": "place",
+   "line": "Sorts details into safe to share and private.",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "feelings.respect-manners",
+   "band": "5-7",
+   "kind": "sort",
+   "template": "place",
+   "line": "Sorts acts into polite and rude.",
+   "pictures": [
+    "people.children.handshake",
+    "people.children.bow",
+    "people.children.wave"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "feelings.responsibility",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts the steps of putting a mistake right in order: a broken cup, say it, sweep, sorry.",
+   "pictures": [
+    "world.household.cup",
+    "world.household.broom"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.alphabet-order",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts 4 to 5 letter cards in the order of the alphabet.",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.blending-reading",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts syllable tiles in order to make the word of the picture.",
+   "pictures": [
+    "world.animals.fish",
+    "world.food.berries"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.folk-tales-fables",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts 4 cards of a tale in the order of the story.",
+   "pictures": [
+    "world.animals.fox",
+    "world.animals.hare",
+    "world.animals.wolf"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.letters-sounds",
+   "band": "5-7",
+   "kind": "pairs",
+   "template": "place",
+   "line": "Joins each letter tile with the picture whose word starts with it, 3 pairs.",
+   "pictures": [
+    "world.food.carrot",
+    "world.animals.fox",
+    "world.animals.owl",
+    "world.animals.cat"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.poems",
+   "band": "5-7",
+   "kind": "pick",
+   "template": "quiz",
+   "line": "Hears a short poem and taps the mood face that fits it.",
+   "pictures": [
+    "people.feelings.happy",
+    "people.feelings.sad"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.reading-short-texts",
+   "band": "5-7",
+   "kind": "pick",
+   "template": "quiz",
+   "line": "Reads one sentence and taps the picture that fits it among 3.",
+   "pictures": [
+    "world.animals.dog",
+    "world.animals.hedgehog",
+    "world.animals.cat",
+    "world.animals.squirrel"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.sentence-punctuation",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts word tiles into a sentence and puts the end mark at its end.",
+   "pictures": [
+    "world.animals.cat",
+    "world.animals.dog"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.sound-analysis",
+   "band": "5-7",
+   "kind": "find",
+   "template": "spot",
+   "line": "Taps the chip of the vowel in the chip row of a short word.",
+   "pictures": [
+    "world.animals.cat"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.spelling-early",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts letter tiles in order to spell a word that the voice says; the screen checks the order.",
+   "pictures": [
+    "world.animals.hedgehog"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.word-kinds-early",
+   "band": "5-7",
+   "kind": "sort",
+   "template": "place",
+   "line": "Sorts 6 cards into three groups: things, actions and features.",
+   "pictures": [
+    "world.toys.ball",
+    "world.household.cup",
+    "world.household.chair",
+    "people.children.running",
+    "people.children.jumping",
+    "people.children.drawing"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "language.word-meanings-early",
+   "band": "5-7",
+   "kind": "pairs",
+   "template": "place",
+   "line": "Joins each picture with its opposite: big and small, full and empty.",
+   "pictures": [
+    "world.animals.elephant",
+    "world.animals.hamster"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "making.algorithms",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts the steps of brushing teeth in order as an algorithm.",
+   "pictures": [
+    "world.household.toothbrush"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "making.design-process",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts the steps of a project in order: think, draw, make, test, improve.",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "making.digital-devices",
+   "band": "5-7",
+   "kind": "find",
+   "template": "spot",
+   "line": "Taps the screen, the keyboard and the mouse on a computer.",
+   "pictures": [
+    "world.devices.computer"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.add-subtract-20",
+   "band": "5-7",
+   "kind": "count",
+   "template": "collect",
+   "line": "Hears a story (5 birds, 2 fly away) and makes the count that is left; the screen checks it.",
+   "pictures": [
+    "world.animals.sparrow",
+    "world.plants.birch"
+   ],
+   "pictures_state": "planned",
+   "now": true,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.charts-tables-early",
+   "band": "5-7",
+   "kind": "sort",
+   "template": "place",
+   "line": "Sorts weather pictures into groups, and the chart grows a bar for each group.",
+   "pictures": [
+    "space.sky.sun",
+    "world.weather.cloud",
+    "world.weather.rain_cloud"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.clock-calendar",
+   "band": "5-7",
+   "kind": "dial",
+   "template": "target",
+   "line": "Turns the hands of a clock to the time that the voice says: 3 o'clock, half past 2.",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.compare-numerals",
+   "band": "5-7",
+   "kind": "pick",
+   "template": "quiz",
+   "line": "Taps the sign (less, greater, equal) that fits between two numbers.",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.counting-to-20",
+   "band": "5-7",
+   "kind": "count",
+   "template": "collect",
+   "line": "Puts as many apples as the voice says, from 11 to 20, as ten and some more.",
+   "pictures": [
+    "world.food.apple"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.directions-turns",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Gives a robot a list of 3 to 5 arrow moves to reach a goal on a grid; the robot runs the list.",
+   "pictures": [
+    "world.toys.toy_robot"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.equal-groups",
+   "band": "5-7",
+   "kind": "build",
+   "template": "place",
+   "line": "Shares 12 cookies on 3 plates so that each plate has the same.",
+   "pictures": [
+    "world.food.cookie",
+    "world.household.plate"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.halves-quarters",
+   "band": "5-7",
+   "kind": "pick",
+   "template": "quiz",
+   "line": "Taps the shape cut into equal parts among shapes cut into equal and unequal parts.",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.measuring",
+   "band": "5-7",
+   "kind": "pick",
+   "template": "quiz",
+   "line": "Measures a pencil on a ruler and taps its length among 3.",
+   "pictures": [
+    "world.school.pencil"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.money-early",
+   "band": "5-7",
+   "kind": "build",
+   "template": "place",
+   "line": "Pays a price with coins of no country: puts coins in the hand until the sum is right.",
+   "pictures": [
+    "world.toys.ball",
+    "world.toys.toy_car"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.number-bonds",
+   "band": "5-7",
+   "kind": "count",
+   "template": "collect",
+   "line": "Sees 6 pieces and adds pieces to make 10; the screen checks it.",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": true,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.numbers-to-100",
+   "band": "5-7",
+   "kind": "build",
+   "template": "place",
+   "line": "Makes a number from tens rods and ones cubes, such as 34 from 3 tens and 4 ones.",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.patterns-sequences",
+   "band": "5-7",
+   "kind": "pattern",
+   "template": "quiz",
+   "line": "Taps the next shape of a pattern: circle, square, circle, ...",
+   "pictures": [],
+   "pictures_state": "none",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.shapes-2d-3d",
+   "band": "5-7",
+   "kind": "sort",
+   "template": "place",
+   "line": "Sorts shapes and things into flat and solid.",
+   "pictures": [
+    "math.figures.cube",
+    "math.figures.cylinder",
+    "math.figures.cone",
+    "world.toys.ball",
+    "world.household.box"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "numbers.word-problems-early",
+   "band": "5-7",
+   "kind": "count",
+   "template": "collect",
+   "line": "Hears a picture problem and makes the answer with pieces; the screen checks it.",
+   "pictures": [
+    "world.food.apple",
+    "world.food.pear"
+   ],
+   "pictures_state": "planned",
+   "now": true,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "people.family-traditions",
+   "band": "5-7",
+   "kind": "build",
+   "template": "place",
+   "line": "Builds a family tree: puts the grandparents, the parents and the child into its slots.",
+   "pictures": [
+    "people.family.grandmother",
+    "people.family.grandfather",
+    "people.family.mother",
+    "people.family.father",
+    "people.family.baby"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "people.holidays-customs",
+   "band": "5-7",
+   "kind": "make",
+   "template": "place",
+   "line": "Makes a holiday card: picks a picture, a colour and a wish.",
+   "pictures": [
+    "world.holidays.greeting_card"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "people.jobs-work",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts the path of bread in order: wheat, harvest, flour, bread, shop.",
+   "pictures": [
+    "world.plants.wheat",
+    "world.transport.tractor",
+    "world.food.flour_bag",
+    "world.food.bread",
+    "world.places.shop"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [
+    "world.food.bread_path"
+   ],
+   "task_version_of": [
+    "world.food.bread_path"
+   ]
+  },
+  {
+   "topic": "people.local-maps",
+   "band": "5-7",
+   "kind": "find",
+   "template": "spot",
+   "line": "Taps the place on a simple plan that the voice names: the school, the park.",
+   "pictures": [
+    "world.places.house",
+    "world.plants.oak"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "people.long-ago",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts 3 to 4 pictures on a time line from old to new.",
+   "pictures": [
+    "world.transport.old_car",
+    "world.transport.car",
+    "world.transport.early_plane",
+    "world.transport.plane"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "people.school-life",
+   "band": "5-7",
+   "kind": "sort",
+   "template": "place",
+   "line": "Packs a school bag: puts the school things in and leaves the toys out.",
+   "pictures": [
+    "world.school.school_bag",
+    "world.school.pencil_case",
+    "world.school.exercise_book",
+    "world.school.pencil",
+    "world.school.eraser",
+    "world.toys.ball"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.animal-bodies",
+   "band": "5-7",
+   "kind": "pairs",
+   "template": "place",
+   "line": "Joins each body part with its work: a beak to eat, a fin to swim, a shell to hide.",
+   "pictures": [
+    "world.animals.owl",
+    "world.animals.fish",
+    "world.animals.turtle",
+    "world.animals.hedgehog"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.animal-groups",
+   "band": "5-7",
+   "kind": "sort",
+   "template": "place",
+   "line": "Sorts animals into mammals, birds, fish and insects.",
+   "pictures": [
+    "world.animals.bear",
+    "world.animals.owl",
+    "world.animals.fish",
+    "world.animals.bee",
+    "world.animals.crocodile",
+    "world.animals.frog"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [
+    "world.animals.body_covers"
+   ],
+   "task_version_of": [
+    "world.animals.body_covers"
+   ]
+  },
+  {
+   "topic": "world.habitats-needs",
+   "band": "5-7",
+   "kind": "pairs",
+   "template": "place",
+   "line": "Joins each animal with its habitat: a pond, a forest, a desert.",
+   "pictures": [
+    "world.animals.frog",
+    "world.animals.camel",
+    "world.animals.fox",
+    "world.homes.pond",
+    "world.plants.cactus"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.heating-cooling",
+   "band": "5-7",
+   "kind": "predict",
+   "template": "predict",
+   "line": "Guesses what happens to ice, chocolate or an egg in the heat, then runs it.",
+   "pictures": [
+    "world.food.ice_cube",
+    "world.food.chocolate_bar",
+    "world.food.egg"
+   ],
+   "pictures_state": "files",
+   "now": true,
+   "screens_of_topic": [
+    "world.food.melt_or_freeze"
+   ],
+   "task_version_of": [
+    "world.food.melt_or_freeze"
+   ]
+  },
+  {
+   "topic": "world.hot-cold-lands",
+   "band": "5-7",
+   "kind": "sort",
+   "template": "place",
+   "line": "Sorts animals into hot lands and cold lands.",
+   "pictures": [
+    "world.animals.polar_bear",
+    "world.animals.camel",
+    "world.animals.reindeer",
+    "world.animals.monkey",
+    "world.animals.parrot",
+    "world.animals.whale"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [
+    "world.animals.hot_cold_lands"
+   ],
+   "task_version_of": [
+    "world.animals.hot_cold_lands"
+   ]
+  },
+  {
+   "topic": "world.land-water",
+   "band": "5-7",
+   "kind": "pick",
+   "template": "quiz",
+   "line": "Taps the island, the mountain or the hill among 3 pictures.",
+   "pictures": [
+    "world.land.mountain",
+    "world.land.hill",
+    "world.land.island"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.light-sound-early",
+   "band": "5-7",
+   "kind": "predict",
+   "template": "predict",
+   "line": "Guesses which object lets the torch light through: clear, cloudy or solid.",
+   "pictures": [
+    "world.things.torch"
+   ],
+   "pictures_state": "files",
+   "now": true,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.living-nonliving",
+   "band": "5-7",
+   "kind": "sort",
+   "template": "place",
+   "line": "Sorts things into living and never alive: a snail, a stone, a plant, a toy.",
+   "pictures": [
+    "world.animals.snail",
+    "world.animals.puppy",
+    "world.things.pebble",
+    "world.plants.potted_plant",
+    "world.plants.sprout",
+    "world.plants.pine_cone",
+    "world.toys.teddy_bear",
+    "world.toys.block"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.materials-properties",
+   "band": "5-7",
+   "kind": "sort",
+   "template": "place",
+   "line": "Sorts things by material: wood, metal, plastic, glass.",
+   "pictures": [
+    "world.household.wooden_spoon",
+    "world.household.saucepan",
+    "world.household.glass_jar",
+    "world.toys.plastic_bucket"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [
+    "world.things.made_of"
+   ],
+   "task_version_of": [
+    "world.things.made_of"
+   ]
+  },
+  {
+   "topic": "world.observe-test",
+   "band": "5-7",
+   "kind": "predict",
+   "template": "predict",
+   "line": "Guesses in which cup the ice melts first, then runs the test.",
+   "pictures": [
+    "world.food.ice_cube",
+    "world.household.cup"
+   ],
+   "pictures_state": "files",
+   "now": true,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.plants-growth",
+   "band": "5-7",
+   "kind": "find",
+   "template": "spot",
+   "line": "Taps the root, the stem, the leaf, the flower and the fruit on a plant picture.",
+   "pictures": [
+    "world.plants.plant_parts"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.protect-nature",
+   "band": "5-7",
+   "kind": "sort",
+   "template": "place",
+   "line": "Sorts litter into bins for paper, glass, plastic and metal.",
+   "pictures": [
+    "world.household.glass_jar",
+    "world.household.box",
+    "world.things.plastic_bottle",
+    "world.things.tin_can",
+    "world.things.recycling_bin"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.push-pull",
+   "band": "5-7",
+   "kind": "predict",
+   "template": "predict",
+   "line": "Guesses which push sends the ball farther, then pushes it.",
+   "pictures": [
+    "world.toys.ball"
+   ],
+   "pictures_state": "files",
+   "now": true,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.seeds-pollination",
+   "band": "5-7",
+   "kind": "pairs",
+   "template": "place",
+   "line": "Joins each seed with how it travels: by the wind, on fur, with a bird.",
+   "pictures": [
+    "world.plants.maple_seed",
+    "world.plants.burdock_burr",
+    "world.plants.dandelion",
+    "world.food.berries",
+    "world.animals.sparrow"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [
+    "world.plants.seed_travel"
+   ],
+   "task_version_of": [
+    "world.plants.seed_travel"
+   ]
+  },
+  {
+   "topic": "world.sky-patterns",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts the phases of the Moon in order.",
+   "pictures": [
+    "space.sky.moon"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [
+    "space.sky.moon_phases"
+   ],
+   "task_version_of": [
+    "space.sky.moon_phases"
+   ]
+  },
+  {
+   "topic": "world.sunlight-warmth",
+   "band": "5-7",
+   "kind": "predict",
+   "template": "predict",
+   "line": "Guesses which heats more in the sun, a dark or a light shirt, then runs the time.",
+   "pictures": [
+    "world.clothes.tshirt"
+   ],
+   "pictures_state": "planned",
+   "now": true,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.weather-seasons",
+   "band": "5-7",
+   "kind": "sort",
+   "template": "place",
+   "line": "Puts the weather pictures of a week into a chart and counts the sunny days.",
+   "pictures": [
+    "space.sky.sun",
+    "world.weather.cloud",
+    "world.weather.rain_cloud",
+    "world.weather.snowflake"
+   ],
+   "pictures_state": "planned",
+   "now": false,
+   "screens_of_topic": [],
+   "task_version_of": []
+  },
+  {
+   "topic": "world.young-and-parents",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts an egg, a chick, a young chick and a hen in order.",
+   "pictures": [
+    "world.food.egg",
+    "world.animals.chick",
+    "world.animals.chicken"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [
+    "world.animals.chicken_growth"
+   ],
+   "task_version_of": [
+    "world.animals.chicken_growth"
+   ]
+  },
+  {
+   "topic": "world.young-and-parents",
+   "band": "5-7",
+   "kind": "order",
+   "template": "place",
+   "line": "Puts the butterfly life cycle in order: eggs, caterpillar, pupa, butterfly.",
+   "pictures": [
+    "world.animals.butterfly_eggs",
+    "world.animals.caterpillar",
+    "world.animals.pupa",
+    "world.animals.butterfly"
+   ],
+   "pictures_state": "files",
+   "now": false,
+   "screens_of_topic": [
+    "world.animals.chicken_growth"
+   ],
+   "task_version_of": []
+  }
+ ]
+}
