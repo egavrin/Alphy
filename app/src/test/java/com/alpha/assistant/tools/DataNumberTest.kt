@@ -58,4 +58,14 @@ class DataNumberTest {
         assertEquals(Rect(Offset(748f, 124f), text), noteSpot(Offset(880f, 60f), text, area, 16f, listOf(top), emptyList()))
         assertEquals(null, noteSpot(Offset(500f, 200f), Size(900f, 40f), area, 16f, emptyList(), emptyList()))
     }
+
+    /** The note pictures of 2026-12-01: a note two rows below its dot, beside the note of a neighbor, read as a note of that neighbor. */
+    @Test fun aNoteOffTheRowOfItsDotGetsALineToItsDot() {
+        val text = Size(116f, 40f)
+        // Below and at the left of the dot: the line ends at the top right corner of the text. Above and at the right: at its bottom left corner.
+        assertEquals(Offset(864f, 124f), noteLeader(Offset(880f, 60f), Rect(Offset(748f, 124f), text)))
+        assertEquals(Offset(136f, 290f), noteLeader(Offset(120f, 320f), Rect(Offset(136f, 250f), text)))
+        // On the row of the dot, also at the edge of the plot area, the note needs no line.
+        assertEquals(null, noteLeader(Offset(880f, 60f), Rect(Offset(748f, 50f), text)))
+    }
 }

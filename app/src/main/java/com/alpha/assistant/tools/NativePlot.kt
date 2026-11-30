@@ -57,6 +57,13 @@ internal fun noteSpot(dot: Offset, text: Size, area: Rect, gap: Float, placed: L
         rect.left >= area.left && rect.right <= area.right && rect.top >= area.top && rect.bottom <= area.bottom && placed.none { it.inflate(2f).overlaps(rect) }
     }.minByOrNull { rect -> traced.count { rect.inflate(2f).contains(it) } }
 
+/**
+ * The end of the thin line from a dot to its note: the corner of the text place nearest to the dot. A note that a line or the note of a
+ * neighbor pushed one or two rows away reads as the note of that neighbor without this line. Null when the text stands on the row of its dot.
+ */
+internal fun noteLeader(dot: Offset, spot: Rect): Offset? =
+    if (dot.y in spot.top..spot.bottom) null else Offset(dot.x.coerceIn(spot.left, spot.right), if (dot.y < spot.top) spot.top else spot.bottom)
+
 /** The languages with a decimal comma, the words of 10^6, 10^9, and 10^12, and the digits of a power (kit/src/form-data.js dataNumber). */
 private val COMMA = setOf("de", "es", "it", "pt", "tr", "ru", "fr", "pl", "uk")
 private val WORDS = mapOf("ru" to listOf("млн", "млрд", "трлн"), "en" to listOf("million", "billion", "trillion"))
@@ -270,6 +277,11 @@ private fun axisOf(values: List<Double>, log: Boolean): PlotAxis {
                     val laid = measurer.measure(note.text, noteStyle)
                     val spot = noteSpot(dot, Size(laid.size.width.toFloat(), laid.size.height.toFloat()), area, gap, placed, traced) ?: return@forEach
                     placed += spot
+                    noteLeader(dot, spot)?.let { end ->
+                        val reach = (end - dot).getDistance()
+                        val from = 6.dp.toPx()
+                        if (reach > from) drawLine(scheme.onSurfaceVariant, dot + (end - dot) * (from / reach), end, strokeWidth = 1.dp.toPx())
+                    }
                     // The dark dot marks a place on a line. A point of a dots series keeps its dot in the color of the series.
                     val onDot = series.any { one -> one.kind == "dots" && one.points.any { it.first == note.x && it.second == note.y } }
                     if (!onDot) { drawCircle(under, 6.dp.toPx(), dot); drawCircle(scheme.onSurface, 4.dp.toPx(), dot) }

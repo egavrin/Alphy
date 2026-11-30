@@ -102,7 +102,8 @@ gives from stated numbers, and forbids a source mark in a cell.
 - A plot has no mark and no control: a tap on a point does nothing.
 - The text of a note stands beside its dot. A row that would leave the plot area moves to the edge of the area, so the note of a
   point at the top or the bottom stays on the row of its dot. A note on a point of a dots series draws no dot of its own, so the
-  point keeps the color of its series. The dark dot of a note marks a place on a line.
+  point keeps the color of its series. The dark dot of a note marks a place on a line. A note that a line or the note of a neighbor
+  pushed off the row of its dot gets a thin line to its dot.
 - `sin` and `cos` take degrees, as everywhere in the plan language. A formula may divide by x or by pi: the plan language reads "/ pi" as
   a field, and a curve reads that field as a division.
 - The host check of a searched form holds each number of a cell, a point, and a note against the source excerpts. It has four
@@ -127,8 +128,9 @@ gives from stated numbers, and forbids a source mark in a cell.
 ## Checks
 
 - Kit tests: 950 pass, 1 skipped. Host JVM tests pass (the style sheet test and the number format table that the kit and the host share).
-- Device tests on an emulator, final tree: 283 tests of the changed code in one run, 282 pass, and the one failure (a live canvas resume
-  test) passes alone. The chart and plot classes ran again after the last cleanup: 10 pass.
+- Device tests on an emulator, on the tree of the plot form: 283 tests of the changed code in one run, 282 pass, and the one failure
+  (a live canvas resume test) passes alone. After the later fixes only the classes of the changed code ran again: the search classes
+  (63 pass) and the chart and plot classes (11 pass).
 - Model check of the data call (the exact call of the app, 4 copies of each case):
   - the five requests that went `outside` before give a plot in 4 of 4 each, and the video memory table 4 of 4 (3 of 4 before);
   - a dependency that a formula gives: 11 of 12 forms, from 6 of 12;
@@ -158,5 +160,6 @@ gives from stated numbers, and forbids a source mark in a cell.
 - The error text of a failed search is English also in a Russian talk.
 - The time from a searched request to its search result varies: 7 to 21 s in 18 of 19 searches of the last builds (median 12 to 14 s),
   and 36 s in one. A searched screen took 18 to 20 s in the last run, and 41 s for that one.
-- A course slide refuses a prompt above 16 000 characters with its search data. The search replies with the table sentence measure
-  0.4 to 3.1 KB against 2.7 to 3.4 KB before it, so this risk did not grow. No course run checked it.
+- A course slide refuses a prompt above 16 000 characters with its search data, and a slide has one search. The room for the course
+  data and the sources is 15 136 characters. The largest search reply measured 3.4 KB, and at most twice that reaches the prompt,
+  because a line with two addresses lands in two sources. No course run checked it.
