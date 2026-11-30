@@ -48,6 +48,8 @@ class StageTemplateFitTest {
             val talk = if (free != null) TemplateTalk(plans = AgentScriptProvider(file)) else TemplateTalk(AgentScriptProvider(file))
             // A form of the data family has no picture and no control on the stage: a tap on its rows or points marks one (block 2 plan, D3).
             val data = name.substringAfterLast('/').substringBefore('-') in DATA_FORMS
+            // A list shows its items as cards and has no drawing (stages 3 and 4, C4).
+            val drawn = !data && name.substringAfterLast('/').substringBefore('-') != "items"
             try {
                 shell.live(talk) { scenario, model, phases ->
                     val faults = mutableListOf<String>()
@@ -57,7 +59,7 @@ class StageTemplateFitTest {
                         "${stored?.lines()?.size} of ${file.lines().size} lines, narration phases ${phases.filter { it.startsWith("narration") }}"
                     val template = if (free == null) Template(file) else null
                     if (template != null) robot.waitUntil(30_000) {
-                        (data || stageParts(scenario).any { it.isCanvasOf(template.title) }) && robot.composedTextIn(scenario, STAGE, template.caption.first())
+                        (!drawn || stageParts(scenario).any { it.isCanvasOf(template.title) }) && robot.composedTextIn(scenario, STAGE, template.caption.first())
                     }
                     // The stage settles: an app shows its parts with a short motion, so the texts and the bounds of each part stay the same for 1 s.
                     // At least 3 parts show: the title, the caption, and the control. A stepper or an inline choice has its label only as its
@@ -84,7 +86,7 @@ class StageTemplateFitTest {
                             SemanticsActions.SetProgress in part.config || template != null && part.isCanvasOf(template.title)
                     }
                     if (template != null && !data) {
-                        if (shown.none { it.isCanvasOf(template.title) }) faults += "no canvas"
+                        if (drawn && shown.none { it.isCanvasOf(template.title) }) faults += "no canvas"
                         // A slider shows its label with its value, such as "Votes for: 11". A stepper on the stage shows dots, an inline choice shows
                         // no label line, and the speed chip of a play row shows its speed: their label is their accessible name (stage A, AH4, K2).
                         if (shown.none { part -> part.config.getOrNull(SemanticsProperties.Text)?.any { it.text.startsWith(checkNotNull(template.control)) } == true } &&

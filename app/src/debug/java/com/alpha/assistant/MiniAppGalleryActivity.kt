@@ -97,7 +97,8 @@ internal fun gallerySpec(ui: String, state: String, schema: String, title: Strin
         .put("capabilities", JSONArray(capabilities)).put("stateSchema", JSONObject(schema)).put("initialState", JSONObject(state))
         .put("ui", JSONObject(ui)).put("source", "return {state:input.state};")
     // Playback controls are opt-in, so the canvas page declares the ones its check expects.
-    if (canvas) definition.put("surfaces", JSONArray("""[{"id":"main","width":100,"height":100}]"""))
+    // The canvas page proves the colors of a drawing, so its surface has no style (SurfaceStyle).
+    if (canvas) definition.put("surfaces", JSONArray("""[{"id":"main","width":100,"height":100,"style":"flat"}]"""))
         .put("hostControls", JSONObject("""{"playback":true}"""))
     return try { ToolSpec.parse(definition.toString()) }
     catch (failure: ToolValidationFailure) {

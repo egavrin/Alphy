@@ -52,6 +52,21 @@ internal class ContentBase(catalog: String, private val files: (String) -> Input
     /** The entry of [name]: an id, a short name, or the id of a moved object of Alpha 26. */
     fun entry(name: String): JSONObject? = byName[name]
 
+    /**
+     * The id of the ready picture whose name in some language is [name], with case and the spaces at its ends ignored, or null (C5 of
+     * docs/superpowers/specs/2026-11-30-style-system-design.md): a list or a comparison shows it as the sign of a thing. Of two pictures of one
+     * name, the first of the index wins. A picture whose file the base cannot open is none.
+     */
+    fun pictureNamed(name: String): String? = pictures[name.trim().lowercase()]?.takeIf(::opens)?.getString("id")
+
+    private val pictures: Map<String, JSONObject> by lazy {
+        buildMap {
+            for (entry in this@ContentBase.entries) if (entry.optString("kind") == PICTURE && entry.has("file")) entry.optJSONObject("names")?.let { names ->
+                for (language in names.keys()) names.optJSONArray(language)?.let { list -> repeat(list.length()) { putIfAbsent(list.getString(it).trim().lowercase(), entry) } }
+            }
+        }
+    }
+
     /** The asset path of the file of the entry of [name], or null for an entry with no file, such as a vector figure. */
     fun filePath(name: String): String? = entry(name)?.optJSONObject("file")?.optString("path")?.takeIf { it.isNotEmpty() }?.let { "content/$it" }
 
@@ -107,6 +122,7 @@ internal class ContentBase(catalog: String, private val files: (String) -> Input
         const val FORMAT = 1
         private const val SCREEN = "screen"
         private const val SOUND = "sound"
+        private const val PICTURE = "picture"
         private const val CATALOG = "content/catalog.json"
         private const val TAG = "AlphyContent"
         private val ID = Regex("\\b([a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*)\\b")

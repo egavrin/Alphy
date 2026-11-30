@@ -117,8 +117,11 @@ sealed interface CloudEvent {
     /** The decision of a follow call ([CloudRequest.follow]). [answered]: the voice gave an answer, not only a promise (requirement C5). */
     data class Follow(val kind: String, val brief: String, val target: String, val answered: Boolean = true, val family: String = "explain") : CloudEvent
 }
-/** Each request owns its connection. A canceled request cannot cancel a later request. */
-class CloudSession {
+/**
+ * Each request owns its connection. A canceled request cannot cancel a later request. [priority]: a spoken request of the voice mode, whose
+ * calls the OpenAI wire sends on the priority tier (docs/superpowers/specs/2026-11-30-style-system-design.md, F1). No other wire reads it.
+ */
+class CloudSession(val priority: Boolean = false) {
     private val canceled = AtomicBoolean(false)
     private val chatCorrectionUsed = AtomicBoolean(false)
     private val generationTransportRetryUsed = AtomicBoolean(false)

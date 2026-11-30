@@ -284,19 +284,25 @@ class MiniAppPresentationWorkflowTest {
         }
     }
 
-    /** Failure case: an inline canvas kept a fixed 16 dp corner in a playful theme with 32 dp corners. */
-    @Test fun anInlineCanvasUsesTheThemeRadius() {
+    /**
+     * An inline canvas has the block corner of the one style sheet (16 dp, AlphaStyle.blockCorner). The theme of an app sets no corner since
+     * the style sheet (StyleSheetTest): before it, this test held the 32 dp corner of a playful theme.
+     */
+    @Test fun anInlineCanvasHasTheBlockCornerOfTheStyleSheet() {
         val robot = ShellRobot("canvas-radius")
         fixture(specJson = canvasSpec(fill = "#1E88E5", inCard = false)) { _, _, _ ->
             click(robot.text(R.string.tool_open))
             shown("Under the board")
             val board = robot.bounds(robot.texts().first { it.startsWith("Drawing board") })
+            // The first frame of the drawing comes from the sandbox: the board is blue (red 30) when it is there, and the stage is light before it.
+            robot.waitUntil(20_000) { checkNotNull(automation.takeScreenshot()).let { early -> (early.getPixel(board.centerX(), board.centerY()) shr 16 and 0xFF).also { early.recycle() } < 100 } }
             val shot = checkNotNull(automation.takeScreenshot())
             try {
-                val inset = 8 * shot.density / 160
-                val corner = shot.getPixel(board.left + inset, board.top + inset)
-                val middle = shot.getPixel(board.centerX(), board.centerY())
-                assertTrue("the corner ${Integer.toHexString(corner)} is outside the 32 dp clip", abs((corner shr 16 and 0xFF) - (middle shr 16 and 0xFF)) > 40)
+                fun red(inset: Int) = shot.getPixel(board.left + inset * shot.density / 160, board.top + inset * shot.density / 160) shr 16 and 0xFF
+                val middle = shot.getPixel(board.centerX(), board.centerY()) shr 16 and 0xFF
+                // The arc of a 16 dp corner passes 4.7 dp from the corner on its diagonal: 2 dp in is outside the clip, and 8 dp in is inside.
+                assertTrue("2 dp in ${red(2)} is outside the 16 dp clip of $middle", abs(red(2) - middle) > 40)
+                assertTrue("8 dp in ${red(8)} is inside the 16 dp clip of $middle", abs(red(8) - middle) <= 40)
             } finally { shot.recycle() }
         }
     }

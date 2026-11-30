@@ -1,8 +1,9 @@
 // The line table of the ready plan items.plan (kit/README.md, section "Ready plans"): the items i1 to i6 and a choice of their labels. The
-// drawing shows the sign and the label of the chosen item, and the caption under the choice is its text (stage A, K1).
+// choice shows each item as a card with its sign (the host shows a ready picture by the label in its place), and the caption under the choice is
+// the text of the chosen item (stage A, K1, and the style system, C4 and C5).
 
 import { show } from "../src/dsl.js";
-import { BUDGET, CONTROL_LABEL, CONTROL_LINE, CONTROL_VALUE, NARRATION, optionFault } from "../src/form-base.js";
+import { BUDGET, CONTROL_LABEL, CONTROL_LINE, CONTROL_VALUE, NARRATION, optionFault, plainSign } from "../src/form-base.js";
 
 const CONTROL = "choice(LABEL), or steps(LABEL, ANSWER): its options are the labels of the items";
 const ITEM = /^i[1-6]$/;
@@ -12,6 +13,8 @@ export const ITEMS = {
   text: "control and i1 to i6 (at most 6 items)",
   values: [CONTROL_VALUE],
   whole: { line: "i", count: 1, fault: "items: the picture needs a item with no fault" },
+  // The cards are the screen, so the first frame waits for the first item: a frame of the title alone is empty (C4).
+  first: "i",
   lines: [
     { ...CONTROL_LINE, form: `the control of items is ${CONTROL}`, forms: { choice: [CONTROL_LABEL], steps: [CONTROL_LABEL, { type: "word", optional: true }] },
       walk: (tree, { parts }) => (tree.name === "steps" ? parts.length : null) },
@@ -24,15 +27,13 @@ export const ITEMS = {
         return twin ? `the label ${show(tree.args[0])} is the label of ${twin.name} too. Each item needs a label of its own: the choice shows the labels` : null;
       },
       /**
-       * The list of the items and the chosen item, the drawing of its sign and label, the labels as the options of the inline choice (also
-       * for a steps control, stage A, J3), and the caption.
+       * The list of the items and the chosen item, the labels as the options of the choice of cards (also for a steps control, stage A, J3),
+       * the sign of each card (an emoji gives the number of the item), and the caption.
        */
       fill: (parts) => ({
-        items: parts.map(({ tree: { args: [label, sign, text] } }) => `{label: ${show(label)}, sign: ${show(sign)}, text: ${show(text)}}`).join(", "),
-        // The sign is large when it is one or two characters, and smaller for a word, so a sign at 1.25 times its cap fits the 300 px of the drawing.
-        // A preview with no item yet draws nothing, so the first item only adds to the picture.
-        shapes: parts.length ? 'text(150, 95, $/now/sign, "accent", len($/now/sign) <= 2 ? 72 : (len($/now/sign) <= 6 ? 44 : 24)), text(150, 190, $/v, "ink", 20)' : "",
+        items: parts.map(({ tree: { args: [label, , text] } }) => `{label: ${show(label)}, text: ${show(text)}}`).join(", "),
         options: show({ k: "list", items: parts.map((part) => part.tree.args[0]) }),
+        signs: show({ k: "list", items: parts.map(({ tree: { args: [, sign] } }, index) => ({ k: "lit", v: plainSign(sign.v) || String(index + 1) })) }),
         // The caption is the text of the chosen item, so it comes with the first item, after the choice.
         caption: parts.length ? "$/now/text" : null,
       }) },

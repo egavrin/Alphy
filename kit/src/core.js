@@ -18,7 +18,7 @@ export const CATALOG = {
   Button: ["label", "action", "sound"], IconButton: ["icon", "action", "label"],
   TextField: ["label", "bind"], NumberField: ["label", "bind"], Slider: ["label", "bind"], RangeSlider: ["label", "bind"],
   Toggle: ["label", "bind"], CheckBox: ["label", "bind"],
-  Segmented: ["label", "bind", "options"], Select: ["label", "bind", "options"],
+  Segmented: ["label", "bind", "options", "signs"], Select: ["label", "bind", "options", "signs"],
   // A Chart and a Table with bind= mark one point or row: the bound value is its label, and a tap on a point or a row sets it (data forms).
   // column= of a Table marks the cell of that column (from 0) in the marked row. signs= makes it a comparison: one sign for each column after the first.
   List: ["items", "template", "group"], Chart: ["items", "point", "value", "label", "bind"], Table: ["label", "heads", "rows", "bind", "column", "signs"],

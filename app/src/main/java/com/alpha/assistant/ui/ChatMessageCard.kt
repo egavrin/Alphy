@@ -5,7 +5,6 @@ import androidx.compose.runtime.remember
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -83,11 +82,12 @@ import com.alpha.assistant.data.Source
         Surface(
             modifier = Modifier.fillMaxWidth().then(actions),
             shape = AlphaStyle.card,
-            color = if (user) colors.secondaryContainer else colors.surfaceContainerLow,
+            // The question of the user is a bubble. The answer is plain text on the canvas, with no frame (targets `.me` and `.it`).
+            color = if (user) colors.secondaryContainer else colors.background,
             contentColor = if (user) colors.onSecondaryContainer else colors.onSurface,
-            border = if (user) null else BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.6f)),
         ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Column(if (user) Modifier.padding(horizontal = AlphaStyle.space3, vertical = AlphaStyle.space2) else Modifier.padding(horizontal = AlphaStyle.space1, vertical = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (message.spoken) Text(stringResource(R.string.chat_spoken_label), style = MaterialTheme.typography.labelSmall)
                 if (fragment != null || (!accepted && message.text.isNotBlank() && message.status in listOf("cancelled", "interrupted"))) {
                     Text(stringResource(R.string.chat_answer_incomplete), style = MaterialTheme.typography.labelSmall)

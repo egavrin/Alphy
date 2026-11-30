@@ -85,7 +85,7 @@ object ToolUiCatalog {
         add(entry("icon",setOf("name","action"),Projection.SUMMARY))
         for(type in listOf("input","numberInput","timeInput","dateInput","toggle","checkbox","slider","select","tabs","chip","singleChoice","multiChoice","segmented","navigationBar","navigationRail","menu","rangeSlider","dateRangeInput","search")) {
             val binding=when(type) {"input","search","dateInput" -> setOf("string"); "rangeSlider","dateRangeInput","multiChoice" -> setOf("array"); in booleanInputTypes -> setOf("boolean"); "numberInput","timeInput","slider" -> setOf("number"); else -> scalar}
-            val props=when(type) {"chip" -> setOf("variant","dismissAction","icon"); "input","search" -> setOf("maxLength","keyboard","imeAction","maxLines"); "numberInput","slider","rangeSlider" -> setOf("min","max","step"); "singleChoice" -> setOf("options","variant"); "checkbox" -> setOf("variant"); in choiceTypes -> setOf("options"); else -> emptySet()}
+            val props=when(type) {"chip" -> setOf("variant","dismissAction","icon"); "input","search" -> setOf("maxLength","keyboard","imeAction","maxLines"); "numberInput","slider","rangeSlider" -> setOf("min","max","step"); "singleChoice" -> setOf("options","variant","signs"); "checkbox" -> setOf("variant"); in choiceTypes -> setOf("options"); else -> emptySet()}
             val iconProps = if (type in setOf("input","numberInput","select","dateInput","timeInput")) props + "icon" else props
             val inputProps = if (type in liveInputTypes) iconProps + "inputMode" else iconProps
             add(entry(type,setOf("bind","action")+inputProps,if(type == "toggle") Projection.LOCAL_ACTION else Projection.SUMMARY,binding,action=true))
@@ -187,10 +187,13 @@ object ToolUiCatalog {
     internal fun isSceneChoice(node: JSONObject): Boolean =
         node.optString("type") == "singleChoice" && node.opt("variant") == "scene"
     /**
-     * The variants of a singleChoice: scene for a course, and two of the stage (block 2 plan, stage 7): inline is a segmented row with no
-     * label of its own, such as the speeds of a play control, and stepper walks the parts of a diagram with a button for each side.
+     * The variants of a singleChoice: scene for a course, and three of the stage (block 2 plan, stage 7): inline is a segmented row with no
+     * label of its own, such as the speeds of a play control, stepper walks the parts of a diagram with a button for each side, and items
+     * shows each option as a card with its sign (signs, one short text for each option) or its ready picture (C4 and C5).
      */
-    internal val SINGLE_CHOICE_VARIANTS = setOf("scene", "inline", "stepper")
+    internal val SINGLE_CHOICE_VARIANTS = setOf("scene", "inline", "stepper", "items")
+    /** The longest sign of a card of items: the kit has no fault up to 17 characters (kit BUDGET.sign), and a card ends a longer one with an ellipsis. */
+    private const val MAX_SIGN = 32
     private fun matches(a: Any, b: Any?) = if(a is Number && b is Number) a.toDouble() == b.toDouble() else a == b
     fun validate(root: JSONObject, fields: JSONObject, state: JSONObject): JSONObject = validate(root,fields,state,null)
     internal fun validate(root: JSONObject,fields: JSONObject,state: JSONObject,trace: ToolUiValidationTrace?, capabilities: Set<String>? = null): JSONObject {
@@ -453,8 +456,14 @@ object ToolUiCatalog {
                 in choiceTypes -> {
                     if (type == "singleChoice" && node.has("variant")) {
                         trace.checking("selection_variant", "$location.variant", "scene_choice_variant", node.opt("variant")) {
-                            require(node.opt("variant") in SINGLE_CHOICE_VARIANTS) { "singleChoice variant must be scene, inline, or stepper." }
+                            require(node.opt("variant") in SINGLE_CHOICE_VARIANTS) { "singleChoice variant must be scene, inline, stepper, or items." }
                         }
+                    }
+                    if (node.has("signs")) trace.checking("selection_signs", "$location.signs", "one_sign_for_each_option", node.opt("signs")) {
+                        require(node.opt("variant") == "items") { "Only a singleChoice of the variant items has signs." }
+                        val signs = node.get("signs")
+                        require(signs is JSONArray && signs.length() == node.optJSONArray("options")?.length() &&
+                            (0 until signs.length()).all { signs.get(it).let { sign -> sign is String && sign.length <= MAX_SIGN } }) { "A card of items has one sign of at most $MAX_SIGN characters." }
                     }
                     val options = trace.checking("selection_options","$location.options","options_1_30",node.opt("options"),node.optJSONArray("options")?.length()) {
                         val options=options(node); require(options.length() in 1..if(type == "segmented") 6 else 30)

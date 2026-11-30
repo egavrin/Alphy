@@ -40,7 +40,6 @@ class StyleSheetTest {
         Triple("cloud/CloudProvider.kt", "drawColor(Color.WHITE)", "a picture: a photo with alpha lies on white before it goes to the model"),
         Triple("tools/NativeUiMotion.kt", "Color.Black.copy", "a drawing: the shade of a turned 3D layer"),
         Triple("tools/NativeVideoSurface.kt", "background(Color.Black)", "a picture: the black around a video"),
-        Triple("tools/NativeToolUi.kt", "CornerRadius(6.dp.toPx())", "a chart: the round top of a bar, which stage 4 redraws"),
     )
 
     private fun code(line: String): String {

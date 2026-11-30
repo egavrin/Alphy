@@ -10,6 +10,9 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
@@ -19,6 +22,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alpha.assistant.R
@@ -126,6 +130,16 @@ internal object AlphaStyle {
     val space2 = 12.dp
     val space3 = 16.dp
     val space4 = 24.dp
+
+    /** The corners of a bar of a chart: round at its top and nearly square at its base (the target `.chart .bar`, 12 px and 4 px). */
+    val barTop = 12.dp
+    val barBase = 4.dp
+    /** The bar of a chart in [rect] with [barTop] and [barBase] corners, at the pixel density of [density]. */
+    fun bar(rect: Rect, density: Density): RoundRect = with(density) {
+        val top = CornerRadius(barTop.toPx())
+        val base = CornerRadius(barBase.toPx())
+        RoundRect(rect, topLeft = top, topRight = top, bottomRight = base, bottomLeft = base)
+    }
 }
 
 internal val AlphaLightColors: ColorScheme = AlphaStyle.light.scheme()

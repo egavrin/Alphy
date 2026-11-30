@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.PowerManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,6 +33,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -176,55 +178,74 @@ internal class MiniAppActions {
     val title = ToolSpec.storedTitle(tool.spec)
     val covered = actions.covers(tool.id)
     var menu by remember(tool.id) { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            if (tool.archived) Text(stringResource(R.string.tool_placed_archive))
-            if (spec == null) Text(stringResource(R.string.tool_closed_format))
-            else if (compact || spec.threeScene) {
-                if (spec.description.isNotBlank()) Text(spec.description, style = MaterialTheme.typography.bodySmall)
-            } else if (!tool.archived) {
-                Column(Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
-                    val graphicsHost = if (spec.surfaces.isNotEmpty()) remember(controller, tool.id, tool.revision) {
-                        controller.artifactHost(tool)
-                    } else null
-                    var graphicsSnapshot by remember(graphicsHost) { mutableStateOf<ArtifactSnapshot?>(null) }
-                    val content: @Composable () -> Unit = {
-                        MiniAppContent(controller, tool, tool, spec.title, enabled = !controller.busy && !covered, embedded = true,
-                            graphicsHost = graphicsHost, graphicsSnapshot = graphicsSnapshot,
-                            liveAllowed = !covered && !menu, allowVideo = true)
-                    }
-                    if (graphicsHost != null) {
-                        CoveredToolSurface(tool, spec, true, 180.dp, graphicsHost, actions, content = content) { graphicsSnapshot = it }
-                    } else content()
+    // One block (C1): a title row with the Open chip, then the preview of the app with no frame and no scroll window of its own.
+    ChatCard {
+        ChatCardTitle(title) {
+            OpenChip { open(tool.id) }
+            Box {
+                val label = stringResource(R.string.tool_card_actions, title)
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp).semantics { contentDescription = label }) {
+                    AlphaIcon(Glyph.More)
+                }
+                DropdownMenu(menu, { menu = false }) {
+                    MiniAppMenuItems(controller, tool, actions) { menu = false }
                 }
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(onClick = { open(tool.id) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.tool_open))
-                }
-                Box {
-                    val label = stringResource(R.string.tool_card_actions, title)
-                    IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp).semantics { contentDescription = label }) {
-                        AlphaIcon(Glyph.More)
-                    }
-                    DropdownMenu(menu, { menu = false }) {
-                        MiniAppMenuItems(controller, tool, actions) { menu = false }
-                    }
-                }
+        }
+        if (tool.archived) Text(stringResource(R.string.tool_placed_archive))
+        if (spec == null) Text(stringResource(R.string.tool_closed_format))
+        else if (compact || spec.threeScene) {
+            if (spec.description.isNotBlank()) Text(spec.description, style = MaterialTheme.typography.bodySmall)
+        } else if (!tool.archived) {
+            val graphicsHost = if (spec.surfaces.isNotEmpty()) remember(controller, tool.id, tool.revision) {
+                controller.artifactHost(tool)
+            } else null
+            var graphicsSnapshot by remember(graphicsHost) { mutableStateOf<ArtifactSnapshot?>(null) }
+            val content: @Composable () -> Unit = {
+                MiniAppContent(controller, tool, tool, spec.title, enabled = !controller.busy && !covered, embedded = true,
+                    graphicsHost = graphicsHost, graphicsSnapshot = graphicsSnapshot,
+                    liveAllowed = !covered && !menu, allowVideo = true, chatPreview = true)
             }
-            if (stopped.isNotEmpty()) {
-                Text(stringResource(R.string.tool_stopped_automations), style = MaterialTheme.typography.labelMedium)
-                stopped.forEach { automation ->
-                    TextButton(onClick = { openAutomation(automation.id) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.tool_open_automation, automation.name))
-                    }
+            if (graphicsHost != null) {
+                CoveredToolSurface(tool, spec, true, 180.dp, graphicsHost, actions, content = content) { graphicsSnapshot = it }
+            } else content()
+        }
+        if (stopped.isNotEmpty()) {
+            Text(stringResource(R.string.tool_stopped_automations), style = MaterialTheme.typography.labelMedium)
+            stopped.forEach { automation ->
+                TextButton(onClick = { openAutomation(automation.id) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.tool_open_automation, automation.name))
                 }
             }
         }
     }
 }
+
+/** The test tag of the card of an app in a chat (C1). */
+internal const val CHAT_CARD_TAG = "chat_card"
+
+/** The card of an app in a chat (target `.card`): the card color with a line, the card corner, and the gaps of a card. */
+@Composable private fun ChatCard(content: @Composable ColumnScope.() -> Unit) =
+    Surface(Modifier.fillMaxWidth().testTag(CHAT_CARD_TAG), shape = AlphaStyle.card, color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column(Modifier.padding(AlphaStyle.space3), verticalArrangement = Arrangement.spacedBy(AlphaStyle.space2), content = content)
+    }
+
+/** The title row of a chat card: the title in the heading style, then [actions] at its end. */
+@Composable private fun ChatCardTitle(title: String, actions: @Composable RowScope.() -> Unit = {}) =
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphaStyle.space1)) {
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        actions()
+    }
+
+/** The Open chip of a chat card (target `.open`): the label and an arrow in the accent on the soft accent, a pill of at least 48 dp to touch. */
+@Composable private fun OpenChip(open: () -> Unit) =
+    Surface(onClick = open, shape = AlphaStyle.pill, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.primary) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.tool_open), style = MaterialTheme.typography.labelLarge)
+            AlphaIcon(Glyph.Open, Modifier.size(14.dp), color = MaterialTheme.colorScheme.primary)
+        }
+    }
 
 internal val InlineToolViewportCornerRadius = AlphaStyle.blockCorner
 
@@ -302,7 +323,7 @@ private data class DraftPreviewContent(val spec: ToolSpec, val ui: String, val s
     }
 
 /** [dialogueTitle] not null lays the preview out as the live app of the dialogue stage (MiniAppContent): not embedded, with that title. */
-@Composable private fun DraftPreviewContent.Render(drawingHeight: Dp, dialogueTitle: String? = null) {
+@Composable private fun DraftPreviewContent.Render(drawingHeight: Dp, dialogueTitle: String? = null, chatPreview: Boolean = false) {
     if (canvasSurfaceIds(spec.ui).isEmpty()) StaticDraftDrawing(spec, drawing, drawingHeight)
     val canvas: @Composable (List<String>, String, Modifier, Boolean) -> Unit = { ids, label, modifier, _ ->
         StaticDraftDrawing(spec, drawing, drawingHeight, ids, label, modifier)
@@ -316,7 +337,7 @@ private data class DraftPreviewContent(val spec: ToolSpec, val ui: String, val s
             imageLoader = { handle -> generated[handle]?.let { image ->
                 withContext(kotlinx.coroutines.Dispatchers.IO) { assets.generatedBitmap(image.asset) }
             } }, imageAvailable = generated::containsKey,
-            appLanguage = spec.appLanguage, dialogueTitle = dialogueTitle) { _, _ -> }
+            appLanguage = spec.appLanguage, dialogueTitle = dialogueTitle, chatPreview = chatPreview) { _, _ -> }
     }
 }
 
@@ -335,16 +356,12 @@ private data class DraftPreviewContent(val spec: ToolSpec, val ui: String, val s
 
 @Composable internal fun GeneratedToolPreview(draft: ToolDraft?, snapshot: ToolDraftPreview?) {
     val preview = rememberDraftPreview(draft, snapshot) ?: return
-    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(preview.spec.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.tool_preview_provisional), style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
-                preview.Render(150.dp)
-            }
-        }
+    // The card of the app that the chat shows when it is ready (C1), with the provisional line in place of its Open chip.
+    ChatCard {
+        ChatCardTitle(preview.spec.title)
+        Text(stringResource(R.string.tool_preview_provisional), style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        CompositionLocalProvider(LocalToolBackground provides MaterialTheme.colorScheme.surfaceContainer) { preview.Render(150.dp, chatPreview = true) }
     }
 }
 
@@ -989,7 +1006,7 @@ private fun hasLiveControl(node: JSONObject): Boolean {
     enabled: Boolean, embedded: Boolean = false, routeSystemBackEnabled: Boolean = true,
     graphicsHost: ArtifactUiHost? = null, graphicsSnapshot: ArtifactSnapshot? = null, openNonGraphics: Boolean = false,
     liveAllowed: Boolean = true, allowVideo: Boolean = false, onLiveInputState: (Boolean, Boolean) -> Unit = { _, _ -> },
-    dialogueTitle: String? = null, voicePresses: kotlinx.coroutines.flow.Flow<VoicePress>? = null) {
+    dialogueTitle: String? = null, voicePresses: kotlinx.coroutines.flow.Flow<VoicePress>? = null, chatPreview: Boolean = false) {
     val navigationContext = LocalContext.current
     val navigationLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val navigationForeground = {
@@ -1107,7 +1124,7 @@ private fun hasLiveControl(node: JSONObject): Boolean {
         ToolContent(current.ui,current.state,enabled && !controller.settlingPhoto,
             heading=heading,calendarHost=calendarHost,embedded=embedded,
             // An app in a chat card takes the card color, so the card is one block, and a tray or a stage in it stands out.
-            background=if(embedded) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface,
+            background=if(embedded) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface,
             imageVersion=(tool.id to current.revision),
             imageLoader={ handle ->
                 if (handle.startsWith("slot:")) spec?.generatedImages?.firstOrNull { "slot:" + it.slot == handle }?.let {
@@ -1121,7 +1138,8 @@ private fun hasLiveControl(node: JSONObject): Boolean {
                 else controller.nativeImageAvailable(tool.id, handle)
             },
             routeSystemBackEnabled = routeSystemBackEnabled, liveInput = liveInput, videoHost = videoHost, timerHost = timerHost,
-            onLiveInputState = onLiveInputState, appLanguage = spec?.appLanguage, dialogueTitle = dialogueTitle, event = { id, value -> tap(id, value) })
+            onLiveInputState = onLiveInputState, appLanguage = spec?.appLanguage, dialogueTitle = dialogueTitle, chatPreview = chatPreview,
+            event = { id, value -> tap(id, value) })
         if (deviceHost != null && controller.tiltOwner == tool.id) {
             TextButton(onClick = controller::stopTilt, modifier = Modifier.align(Alignment.TopEnd)) {
                 Text(stringResource(R.string.tool_stop_tilt))

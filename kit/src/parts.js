@@ -129,7 +129,8 @@ const PARTS = {
     const count = (extras.options?.items ?? extras.options?.entries)?.length;
     const icon = extras.icon ? `, icon=${show(extras.icon)}` : "", options = show(extras.options ?? { k: "list", items: [] }), few = (count ?? 9) <= 4;
     // variant= is a choice of the stage (stage 7): "inline" draws no label of its own, and "stepper" steps through the parts of a diagram.
-    const variant = extras.variant ? `, variant=${show(extras.variant)}` : "";
+    // "items" draws each option as a card with its sign (signs=, one for each option, items.plan, C4).
+    const variant = ["variant", "signs"].map((key) => (extras[key] ? `, ${key}=${show(extras[key])}` : "")).join("");
     let widget;
     if (k === "choice") widget = `${few ? "Segmented" : "Select"}(${show(title)}, $/${name}, ${options}${icon}${variant})`;
     else if (k === "toggle") widget = `Toggle(${show(title)}, $/${name}${icon})`;
@@ -672,7 +673,7 @@ const PARTS = {
  * button gives each option to its Button, whose own check names each one that a Button does not take.
  */
 const OPTIONS = {
-  input: ["options", "min", "max", "step", "icon", "variant"], play: [], figure: ["decimals", "example", "icon", "note", "goal", "goalText", "unit"],
+  input: ["options", "min", "max", "step", "icon", "variant", "signs"], play: [], figure: ["decimals", "example", "icon", "note", "goal", "goalText", "unit"],
   entries: ["fields", "labels", "rows", "hidden", "add", "edit", "remove", "confirm", "yes", "no", "emptyText", "addText", "show", "reorder", "filter", "sort", "order", "group", "sheet", "icon", "countText", "icons", "tones", "total", "max"],
   chart: ["kind"], deck: ["front", "back", "mark", "answer", "picture", "field", "check", "right", "wrong", "next", "again", "done", "points", "prev", "show", "yes", "no"],
   steps: ["back", "next", "finish", "done"], tabs: ["title"], progress: [], counter: ["step", "min", "max", "lessText", "moreText", "addText", "icon", "resetText"],
@@ -682,7 +683,7 @@ const OPTIONS = {
 };
 /** The options that each kind of input uses. A number kind is a number field or a slider, and a kind that is not here is a fault of the need. */
 const NUMBER_USES = ["min", "max", "step", "icon"];
-const INPUT_USES = { number: NUMBER_USES, money: NUMBER_USES, percent: NUMBER_USES, count: NUMBER_USES, range: NUMBER_USES, slider: NUMBER_USES, choice: ["options", "icon", "variant"], choices: ["options", "max"], toggle: [], text: ["icon"], date: ["icon"], time: ["icon"] };
+const INPUT_USES = { number: NUMBER_USES, money: NUMBER_USES, percent: NUMBER_USES, count: NUMBER_USES, range: NUMBER_USES, slider: NUMBER_USES, choice: ["options", "icon", "variant", "signs"], choices: ["options", "max"], toggle: [], text: ["icon"], date: ["icon"], time: ["icon"] };
 /**
  * The type of the value of an option (G.4). A part reads a flag once when it builds the screen, so a flag is true or false in the line.
  * A number can be a formula, which the kit cannot check here.

@@ -403,7 +403,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     internal fun followTurn(userText: String, pair: SpokenPair) {
         cancelFollow()
         val bridge = liveBridge?.takeIf { liveVoice.active } ?: return
-        val session = CloudSession().also { followSession = it }
+        val session = CloudSession(priority = true).also { followSession = it }
         followJob = viewModelScope.launch {
             try {
                 val stage = stageToolId?.let { id -> tools.tools.find { it.id == id && !it.archived } }
@@ -1786,7 +1786,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     }
     private fun startRequest(next: QueuedRequest, user: Message, assistant: Message) {
         val conversationId = next.conversationId
-        val request = Active(conversationId, assistant.id, next.originDraft)
+        // Each call of a spoken request goes on the fast tier, and a typed one on the default tier (F1: «Чат без Фаст, голос с фаст»).
+        val request = Active(conversationId, assistant.id, next.originDraft, CloudSession(priority = next.voice))
         val courseHost = courseChatHost.takeUnless { assistant.requiresRefinement }
         active = request; activeConversationId = conversationId
         request.job = viewModelScope.launch {

@@ -1,7 +1,5 @@
 package com.alpha.assistant.ui
 
-import android.content.res.Configuration
-import android.content.res.Resources
 import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.tools.AgentScriptProvider
 import com.alpha.assistant.ui.DataTalk.Companion.DATA_REQUEST
@@ -20,19 +18,9 @@ class StageDataLookTest {
     private val robot = ShellRobot("stage-data-look")
 
     @Test fun eachDataFormGivesItsPictureInBothThemes() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val files = File(context.getExternalFilesDir(null), "look-plans").listFiles { file -> file.name.endsWith(".plan") }?.sortedBy { it.name }.orEmpty()
+        val files = robot.pushedPlans("look-plans")
         assumeTrue("no files in look-plans", files.isNotEmpty())
-        val out = File(context.getExternalFilesDir(null), "look").apply { mkdirs() }
-        val size = if (context.resources.configuration.smallestScreenWidthDp < 600) "phone" else "fold"
-        val night = checkNotNull(Regex("""Night mode: (\S+)""").find(robot.shell("cmd uimode night"))).groupValues[1]
-        try {
-            for ((theme, mode) in listOf("light" to Configuration.UI_MODE_NIGHT_NO, "dark" to Configuration.UI_MODE_NIGHT_YES)) {
-                robot.shell("cmd uimode night ${if (mode == Configuration.UI_MODE_NIGHT_YES) "yes" else "no"}")
-                robot.waitUntil { (Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == mode }
-                for (file in files) picture(file.readText(), File(out, "${file.nameWithoutExtension}-$theme-$size.png"))
-            }
-        } finally { robot.shell("cmd uimode night $night") }
+        robot.lookPictures { _, target -> for (file in files) picture(file.readText(), target(file.nameWithoutExtension)) }
     }
 
     /** The stage with the data form [text] after its narration call ended, saved as a picture in [target]. */

@@ -43,6 +43,8 @@ internal enum class Glyph(val path: String) {
     Notebook("M7 3H18Q20 3 20 5V19Q20 21 18 21H7Q5 21 5 19V5Q5 3 7 3ZM9 3V21M12 8H17M12 12H17"),
     Refresh("M3 12A9 9 0 0 1 18.4 5.6L21 8M21 3V8H16M21 12A9 9 0 0 1 5.6 18.4L3 16M3 21V16H8"),
     Chevron("M9 5L16 12L9 19"),
+    // The arrow of the Open chip of a chat card (the target `.open`).
+    Open("M7 17L17 7M9 7H17V15"),
     Search("M15 15L21 21M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10"),
     Chat("M5 4H19Q21 4 21 6V15Q21 17 19 17H11L6 21V17H5Q3 17 3 15V6Q3 4 5 4Z"),
     Screen("M3 4H21V17H3ZM8 21H16M12 17V21"),

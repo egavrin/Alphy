@@ -1,7 +1,5 @@
 package com.alpha.assistant.ui
 
-import android.content.res.Configuration
-import android.content.res.Resources
 import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.tools.AgentScriptProvider
 import com.alpha.assistant.voice.FakeLiveTransport
@@ -23,22 +21,10 @@ class StageStyleLookTest {
     @Test fun eachStylePlanGivesItsPictureInBothThemes() {
         val tag = InstrumentationRegistry.getArguments().getString("styleTag")
         assumeTrue("no -e styleTag", tag != null)
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val context = instrumentation.targetContext
-        val assets = instrumentation.context.assets
-        val out = File(context.getExternalFilesDir(null), "look").apply { mkdirs() }
-        val plans = if (InstrumentationRegistry.getArguments().getString("stylePlans") != null)
-            checkNotNull(File(context.getExternalFilesDir(null), "style-plans").listFiles { file -> file.name.endsWith(".plan") }).sorted().map { it.name to it.readText() }
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        val plans = if (InstrumentationRegistry.getArguments().getString("stylePlans") != null) robot.pushedPlans("style-plans").map { it.name to it.readText() }
         else checkNotNull(assets.list("style")).filter { it.endsWith(".plan") }.sorted().map { name -> name to assets.open("style/$name").bufferedReader().use { it.readText() } }
-        val size = if (context.resources.configuration.smallestScreenWidthDp < 600) "phone" else "fold"
-        val night = checkNotNull(Regex("""Night mode: (\S+)""").find(robot.shell("cmd uimode night"))).groupValues[1]
-        try {
-            for ((theme, mode) in listOf("light" to Configuration.UI_MODE_NIGHT_NO, "dark" to Configuration.UI_MODE_NIGHT_YES)) {
-                robot.shell("cmd uimode night ${if (mode == Configuration.UI_MODE_NIGHT_YES) "yes" else "no"}")
-                robot.waitUntil { (Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == mode }
-                for ((name, text) in plans) picture(text, File(out, "style-${name.removeSuffix(".plan")}-$theme-$size-$tag.png"))
-            }
-        } finally { robot.shell("cmd uimode night $night") }
+        robot.lookPictures(tag) { _, file -> for ((name, text) in plans) picture(text, file("style-${name.removeSuffix(".plan")}")) }
     }
 
     /** The stage with the template file [text] after its narration call ended, saved as a picture in [target]. */

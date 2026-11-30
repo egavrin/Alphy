@@ -374,17 +374,20 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
                 val largePicture=LocalStagePicture.current && viewportSurface==null && !immersive
                 val room=fittedPicture(constraints,if(largePicture) Dp.Infinity else stageAvailableHeight ?: maxCanvasHeight)
                 val large=largePicture && room!=null
+                // The scene of a template in the stage of a chat card is open as the large picture is: it shows past its box, so its sky and its
+                // ground reach the edges of that stage (C2), and the stage clips it.
+                val open=large || LocalPreviewStage.current!=null && spec.kitScene
                 // A shape past the box shows up to the edges of the card. With more than one surface, each surface keeps its own box.
-                val clipBox=!large || placements.size>1
+                val clipBox=!open || placements.size>1
                 // A photo of the content base covers the large card. The base is read when its picture is decoded (rememberLibraryImages).
                 val cover=if(large && placements.size==1 && pictures.isNotEmpty()) placements[0].surface.let {surface ->
                     LibraryImages.cover(ContentBase.get(context),drawn?.surfaces?.optJSONObject(surface.id)?.optJSONArray("commands"),surface.width,surface.height)
                 } else null
                 val canvasModifier=if(viewportSurface!=null) {
-                    val measured=if(immersive)Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(room ?: if (stageAvailableHeight != null) maxHeight else minOf(maxCanvasHeight, maxHeight))
+                    val measured=if(immersive)Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(room ?: if (stageAvailableHeight != null) maxHeight else minOf(LocalPreviewStage.current ?: maxCanvasHeight, maxHeight))
                     measured
                 } else if(large) largeCanvas(maxWidth,checkNotNull(room),ratio,cover)
-                else Modifier.width(minOf(maxWidth,(if(immersive)maxHeight else room ?: minOf(stageAvailableHeight ?: maxCanvasHeight,maxHeight))*ratio)).aspectRatio(ratio)
+                else Modifier.width(minOf(maxWidth,(if(immersive)maxHeight else room ?: minOf(stageAvailableHeight ?: LocalPreviewStage.current ?: maxCanvasHeight,maxHeight))*ratio)).aspectRatio(ratio)
                 Box(if(large) Modifier.fillMaxWidth().height(checkNotNull(room)).clipToBounds().background(canvasBackground).testTag(STAGE_PICTURE_TAG) else Modifier,
                     contentAlignment=Alignment.Center) {
                 Canvas(canvasModifier.onSizeChanged {
@@ -392,7 +395,7 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
                     if (viewportSurface != null && it.width > 0 && it.height > 0) {
                         requestedViewport = surfaceViewport(viewportSurface,it.width,it.height,density)
                     }
-                }.then(if (immersive) Modifier.onGloballyPositioned {stageBounds=it.boundsInRoot()} else if (large) Modifier else Modifier.clip(MaterialTheme.shapes.medium))
+                }.then(if (immersive) Modifier.onGloballyPositioned {stageBounds=it.boundsInRoot()} else if (open) Modifier else Modifier.clip(MaterialTheme.shapes.medium))
                     .background(canvasBackground)
                     .semantics {contentDescription="$description. $labels"}
                     .pointerInput(ids,measuredSize,interactive,enabled,input,snapshot?.playback in setOf("ready","playing"),error==null,attempt,acceptedViewport,requestedViewport,covered) {

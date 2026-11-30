@@ -79,11 +79,12 @@ test("K1: a diagram takes the sentence of the present part as its caption", asyn
 const ROCKS = ['items("Rocks", lang="en", palette="brown")', 'control = choice("Rock")', 'i1 = item("Igneous", "🌋", "It forms when hot magma cools.")',
   `i2 = item("Sedimentary", "🐚", ${JSON.stringify("It forms from sand and shells that press into layers over a long time. A second sentence takes it past the cap.")})`, 'say = "Tap a rock."'];
 
-test("K1, K2: items show the text of the chosen item as the caption, with an inline choice, and the kit cuts a long item text", async () => {
+test("K1, K2, C4: items show the text of the chosen item as the caption, with a choice of item cards, and the kit cuts a long item text", async () => {
   const result = await compileAppFile(file(...ROCKS)), { ui, initialState } = result.definition;
-  expect([result.faults, onlyPictureCards(ui)]).toEqual([[], true]);
+  // The list is a control of the app, not a drawing (stages 3 and 4, C4): no canvas, and an emoji sign gives the number of the item (C5).
+  expect([result.faults, onlyPictureCards(ui), every(ui).some((node) => node.type === "canvas")]).toEqual([[], true, false]);
   const choice = every(ui).find((node) => node.bind && node.options);
-  expect([choice.type, choice.variant, choice.options.map((option) => option.text)]).toEqual(["singleChoice", "inline", ["Igneous", "Sedimentary"]]);
+  expect([choice.type, choice.variant, choice.options.map((option) => option.text), choice.signs]).toEqual(["singleChoice", "items", ["Igneous", "Sedimentary"], ["1", "2"]]);
   expect(captionOf(ui, initialState)).toEqual(["It forms when hot magma cools."]);
   expect(captionOf(ui, await pressed(result, "Sedimentary"))).toEqual(["It forms from sand and shells that press into layers over a long time."]);
   // A stored file keeps no card: a card line is a line that the template does not have.
@@ -117,7 +118,7 @@ test("K2: the choice and the steps of a scene are inline, and a still picture wi
   const items = await compileAppFile(file('items("Phases", lang="en")', 'control = steps("Phase", "Full")', 'i1 = item("New", "N", "The Moon is dark.")',
     'i2 = item("Full", "F", "The Moon is bright.")', 'say1 = "The new Moon is dark."', 'say2 = "The full Moon is bright."'));
   const itemsWalk = every(items.definition.ui).find((one) => one.action === "v_field");
-  expect([items.faults, itemsWalk.type, itemsWalk.variant]).toEqual([[], "singleChoice", "inline"]);
+  expect([items.faults, itemsWalk.type, itemsWalk.variant, itemsWalk.signs]).toEqual([[], "singleChoice", "items", ["N", "F"]]);
 });
 
 test("K4: the play row shows beside a steps control and beside a choice, and the check run reaches its button and its speeds", async () => {

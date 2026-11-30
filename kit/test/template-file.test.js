@@ -35,7 +35,8 @@ test("theThreeExamplesCompileClean", async () => {
     expect([name, result.faults, result.template, result.leftOut]).toEqual([name, [], word, []]);
     expect(result.definition).not.toBeNull();
     expect(result.kept).toBe(text);
-    expect(result.definition.surfaces.map(({ width, height }) => [width, height])).toEqual([[300, 300]]);
+    // items shows its cards and no picture (C4).
+    expect((result.definition.surfaces ?? []).map(({ width, height }) => [width, height])).toEqual(word === "items" ? [] : [[300, 300]]);
   }
 });
 

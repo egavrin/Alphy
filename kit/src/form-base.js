@@ -18,6 +18,11 @@ export const BUDGET = { title: 30, control: 28, caption: 110, option: 12, fewOpt
   // Stage 7b (R3): a name that the model gives has at most 20 characters, so that "intestino delgado" or "rechte Herzkammer" fits. The kit
   // writes it on one line in the name chip of its part (stage A, K3), and a chip of 20 wide letters fits the width of the picture.
   parts: 8, part: 20 };
+/**
+ * A sign as the host shows it: never an emoji (C5). A sign with an emoji gives "", so the caller puts the number of the item or the first
+ * letter of the name in its place. A word, a number, or a symbol such as "∅" stays.
+ */
+export const plainSign = (text) => (/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3|\uFE0F/u.test(text) ? "" : text.trim());
 /** The common color names that the kit takes with no call, by their small letters: the template check had one repair for a color name. */
 export const COLOR_NAMES = { red: "#dc2626", orange: "#ea580c", yellow: "#facc15", green: "#16a34a", blue: "#2563eb", purple: "#9333ea", violet: "#7c3aed", pink: "#db2777",
   brown: "#a16207", gray: "#64748b", grey: "#64748b", cyan: "#0891b2", teal: "#0d9488", indigo: "#4f46e5", amber: "#d97706", graphite: "#4b5563", black: "ink", white: "surface" };

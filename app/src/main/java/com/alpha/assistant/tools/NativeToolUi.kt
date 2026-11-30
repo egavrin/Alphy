@@ -2,6 +2,7 @@ package com.alpha.assistant.tools
 
 import com.alpha.assistant.ui.AlphaStyle
 import com.alpha.assistant.ui.alphaColorScheme
+import com.alpha.assistant.semantic.ContentBase
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.res.Configuration
@@ -65,10 +66,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -421,6 +420,36 @@ internal fun ColorScheme.drawingRoles(background: Color): Map<String, Int> =
 
 private val rowTextTypes = setOf("text", "metric", "badge", "fact")
 
+/** True for a part of a fixed row that shares the free width of the row: a text, or a part with a weight. */
+private fun sharesRow(part: JSONObject) = part.optString("type") in rowTextTypes || part.optJSONObject("layout")?.has("weight") == true
+
+/** The parts of a row that take the whole width of their labels before a text gets its share. */
+private val LABELED_PARTS = setOf("button", "checkbox", "toggle")
+
+/** The least share of a text in a fixed row: a narrower share breaks a word such as "Walk" into one letter on each line. */
+private val ROW_TEXT_FLOOR = 72.dp
+
+/**
+ * True when each text of a fixed row of [parts] gets less than ROW_TEXT_FLOOR of [width]. The estimate gives a button its label with the
+ * padding of a button, a check its box with its label, and an icon a touch target. It gives another part no width.
+ */
+@Composable private fun rowSqueezesText(parts: List<JSONObject>, width: Dp, gap: Dp): Boolean {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val button = MaterialTheme.typography.labelLarge
+    val body = LocalTextStyle.current
+    fun label(text: String, style: TextStyle) = with(density) { measurer.measure(text, style, maxLines = 1).size.width.toDp() }
+    val fixed = parts.filterNot(::sharesRow).fold(0.dp) { sum, part ->
+        sum + when (part.optString("type")) {
+            "button" -> maxOf(ButtonDefaults.MinWidth, label(part.optString("text"), button) + 48.dp + if (part.has("icon")) 32.dp else 0.dp)
+            "checkbox", "toggle" -> 58.dp + label(part.optString("text"), body)
+            "icon" -> 48.dp
+            else -> 0.dp
+        }
+    }
+    return (width - fixed - gap * (parts.size - 1)) / parts.count(::sharesRow) < ROW_TEXT_FLOOR
+}
+
 /** A metric value or a text up to this length is a number with a unit, a name, or a short phrase. */
 private const val COMPACT_METRIC_LENGTH = 24
 
@@ -493,6 +522,7 @@ private val miniAppOtherLanguage = mapOf(
     R.string.tool_page_previous to R.string.tool_page_previous_en,
     R.string.tool_page_next to R.string.tool_page_next_en,
     R.string.tool_part_count to R.string.tool_part_count_en,
+    R.string.tool_rows_more to R.string.tool_rows_more_en,
     R.string.tool_reorder_handle to R.string.tool_reorder_handle_en,
     R.string.tool_reorder_move_up to R.string.tool_reorder_move_up_en,
     R.string.tool_reorder_move_down to R.string.tool_reorder_move_down_en,
@@ -530,6 +560,8 @@ private val miniAppOtherLanguage = mapOf(
     courseSceneLayout: Boolean = false,
     // Non-null lays the app out for the dialogue stage with this title (plan D, Da2).
     dialogueTitle: String? = null,
+    // True lays the app out as the preview of a chat card (C1 to C3): a stage, a step control, and one text, or its whole parts in order.
+    chatPreview: Boolean = false,
     event: (String,Any?) -> Unit) {
     val root=remember(ui) {JSONObject(ui)}
     val values=remember(state) {JSONObject(state)}
@@ -537,6 +569,7 @@ private val miniAppOtherLanguage = mapOf(
     if(!withinLimits) {Text(stringResource(R.string.tool_render_limit)); return}
     val sceneSlot = remember(root, courseSceneLayout) { if (courseSceneLayout) courseSceneSlot(root) else null }
     val split = remember(root, dialogueTitle) { dialogueTitle?.let { dialogueSplit(root) } }
+    val preview = remember(root, chatPreview) { if (chatPreview) chatPreviewOf(root) else null }
     // A recreation can report interrupted input without restoring or sending any draft value.
     val notice = rememberSaveable { mutableStateOf<Int?>(null) }
     val reportLiveInput by rememberUpdatedState(onLiveInputState)
@@ -592,13 +625,17 @@ private val miniAppOtherLanguage = mapOf(
             LocalRouteSystemBack provides (routeSystemBackEnabled && !embedded),
             LocalLiveUi provides NativeLiveUi(liveInput, access, edits, root, values, stage = dialogueTitle != null), LocalTimerClock provides timerClock,
             LocalVideoUi provides videoUi, LocalForegroundTimer provides timerHost,
-            LocalMiniAppControlsLanguage provides appLanguage) {
+            LocalMiniAppControlsLanguage provides appLanguage, LocalChatPreview provides chatPreview) {
             Column(Modifier.fillMaxWidth()) {
                 edits.notice?.let { NativeLiveMessage(it) }
                 // A root with no split gets the title above it.
                 if (dialogueTitle != null && split == null) DialogueTitle(dialogueTitle, Modifier.padding(bottom = 12.dp))
-                NativeNode(root,values,enabled,imageVersion,imageLoader,imageAvailable,guardedCalendar,false,heading,courseSceneSlot=sceneSlot,
-                    dialogueSplit=split,dialogueTitle=dialogueTitle) { id,payload -> gate(id,payload) }
+                val node: @Composable () -> Unit = {
+                    NativeNode(root,values,enabled,imageVersion,imageLoader,imageAvailable,guardedCalendar,false,heading,courseSceneSlot=sceneSlot,
+                        dialogueSplit=split,dialogueTitle=dialogueTitle,chatPreview=preview) { id,payload -> gate(id,payload) }
+                }
+                // A preview of a root with no column shows the root whole.
+                if (chatPreview && preview == null) WholeParts(content = node) else node()
             }
         }
     }
@@ -878,6 +915,28 @@ private fun answerSet(children: JSONArray): Boolean {
     return variants.size >= 2 && variants.all { it == "tonal" || it == "filled" } && "tonal" in variants && parts.size == 1 && null !in parts
 }
 
+/**
+ * An info card (the card of a data form, target `.fact`, C6): a card with no tone, no icon, and no title of its own that holds a title text
+ * and one plain text.
+ */
+private fun factCard(node: JSONObject, tone: String): Boolean {
+    val children = node.optJSONArray("children")?.let { List(it.length(), it::getJSONObject) }.orEmpty()
+    return node.optString("variant") != "hero" && tone.isEmpty() && node.optString("icon").isEmpty() && node.optString("text").isEmpty() &&
+        children.size == 2 && children.all { it.optString("type") == "text" } &&
+        children[0].optJSONObject("style")?.optString("emphasis") == "title" && children[1].optJSONObject("style")?.has("emphasis") != true
+}
+
+/** An info card (target `.fact`): the card color with a line, the block corner, its title in the label style, and its text in the body style. */
+@Composable private fun NativeFact(modifier: Modifier, title: String, text: String) =
+    Surface(modifier.fillMaxWidth(), shape = AlphaStyle.block, color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column(Modifier.padding(horizontal = AlphaStyle.space3, vertical = AlphaStyle.space2)) {
+            // Each text is a block of the full width (target `.fact b`): a shorter text layout reports a width overflow, as a cut text.
+            Text(title, Modifier.fillMaxWidth().semantics { heading() }, style = MaterialTheme.typography.labelLarge)
+            Text(text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+
 /** The corner of a choice cell and of an option row of rule 8. */
 private val OPTION_SHAPE = AlphaStyle.block
 
@@ -987,6 +1046,123 @@ private fun mainVisual(node: JSONObject): Boolean {
         "card" -> children.isNotEmpty() && children.all { it.optString("type") == "canvas" }
         "section" -> children.any { it.optString("type") == "card" && it.optString("variant") == "hero" }
         else -> false
+    }
+}
+
+/**
+ * The parts of an app in the preview of a chat card (docs/superpowers/specs/2026-11-30-style-system-design.md, C1 to C3): indices of the
+ * children of the column under the theme root. [stage] is the main drawing, [control] the first choice of the screen, [texts] the caption and
+ * the task texts, of which the first that shows a text is the one text, and [data] a table or a chart with the card after it. With none of
+ * them, [whole] is true: the preview shows the whole parts of the app in their order, as many as fit (WholeParts). Other controls show only
+ * on the opened screen.
+ */
+internal data class ChatPreview(val stage: Int?, val control: Int?, val texts: List<Int>, val data: List<Int>) {
+    val whole: Boolean get() = stage == null && control == null && data.isEmpty()
+}
+
+/** The preview of the column of [root] (a column, or a theme over one column), or null for another root. */
+internal fun chatPreviewOf(root: JSONObject): ChatPreview? {
+    val column = when (root.optString("type")) {
+        "column" -> root
+        "theme" -> root.optJSONArray("children")?.takeIf { it.length() == 1 }?.getJSONObject(0)?.takeIf { it.optString("type") == "column" }
+        else -> null
+    } ?: return null
+    val items = column.optJSONArray("children")?.let { List(it.length(), it::getJSONObject) } ?: return null
+    if (placesItsOwnParts(column, items)) return ChatPreview(null, null, emptyList(), emptyList())
+    fun emphasis(index: Int) = items[index].takeIf { it.optString("type") == "text" }?.optJSONObject("style")?.optString("emphasis")
+    val stage = items.indices.firstOrNull { mainVisual(items[it]) && items[it].optString("type") != "section" }
+    val control = items.indices.firstOrNull { items[it].optString("type") in setOf("singleChoice", "segmented", "select") }
+    val texts = items.indices.filter { emphasis(it) == "caption" } + items.indices.filter { emphasis(it) == "task" }
+    val data = items.indices.firstOrNull { items[it].optString("type") in setOf("table", "chart") }?.let { at ->
+        listOf(at) + listOfNotNull(items.indices.firstOrNull { it > at && items[it].optString("type") == "card" })
+    }.orEmpty()
+    return ChatPreview(stage, control, texts, data)
+}
+
+/** The test tags of the stage of a chat card and of a panel of its preview (C1, C2). */
+internal const val CHAT_STAGE_TAG = "chat_stage"
+internal const val CHAT_PANEL_TAG = "chat_panel"
+
+/** True inside the preview of a chat card (C3): a table shows PREVIEW_ROWS whole rows and a line with the count of the others. */
+internal val LocalChatPreview = staticCompositionLocalOf { false }
+
+/** The height of the stage of a chat card, which a canvas in it fills (C2), or null outside such a stage. */
+internal val LocalPreviewStage = staticCompositionLocalOf<Dp?> { null }
+
+/** A chat card at least this wide has a stage of 2 to 1. A narrower one, as on a phone, has a stage of 4 to 3 (C2). */
+private val CHAT_WIDE_STAGE = 520.dp
+
+/** The most height of the whole parts of a preview of a chat card: a part that does not fit whole is left out, and each part after it too (C3). */
+private val CHAT_PREVIEW_HEIGHT = 320.dp
+
+/**
+ * The preview of a chat card (C1 to C3): the stage with the drawing, then the control and the one text. A list with no drawing stands with its
+ * text in one stage panel, and a table or a chart stands with its card in one stage panel. An app with none of these shows its whole parts.
+ */
+@Composable private fun ChatPreviewColumn(items: JSONArray, preview: ChatPreview, state: JSONObject, renderChild: @Composable (Int, Modifier) -> Unit,
+    renderNode: @Composable (JSONObject, Modifier) -> Unit) {
+    if (preview.whole) {
+        WholeParts { repeat(items.length()) { renderChild(it, Modifier) } }
+        return
+    }
+    val text = preview.texts.firstOrNull { ToolUiCatalog.display(items.getJSONObject(it), state).isNotBlank() }
+    val body: @Composable () -> Unit = {
+        preview.control?.let { renderChild(it, Modifier) }
+        text?.let { renderChild(it, Modifier) }
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AlphaStyle.space2)) {
+        preview.stage?.let { index ->
+            val main = items.getJSONObject(index)
+            val canvas = if (main.optString("type") == "canvas") main else main.getJSONArray("children").getJSONObject(0)
+            ChatStage { height -> renderNode(canvas, Modifier.fillMaxWidth().height(height)) }
+        }
+        when {
+            preview.data.isNotEmpty() -> ChatPanel { preview.data.forEach { renderChild(it, Modifier) } }
+            preview.stage == null -> ChatPanel(body)
+            else -> body()
+        }
+    }
+}
+
+/** The stage of a chat card (C2): the stage color and the block corner, 2 to 1 on a wide card and 4 to 3 on a phone. Its drawing fills its height. */
+@Composable private fun ChatStage(content: @Composable (Dp) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val height = maxWidth / if (maxWidth >= CHAT_WIDE_STAGE) 2f else 4f / 3f
+    val stage = MaterialTheme.colorScheme.surfaceVariant
+    Box(Modifier.fillMaxWidth().height(height).clip(AlphaStyle.block).background(stage).testTag(CHAT_STAGE_TAG), contentAlignment = Alignment.Center) {
+        CompositionLocalProvider(LocalToolBackground provides stage, LocalPreviewStage provides height) { content(height) }
+    }
+}
+
+/** One stage panel of a chat card (target `.stage.pad`): a list with its text, or a data part with its card. A data part draws no panel of its own. */
+@Composable private fun ChatPanel(content: @Composable () -> Unit) {
+    val stage = MaterialTheme.colorScheme.surfaceVariant
+    Surface(Modifier.fillMaxWidth().testTag(CHAT_PANEL_TAG), shape = AlphaStyle.block, color = stage) {
+        Column(Modifier.padding(AlphaStyle.space3), verticalArrangement = Arrangement.spacedBy(AlphaStyle.space2)) {
+            CompositionLocalProvider(LocalToolBackground provides stage, LocalInDataPanel provides true, content = content)
+        }
+    }
+}
+
+/**
+ * The whole parts of a preview in their order (C3): each part that fits [height] whole, and none after the first that does not. A first part
+ * that is higher than [height] shows whole, so no part is ever cut.
+ */
+@Composable private fun WholeParts(height: Dp = CHAT_PREVIEW_HEIGHT, content: @Composable () -> Unit) {
+    val gap = AlphaStyle.space2
+    Layout(content, Modifier.fillMaxWidth()) { measurables, constraints ->
+        val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        val limit = height.roundToPx()
+        val space = gap.roundToPx()
+        val placeables = measurables.map { it.measure(loose) }.filter { it.height > 0 }
+        var used = 0
+        val shown = placeables.takeWhile { part ->
+            val next = used + (if (used > 0) space else 0) + part.height
+            (used == 0 || next <= limit).also { fits -> if (fits) used = next }
+        }
+        layout(constraints.maxWidth, used) {
+            var y = 0
+            shown.forEach { part -> part.placeRelative(0, y); y += part.height + space }
+        }
     }
 }
 
@@ -1182,7 +1358,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
 @Composable private fun NativeNode(node: JSONObject, state: JSONObject, parentEnabled: Boolean, imageVersion: Any?,
     imageLoader: suspend (String) -> Bitmap?, imageAvailable: suspend (String) -> Boolean, calendarHost: OwnedCalendarUiHost?, compact: Boolean, heading: String?, placement: Modifier = Modifier,
     secondaryButton: Boolean = false, namedByTitle: Boolean = false, courseSceneSlot: Int? = null, dialogueSplit: DialogueSplit? = null,
-    dialogueTitle: String? = null, event: (String,Any?) -> Unit) {
+    dialogueTitle: String? = null, chatPreview: ChatPreview? = null, event: (String,Any?) -> Unit) {
     if(!ToolUiCatalog.visible(node,state)) return
     val type=node.getString("type")
     val definition=ToolUiCatalog.component(type)
@@ -1254,10 +1430,10 @@ private fun courseSceneSlot(root: JSONObject): Int? {
         }
         "theme" -> NativePreset(node.getString("preset"), node.optBoolean("dark")) {
             Column(modifier,verticalArrangement=verticalArrangement(style,gap),horizontalAlignment=alignment(style)) {
-                // A split of the dialogue stage is the split of the single column of the theme.
-                if (dialogueSplit == null) content()
+                // A split of the dialogue stage, and the preview of a chat card, are of the single column of the theme.
+                if (dialogueSplit == null && chatPreview == null) content()
                 else NativeNode(checkNotNull(children).getJSONObject(0),state,enabled,imageVersion,imageLoader,imageAvailable,calendarHost,false,heading,
-                    dialogueSplit=dialogueSplit,dialogueTitle=dialogueTitle,event=event)
+                    dialogueSplit=dialogueSplit,dialogueTitle=dialogueTitle,chatPreview=chatPreview,event=event)
             }
         }
         // Motion animates its children as one group. A Box would draw them on top of each other.
@@ -1294,6 +1470,9 @@ private fun courseSceneSlot(root: JSONObject): Int? {
             }
             when {
                 dialogueSplit != null -> DialogueColumns(containerModifier, dialogueSplit, dialogueTitle, gap, outerPadding, renderChild)
+                chatPreview != null -> ChatPreviewColumn(items, chatPreview, state, renderChild) { node, slot ->
+                    NativeNode(node,state,enabled,imageVersion,imageLoader,imageAvailable,calendarHost,false,heading,placement=slot,event=event)
+                }
                 courseSceneSlot == null -> column(containerModifier)
                 else -> CourseSceneSlots(containerModifier, courseSceneSlot, items.length(), gap, renderChild)
             }
@@ -1308,12 +1487,20 @@ private fun courseSceneSlot(root: JSONObject): Int? {
         "row","flowRow" -> CompositionLocalProvider(LocalAnswerSet provides answerSet(checkNotNull(children))) {
             val items = checkNotNull(children)
             val secondary = secondaryButtons(items, state, enabled)
+            val flow: @Composable (Modifier) -> Unit = { flowModifier ->
+                FlowRow(flowModifier,horizontalArrangement=horizontalArrangement(style,gap),verticalArrangement=Arrangement.spacedBy(gap)) {
+                    repeat(items.length()) {index ->
+                        NativeNode(items.getJSONObject(index),state,enabled,imageVersion,imageLoader,imageAvailable,calendarHost,true,heading,
+                            placement=Modifier.align(verticalAlignment(style?.optString("crossAlign"))),secondaryButton = index in secondary,event=event)
+                    }
+                }
+            }
             if(type == "row" && !node.optBoolean("wrap",true)) {
                 // A divider between row items is a vertical line across the row. The row draws it from the place of a thin spacer,
                 // because items such as facts cannot report the intrinsic height that a full-height divider needs.
                 val dividerX = remember(node) { mutableStateMapOf<Int, Float>() }
                 val dividerColor = DividerDefaults.color
-                Row(modifier.drawBehind {
+                val fixedRow: @Composable (Modifier) -> Unit = { rowModifier -> Row(rowModifier.drawBehind {
                     val thickness = DividerDefaults.Thickness.toPx()
                     dividerX.values.forEach { x -> drawLine(dividerColor, Offset(x + thickness / 2, 0f), Offset(x + thickness / 2, size.height), thickness) }
                 },horizontalArrangement=horizontalArrangement(style,gap),verticalAlignment=verticalAlignment(style?.optString("crossAlign"))) {
@@ -1333,7 +1520,13 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                         NativeNode(child,state,enabled,imageVersion,imageLoader,imageAvailable,calendarHost,true,heading,placement=slot,
                             secondaryButton = index in secondary,event=event)
                     } }
-                }
+                } }
+                // A text beside buttons or checks wraps the parts of the row when its share is too narrow for a word (stage 1 report: "Walk" in one
+                // letter on each line on a phone).
+                val parts = remember(items) { List(items.length(), items::getJSONObject) }
+                if (parts.any { sharesRow(it) } && parts.any { it.optString("type") in LABELED_PARTS }) BoxWithConstraints(modifier) {
+                    if (rowSqueezesText(parts, maxWidth, gap)) flow(Modifier) else fixedRow(Modifier)
+                } else fixedRow(modifier)
             } else if(type == "flowRow" && LocalTaskScreen.current && List(items.length(), items::getJSONObject).all { it.optString("type") == "button" }) {
                 // The answers of a task have equal widths (fix round 1, L3): 2 or 3 answers stand in one row when each label fits on one line in
                 // its share, and each other set, also each set in the wide panel, stands one answer in each row. Never a ragged wrap.
@@ -1359,12 +1552,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                         }
                     }
                 }
-            } else FlowRow(modifier,horizontalArrangement=horizontalArrangement(style,gap),verticalArrangement=Arrangement.spacedBy(gap)) {
-                repeat(items.length()) {index ->
-                    NativeNode(items.getJSONObject(index),state,enabled,imageVersion,imageLoader,imageAvailable,calendarHost,true,heading,
-                        placement=Modifier.align(verticalAlignment(style?.optString("crossAlign"))),secondaryButton = index in secondary,event=event)
-                }
-            }
+            } else flow(modifier)
         }
         "grid" -> BoxWithConstraints(modifier) {
             val items = checkNotNull(children)
@@ -1463,7 +1651,10 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                 style = MaterialTheme.typography.titleLarge, color = toolInk(tone))
             content()
         }
-        "card" -> {
+        "card" -> if (factCard(node, tone)) {
+            val (title, body) = List(2) { ToolUiCatalog.display(checkNotNull(children).getJSONObject(it), state) }
+            NativeFact(modifier, title, body)
+        } else {
           val hero = node.optString("variant") == "hero"
           val centered = style?.optString("align") == "center"
           val scheme = MaterialTheme.colorScheme
@@ -2171,7 +2362,9 @@ private data class NativeRecordEntry(val key: String,val group: String? = null,v
         if(type == "table" && node.optString("variant") == "compare") NativeCompare(node,checkNotNull(columns),rows,selected,enabled,event)
         else if(type == "table") BoxWithConstraints {
             val count=checkNotNull(columns).length()
-            val records=(0 until rows.length()).map {rows.getJSONObject(it)}
+            // The preview of a chat card shows whole rows and a line with the count of the others (C3).
+            val preview=LocalChatPreview.current
+            val records=(0 until rows.length()).map {rows.getJSONObject(it)}.let {if(preview) it.take(PREVIEW_ROWS) else it}
             val fields=(0 until count).map {columns.getJSONObject(it).getString("field")}
             // A column where each cell starts with a number aligns to the right, and its head too.
             val numeric=fields.map {field -> records.isNotEmpty() && records.all {leadingNumber(ToolUiCatalog.value(it,field).toString()) != null}}
@@ -2180,7 +2373,7 @@ private data class NativeRecordEntry(val key: String,val group: String? = null,v
             // A compact width shows at most 6 rows, so a data form at its caps leaves its card above the strip (controller ruling, stage 5).
             val shownRows=node.optInt("visibleRows").let {if(LocalConfiguration.current.smallestScreenWidthDp < DIALOGUE_WIDE_DP) minOf(it,COMPACT_TABLE_ROWS) else it}
             val rowsScroll=rememberScrollState()
-            val box=if(node.has("visibleRows")) Modifier.heightIn(max=(TABLE_ROW_DP*shownRows).dp).testTag(TABLE_ROWS_TAG).verticalScroll(rowsScroll) else Modifier
+            val box=if(node.has("visibleRows") && !preview) Modifier.heightIn(max=(TABLE_ROW_DP*shownRows).dp).testTag(TABLE_ROWS_TAG).verticalScroll(rowsScroll) else Modifier
             // The top and the bottom of the marked row in the box: a mark under the shown rows scrolls into the box.
             var markedRow by remember { mutableStateOf<IntRange?>(null) }
             // A mark under the shown rows stops above the fade of the bottom edge.
@@ -2225,9 +2418,12 @@ private data class NativeRecordEntry(val key: String,val group: String? = null,v
             fun width(index: Int)=fit.widths[index]
             // The sideways scroll gives no bounded width, so the hairlines and the fade take the width of the columns.
             val total=fit.widths.fold(0.dp) {sum,it -> sum+it}
-            Box(Modifier.clip(shape).border(1.dp,scheme.outlineVariant,shape)) {
+            // The table is one stage panel (C6), or no panel inside one.
+            val panel=if(noDataPanel()) LocalToolBackground.current else scheme.surfaceVariant
+            Column(verticalArrangement=Arrangement.spacedBy(AlphaStyle.space1)) {
+            Box(Modifier.clip(shape).background(panel)) {
                 Column(Modifier.horizontalScroll(rememberScrollState())) {
-                    Row(Modifier.background(scheme.surfaceContainerLow)) {
+                    Row {
                         repeat(count) {Text(columns.getJSONObject(it).getString("text"),Modifier.width(width(it)).padding(horizontal=fit.pad,vertical=10.dp),
                             style=MaterialTheme.typography.labelMedium,color=scheme.onSurfaceVariant,textAlign=if(numeric[it]) TextAlign.End else TextAlign.Start,
                             maxLines=2,overflow=TextOverflow.Ellipsis)}
@@ -2262,9 +2458,12 @@ private data class NativeRecordEntry(val key: String,val group: String? = null,v
                         }
                         // Rows under the box: a fade at its bottom edge shows that the table goes on.
                         if(rowsScroll.canScrollForward) Box(Modifier.align(Alignment.BottomStart).width(total).height(16.dp)
-                            .background(Brush.verticalGradient(listOf(Color.Transparent,scheme.surface))))
+                            .background(Brush.verticalGradient(listOf(Color.Transparent,panel))))
                     }
                 }
+            }
+            if(preview && rows.length() > PREVIEW_ROWS) Text(miniAppString(R.string.tool_rows_more,rows.length()-PREVIEW_ROWS),
+                style=MaterialTheme.typography.bodySmall,color=scheme.onSurfaceVariant)
             }
         } else if(type == "lazyList" || type == "lazyGrid") {
             val target=if(node.has("scrollToKeyBind")) ToolUiCatalog.value(state,node.getString("scrollToKeyBind")) as String else ""
@@ -2363,6 +2562,8 @@ private const val COMPACT_TABLE_ROWS=6
 /** The rows under the shown rows that the column fit of a table measures too (stage 6, B1). */
 private const val TABLE_FIT_RESERVE=24
 internal const val TABLE_ROWS_TAG="tool_table_rows"
+/** The rows of a table in the preview of a chat card (C3). */
+internal const val PREVIEW_ROWS=3
 /** The most that a text column of a table needs before spare width: a longer text wraps to a second line. */
 private const val TABLE_TEXT_DP=96
 /** The text style, the side padding of a cell, and the width of each column of a table. */
@@ -2384,41 +2585,60 @@ internal fun dataValue(text: String): String {
 }
 
 /**
- * A comparison (a table node with the variant compare, stage 5 look): a head cell with the sign and the name of each thing, then one block
- * for each row with its label and a value of each thing over a bar. A bar is the share of the value of the largest number of its row, and a
- * row where a value has no number has no bars. A tap on a row marks it.
+ * A comparison (a table node with the variant compare, stage 5 look, and the target `.cmp` of the style system, C6): a head cell with the ready
+ * picture or the sign and the name of each thing (C5), then one block for each row with its label and a value of each thing over a bar. A bar is
+ * the share of the value of the largest number of its row, and a row where a value has no number has no bars. A tap on a row marks it: the
+ * marked row is soft accent, and its bars that are not the largest are accent at 28 percent.
  */
 @Composable private fun NativeCompare(node: JSONObject,columns: JSONArray,rows: JSONArray,selected: String,enabled: Boolean,event: (String,Any?) -> Unit) {
     val scheme=MaterialTheme.colorScheme
     val action=node.optString("action")
     val signs=node.optJSONArray("signs")
     val things=(1 until columns.length()).map {columns.getJSONObject(it)}
-    // The value line is 1.25 of its size, so a smaller value of autoSize also takes a lower line, and 6 rows fit the phone stage.
-    val valueStyle=MaterialTheme.typography.titleMedium.copy(fontFeatureSettings="tnum",fontWeight=FontWeight.Medium,lineHeight=1.25.em)
-    val nameStyle=MaterialTheme.typography.titleSmall.copy(fontWeight=FontWeight.Medium)
+    val context=LocalContext.current
+    // The sign of each thing: its ready picture by its name, else its sign, else the first letter of its name.
+    val shown=remember(columns.toString(),signs?.toString()) {
+        val base=ContentBase.get(context)
+        thingSigns(base,things.mapIndexed {index,thing -> thing.getString("text").let {name -> Triple(name,signs?.optString(index).orEmpty(),name.trim().take(1).uppercase())}})
+    }
+    val valueStyle=MaterialTheme.typography.titleMedium.copy(fontFeatureSettings="tnum")
+    val nameStyle=MaterialTheme.typography.labelLarge
     val measurer=rememberTextMeasurer()
-    Column {
-        Row(Modifier.padding(start=12.dp,end=12.dp,bottom=4.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+    // The stage of the voice mode has the shorter rows, so a comparison at its caps and its card fit the stage on a phone and on a fold.
+    val (rowTop,rowBottom)=if(LocalLiveUi.current?.stage == true) STAGE_COMPARE_ROW else COMPARE_ROW
+    DataPanel {
+    Column(verticalArrangement=Arrangement.spacedBy(COMPARE_ROW_GAP)) {
+        BoxWithConstraints(Modifier.padding(start=AlphaStyle.space2,end=AlphaStyle.space2,bottom=6.dp)) {
+        // Each name stands beside its sign when the longest word of every name fits there, else each name stands under its sign.
+        val besideRoom=with(LocalDensity.current) { ((maxWidth-AlphaStyle.space2*(things.size-1))/things.size.coerceAtLeast(1)-COMPARE_PICTURE-AlphaStyle.space1).roundToPx() }
+        val beside=remember(columns.toString(),besideRoom,nameStyle) {
+            things.all {thing -> thing.getString("text").split(' ').all {word -> measurer.measure(word,nameStyle,softWrap=false).size.width <= besideRoom}}
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(AlphaStyle.space2)) {
             things.forEachIndexed {index,thing ->
                 val name=thing.getString("text")
-                Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    // The sign of the thing, or the first letter of its name when it has none.
-                    val sign=signs?.optString(index).orEmpty().ifBlank {name.trim().take(1).uppercase()}
-                    Box(Modifier.size(32.dp).background(scheme.primaryContainer,CircleShape).clearAndSetSemantics {},contentAlignment=Alignment.Center) {
-                        Text(sign,style=MaterialTheme.typography.titleSmall,color=scheme.onPrimaryContainer,maxLines=1)
-                    }
-                    // A word of the name does not break: the name gets smaller, down to 11 sp, until its longest word fits one line.
-                    BoxWithConstraints(Modifier.weight(1f)) {
-                        val room=constraints.maxWidth
-                        val fit=remember(name,room,nameStyle) {
-                            generateSequence(nameStyle.fontSize.value) {it-1f}.takeWhile {it >= 11f}.firstOrNull {size ->
-                                name.split(' ').all {word -> measurer.measure(word,nameStyle.copy(fontSize=size.sp),softWrap=false).size.width <= room}
-                            } ?: 11f
-                        }
-                        Text(name,style=nameStyle.copy(fontSize=fit.sp,lineHeight=(fit*1.4f).sp),maxLines=2,overflow=TextOverflow.Ellipsis)
+                val (picture,sign)=shown[index]
+                val mark: @Composable () -> Unit = {
+                    if(picture != null) ThingPicture(picture,COMPARE_PICTURE)
+                    else Box(Modifier.size(COMPARE_SIGN).background(scheme.primaryContainer,AlphaStyle.pill).clearAndSetSemantics {},contentAlignment=Alignment.Center) {
+                        Text(sign,style=MaterialTheme.typography.labelLarge,color=scheme.onPrimaryContainer,maxLines=1,overflow=TextOverflow.Ellipsis)
                     }
                 }
+                // A word of the name does not break: the name gets smaller, down to the fit floor, until its longest word fits one line.
+                val label: @Composable (Modifier) -> Unit = {place -> BoxWithConstraints(place) {
+                    val room=constraints.maxWidth
+                    val fit=remember(name,room,nameStyle) {
+                        generateSequence(nameStyle.fontSize.value) {it-1f}.takeWhile {it >= AlphaStyle.fitFloor.value}.firstOrNull {size ->
+                            name.split(' ').all {word -> measurer.measure(word,nameStyle.copy(fontSize=size.sp),softWrap=false).size.width <= room}
+                        } ?: AlphaStyle.fitFloor.value
+                    }
+                    Text(name,style=nameStyle.copy(fontSize=fit.sp,lineHeight=(fit*1.4f).sp),maxLines=2,overflow=TextOverflow.Ellipsis)
+                } }
+                if(beside) Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(AlphaStyle.space1)) {
+                    mark(); label(Modifier.weight(1f))
+                } else Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) { mark(); label(Modifier.fillMaxWidth()) }
             }
+        }
         }
         repeat(rows.length()) {index ->
             val record=rows.getJSONObject(index)
@@ -2429,19 +2649,19 @@ internal fun dataValue(text: String): String {
             val top=if(numbers.all {it != null}) numbers.maxOf {checkNotNull(it)}.takeIf {it > 0} else null
             val press=if(action.isNotEmpty()) Modifier.clickable(enabled=enabled,role=Role.Button) {event(action,key)} else Modifier
             val mark=if(node.has("selectedKeyBind")) Modifier.semantics {this.selected=marked} else Modifier
-            val ink=if(marked) scheme.onPrimaryContainer else Color.Unspecified
             Column(Modifier.fillMaxWidth().clip(AlphaStyle.block).then(if(marked) Modifier.background(scheme.primaryContainer) else Modifier)
-                .then(press).then(mark).padding(horizontal=12.dp,vertical=8.dp)) {
-                Text(ToolUiCatalog.value(record,columns.getJSONObject(0).getString("field")).toString(),style=MaterialTheme.typography.labelMedium,
-                    color=if(marked) scheme.onPrimaryContainer else scheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
-                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                .then(press).then(mark).padding(start=AlphaStyle.space2,end=AlphaStyle.space2,top=rowTop,bottom=rowBottom)) {
+                Text(ToolUiCatalog.value(record,columns.getJSONObject(0).getString("field")).toString(),style=MaterialTheme.typography.bodySmall,
+                    color=scheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
+                Row(horizontalArrangement=Arrangement.spacedBy(AlphaStyle.space2)) {
                     values.forEachIndexed {thing,value ->
-                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                            Text(value,style=valueStyle,color=ink,maxLines=1,autoSize=TextAutoSize.StepBased(AlphaStyle.fitFloor,valueStyle.fontSize))
+                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                            Text(value,style=valueStyle,maxLines=1,autoSize=TextAutoSize.StepBased(AlphaStyle.fitFloor,valueStyle.fontSize))
                             if(top != null) {
                                 val number=checkNotNull(numbers[thing])
-                                Box(Modifier.testTag(COMPARE_BAR_TAG).fillMaxWidth((number/top).coerceIn(0.0,1.0).toFloat()).height(4.dp)
-                                    .background(if(number == top) scheme.primary else scheme.outlineVariant,AlphaStyle.pill))
+                                val color=when {number == top -> scheme.primary; marked -> scheme.primary.copy(alpha=0.28f); else -> scheme.outlineVariant}
+                                Box(Modifier.testTag(COMPARE_BAR_TAG).fillMaxWidth((number/top).coerceIn(0.0,1.0).toFloat()).widthIn(min=COMPARE_BAR)
+                                    .height(COMPARE_BAR).background(color,AlphaStyle.pill))
                             }
                         }
                     }
@@ -2449,7 +2669,40 @@ internal fun dataValue(text: String): String {
             }
         }
     }
+    }
 }
+/** The gap between two rows of a comparison, the side of a ready picture and of a sign in its head, and the height of a bar (target `.cmp`). */
+private val COMPARE_ROW_GAP=4.dp
+private val COMPARE_PICTURE=36.dp
+private val COMPARE_SIGN=32.dp
+private val COMPARE_BAR=6.dp
+/** The top and bottom padding of a row of a comparison (target `.cmprow`: 8 px and 10 px), and on the stage of the voice mode 6 dp each. */
+private val COMPARE_ROW=AlphaStyle.space1 to 10.dp
+private val STAGE_COMPARE_ROW=6.dp to 6.dp
+
+/**
+ * True inside one stage panel that holds a data part and its card, such as the preview of a chat card (C1, C6): the part draws no panel of its
+ * own, so no panel stands in a panel.
+ */
+internal val LocalInDataPanel = staticCompositionLocalOf { false }
+
+/**
+ * The one stage panel of a data part (C6): the stage color, the block corner, and the padding of a panel. A part inside one, or on the stage of
+ * the voice mode, which is its frame, has no panel: so a data form at its caps and its card fit that stage on a phone and on a fold.
+ */
+@Composable private fun DataPanel(content: @Composable () -> Unit) {
+    if(noDataPanel()) content()
+    else Surface(Modifier.fillMaxWidth(),shape=AlphaStyle.block,color=MaterialTheme.colorScheme.surfaceVariant) {
+        Box(Modifier.padding(AlphaStyle.space3)) {
+            CompositionLocalProvider(LocalToolBackground provides MaterialTheme.colorScheme.surfaceVariant, content=content)
+        }
+    }
+}
+/** True when a data part draws no panel of its own: inside one stage panel, or on the stage of the voice mode (DataPanel). */
+@Composable private fun noDataPanel()=LocalInDataPanel.current || LocalLiveUi.current?.stage == true
+/** The height of a chart and the widest bar (target `.chart`: 190 px high, bars at most 76 px wide). */
+private val CHART_HEIGHT=190.dp
+private val CHART_BAR=76.dp
 /** A chart of at most this many points shows a label and a value at each point (block 2 plan, D8). */
 private const val LABELED_POINTS=8
 
@@ -2496,9 +2749,9 @@ private const val LABELED_POINTS=8
                     start = end
                 }
             }
-        } else Surface(color=scheme.surfaceContainerLow,shape=AlphaStyle.block) {
-          // The chart sits in its own card (stage 5 look).
-          Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        } else DataPanel {
+          // The chart sits in one stage panel (C6).
+          Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
             val range=ToolUiCatalog.chartRange(node,state)
             val labeled=categories.length() <= LABELED_POINTS
             fun number(value: Double)=dataValue(if(value % 1.0 == 0.0 && abs(value) < 1e15) value.toLong().toString() else value.toString())
@@ -2516,21 +2769,23 @@ private const val LABELED_POINTS=8
             } else Modifier
             val measurer=rememberTextMeasurer()
             val valueStyle=MaterialTheme.typography.labelMedium.copy(fontFeatureSettings="tnum")
-            val ring=scheme.surfaceContainerLow
-            val ink=scheme.onSurfaceVariant
-            Canvas(Modifier.fillMaxWidth().height(160.dp).then(tap).semantics {contentDescription=description}) {
+            // The ring of a point has the color under the chart: its panel, or the stage of the voice mode.
+            val ring=LocalToolBackground.current.takeOrElse {scheme.surfaceVariant}
+            val ink=scheme.onSurface
+            // One series of bars is soft accent, and its marked bar is accent (target `.chart`). A chart with no mark keeps the accent.
+            val soft=series.length() == 1 && markedIndex >= 0
+            Canvas(Modifier.fillMaxWidth().height(CHART_HEIGHT).then(tap).semantics {contentDescription=description}) {
                 // The top keeps room for the value over the highest point.
                 val top=if(labeled && series.length() == 1) (valueStyle.lineHeight.toPx()+4.dp.toPx()) else 0f
                 // A line keeps the same room at the bottom for the value under a low point.
                 val bottom=if(kind == "bar") 0f else top
                 fun y(value: Double)=(top+(1.0-(value-low)/(high-low))*(size.height-top-bottom)).toFloat().coerceIn(top,size.height-bottom)
-                // Three light grid lines and one base line.
-                (1..3).forEach {line -> val at=top+(size.height-top)*(line-1)/3f; drawLine(axis.copy(alpha=.5f),Offset(0f,at),Offset(size.width,at),strokeWidth=1.dp.toPx())}
+                // One base line and no grid line (target `.chart`).
                 val baseline=if(kind == "line") size.height else y(0.0)
-                drawLine(axis,Offset(0f,baseline),Offset(size.width,baseline),strokeWidth=1.dp.toPx())
+                drawLine(axis,Offset(0f,baseline),Offset(size.width,baseline),strokeWidth=2.dp.toPx())
                 // A value over [edge], or under it with [below]. [side] 1 puts it right of x, -1 left of x, and 0 centers it.
                 fun value(text: String,x: Float,edge: Float,marked: Boolean,below: Boolean=false,side: Int=0) {
-                    val laid=measurer.measure(text,valueStyle.copy(color=if(marked) colors[0] else ink,fontWeight=if(marked) FontWeight.Medium else null))
+                    val laid=measurer.measure(text,valueStyle.copy(color=ink))
                     val left=when(side) {0 -> x-laid.size.width/2f; 1 -> x+2.dp.toPx(); else -> x-laid.size.width-2.dp.toPx()}
                     val upper=if(below) edge else edge-laid.size.height
                     drawText(laid,topLeft=Offset(left.coerceIn(0f,maxOf(0f,size.width-laid.size.width)),upper.coerceIn(0f,maxOf(0f,size.height-laid.size.height))))
@@ -2541,12 +2796,11 @@ private const val LABELED_POINTS=8
                     val shown=labeled && series.length() == 1
                     if(kind == "bar") repeat(points.length()) {i ->
                         val current=y(points.getDouble(i))
-                        // With a mark, the marked bar keeps the accent and the others are lighter.
-                        val color=if(markedIndex < 0 || i == markedIndex) colors[s] else colors[s].copy(alpha=.3f)
-                        val group=size.width/points.length(); val gap=8.dp.toPx()
-                        val width=maxOf(1f,(group-gap)/series.length()); val x=i*group+gap/2+s*width
-                        val corner=CornerRadius(6.dp.toPx())
-                        drawPath(Path().apply {addRoundRect(RoundRect(Rect(x,minOf(current,baseline),x+width,maxOf(current,baseline)+0.5f),topLeft=corner,topRight=corner))},color)
+                        // With a mark, the marked bar is accent and the others are soft accent.
+                        val color=if(soft) (if(i == markedIndex) colors[s] else scheme.primaryContainer) else if(markedIndex < 0 || i == markedIndex) colors[s] else colors[s].copy(alpha=.3f)
+                        val group=size.width/points.length(); val gap=AlphaStyle.space3.toPx()
+                        val width=minOf(CHART_BAR.toPx(),maxOf(1f,(group-gap)/series.length())); val x=i*group+(group-width*series.length())/2+s*width
+                        drawPath(Path().apply {addRoundRect(AlphaStyle.bar(Rect(x,minOf(current,baseline),x+width,maxOf(current,baseline)+0.5f),this@Canvas))},color)
                         if(shown) value(number(points.getDouble(i)),x+width/2,minOf(current,baseline)-4.dp.toPx(),i == markedIndex)
                     } else {
                         val line=Path().apply {repeat(points.length()) {i -> if(i == 0) moveTo(x(0),y(points.getDouble(0))) else lineTo(x(i),y(points.getDouble(i)))}}
@@ -2573,9 +2827,9 @@ private const val LABELED_POINTS=8
                     val label=categories.get(index).toString()
                     val press=if(action.isNotEmpty()) Modifier.clickable(enabled=enabled,role=Role.Button) {event(action,label)} else Modifier
                     val mark=if(node.has("selectedKeyBind")) Modifier.semantics {selected=index == markedIndex} else Modifier
-                    Text(label,Modifier.weight(1f).then(press).then(mark).padding(horizontal=2.dp),style=MaterialTheme.typography.labelSmall,textAlign=TextAlign.Center,
-                        color=if(index == markedIndex) colors[0] else Color.Unspecified,
-                        fontWeight=if(index == markedIndex) FontWeight.Medium else null,maxLines=2,overflow=TextOverflow.Ellipsis)
+                    Text(label,Modifier.weight(1f).then(press).then(mark).padding(horizontal=2.dp),style=MaterialTheme.typography.bodySmall,textAlign=TextAlign.Center,
+                        color=if(index == markedIndex) scheme.onSurface else scheme.onSurfaceVariant,
+                        fontWeight=if(index == markedIndex) FontWeight.ExtraBold else null,maxLines=2,overflow=TextOverflow.Ellipsis)
                 }
             } else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {Text(categories.get(0).toString(),Modifier.weight(1f),style=MaterialTheme.typography.labelSmall); if(categories.length()>1) Text(categories.get(categories.length()-1).toString(),Modifier.weight(1f),style=MaterialTheme.typography.labelSmall,textAlign=TextAlign.End)}
             // The heading already names one series with its own text, so that caption would show the title a second time (L3 decision 1).
@@ -2660,6 +2914,10 @@ internal fun rootThemeColors(ui: String, shellDark: Boolean): ColorScheme? =
     }
     if (node.opt("variant") == "stepper") {
         NativeStepper(node.getString("text"), values, enabled, modifier, ::selected, ::choose)
+        return
+    }
+    if (node.opt("variant") == "items") {
+        NativeItemCards(node.getString("text"), values, node.optJSONArray("signs"), enabled, modifier, ::selected, ::choose)
         return
     }
     // An inline choice is a segmented row with no label of its own: the label of its control stands over the row (the speeds of a play control).

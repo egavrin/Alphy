@@ -68,8 +68,10 @@ import org.json.JSONObject
         val stagePicture = LocalStagePicture.current
         val room = fittedPicture(constraints, if (stagePicture) Dp.Infinity else maxHeight)
         val large = stagePicture && room != null
-        val clipBox = !large || frames.size > 1
-        val width = minOf(maxWidth, (room ?: minOf(maxHeight, this.maxHeight)) * ratio)
+        // The scene of a template in the stage of a chat card is open as the large picture is, as in NativeToolSurface.
+        val open = large || LocalPreviewStage.current != null && spec.kitScene
+        val clipBox = !open || frames.size > 1
+        val width = minOf(maxWidth, (room ?: minOf(LocalPreviewStage.current ?: maxHeight, this.maxHeight)) * ratio)
         // A photo of the content base covers the large card, as in NativeToolSurface.
         val cover = if (large && frames.size == 1 && pictures.isNotEmpty())
             frames[0].let { (placement, commands) -> LibraryImages.cover(ContentBase.get(context), commands, placement.surface.width, placement.surface.height) } else null
@@ -77,7 +79,7 @@ import org.json.JSONObject
         Box(if (large) Modifier.fillMaxWidth().height(checkNotNull(room)).clipToBounds().background(canvasBackground).testTag(STAGE_PICTURE_TAG) else Modifier,
             contentAlignment = Alignment.Center) {
         Canvas(canvasSize
-            .then(if (large) Modifier else Modifier.clip(MaterialTheme.shapes.medium))
+            .then(if (open) Modifier else Modifier.clip(MaterialTheme.shapes.medium))
             .background(canvasBackground).semantics { contentDescription = description }) {
             val canvas = drawContext.canvas.nativeCanvas
             val stage = canvas.save()

@@ -357,18 +357,23 @@ class StageLargePictureTest {
             robot.waitUntil { !model.loading }
             robot.instrumentation.runOnMainSync { model.editDraft(Draft(TemplateTalk.APP_REQUEST)); model.send(search = false) }
             var canvas: Rect? = null
+            var box: Rect? = null
             var large = false
             robot.waitUntil(60_000) {
                 scenario.onActivity { activity ->
                     val nodes = robot.nodes(activity)
                     canvas = nodes.firstOrNull { node -> node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.startsWith(SHIP_TITLE) } == true }?.bounds()
+                    box = nodes.firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == com.alpha.assistant.tools.CHAT_STAGE_TAG }?.bounds()
                     large = nodes.any { it.config.getOrNull(SemanticsProperties.TestTag) == PICTURE }
                 }
-                canvas != null
+                canvas != null && box != null
             }
             val bounds = checkNotNull(canvas)
+            val stageBox = checkNotNull(box)
             assertFalse("a chat card has no large picture", large)
-            assertTrue("the chat canvas $bounds is a square of 180 dp", abs(bounds.height() - dp(180)) <= dp(1) && abs(bounds.width() - bounds.height()) <= dp(1))
+            // The drawing of a chat card fills the height of the stage of the card and keeps its ratio (C2 of the style system).
+            assertTrue("the chat canvas $bounds is a square as high as its stage $stageBox",
+                abs(bounds.height() - stageBox.height()) <= dp(1) && abs(bounds.width() - bounds.height()) <= dp(1))
         }
     }
 

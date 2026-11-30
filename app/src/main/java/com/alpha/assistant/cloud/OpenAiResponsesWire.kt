@@ -21,18 +21,22 @@ internal class OpenAiResponsesWire(
 
     override suspend fun complete(key: String, body: JSONObject, limits: StreamLimits, session: CloudSession,
         onText: suspend (String) -> Unit): Completion {
-        return http.streamLines(provider, baseUrl + profile.chatPath, bearerHeaders(key), wireBody(body).utf8(), session, limits) { nextLine ->
+        return http.streamLines(provider, baseUrl + profile.chatPath, bearerHeaders(key), wireBody(body, session.priority).utf8(), session, limits) { nextLine ->
             parse(nextLine, limits, session, onText)
         }
     }
 
-    /** Maps the canonical body to a new object. The shared profile objects are copied, never changed. */
-    private fun wireBody(body: JSONObject): JSONObject {
+    /**
+     * Maps the canonical body to a new object. The shared profile objects are copied, never changed. [priority]: the call of a spoken request
+     * of the voice mode asks for the priority tier (F1: the screen call takes 4.1 s on it against 10.6 s on the default tier).
+     */
+    private fun wireBody(body: JSONObject, priority: Boolean): JSONObject {
         val enabled = body.optJSONObject("thinking")?.optString("type") == "enabled"
         val wire = JSONObject((if (enabled) profile.reasoningOn else profile.reasoningOff).toString())
             .put("model", model).put("stream", true).put("store", false)
             // With store false, OpenAI returns the encrypted reasoning only on request. A tool round sends it back.
             .put("include", JSONArray().put("reasoning.encrypted_content"))
+        if (priority) wire.put("service_tier", "priority")
         if (body.has("max_tokens")) wire.put("max_output_tokens", minOf(body.getInt("max_tokens"), profile.maxOutputTokens))
         body.optJSONObject("response_format")?.let { wire.put("text", JSONObject().put("format", it)) }
         body.optJSONArray("tools")?.let { tools ->

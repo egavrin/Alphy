@@ -2,7 +2,7 @@
 // sign, up to 6 rows with one value for each thing, one marked row, and a card with the point. The kit shows it as a native table with signs=
 // (a comparison): the host draws a head cell for each thing and a row block with a bar under each value (stage 5 look).
 
-import { CONTROL_VALUE, NARRATION, isText } from "../src/form-base.js";
+import { CONTROL_VALUE, NARRATION, isText, plainSign } from "../src/form-base.js";
 import { DATA_BUDGET, cardLine, SOURCE_LINE, cellText, checkSource, contextFaults, cutLabel, cutLabels, dataFill, markLine, markStart, rowFault, tableLine } from "../src/form-data.js";
 
 const THING = /^t[1-3]$/;
@@ -33,6 +33,7 @@ export const COMPARE = {
   fill: dataFill((head, parts) => {
     const things = parts.filter((part) => THING.test(part.name)).map(({ tree: { args: [name, sign] } }) => [cutLabel(name.v), sign?.v ?? ""]);
     const rows = parts.filter((part) => !THING.test(part.name)).map(({ tree: { args: [label, values] } }) => [label.v, ...values.items.map(cellText)]);
-    return things.length ? tableLine(head, [" ", ...things.map(([name]) => name)], rows, -1, things.map(([, sign]) => sign)) : null;
+    // An emoji sign gives "", so the host shows the ready picture by the name of the thing or its first letter (C5).
+    return things.length ? tableLine(head, [" ", ...things.map(([name]) => name)], rows, -1, things.map(([, sign]) => plainSign(sign))) : null;
   }),
 };

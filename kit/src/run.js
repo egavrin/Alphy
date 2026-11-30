@@ -88,7 +88,8 @@ const choice = (n, at) => {
   at.inside(options);
   // A variant is a choice of the stage (block 2 plan, stage 7): "inline" with no label of its own, or "stepper" for the parts of a diagram.
   const variant = n.props.variant;
-  return { type: variant ? "singleChoice" : select ? "select" : "segmented", ...at.field(), ...(select && !variant && iconOf(n)), ...(variant && { variant }), options };
+  // The cards of "items" show a sign for each option (signs=, C4). The host shows a ready picture by the text of an option in its place (C5).
+  return { type: variant ? "singleChoice" : select ? "select" : "segmented", ...at.field(), ...(select && !variant && iconOf(n)), ...defined(n.props, ["variant", "signs"]), options };
 };
 /**
  * A number field or a slider. Alphy wants min below max, the value from min to max, and a step above 0 that fits the range (ToolUiCatalog).

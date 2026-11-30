@@ -1,0 +1,9 @@
+scene("Phases of the Moon", lang="en", palette="indigo")
+control = steps("Phase", ["New moon", "First quarter", "Full moon", "Last quarter"], "New moon")
+s1 = rect(0, 0, 300, 300, "ink", 0)
+s2 = circle(150, 150, 90, "surface")
+s3 = circle(($/v == "First quarter") ? 60 : ($/v == "Last quarter") ? 240 : 150, 150, 90, "ink", visible=$/v != "Full moon")
+say1 = "The Moon stands between the Earth and the Sun, so its lit side looks away from us."
+say2 = "The right half of the Moon is lit."
+say3 = "The whole face of the Moon is lit."
+say4 = "The left half of the Moon is lit."

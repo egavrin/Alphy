@@ -100,6 +100,16 @@ These two stages are one job, after stages 1 and 2 are in the tree. Targets: `1-
 | C7 | Speed does not change. | No new call to a model. The time to the first picture of the stage tests stays inside their present bars. |
 | C8 | Nothing else breaks. | Kit tests, and one run at the end of the device classes that own the changed code. |
 
+### Stages 3 and 4: rulings of the build (2026-11-30)
+
+- C2: a chat card narrower than 520 dp has a stage of 4 to 3, and a wider one has a stage of 2 to 1. A scene of a template shows past its box in that stage, so its sky and its ground reach the edges of the stage.
+- C3: a table in a chat card shows 3 whole rows and a line with the count of the other rows. An app with no stage, no choice, and no data part shows its whole parts in their order up to 320 dp, and never a cut part.
+- C4: the kit writes a list as a choice of the variant `items` with one sign for each option, and the app draws the cards. `items` has no drawing.
+- C5: the app finds a ready picture by the exact name of a thing in the index of the base, with no search call. A list or a comparison shows one kind of sign: the pictures only when each thing has one and no thing has a text sign of its own. A text sign of the model, such as a year, is information, so no picture takes its place.
+- C6: an info card is a card with a title and one plain text. On the stage of the voice mode a data part has no panel of its own, and a row of a comparison has less padding, so a data form at its caps fits that stage.
+- F1 (the owner: «Чат без Фаст, голос с фаст»): each model call of a spoken request asks OpenAI for the priority tier. `CloudSession.priority` carries the mark, and only the OpenAI wire reads it. A typed request and all background work send no tier. Measured: the screen call takes 4.1 s on the priority tier against 10.6 s on the default tier.
+- Stage 1 follow-up: the theme of an app sets no corner. An inline canvas has the block corner of the style sheet.
+
 ### 5a. Stage 2: the prompt for detailed and neat pictures
 
 His words: «не хватает изменений в промте, чтобы картинки было более подробные / аккуратные».

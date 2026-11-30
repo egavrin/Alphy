@@ -364,7 +364,7 @@ const SIZES = ["small", "medium", "large"], ALIGNS = ["start", "center", "end"],
 const LOOKS = {
   icon: Object.fromEntries(ICONED.map((type) => [type, ICONS])),
   variant: { Button: ["filled", "outlined", "text", "tonal", "tonalIcon"], Text: ["muted", "eyebrow", "source"], Card: ["hero"], CheckBox: ["circle"], Progress: ["bar", "dots"],
-    Segmented: ["inline", "stepper"], Select: ["inline", "stepper"] },
+    Segmented: ["inline", "stepper", "items"], Select: ["inline", "stepper", "items"] },
   size: { Emoji: SIZES },
   emphasis: { Text: ["body", "title", "headline", "label", "number", "display", "caption", "task"], Metric: ["display", "number"] },
   align: { Text: ALIGNS, Row: ALIGNS },

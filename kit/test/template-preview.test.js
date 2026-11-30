@@ -65,9 +65,10 @@ test("thePreviewRunsNoCheckRun", async () => {
 test("anItemsFrameShowsOneItem", async () => {
   const frame = await frameOf(first(template("word-parts"), 3));
   expect(frame.holds).toBe("parts");
-  // The sign and the label of the first item.
-  expect(commands(frame).map((command) => command.text)).toEqual(["пере-", "Приставка"]);
-  expect(nodes(frame, "singleChoice")[0].options.map((option) => option.text)).toEqual(["Приставка"]);
+  // The card of the first item with its sign and its label (stages 3 and 4, C4): the list draws nothing.
+  expect(commands(frame)).toEqual([]);
+  const [choice] = nodes(frame, "singleChoice");
+  expect([choice.variant, choice.options.map((option) => option.text), choice.signs]).toEqual(["items", ["Приставка"], ["пере-"]]);
 });
 
 test("aCellsFrameDrawsAtTheControl", async () => {

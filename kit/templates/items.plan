@@ -1,7 +1,6 @@
 app({{title}}, lang={{lang}}, preset="clean", palette={{palette}})
 $/items := [{{items}}]
 $/now := find($/items, $label == $/v)
-need picture = drawing({{title}}, 300, 300, [{{shapes}}], style={{style}})
 $/v = {{held}}
-need v = input("choice", {{label}}, {{start}}, options={{options}}, variant="inline")
+need v = input("choice", {{label}}, {{start}}, options={{options}}, variant="items", signs={{signs}})
 need caption = content({{caption}}, variant="caption")

@@ -133,7 +133,9 @@ class StagePreviewCostTest {
                         if (result.status != "OK") faults += "$name $count: ${result.status}"
                         else {
                             timed { previewFrame(checkNotNull(result.json)) }.let { (value, time) -> frame = value; parse = time }
-                            if (frame == null) faults += "$name $count: previewStep gave no frame"
+                            // A list shows its first frame with its first item: before it, its control has no option (stages 3 and 4, C4).
+                            val waits = lines[0].startsWith("items(") && lines.take(count).none { it.startsWith("i1 = ") }
+                            if (frame == null && !waits) faults += "$name $count: previewStep gave no frame"
                         }
                         frame?.let { next ->
                             val index = drawing.intValue + 1

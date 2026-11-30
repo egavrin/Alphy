@@ -496,7 +496,8 @@ class ToolController internal constructor(private val app: Application, private 
      */
     internal fun startEarlyPlan(template: String, prompt: String, key: String, operationId: String, library: String? = null): EarlyPlan? {
         val limits = planStep() ?: return null
-        val session = CloudSession()
+        // Only a spoken request starts an early plan, so its calls go on the fast tier (F1).
+        val session = CloudSession(priority = true)
         // Only phases: the generation run of the request marks the end of the operation.
         val trace = traceFor(operationId)
         val run = trace?.Run()

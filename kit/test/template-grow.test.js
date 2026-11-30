@@ -20,13 +20,15 @@ function moved(before, after, path = "ui", gains = false) {
   // The divider of a data form holds the place of its table or chart until a line of rows or points comes (form-data.js dataFill).
   if (gains && before.type === "divider") return [];
   if (after?.type !== before.type) return [`${path}: ${before.type} is ${after?.type ?? "gone"}`];
-  const { children = [], options = [], ...own } = before, { children: more = [], options: moreOptions = [], ...ownAfter } = after;
+  // The sign of each card of items comes with its option (C4), so the signs grow as the options do.
+  const { children = [], options = [], signs = [], ...own } = before, { children: more = [], options: moreOptions = [], signs: moreSigns = [], ...ownAfter } = after;
   // A node of a data form can gain a property or a list item when a later line comes, such as the marked cell of a table when its row comes
   // or a column when a thing comes (block 2 plan, D9). Its old items stay at the start of the list.
   const grown = (key) => (Array.isArray(own[key]) && Array.isArray(ownAfter[key]) ? ownAfter[key].slice(0, own[key].length) : ownAfter[key]);
   const kept = gains ? Object.fromEntries(Object.keys(own).map((key) => [key, grown(key)])) : ownAfter;
   if (JSON.stringify(own) !== JSON.stringify(kept)) return [`${path}: ${JSON.stringify(own)} is ${JSON.stringify(ownAfter)}`];
   if (JSON.stringify(moreOptions.slice(0, options.length)) !== JSON.stringify(options)) return [`${path}: options ${JSON.stringify(options)} are ${JSON.stringify(moreOptions)}`];
+  if (JSON.stringify(moreSigns.slice(0, signs.length)) !== JSON.stringify(signs)) return [`${path}: signs ${JSON.stringify(signs)} are ${JSON.stringify(moreSigns)}`];
   return children.flatMap((child, index) => moved(child, more[index], `${path}/${index}`, gains));
 }
 
@@ -43,10 +45,10 @@ test("eachLongerPrefixKeepsTheUiAndTheDrawingOfTheShorter", async () => {
       expect([name, k, step.kind]).toEqual([name, k, k < start ? "none" : "preview"]);
       if (step.kind === "preview") frames.push(step.frame);
     }
-    // The picture card has its size from the first line. A data form has no picture, show has the ratio of its picture file (show.test.js),
-    // set has the grid of its count of pictures (set.test.js), and read has its own drawing (read.test.js).
+    // The picture card has its size from the first line. A data form and items (cards, C4) have no picture, show has the ratio of its picture
+    // file (show.test.js), set has the grid of its count of pictures (set.test.js), and read has its own drawing (read.test.js).
     const word = /^\s*(\w+)/.exec(lines[0])[1], data = DATA_WORDS.has(word);
-    if (!["show", "set", "read"].includes(word)) expect([name, (frames[0].definition.surfaces ?? []).map(({ width, height }) => [width, height])]).toEqual([name, data ? [] : [[300, 300]]]);
+    if (!["show", "set", "read"].includes(word)) expect([name, (frames[0].definition.surfaces ?? []).map(({ width, height }) => [width, height])]).toEqual([name, data || word === "items" ? [] : [[300, 300]]]);
     frames.forEach((frame, k) => expect([name, k + 1, frame.definition.surfaces]).toEqual([name, k + 1, frames[0].definition.surfaces]));
     for (let k = 1; k < frames.length; k++) {
       const [shorter, longer] = [frames[k - 1], frames[k]], at = `${name}, lines ${k} to ${k + 1}`;

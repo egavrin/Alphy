@@ -299,6 +299,37 @@ internal class ShellRobot(fixture: String) {
     val automation: UiAutomation = instrumentation.uiAutomation
     val diagnostics: UiFailureDiagnostics = UiFailureDiagnostics(fixture)
 
+    /**
+     * Runs [block] with the name of each theme, first "light" and then "dark", with the device in that theme. [themes] names the themes to
+     * run, or null for both. At the end the device has its theme of before again (the look tests).
+     */
+    fun inEachTheme(themes: Collection<String>? = null, block: (String) -> Unit) {
+        val night = checkNotNull(Regex("""Night mode: (\S+)""").find(shell("cmd uimode night"))).groupValues[1]
+        try {
+            for ((theme, mode) in listOf("light" to Configuration.UI_MODE_NIGHT_NO, "dark" to Configuration.UI_MODE_NIGHT_YES).filter { themes == null || it.first in themes }) {
+                shell("cmd uimode night ${if (mode == Configuration.UI_MODE_NIGHT_YES) "yes" else "no"}")
+                waitUntil { (android.content.res.Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == mode }
+                block(theme)
+            }
+        } finally { shell("cmd uimode night $night") }
+    }
+
+    /** The template files of [folder] in the external files directory of the app, which adb puts there, in the order of their names. */
+    fun pushedPlans(folder: String): List<java.io.File> =
+        java.io.File(instrumentation.targetContext.getExternalFilesDir(null), folder).listFiles { file -> file.name.endsWith(".plan") }?.sortedBy { it.name }.orEmpty()
+
+    /**
+     * The pictures of a look test: [block] runs in each theme (inEachTheme, [themes]) with a function that gives the file of a name,
+     * look/<name>-<theme>-<size>.png in the external files directory of the app, with -<tag> after the size when [tag] is set. size is phone
+     * below 600 dp of the smallest width, else fold.
+     */
+    fun lookPictures(tag: String? = null, themes: Collection<String>? = null, block: (theme: String, file: (String) -> java.io.File) -> Unit) {
+        val context = instrumentation.targetContext
+        val out = java.io.File(context.getExternalFilesDir(null), "look").apply { mkdirs() }
+        val size = if (context.resources.configuration.smallestScreenWidthDp < 600) "phone" else "fold"
+        inEachTheme(themes) { theme -> block(theme) { name -> java.io.File(out, "$name-$theme-$size${tag?.let { "-$it" }.orEmpty()}.png") } }
+    }
+
     /** The screen as a PNG picture in [target], for the look sheets (StageDataLookTest, StageLibraryLookTest, StageStyleLookTest). */
     fun saveScreen(target: java.io.File) {
         val picture = checkNotNull(automation.takeScreenshot())
