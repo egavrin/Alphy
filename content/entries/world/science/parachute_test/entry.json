@@ -1,0 +1,41 @@
+{
+ "id": "world.science.parachute_test",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Гонка парашютов"
+  ],
+  "en": [
+   "Parachute race"
+  ]
+ },
+ "line": {
+  "ru": "Сравни два купола с одинаковым грузом.",
+  "en": "Compare two canopy sizes with equal loads."
+ },
+ "words": {
+  "ru": [
+   "гонка",
+   "парашютов"
+  ],
+  "en": [
+   "parachute",
+   "race"
+  ]
+ },
+ "topics": [
+  "world.forces"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/size-effects-on-drag-2/"
+ },
+ "recipe": "Choice of canopy: small or large; run: both fall, the large canopy falls slower; ask which lands first. Pictures: world.toys.toy_parachute.",
+ "file": "screen.plan"
+}

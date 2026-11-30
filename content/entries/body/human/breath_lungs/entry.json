@@ -1,0 +1,43 @@
+{
+ "id": "body.human.breath_lungs",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Как дышат лёгкие"
+  ],
+  "en": [
+   "How lungs breathe"
+  ]
+ },
+ "line": {
+  "ru": "Смотри, как меняется размер лёгких.",
+  "en": "Watch the lungs grow and shrink."
+ },
+ "words": {
+  "ru": [
+   "как",
+   "дышат",
+   "лёгкие"
+  ],
+  "en": [
+   "how",
+   "lungs",
+   "breathe"
+  ]
+ },
+ "topics": [
+  "body.heart_lungs"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.nhlbi.nih.gov/health/lungs/breathing-benefits"
+ },
+ "recipe": "Play line: the lungs grow and shrink slowly; the caption says in and out. Pictures: body.human.lungs.",
+ "file": "screen.plan"
+}

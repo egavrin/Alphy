@@ -1,0 +1,29 @@
+scene("Слои с окаменелостями", lang="ru", palette="amber")
+control = steps("Слой 1", ["Слой 1", "Слой 2", "Аммонит", "Скелет"], "Слой 1")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = rect(26, 32, 248, 58, "sand+1", 3)
+s3 = rect(26, 91, 248, 58, "wood+1", 3)
+s4 = rect(26, 150, 248, 58, "sand-1", 3)
+s5 = rect(26, 209, 248, 58, "wood-1", 3)
+s6 = rect(26, 33 + 59 * ($/v == "Слой 1" ? 0 : $/v == "Слой 2" ? 1 : $/v == "Аммонит" ? 2 : 3), 248, 56, "ink", 4, stroke=true)
+s7 = use("world.dinosaurs.ammonite_shell", 205, 179, 59)
+s8 = use("world.dinosaurs.dinosaur_skeleton", 144, 239, 63)
+say1 = "В этой схеме самый верхний слой самый молодой."
+say2 = "Под ним лежит более старый слой."
+say3 = "В третьем слое видна раковина аммонита."
+say4 = "Нижний слой образовался раньше других."
+
+scene("Layers with fossils", lang="en", palette="amber")
+control = steps("Layer 1", ["Layer 1", "Layer 2", "Ammonite", "Skeleton"], "Layer 1")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = rect(26, 32, 248, 58, "sand+1", 3)
+s3 = rect(26, 91, 248, 58, "wood+1", 3)
+s4 = rect(26, 150, 248, 58, "sand-1", 3)
+s5 = rect(26, 209, 248, 58, "wood-1", 3)
+s6 = rect(26, 33 + 59 * ($/v == "Layer 1" ? 0 : $/v == "Layer 2" ? 1 : $/v == "Ammonite" ? 2 : 3), 248, 56, "ink", 4, stroke=true)
+s7 = use("world.dinosaurs.ammonite_shell", 205, 179, 59)
+s8 = use("world.dinosaurs.dinosaur_skeleton", 144, 239, 63)
+say1 = "In this model, the top layer is the youngest."
+say2 = "An older layer lies underneath it."
+say3 = "The third layer holds an ammonite shell."
+say4 = "The bottom layer formed first."

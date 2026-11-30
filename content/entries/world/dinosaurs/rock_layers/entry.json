@@ -1,0 +1,43 @@
+{
+ "id": "world.dinosaurs.rock_layers",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Слои с окаменелостями"
+  ],
+  "en": [
+   "Layers with fossils"
+  ]
+ },
+ "line": {
+  "ru": "Рассмотри модель четырёх слоёв породы.",
+  "en": "Explore a model of four rock layers."
+ },
+ "words": {
+  "ru": [
+   "слои",
+   "с",
+   "окаменелостями"
+  ],
+  "en": [
+   "layers",
+   "with",
+   "fossils"
+  ]
+ },
+ "topics": [
+  "world.inheritance_fossils"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.usgs.gov/educational-resources/find-feature-layers"
+ },
+ "recipe": "Steps: four rock layers from new to old, a fossil in the third layer, a dinosaur skeleton at the bottom. Pictures: world.dinosaurs.ammonite_shell, world.dinosaurs.dinosaur_skeleton.",
+ "file": "screen.plan"
+}

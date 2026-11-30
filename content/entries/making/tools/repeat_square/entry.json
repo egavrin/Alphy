@@ -1,0 +1,45 @@
+{
+ "id": "making.tools.repeat_square",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Четыре шага и поворота"
+  ],
+  "en": [
+   "Four steps and turns"
+  ]
+ },
+ "line": {
+  "ru": "Предскажи рисунок из четырёх одинаковых команд.",
+  "en": "Predict the shape made by four repeated commands."
+ },
+ "words": {
+  "ru": [
+   "четыре",
+   "шага",
+   "и",
+   "поворота"
+  ],
+  "en": [
+   "four",
+   "steps",
+   "and",
+   "turns"
+  ]
+ },
+ "topics": [
+  "making.programming"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://resources.scratch.mit.edu/www/cards/en/myblocks-cards.pdf"
+ },
+ "recipe": "Ask: what does 'repeat 4: step, turn right' draw? Answers: line, square, triangle; run: the path draws a square.",
+ "file": "screen.plan"
+}

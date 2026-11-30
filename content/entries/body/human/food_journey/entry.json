@@ -1,0 +1,46 @@
+{
+ "id": "body.human.food_journey",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Путь пищи в теле"
+  ],
+  "en": [
+   "Food’s path through the body"
+  ]
+ },
+ "line": {
+  "ru": "Рассмотри путь пищи и роль печени.",
+  "en": "Follow the path of food and see how the liver helps."
+ },
+ "words": {
+  "ru": [
+   "путь",
+   "пищи",
+   "в",
+   "теле"
+  ],
+  "en": [
+   "food’s",
+   "path",
+   "through",
+   "the",
+   "body"
+  ]
+ },
+ "topics": [
+  "body.digestion_teeth"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works"
+ },
+ "recipe": "Parts walk on the digestive system: mouth, gullet, stomach, liver, small intestine, large intestine. Pictures: body.human.digestive_system.",
+ "file": "screen.plan"
+}

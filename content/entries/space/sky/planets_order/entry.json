@@ -1,0 +1,44 @@
+{
+ "id": "space.sky.planets_order",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Планеты по порядку"
+  ],
+  "en": [
+   "The planets in order"
+  ]
+ },
+ "line": {
+  "ru": "Сравни восемь планет по порядку от Солнца.",
+  "en": "Explore the eight planets in order from the Sun."
+ },
+ "words": {
+  "ru": [
+   "планеты",
+   "по",
+   "порядку"
+  ],
+  "en": [
+   "the",
+   "planets",
+   "in",
+   "order"
+  ]
+ },
+ "topics": [
+  "world.earth_space"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/"
+ },
+ "recipe": "Steps: the eight planets from the Sun, one at a time, with a size circle of the Earth beside each. Pictures: space.sky.mercury, space.sky.venus, space.sky.earth, space.sky.mars, space.sky.jupiter, space.sky.saturn, space.sky.uranus, space.sky.neptune.",
+ "file": "screen.plan"
+}

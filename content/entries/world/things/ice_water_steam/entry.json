@@ -1,0 +1,45 @@
+{
+ "id": "world.things.ice_water_steam",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Лёд, вода и пар"
+  ],
+  "en": [
+   "Ice, water and vapor"
+  ]
+ },
+ "line": {
+  "ru": "Сравни частицы в трёх состояниях воды.",
+  "en": "Compare particles in three states of water."
+ },
+ "words": {
+  "ru": [
+   "лёд,",
+   "вода",
+   "и",
+   "пар"
+  ],
+  "en": [
+   "ice,",
+   "water",
+   "and",
+   "vapor"
+  ]
+ },
+ "topics": [
+  "world.states_of_matter"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.acs.org/middleschoolchemistry/simulations/chapter1.html"
+ },
+ "recipe": "Slider of heat: particles of ice, water, and steam move faster and apart; the ice cube, the glass, and the kettle change. Pictures: world.food.ice_cube, world.food.glass_of_water, world.household.kettle.",
+ "file": "screen.plan"
+}

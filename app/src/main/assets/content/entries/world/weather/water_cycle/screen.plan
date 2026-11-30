@@ -1,0 +1,33 @@
+scene("Круговорот воды", lang="ru", palette="blue")
+control = steps("Нагрев", ["Нагрев", "Пар", "Облако", "Дождь", "Река"], "Нагрев")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = rect(0, 0, 300, 185, "water+2", 0, gradient="surface")
+s3 = rect(0, 185, 300, 115, "land+1", 0)
+s4 = path([300, 176, 234, 186, 193, 219, 127, 242, 0, 254], "water", 15, smooth=true)
+s5 = rect(0, 250, 300, 50, "water", 0)
+s6 = use("space.sky.sun", 53, 61, 75)
+s7 = use("world.weather.cloud", 180, 55, 115, visible=$/v != "Дождь")
+s8 = use("world.weather.rain_cloud", 180, 76, 146, visible=$/v == "Дождь")
+s9 = circle(at([91, 93, 160, 206, 69], ($/v == "Нагрев" ? 0 : $/v == "Пар" ? 1 : $/v == "Облако" ? 2 : $/v == "Дождь" ? 3 : 4)), at([262, 152, 56, 153, 244], ($/v == "Нагрев" ? 0 : $/v == "Пар" ? 1 : $/v == "Облако" ? 2 : $/v == "Дождь" ? 3 : 4)), 9, "water-2")
+say1 = "Солнце нагревает воду в море."
+say2 = "Часть воды превращается в пар."
+say3 = "Мелкие капли воды собираются в облаке."
+say4 = "Из облака падает дождь."
+say5 = "Река несёт воду обратно в море."
+
+scene("The water cycle", lang="en", palette="blue")
+control = steps("Warmth", ["Warmth", "Vapor", "Cloud", "Rain", "River"], "Warmth")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = rect(0, 0, 300, 185, "water+2", 0, gradient="surface")
+s3 = rect(0, 185, 300, 115, "land+1", 0)
+s4 = path([300, 176, 234, 186, 193, 219, 127, 242, 0, 254], "water", 15, smooth=true)
+s5 = rect(0, 250, 300, 50, "water", 0)
+s6 = use("space.sky.sun", 53, 61, 75)
+s7 = use("world.weather.cloud", 180, 55, 115, visible=$/v != "Rain")
+s8 = use("world.weather.rain_cloud", 180, 76, 146, visible=$/v == "Rain")
+s9 = circle(at([91, 93, 160, 206, 69], ($/v == "Warmth" ? 0 : $/v == "Vapor" ? 1 : $/v == "Cloud" ? 2 : $/v == "Rain" ? 3 : 4)), at([262, 152, 56, 153, 244], ($/v == "Warmth" ? 0 : $/v == "Vapor" ? 1 : $/v == "Cloud" ? 2 : $/v == "Rain" ? 3 : 4)), 9, "water-2")
+say1 = "The Sun warms water in the sea."
+say2 = "Some water becomes vapor and rises."
+say3 = "Tiny water drops gather in a cloud."
+say4 = "Rain falls from the cloud."
+say5 = "A river carries water back to the sea."

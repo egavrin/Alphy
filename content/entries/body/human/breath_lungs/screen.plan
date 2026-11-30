@@ -1,0 +1,13 @@
+scene("Как дышат лёгкие", lang="ru", palette="blue")
+play = play("Дыхание", 0, 360, 6)
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = use("body.human.lungs", 150, 135, 174 + 32 * (1 - cos($/t)) / 2)
+s3 = text(150, 259, $/t < 180 ? "Вдох" : "Выдох", "ink", 26)
+say = "Лёгкие расширяются на вдохе и становятся меньше на выдохе."
+
+scene("How lungs breathe", lang="en", palette="blue")
+play = play("Breathing", 0, 360, 6)
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = use("body.human.lungs", 150, 135, 174 + 32 * (1 - cos($/t)) / 2)
+s3 = text(150, 259, $/t < 180 ? "In" : "Out", "ink", 26)
+say = "The lungs grow as air comes in and shrink as air goes out."

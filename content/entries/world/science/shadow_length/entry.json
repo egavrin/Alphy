@@ -1,0 +1,41 @@
+{
+ "id": "world.science.shadow_length",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Длина тени"
+  ],
+  "en": [
+   "Shadow length"
+  ]
+ },
+ "line": {
+  "ru": "Поднимай солнце и сравнивай длину тени.",
+  "en": "Raise the Sun and compare the shadow length."
+ },
+ "words": {
+  "ru": [
+   "длина",
+   "тени"
+  ],
+  "en": [
+   "shadow",
+   "length"
+  ]
+ },
+ "topics": [
+  "world.light_shadows"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://sdo.gsfc.nasa.gov/assets/docs/UnitPlanSecondary.pdf"
+ },
+ "recipe": "Slider of the sun height: the shadow of a tree gets shorter at noon and longer in the evening. Pictures: world.plants.oak, space.sky.sun.",
+ "file": "screen.plan"
+}

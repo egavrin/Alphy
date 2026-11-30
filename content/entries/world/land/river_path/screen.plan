@@ -1,0 +1,35 @@
+scene("Путь реки", lang="ru", palette="blue")
+control = steps("Исток", ["Исток", "Ручей", "Приток", "Река", "Устье"], "Исток")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = rect(0, 0, 300, 300, "land+2", 0)
+s3 = path([0,99, 72,28, 112,51, 148,21, 219,63, 300,99], "land", smooth=true, closed=true)
+s4 = rect(0, 270, 300, 30, "water", 0)
+s5 = circle(108, 58, 9, "water")
+s6 = path([108,58, 134,93, 103,115, 133,149], "water", 9, smooth=true, visible=($/v == "Исток" ? 0 : $/v == "Ручей" ? 1 : $/v == "Приток" ? 2 : $/v == "Река" ? 3 : 4) >= 1)
+s7 = path([231,82, 206,107, 177,120, 133,149], "water", 8, smooth=true, visible=($/v == "Исток" ? 0 : $/v == "Ручей" ? 1 : $/v == "Приток" ? 2 : $/v == "Река" ? 3 : 4) >= 2)
+s8 = path([133,149, 175,173, 196,193, 164,228], "water", 14, smooth=true, visible=($/v == "Исток" ? 0 : $/v == "Ручей" ? 1 : $/v == "Приток" ? 2 : $/v == "Река" ? 3 : 4) >= 3)
+s9 = path([164,228, 151,241, 154,257, 173,280], "water", 20, smooth=true, visible=($/v == "Исток" ? 0 : $/v == "Ручей" ? 1 : $/v == "Приток" ? 2 : $/v == "Река" ? 3 : 4) >= 4)
+s10 = circle(at([108, 122, 188, 193, 166], ($/v == "Исток" ? 0 : $/v == "Ручей" ? 1 : $/v == "Приток" ? 2 : $/v == "Река" ? 3 : 4)), at([58, 95, 118, 195, 254], ($/v == "Исток" ? 0 : $/v == "Ручей" ? 1 : $/v == "Приток" ? 2 : $/v == "Река" ? 3 : 4)), 7, "accent")
+say1 = "В этой схеме исток реки находится среди холмов."
+say2 = "Узкий ручей течёт вниз."
+say3 = "Приток соединяется с ручьём."
+say4 = "Соединившиеся потоки образуют широкую реку."
+say5 = "В устье река впадает в море."
+
+scene("A river’s path", lang="en", palette="blue")
+control = steps("Source", ["Source", "Stream", "Tributary", "River", "Mouth"], "Source")
+s1 = rect(-150, -150, 600, 600, "surface", 0)
+s2 = rect(0, 0, 300, 300, "land+2", 0)
+s3 = path([0,99, 72,28, 112,51, 148,21, 219,63, 300,99], "land", smooth=true, closed=true)
+s4 = rect(0, 270, 300, 30, "water", 0)
+s5 = circle(108, 58, 9, "water")
+s6 = path([108,58, 134,93, 103,115, 133,149], "water", 9, smooth=true, visible=($/v == "Source" ? 0 : $/v == "Stream" ? 1 : $/v == "Tributary" ? 2 : $/v == "River" ? 3 : 4) >= 1)
+s7 = path([231,82, 206,107, 177,120, 133,149], "water", 8, smooth=true, visible=($/v == "Source" ? 0 : $/v == "Stream" ? 1 : $/v == "Tributary" ? 2 : $/v == "River" ? 3 : 4) >= 2)
+s8 = path([133,149, 175,173, 196,193, 164,228], "water", 14, smooth=true, visible=($/v == "Source" ? 0 : $/v == "Stream" ? 1 : $/v == "Tributary" ? 2 : $/v == "River" ? 3 : 4) >= 3)
+s9 = path([164,228, 151,241, 154,257, 173,280], "water", 20, smooth=true, visible=($/v == "Source" ? 0 : $/v == "Stream" ? 1 : $/v == "Tributary" ? 2 : $/v == "River" ? 3 : 4) >= 4)
+s10 = circle(at([108, 122, 188, 193, 166], ($/v == "Source" ? 0 : $/v == "Stream" ? 1 : $/v == "Tributary" ? 2 : $/v == "River" ? 3 : 4)), at([58, 95, 118, 195, 254], ($/v == "Source" ? 0 : $/v == "Stream" ? 1 : $/v == "Tributary" ? 2 : $/v == "River" ? 3 : 4)), 7, "accent")
+say1 = "The river in this model starts among the hills."
+say2 = "A narrow stream flows downhill."
+say3 = "A tributary joins the stream."
+say4 = "The joined streams form a wider river."
+say5 = "The river flows into the sea at its mouth."
