@@ -1,0 +1,41 @@
+{
+ "id": "people.tools.compass",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "направления компаса"
+  ],
+  "en": [
+   "compass directions"
+  ]
+ },
+ "line": {
+  "ru": "Стрелка поворачивается к выбранной стороне света.",
+  "en": "The needle points toward the direction you choose."
+ },
+ "words": {
+  "ru": [
+   "направления",
+   "компаса"
+  ],
+  "en": [
+   "compass",
+   "directions"
+  ]
+ },
+ "topics": [
+  "people.local_maps"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "The needle points toward the direction you choose."
+}

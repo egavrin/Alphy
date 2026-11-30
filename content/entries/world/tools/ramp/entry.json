@@ -1,0 +1,45 @@
+{
+ "id": "world.tools.ramp",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "машинка и горка"
+  ],
+  "en": [
+   "car on a ramp"
+  ]
+ },
+ "line": {
+  "ru": "Меняй высоту горки и наблюдай, где машинка остановится.",
+  "en": "Change the ramp height and see where the car stops."
+ },
+ "words": {
+  "ru": [
+   "машинка",
+   "и",
+   "горка"
+  ],
+  "en": [
+   "car",
+   "on",
+   "a",
+   "ramp"
+  ]
+ },
+ "topics": [
+  "world.push_pull",
+  "world.explore_why"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Change the ramp height and see where the car stops."
+}

@@ -1,0 +1,41 @@
+{
+ "id": "math.tools.jug",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "мерный кувшин"
+  ],
+  "en": [
+   "measuring jug"
+  ]
+ },
+ "line": {
+  "ru": "Уровень воды совпадает с одним делением кувшина.",
+  "en": "The water level meets one mark on the jug."
+ },
+ "words": {
+  "ru": [
+   "мерный",
+   "кувшин"
+  ],
+  "en": [
+   "measuring",
+   "jug"
+  ]
+ },
+ "topics": [
+  "numbers.measuring"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "The water level meets one mark on the jug."
+}

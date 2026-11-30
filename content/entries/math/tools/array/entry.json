@@ -1,0 +1,47 @@
+{
+ "id": "math.tools.array",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "точки в рядах и столбцах"
+  ],
+  "en": [
+   "rows and columns of dots"
+  ]
+ },
+ "line": {
+  "ru": "Выбери размер и посчитай точки по рядам.",
+  "en": "Choose a size and count the dots by rows."
+ },
+ "words": {
+  "ru": [
+   "точки",
+   "в",
+   "рядах",
+   "и",
+   "столбцах"
+  ],
+  "en": [
+   "rows",
+   "and",
+   "columns",
+   "of",
+   "dots"
+  ]
+ },
+ "topics": [
+  "numbers.equal_groups"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "screen.plan",
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Choose a size and count the dots by rows."
+}

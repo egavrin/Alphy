@@ -1,0 +1,27 @@
+scene("Целое и части", lang="ru", palette="teal")
+control = slider("Первая часть", 1, 9, 1, 4)
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="surface")
+s2 = rect(24, 68, 252, 56, "indigo", 14, gradient="indigo-2")
+s3 = text(150, 96, "10", "#FFFFFF", 34)
+s4 = rect(24, 169, 25.2 * $/v - 2, 58, "teal-1", 8, gradient="teal-2")
+s5 = rect(26 + 25.2 * $/v, 169, 250 - 25.2 * $/v, 58, "amber-1", 8, gradient="amber-2")
+s6 = text(24 + 12.6 * $/v, 198, text($/v), "#FFFFFF", 22)
+s7 = text(151 + 12.6 * $/v, 198, text(10 - $/v), "#FFFFFF", 22)
+s8 = line(24, 137, 24, 151, "ink", 2)
+s9 = line(276, 137, 276, 151, "ink", 2)
+caption = "Части вместе дают десять."
+say = "Передвинь границу между частями и посмотри на оба числа."
+
+scene("Part and whole bars", lang="en", palette="teal")
+control = slider("First part", 1, 9, 1, 4)
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="surface")
+s2 = rect(24, 68, 252, 56, "indigo", 14, gradient="indigo-2")
+s3 = text(150, 96, "10", "#FFFFFF", 34)
+s4 = rect(24, 169, 25.2 * $/v - 2, 58, "teal-1", 8, gradient="teal-2")
+s5 = rect(26 + 25.2 * $/v, 169, 250 - 25.2 * $/v, 58, "amber-1", 8, gradient="amber-2")
+s6 = text(24 + 12.6 * $/v, 198, text($/v), "#FFFFFF", 22)
+s7 = text(151 + 12.6 * $/v, 198, text(10 - $/v), "#FFFFFF", 22)
+s8 = line(24, 137, 24, 151, "ink", 2)
+s9 = line(276, 137, 276, 151, "ink", 2)
+caption = "The parts always add up to ten."
+say = "Move the divider between the parts and read both numbers."
