@@ -1,0 +1,21 @@
+predict("Что будет со льдом?", lang="ru", palette="blue")
+ask = ask("Что сделает лёд в тепле?", ["Растает", "Не изменится"], "Растает", "Лёд растаял и стал водой.", "Посмотри, как на месте льда появилась вода.")
+run = run("Проверить", 0, 100, 1.4)
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="surface")
+s2 = rect(24, 170, 252, 68, "amber+2", 16)
+s3 = circle(150, 70, 23, "sun", gradient="amber", radial=1)
+s4 = use("world.food.ice_cube", 150, 150 + $/t * 0.22, 113 - 0.8 * $/t, visible=$/t < 81)
+s5 = polygon([81, 200, 109, 183, 143, 177, 194, 180, 219, 197, 208, 209, 174, 217, 114, 215], "water-1", gradient="water+1", visible=$/t > 64)
+s6 = text(150, 256, "В тепле", "ink", 24)
+say = "Что сделает лёд в тепле?"
+
+predict("What will ice do?", lang="en", palette="blue")
+ask = ask("What will the ice do in warmth?", ["Melt", "Stay frozen"], "Melt", "The ice melted into water.", "Look at the water where the ice was.")
+run = run("Try it", 0, 100, 1.4)
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="surface")
+s2 = rect(24, 170, 252, 68, "amber+2", 16)
+s3 = circle(150, 70, 23, "sun", gradient="amber", radial=1)
+s4 = use("world.food.ice_cube", 150, 150 + $/t * 0.22, 113 - 0.8 * $/t, visible=$/t < 81)
+s5 = polygon([81, 200, 109, 183, 143, 177, 194, 180, 219, 197, 208, 209, 174, 217, 114, 215], "water-1", gradient="water+1", visible=$/t > 64)
+s6 = text(150, 256, "In warmth", "ink", 24)
+say = "What will the ice do in warmth?"

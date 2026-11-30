@@ -1,0 +1,44 @@
+{
+ "id": "world.toys.predict_ball_push",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "какой толчок сильнее?"
+  ],
+  "en": [
+   "which push goes farther?"
+  ]
+ },
+ "line": {
+  "ru": "Толкни одинаковые мячи с разной силой.",
+  "en": "Compare different pushes on the same kind of ball."
+ },
+ "words": {
+  "ru": [
+   "какой",
+   "толчок",
+   "сильнее?"
+  ],
+  "en": [
+   "which",
+   "push",
+   "goes",
+   "farther?"
+  ]
+ },
+ "topics": [
+  "world.push_pull"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Guesses which push sends the ball farther, then pushes it. Use world.toys.ball.",
+ "file": "screen.plan"
+}

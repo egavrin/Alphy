@@ -1,0 +1,9 @@
+collect("Собери шесть фишек", lang="ru", palette="teal")
+target = target(6, 0)
+check = check("Получилось ровно шесть фишек.", "Посчитай фишки и измени число.")
+say = "Соберёшь шесть фишек?"
+
+collect("Collect six counters", lang="en", palette="teal")
+target = target(6, 0)
+check = check("You have exactly six counters.", "Count the counters and change the number.")
+say = "Can you collect six counters?"
