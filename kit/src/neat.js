@@ -32,9 +32,11 @@ const widthOf = (text) => [...text].reduce((sum, char) => sum + (WIDTHS.get(char
 /** The template forms whose model draws its own shapes: their new screens get the check (compile.js compileAppFile). */
 export const NEAT_FORMS = ["scene", "predict"];
 
-/** The colors of the light theme of the style sheet (spec section 4) for the roles of a drawing (draw.js ROLES), and the stage under a picture. */
-const LIGHT = { default: "#1e2b28", muted: "#66716c", accent: "#0e6b5b", surface: "#fffdf8", success: "#16a34a", warning: "#ea580c", error: "#dc2626" };
+/** The colors of the light theme of the style sheet (AlphaTheme.kt AlphaStyle.light) for the roles of a drawing (draw.js ROLES), and the stage under a picture. neat.test.js pins both to the sheet. */
+const LIGHT = { default: "#1e2b28", muted: "#5f6a65", accent: "#0e6b5b", surface: "#fffdf8", success: "#19743c", warning: "#835400", error: "#ba1a1a" };
 const STAGE = [243, 235, 220];
+/** Both for the test that pins them. The bundle has one scope for the names of all modules, so the two short names stay inside. */
+export const NEAT_SHEET = { LIGHT, STAGE };
 /** The alpha of a muted shape of the host (SurfaceDrawing.kt MUTED_SHAPE_ALPHA). */
 const MUTED = 56 / 255;
 /** A color of a command as [red, green, blue, alpha from 0 to 1]: a hex, or a tone of a role in the light theme, mixed as draw.js colorOf mixes a tone. */
@@ -201,7 +203,11 @@ function faultsOf(items) {
     const { box } = t, cut = box.left < -NEAT.margin || box.top < -NEAT.margin || box.right > SIDE + NEAT.margin || box.bottom > SIDE + NEAT.margin;
     if (cut) out.push(`${t.owner}: the edge of the picture cuts the text ${q(t.text)}. Keep each text inside the box from 0 to ${SIDE}`);
     const under = holderOf(t);
-    if (under && !apart(under, t)) {
+    // The host makes a text in a box, a disk, or a polygon read in both themes when the text or the shape has a role color (SurfaceDrawing.kt
+    // readableOn): no fault for the model there. A text larger than its shape, and a hex text on a hex shape, stay with this check.
+    const role = (command) => [command.color, ...(command.gradient?.stops.map((stop) => stop.color) ?? [])].some((color) => color && !color.startsWith("#"));
+    const guarded = under && /^(rect|roundRect|circle|polygon)$/.test(under.command.type) && (role(t.command) || role(under.command)) && corners(box).every((point) => within(under.region, point));
+    if (under && !apart(under, t) && !guarded) {
       const text = seen(paintOf(t.command)[0]), best = Math.max(...paintOf(under.command).map((rgba) => contrastOf(text, seen(rgba))));
       // An emoji draws in its own colors, so the color of its text gives no contrast.
       if (best < NEAT.contrast && ![...t.text].some((char) => char.codePointAt(0) >= 0x1f000)) out.push(`${t.owner}: the text ${q(t.text)} is hard to read on ${shape(under)} under it. Give the text a light color, such as "surface", on a dark shape, and a dark color, such as "ink", on a light shape`);

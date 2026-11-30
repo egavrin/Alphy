@@ -94,13 +94,14 @@ internal fun drawSurfaceLayers(canvas: Canvas,surface: ToolSurface,layers: List<
         if(clip) canvas.clipRect(0f,0f,surface.width.toFloat(),surface.height.toFloat())
         // A picture with its own cover is lit by it, not by the card: no lift on the dark card (SurfaceStyle.ownCover).
         val lit=layers.any {SurfaceStyle.ownCover(surface,it.commands)}
+        val fills=SurfaceFills()
         for(layer in layers) {
-            if(layer.alpha>=1f) {drawSurface(canvas,layer.commands,roleColors,images,imagePaint,top=surface,lit=lit);continue}
+            if(layer.alpha>=1f) {drawSurface(canvas,layer.commands,roleColors,images,imagePaint,top=surface,lit=lit,fills=fills);continue}
             val alpha=Math.round(layer.alpha.coerceIn(0f,1f)*255)
             val layerSaved=if(clip) canvas.saveLayerAlpha(0f,0f,surface.width.toFloat(),surface.height.toFloat(),alpha) else canvas.saveLayerAlpha(null,alpha)
             try {
                 if(layer.opaque) canvas.drawColor(background)
-                drawSurface(canvas,layer.commands,roleColors,images,imagePaint,top=surface,lit=lit)
+                drawSurface(canvas,layer.commands,roleColors,images,imagePaint,top=surface,lit=lit,fills=fills)
             } finally {canvas.restoreToCount(layerSaved)}
         }
     } finally {canvas.restoreToCount(saved)}
@@ -188,20 +189,24 @@ internal fun observeSurfaceGeometry(surface: ToolSurface, commands: JSONArray, s
  * [linear] is the turn and scale of the groups around the commands (a, b, c, d of GraphicsContract.frame). A shadow of the one style is in the
  * units of the surface, so a shadow inside a group takes its offset and its blur back through the group (SurfaceStyle). [top] is the surface
  * of top-level commands, where a shape that covers the box keeps its colors on a dark card (R11). A [lit] picture has its own cover: no lift.
+ * [fills] takes the filled shapes of the frame, and [at] is the whole transform of the groups around the commands, or null for none.
  */
 private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<String,Int>,images: Map<String,Bitmap>,imagePaint: Paint,
-    linear: FloatArray=floatArrayOf(1f,0f,0f,1f),top: ToolSurface?=null,lit: Boolean=false) {
+    linear: FloatArray=floatArrayOf(1f,0f,0f,1f),top: ToolSurface?=null,lit: Boolean=false,fills: SurfaceFills,at: Matrix?=null) {
     repeat(commands.length()) {index ->
         val c=commands.getJSONObject(index)
         if(c.getString("type")=="group") {
             val saved=canvas.save()
             try {
+                var inside=at
                 val next=c.optJSONArray("transform")?.let {m ->
-                    canvas.concat(Matrix().apply {setValues(floatArrayOf(m.getDouble(0).toFloat(),m.getDouble(2).toFloat(),m.getDouble(4).toFloat(),m.getDouble(1).toFloat(),m.getDouble(3).toFloat(),m.getDouble(5).toFloat(),0f,0f,1f))})
+                    val own=Matrix().apply {setValues(floatArrayOf(m.getDouble(0).toFloat(),m.getDouble(2).toFloat(),m.getDouble(4).toFloat(),m.getDouble(1).toFloat(),m.getDouble(3).toFloat(),m.getDouble(5).toFloat(),0f,0f,1f))}
+                    canvas.concat(own)
+                    inside=at?.let {Matrix(it).apply {preConcat(own)}} ?: own
                     val (a,b,cc,d)=FloatArray(4) {m.getDouble(it).toFloat()}.toList()
                     floatArrayOf(linear[0]*a+linear[2]*b,linear[1]*a+linear[3]*b,linear[0]*cc+linear[2]*d,linear[1]*cc+linear[3]*d)
                 } ?: linear
-                drawSurface(canvas,c.getJSONArray("children"),roleColors,images,imagePaint,next,lit=lit)
+                drawSurface(canvas,c.getJSONArray("children"),roleColors,images,imagePaint,next,lit=lit,fills=fills,at=inside)
             } finally {canvas.restoreToCount(saved)}
             return@repeat
         }
@@ -245,6 +250,22 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
             if(c.has("cap")) {strokeCap=Paint.Cap.ROUND;strokeJoin=Paint.Join.ROUND}
             shadow?.let {setShadowLayer(it.blur,it.dx,it.dy,it.color)}
         }
+        // A text in a shape reads there in both themes when one of the two colors is of a role (SurfaceFills). Hex on hex is the producer's choice.
+        if(text) {
+            val own=!c.getString("color").startsWith("#")
+            // A hex text in a frame with no shape of a role, such as a frame of a game, has nothing to decide.
+            if(paint.shader==null && (own || fills.roles)) fills.under(surfaceTextPlace(c,paint).box,at)?.let {(under,role) ->
+                if(role || own) paint.color=readableOn(paint.color,under,roleColors)
+            }
+        } else if(!c.has("stroke") && c.getString("type") in SurfaceFills.TYPES) {
+            val own=GraphicsContract.gradientOf(c)?.getJSONArray("stops")
+            if(own==null) fills.add(c,at,!c.getString("color").startsWith("#"),paint.color,null)
+            else fills.add(c,at,(0 until own.length()).any {!own.getJSONObject(it).getString("color").startsWith("#")},0) {
+                // The color of a shaded shape is the mean of its stops: the shading of the one style goes one step up and one step down.
+                val colors=List(own.length()) {tint(own.getJSONObject(it).getString("color"))}
+                Color.argb(colors.sumOf(Color::alpha)/colors.size,colors.sumOf(Color::red)/colors.size,colors.sumOf(Color::green)/colors.size,colors.sumOf(Color::blue)/colors.size)
+            }
+        }
         // The shadow layer of a paint with a shader takes the colors of the shader, so a light shape cast a glow on a dark card (look sheets of
         // 2026-11-30). A shaded shape casts its shadow from a solid copy in the shadow color under it.
         if(shadow!=null && paint.shader!=null) {
@@ -253,6 +274,85 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
         }
         drawShape(canvas,c,paint,::f)
     }
+}
+
+/**
+ * The filled boxes, disks, and polygons of one frame in the order of their draw, each with its color in the theme, so that a text in a shape
+ * reads there in both themes. The kit gives a text on a shape one role for both themes (draw.js commandsOf), and a role changes its lightness
+ * with the theme: the light label of a darker accent box was dark on dark (the dark scheme sheets of 2026-11-30).
+ */
+private class SurfaceFills {
+    /** One shape: its color is [solid], or what [shaded] gives for a gradient. [bounds] are its left, top, right, and bottom, read at the first search. */
+    private class Fill(val c: JSONObject,val at: Matrix?,val role: Boolean,val solid: Int,val shaded: (() -> Int)?) {var bounds: FloatArray?=null}
+    private val fills=ArrayList<Fill>()
+    private val local=FloatArray(8)
+    /** True when a shape of the frame has a role color. */
+    var roles=false
+        private set
+
+    fun add(c: JSONObject,at: Matrix?,role: Boolean,solid: Int,shaded: (() -> Int)?) {fills+=Fill(c,at,role,solid,shaded);roles=roles || role}
+
+    /**
+     * The color of the last opaque shape that holds the whole [box] of a text inside groups of [at], and true when that color is of a role.
+     * Null with no such shape: a text larger than the shape under it, such as a label over a thin rod, reads on what is around that shape.
+     */
+    fun under(box: RectF,at: Matrix?): Pair<Int,Boolean>? {
+        val corners=floatArrayOf(box.left,box.top,box.right,box.top,box.left,box.bottom,box.right,box.bottom)
+        at?.mapPoints(corners)
+        for(index in fills.indices.reversed()) {
+            val fill=fills[index]
+            corners.copyInto(local)
+            if(fill.at!=null) {val back=Matrix();if(!fill.at.invert(back)) continue;back.mapPoints(local)}
+            if(!holds(fill)) continue
+            val color=fill.shaded?.invoke() ?: fill.solid
+            // A faint shape is a tint of what is under it: the text reads on the shape below.
+            if(Color.alpha(color)>=128) return ColorUtils.setAlphaComponent(color,255) to fill.role
+        }
+        return null
+    }
+
+    /** True when the shape of [fill] holds the four points of [local]: its bounds first, then the disk or the polygon itself. */
+    private fun holds(fill: Fill): Boolean {
+        val c=fill.c;val type=c.getString("type")
+        fun n(key: String)=c.getDouble(key).toFloat()
+        val bounds=fill.bounds ?: when(type) {
+            "circle" -> floatArrayOf(n("x")-n("radius"),n("y")-n("radius"),n("x")+n("radius"),n("y")+n("radius"))
+            "polygon" -> c.getJSONArray("points").let {p ->
+                val xs=List(p.length()) {p.getJSONArray(it).getDouble(0).toFloat()};val ys=List(p.length()) {p.getJSONArray(it).getDouble(1).toFloat()}
+                floatArrayOf(xs.min(),ys.min(),xs.max(),ys.max())
+            }
+            else -> floatArrayOf(n("x"),n("y"),n("x")+n("width"),n("y")+n("height"))
+        }.also {fill.bounds=it}
+        for(i in 0 until 4) {
+            val x=local[2*i];val y=local[2*i+1]
+            if(x<bounds[0] || y<bounds[1] || x>bounds[2] || y>bounds[3]) return false
+            if(type=="circle" && (x-n("x"))*(x-n("x"))+(y-n("y"))*(y-n("y"))>n("radius")*n("radius")) return false
+            if(type=="polygon") {
+                // The even-odd rule: a ray to the right crosses the edges an odd count of times.
+                val points=c.getJSONArray("points");var inside=false;var last=points.getJSONArray(points.length()-1)
+                repeat(points.length()) {
+                    val next=points.getJSONArray(it)
+                    val x1=last.getDouble(0);val y1=last.getDouble(1);val x2=next.getDouble(0);val y2=next.getDouble(1)
+                    if((y1>y)!=(y2>y) && x<(x2-x1)*(y-y1)/(y2-y1)+x1) inside=!inside
+                    last=next
+                }
+                if(!inside) return false
+            }
+        }
+        return true
+    }
+
+    companion object {val TYPES=setOf("rect","roundRect","circle","polygon")}
+}
+
+/**
+ * The color of a text in a shape of the color [under], in the theme of [roleColors]: its own [color] while it reads at [LEAST_TEXT_CONTRAST]
+ * to 1, else the one of its own color, the ink, and the surface of the theme that reads best there.
+ */
+internal fun readableOn(color: Int,under: Int,roleColors: Map<String,Int>): Int {
+    fun reads(one: Int)=ColorUtils.calculateContrast(one,under)
+    if(reads(color)>=LEAST_TEXT_CONTRAST) return color
+    return listOfNotNull(color,roleColors["default"],roleColors[GraphicsContract.SURFACE_ROLE]).maxBy(::reads)
 }
 
 /** One shape command [c] with [paint]: [f] reads a number of the command. */
@@ -320,7 +420,7 @@ internal const val BACKDROP_ROLE = "backdrop"
 
 /** The least contrast of a dark hex color with a dark card (R11), as WCAG counts it. */
 internal const val LEAST_CARD_CONTRAST = 1.6
-/** The least contrast of a hex text that stands on the card, the sky, or a ground in the dark theme, as WCAG counts it (body text). */
+/** The least contrast of a hex text that stands on the card, the sky, or a ground in the dark theme, and of a text in a shape of a role, as WCAG counts it (body text). */
 internal const val LEAST_TEXT_CONTRAST = 4.5
 
 /**

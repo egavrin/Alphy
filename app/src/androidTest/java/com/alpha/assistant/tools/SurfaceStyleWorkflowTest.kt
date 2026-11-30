@@ -102,6 +102,45 @@ class SurfaceStyleWorkflowTest {
         assertEquals(light.accent.toArgb(), AlphaLightColors.drawingRoles(light.stage)["accent"])
     }
 
+    /**
+     * A text on a filled shape reads in both themes (the dark scheme sheets of 2026-11-30: the light label of a darker accent box was dark on
+     * dark). The kit gives such a text one role for both themes (draw.js commandsOf), and a role changes its lightness with the theme. When the
+     * text or the shape has a role color and their contrast is under 4.5 to 1, the drawer takes the ink or the surface of the theme, whichever
+     * reads better. A hex text on a hex shape is the choice of its producer and stays.
+     */
+    @Test fun aTextOnAShapeOfARoleReadsInBothThemes() {
+        val night = com.alpha.assistant.ui.AlphaStyle.dark.stage
+        val dark = AlphaDarkColors.drawingRoles(night)
+        val light = AlphaLightColors.drawingRoles(com.alpha.assistant.ui.AlphaStyle.light.stage)
+        fun box(fill: String) = """{"type":"rect","x":20,"y":20,"width":160,"height":160,"color":"$fill"}"""
+        fun word(color: String, x: Int = 100, y: Int = 100, size: Int = 120) = """{"type":"text","x":$x,"y":$y,"size":$size,"text":"Ж","align":"center","baseline":"middle","color":"$color"}"""
+        fun pixels(shot: Bitmap, range: IntProgression) = range.flatMap { x -> range.map { y -> shot.getPixel(x, y) } }
+        /** The contrast of the word with its shape: the word is the pixel of the box that differs most from the corner of the box. */
+        fun reads(roles: Map<String, Int>, fill: String, color: String): Double {
+            val shot = drawn(box(fill), word(color), roles = roles, background = if (roles === dark) night.toArgb() else Color.WHITE)
+            return pixels(shot, 30 until 170 step 2).maxOf { androidx.core.graphics.ColorUtils.calculateContrast(it, shot.getPixel(24, 24)) }
+        }
+        /** True when the word shows in the color of [role]: its own role when it keeps its color. */
+        fun keeps(roles: Map<String, Int>, fill: String, color: String, role: String = color) =
+            pixels(drawn(box(fill), word(color), roles = roles), 30 until 170).any { it == roles.getValue(role) }
+        // The dark theme: a darker accent is a dark box, and a lighter accent is a light box.
+        for ((fill, color) in listOf("accent-1" to "surface", "accent-2" to "surface", "accent+2" to "default", "accent+1" to "surface"))
+            assertTrue("dark, $color on $fill: ${reads(dark, fill, color)}", reads(dark, fill, color) >= 4.5)
+        // A middle tone has no text color at 4.5 to 1: the word takes the ink of the theme, which reads best there (4.3 to 1, from 3.3).
+        assertTrue("light, surface on accent+1 takes the ink", keeps(light, "accent+1", "surface", "default"))
+        // A text that reads keeps its color: the look of the light theme does not change.
+        for (fill in listOf("accent", "accent-1", "default")) assertTrue("light, surface on $fill stays", keeps(light, fill, "surface"))
+        assertTrue("light, default on accent+2 stays", keeps(light, "accent+2", "default"))
+        assertTrue("dark, surface on accent stays", keeps(dark, "accent", "surface"))
+        // Hex on hex is the choice of the producer.
+        val own = drawn(box("#444444"), word("#555555"), roles = dark)
+        assertTrue("hex on hex stays", pixels(own, 30 until 170).any { it == 0xFF555555.toInt() })
+        // A word beside a disk, in the corner of its bounding box, does not stand on the disk: it keeps the ink that reads on the card.
+        val disk = """{"type":"circle","x":100,"y":100,"radius":80,"color":"accent+2"}"""
+        val beside = drawn(disk, word("default", 36, 36, 30), roles = dark, background = night.toArgb())
+        assertTrue("a word beside a disk keeps its ink", pixels(beside, 22 until 50).any { it == dark.getValue("default") })
+    }
+
     @Test fun aPictureShadowDrawsOnTheHardwarePath() {
         val image = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).also { Canvas(it).drawCircle(50f, 50f, 30f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.RED }) }
         val images = mapOf(LibraryImages.key("world.plants.flower") to image)

@@ -14,7 +14,8 @@ import java.io.File
  * assets folder style is the scripted template reply of a spoken screen request. The stage shows it in the light and in the dark theme with
  * the real content base, and each picture goes to look/style-<file>-<theme>-<size>-<tag>.png in the external files directory of the app, where
  * size is phone below 600 dp of the smallest width and fold above, and tag is `-e styleTag` (before or after). With no `-e styleTag` the test
- * is skipped, so the full suite stays green. The job pulls the pictures with adb and looks at each one.
+ * is skipped, so the full suite stays green. The job pulls the pictures with adb and looks at each one. With `-e stylePlans true` the plans are
+ * the files of style-plans in the external files directory, which adb puts there: so any template reply of a model shows in the real stage.
  */
 class StageStyleLookTest {
     private val robot = ShellRobot("stage-style-look")
@@ -25,18 +26,17 @@ class StageStyleLookTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val assets = instrumentation.context.assets
-        val names = checkNotNull(assets.list("style")).filter { it.endsWith(".plan") }.sorted()
         val out = File(context.getExternalFilesDir(null), "look").apply { mkdirs() }
+        val plans = if (InstrumentationRegistry.getArguments().getString("stylePlans") != null)
+            checkNotNull(File(context.getExternalFilesDir(null), "style-plans").listFiles { file -> file.name.endsWith(".plan") }).sorted().map { it.name to it.readText() }
+        else checkNotNull(assets.list("style")).filter { it.endsWith(".plan") }.sorted().map { name -> name to assets.open("style/$name").bufferedReader().use { it.readText() } }
         val size = if (context.resources.configuration.smallestScreenWidthDp < 600) "phone" else "fold"
         val night = checkNotNull(Regex("""Night mode: (\S+)""").find(robot.shell("cmd uimode night"))).groupValues[1]
         try {
             for ((theme, mode) in listOf("light" to Configuration.UI_MODE_NIGHT_NO, "dark" to Configuration.UI_MODE_NIGHT_YES)) {
                 robot.shell("cmd uimode night ${if (mode == Configuration.UI_MODE_NIGHT_YES) "yes" else "no"}")
                 robot.waitUntil { (Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == mode }
-                for (name in names) {
-                    val text = assets.open("style/$name").bufferedReader().use { it.readText() }
-                    picture(text, File(out, "style-${name.removeSuffix(".plan")}-$theme-$size-$tag.png"))
-                }
+                for ((name, text) in plans) picture(text, File(out, "style-${name.removeSuffix(".plan")}-$theme-$size-$tag.png"))
             }
         } finally { robot.shell("cmd uimode night $night") }
     }

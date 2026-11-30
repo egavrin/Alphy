@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { compileAppFile, compileStep, previewStep } from "../src/compile.js";
 import { readTemplate } from "../src/template.js";
 import { GAP } from "../templates/scene.js";
+import { NEAT_SHEET } from "../src/neat.js";
 import { flat } from "./helpers.js";
 
 const neat = (name) => readFileSync(new URL(`./fixtures/neat/${name}.plan`, import.meta.url), "utf8");
@@ -20,6 +21,15 @@ const lineOf = (text, name) => text.split("\n").find((line) => line.startsWith(`
 const of = (faults, name, ...texts) => faults.filter((fault) => fault.startsWith(`${name}: `) && texts.every((text) => fault.includes(text)));
 /** The drawn commands of the first frame of a compile, with each group replaced by its children. */
 const commands = (result) => flat(Object.values(result.frame.drawing)[0].commands);
+
+test("the colors of the check are the light colors of the style sheet of the app", () => {
+  // The kit cannot read Kotlin when it runs, so this test pins its copy to the one style sheet (AlphaTheme.kt AlphaStyle.light).
+  const sheet = readFileSync(new URL("../../app/src/main/java/com/alpha/assistant/ui/AlphaTheme.kt", import.meta.url), "utf8");
+  const light = /val light = AlphaColors\(([\s\S]*?)\n {4}\)/.exec(sheet)[1];
+  const hex = (name) => "#" + new RegExp(`\\b${name} = (?:AlphaTone\\()?Color\\(0xFF([0-9A-F]{6})\\)`).exec(light)[1].toLowerCase();
+  expect(NEAT_SHEET.LIGHT).toEqual({ default: hex("ink"), muted: hex("muted"), accent: hex("accent"), surface: hex("card"), success: hex("success"), warning: hex("warning"), error: hex("error") });
+  expect("#" + NEAT_SHEET.STAGE.map((value) => value.toString(16).padStart(2, "0")).join("")).toBe(hex("stage"));
+});
 
 test("fix: the text of a label box stands in its middle, and a box with two texts, a box with parts, and a row keep their texts", async () => {
   const off = await checked(scene('s1 = rect(60, 40, 90, 32, "accent+2", 10)', 's2 = text(70, 52, "Input", "ink", 14)'));
@@ -60,13 +70,15 @@ test("color: a text on a box with a gradient of the model reads the plain color 
   // The tiles of a read screen in "surface" keep the own color of their texts (read.test.js, the stepper).
   const press = await checked(neat("press-final"));
   expect([commands(press).find((one) => one.type === "text" && one.text === "А Б В Г Д").color, press.neat]).toEqual(["surface", []]);
-  // The language model of the stage 2 prompt: "ink" on a light "accent+2" box is black, because the box is light in both themes and the ink
-  // role is light in the dark theme. "surface" on the "accent" box stays light.
+  // The language model of the stage 2 prompt: "ink" on a light "accent+2" box stays the ink, and "surface" on the "accent" box stays light. The
+  // host has the last word in each theme (SurfaceStyleWorkflowTest aTextOnAShapeOfARoleReadsInBothThemes).
   const llm = commands(await checked(neat("llm-new")));
-  expect(["Кошка сидит на", "Вероятности продолжений", "ковре · полу · диване"].map((text) => llm.find((one) => one.text === text).color)).toEqual(["#000000", "surface", "#000000"]);
-  // A text on a box one step lighter is black too: the host shades the box lighter at its upper left, where the surface role does not read.
-  const lighter = commands(await checked(scene('s1 = rect(60, 40, 120, 40, "accent+1", 8)', 's2 = text(120, 60, "Step", "surface", 14)')));
-  expect(lighter.find((one) => one.text === "Step").color).toBe("#000000");
+  expect(["Кошка сидит на", "Вероятности продолжений", "ковре · полу · диване"].map((text) => llm.find((one) => one.text === text).color)).toEqual(["default", "surface", "default"]);
+  // The surface role on a light box gives no fault to the model: the host draws it in the ink of the theme.
+  const light = await checked(scene('s1 = rect(60, 40, 120, 40, "accent+2", 8)', 's2 = text(120, 60, "Step", "surface", 14)'));
+  expect([commands(light).find((one) => one.text === "Step").color, light.neat]).toEqual(["default", []]);
+  // A white text that the model wrote on the light box keeps its color in the kit, with no fault: the host draws it in the ink too.
+  expect((await checked(scene('s1 = rect(60, 40, 120, 40, "accent+2", 8)', 's2 = text(120, 60, "Step", "#ffffff", 14)'))).neat).toEqual([]);
   // A text on the sky (a gradient that fades out) keeps its own color.
   const sky = commands(await checked(scene('s1 = text(150, 40, "Sky", "ink", 14)')));
   expect(sky.find((one) => one.text === "Sky").color).toBe("default");

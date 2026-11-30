@@ -106,13 +106,13 @@ function commandsOfShape(shape, palette) {
  * draw is left out, and a size past Alphy's bounds is clamped. A text takes a color that reads on the last filled disk, box, or polygon under its anchor (L1 item 6):
  * - on a shape in a hex color, black or white by the luminance of the shape. With a gamma of 2.2 and a limit of 0.18, the contrast is 4.5 or more.
  * - on a shape in muted, or in a tone at 50 % alpha or less, the default ink. Such a shape is a light tint, and only the default ink keeps 4.5 on that tint.
- * - on a shape in a lighter tone (+1, +2, or +3), black. The host mixes such a tone with white in both themes (SurfaceDrawing.kt drawingColor)
- *   and shades it one step lighter at its upper left (SurfaceStyle.kt volume), and each ink role is light in the dark theme. So no role reads
- *   there in both themes: with black the least contrast over the roles is 3.8, and with the surface role it is 2.0.
- * - on a shape in an other ink role, the surface role. The host keeps each ink and the surface role at 4.5 or more (NativeToolUi.drawingRoles).
- * A shape with a gradient counts with its plain color.
+ * - on a shape in a light tone (+2 or +3), its own color, and the default ink for the surface role. The host mixes such a tone with white in
+ *   both themes (SurfaceDrawing.kt drawingColor), so no role reads there in both themes.
+ * - on a shape in an other ink role, the surface role.
  * - on a shape in surface, or on no shape, its own color, and the default ink for the surface role.
- * A line and an outline cover no text.
+ * A line and an outline cover no text, and a shape with a gradient counts with its plain color. A role changes its lightness with the theme,
+ * so the host has the last word: a text in a shape, where the text or the shape has a role color, takes the ink or the surface of the theme
+ * when it reads under 4.5 to 1 (SurfaceDrawing.kt readableOn).
  */
 export const commandsOf = (shapes, palette = PALETTE) => shapes.reduce((drawn, shape) => {
   const made = commandsOfShape(shape, palette), command = made.length === 1 ? made[0] : null;
@@ -128,7 +128,7 @@ export const commandsOf = (shapes, palette = PALETTE) => shapes.reduce((drawn, s
     }
     // The relative luminance of the shape, with weights times 10000.
     color = HEX.test(under) ? (argbOf(under).reduce((sum, channel, index) => sum + [0, 2126, 7152, 722][index] * (channel / 255) ** 2.2, 0) > 1800 ? "#000000" : "#ffffff")
-      : under === "muted" || /@([1-4]?\d|50)$/.test(under) ? "default" : /\+[123]/.test(under) ? "#000000" : under && under !== "surface" ? "surface" : color === "surface" ? "default" : color;
+      : under === "muted" || /@([1-4]?\d|50)$/.test(under) ? "default" : under && under !== "surface" && !/\+[23]/.test(under) ? "surface" : color === "surface" ? "default" : color;
   }
   drawn.push({ ...command, color });
   return drawn;
