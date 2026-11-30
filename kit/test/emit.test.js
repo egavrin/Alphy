@@ -637,7 +637,7 @@ test("emit: model3d.plan gives a surface, a canvas, three part buttons, two arro
   const { definition, faults } = emit(await planned(plan("model3d")));
   expect(faults).toEqual([]);
   valid(definition);
-  expect(definition.surfaces).toEqual([{ id: "rover_model", width: 320, height: 240 }]);
+  expect(definition.surfaces).toEqual([{ id: "rover_model", width: 320, height: 240, style: "flat" }]);
   // The model is the main element of the plan, so its card is the hero, and the explode button is outlined (Task 11b-2b, A.8).
   // The hero card holds the model only. The tonal chips and the buttons stand under it (round before the review: model3d.png of appfile-look-all-2).
   const screen = definition.ui.children[0].children, at = screen.findIndex((node) => node.type === "card" && node.children[0].type === "canvas");
@@ -651,7 +651,7 @@ test("emit: model3d.plan gives a surface, a canvas, three part buttons, two arro
   expect([definition.stateSchema.drag, definition.initialState.drag]).toEqual([{ type: "object", fields: { surface: "string", pointer: "number", x: "number", y: "number" } }, { surface: "", pointer: 0, x: 0, y: 0 }]);
   // A model with no turn has no drag.
   const still = emit(await planned('app("Still", lang="en")\nneed m = model3d("M", [box("a", 0, 0, 0, 1, 1, 1, "ink")], turn=false)'));
-  expect([still.faults, Object.keys(still.definition.stateSchema), still.definition.surfaces]).toEqual([[], ["m"], [{ id: "m_model", width: 320, height: 240 }]]);
+  expect([still.faults, Object.keys(still.definition.stateSchema), still.definition.surfaces]).toEqual([[], ["m"], [{ id: "m_model", width: 320, height: 240, style: "flat" }]]);
 });
 
 test("emit: model3d.plan stays under the drawing limits", async () => {

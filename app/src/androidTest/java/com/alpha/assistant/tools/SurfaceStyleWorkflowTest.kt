@@ -21,22 +21,25 @@ import org.junit.runner.RunWith
  * a soft shadow, round ends of a stroke, and a backdrop share, and the hardware path draws each of them. Device proof of the job: a shadow layer
  * and a blur mask of a bitmap draw nothing on the hardware path, so the shadow of a picture is its alpha, blurred on the CPU (PictureShadows).
  */
+/** [commands] of [surface] (200 by 200) drawn on the hardware path (a picture that HWUI renders) over [background], as a bitmap that a test can read. */
+internal fun drawnSurface(surface: ToolSurface, commands: JSONArray, roles: Map<String, Int> = emptyMap(), images: Map<String, Bitmap> = emptyMap(), background: Int = Color.WHITE): Bitmap {
+    val picture = Picture()
+    picture.beginRecording(200, 200).let { canvas ->
+        canvas.drawColor(background)
+        drawSurfaceFrame(canvas, surface, commands, 200f, 200f, roles, images)
+    }
+    picture.endRecording()
+    return Bitmap.createBitmap(picture).let { it.copy(Bitmap.Config.ARGB_8888, false).also { _ -> it.recycle() } }
+}
+
 @RunWith(AndroidJUnit4::class)
 class SurfaceStyleWorkflowTest {
     private val surface = ToolSurface("main", 200, 200)
     private fun frame(vararg commands: String) = GraphicsContract.frame("""{"commands":[${commands.joinToString(",")}]}""", "open")
     private fun refused(vararg commands: String) = runCatching { frame(*commands) }.isFailure
 
-    /** The commands drawn on the hardware path (a picture that HWUI renders) over [background], as a bitmap that the test can read. */
-    private fun drawn(vararg commands: String, roles: Map<String, Int> = emptyMap(), images: Map<String, Bitmap> = emptyMap(), background: Int = Color.WHITE): Bitmap {
-        val picture = Picture()
-        picture.beginRecording(200, 200).let { canvas ->
-            canvas.drawColor(background)
-            drawSurfaceFrame(canvas, surface, JSONArray("[${commands.joinToString(",")}]"), 200f, 200f, roles, images)
-        }
-        picture.endRecording()
-        return Bitmap.createBitmap(picture).let { it.copy(Bitmap.Config.ARGB_8888, false).also { _ -> it.recycle() } }
-    }
+    private fun drawn(vararg commands: String, roles: Map<String, Int> = emptyMap(), images: Map<String, Bitmap> = emptyMap(), background: Int = Color.WHITE) =
+        drawnSurface(surface, JSONArray("[${commands.joinToString(",")}]"), roles, images, background)
     private fun dark(pixel: Int) = Color.red(pixel) < 235
 
     @Test fun theContractTakesTheStyleFieldsAndRefusesEachOtherForm() {
@@ -126,7 +129,7 @@ class SurfaceStyleWorkflowTest {
         val ground = """{"type":"rect","x":0,"y":0,"width":200,"height":200,"color":"#93bf56","backdrop":0.4}"""
         assertEquals(backdropMix(0xFF93BF56.toInt(), card, 0.4f), drawn(ground, roles = darkRoles, background = card).getPixel(100, 100))
         assertEquals(0xFF93BF56.toInt(), drawn(ground, roles = lightRoles).getPixel(100, 100))
-        // The ground keeps 40 % of its color (kit SOFT): a dark green near the target of mock.py (#3F6B2A to #5E8C3C).
+        // The ground keeps 40 % of its color (SurfaceStyle ON_GROUND): a dark green near the target of mock.py (#3F6B2A to #5E8C3C).
         val mixed = backdropMix(0xFF93BF56.toInt(), card, 0.4f)
         assertEquals(listOf(0x54, 0x7B, 0x45), listOf(Color.red(mixed), Color.green(mixed), Color.blue(mixed)))
         // A tone of a role follows the theme by itself, so it does not mix.

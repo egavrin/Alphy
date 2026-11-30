@@ -3,7 +3,7 @@ $/t = {{from}}
 $/pick = ""
 $/ran = ""
 {{lines}}
-need picture = drawing({{title}}, 300, 300, [{{shapes}}])
+need picture = drawing({{title}}, 300, 300, [{{shapes}}], style={{style}})
 need task = content({{title}}, variant="task")
 need caption = content($/ran != "" && $/ran == $/pick && {{ended}} ? ($/pick == {{right}} ? {{rightText}} : {{wrongText}}) : {{hint}}, variant="caption")
 $/v = {{held}}

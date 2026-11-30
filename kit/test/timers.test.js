@@ -65,7 +65,7 @@ test("emit: a foreground timer outside 1 second to 24 hours is a fault, and the 
 test("emit: timer-rounds.plan gives a surface, a canvas, and no foreground timer", async () => {
   const { definition, faults } = await compiled(plan("timer-rounds"));
   expect(faults).toEqual([]);
-  expect(definition.surfaces).toEqual([{ id: "timer_bar", width: 1024, height: 64 }]);
+  expect(definition.surfaces).toEqual([{ id: "timer_bar", width: 1024, height: 64, style: "flat" }]);
   const all = every(definition.ui);
   expect(all.filter((node) => node.type === "canvas")).toEqual([{ type: "canvas", text: "Training", surfaces: ["timer_bar"] }]);
   expect(all.filter((node) => node.type === "timer" || node.type === "progress")).toEqual([]);
@@ -186,7 +186,7 @@ test("emit: a fifth timer on a surface is a fault of its need line", async () =>
 
 test("run: the short plan of the device test ends after its second work phase, with no rest after its last round (K1 item 6)", async () => {
   const { definition, app } = await compiled(SHORT);
-  expect(definition.surfaces).toEqual([{ id: "t_bar", width: 1024, height: 64 }]);
+  expect(definition.surfaces).toEqual([{ id: "t_bar", width: 1024, height: 64, style: "flat" }]);
   let { state } = handle(request(definition.initialState, press("t_start")), app, T0);
   const seen = [];
   // The device waits until 300 ms after the end of each phase in the state of the reply before it.

@@ -268,7 +268,7 @@ export function emit(file) {
   }
   // Each drawing and each timer that the run-time moves draws one surface. The emitter checks the drawings of the first state against
   // the limits of one reply, for all surfaces together. At run time a reply keeps its first commands that fit (draw.js fit).
-  const surfaces = shown.drawn.map(({ id, width, height }) => ({ id, width, height }));
+  const surfaces = shown.drawn.map(({ id, width, height, style }) => ({ id, width, height, ...(style && { style }) }));
   // The fault names the drawing whose surface takes the reply past a limit: the cost of the reply up to it, and up to the one before it.
   let before = budgetOf([]);
   shown.drawn.forEach(({ line }, index) => {

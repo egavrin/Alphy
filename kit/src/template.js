@@ -13,9 +13,8 @@
 
 import { DslError, parseExpression, parseLine, show } from "./dsl.js";
 import { BUDGET, SENTENCE_END, cut, cutOf, formFault, formOf, headFault, isText, nodesIn, numberOf } from "./form-base.js";
-import { READY } from "./ready.js";
+import { FORMS, READY } from "./ready.js";
 import { missOf } from "./library.js";
-import { softDrawn, styledForm } from "./soft.js";
 
 export { BUDGET } from "./form-base.js";
 export { TEMPLATE_HEAD } from "./ready.js";
@@ -239,10 +238,11 @@ const filled = (plan, slots) => plan.split("\n").flatMap((line) => {
  * of the line table comes last. Null when the first line has a fault: a stored file with one then fails the change rules as a mismatch
  * (change.js). preview is true for the lines so far of a stream.
  */
-export function expandTemplate(read, leftOut, preview = false, plain = false) {
+export function expandTemplate(read, leftOut, preview = false) {
   const ready = READY[read.word], [{ tree: head }] = read.lines;
   if (!head) return null;
-  const context = { ...contextOf(read, leftOut, preview), plain }, slots = { title: show(head.args[0]), lang: show(head.named.lang), palette: show(head.named.palette ?? { k: "lit", v: "blue" }) };
+  // The style of the surface of the drawing tells the host which rules of the one style it takes (ready.js FORMS, SurfaceStyle.kt).
+  const context = contextOf(read, leftOut, preview), slots = { title: show(head.args[0]), lang: show(head.named.lang), palette: show(head.named.palette ?? { k: "lit", v: "blue" }), style: JSON.stringify(FORMS[read.word]) };
   for (const entry of ready.lines) {
     const drawn = read.lines.filter((line) => line.tree && !leftOut.has(line.name) && entryNamed(ready, line.name) === entry), tree = drawn[0]?.tree, form = formOf(entry, tree);
     if (entry.fill) Object.assign(slots, entry.fill(drawn, context));
@@ -253,10 +253,7 @@ export function expandTemplate(read, leftOut, preview = false, plain = false) {
   const held = heldOf(ready), value = held && context.line(held.name)?.tree;
   if (held) slots.start = show(startOf(context));
   if (held && value?.k !== "call") slots.held = value ? show(value) : slots.start;
-  const all = { ...slots, ...ready.fill?.(context) };
-  // The kit drawing of a styled form takes the one style here (soft.js FORMS). A line table with ownStyle styles the shapes of the model itself.
-  if (all.shapes && !plain && styledForm(read.word) && !ready.lines.some((entry) => entry.ownStyle)) all.shapes = softDrawn(all.shapes);
-  return filled(ready.plan, all);
+  return filled(ready.plan, { ...slots, ...ready.fill?.(context) });
 }
 
 /** The text to store: each line with no fault that is not left out, and $/NAME = START in the place of a held line that is left out or has a fault. */
@@ -299,8 +296,6 @@ function ownersOf(read, leftOut, faults, build) {
  * such as a caption or a card), "parts" (a part, or a line of an entry that holds parts, such as the control of cells), or "frame" (the first
  * line, maybe the control).
  */
-/** The fault of the compile of an app whose source passes its cap (emit.js MAX_SOURCE_BYTES). */
-const CAPPED = /^app: the source is \d+ bytes/;
 export function buildTemplate(text, stored, build, preview = false) {
   const old = stored === null ? null : readTemplate(stored), faults = [], out = new Set();
   let read, leftOut, kept, expanded = null, built = null;
@@ -346,17 +341,7 @@ export function buildTemplate(text, stored, build, preview = false) {
   faults.push(...read.faults);
   read.lines.filter((line) => !line.tree).forEach((line) => out.add(line.name));
   settle();
-  // A form in the one style (soft.js) whose source passes the cap of an app compiles with its plain shapes: the style never costs a line.
-  const compile = () => {
-    const styled = build(expanded = expandTemplate(readTemplate(kept), new Set(), preview));
-    if (!styled.faults.some((fault) => CAPPED.test(fault))) return styled;
-    const plain = expandTemplate(readTemplate(kept), new Set(), preview, true);
-    if (plain === expanded) return styled;
-    const again = build(plain);
-    if (again.faults.some((fault) => CAPPED.test(fault))) return styled;
-    expanded = plain;
-    return again;
-  };
+  const compile = () => build(expanded = expandTemplate(readTemplate(kept), new Set(), preview));
   if (!whole()) {
     built = compile();
     if (built.faults.length) {

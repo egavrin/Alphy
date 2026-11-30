@@ -1,5 +1,5 @@
 app({{title}}, lang={{lang}}, preset="clean", palette={{palette}})
-need picture = drawing({{title}}, {{width}}, {{height}}, [{{shapes}}])
+need picture = drawing({{title}}, {{width}}, {{height}}, [{{shapes}}], style={{style}})
 need source = content({{source}}, variant="source")
 $/heard = {{heard}}
 need listen = button({{listen}}, inc($/heard), sound={{sound}}, icon="Volume", variant="tonal")

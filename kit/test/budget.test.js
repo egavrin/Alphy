@@ -28,7 +28,7 @@ const ALPHY = {
 /**
  * The bar of the kit for a source: room for a source that grows, under ALPHY.source. The run-time of the shape kinds of stage 6 (L2) is about
  * 5500 bytes larger, so the bar moved from 60000 to 64000 with the same room for the largest saved plan. The tap regions of a drawing are
- * about 350 bytes more of run-time, so the bar moved to 64400. The one style of a template scene (soft=N, draw.js SOFT) is about 600 bytes more
+ * about 350 bytes more of run-time, so the bar moved to 64400. The one style of a template scene (soft=N, Alpha 31) was about 600 bytes more
  * of run-time, so the bar moved to 65000.
  */
 const SOURCE_BAR = 65000;

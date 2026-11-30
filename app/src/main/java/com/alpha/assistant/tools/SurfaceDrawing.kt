@@ -13,7 +13,9 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.util.Base64
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.ColorUtils
 import com.alpha.assistant.ui.AlphaLightColors
+import com.alpha.assistant.ui.AlphaStyle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -90,13 +92,15 @@ internal fun drawSurfaceLayers(canvas: Canvas,surface: ToolSurface,layers: List<
     try {
         canvas.scale(width/surface.width,height/surface.height)
         if(clip) canvas.clipRect(0f,0f,surface.width.toFloat(),surface.height.toFloat())
+        // A picture with its own cover is lit by it, not by the card: no lift on the dark card (SurfaceStyle.ownCover).
+        val lit=layers.any {SurfaceStyle.ownCover(surface,it.commands)}
         for(layer in layers) {
-            if(layer.alpha>=1f) {drawSurface(canvas,layer.commands,roleColors,images,imagePaint);continue}
+            if(layer.alpha>=1f) {drawSurface(canvas,layer.commands,roleColors,images,imagePaint,top=surface,lit=lit);continue}
             val alpha=Math.round(layer.alpha.coerceIn(0f,1f)*255)
             val layerSaved=if(clip) canvas.saveLayerAlpha(0f,0f,surface.width.toFloat(),surface.height.toFloat(),alpha) else canvas.saveLayerAlpha(null,alpha)
             try {
                 if(layer.opaque) canvas.drawColor(background)
-                drawSurface(canvas,layer.commands,roleColors,images,imagePaint)
+                drawSurface(canvas,layer.commands,roleColors,images,imagePaint,top=surface,lit=lit)
             } finally {canvas.restoreToCount(layerSaved)}
         }
     } finally {canvas.restoreToCount(saved)}
@@ -182,10 +186,11 @@ internal fun observeSurfaceGeometry(surface: ToolSurface, commands: JSONArray, s
 
 /**
  * [linear] is the turn and scale of the groups around the commands (a, b, c, d of GraphicsContract.frame). A shadow of the one style is in the
- * units of the surface, so a shadow inside a group takes its offset and its blur back through the group (kit draw.js SHADOWS).
+ * units of the surface, so a shadow inside a group takes its offset and its blur back through the group (SurfaceStyle). [top] is the surface
+ * of top-level commands, where a shape that covers the box keeps its colors on a dark card (R11). A [lit] picture has its own cover: no lift.
  */
 private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<String,Int>,images: Map<String,Bitmap>,imagePaint: Paint,
-    linear: FloatArray=floatArrayOf(1f,0f,0f,1f)) {
+    linear: FloatArray=floatArrayOf(1f,0f,0f,1f),top: ToolSurface?=null,lit: Boolean=false) {
     repeat(commands.length()) {index ->
         val c=commands.getJSONObject(index)
         if(c.getString("type")=="group") {
@@ -196,7 +201,7 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
                     val (a,b,cc,d)=FloatArray(4) {m.getDouble(it).toFloat()}.toList()
                     floatArrayOf(linear[0]*a+linear[2]*b,linear[1]*a+linear[3]*b,linear[0]*cc+linear[2]*d,linear[1]*cc+linear[3]*d)
                 } ?: linear
-                drawSurface(canvas,c.getJSONArray("children"),roleColors,images,imagePaint,next)
+                drawSurface(canvas,c.getJSONArray("children"),roleColors,images,imagePaint,next,lit=lit)
             } finally {canvas.restoreToCount(saved)}
             return@repeat
         }
@@ -216,9 +221,22 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
             }
             return@repeat
         }
-        // On a dark card, the sky and the ground of a template scene keep only this share of their own colors (NativeToolUi.drawingRoles).
-        val card=roleColors[BACKDROP_ROLE]?.takeIf {c.has("backdrop")}
-        fun tint(value: String)=drawingColor(value,roleColors).let {if(card!=null && value.startsWith("#")) backdropMix(it,card,c.getDouble("backdrop").toFloat()) else it}
+        // On a dark card, the sky and the ground of a template scene keep only this share of their own colors (NativeToolUi.drawingRoles), and
+        // another dark hex color gets lighter until it shows on the card (R11). A shape that covers the box is the card of the drawing itself.
+        val card=roleColors[BACKDROP_ROLE]
+        // A text with no mark reads on the thing under it (the kit gives black or white by that thing): it keeps its color. A marked text stands on
+        // the card, the sky, or a ground, and reads at 4.5:1 on the lightest color that its backdrop can mix with the card (SurfaceStyle).
+        val text=c.getString("type")=="text"
+        val lift=card!=null && !lit && !c.has("backdrop") && !text && (top==null || !SurfaceStyle.covers(top,c))
+        fun tint(value: String)=drawingColor(value,roleColors).let {
+            when {
+                card==null || !value.startsWith("#") -> it
+                text && c.has("backdrop") -> liftedOnCard(it,backdropMix(AlphaStyle.lightest,card,c.getDouble("backdrop").toFloat()),LEAST_TEXT_CONTRAST)
+                c.has("backdrop") -> backdropMix(it,card,c.getDouble("backdrop").toFloat())
+                lift -> liftedOnCard(it,card)
+                else -> it
+            }
+        }
         val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style=Paint.Style.FILL
             GraphicsContract.gradientOf(c)?.let {shader=gradient(it,::tint)} ?: run {color=tint(c.getString("color"))}
@@ -299,6 +317,25 @@ private fun gradient(g: JSONObject,color: (String)->Int): Shader {
 
 /** The role of the dark card color, which NativeToolUi.drawingRoles gives only on a dark card. No command color names it (GraphicsContract.color). */
 internal const val BACKDROP_ROLE = "backdrop"
+
+/** The least contrast of a dark hex color with a dark card (R11), as WCAG counts it. */
+internal const val LEAST_CARD_CONTRAST = 1.6
+/** The least contrast of a hex text that stands on the card, the sky, or a ground in the dark theme, as WCAG counts it (body text). */
+internal const val LEAST_TEXT_CONTRAST = 4.5
+
+/**
+ * [color] mixed toward white until its contrast with [card] is [LEAST_CARD_CONTRAST], with its own alpha. A color under half opacity is a tint
+ * of the card, and it stays as it is.
+ */
+internal fun liftedOnCard(color: Int,card: Int,least: Double=LEAST_CARD_CONTRAST): Int {
+    fun contrast(one: Int)=ColorUtils.calculateContrast(ColorUtils.compositeColors(one,card),card)
+    if(Color.alpha(color)<128 || contrast(color)>=least) return color
+    fun mixed(share: Float)=Color.argb(Color.alpha(color),Math.round(Color.red(color)+(255-Color.red(color))*share),
+        Math.round(Color.green(color)+(255-Color.green(color))*share),Math.round(Color.blue(color)+(255-Color.blue(color))*share))
+    var low=0f;var high=1f
+    repeat(12) {val middle=(low+high)/2;if(contrast(mixed(middle))>=least) high=middle else low=middle}
+    return mixed(high)
+}
 
 /** [color] with [keep] of its own share and the rest of [card], and its own alpha. */
 internal fun backdropMix(color: Int,card: Int,keep: Float): Int {

@@ -21,8 +21,8 @@ test("show: a photo fills a drawing box with the ratio of its file, with the cap
   expect([result.template, result.faults, result.leftOut]).toEqual(["show", [], []]);
   const { drawing, node, caption, source } = screenOf(result);
   // The house is 1024 x 683 pixels, so the box is 300 x 200, and the image fills it.
-  // The picture of a styled form has the lift shadow of the one style (soft.js FORMS).
-  expect([node.width, node.height, drawing.commands]).toEqual([300, 200, [{ type: "image", id: "test.things.house", x: 0, y: 0, width: 300, height: 200, shadow: { y: 4, blur: 8, color: "#291d2a40" } }]]);
+  // The host gives the picture the lift shadow of the one style (SurfaceStyle.kt).
+  expect([node.width, node.height, drawing.commands]).toEqual([300, 200, [{ type: "image", id: "test.things.house", x: 0, y: 0, width: 300, height: 200 }]]);
   expect([caption.text, source.text, source.style.tone]).toEqual(["Домик стоит на лугу. Красная крыша укрывает его от дождя.", "Alphy test drawing · example.org", "muted"]);
   // A portrait photo keeps its ratio too: the lighthouse is 683 x 1024 pixels.
   const tall = screenOf((await step(read("./fixtures/template/show-lighthouse.plan"))).result);
@@ -50,7 +50,7 @@ test("show: an id that the base lacks, a line of another form, and an element ar
   const head = 'show("Look", lang="en", palette="amber")\ncaption = "A caption."\n';
   expect((await previewStep({ text: head })).frame ?? null).toBe(null);
   const frame = (await previewStep({ text: head + 'picture = picture("test.animals.fish")\n' })).frame;
-  expect(Object.values(frame.drawing)[0].commands[0]).toEqual({ type: "image", id: "test.animals.fish", x: 0, y: 0, width: 300, height: 300, shadow: { y: 4, blur: 8, color: "#291d2a40" } });
+  expect(Object.values(frame.drawing)[0].commands[0]).toEqual({ type: "image", id: "test.animals.fish", x: 0, y: 0, width: 300, height: 300 });
 });
 
 test("show: the engine has no line of its own for show, and the reply names the entry by its id", () => {

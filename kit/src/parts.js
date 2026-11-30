@@ -552,6 +552,9 @@ const PARTS = {
   drawing(name, need, { hero }) {
     const [title, width, height, ...shapes] = need.args;
     if (!height || width.k === "list" || height.k === "list") throw new DslError("drawing needs a width and a height before the shapes: drawing(label, 320, 240, [shapes])");
+    // style= is the surface style of the one style of the host (ready.js FORMS, SurfaceStyle.kt): a ready plan writes it, as a plain text.
+    const style = need.named.style;
+    if (style && !(style.k === "lit" && ["scene", "shapes", "flat"].includes(style.v))) throw new DslError('style of a drawing is "scene", "shapes", or "flat"');
     // Shapes with no list around them are still the shapes.
     // bind= and taps= go to the Drawing as they are: a tap in a tap region sets the bound value.
     const list = shapes.length === 1 && shapes[0].k === "list" ? show(shapes[0]) : `[${shapes.map(show).join(", ")}]`;
@@ -673,7 +676,7 @@ const OPTIONS = {
   entries: ["fields", "labels", "rows", "hidden", "add", "edit", "remove", "confirm", "yes", "no", "emptyText", "addText", "show", "reorder", "filter", "sort", "order", "group", "sheet", "icon", "countText", "icons", "tones", "total", "max"],
   chart: ["kind"], deck: ["front", "back", "mark", "answer", "picture", "field", "check", "right", "wrong", "next", "again", "done", "points", "prev", "show", "yes", "no"],
   steps: ["back", "next", "finish", "done"], tabs: ["title"], progress: [], counter: ["step", "min", "max", "lessText", "moreText", "addText", "icon", "resetText"],
-  timer: ["alert", "rounds", "rest", "cycle", "start", "pause", "reset", "done", "workText", "restText"], picture: ["found", "caption", "credit", "tag"], drawing: ["bind", "taps"],
+  timer: ["alert", "rounds", "rest", "cycle", "start", "pause", "reset", "done", "workText", "restText"], picture: ["found", "caption", "credit", "tag"], drawing: ["bind", "taps", "style"],
   model3d: ["turn", "parts", "explode", "joinText", "explodeText"], card: ["eyebrow", "icon"], link: ["note"], lesson: ["next", "back", "stepText"],
   question: ["options", "right", "rightText", "wrongText"], answers: [], content: ["variant"], hole: [],
 };

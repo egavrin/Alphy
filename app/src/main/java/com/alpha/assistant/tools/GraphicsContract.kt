@@ -5,7 +5,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Closed drawing data only. Generated code has no native bindings. */
-data class ToolSurface(val id: String,val width: Int,val height: Int,val x: Int?=null,val y: Int?=null,val sizing: String="fixed")
+/** A drawing surface. [style] is the one style of its drawing (SurfaceStyle): "scene", "shapes", "flat", or null for the scene rules with no sky and no hill. */
+data class ToolSurface(val id: String,val width: Int,val height: Int,val x: Int?=null,val y: Int?=null,val sizing: String="fixed",val style: String?=null)
 object GraphicsContract {
     const val FRAME_BYTES=32768
     /** Asynchronous submission-to-result watchdog, not script CPU time or a frame-rate guarantee. */
@@ -35,8 +36,9 @@ object GraphicsContract {
     }
     fun declaration(o: JSONObject,schema: JSONObject): ToolSurface {
         val positioned=o.has("x") || o.has("y")
-        require(keys(o)==setOf("id","width","height")+(if(positioned)setOf("x","y") else emptySet())+(if(o.has("sizing"))setOf("sizing") else emptySet()))
+        require(keys(o)==setOf("id","width","height")+(if(positioned)setOf("x","y") else emptySet())+(if(o.has("sizing"))setOf("sizing") else emptySet())+(if(o.has("style"))setOf("style") else emptySet()))
         require(!o.has("sizing") || o.get("sizing") in setOf("fixed","viewport"))
+        require(!o.has("style") || o.get("style") in SurfaceStyle.STYLES)
         require(o.get("id") is String && o.getString("id").matches(Regex("[A-Za-z][A-Za-z0-9_]{0,47}")))
         require(o.get("width") is Int && o.get("height") is Int)
         require(o.getInt("width") in 64..2048 && o.getInt("height") in 64..2048)
@@ -44,7 +46,7 @@ object GraphicsContract {
             require(o.get("x") is Int && o.get("y") is Int)
             require(o.getInt("x") in 0..4096-o.getInt("width") && o.getInt("y") in 0..4096-o.getInt("height"))
         }
-        return ToolSurface(o.getString("id"),o.getInt("width"),o.getInt("height"),if(positioned)o.getInt("x") else null,if(positioned)o.getInt("y") else null,o.optString("sizing","fixed"))
+        return ToolSurface(o.getString("id"),o.getInt("width"),o.getInt("height"),if(positioned)o.getInt("x") else null,if(positioned)o.getInt("y") else null,o.optString("sizing","fixed"),if(o.has("style"))o.getString("style") else null)
     }
     fun event(type: String,dt: Int = 0,x: Double = 0.0,y: Double = 0.0,phase: String = "move",pointer: Int = 0,surfaceId: String = "main"): JSONObject =
         JSONObject().put("type",type).apply {when(type) {
@@ -165,8 +167,10 @@ object GraphicsContract {
                 if (unexpectedStroke) "no stroke field on this drawing command" else "the documented command fields",
                 if (unexpectedStroke) "unsupported stroke field" else "missing or unsupported fields"))
         }
+        /** flat: true keeps a command or a group, with its children, out of the one style (SurfaceStyle). */
+        fun flat(c: JSONObject): Set<String> = if(c.has("flat")) {require(c.get("flat")==true) {"flat is true or absent."};setOf("flat")} else emptySet()
         /**
-         * The one style of a template scene (kit draw.js SOFT; docs/superpowers/specs/2026-11-30-one-style-design.md, section 6): a soft
+         * The one style of a drawing (SurfaceStyle; docs/superpowers/specs/2026-11-30-one-style-host-design.md): a soft
          * shadow {y, blur, color} in the units of the surface, round ends of a stroke, and the share of its colors that a dark card keeps.
          */
         fun style(c: JSONObject,path: String,image: Boolean=false): Set<String> = buildSet {
@@ -176,6 +180,7 @@ object GraphicsContract {
                 val color=s.get("color");require(color is String && color.matches(hexColor)) {"A shadow needs a #RRGGBB or #AARRGGBB color."}
                 add("shadow")
             }
+            addAll(flat(c))
             if(image) return@buildSet
             if(c.has("cap")) {require(c.get("cap")=="round" && c.has("stroke")) {"Only a stroke has round ends."};add("cap")}
             if(c.has("backdrop")) {number(c,"backdrop",0.0,1.0);add("backdrop")}
@@ -187,7 +192,7 @@ object GraphicsContract {
                 val c=array.getJSONObject(i);val type=c.getString("type")
                 val commandPath = "$path[$i]"
                 if(type=="group") {
-                    fields(c,setOf("type","children")+(if(c.has("transform"))setOf("transform") else emptySet()),commandPath)
+                    fields(c,setOf("type","children")+(if(c.has("transform"))setOf("transform") else emptySet())+flat(c),commandPath)
                     val next=if(c.has("transform"))transform(m,c.getJSONArray("transform")) else m
                     point(0.0,0.0,next,false)
                     visit(c.getJSONArray("children"),depth+1,next,"$commandPath.children")

@@ -84,6 +84,12 @@ internal class SurfaceGlide(private val snapDistance: Double) {
         return layers
     }
 
+    /** The whole picture of a glide of one list of shapes at [nowNs], whose layers are parts of it (SurfaceStyle.layers), else null. */
+    fun shown(nowNs: Long): JSONArray? {
+        val start = from ?: return null
+        return if (running(nowNs) && !whole) blend(start, checkNotNull(to), progress(nowNs)) else null
+    }
+
     private fun progress(nowNs: Long): Float {
         val share = ((nowNs - startNs).toDouble() / (endNs - startNs).coerceAtLeast(1)).coerceIn(0.0, 1.0).toFloat()
         return if (easeOut) 1f - (1f - share) * (1f - share) * (1f - share) else share

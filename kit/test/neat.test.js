@@ -56,13 +56,17 @@ test("color: a text on a box with a gradient of the model reads the plain color 
   // The thermos of today's prompt: "Чай" on the tea, a gradient of wood to a darker wood, is white.
   const thermos = commands(await checked(neat("thermos-now")));
   expect(thermos.find((one) => one.text === "Чай").color).toBe("#ffffff");
-  // The press of the tuning set (tpl-f1-final-u): the soft pass draws the "ink" box in "ink+1" with a gradient, and "surface" on it stays light.
+  // The press of the tuning set (tpl-f1-final-u): "surface" on the "ink" box stays light.
   // The tiles of a read screen in "surface" keep the own color of their texts (read.test.js, the stepper).
   const press = await checked(neat("press-final"));
   expect([commands(press).find((one) => one.type === "text" && one.text === "А Б В Г Д").color, press.neat]).toEqual(["surface", []]);
-  // The language model of the stage 2 prompt: "ink" on a light "accent+2" box stays dark, and "surface" on the "accent" box stays light.
+  // The language model of the stage 2 prompt: "ink" on a light "accent+2" box is black, because the box is light in both themes and the ink
+  // role is light in the dark theme. "surface" on the "accent" box stays light.
   const llm = commands(await checked(neat("llm-new")));
-  expect(["Кошка сидит на", "Вероятности продолжений", "ковре · полу · диване"].map((text) => llm.find((one) => one.text === text).color)).toEqual(["default", "surface", "default"]);
+  expect(["Кошка сидит на", "Вероятности продолжений", "ковре · полу · диване"].map((text) => llm.find((one) => one.text === text).color)).toEqual(["#000000", "surface", "#000000"]);
+  // A text on a box one step lighter is black too: the host shades the box lighter at its upper left, where the surface role does not read.
+  const lighter = commands(await checked(scene('s1 = rect(60, 40, 120, 40, "accent+1", 8)', 's2 = text(120, 60, "Step", "surface", 14)')));
+  expect(lighter.find((one) => one.text === "Step").color).toBe("#000000");
   // A text on the sky (a gradient that fades out) keeps its own color.
   const sky = commands(await checked(scene('s1 = text(150, 40, "Sky", "ink", 14)')));
   expect(sky.find((one) => one.text === "Sky").color).toBe("default");

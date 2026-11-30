@@ -191,11 +191,11 @@ const NODES = {
   Tabs: (n, at) => at.tabs(),
   // A canvas with one surface, which each reply draws again. A drawing with bind= gets the pointer events of its surface: a tap in a tap region
   // (taps=) sets the bound value (drag.js).
-  Drawing: (n, at) => at.canvas(commandsOf(n.props.shapes), sideOf(n.props.width), sideOf(n.props.height), false, n.props.bind ? n : undefined, n.props.taps ?? []),
+  Drawing: (n, at) => at.canvas(commandsOf(n.props.shapes), sideOf(n.props.width), sideOf(n.props.height), false, n.props.bind ? n : undefined, n.props.taps ?? [], n.props.style),
   // A 3D model on a surface of its own: the stage and the faces of its bodies. The kit's tree has the bodies taken apart already.
   // A model with a turn gets the pointer events of its surface: a drag turns it.
   Model3d: (n, at) => at.canvas([STAGE, ...polygonsOf(n.props.bodies ?? [], n.props.value ?? 30, false, n.props.selected, MODEL.width, MODEL.height, at.accent)],
-    MODEL.width, MODEL.height, false, n.props.bind ? n : undefined),
+    MODEL.width, MODEL.height, false, n.props.bind ? n : undefined, undefined, "flat"),
 };
 
 /** The place and the value that make a visible test false: $/open, !$/closed, or $/pick != "". Other tests have none. */
@@ -369,13 +369,13 @@ export function screen(kit, app, first = false) {
       // The bar of a timer that the run-time moves: a canvas whose surface gets the timer events. The host sends a timer event only to an app with a surface.
       drawn: (share) => {
         const need = !scope && timed.get(node.name);
-        return need ? at.canvas(commandsOf(barOf(share, kit.state[need + "_resting"] ? "success" : "accent")), BAR_SURFACE.width, BAR_SURFACE.height, Boolean(kit.state[need + "_on"])) : null;
+        return need ? at.canvas(commandsOf(barOf(share, kit.state[need + "_resting"] ? "success" : "accent")), BAR_SURFACE.width, BAR_SURFACE.height, Boolean(kit.state[need + "_on"]), undefined, undefined, "flat") : null;
       },
       // A canvas with one surface of its own, which the reply draws. model is the Model3d node whose turn a drag of the surface sets, or the Drawing
-      // node whose value a tap in one of its tap regions [taps] sets.
-      canvas: (commands, width, height, running = false, model = undefined, taps = undefined) => {
+      // node whose value a tap in one of its tap regions [taps] sets. style is the surface style of the one style of the host (SurfaceStyle.kt).
+      canvas: (commands, width, height, running = false, model = undefined, taps = undefined, style = undefined) => {
         const id = name("surface:" + key, wished(key));
-        drawn.push({ id, width, height, running, commands, line, model, taps });
+        drawn.push({ id, width, height, running, commands, line, model, taps, style });
         return { type: "canvas", text: at.label(), surfaces: [id] };
       },
       // The color of "accent" on a surface: the accent of the palette of the app.

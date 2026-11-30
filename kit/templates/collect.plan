@@ -1,6 +1,6 @@
 app({{title}}, lang={{lang}}, preset="clean", palette={{palette}})
 $/at = -1
-need picture = drawing({{title}}, 300, 300, [{{shapes}}])
+need picture = drawing({{title}}, 300, 300, [{{shapes}}], style={{style}})
 need task = content({{title}}, variant="task")
 need caption = content($/at == $/v ? ($/v == {{target}} ? {{right}} : {{wrong}}) : {{hint}}, variant="caption")
 $/v = {{start}}

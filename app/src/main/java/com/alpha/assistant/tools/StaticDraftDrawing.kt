@@ -58,6 +58,8 @@ import org.json.JSONObject
     val canvasBackground = LocalToolBackground.current.takeOrElse { scheme.surface }
     val roleColors = remember(scheme) { scheme.drawingRoles(canvasBackground) }
     val pictures = rememberLibraryImages(remember(surfacesJson) { JSONObject(surfacesJson) })
+    // The shadow budget of each surface for its life on the screen (R8, SurfaceStyle.Budget).
+    val budgets = remember { mutableMapOf<String, SurfaceStyle.Budget>() }
     val context = LocalContext.current
 
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -86,7 +88,7 @@ import org.json.JSONObject
                     val frame = canvas.save()
                     try {
                         canvas.translate(placement.x.toFloat(), placement.y.toFloat())
-                        drawSurfaceFrame(canvas, surface, commands, surface.width.toFloat(), surface.height.toFloat(), roleColors, pictures, clipBox)
+                        drawSurfaceFrame(canvas, surface, SurfaceStyle.styled(surface, commands, budgets.getOrPut(surface.id) { SurfaceStyle.Budget() }), surface.width.toFloat(), surface.height.toFloat(), roleColors, pictures, clipBox)
                     } finally {
                         canvas.restoreToCount(frame)
                     }

@@ -20,7 +20,7 @@ import { catalogText, checkBase, countryNames, indexEntries, outputs as contentO
  * The modules of the bundle in dependency order, by their path from kit/src: each one imports only modules before it. The line tables of the
  * ready plans are in kit/templates.
  */
-const MODULES = ["icons", "dsl", "kinds", "core", "words", "parts", "check", "rows", "draw", "drag", "run", "emit", "change", "form-base", "elements", "library", "soft", "form-data", "plans",
+const MODULES = ["icons", "dsl", "kinds", "core", "words", "parts", "check", "rows", "draw", "drag", "run", "emit", "change", "form-base", "elements", "library", "form-data", "plans",
   ...["scene", "items", "cells", "compare", "table", "chart", "nodata", "collect", "predict", "show", "set", "read"].map((word) => `../templates/${word}`), "ready", "template", "neat", "compile"];
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 /** The host's sources of its icon names (ToolUiCatalog.icons): the shell glyphs and the domain icons. */

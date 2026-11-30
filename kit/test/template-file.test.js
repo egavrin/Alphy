@@ -102,17 +102,15 @@ test("colorNamesNeedNoCall", async () => {
   const result = await compileAppFile(text);
   expect(result.faults).toEqual([]);
   const picture = result.expanded.split("\n").find((line) => line.startsWith("need picture"));
-  // The first shape of a scene is its sky (soft.js).
-  const [light, ...shapes] = parseLine(picture).tree.args[3].items, at = { circle: 3, rect: 4, line: 4, text: 3, polygon: 1 };
-  expect(light.named.soft.v).toBe(7);
-  // A thing in a role tone keeps its color as the end of its shading (soft.js).
-  expect(shapes.map((shape) => (shape.named.gradient ?? shape.args[at[shape.name]]).v)).toEqual(["#ea580c", "#16a34a", "#64748b", "ink", "surface"]);
+  // The shapes of the scene come as the model wrote them, each color name as the kit's color: the host adds the sky (SurfaceStyle.kt).
+  const shapes = parseLine(picture).tree.args[3].items, at = { circle: 3, rect: 4, line: 4, text: 3, polygon: 1 };
+  expect(shapes.map((shape) => shape.args[at[shape.name]].v)).toEqual(["#ea580c", "#16a34a", "#64748b", "ink", "surface"]);
   // A color name is a color only as the color of a shape: the text of a text shape stays.
   expect(shapes[3].args[2].v).toBe("Orange");
   // Only a value of the color is a color: a text that a choice of colors compares stays.
   expect((await compileAppFile(put(ship, "s1", 's1 = rect(0, 110, 300, 110, $/v == "Корабль" ? "water" : "muted", 0)'))).faults).toEqual([]);
   const lamp = await compileAppFile(['scene("Свет", lang="ru")', 'control = choice("Сигнал", ["Red", "Blue"])', 's1 = circle(150, 110, 40, $/v == "Red" ? "red" : "blue")'].join("\n") + "\n");
-  const color = parseLine(lamp.expanded.split("\n").find((line) => line.startsWith("need picture"))).tree.args[3].items[1].args[3];
+  const color = parseLine(lamp.expanded.split("\n").find((line) => line.startsWith("need picture"))).tree.args[3].items[0].args[3];
   expect([lamp.faults, color.test.right.v, color.yes.v, color.no.v]).toEqual([[], "Red", "#dc2626", "#2563eb"]);
   const sky = await compileAppFile(put(text, "s2", 's2 = rect(100, 40, 40, 40, "sky")'));
   expect(sky.faults).toHaveLength(1);

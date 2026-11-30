@@ -163,10 +163,10 @@ export const lineWidth = (text) => [...text].reduce((sum, char) => sum + charWid
 function chipOf([x, y], ring, name, [width, height], when = "") {
   const { size, pad, height: tall, gap, margin } = LABEL, wide = lineWidth(name) + 2 * pad, above = y - ring - gap - tall;
   const top = above >= margin ? above : Math.min(y + ring + gap, height - margin - tall), left = Math.min(Math.max(x - wide / 2, margin), width - margin - wide);
-  return [`rect(${fixed(left)}, ${fixed(top)}, ${fixed(wide)}, ${tall}, "surface", ${tall / 2}${when})`, `text(${fixed(left + wide / 2)}, ${fixed(top + tall / 2)}, ${JSON.stringify(name)}, "accent", ${size}${when})`];
+  return [`rect(${fixed(left)}, ${fixed(top)}, ${fixed(wide)}, ${tall}, "surface", ${tall / 2}, flat=true${when})`, `text(${fixed(left + wide / 2)}, ${fixed(top + tall / 2)}, ${JSON.stringify(name)}, "accent", ${size}${when})`];
 }
 /** The dot of a part that is not the present one (K3): a small accent dot on a surface dot, so that it shows on a part in the accent color too. */
-const dotOf = ([x, y], when = "") => [`circle(${fixed(x)}, ${fixed(y)}, ${DOT + 1.5}, "surface"${when})`, `circle(${fixed(x)}, ${fixed(y)}, ${DOT}, "accent"${when})`];
+const dotOf = ([x, y], when = "") => [`circle(${fixed(x)}, ${fixed(y)}, ${DOT + 1.5}, "surface", flat=true${when})`, `circle(${fixed(x)}, ${fixed(y)}, ${DOT}, "accent", flat=true${when})`];
 /** The radius of the dot of a part. */
 const DOT = 2.5;
 /** The room around the point of a part of a vector entry, which has no ring radius: its chip stands this far from the point, in units of the entry. */
@@ -219,7 +219,7 @@ export function useShapes(tree, lang, picture = [300, 300], key = "s") {
   const marked = (part) => (!given || !part ? "false" : fixedMark ? String(fixedMark === part) : `${mark} == ${JSON.stringify(part.id)}`);
   const shapes = [];
   // The ground shadow darkens what is under it in both themes, so it is black with an alpha: the draw path gives it, not the entry.
-  if (entry.shadow) shapes.push(`path([${ellipse(entry.shadow).join(", ")}], "#40000000", smooth=true, closed=true, gradient="#00000000", radial=0)`);
+  if (entry.shadow) shapes.push(`path([${ellipse(entry.shadow).join(", ")}], "#40000000", smooth=true, closed=true, gradient="#00000000", radial=0, flat=true)`);
   if (entry.file) {
     // A picture file (I4, I5): it fills a square of UNITS around the center with its ratio, and its box is the part of the square that the thing
     // covers. Over the picture, a marked part gets an accent ring of its mark radius around its point. The picture keeps its colors.
@@ -241,8 +241,9 @@ export function useShapes(tree, lang, picture = [300, 300], key = "s") {
   }
   // The marks of the parts (K3): the marked part has its name in a chip, and parts= (true, or the ids of the parts of a walk) puts a dot at each
   // other part. A mark that is a formula gives each part a chip that shows only while it is the marked one. The object keeps X, Y, and SIZE.
-  // A turned object, or one whose place is a formula, has no marks.
-  const out = [tidy(`group(${X}, ${Y}, ${S} / ${UNITS}, [${shapes.join(", ")}]${turn ? `, turn=${show(turn)}` : ""}${shown})`)];
+  // A turned object, or one whose place is a formula, has no marks. A drawn object keeps the look of its layers in the one style of the host
+  // (flat=true, SurfaceStyle.kt), and the image of a picture file takes it.
+  const out = [tidy(`group(${X}, ${Y}, ${S} / ${UNITS}, [${shapes.join(", ")}]${turn ? `, turn=${show(turn)}` : ""}${entry.file ? "" : ", flat=true"}${shown})`)];
   if (label) out.push(tidy(`text(${X}, ${Y} + ${S} * ${h / 200} + 12, ${show(label)}, "ink", 13${shown})`));
   const at = [X, Y, S].map(Number), k = at[2] / UNITS, dotted = (part) => parts?.v === true || (Array.isArray(parts?.v) && parts.v.includes(part.id));
   const dots = [], chips = [];
@@ -260,7 +261,7 @@ export function useShapes(tree, lang, picture = [300, 300], key = "s") {
 export const pictureBox = ({ file: { width, height } }) => (width >= height ? [UNITS, fixed((UNITS * height) / width)] : [fixed((UNITS * width) / height), UNITS]);
 
 /** The accent ring of a marked point [x, y] with its radius and its width, while on holds (I4, I5): no shape when on is "false". */
-const ringOf = ([x, y], radius, width, on, color = "accent") => (on === "false" ? [] : [`arc(${fixed(x)}, ${fixed(y)}, ${radius}, 0, 360, "${color}", ${width}${on === "true" ? "" : `, visible=${on}`})`]);
+const ringOf = ([x, y], radius, width, on, color = "accent") => (on === "false" ? [] : [`arc(${fixed(x)}, ${fixed(y)}, ${radius}, 0, 360, "${color}", ${width}, flat=true${on === "true" ? "" : `, visible=${on}`})`]);
 
 /**
  * The marks of a diagram of a thing with no ready object (stage 7b, R3, and stage A, K3), as {lines, marks}: the model draws the thing with

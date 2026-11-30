@@ -47,7 +47,7 @@ The stages of the whole work are in `2026-11-30-style-system-design.md`, section
 
 Marks that a producer may write (facts, not rules):
 
-- A surface has an optional `style`: `"scene"` (sky, ground with a hill, shapes, pictures), `"shapes"` (shapes and pictures only, for a card of tiles), or `"flat"` (no style). With no `style`, the pass uses the scene rules with no hill, because a floor of a game must stay level.
+- A surface has an optional `style`: `"scene"` (sky, ground with a hill, shapes, pictures), `"shapes"` (shapes and pictures only, for a card of tiles), or `"flat"` (no style). With no `style`, the pass uses the scene rules with no sky and no hill, because an app draws on the page of the shell and a floor of a game must stay level.
 - The kit writes the surface style from one table of form heads (`FORMS`). The test that pins the table to `templateHead` stays, so a new head fails until it has a class.
 - A command or a group may have `flat: true`. The pass leaves it and its children. The kit writes it for a drawn object of the library and for a shape with `glow`.
 - A command that already has `shadow`, `cap`, or `backdrop` is styled. The pass leaves it. So the pass gives the same result when it runs two times, and a screen saved in Alpha 31 draws as before, with no compatibility code.
@@ -86,6 +86,20 @@ Write each test before its code.
 - D4: no screen compiles plain because of the source cap.
 
 Each other difference goes into the report with a picture, for a ruling.
+
+### 5.4 Rulings of the build (2026-11-30)
+
+The build gave these rulings. Each one has a device test in `SurfaceStyleRulesTest` or a kit test.
+
+- Styled already: the pass tests the whole frame, not each command. A frame in which one command has `shadow`, `cap`, or `backdrop` passes unchanged.
+- Shadow budget (R8): a frame draws at most 24 commands with a shadow (`SHADOW_BUDGET`). A surface that goes over the budget one time draws no shadow and no contact mark for its life on the screen, so a game has no flicker. Its shading stays. Measured on the software emulator, a game frame of 117 shapes took 6.3 ms before and 9.5 to 10.9 ms after.
+- A text on the bare card, on the sky of the pass, or on a ground gets the `backdrop` mark. In the dark theme the drawer lifts such a text until it reads at 4.5 to 1 on the lightest color that its backdrop can have. A text on a thing keeps the color that its producer gave it.
+- A frame with its own cover (a filled shape over the whole box) is lit by that cover, not by the card. It gets a sky, no `backdrop` mark, and no lift of R11.
+- A surface with no `style` (an app, a game, a JS screen, a course scene) gets no sky. It draws on the page of the shell, which has no card to light: in the dark theme the sky showed there as a card in the page, against the one surface of the stage.
+- The colors of the style (the four shadows, the whitening of the sky, the contact mark) are values of the one style sheet (`AlphaStyle`), so `StyleSheetTest` holds for the pass.
+- The color of a text on a shape stays a rule of the kit (`draw.js` `commandsOf`), because the kit writes the text. A text on a lighter tone (`+1`, `+2`, `+3`) is black: the host mixes such a tone with white in both themes and shades it lighter at its upper left, and each ink role is light in the dark theme. Over the five roles the least contrast is 3.8 with black and 2.0 with the surface role. A text on a shape with a gradient reads the plain color of that shape.
+
+Known limits: a thing is its bounding box for the text mark. No golden frame has a text on the sky of the pass, so only the rule test proves that mark. The time of a frame has no measure on a phone.
 
 ## 6. Stage 2: data parts and controls (outline)
 

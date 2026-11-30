@@ -42,7 +42,7 @@ const label = (x, y, value, color, size, u, more = "") => `text(${x}, ${y}, ${va
  */
 export const ELEMENTS = {
   straight_arrow: { group: "arrows", numbers: ["angle"], defaults: [0], color: "accent", turn: 0, prompt: "a solid arrow along angle",
-    draw: ({ c }) => [`arrow(-46, 0, 46, 0, ${c}, 10, soft=3)`] },
+    draw: ({ c }) => [`arrow(-46, 0, 46, 0, ${c}, 10)`] },
   curved_arrow: { group: "arrows", numbers: ["sweep"], defaults: [120], color: "accent", prompt: "an arrow along a part of a circle, sweep degrees clockwise",
     // The head is a solid arrow along the end of the arc, so the body is a third of the head (F4).
     draw: ({ n: [s], c }) => {
@@ -55,7 +55,7 @@ export const ELEMENTS = {
     draw: ({ c }) => [`arrow(-12, 0, 50, 0, ${c}, 8)`, `arrow(12, 0, -50, 0, ${c}, 8)`] },
   flow: { group: "arrows", numbers: ["angle", "shift"], defaults: [0, 0], color: "accent", turn: 0, prompt: "marks that flow along a line; shift from 0 to 1 moves them",
     // Thick round chevrons with a light shadow (the look target of 2026-11-30).
-    draw: ({ n: [, s], c }) => [0, 1, 2, 3, 4].map((i) => `path([${-44 + 20 * i} + ${s} * 20 - 4, -8, ${-44 + 20 * i} + ${s} * 20 + 5, 0, ${-44 + 20 * i} + ${s} * 20 - 4, 8], ${c}, 7, soft=9)`) },
+    draw: ({ n: [, s], c }) => [0, 1, 2, 3, 4].map((i) => `path([${-44 + 20 * i} + ${s} * 20 - 4, -8, ${-44 + 20 * i} + ${s} * 20 + 5, 0, ${-44 + 20 * i} + ${s} * 20 - 4, 8], ${c}, 7)`) },
   link: { group: "arrows", numbers: [], defaults: [], color: "ink", label: [0, -10, "center"], prompt: "a line between two things, with label= over its middle",
     draw: ({ c }) => [`line(-46, 0, 46, 0, ${T(c, 0, 70)}, 2)`, `circle(-46, 0, 4, ${c})`, `circle(46, 0, 4, ${c})`] },
 
@@ -157,7 +157,7 @@ export const ELEMENTS = {
     draw: ({ n: [a, l], c }) => [`rect(-26, -50, 52, 6, "ink@70", 3)`,
       `group(0, -44, 1, [line(0, 0, 0, 74 * ${l}, "ink", 2), ${ball(0, `(76 * ${l})`, 13, c).join(", ")}], turn=${a})`] },
   force_arrow: { group: "motion", numbers: ["angle", "length"], defaults: [0, 1], color: "accent", turn: 0, label: [0, -22, "center"], prompt: "a solid force arrow along angle; length from 0 to 1; label= for its value",
-    draw: ({ n: [, l], c }) => [`arrow(-46, 0, -46 + 92 * max(0.2, ${l}), 0, ${c}, 12, soft=3)`] },
+    draw: ({ n: [, l], c }) => [`arrow(-46, 0, -46 + 92 * max(0.2, ${l}), 0, ${c}, 12)`] },
 
   box: { group: "containers", numbers: [], defaults: [], color: "wood", prompt: "a block with volume",
     draw: ({ c }) => [`path([-44, 40, -10, 47, 44, 40, -10, 33], "#000000", closed=true, smooth=true, opacity=0.12)`, `rect(-44, -20, 70, 58, ${T(c, 1)}, gradient=${T(c, -1)})`,
@@ -184,7 +184,7 @@ export const ELEMENTS = {
       return Array.from({ length: cols * rows }, (_, i) => {
         const [col, row] = [i % cols, Math.floor(i / cols)], on = `${f} > ${i}`;
         const box = `${fixed(-48 + (96 * col) / cols + 2)}, ${fixed(-48 + (96 * row) / rows + 2)}, ${fixed(96 / cols - 4)}, ${fixed(96 / rows - 4)}`, r = fixed(Math.min(96 / cols, 96 / rows) * 0.18);
-        return [`rect(${box}, ${on} ? ${T(c, 0)} : ${T(c, 2, 40)}, ${r}, soft=${on} ? 1 : 0)`,
+        return [`rect(${box}, ${on} ? ${T(c, 0)} : ${T(c, 2, 40)}, ${r})`,
           ...(gloss ? [`rect(${box}, "#59ffffff", ${r}, gradient="#00ffffff", radial=1, visible=${on})`] : [])];
       }).flat();
     } },

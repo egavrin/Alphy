@@ -51,39 +51,8 @@ export const wound = (points, X, Y) => points.reduce((turns, [x, y], index) => {
 /**
  * The paint of a command: its color with the opacity of the shape, or a gradient over its box. gradient= fades from the color at the top of the
  * box to its color at the bottom. With radial=SHARE it fades from a point to the edge: radial=0 from the center, which gives a soft spot, and
- * radial=1 from a point up and left of the center, which gives a body its volume.
+ * radial=1 from a point up and left of the center, which gives a body its volume. The host gives the drawing its one style (SurfaceStyle.kt).
  */
-function painted(command, shape, palette) {
-  const [shade, shadow, round, keep] = SOFT[shape.soft] ?? [], own = colorOf(shape.color, palette), base = shade && !shape.gradient && command.stroke === undefined && own;
-  // A shaded shape is lighter at its upper left (a ball) or at its top (a ground), from its own color, and a text on it reads its plain color.
-  // A ball ends in its own color: a darker step of a yellow is an olive (look sheets of 2026-11-30, the honey cells).
-  const out = colored(command, base ? { ...shape, color: colorOf("ink+1", { ink: base }), gradient: shade < 2 ? base : colorOf("ink-1", { ink: base }), radial: shade < 2 ? 1 : undefined } : shape, palette);
-  // A gradient also keeps the plain color for a text on it (the dark text on a dark box of the detail experiment, 2026-11-30). The soft pass
-  // draws a role tone one step lighter (soft.js), so the plain color is one step darker: "surface" on an "ink" box stays light (the press of
-  // the tuning set). A light tone (+2, +3) and the sky and the ground of a scene (keep) give none: a text on them keeps its own color, because
-  // the host mixes a lighter step with white in both themes (SurfaceDrawing.kt drawingColor), where no role reads in both.
-  if (base || (out.gradient && !keep && !/\+[23]/.test(own))) BASE.set(out, own.replace(/\+1/, ""));
-  if (shadow) out.shadow = SHADOWS[shadow];
-  if (round && command.stroke) out.cap = "round";
-  if (keep) out.backdrop = keep;
-  return out;
-}
-/**
- * The one style of a template scene (docs/superpowers/specs/2026-11-30-one-style-design.md, section 5). soft=N of a shape, which the kit
- * writes (soft.js, elements.js), gives [shade, shadow, round ends, backdrop]: shade 1 is a ball and 2 a ground, the shadow is a name of
- * SHADOWS, and backdrop is the share of its color that the host keeps in the dark theme (SurfaceDrawing.kt). The codes: 1 a thing, 2 a line
- * of a thing, 3 a diagram part, 4 a diagram line, 5 a picture in the air, 6 a ground, 7 a sky, 8 the edge of a ground, 9 a diagram line with a
- * shadow, 10 the contact shadow of a picture on the ground.
- */
-const SOFT = [, [1, "soft"], [0, "soft", 1], [0, "light"], [0, 0, 1], [0, "lift"], [2, 0, 0, 0.4], [0, 0, 0, 0.1], [0, 0, 1, 0.4], [0, "light", 1], [0, "contact"]];
-/**
- * The soft shadows, straight down by y in the units of the scene: the host turns and scales them back inside a group (SurfaceDrawing.kt), and
- * blur is the radius of Paint.setShadowLayer. The colors are those of the look target (evidence/style-target-2026-11-30/mock.py) with its opacity as their alpha.
- */
-const SHADOWS = { soft: { y: 3, blur: 5, color: "#382b2410" }, light: { y: 2, blur: 3.5, color: "#29000000" }, lift: { y: 4, blur: 8, color: "#291d2a40" },
-  contact: { y: 1, blur: 6, color: "#4d221c0c" } };
-/** The plain color of each shaded command, for the color of a text on it. */
-const BASE = new WeakMap();
 function colored(command, shape, palette) {
   const opacity = clampOf(shape.opacity ?? 1, 0, 1), color = colorOf(shape.color, palette, opacity);
   if (!shape.gradient || command.type === "text" || command.type === "line" || command.type === "arc" || command.stroke) return { ...command, color };
@@ -98,24 +67,34 @@ const transformOf = (degrees, scale, x, y) => {
   const angle = (degrees * Math.PI) / 180, cos = Math.cos(angle) * scale, sin = Math.sin(angle) * scale, four = (value) => Math.round(value * 10000) / 10000;
   return [four(cos), four(-sin), four(sin), four(cos), fixed(x), fixed(y)];
 };
+/**
+ * flat: true for a shape that keeps its own look in the one style of the host (SurfaceStyle.kt): a shape that the kit marks flat (a drawn object,
+ * a mark of a part), a shape with a glow and its glow, and a shape that you can see through. The host cannot tell these from the commands.
+ */
+const flatOf = (shape) => (shape.flat || shape.glow || shape.opacity < 1 ? { flat: true } : {});
+/** The plain color of each command with a gradient, for the color of a text on it. */
+const PLAIN = new WeakMap();
 /** One shape of the kit (App.drawn) as its commands of Alphy: a glow under it, the shape, and a group for a turn or a group shape. None for a shape that Alphy cannot draw. */
 function commandsOfShape(shape, palette) {
   if (shape.shape === "group") {
     const scale = Number.isFinite(shape.scale) && shape.scale > 0 ? Math.min(shape.scale, 64) : 1;
-    return inside([shape.x, shape.y]) ? [{ type: "group", transform: transformOf(shape.turn ?? 0, scale, shape.x, shape.y), children: commandsOf(shape.shapes ?? [], palette) }] : [];
+    return inside([shape.x, shape.y]) ? [{ type: "group", transform: transformOf(shape.turn ?? 0, scale, shape.x, shape.y), children: commandsOf(shape.shapes ?? [], palette), ...flatOf(shape) }] : [];
   }
   const command = KINDS[shape.shape]?.draw(shape);
   if (!command) return [];
-  // A picture of the library keeps its own colors: no paint, no glow. In the air it has a lift shadow (SOFT).
-  if (command.type === "image") return [shape.soft ? { ...command, shadow: SHADOWS.lift } : command];
+  // A picture of the library keeps its own colors: no paint, no glow.
+  if (command.type === "image") return [{ ...command, ...flatOf(shape) }];
   const box = boxOf(command), [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2], out = [];
   if (shape.glow) {
     // A soft light around the shape: a disk of 1.4 times its size in its color that fades to nothing.
     const radius = fixed(Math.max(4, Math.max(box.w, box.h) * 0.7)), fade = (share) => colorOf(shape.color, palette, share * clampOf(shape.opacity ?? 1, 0, 1));
     if (inside([cx - radius, cy - radius, cx + radius, cy + radius]))
-      out.push({ type: "circle", x: fixed(cx), y: fixed(cy), radius, gradient: { type: "radial", x: fixed(cx), y: fixed(cy), radius, stops: [{ offset: 0, color: fade(0.55) }, { offset: 1, color: fade(0) }] } });
+      out.push({ type: "circle", x: fixed(cx), y: fixed(cy), radius, gradient: { type: "radial", x: fixed(cx), y: fixed(cy), radius, stops: [{ offset: 0, color: fade(0.55) }, { offset: 1, color: fade(0) }] }, ...flatOf(shape) });
   }
-  out.push(painted(command, shape, palette));
+  const own = { ...colored(command, shape, palette), ...flatOf(shape) };
+  // A gradient of the model keeps the plain color of its shape for a text on it (the dark text on a dark box of the detail experiment, 2026-11-30).
+  if (own.gradient) PLAIN.set(own, colorOf(shape.color, palette));
+  out.push(own);
   if (!shape.turn) return out;
   // A turn around the center of the box: the group moves the center to the origin, turns, and moves it back.
   const [a, b, c, d] = transformOf(shape.turn, 1, 0, 0);
@@ -126,8 +105,12 @@ function commandsOfShape(shape, palette) {
  * The shapes of the kit as Alphy's commands, each with its color by the palette: a color name as an Alphy color. A shape that Alphy cannot
  * draw is left out, and a size past Alphy's bounds is clamped. A text takes a color that reads on the last filled disk, box, or polygon under its anchor (L1 item 6):
  * - on a shape in a hex color, black or white by the luminance of the shape. With a gamma of 2.2 and a limit of 0.18, the contrast is 4.5 or more.
- * - on a shape in an ink role, the surface role. The host keeps each ink and the surface role at 4.5 or more (NativeToolUi.drawingRoles).
  * - on a shape in muted, or in a tone at 50 % alpha or less, the default ink. Such a shape is a light tint, and only the default ink keeps 4.5 on that tint.
+ * - on a shape in a lighter tone (+1, +2, or +3), black. The host mixes such a tone with white in both themes (SurfaceDrawing.kt drawingColor)
+ *   and shades it one step lighter at its upper left (SurfaceStyle.kt volume), and each ink role is light in the dark theme. So no role reads
+ *   there in both themes: with black the least contrast over the roles is 3.8, and with the surface role it is 2.0.
+ * - on a shape in an other ink role, the surface role. The host keeps each ink and the surface role at 4.5 or more (NativeToolUi.drawingRoles).
+ * A shape with a gradient counts with its plain color.
  * - on a shape in surface, or on no shape, its own color, and the default ink for the surface role.
  * A line and an outline cover no text.
  */
@@ -141,11 +124,11 @@ export const commandsOf = (shapes, palette = PALETTE) => shapes.reduce((drawn, s
     for (const one of drawn) {
       const { type, x, y, radius, width, height, points, color: fill } = one;
       if (type === "circle" ? (X - x) ** 2 + (Y - y) ** 2 <= radius ** 2 : type === "polygon" ? wound(points, X, Y)
-        : /^r/.test(type) && X >= x && X <= x + width && Y >= y && Y <= y + height) under = fill ?? BASE.get(one);
+        : /^r/.test(type) && X >= x && X <= x + width && Y >= y && Y <= y + height) under = fill ?? PLAIN.get(one);
     }
     // The relative luminance of the shape, with weights times 10000.
     color = HEX.test(under) ? (argbOf(under).reduce((sum, channel, index) => sum + [0, 2126, 7152, 722][index] * (channel / 255) ** 2.2, 0) > 1800 ? "#000000" : "#ffffff")
-      : under === "muted" || /@([1-4]?\d|50)$/.test(under) ? "default" : under && under !== "surface" ? "surface" : color === "surface" ? "default" : color;
+      : under === "muted" || /@([1-4]?\d|50)$/.test(under) ? "default" : /\+[123]/.test(under) ? "#000000" : under && under !== "surface" ? "surface" : color === "surface" ? "default" : color;
   }
   drawn.push({ ...command, color });
   return drawn;

@@ -1,7 +1,7 @@
 app({{title}}, lang={{lang}}, preset="clean", palette={{palette}})
 $/items := [{{items}}]
 $/now := find($/items, $label == $/v)
-need picture = drawing({{title}}, {{width}}, {{height}}, [{{shapes}}], bind=$/v, taps=[{{taps}}])
+need picture = drawing({{title}}, {{width}}, {{height}}, [{{shapes}}], style={{style}}, bind=$/v, taps=[{{taps}}])
 $/v = {{held}}
 need v = input("choice", {{label}}, {{start}}, options={{options}}, variant="inline")
 $/heard = {{heard}}

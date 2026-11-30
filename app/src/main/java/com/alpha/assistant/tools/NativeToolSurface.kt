@@ -140,6 +140,8 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
     // A template scene glides between two drawings (block 2 plan, M5, M6, C1): a press with an ease-out, a step of the motion timer linearly.
     val gliding=remember(spec) {spec.kitScene}
     val glides=remember(tool.id,tool.revision) {mutableMapOf<String,SurfaceGlide>()}
+    // The shadow budget of each surface for its life on the screen (R8, SurfaceStyle.Budget).
+    val budgets=remember(tool.id,tool.revision) {mutableMapOf<String,SurfaceStyle.Budget>()}
     val glideSequences=remember(tool.id,tool.revision) {mutableMapOf<String,Long>()}
     // The sequence of the last snapshot that a timer event gave: a glide to it is a motion step.
     val motionSequence=remember(tool.id,tool.revision) {java.util.concurrent.atomic.AtomicLong(-1)}
@@ -423,10 +425,12 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
                             try {
                                 canvas.translate(placement.x.toFloat(),placement.y.toFloat())
                                 val glide=glides[surface.id]?.takeIf {gliding && it.target!=null}
-                                if(glide==null) drawSurfaceFrame(canvas,surface,commands,surface.width.toFloat(),surface.height.toFloat(),roleColors,images,clipBox)
+                                val budget=budgets.getOrPut(surface.id) {SurfaceStyle.Budget()}
+                                if(glide==null) drawSurfaceFrame(canvas,surface,SurfaceStyle.styled(surface,commands,budget),surface.width.toFloat(),surface.height.toFloat(),roleColors,images,clipBox)
                                 else {
                                     if(glide.running(now))newPicture=true
-                                    drawSurfaceLayers(canvas,surface,glide.frame(now),surface.width.toFloat(),surface.height.toFloat(),roleColors,images,canvasBackground.toArgb(),clipBox)
+                                    // The one style comes after the glide mixes the two drawings, so each frame has the style of its own numbers.
+                                    drawSurfaceLayers(canvas,surface,SurfaceStyle.layers(surface,glide.frame(now),glide.shown(now),budget),surface.width.toFloat(),surface.height.toFloat(),roleColors,images,canvasBackground.toArgb(),clipBox)
                                     if(glide.pressEnded(now))metrics?.glideEnded()
                                 }
                             } finally {canvas.restoreToCount(surfaceSaved)}

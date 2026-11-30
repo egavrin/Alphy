@@ -98,6 +98,21 @@ internal object AlphaStyle {
     /** The fit floor of a label in a circle of 40 dp, such as a weekday. */
     val fitFloorCircle = 8.sp
 
+    /**
+     * The colors of the one style of a drawing (tools/SurfaceStyle.kt), the same in both themes, and the drawer mixes them for the dark theme
+     * (tools/SurfaceDrawing.kt): the soft shadows of the look target as ARGB, the whitening of a sky from its top to nothing, and the contact
+     * mark of a picture on the ground.
+     */
+    val shadowSoft = 0x382b2410
+    val shadowLight = 0x29000000
+    val shadowLift = 0x291d2a40
+    val shadowContact = 0x4d221c0c
+    val skyTop = "#b3ffffff"
+    val skyEnd = "#00ffffff"
+    val contactMark = "#26221c0c"
+    /** White as ARGB: the lightest color that a backdrop under a text can have. */
+    val lightest = 0xFFFFFFFF.toInt()
+
     val cardCorner = 24.dp
     val blockCorner = 16.dp
     /** A card. */

@@ -26,6 +26,25 @@ export function register(table, plan) {
 // The explain family first, then the data family, then the tasks (stage B), then show, set, and read (content base): placeOf takes the first table that names a line.
 for (const table of [SCENE, ITEMS, CELLS, COMPARE, TABLE, CHART, NODATA, COLLECT, PREDICT, SHOW, SET, READ]) register(table, PLANS[table.word]);
 
+/**
+ * The surface style of the drawing of each form head of templateHead (app/src/main/assets/appfile/prompt.json), which the host reads
+ * (SurfaceStyle.kt): a scene with a sky and a ground, a card of shapes and pictures with no sky and no ground, or a flat data visual. The kit
+ * writes only this fact: the rules of the style are in the host. style.test.js pins the keys to templateHead.
+ */
+export const FORMS = {
+  scene: "scene", // the free shapes, the elements, and the pictures of a scene
+  predict: "scene", // the free shapes of the experiment of a task
+  items: "shapes", // a sign and a label
+  collect: "shapes", // the pieces to count and their places
+  show: "shapes", // one picture of the base
+  set: "shapes", // pictures in tiles
+  read: "shapes", // the tiles of the units of a word, and its picture
+  cells: "flat", // a count of cells with its share in percent: a number visual
+  compare: "flat", // rows of values: a data visual with no drawing
+  table: "flat", // rows and columns of values, with no drawing
+  chart: "flat", // a chart of values
+  nodata: "flat", // a text that no source holds the values, with no drawing
+};
 /** The words of the data family. */
 export const DATA_WORDS = new Set(Object.values(READY).filter((entry) => entry.family === "data").map((entry) => entry.word));
 /** The first line of a template file that the app ships, with the word as group 1 (prompt.json templateHead). */

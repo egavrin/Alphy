@@ -177,11 +177,6 @@ function ownerOf(item, parts) {
   if (texts.length) return (texts.includes(found) ? found : texts[0]).name;
   if (found) return found.name;
   if (item.top?.transform) return parts.find((line) => line.tree.name === "use" && close([item.top.transform[4], item.top.transform[5]], [1, 2].map((at) => numberOf(line.tree.args[at]))))?.name ?? null;
-  // A soft ground of a box (soft.js groundLines) is a path near the box of its rect.
-  if (item.kind === "solid" && item.region.points) {
-    const box = boxOf(item.region.points);
-    return parts.find((line) => line.tree.name === "rect" && keyOf(line.tree)?.every((value, index) => Math.abs(value - [box.left, box.top, box.right - box.left, box.bottom - box.top][index]) <= 4))?.name ?? null;
-  }
   return null;
 }
 

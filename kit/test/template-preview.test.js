@@ -1,8 +1,7 @@
 // The preview step (stage templates plan, Task 13): the frame of the complete lines so far, with no check run, and the frame of the compile.
 
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { STYLE } from "../src/soft.js";
 import { compileAppFile, compileStep, previewStep } from "../src/compile.js";
 import { settings } from "../src/core.js";
 import { runtime } from "../src/emit.js";
@@ -24,9 +23,6 @@ const frameOf = async (text, more) => {
 const commands = (frame) => Object.values(frame.drawing).flatMap((surface) => surface.commands);
 const nodes = (frame, type) => every(frame.ui).filter((node) => node.type === type);
 
-// These tests read the shapes of each line of a stream as the kit draws them plain: soft.test.js tests the one style of a scene.
-beforeAll(() => { STYLE.on = false; });
-afterAll(() => { STYLE.on = true; });
 
 test("theFirstLineAloneGivesAFrame", async () => {
   const frame = await frameOf(first(ship, 1));

@@ -178,9 +178,9 @@ test("K3: a free diagram keeps the drawing where the model drew it, rings the pa
   const result = await compileAppFile(volcano(VOLCANO));
   expect(result.faults).toEqual([]);
   const first = await drawn(result);
-  // The shapes of the model come first, after the sky of the style, and stay where the model drew them: no group moves or scales them.
+  // The shapes of the model come first and stay where the model drew them: no group moves or scales them.
   const polygon = first.find((one) => one.type === "polygon");
-  expect([first[0].backdrop, first[1].type, first[1].segments[0].x, polygon.points[0], first.some((one) => one.type === "group")]).toEqual([0.1, "path", -150, [20, 290], false]);
+  expect([first[0].type, first[0].x, polygon.points[0], first.some((one) => one.type === "group")]).toEqual(["rect", -150, [20, 290], false]);
   for (const [index, [name, x, y]] of VOLCANO.entries()) {
     const commands = index ? await drawn(result, await pressed(result, name)) : first, chips = chipsOf(commands);
     const rings = commands.filter((one) => one.type === "arc" && one.color === "accent"), halos = commands.filter((one) => one.type === "arc" && one.color === "surface");
