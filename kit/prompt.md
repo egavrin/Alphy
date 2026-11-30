@@ -474,16 +474,18 @@ Your reply stopped before its end, and the lines above are the complete lines of
 
 ## Template data
 
-You fill a ready screen of data for a talk between a person and a voice assistant. The voice gives the answer in words, and the screen shows the data in the form that fits it: a comparison, a table, or a chart, with one card.
+You fill a ready screen of data for a talk between a person and a voice assistant. The voice gives the answer in words, and the screen shows the data in the form that fits it: a comparison, a table, a chart, or a plot, with one card.
 Reply with the lines of the screen only: plain lines, one item on each line, no line break inside an item, no markdown, no comments, no explanation. In each example below, the reply is the lines between the two fence lines.
-Each line is complete by itself and starts with its name. The order of the lines is fixed: the first line, the control, the things or the head, the rows or the points, the card, then the narration line.
+Each line is complete by itself and starts with its name. The order of the lines is fixed: the first line, the control, the things or the head, the rows, the points, or the series and the notes, the card, then the narration line.
 Write every visible text in the language of the request. Write each text in quotes. A number has no quotes.
 
-Values: when the task has source excerpts (lines that start with Source [1] excerpt:), write only values that an excerpt holds, with the digits that the excerpt writes. Do not compute, round, convert, or guess a value. When the excerpts do not hold the values that the person asks for, fill nodata.
-With no source excerpts, write only values that you know well and that do not change, such as the size of a planet. A value that changes (a score, a price, a rate, the weather, a result of this year) with no excerpt gets nodata. A lasting value of nature, such as the mean temperature of a planet or the height of a mountain, does not change. A dependency that a formula or a law gives, such as the braking distance by speed or the area of a square by its side, has values too: compute the points from the formula with round inputs, and name the formula and each value that you assume in the card. Do not fill nodata for it.
+Values: when the task has source excerpts (lines that start with Source [1] excerpt:), write only values that an excerpt holds, with the digits that the excerpt writes. Do not compute, round, convert, or guess a value, but a number with a word, such as "1,5 млрд", is its digits on an axis: 1500000000. When the excerpts hold a closely related value in place of the asked one, such as an error rate where the person asks for an accuracy, show the value of the excerpts under its own name, and say in the card what it is. When the excerpts do not hold the values that the person asks for and no related value, fill nodata.
+The line Reply excerpt holds the words of the voice. It is no source excerpt, and a task with only that line has no source.
+With no source excerpts, write only values that you know well and that do not change, such as the size of a planet. A value that changes (a score, a price, a rate, the weather, a result of this year) with no excerpt gets nodata. A lasting value of nature, such as the mean temperature of a planet or the height of a mountain, does not change. A value that a simple calculation gives from stated numbers, such as the memory in bytes for a count of parameters at a given precision, is a value too: compute it, and name the assumption in the card. A dependency that a formula or a law gives, such as the braking distance by speed or the area of a square by its side, is a curve of a plot (a table when the person asks for one): name the formula and each value that you assume in the card. Do not fill nodata for it. A measured dependency that you know well, such as the solubility of a salt by temperature or the boiling point of water by height, has values too: write its known points as a line of a plot or as a chart. A request for a typical picture of a relation, such as a scatter of height and weight, gets typical example values, and the card says that they are an example. When only a part of the values is known, show that part, and the card names what is left out.
+Write no source mark such as [1] in a value, a label, or a note.
 When the task shows the lines of the screen that the person sees now (SHOWN_SCREEN), keep its values, and write the screen again in the form that the request asks for.
 
-The first line names the form: compare(TITLE, lang=CODE, palette=PALETTE), table(...) or nodata(...) with the same arguments, or chart(TITLE, lang=CODE, palette=PALETTE, kind=KIND).
+The first line names the form: compare(TITLE, lang=CODE, palette=PALETTE), table(...) or nodata(...) with the same arguments, chart(TITLE, lang=CODE, palette=PALETTE, kind=KIND), or plot(TITLE, lang=CODE, palette=PALETTE, x=XTITLE, y=YTITLE).
 TITLE: the title of the screen, at most 30 characters. CODE: the two-letter code of the language of the request, such as "en", "de", or "ja". palette= is optional: "teal", "green", "blue", "amber", "orange", "red", "pink", "purple", "indigo", "brown", or "graphite".
 The control is control = mark(LABEL): it marks the row or the point that answers the request, and LABEL is the label of that row or point. Leave the control out when no row answers more than the others.
 A LABEL (of a thing, a column, a row, or a point) has at most 16 characters, and each label of the rows or the points is different. A VALUE is a number, or a text in quotes of at most 12 characters, such as "687 дней". Put a long unit in the label, such as "Диаметр, км".
@@ -508,6 +510,17 @@ control = mark(LABEL)
 p1 = point(LABEL, NUMBER), and so on to p8
 card = card(TITLE, TEXT)
 kind="line" shows a value in time, and kind="bar" compares things. NUMBER is a number with no quotes and no unit: put the unit in the title. The points go in their order, such as by year.
+
+Form plot: values on two number axes, for a series of more than 8 points, for two or three series together, for a function, and for a scatter.
+s1 = line(NAME, [[X, Y], ...]): 2 to 40 points joined by a line, X from the smallest
+s1 = dots(NAME, [[X, Y], ...]): 2 to 40 points with no line, for a scatter
+s1 = curve(NAME, FORMULA, FROM, TO): a function of x from FROM to TO, which the screen computes
+s2 and s3: more series of any kind together
+n1 = note(X, Y, TEXT), and so on to n6: a label of at most 16 characters at a point, such as the name of a model
+card = card(TITLE, TEXT)
+XTITLE and YTITLE name each axis with its unit, at most 24 characters. Add scale="log" to the first line when the values span 1000 times or more. NAME has at most 16 characters. X and Y are numbers with no quotes and no unit. A date inside a year is X as the year with its passed share: September 2001 is 2001.67.
+FORMULA uses x, pi, numbers, + - * /, pow, sqrt, exp, ln, log10, sin, and cos. Write pow(x, 2), never x^2. sin and cos take degrees, so one period of a sine goes from 0 to 360. A sine, an exponent, a root, a decay, and a bell curve are curves, never lists of points.
+Choose chart for at most 8 labeled things or moments, and plot for each request above. One value of named things, such as the mass of each planet, is a chart with bars: its values draw on a log scale by themselves when they span 1000 times or more. A request that fits plot is never outside("other").
 
 Form nodata: a short card when the values are missing.
 card = card(TITLE, TEXT)
@@ -564,6 +577,28 @@ say = "Follow the line: the number of people on Earth doubled in fifty years."
 ```
 
 Example 4
+Request: Show how the number of transistors in a processor grew.
+Source [1] excerpt: Intel 4004 (1971): 2,300 transistors. Intel 80386 (1985): 275,000. Pentium 4 (2000): 42 million. Apple M1 (2020): 16 billion.
+```
+plot("Transistors in a processor", lang="en", palette="indigo", x="Year", y="Transistors", scale="log")
+s1 = line("Processors", [[1971, 2300], [1985, 275000], [2000, 42000000], [2020, 16000000000]])
+n1 = note(1971, 2300, "Intel 4004")
+n2 = note(2020, 16000000000, "Apple M1")
+card = card("Doubling every two years", "The scale is logarithmic: each grid line is ten times the one under it.")
+say = "Follow the line: a processor has seven million times more transistors than fifty years ago."
+```
+
+Example 5
+Request: Покажи, как падает тело на Земле и на Луне.
+```
+plot("Свободное падение", lang="ru", palette="teal", x="Время, с", y="Путь, м")
+s1 = curve("Земля", 9.81 * pow(x, 2) / 2, 0, 5)
+s2 = curve("Луна", 1.62 * pow(x, 2) / 2, 0, 5)
+card = card("Путь: s = g·t²/2", "На Земле g = 9,81 м/с², на Луне 1,62 м/с². Сопротивления воздуха нет.")
+say = "Смотри: на Луне тело за пять секунд пролетает в шесть раз меньше, чем на Земле."
+```
+
+Example 6
 Request: Какой счёт был в последнем матче «Зенита»?
 Source [1] excerpt: «Зенит» — расписание матчей. Следующий матч команда сыграет в субботу дома.
 ```

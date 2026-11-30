@@ -516,6 +516,7 @@ private val miniAppOtherLanguage = mapOf(
     R.string.foreground_timer_failed to R.string.foreground_timer_failed_en,
     R.string.tool_records_empty to R.string.tool_records_empty_en,
     R.string.tool_chart_empty to R.string.tool_chart_empty_en,
+    R.string.tool_chart_log to R.string.tool_chart_log_en,
     R.string.tool_generated_dialog_close to R.string.tool_generated_dialog_close_en,
     R.string.tool_route_back to R.string.tool_route_back_en,
     R.string.tool_page to R.string.tool_page_en,
@@ -643,7 +644,7 @@ private val miniAppOtherLanguage = mapOf(
 private fun space(value: String?, default: Int = 0) = when(value) {"none" -> 0.dp; "small" -> AlphaStyle.space1; "medium" -> AlphaStyle.space2
     "large" -> AlphaStyle.space3; else -> default.dp}
 private fun alignment(style: JSONObject?) = when(style?.optString("align")) {"center" -> Alignment.CenterHorizontally; "end" -> Alignment.End; else -> Alignment.Start}
-private fun showsToolHeading(text: String, hostHeading: String?) =
+internal fun showsToolHeading(text: String, hostHeading: String?) =
     text.isNotBlank() && !text.trim().equals(hostHeading?.trim(), ignoreCase = true)
 private val titledChoices = setOf("singleChoice","multiChoice","segmented","select")
 /** The end of the texts after a leading large emoji in a hero card, or 0 when the card does not start with one. */
@@ -1075,7 +1076,7 @@ internal fun chatPreviewOf(root: JSONObject): ChatPreview? {
     val stage = items.indices.firstOrNull { mainVisual(items[it]) && items[it].optString("type") != "section" }
     val control = items.indices.firstOrNull { items[it].optString("type") in setOf("singleChoice", "segmented", "select") }
     val texts = items.indices.filter { emphasis(it) == "caption" } + items.indices.filter { emphasis(it) == "task" }
-    val data = items.indices.firstOrNull { items[it].optString("type") in setOf("table", "chart") }?.let { at ->
+    val data = items.indices.firstOrNull { items[it].optString("type") in setOf("table", "chart", "plot") }?.let { at ->
         listOf(at) + listOfNotNull(items.indices.firstOrNull { it > at && items[it].optString("type") == "card" })
     }.orEmpty()
     return ChatPreview(stage, control, texts, data)
@@ -1990,6 +1991,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
             com.alpha.assistant.timer.ForegroundTimerUi(text, timer, enabled, LocalForegroundTimer.current, modifier)
         } else NativeTimer(node, state, modifier)
         "chart" -> NativeChart(node,state,enabled,modifier,heading,event)
+        "plot" -> NativePlot(node,modifier,heading)
         "video" -> NativeVideo(node, state, enabled, modifier)
         "image" -> {
             val handle = when {
@@ -2698,7 +2700,7 @@ internal val LocalInDataPanel = staticCompositionLocalOf { false }
  * The one stage panel of a data part (C6): the stage color, the block corner, and the padding of a panel. A part inside one, or on the stage of
  * the voice mode, which is its frame, has no panel: so a data form at its caps and its card fit that stage on a phone and on a fold.
  */
-@Composable private fun DataPanel(content: @Composable () -> Unit) {
+@Composable internal fun DataPanel(content: @Composable () -> Unit) {
     if(noDataPanel()) content()
     else Surface(Modifier.fillMaxWidth(),shape=AlphaStyle.block,color=MaterialTheme.colorScheme.surfaceVariant) {
         Box(Modifier.padding(AlphaStyle.space3)) {
@@ -2709,7 +2711,7 @@ internal val LocalInDataPanel = staticCompositionLocalOf { false }
 /** True when a data part draws no panel of its own: inside one stage panel, or on the stage of the voice mode (DataPanel). */
 @Composable private fun noDataPanel()=LocalInDataPanel.current || LocalLiveUi.current?.stage == true
 /** The height of a chart and the widest bar (target `.chart`: 190 px high, bars at most 76 px wide). */
-private val CHART_HEIGHT=190.dp
+internal val CHART_HEIGHT=190.dp
 private val CHART_BAR=76.dp
 /** A chart of at most this many points shows a label and a value at each point (block 2 plan, D8). */
 private const val LABELED_POINTS=8
@@ -2721,10 +2723,14 @@ private const val LABELED_POINTS=8
     val marked=if(node.has("selectedKeyBind")) ToolUiCatalog.value(state,node.getString("selectedKeyBind")) as String else ""
     val markedIndex=(0 until categories.length()).firstOrNull {categories.get(it).toString() == marked} ?: -1
     val series=node.getJSONArray("series")
-    val values = List(series.length()) { index ->
-        ToolUiCatalog.value(state, series.getJSONObject(index).getString("bind")) as JSONArray
-    }
+    val values = List(series.length()) { index -> ToolUiCatalog.seriesValues(series.getJSONObject(index), state) }
     val kind = node.getString("kind")
+    // The numbers of a data form are in its language (brief-plot A2).
+    val lang = node.optString("lang").ifEmpty { null }
+    val all=values.flatMap {points -> (0 until points.length()).map {points.getDouble(it)}}
+    // A3: a bar or line chart with each value above 0 draws on a log scale when the form states it, or when its largest value is 1000 times its
+    // smallest or more, so each bar has a visible height.
+    val log = kind in setOf("bar", "line") && all.isNotEmpty() && all.all { it > 0 } && (node.optString("scale") == "log" || all.max() / all.min() >= 1000)
     val pie = kind == "pie"
     val pieTotal = if (pie) (0 until categories.length()).sumOf { values.single().getDouble(it) } else 0.0
     val scheme = MaterialTheme.colorScheme
@@ -2739,6 +2745,7 @@ private const val LABELED_POINTS=8
     }
     Column(modifier,verticalArrangement=Arrangement.spacedBy(8.dp)) {
         if(showsToolHeading(node.getString("text"), heading)) Text(node.getString("text"),style=MaterialTheme.typography.titleMedium)
+        if(log) LogScaleLine(lang)
         if (categories.length() == 0 || pie && pieTotal == 0.0) {
             val empty = miniAppString(R.string.tool_chart_empty)
             Text(empty, if (categories.length() == 0) Modifier else Modifier.semantics { contentDescription = "$empty. $description" })
@@ -2760,15 +2767,21 @@ private const val LABELED_POINTS=8
         } else DataPanel {
           // The chart sits in one stage panel (C6).
           Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
-            val range=ToolUiCatalog.chartRange(node,state)
+            val range=if(log) all.min() to all.max() else ToolUiCatalog.chartRange(node,state)
             val labeled=categories.length() <= LABELED_POINTS
-            fun number(value: Double)=dataValue(if(value % 1.0 == 0.0 && abs(value) < 1e15) value.toLong().toString() else value.toString())
+            // The value of a point is short (dataNumber), and the range line keeps the exact digits of a whole number (addendum 1). No E on the screen.
+            fun number(value: Double)=dataNumber(value,lang)
+            fun exact(value: Double)=if(value % 1.0 == 0.0 && abs(value) < 1e15) dataValue(value.toLong().toString()) else number(value)
             // A labeled chart shows each value over its point, so the range line would say the same a second time.
-            if(!labeled) Text("${number(range.first)} — ${number(range.second)}",style=MaterialTheme.typography.labelSmall)
+            if(!labeled) Text("${exact(range.first)} — ${exact(range.second)}",style=MaterialTheme.typography.labelSmall)
             // A bar starts at zero. A line leaves 15 % of its range free under its lowest point and over its highest point, and it goes under
             // zero only when a value does, so a small change does not look like a fall to the base line.
-            val all=values.flatMap {points -> (0 until points.length()).map {points.getDouble(it)}}
-            val (low,high)=if(kind == "line" && labeled) {
+            // A log scale holds the logarithms: the lowest value keeps a visible height over the base line.
+            val (low,high)=if(log) {
+                val (least,most)=kotlin.math.log10(all.min()) to kotlin.math.log10(all.max())
+                val pad=maxOf(0.3,(most-least)*0.12)
+                (least-pad) to most+(if(kind == "line" && labeled) pad else 0.0)
+            } else if(kind == "line" && labeled) {
                 val span=(all.max()-all.min()).takeIf {it > 0} ?: maxOf(1.0,abs(all.max())*0.1)
                 (all.min()-span*0.15).let {if(all.min() >= 0) maxOf(0.0,it) else it} to all.max()+span*0.15
             } else range
@@ -2787,16 +2800,25 @@ private const val LABELED_POINTS=8
                 val top=if(labeled && series.length() == 1) (valueStyle.lineHeight.toPx()+4.dp.toPx()) else 0f
                 // A line keeps the same room at the bottom for the value under a low point.
                 val bottom=if(kind == "bar") 0f else top
-                fun y(value: Double)=(top+(1.0-(value-low)/(high-low))*(size.height-top-bottom)).toFloat().coerceIn(top,size.height-bottom)
+                fun y(value: Double)=(top+(1.0-((if(log) kotlin.math.log10(value) else value)-low)/(high-low))*(size.height-top-bottom)).toFloat().coerceIn(top,size.height-bottom)
                 // One base line and no grid line (target `.chart`).
-                val baseline=if(kind == "line") size.height else y(0.0)
+                val baseline=if(kind == "line" || log) size.height else y(0.0)
                 drawLine(axis,Offset(0f,baseline),Offset(size.width,baseline),strokeWidth=2.dp.toPx())
+                // The values take one size that fits the width of a point, down to the floor. A value that would stand on another is left out.
+                val widest=if(labeled && series.length() == 1) (0 until values[0].length()).maxOfOrNull {measurer.measure(number(values[0].getDouble(it)),valueStyle).size.width} ?: 0 else 0
+                val room=size.width/maxOf(1,categories.length())-2.dp.toPx()
+                val fitted=if(widest <= room) valueStyle else valueStyle.copy(fontSize=maxOf(AlphaStyle.fitFloor.value,valueStyle.fontSize.value*room/widest).sp)
+                val drawn=mutableListOf<Rect>()
                 // A value over [edge], or under it with [below]. [side] 1 puts it right of x, -1 left of x, and 0 centers it.
                 fun value(text: String,x: Float,edge: Float,marked: Boolean,below: Boolean=false,side: Int=0) {
-                    val laid=measurer.measure(text,valueStyle.copy(color=ink))
+                    val laid=measurer.measure(text,fitted.copy(color=ink))
                     val left=when(side) {0 -> x-laid.size.width/2f; 1 -> x+2.dp.toPx(); else -> x-laid.size.width-2.dp.toPx()}
                     val upper=if(below) edge else edge-laid.size.height
-                    drawText(laid,topLeft=Offset(left.coerceIn(0f,maxOf(0f,size.width-laid.size.width)),upper.coerceIn(0f,maxOf(0f,size.height-laid.size.height))))
+                    val at=Offset(left.coerceIn(0f,maxOf(0f,size.width-laid.size.width)),upper.coerceIn(0f,maxOf(0f,size.height-laid.size.height)))
+                    val box=Rect(at,Size(laid.size.width.toFloat(),laid.size.height.toFloat()))
+                    if(drawn.any {it.inflate(1.dp.toPx()).overlaps(box)}) return
+                    drawn+=box
+                    drawText(laid,topLeft=at)
                 }
                 values.forEachIndexed { s, points ->
                     // A labeled point sits over the middle of its label.
@@ -2830,15 +2852,43 @@ private const val LABELED_POINTS=8
                     }
                 }
             }
-            if(labeled) Row(Modifier.fillMaxWidth()) {
-                repeat(categories.length()) {index ->
+            if(labeled) BoxWithConstraints(Modifier.fillMaxWidth()) {
+              // A4: a label wraps at a space, else its text gets smaller down to the floor, else it is cut with "…": never a break inside a word.
+              // All labels take one size: the largest at which each word fits its cell. When a word fits at no size, the labels stand in two
+              // staggered rows, so each one has the width of two points. A word that still fits at no size is cut.
+              val count=categories.length()
+              val gap=with(LocalDensity.current) {4.dp.roundToPx()}
+              val base=MaterialTheme.typography.bodySmall
+              fun style(index: Int,size: TextUnit)=base.copy(fontSize=size,fontWeight=if(index == markedIndex) FontWeight.ExtraBold else base.fontWeight)
+              val words=List(count) {categories.get(it).toString().split(' ')}
+              fun fits(index: Int,size: TextUnit,cell: Int)=words[index].all {measurer.measure(it,style(index,size)).size.width <= cell}
+              val staggered=count > 1 && words.indices.any {!fits(it,AlphaStyle.fitFloor,constraints.maxWidth/count-gap)}
+              val cell=constraints.maxWidth/count*(if(staggered) 2 else 1)-gap
+              val cut=words.indices.map {!fits(it,AlphaStyle.fitFloor,cell)}
+              val size=generateSequence(base.fontSize.value) {it-1f}.takeWhile {it >= AlphaStyle.fitFloor.value}.map {it.sp}
+                  .firstOrNull {size -> words.indices.all {cut[it] || fits(it,size,cell)}} ?: AlphaStyle.fitFloor
+              Layout({
+                repeat(count) {index ->
                     val label=categories.get(index).toString()
                     val press=if(action.isNotEmpty()) Modifier.clickable(enabled=enabled,role=Role.Button) {event(action,label)} else Modifier
                     val mark=if(node.has("selectedKeyBind")) Modifier.semantics {selected=index == markedIndex} else Modifier
-                    Text(label,Modifier.weight(1f).then(press).then(mark).padding(horizontal=2.dp),style=MaterialTheme.typography.bodySmall,textAlign=TextAlign.Center,
+                    val shown=style(index,if(cut[index]) AlphaStyle.fitFloor else size)
+                    val oneLine=cut[index] || staggered
+                    Text(label,press.then(mark),style=shown,textAlign=TextAlign.Center,
                         color=if(index == markedIndex) scheme.onSurface else scheme.onSurfaceVariant,
-                        fontWeight=if(index == markedIndex) FontWeight.ExtraBold else null,maxLines=2,overflow=TextOverflow.Ellipsis)
+                        maxLines=if(oneLine) 1 else 2,softWrap=!oneLine,overflow=TextOverflow.Ellipsis,autoSize=if(cut[index]) null else WholeWordAutoSize(AlphaStyle.fitFloor,shown.fontSize))
                 }
+              },Modifier.fillMaxWidth()) {measurables,outer ->
+                // Each label stands centered under its point: in one row, or the second, fourth, and so on in a second row.
+                val each=outer.maxWidth.toFloat()/count
+                val placed=measurables.map {it.measure(Constraints(maxWidth=cell))}
+                val line=placed.maxOf {it.height}
+                layout(outer.maxWidth,line*(if(staggered) 2 else 1)) {
+                    placed.forEachIndexed {index,label ->
+                        label.place(((index+.5f)*each-label.width/2f).roundToInt().coerceIn(0,maxOf(0,outer.maxWidth-label.width)),if(staggered) index%2*line else 0)
+                    }
+                }
+              }
             } else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {Text(categories.get(0).toString(),Modifier.weight(1f),style=MaterialTheme.typography.labelSmall); if(categories.length()>1) Text(categories.get(categories.length()-1).toString(),Modifier.weight(1f),style=MaterialTheme.typography.labelSmall,textAlign=TextAlign.End)}
             // The heading already names one series with its own text, so that caption would show the title a second time (L3 decision 1).
             val named = series.length() == 1 && series.getJSONObject(0).getString("text") == node.getString("text")

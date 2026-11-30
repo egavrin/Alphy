@@ -57,10 +57,11 @@ const EVIDENCE = ROOT + "evidence/modelcheck/";
  * The approval of the design of 2026-11-21 (docs/superpowers/specs/2026-11-21-stage-templates-stream-design.md, section 7) adds at most 150 calls of the template check.
  * The owner raised both caps by 2000 on 2026-11-22 (block 2 plan, stage 5), and the dispatch of stage 7 raised both by 200. The cap of each stage stays in its dispatch.
  * Stage 2 of the style system (detailed and neat pictures, 2026-11-30) raised both caps by 300, and the SVG pictures job (2026-11-30) by its 347 calls.
+ * The science questions and the data form plot (2026-12-01) raised both caps by 400, under the owner's standing limit of 2000 calls for a stage.
  */
-export const LIMIT = 3536;
-/** The calls of the template check, the labels that start with tpl-: at most 2997, whatever the calls of the other labels are. */
-export const TEMPLATE_LIMIT = 2997;
+export const LIMIT = 3936;
+/** The calls of the template check, the labels that start with tpl-: at most 3397, whatever the calls of the other labels are. */
+export const TEMPLATE_LIMIT = 3397;
 /** The saved reports of today's agent loop: final-30d43aa, and for the 11 cases that it lacks, the first showcase run of 2026-11-16. */
 const REPORTS = ["/Users/egavrin/Documents/alpha/alphy-agent-evidence-2026-11-17/final-30d43aa/", "/Users/egavrin/Documents/alpha/alphy-agent-evidence-2026-11-16/showcase1/"];
 /** The output limit of the agent call of the app (ToolEngine.kt 131072, capped by OpenAiProfile.maxOutputTokens). */
@@ -664,7 +665,7 @@ export function rejectKind(value, excerpts) {
 }
 /**
  * The numbers of the bars of the data family (block 2 plan, gate of M1). A file is clean at the first try when the first reply compiles with no fault,
- * the host check rejects none of its values, and its form fits the expect of its request: "data" a comparison, a table, or a chart, "nodata" a
+ * the host check rejects none of its values, and its form fits the expect of its request: "data" a comparison, a table, a chart, or a plot, "nodata" a
  * nodata card, "outside" an outside reply, and "any" each of these. Each rejected value is an invented value or a candidate false reject (rejectKind).
  * The host check shows no rejected value, so a searched form on the screen holds no number that its excerpts do not hold.
  */

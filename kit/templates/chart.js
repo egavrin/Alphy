@@ -8,13 +8,13 @@ import { DATA_BUDGET, cardLine, SOURCE_LINE, checkSource, contextFaults, cutLabe
 function partFault(tree) {
   if (tree.k !== "call" || tree.name !== "point" || tree.args.length !== 2 || Object.keys(tree.named).length) return "a point is point(LABEL, NUMBER)";
   if (!isText(tree.args[0]) || !tree.args[0].v.trim()) return "the label is a text in quotes";
-  return numberOf(tree.args[1]) === undefined ? "the value of a point is a number with no quotes and no unit, such as 88" : null;
+  return !Number.isFinite(numberOf(tree.args[1])) ? "the value of a point is a number with no quotes and no unit, such as 88" : null;
 }
 
 export const CHART = {
   word: "chart",
   family: "data",
-  head: { name: "kind", values: ["bar", "line"] },
+  head: [{ name: "kind", values: ["bar", "line"] }, { name: "scale", values: ["log"] }],
   text: "control, p1 to p8 (at most 8 points), and card",
   values: [CONTROL_VALUE],
   whole: { line: "p", count: 2, fault: "chart: the form needs 2 points with no fault" },
@@ -24,7 +24,10 @@ export const CHART = {
   start: ({ call }) => markStart(call),
   check: checkSource,
   fill: dataFill((head, parts) => {
-    const points = parts.map(({ tree: { args: [label, value] } }) => `{label: ${show(label)}, value: ${numberOf(value)}}`);
-    return points.length ? `Chart([${points.join(", ")}], $label, $value, label=${show(head.args[0])}, kind=${show(head.named.kind ?? { k: "lit", v: "bar" })}, bind=$/v)` : null;
+    // The host draws the values of data= (run.js chart). The state field of the values holds them within 2^53 (rows.js cast).
+    const values = parts.map(({ tree: { args: [, value] } }) => numberOf(value)), labels = parts.map(({ tree: { args: [label] } }, index) => `{label: ${show(label)}, value: ${values[index]}}`);
+    const scale = head.named.scale ? `, scale: ${show(head.named.scale)}` : "";
+    return labels.length ? `Chart([${labels.join(", ")}], $label, $value, label=${show(head.args[0])}, kind=${show(head.named.kind ?? { k: "lit", v: "bar" })}, bind=$/v, `
+      + `data={lang: ${show(head.named.lang)}${scale}, series: [{text: ${show(head.args[0])}, values: [${values.join(", ")}]}]})` : null;
   }),
 };

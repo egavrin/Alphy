@@ -17,6 +17,31 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * A chat with one saved app [id] of [spec] in a fixture named after it, opened from its chat card: [exercise] runs on the open app. The app
+ * stays in the store, and no model call runs. The chart and the plot tests share it.
+ */
+internal fun withSavedDataTool(robot: ShellRobot, id: String, spec: ToolSpec, exercise: (ToolStore, ShellFixture) -> Unit) {
+    val fixture = ShellFixture("plan11-$id")
+    try {
+        ToolStore(fixture.context, "${fixture.name}.db-tools.db").use { tools ->
+            tools.saveTool(ToolRecord(id, 1, 1, spec.json, spec.initialState, spec.ui.toString(), "chat", true), true)
+            fixture.store.saveConversation(Conversation("chat", "Графики", 1, 1, messages = listOf(
+                Message("artifact", "assistant", "", 1, "complete", toolId = id, toolRevision = 1),
+            )))
+            fixture.store.seedOpenChat("chat")
+            fixture.install()
+            fixture.launch().use {
+                robot.click(robot.text(R.string.tool_open))
+                robot.waitUntil { fixture.model?.tools?.busy == false }
+                exercise(tools, fixture)
+                assertFalse(checkNotNull(tools.tool(id)).archived)
+                assertEquals(0, fixture.provider.calls)
+            }
+        }
+    } finally { fixture.remove() }
+}
+
 class ChartWorkflowTest {
     private val robot = ShellRobot("plan11-charts")
     private val title = "Продажи по месяцам"
@@ -180,28 +205,51 @@ class ChartWorkflowTest {
         }
     }
 
+    /**
+     * The masses of the planets (sci-a-s8 step 1, brief-plot A1 and A3): the values of a data form stand in the node, the chart draws on a log
+     * scale with its quiet line, and each bar has a visible height. The state held 2^53 for each planet before.
+     */
+    @Test fun theMassesOfThePlanetsDrawOnALogScaleWithEachBarVisible() {
+        val planets = listOf("Меркурий", "Венера", "Земля", "Марс", "Юпитер", "Сатурн", "Уран", "Нептун")
+        val masses = listOf(3.3011e23, 4.8675e24, 5.9724e24, 6.4171e23, 1.8982e27, 5.6834e26, 8.681e25, 1.02413e26)
+        val node = JSONObject().put("type", "chart").put("kind", "bar").put("text", title).put("categories", "categories").put("lang", "ru")
+            .put("series", JSONArray(listOf(JSONObject().put("text", title).put("values", JSONArray(masses)))))
+        val spec = ToolSpec.parse(definition(node, JSONObject().put("categories", JSONArray(planets)).put("values", JSONArray(List(8) { 0 }))).toString())
+        // A series with a value for each category and no other: 7 values or a text value are refused.
+        for (values in listOf(JSONArray(masses.drop(1)), JSONArray(masses.map { it.toString() }))) {
+            val wrong = JSONObject(node.toString()).put("series", JSONArray(listOf(JSONObject().put("text", title).put("values", values))))
+            assertTrue(runCatching { ToolSpec.parse(definition(wrong, JSONObject().put("categories", JSONArray(planets)).put("values", JSONArray(List(8) { 0 }))).toString()) }.isFailure)
+        }
+        withSavedChart(spec) { _, _ ->
+            val canvas = robot.waitFor("$title. $title: " + planets.zip(masses).joinToString("") { (planet, mass) -> "$planet $mass; " })
+            assertTrue(robot.texts().contains(robot.text(R.string.tool_chart_log)))
+            val bounds = Rect().also(canvas::getBoundsInScreen)
+            robot.awaitFrames(2)
+            val image = checkNotNull(robot.automation.takeScreenshot())
+            try {
+                val background = image.getPixel(bounds.left + 2, bounds.top + bounds.height() / 2)
+                val low = bounds.bottom - (bounds.height() * .06f).toInt()
+                val bars = planets.indices.map { index -> image.getPixel(bounds.left + ((index + .5f) * bounds.width() / planets.size).toInt(), low) }
+                assertTrue("Each bar has a visible height: $bars on $background", bars.none { it == background })
+            } finally { image.recycle() }
+        }
+    }
+
+    /** A4 (sci-a-s8 step 2): a point label never breaks inside a word. A long word gets smaller, else it is cut with "…", on one line. */
+    @Test fun aLongOneWordLabelNeverBreaksInsideTheWord() {
+        val labels = listOf("Кислород", "Кремний", "Алюминий", "Железо", "Кальций", "Натрий", "Электрокардиограф", "Fe")
+        val values = listOf(46, 28, 8, 5, 4, 3, 2, 2)
+        val spec = ToolSpec.parse(definition(chart("bar"), state(labels, values)).toString())
+        withSavedChart(spec) { _, _ ->
+            robot.waitFor(description(labels, values))
+            val heights = labels.associateWith { label -> Rect().also(robot.reveal(label)::getBoundsInScreen).height() }
+            for (label in labels) assertTrue("$label: $heights", heights.getValue(label) <= heights.getValue("Fe") + 2)
+        }
+    }
+
     private fun assertVisible(label: String) = robot.reveal(label).also { assertTrue(label, it.isVisibleToUser) }
 
-    private fun withSavedChart(spec: ToolSpec, exercise: (ToolStore, ShellFixture) -> Unit) {
-        val fixture = ShellFixture("plan11-chart")
-        try {
-            ToolStore(fixture.context, "${fixture.name}.db-tools.db").use { tools ->
-                tools.saveTool(ToolRecord("chart", 1, 1, spec.json, spec.initialState, spec.ui.toString(), "chat", true), true)
-                fixture.store.saveConversation(Conversation("chat", "Графики", 1, 1, messages = listOf(
-                    Message("artifact", "assistant", "", 1, "complete", toolId = "chart", toolRevision = 1),
-                )))
-                fixture.store.seedOpenChat("chat")
-                fixture.install()
-                fixture.launch().use {
-                    robot.click(robot.text(R.string.tool_open))
-                    robot.waitUntil { fixture.model?.tools?.busy == false }
-                    exercise(tools, fixture)
-                    assertFalse(checkNotNull(tools.tool("chart")).archived)
-                    assertEquals(0, fixture.provider.calls)
-                }
-            }
-        } finally { fixture.remove() }
-    }
+    private fun withSavedChart(spec: ToolSpec, exercise: (ToolStore, ShellFixture) -> Unit) = withSavedDataTool(robot, "chart", spec, exercise)
 
     private fun description(labels: List<String>, values: List<Int>, texts: List<String> = listOf(series)) = buildString {
         append("$title. ")

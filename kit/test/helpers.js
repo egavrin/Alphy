@@ -87,3 +87,6 @@ export function gateEach(gate) {
   beforeEach(() => { settings.gate = gate; });
   afterEach(() => { settings.gate = "smoke"; settings.now = clock; });
 }
+
+/** Each node of a ui tree for which test is true. */
+export const nodes = (node, test) => (!node || typeof node !== "object" ? [] : [...(test(node) ? [node] : []), ...(node.children ?? []).flatMap((child) => nodes(child, test))]);

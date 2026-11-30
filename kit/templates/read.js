@@ -169,7 +169,7 @@ const optionsFrom = (line, head) => ({ picture: line("picture") && entryOf(line(
 export const READ = {
   word: "read",
   text: `picture, whole, legend, u1 to u${MOST} (1 to ${MOST} units), control, caption, and say`,
-  head: { name: "dir", values: ["ltr", "rtl"] },
+  head: [{ name: "dir", values: ["ltr", "rtl"] }],
   values: [CONTROL_VALUE],
   whole: { line: "u", count: 1, fault: "read: the screen needs at least 1 unit with no fault" },
   // The grid comes from the count of the units, the marks of the lines before them, and the stepper, so the first frame waits for the control or a

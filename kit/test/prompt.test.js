@@ -317,7 +317,7 @@ test("each example of Template data compiles clean with its narration, and a sea
     if (data) expect([request, step.result.rejected]).toEqual([request, null]);
     words.push(step.result.template);
   }
-  expect(words.sort()).toEqual(["chart", "compare", "nodata", "table"]);
+  expect(words.sort()).toEqual(["chart", "compare", "nodata", "plot", "plot", "table"]);
 });
 
 test("the section Template data states the caps of the data forms", () => {

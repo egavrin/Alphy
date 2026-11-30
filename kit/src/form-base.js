@@ -131,16 +131,20 @@ export function cutLong(tree, at, cap) {
 }
 
 /**
- * The fault of the first line. head is the named argument of a template beyond lang= and palette=, such as {name: "kind", values: ["bar",
- * "line"]} of chart: its value is one of values.
+ * The fault of the first line. head lists the named arguments of a template beyond lang= and palette=, such as [{name: "kind", values: ["bar",
+ * "line"]}] of chart: the value of each one is one of its values, or a text in quotes for {text: true}, which its line table cuts to its cap.
+ * Each one is optional. cutTitle is true for a template whose fill cuts a long title with "…" (plot), so a long title is no fault there.
  */
-export function headFault(tree, word, head) {
-  const extra = head?.name, [title, ...more] = tree.args ?? [], { lang, palette, [extra]: own, ...other } = tree.named ?? {};
-  if (tree.k !== "call" || more.length || Object.keys(other).length) return `the first line is ${word}(TITLE, lang=CODE, palette=NAME${extra ? `, ${extra}=…` : ""}), and palette= is optional`;
+export function headFault(tree, word, head = [], cutTitle = false) {
+  const extra = head.map((spec) => spec.name), [title, ...more] = tree.args ?? [], { lang, palette, ...other } = tree.named ?? {};
+  if (tree.k !== "call" || more.length || Object.keys(other).some((name) => !extra.includes(name))) {
+    return `the first line is ${word}(TITLE, lang=CODE, palette=NAME${extra.map((name) => `, ${name}=…`).join("")}), and palette= is optional`;
+  }
   if (!(isText(lang) && /^[a-z]{2}$/.test(lang.v))) return 'lang= is the two-letter code of the language of the request, such as "en"';
   if (palette && !(isText(palette) && PALETTES.includes(palette.v))) return `palette= is one of ${PALETTES.join(", ")}, and ${show(palette)} is not one`;
-  return textFault("the title", title, BUDGET.title)
-    ?? (own && !(isText(own) && head.values.includes(own.v)) ? `${extra}= is ${head.values.map((value) => JSON.stringify(value)).join(" or ")}, and ${show(own)} is not one` : null);
+  const named = head.map((spec) => [spec, other[spec.name]]).filter(([, node]) => node), wrong = named.find(([spec, node]) => (spec.text ? !isText(node) || !node.v.trim() : !(isText(node) && spec.values.includes(node.v))));
+  return textFault("the title", title, cutTitle ? Infinity : BUDGET.title)
+    ?? (wrong ? (wrong[0].text ? `${wrong[0].name}= is a text in quotes` : `${wrong[0].name}= is ${wrong[0].values.map((value) => JSON.stringify(value)).join(" or ")}, and ${show(wrong[1])} is not one`) : null);
 }
 
 /** The form of a value in the forms of a line entry: a list of argument kinds, a function that checks the value, or null for no call of a form. */

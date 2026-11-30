@@ -105,7 +105,9 @@ object ToolUiCatalog {
         add(entry("progressRing",setOf("bind","min","max","indeterminate","size","children"),Projection.TEXT,setOf("number")))
         add(entry("emoji",setOf("value","bind","size"),Projection.OMIT,setOf("string")))
         // A chart with action marks one category: a tap on a point sends it, and selectedKeyBind holds it (block 2 plan, D8).
-        add(entry("chart",setOf("kind","categories","series","action","selectedKeyBind")))
+        add(entry("chart",setOf("kind","categories","series","action","selectedKeyBind","lang","scale")))
+        // The plot of a data form (brief-plot B): its series and notes are values of the node, and it binds no state.
+        add(entry("plot",setOf("xTitle","yTitle","xScale","yScale","lang","series","notes")))
         add(entry("image",setOf("bind","resourceId","assetSlot","fit"),binding=setOf("string")))
         add(entry("video", setOf("bind", "action"), binding = setOf("string"), action = true)
             .let { it.copy(properties = it.properties - "interactions") })
@@ -598,6 +600,7 @@ object ToolUiCatalog {
                     }
                 }
                 "chart" -> validateChart(node,fields,state,trace,location,schemaOnly)
+                "plot" -> validatePlot(node,trace,location)
                 "image" -> {
                     trace.checking("image_handle",location,"opaque_resource_handle",node) {
                         require(listOf("bind", "resourceId", "assetSlot").count(node::has) == 1)
@@ -706,6 +709,7 @@ object ToolUiCatalog {
                     "text" -> work+=node.optJSONArray("spans")?.length() ?: 0
                     in choiceTypes -> work+=node.getJSONArray("options").length()
                     "chart" -> work+=(value(values,node.getString("categories")) as JSONArray).length()*node.getJSONArray("series").length()
+                    "plot" -> work+=node.getJSONArray("series").let {series -> (0 until series.length()).sumOf {series.getJSONObject(it).getJSONArray("points").length()}}+(node.optJSONArray("notes")?.length() ?: 0)
                     "image" -> trace.checking("render_image_limit", location, "images_at_most_$MAX_IMAGES", node, images + 1) {
                         require(++images <= MAX_IMAGES) {"Native UI exceeds its image limit ($MAX_IMAGES)."}
                     }
@@ -869,11 +873,15 @@ object ToolUiCatalog {
         }
         repeat(series.length()) {
             trace.checking("chart_series_entry","$location.series[$it]","aligned_numeric_array",series.opt(it)) {
-                val entry=series.getJSONObject(it); require(ToolValueSchema.keys(entry) == setOf("text","bind"))
+                val entry=series.getJSONObject(it); require(ToolValueSchema.keys(entry) in setOf(setOf("text","bind"),setOf("text","values")))
                 require(entry.get("text") is String && entry.getString("text").length in 1..100)
-                val contract=schema(fields,entry.getString("bind")); require(contract is JSONObject && contract.getString("type") == "array" && contract.get("items") == "number")
-                val values=if(schemaOnly) JSONArray() else value(state,entry.getString("bind")) as JSONArray
-                require(values.length() == categories.length()); if(!schemaOnly) ToolValueSchema.validate(contract,values)
+                // The values of a data form stand in the series: any finite numbers, one for each category (brief-plot A1).
+                val values=if(entry.has("values")) entry.get("values").also {values -> require(values is JSONArray && (0 until values.length()).all {finite(values.opt(it))})} as JSONArray
+                else {
+                    val contract=schema(fields,entry.getString("bind")); require(contract is JSONObject && contract.getString("type") == "array" && contract.get("items") == "number")
+                    (if(schemaOnly) JSONArray() else value(state,entry.getString("bind")) as JSONArray).also {if(!schemaOnly) ToolValueSchema.validate(contract,it)}
+                }
+                require((schemaOnly && entry.has("values")) || values.length() == categories.length())
                 if (pie) {
                     trace.checking("chart_pie_values","$location.series[$it].bind","nonnegative_numeric_array",values,values.length()) {
                         require((0 until values.length()).all { index -> values.getDouble(index) >= 0.0 })
@@ -884,6 +892,10 @@ object ToolUiCatalog {
         trace.checking("chart_category_values","$location.categories","declared_category_values",categories,categories.length()) {
             if(!schemaOnly) ToolValueSchema.validate(categorySchema,categories)
         }
+        trace.checking("chart_data","$location.lang","short_language_and_log_scale",node.opt("lang")) {
+            require(!node.has("lang") || node.get("lang").let {it is String && it.length in 1..16})
+            require(!node.has("scale") || node.get("scale") == "log")
+        }
         if(node.has("selectedKeyBind")) {
             require(node.has("action") && node.get("selectedKeyBind") is String && schema(fields,node.getString("selectedKeyBind")) == "string")
             if(!schemaOnly) {
@@ -892,10 +904,44 @@ object ToolUiCatalog {
             }
         }
     }
+    /** The values of a series of a chart: written in the node by a data form, or bound to the state. */
+    fun seriesValues(series: JSONObject, state: JSONObject): JSONArray = series.optJSONArray("values") ?: value(state,series.getString("bind")) as JSONArray
+    private fun finite(value: Any?) = value is Number && value.toDouble().isFinite()
+    /** The caps of a plot node: series, points of a series, notes, and the characters of a text. */
+    const val PLOT_SERIES = 3
+    const val PLOT_POINTS = 64
+    const val PLOT_NOTES = 6
+    private fun validatePlot(node: JSONObject, trace: ToolUiValidationTrace?, location: String) {
+        trace.checking("plot_axes","$location","plot_titles_scales_language",node) {
+            require(node.get("text").let {it is String && it.length in 1..100})
+            for(title in listOf("xTitle","yTitle")) require(!node.has(title) || node.get(title).let {it is String && it.length <= 100})
+            for(scale in listOf("xScale","yScale")) require(!node.has(scale) || node.get(scale) in setOf("linear","log"))
+            require(!node.has("lang") || node.get("lang").let {it is String && it.length in 1..16})
+        }
+        val series=trace.checking("plot_series","$location.series","series_1_$PLOT_SERIES",node.opt("series"),node.optJSONArray("series")?.length()) {
+            node.getJSONArray("series").also {require(it.length() in 1..PLOT_SERIES)}
+        }
+        repeat(series.length()) { index ->
+            trace.checking("plot_series_entry","$location.series[$index]","kind_text_points_1_$PLOT_POINTS",series.opt(index)) {
+                val entry=series.getJSONObject(index); require(ToolValueSchema.keys(entry) == setOf("kind","text","points"))
+                require(entry.get("kind") in setOf("line","dots","curve") && entry.get("text").let {it is String && it.length in 1..100})
+                val points=entry.getJSONArray("points"); require(points.length() in 1..PLOT_POINTS)
+                repeat(points.length()) {require(points.get(it).let {pair -> pair is JSONArray && pair.length() == 2 && finite(pair.opt(0)) && finite(pair.opt(1))})}
+            }
+        }
+        trace.checking("plot_notes","$location.notes","notes_at_most_$PLOT_NOTES",node.opt("notes"),node.optJSONArray("notes")?.length()) {
+            val notes=node.optJSONArray("notes") ?: JSONArray(); require(!node.has("notes") || node.get("notes") is JSONArray)
+            require(notes.length() <= PLOT_NOTES)
+            repeat(notes.length()) {
+                val note=notes.getJSONObject(it); require(ToolValueSchema.keys(note) == setOf("x","y","text"))
+                require(finite(note.opt("x")) && finite(note.opt("y")) && note.get("text").let {text -> text is String && text.length in 1..100})
+            }
+        }
+    }
     fun chartRange(node: JSONObject, state: JSONObject): Pair<Double,Double> {
         var low=Double.POSITIVE_INFINITY; var high=Double.NEGATIVE_INFINITY
         val series=node.getJSONArray("series")
-        repeat(series.length()) { index -> val values=value(state,series.getJSONObject(index).getString("bind")) as JSONArray
+        repeat(series.length()) { index -> val values=seriesValues(series.getJSONObject(index),state)
             repeat(values.length()) {val v=values.getDouble(it); low=min(low,v); high=max(high,v)} }
         if(!low.isFinite()) return 0.0 to 1.0
         if(node.getString("kind") == "bar") {low=min(0.0,low); high=max(0.0,high)}

@@ -127,7 +127,7 @@ export function readTemplate(text) {
   const values = ready.values.filter((value) => !value.line || rest.some((raw) => lineOf(raw)?.name === value.line));
   const readable = (node) => node.k === "path" && node.abs && node.segs.length === 1 && values.some((value) => value.name === node.segs[0]);
   const read = (raw, parse) => { try { return parse(raw.trim()); } catch (failure) { if (failure instanceof DslError) return failure; throw failure; } };
-  const head = read(first, parseExpression), headless = head instanceof DslError ? head.message : headFault(head, word, ready.head);
+  const head = read(first, parseExpression), headless = head instanceof DslError ? head.message : headFault(head, word, ready.head, ready.cutTitle);
   if (headless) fault(word, headless);
   lines.push({ name: word, raw: first.trim(), tree: headless ? null : head });
   const context = { lines, lang: head?.named?.lang?.v };

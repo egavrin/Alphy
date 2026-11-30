@@ -56,10 +56,10 @@ internal object GenerationLanguage {
         fun visit(value: Any?) {
             when (value) {
                 is JSONObject -> {
-                    for (key in listOf("text", "emptyText")) {
+                    for (key in listOf("text", "emptyText", "xTitle", "yTitle")) {
                         value.optString(key).takeIf(String::isNotBlank)?.let(::add)
                     }
-                    for (key in listOf("children", "rowTemplate", "options", "rowActions", "columns", "series")) {
+                    for (key in listOf("children", "rowTemplate", "options", "rowActions", "columns", "series", "notes")) {
                         visit(value.opt(key))
                     }
                 }

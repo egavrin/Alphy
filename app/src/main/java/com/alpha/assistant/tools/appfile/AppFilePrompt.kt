@@ -50,7 +50,7 @@ internal class AppFilePrompt(val system: String,
      * puts it: simple for a spoken request, so its picture comes fast, and medium for a typed one (the owner's settings of 2026-11-30).
      */
     fun pictureLevel(spoken: Boolean)=pictureLevels.getValue(if(spoken) "simple" else "medium")
-    /** True for a form of the data family: compare, table, chart, or nodata. */
+    /** True for a form of the data family: compare, table, chart, plot, or nodata. */
     fun isData(appFile: String)=dataHead.containsMatchIn(appFile.lineSequence().firstOrNull {it.isNotBlank()}.orEmpty())
 
     companion object {

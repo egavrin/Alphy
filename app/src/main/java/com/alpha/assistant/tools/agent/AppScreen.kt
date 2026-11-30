@@ -203,6 +203,7 @@ internal class AppScreen private constructor(val lines: List<String>, val visibl
                         val categories = runCatching { ToolUiCatalog.value(values, node.getString("categories")) as JSONArray }.getOrNull()
                         line(depth, "chart ${node.optString("kind")} ${quote(label)}: ${categories?.length() ?: 0} points")
                     }
+                    type == "plot" -> line(depth, "plot ${quote(label)}: ${node.optJSONArray("series")?.length() ?: 0} series")
                     type in setOf("calendar", "medicine", "navigation") ->
                         line(depth, "$type$id ${node.optString("capability")} ${node.optJSONObject("args")?.toString()?.take(200).orEmpty()}$off")
                     else -> {

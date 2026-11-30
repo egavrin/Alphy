@@ -31,6 +31,35 @@ export function cutLabels(tree, at, list) {
 /** The text of a value of a cell: a text in quotes as it is, or a number. Undefined for each other node. */
 export const cellText = (node) => (isText(node) ? node.v : numberOf(node) !== undefined ? String(numberOf(node)) : undefined);
 
+/** The languages whose decimal mark is a comma (core.js SIGNS), and the words of 10^6, 10^9, and 10^12 of the languages that have them. */
+const COMMA = new Set(["de", "es", "it", "pt", "tr", "ru", "fr", "pl", "uk"]);
+const WORDS = { ru: ["млн", "млрд", "трлн"], en: ["million", "billion", "trillion"] };
+const SUPER = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+/**
+ * A number of a data part as a person reads it (brief-plot A2), never in the exponent form with "E". The host has the same function
+ * (NativePlot.kt dataNumber), and both read the case table kit/test/fixtures/data-numbers.json. A whole number under 10^6 is its digits, in
+ * groups of three from 5 digits ("12 742"). From 10^6 to 10^15 it is 3 significant digits and the word of ru or en («1,08 млрд»), and each
+ * other language gets its whole digits. Above that and below 10^-4 it is 2 significant digits times a power of ten («1,9·10²⁷»). Each other
+ * number has at most 4 significant digits. The decimal mark follows the language.
+ */
+export function dataNumber(lang, x) {
+  if (!Number.isFinite(x) || x === 0) return x === 0 ? "0" : String(x);
+  const point = COMMA.has(lang) ? "," : ".", sign = x < 0 ? "-" : "", a = Math.abs(x);
+  const plain = (value) => String(value).replace(".", point).replace(/^\d{5,}/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, " "));
+  if (a >= 1e6 && a < 1e15 && !WORDS[lang]) return sign + plain(Math.round(a));
+  if (a >= 1e6 && a < 1e15) {
+    let step = Math.floor(Math.log10(a) / 3) - 2, shown = Number((a / Number(`1e${(step + 2) * 3}`)).toPrecision(3));
+    if (shown >= 1000) { step++; shown = Number((shown / 1000).toPrecision(3)); }
+    if (step < 3) return sign + plain(shown) + " " + WORDS[lang][step];
+  }
+  if (a >= 1e6 || a < 1e-4) {
+    let power = Math.floor(Math.log10(a)), shown = Number((a / Number(`1e${power}`)).toPrecision(2));
+    if (shown >= 10) { power++; shown = Number((shown / 10).toPrecision(2)); }
+    return sign + plain(shown) + "·10" + [...String(power)].map((char) => (char === "-" ? "⁻" : SUPER[char])).join("");
+  }
+  return sign + plain(Number.isInteger(a) ? a : Number(a.toPrecision(4)));
+}
+
 /** The fault of a label: a text in quotes that is not empty. A long one is cut (cutLabels), so it has no fault. */
 const labelFault = (what, node) => (!isText(node) ? `${what} is a text in quotes` : !node.v.trim() ? `${what} is empty` : null);
 
@@ -92,6 +121,8 @@ export const dataFill = (mainOf) => ({ head, parts, call, line }) => {
     top: (top.length ? top : ["data_wait"]).join(", "), wait: top.length ? undefined : "" };
 };
 
+/** A text that is a plain number, as a cell of a number has it (cellText): its figures, a point, and an exponent, with a sign. */
+const PLAIN_NUMBER = /^[-−]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
 /**
  * The line Table(TITLE, COLUMNS, ROWS, $/v) of the table of a form, with column= for a marked cell (its index among the columns, from 0).
  * signs= makes the table a comparison: one sign for each thing, "" for none (stage 5 look).
@@ -99,8 +130,10 @@ export const dataFill = (mainOf) => ({ head, parts, call, line }) => {
 export function tableLine(head, columns, rows, column, signs) {
   const list = (items) => `[${items.map((text) => show({ k: "lit", v: text })).join(", ")}]`;
   // A value that is a whole number of 5 or more digits shows a thin space between groups of three ("12 742"). The file keeps the value.
-  // Only a data form does this: in another app, such digits can be a code. The label of a row is its id, so it stays as written.
-  const shown = ([label, ...values]) => [label, ...values.map((text) => text.replace(/^([-−]?)(\d{5,})$/, (all, sign, digits) => sign + digits.replace(/\B(?=(\d{3})+$)/g, " ")))];
+  // Only a data form does this: in another app, such digits can be a code. The label of a row is its id, so it stays as written. A number in
+  // the exponent form shows in the data number format («1,9·10²⁷»): no E on the screen (brief-plot A2).
+  const lang = head.named.lang?.v, grouped = (text) => text.replace(/^([-−]?)(\d{5,})$/, (all, sign, digits) => sign + digits.replace(/\B(?=(\d{3})+$)/g, " "));
+  const shown = ([label, ...values]) => [label, ...values.map((text) => (PLAIN_NUMBER.test(text) && /e/i.test(text) ? dataNumber(lang, Number(text.replace("−", "-"))) : grouped(text)))];
   return `Table(${show(head.args[0])}, ${list(columns)}, [${rows.map(shown).map(list).join(", ")}], $/v${column > 0 ? `, column=${column}` : ""}${signs ? `, signs=${list(signs)}` : ""})`;
 }
 
@@ -123,32 +156,63 @@ export function sentences(text, count) {
  * dropped, so "12 742", "12,742", and "12742" are one number, and "3,5" is 3.5. A score such as "2:1" is its two numbers. The sign is not read:
  * "−5" and "5" are one number. Each number is its value as a text, such as "3.5", so "3.50" and "3.5" are one number.
  */
-export function numbersIn(text) {
-  const out = [], digits = /\d+(?:[    ,]\d{3}(?!\d))*(?:[.,]\d+)?/gu;
-  for (const [token] of String(text).matchAll(digits)) {
-    const plain = token.replace(/[    ]/gu, "").replace(/,(?=\d{3}(?!\d))/gu, "").replace(",", ".");
+export function numbersIn(text, scaled = false) {
+  const out = [], figures = /\d+(?:[    ,]\d{3}(?!\d))*(?:[.,]\d+)?(?:e[+-]?\d+)?/giu;
+  for (const match of String(text).matchAll(figures)) {
+    const plain = match[0].replace(/[    ]/gu, "").replace(/,(?=\d{3}(?!\d))/gu, "").replace(",", ".");
     out.push(String(Number(plain)));
+    // An excerpt that writes "1,5 млрд" holds 1500000000 too, the value that a plot writes on one axis.
+    const rest = scaled ? String(text).slice(match.index + match[0].length) : "", word = SCALE.exec(rest)?.[1].toLowerCase(), letter = !word && LETTER.exec(rest)?.[1];
+    if (word) out.push(String(Number(`${plain}e${SCALES.find(([start]) => word.startsWith(start))[1]}`)));
+    if (letter) out.push(String(Number(`${plain}e${LETTERS[letter.toLowerCase()]}`)));
   }
   return out;
 }
+/** The words of a scale after a number of an excerpt, and the power of ten of each one by its start. */
+const SCALE = /^[\s ]*(тыс|млн|млрд|трлн|миллион|миллиард|триллион|thousand|million|billion|trillion)/iu;
+const SCALES = [["тыс", 3], ["млн", 6], ["млрд", 9], ["трлн", 12], ["миллион", 6], ["миллиард", 9], ["триллион", 12], ["thousand", 3], ["million", 6], ["billion", 9], ["trillion", 12]];
+/**
+ * A scale letter straight after a number of an excerpt, such as 340M, 1.5B, 1T, or 10k, with no letter or digit after it: "5 MB", "3 m", and
+ * "2 Tesla" hold no scale. A table of model sizes wrote "340M", and the plot wrote 340000000 (live run of 2026-12-01).
+ */
+const LETTER = /^(k|K|M|B|T|bn|mn)(?![\p{L}\p{N}])/u;
+const LETTERS = { k: 3, m: 6, b: 9, t: 12, bn: 9, mn: 6 };
+/** A source mark of a reply, such as [1], [12], or [1, 2]: it is no value (fault 6 of the science questions). */
+const SOURCE_MARK = /\[\d+(?:\s*[,–-]\s*\d+)*\]/gu;
 
-/** The values of the cells and points of a data form that the host check reads: no label, no head, and no column that only counts the rows. */
-function checkedValues(read) {
+/**
+ * The values of the cells and points of a data form that the host check reads: no label, no head, and no column that only counts the rows.
+ * A point of a plot series of the kind line or dots and a note give their X and Y. A curve has no value to check: a formula gives it.
+ */
+function checkedValues(read, span) {
+  // An X from 1000 to 3000 with a fraction is a date inside a year, such as 2001.67 for «сентябрь 2001»: the check reads its year (addendum 2).
+  // A whole year inside the span of the years of the excerpts is a place on the axis, with no check: a source that writes "1959 to 2025" and
+  // its values in their order writes no year between. Each Y stays checked.
+  const year = (node) => {
+    const x = numberOf(node), dated = x >= 1000 && x < 3000;
+    if (dated && Number.isInteger(x) && span && x >= span[0] && x <= span[1]) return undefined;
+    return dated && !Number.isInteger(x) ? String(Math.floor(x)) : cellText(node);
+  };
   const rows = read.lines.filter((line) => line.tree?.k === "call" && line.tree.name === "row").map((line) => line.tree.args[1].items.map(cellText));
   const points = read.lines.filter((line) => line.tree?.k === "call" && line.tree.name === "point").map((line) => cellText(line.tree.args[1]));
+  const plotted = read.lines.filter((line) => line.tree?.k === "call" && ["line", "dots", "note"].includes(line.tree.name))
+    .flatMap(({ tree }) => (tree.name === "note" ? [tree.args.slice(0, 2)] : tree.args[1].items.map((pair) => pair.items))).flatMap(([x, y]) => [year(x), cellText(y)]);
   // A column whose values are 1, 2, 3, … in the order of the rows is a rank that the model adds, not a data value.
   const width = Math.max(0, ...rows.map((row) => row.length));
   const rank = (index) => rows.length > 1 && rows.every((row, at) => numbersIn(row[index] ?? "").join() === String(at + 1));
   const cells = [...Array(width).keys()].filter((index) => !rank(index)).flatMap((index) => rows.map((row) => row[index] ?? ""));
-  return [...cells, ...points].filter((text) => text !== undefined);
+  return [...cells, ...points, ...plotted].filter((text) => text !== undefined);
 }
 
 /**
  * The host check of a searched data form (block 2 plan, decision 3): {line} with the host line source = source(SITE, TIME) when each number of
  * a cell or a point is in the source excerpts, else {text, rejected}: the nodata file with the reason, and the value that no excerpt holds.
+ * A source mark in a value is no number of it.
  */
 export function checkSource(read, { excerpts, site, time }) {
-  const known = new Set(numbersIn(excerpts)), rejected = checkedValues(read).find((value) => numbersIn(value).some((number) => !known.has(number)));
+  const known = new Set(numbersIn(excerpts, true)), years = [...known].map(Number).filter((year) => Number.isInteger(year) && year >= 1000 && year < 3000);
+  const span = years.length > 1 ? [Math.min(...years), Math.max(...years)] : null;
+  const rejected = checkedValues(read, span).find((value) => numbersIn(value.replace(SOURCE_MARK, "")).some((number) => !known.has(number)));
   if (rejected !== undefined) return { text: rejectFile(read.lines[0].tree, rejected), rejected };
   return { line: `source = source(${show({ k: "lit", v: site })}, ${show({ k: "lit", v: time })})` };
 }

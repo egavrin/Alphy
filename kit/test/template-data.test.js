@@ -7,15 +7,13 @@ import { compileAppFile, compileStep, previewStep } from "../src/compile.js";
 import { checkData, mergeTemplate } from "../src/template.js";
 import { BUDGET } from "../src/form-base.js";
 import { DATA_BUDGET, numbersIn } from "../src/form-data.js";
-import { built, press, valueAt } from "./helpers.js";
+import { built, nodes, press, valueAt } from "./helpers.js";
 
 const template = (name) => readFileSync(new URL(`./fixtures/template/${name}.plan`, import.meta.url), "utf8");
 const step = (input) => compileStep({ read: true, previous: null, cap: 65536, plan: null, ...input });
 /** The text with the line NAME in place of the line of that name, or after the last line when the text has none. */
 const put = (text, name, line) => (new RegExp(`^${name} = .*$`, "m").test(text) ? text.replace(new RegExp(`^${name} = .*$`, "m"), line) : text + line + "\n");
 const named = (faults, name) => faults.filter((fault) => fault.startsWith(`${name}: `));
-/** Each node of a ui tree for which test is true. */
-const nodes = (node, test) => (!node || typeof node !== "object" ? [] : [...(test(node) ? [node] : []), ...(node.children ?? []).flatMap((child) => nodes(child, test))]);
 const main = (ui) => nodes(ui, (node) => node.type === "table" || node.type === "chart")[0];
 const CAPS = ["compare-caps", "table-caps", "chart-caps", "nodata-caps"];
 
@@ -145,12 +143,13 @@ test("the host check holds in the stream too: a searched frame shows no value th
 });
 
 test("a data form shows a whole number of 5 or more digits in groups of three, and the file keeps the value", async () => {
-  const text = 'table("Ocean areas", lang="en")\nhead = head(["Ocean", "Area, km²", "Depth, m"])\nr1 = row("Pacific", [165250000, "10994"])\nr2 = row("12345", [-15558000, 5450])\ncard = card("Largest", "The Pacific is the largest ocean.")\n';
+  const text = 'table("Ocean areas", lang="en")\nhead = head(["Ocean", "Area, km²", "Depth, m"])\nr1 = row("Pacific", [165250000, "10994"])\nr2 = row("12345", [-15558000, 5450])\nr3 = row("Jupiter", [1.8982e27, 0.5])\ncard = card("Largest", "The Pacific is the largest ocean.")\n';
   const { text: merged, result } = await step({ text });
   const shown = JSON.stringify(result.definition.initialState);
-  expect(["165\u2009250\u2009000", "10\u2009994", "-15\u2009558\u2009000", '"5450"'].filter((value) => !shown.includes(value))).toEqual([]);
+  // A number in the exponent form shows in the short number form: no text of a screen has the form with "E".
+  expect(["165\u2009250\u2009000", "10\u2009994", "-15\u2009558\u2009000", '"5450"', "1.9·10²⁷", '"0.5"'].filter((value) => !shown.includes(value))).toEqual([]);
   // The label of a row is its id, so it stays as written. The file stays as the model wrote it.
-  expect([shown.includes('"12345"'), merged.includes("165250000")]).toEqual([true, true]);
+  expect([shown.includes('"12345"'), merged.includes("165250000"), /\de\+/.test(shown)]).toEqual([true, true, false]);
 });
 
 test("the host check reads numbers by their digits", () => {

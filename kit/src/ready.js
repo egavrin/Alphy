@@ -9,6 +9,7 @@ import { CELLS } from "../templates/cells.js";
 import { COMPARE } from "../templates/compare.js";
 import { TABLE } from "../templates/table.js";
 import { CHART } from "../templates/chart.js";
+import { PLOT } from "../templates/plot.js";
 import { NODATA } from "../templates/nodata.js";
 import { COLLECT } from "../templates/collect.js";
 import { PREDICT } from "../templates/predict.js";
@@ -25,7 +26,7 @@ export function register(table, plan) {
   return READY[table.word];
 }
 // The explain family first, then the data family, then the tasks (stage B), then show, set, and read (content base): placeOf takes the first table that names a line.
-for (const table of [SCENE, ITEMS, CELLS, COMPARE, TABLE, CHART, NODATA, COLLECT, PREDICT, SHOW, SET, READ, PICTURE]) register(table, PLANS[table.word]);
+for (const table of [SCENE, ITEMS, CELLS, COMPARE, TABLE, CHART, PLOT, NODATA, COLLECT, PREDICT, SHOW, SET, READ, PICTURE]) register(table, PLANS[table.word]);
 
 /**
  * The surface style of the drawing of each form head of templateHead (app/src/main/assets/appfile/prompt.json), which the host reads
@@ -44,6 +45,7 @@ export const FORMS = {
   compare: "flat", // rows of values: a data visual with no drawing
   table: "flat", // rows and columns of values, with no drawing
   chart: "flat", // a chart of values
+  plot: "flat", // values on two number axes
   nodata: "flat", // a text that no source holds the values, with no drawing
   picture: "flat", // an SVG picture, drawn as its SVG says
 };

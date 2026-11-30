@@ -188,6 +188,8 @@ const NODES = {
   Ring: (n, at) => ({ type: "progressRing", text: at.label(), size: "large", min: 0, max: 100, bind: at.computed("value", percent(n.props.value, n.props.max)),
     ...(n.props.text !== undefined && { children: [{ type: "text", ...at.text("text"), style: { emphasis: "display" } }] }) }),
   Chart: (n, at) => at.chart(),
+  // The plot of a data form (templates/plot.js) writes the whole node, and the host checks it (ToolUiCatalog).
+  Plot: (n) => ({ ...n.props.data }),
   Table: (n, at) => at.table(),
   Tabs: (n, at) => at.tabs(),
   // A canvas with one surface, which each reply draws again. A drawing with bind= gets the pointer events of its surface: a tap in a tap region
@@ -394,7 +396,9 @@ export function screen(kit, app, first = false) {
         });
         // A chart with bind= marks one point: its label is the bound value, and a tap on a point sets it (data forms, block 2 plan D7).
         const labels = points.map((point) => cast("string", point.label)), mark = node.props.bind && at.field((value) => (value === "" || labels.includes(value) ? value : undefined));
-        return { type: "chart", text, kind, categories, series: [{ text, bind: values }], ...(mark && { action: mark.action, selectedKeyBind: mark.bind }) };
+        // data= of a data form gives the language, the scale, and the series with its values in the node: the state keeps a number only within
+        // 2^53 (ToolValueSchema), and the mass of Jupiter is 1.9e27 kg (brief-plot A1). Its points have no value, so the values field is zeros.
+        return { type: "chart", text, kind, categories, series: [{ text, bind: values }], ...node.props.data, ...(mark && { action: mark.action, selectedKeyBind: mark.bind }) };
       },
       // The rows of a table as a list that the run-time writes: the first cell of a row is its id. With bind= the bound value is the id of the
       // marked row, and a tap on a row sets it. column= marks the cell of that column in the marked row. The table shows 8 rows, and more scroll in its box.

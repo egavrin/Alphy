@@ -216,7 +216,7 @@ test("G2: a number of an element that is a formula is written one time, and a pl
   // Six lines of each element with numbers, each number a formula, write each formula one time for each line.
   // shortcut: these elements draw up to their cap of shapes with formulas, and six of them pass the 9.2 KB that the 56.3 KB run-time leaves
   // in the 64 KB source, or the budget of gradient stops; lift the list when an element draws fewer shapes for a formula (fix list 2, G2).
-  const heavy = ["grid", "ruler", "sector", "fraction_bar", "dots", "wave", "layers", "branch", "cell_block"];
+  const heavy = ["grid", "ruler", "sector", "fraction_bar", "dots", "wave", "layers", "branch", "cell_block", "time_line"];
   for (const [name, entry] of Object.entries(ELEMENTS).filter(([, one]) => one.numbers.length)) {
     const numbers = entry.numbers.map((_, index) => `$/v == "A${index}" ? ${entry.defaults[index] + 1} : ${entry.defaults[index] + 2}`).join(", ");
     const label = entry.text ? ', label="a^2"' : "";

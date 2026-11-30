@@ -12,7 +12,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const step = (text, input = {}) => compileStep({ text, plan: null, read: true, previous: null, cap: 65536, ...input });
 
 /** The example reply of each ready plan of kit/templates. */
-const EXAMPLES = { scene: "ship", items: "word-parts", cells: "majority", compare: "compare-caps", table: "table-caps", chart: "chart-caps", nodata: "nodata-caps",
+const EXAMPLES = { scene: "ship", items: "word-parts", cells: "majority", compare: "compare-caps", table: "table-caps", chart: "chart-caps", plot: "plot-caps", nodata: "nodata-caps",
   collect: "collect-stones", predict: "predict-cart", show: "show-house", set: "set-4", read: "read-3", picture: "picture-dryer" };
 const TASKS = { collect: "collect-stones", predict: "predict-cart" };
 const reply = (word) => read(`./fixtures/template/${TASKS[word]}.plan`);

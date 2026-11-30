@@ -21,7 +21,11 @@ export const CATALOG = {
   Segmented: ["label", "bind", "options", "signs"], Select: ["label", "bind", "options", "signs"],
   // A Chart and a Table with bind= mark one point or row: the bound value is its label, and a tap on a point or a row sets it (data forms).
   // column= of a Table marks the cell of that column (from 0) in the marked row. signs= makes it a comparison: one sign for each column after the first.
-  List: ["items", "template", "group"], Chart: ["items", "point", "value", "label", "bind"], Table: ["label", "heads", "rows", "bind", "column", "signs"],
+  // data= of a Chart comes from a data form: {lang, scale, series: [{text, values}]}. The host prints its numbers in that language, and scale
+  // "log" draws a log axis. The data of a Plot (data form plot) is its node: type, text, xTitle, yTitle, xScale, yScale, lang,
+  // series [{kind, text, points: [[x, y], …]}], and notes [{x, y, text}].
+  List: ["items", "template", "group"], Chart: ["items", "point", "value", "label", "bind", "data"], Table: ["label", "heads", "rows", "bind", "column", "signs"],
+  Plot: ["data"],
   Tabs: ["titles", "groups", "label"], Dialog: ["title", "children"], DateField: ["label", "bind"], TimeField: ["label", "bind"],
   Picture: ["text", "found"], Choices: ["label", "bind", "options"],
   // The host's own countdown: it keeps its time and has its own buttons and alert (Alphy's foreground timer).
@@ -90,7 +94,7 @@ const PRINT = {
   // format function printed, stays as it is, so a value of show= of a list can take amount() for each type (L1 item 2).
   amount: (lang, x, n = 0) => (typeof x == "number" ? print(lang, round(x, n), n, true) : x),
 };
-const PLAIN = {
+export const PLAIN = {
   round, floor: Math.floor, ceil: Math.ceil, abs: Math.abs,
   // Angles in degrees, for a place on a circle. round takes the float noise away: sin(180) is 0, and never -0.
   sin: (degrees) => round(Math.sin((degrees * Math.PI) / 180), 12) + 0, cos: (degrees) => round(Math.cos((degrees * Math.PI) / 180), 12) + 0,

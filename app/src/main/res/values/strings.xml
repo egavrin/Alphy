@@ -399,6 +399,7 @@
     <string name="tool_loading">Загрузка</string>
     <string name="tool_records_empty">На этой странице нет записей</string>
     <string name="tool_chart_empty">Нет данных для графика</string>
+    <string name="tool_chart_log">логарифмическая шкала</string>
     <string name="tool_control">Элемент управления</string>
     <string name="tool_long_press">Долгое нажатие: %1$s</string>
     <string name="tool_double_tap">Двойное нажатие: %1$s</string>

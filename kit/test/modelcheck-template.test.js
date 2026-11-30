@@ -124,12 +124,12 @@ test("aRightRefusalOfAChangeCountsAsOnlyChangedLines", () => {
 });
 
 test("overLimitHoldsBothCaps", () => {
-  // The owner raised both caps by 2000 on 2026-11-22 (block 2 plan, stage 5), the dispatch of stage 7 raised both by 200, stage 2 of the style system by 300, and the SVG pictures job by 347.
-  expect([check.LIMIT, check.TEMPLATE_LIMIT]).toEqual([3536, 2997]);
+  // The owner raised both caps by 2000 on 2026-11-22 (block 2 plan, stage 5), the dispatch of stage 7 raised both by 200, stage 2 of the style system by 300, and the SVG pictures job by 347. The science questions of 2026-12-01 raised both by 400.
+  expect([check.LIMIT, check.TEMPLATE_LIMIT]).toEqual([3936, 3397]);
   const entries = (count, label) => Array.from({ length: count }, () => [label, "2026-11-21T00:00:00.000Z"]);
-  const full = entries(3536, "final-terra-low d-moon low");
+  const full = entries(3936, "final-terra-low d-moon low");
   expect([check.overLimit(full, "tpl-tune t-ship low"), check.overLimit(full, "fresh-terra-low e-bmi-en low"), check.overLimit(full.slice(1), "fresh-terra-low e-bmi-en low")]).toEqual([true, true, false]);
-  const templates = [...entries(525, "final-terra-low d-moon low"), ...entries(2997, "tpl-tune t-ship low")];
+  const templates = [...entries(525, "final-terra-low d-moon low"), ...entries(3397, "tpl-tune t-ship low")];
   expect([check.overLimit(templates, "tpl-final u-x low"), check.overLimit(templates, "fresh-terra-low e-bmi-en low"), check.overLimit(templates.slice(0, -1), "tpl-final u-x low")]).toEqual([true, false, false]);
 });
 

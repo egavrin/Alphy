@@ -24,7 +24,10 @@ function moved(before, after, path = "ui", gains = false) {
   const { children = [], options = [], signs = [], ...own } = before, { children: more = [], options: moreOptions = [], signs: moreSigns = [], ...ownAfter } = after;
   // A node of a data form can gain a property or a list item when a later line comes, such as the marked cell of a table when its row comes
   // or a column when a thing comes (block 2 plan, D9). Its old items stay at the start of the list.
-  const grown = (key) => (Array.isArray(own[key]) && Array.isArray(ownAfter[key]) ? ownAfter[key].slice(0, own[key].length) : ownAfter[key]);
+  // The values of a data chart stand in its series (brief-plot A1), so they grow inside it. A plot gains series and notes.
+  const grown = (key) => (Array.isArray(own[key]) && Array.isArray(ownAfter[key])
+    ? ownAfter[key].slice(0, own[key].length).map((one, index) => (key === "series" && one.values ? { ...one, values: one.values.slice(0, own[key][index].values?.length) } : one))
+    : ownAfter[key]);
   const kept = gains ? Object.fromEntries(Object.keys(own).map((key) => [key, grown(key)])) : ownAfter;
   if (JSON.stringify(own) !== JSON.stringify(kept)) return [`${path}: ${JSON.stringify(own)} is ${JSON.stringify(ownAfter)}`];
   if (JSON.stringify(moreOptions.slice(0, options.length)) !== JSON.stringify(options)) return [`${path}: options ${JSON.stringify(options)} are ${JSON.stringify(moreOptions)}`];
