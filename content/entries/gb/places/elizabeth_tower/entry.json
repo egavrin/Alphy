@@ -1,0 +1,44 @@
+{
+ "id": "gb.places.elizabeth_tower",
+ "kind": "picture",
+ "status": "checked",
+ "country": "gb",
+ "names": {
+  "ru": [
+   "Башня Елизаветы (Великобритания)"
+  ],
+  "en": [
+   "Elizabeth Tower (the United Kingdom)"
+  ]
+ },
+ "line": {
+  "ru": "Биг-Бен — большой колокол внутри Башни Елизаветы в Лондоне (в Великобритании).",
+  "en": "Big Ben is the large bell inside Elizabeth Tower in London (in the United Kingdom)."
+ },
+ "words": {
+  "ru": [
+   "Великобритания"
+  ],
+  "en": [
+   "the United Kingdom"
+  ]
+ },
+ "topics": [
+  "people.home_place"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "photo",
+  "credit": "Dietmar Rabich · CC BY-SA 4.0 · resized",
+  "link": "https://commons.wikimedia.org/wiki/File:London_%28UK%29%2C_Elizabeth_Tower%2C_-Big_Ben-_--_2010_--_1979.jpg"
+ },
+ "recipe": "Licensed photo or faithful reproduction from the original Commons file. Fact checked against https://www.parliament.uk/about/living-heritage/building/palace/big-ben/.",
+ "file": "picture.webp",
+ "focus": [
+  0.5,
+  0.5
+ ]
+}

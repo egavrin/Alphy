@@ -1,0 +1,40 @@
+{
+ "id": "gb.safety.call_999",
+ "kind": "screen",
+ "status": "checked",
+ "country": "gb",
+ "names": {
+  "ru": [
+   "999 в Великобритании"
+  ],
+  "en": [
+   "Call 999 in the United Kingdom"
+  ]
+ },
+ "line": {
+  "ru": "999 — номер экстренных служб (в Великобритании).",
+  "en": "999 reaches emergency services (in the United Kingdom)."
+ },
+ "words": {
+  "ru": [
+   "Великобритания"
+  ],
+  "en": [
+   "the United Kingdom"
+  ]
+ },
+ "topics": [
+  "body.safety_roads_home"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.gov.uk/guidance/999-and-112-the-uks-national-emergency-numbers"
+ },
+ "file": "screen.plan",
+ "recipe": "Learn the emergency number and the four parts of a real emergency call."
+}

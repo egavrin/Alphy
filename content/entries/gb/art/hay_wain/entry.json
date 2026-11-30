@@ -1,0 +1,44 @@
+{
+ "id": "gb.art.hay_wain",
+ "kind": "picture",
+ "status": "checked",
+ "country": "gb",
+ "names": {
+  "ru": [
+   "Телега для сена (Великобритания)"
+  ],
+  "en": [
+   "The Hay Wain (the United Kingdom)"
+  ]
+ },
+ "line": {
+  "ru": "Джон Констебл написал «Телегу для сена» в 1821 году (в Великобритании).",
+  "en": "John Constable painted The Hay Wain in 1821 (in the United Kingdom)."
+ },
+ "words": {
+  "ru": [
+   "Великобритания"
+  ],
+  "en": [
+   "the United Kingdom"
+  ]
+ },
+ "topics": [
+  "arts.artists_artworks"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "photo",
+  "credit": "John Constable · public domain · resized",
+  "link": "https://commons.wikimedia.org/wiki/File:John_Constable_-_The_Hay_Wain_%281821%29.jpg"
+ },
+ "recipe": "Licensed photo or faithful reproduction from the original Commons file. Fact checked against https://www.nationalgallery.org.uk/paintings/john-constable-the-hay-wain.",
+ "file": "picture.webp",
+ "focus": [
+  0.5,
+  0.5
+ ]
+}

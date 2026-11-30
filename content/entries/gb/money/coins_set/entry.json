@@ -1,0 +1,40 @@
+{
+ "id": "gb.money.coins_set",
+ "kind": "screen",
+ "status": "checked",
+ "country": "gb",
+ "names": {
+  "ru": [
+   "Монеты Великобритании"
+  ],
+  "en": [
+   "Coins of the United Kingdom"
+  ]
+ },
+ "line": {
+  "ru": "На монетах здесь показан номинал (в Великобритании).",
+  "en": "The drawings show each coin’s value (in the United Kingdom)."
+ },
+ "words": {
+  "ru": [
+   "Великобритания"
+  ],
+  "en": [
+   "the United Kingdom"
+  ]
+ },
+ "topics": [
+  "numbers.money_early"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.royalmint.com/aboutus/press-centre/the-royal-mint-unveils-new-coins-of-the-nation/"
+ },
+ "file": "screen.plan",
+ "recipe": "Use plain round drawings with the denomination only."
+}

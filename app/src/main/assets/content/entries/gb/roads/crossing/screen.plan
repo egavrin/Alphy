@@ -1,0 +1,43 @@
+scene("Переход в Великобритании", lang="ru", palette="teal")
+control = steps("Шаг", ["У края", "Смотри", "Машины", "Переход"], "У края")
+s1 = rect(0, 88, 300, 140, "#343942")
+s2 = rect(0, 0, 300, 88, "surface")
+s3 = rect(0,228,300,72,"surface")
+s4 = rect(105, 88, 10, 140, "#FFFFFF")
+s5 = rect(121, 88, 10, 140, "#FFFFFF")
+s6 = rect(137, 88, 10, 140, "#FFFFFF")
+s7 = rect(153, 88, 10, 140, "#FFFFFF")
+s8 = rect(169, 88, 10, 140, "#FFFFFF")
+s9 = rect(185, 88, 10, 140, "#FFFFFF")
+s10 = line(73, 88, 73, 44, "ink", 5)
+s11 = line(229, 227, 229, 260, "ink", 5)
+s12 = circle(73, 44, 11, at(["sun", "sun-1", "sun", "sun-1"], ($/v == "У края" ? 0 : $/v == "Смотри" ? 1 : $/v == "Машины" ? 2 : 3)))
+s13 = circle(229, 260, 11, at(["sun-1", "sun", "sun-1", "sun"], ($/v == "У края" ? 0 : $/v == "Смотри" ? 1 : $/v == "Машины" ? 2 : 3)))
+s14 = rect(at([12, 21, 50, 50], ($/v == "У края" ? 0 : $/v == "Смотри" ? 1 : $/v == "Машины" ? 2 : 3)), 141, 40, 33, "water-1", 7)
+s15 = circle(150, at([58, 58, 58, 236], ($/v == "У края" ? 0 : $/v == "Смотри" ? 1 : $/v == "Машины" ? 2 : 3)), 14, "accent")
+say1 = "Остановись у края тротуара."
+say2 = "Посмотри в обе стороны и прислушайся."
+say3 = "Дождись, пока дорога освободится или машины остановятся."
+say4 = "Когда безопасно, иди прямо и продолжай смотреть."
+
+scene("Crossing in the United Kingdom", lang="en", palette="teal")
+control = steps("Step", ["At the kerb", "Look", "Traffic", "Cross"], "At the kerb")
+s1 = rect(0, 88, 300, 140, "#343942")
+s2 = rect(0, 0, 300, 88, "surface")
+s3 = rect(0,228,300,72,"surface")
+s4 = rect(105, 88, 10, 140, "#FFFFFF")
+s5 = rect(121, 88, 10, 140, "#FFFFFF")
+s6 = rect(137, 88, 10, 140, "#FFFFFF")
+s7 = rect(153, 88, 10, 140, "#FFFFFF")
+s8 = rect(169, 88, 10, 140, "#FFFFFF")
+s9 = rect(185, 88, 10, 140, "#FFFFFF")
+s10 = line(73, 88, 73, 44, "ink", 5)
+s11 = line(229, 227, 229, 260, "ink", 5)
+s12 = circle(73, 44, 11, at(["sun", "sun-1", "sun", "sun-1"], ($/v == "At the kerb" ? 0 : $/v == "Look" ? 1 : $/v == "Traffic" ? 2 : 3)))
+s13 = circle(229, 260, 11, at(["sun-1", "sun", "sun-1", "sun"], ($/v == "At the kerb" ? 0 : $/v == "Look" ? 1 : $/v == "Traffic" ? 2 : 3)))
+s14 = rect(at([12, 21, 50, 50], ($/v == "At the kerb" ? 0 : $/v == "Look" ? 1 : $/v == "Traffic" ? 2 : 3)), 141, 40, 33, "water-1", 7)
+s15 = circle(150, at([58, 58, 58, 236], ($/v == "At the kerb" ? 0 : $/v == "Look" ? 1 : $/v == "Traffic" ? 2 : 3)), 14, "accent")
+say1 = "Stop at the kerb."
+say2 = "Look both ways and listen."
+say3 = "Wait until the road is clear or traffic has stopped both ways."
+say4 = "When it is safe, walk straight and keep looking."

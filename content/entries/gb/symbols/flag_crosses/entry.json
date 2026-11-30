@@ -1,0 +1,40 @@
+{
+ "id": "gb.symbols.flag_crosses",
+ "kind": "screen",
+ "status": "checked",
+ "country": "gb",
+ "names": {
+  "ru": [
+   "Флаг Великобритании"
+  ],
+  "en": [
+   "Flag of the United Kingdom"
+  ]
+ },
+ "line": {
+  "ru": "На флаге видны его основные части (в Великобритании).",
+  "en": "Explore the parts of the flag (in the United Kingdom)."
+ },
+ "words": {
+  "ru": [
+   "Великобритания"
+  ],
+  "en": [
+   "the United Kingdom"
+  ]
+ },
+ "topics": [
+  "people.home_place"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.college-of-arms.gov.uk/resources/union-flag-faqs"
+ },
+ "file": "screen.plan",
+ "recipe": "Draw the flag and reveal its parts in order using kit shapes."
+}

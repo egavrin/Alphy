@@ -1,0 +1,40 @@
+{
+ "id": "gb.roads.crossing",
+ "kind": "screen",
+ "status": "checked",
+ "country": "gb",
+ "names": {
+  "ru": [
+   "Переход в Великобритании"
+  ],
+  "en": [
+   "Crossing in the United Kingdom"
+  ]
+ },
+ "line": {
+  "ru": "У перехода видны полосы и маячки (в Великобритании).",
+  "en": "See the stripes and beacons of a zebra crossing (in the United Kingdom)."
+ },
+ "words": {
+  "ru": [
+   "Великобритания"
+  ],
+  "en": [
+   "the United Kingdom"
+  ]
+ },
+ "topics": [
+  "body.safety_roads_home"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.gov.uk/guidance/the-highway-code/rules-for-pedestrians-1-to-35"
+ },
+ "file": "screen.plan",
+ "recipe": "Show the kerb, zebra crossing, amber beacons, and steps from Highway Code rule 19."
+}
