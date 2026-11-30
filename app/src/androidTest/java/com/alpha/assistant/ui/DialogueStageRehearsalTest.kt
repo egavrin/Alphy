@@ -477,7 +477,7 @@ class DialogueStageRehearsalTest {
                 s1 = circle(150, 110, 90, "ink", stroke=true)
                 s2 = line(150, 110, 150, 50, "ink", 4)
                 s3 = line(150, 110, 150 + 80 * sin(${'$'}/v * 6), 110 - 80 * cos(${'$'}/v * 6), "accent", 2)
-                s4 = text(150, 35, "12", "ink", 14)
+                s4 = text(150, 8, "12", "ink", 14)
                 caption = "За час минутная стрелка проходит полный круг, а часовая стрелка проходит только одно деление из двенадцати."
             """),
             "tpl-d" to TemplateFiles("""
@@ -507,7 +507,7 @@ class DialogueStageRehearsalTest {
                 control = slider("Speed of the plane", 1, 4, 1, 2)
                 s1 = polygon([60, 120, 240, 110, 240, 125, 60, 130], "ink")
                 s2 = line(150, 115, 150, 115 - 20 * ${'$'}/v, "accent", 4)
-                s3 = text(150, 30, "Faster air means more lift", "ink", 13)
+                s3 = text(150, 14, "Faster air means more lift", "ink", 13)
                 caption = "Air flows faster over the curved wing, so the pressure above it drops and the wing is pushed up."
             """, """
                 s4 = line(150, 115 - 20 * ${'$'}/v, 140, 127 - 20 * ${'$'}/v, "accent", 4)

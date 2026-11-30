@@ -894,6 +894,8 @@ private val LocalTaskScreen = staticCompositionLocalOf { false }
  */
 private val ANSWER_SIDE = 8.dp
 private val ANSWER_ROW_PADDING = PaddingValues(horizontal = ANSWER_SIDE, vertical = 8.dp)
+/** The padding of a button in a row without wrap, whose children share a fixed width. */
+private val FIXED_ROW_PADDING = PaddingValues(horizontal = AlphaStyle.space2, vertical = 8.dp)
 
 /** True for an answer of a task in a row of answers: the button has [ANSWER_ROW_PADDING]. */
 private val LocalAnswerRow = staticCompositionLocalOf { false }
@@ -1790,7 +1792,9 @@ private fun courseSceneSlot(root: JSONObject): Int? {
             val click={event(action,null)}
             val buttonModifier=modifier.heightIn(min=48.dp)
             val fallback = if (secondaryButton) "outlined" else "filled"
-            val padding = if (LocalAnswerRow.current) ANSWER_ROW_PADDING else ButtonDefaults.ContentPadding
+            // In a row of fixed widths, such as four direction buttons, the side padding of 24 dp left no room for a word in the bold
+            // font of the style sheet: "Down" broke as "Dow/n" (device suite on Alpha 32).
+            val padding = if (LocalAnswerRow.current) ANSWER_ROW_PADDING else if (LocalFixedRow.current) FIXED_ROW_PADDING else ButtonDefaults.ContentPadding
             val variant = node.optString("variant", fallback)
             val scheme = MaterialTheme.colorScheme
             // Rule 8 on every generated screen: an answer is an option row with a soft outline, and the chosen answer is filled with the soft
@@ -2122,13 +2126,17 @@ private fun courseSceneSlot(root: JSONObject): Int? {
         modifier.onGloballyPositioned { inWindow = !it.boundsInWindow().isEmpty }, style?.optString("tone"), alignment(style))
 }
 
+/** The text style of the clock of a timer: the display emphasis, which is the title size of the style sheet. */
+private val CLOCK_STYLE = JSONObject().put("emphasis", "display")
+
 /** A timer shows its label, a large clock, and a short status. Assistive technology reads the whole state as one sentence. */
 @Composable internal fun TimerDisplay(label: String, clock: String?, status: String?, spoken: String, modifier: Modifier = Modifier,
     tone: String? = null, align: Alignment.Horizontal = Alignment.Start) {
     Column(modifier.semantics(mergeDescendants = true) { contentDescription = spoken },
         verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = align) {
         if (label.isNotBlank()) Text(label, style = MaterialTheme.typography.labelLarge, color = toolInk("muted"))
-        if (clock != null) Text(clock, style = metricStyle(null), color = toolInk(tone), maxLines = 1)
+        // The clock has the title size: a plain metric has the heading size, and the clock was then hardly larger than its label.
+        if (clock != null) Text(clock, style = metricStyle(CLOCK_STYLE), color = toolInk(tone), maxLines = 1)
         if (status != null) Text(status, style = MaterialTheme.typography.bodyMedium, color = toolInk("muted"))
     }
 }

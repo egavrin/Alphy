@@ -138,7 +138,8 @@ class NativeContainerLayoutWorkflowTest {
         val layouts = textLayouts(ui, JSONObject(), labels)
         assertTrue("lines ${layouts.map { it.lineCount }}", layouts.all(::wholeWords))
         // A label that fits keeps the size of the button text.
-        assertTrue("sizes ${layouts.map { it.layoutInput.style.fontSize }}", layouts[0].layoutInput.style.fontSize.value >= 14f)
+        assertTrue("sizes ${layouts.map { it.layoutInput.style.fontSize }}",
+            layouts[0].layoutInput.style.fontSize.value >= com.alpha.assistant.ui.AlphaStyle.label.fontSize.value)
     }
 
     /** Failure case: at font scale 2, a menu row with a stepper showed the drink name as "Espress/o". */
