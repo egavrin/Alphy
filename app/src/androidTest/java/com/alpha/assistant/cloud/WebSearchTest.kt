@@ -125,7 +125,7 @@ class WebSearchTest {
         val include = json.getJSONArray("include")
         assertTrue(include.toString(), (0 until include.length()).any { include.getString(it) == "web_search_call.action.sources" })
         assertEquals("Fact", json.getString("input"))
-        assertEquals("low", json.getJSONObject("reasoning").getString("effort"))
+        assertFalse("a typed search keeps the default reasoning level", json.has("reasoning"))
         // A series by years, a ranking, or a list comes as a table of rows, so that a chart of the search has its points.
         assertTrue(json.getString("instructions"), "as a table with one row for each item, at most 20 rows" in json.getString("instructions"))
     }
@@ -169,13 +169,14 @@ class WebSearchTest {
         assertEquals(listOf(prose, ""), search("Здания").map { it.summary })
     }
 
-    /** F1: each call of a spoken request of the voice mode asks for the priority tier. The search call builds its own body. */
+    /** F1: each call of a spoken request of the voice mode asks for the priority tier, and its search for the low reasoning level. The search call builds its own body. */
     @Test fun aSpokenOpenAiSearchAsksForThePriorityTier() {
         account = AiProvider.OPENAI
         val cite = "([example.com]($first))"
         reply = openAiSearchReply("Fact. $cite\n" + entries(sourceEntry(first, "First")), emptyList(), citation(first, 6, cite))
         assertEquals(listOf("Fact."), search("Fact", CloudSession(priority = true)).map { it.summary })
         assertEquals("priority", JSONObject(checkNotNull(request).body).getString("service_tier"))
+        assertEquals("low", JSONObject(checkNotNull(request).body).getJSONObject("reasoning").getString("effort"))
         search("Fact")
         assertFalse(JSONObject(checkNotNull(request).body).has("service_tier"))
     }

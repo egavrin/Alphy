@@ -72,12 +72,15 @@ internal class OpenAiSearch(private val endpoints: Endpoints, private val model:
             .put("instructions", "Search the web for the query in the user input. For each source that you use, write one short paragraph " +
                 "with the facts that it states about the query, and cite the source in that paragraph. $SERIES_TABLE$SOURCE_LIST")
             .put("input", query)
-        // The low reasoning level of the profile: the search is 60 to 70 % of the time of a searched screen, and it took a median of
-        // 10.6 s with this level against 16.3 s with the default one, with the same rows of values (9 calls each, probe of 2026-11-30).
-        provider.profile.reasoningOff.let { low -> low.keys().forEach { body.put(it, JSONObject(low.get(it).toString())) } }
-        // The search of a spoken request asks for the priority tier as each other call of it (OpenAiResponsesWire.wireBody, F1). This call
-        // builds its own body, so Alpha 32 sent it on the default tier.
-        if (session.priority) body.put("service_tier", "priority")
+        if (session.priority) {
+            // The search of a spoken request asks for the priority tier as each other call of it (OpenAiResponsesWire.wireBody, F1). This
+            // call builds its own body, so Alpha 32 sent it on the default tier.
+            body.put("service_tier", "priority")
+            // It also asks for the low reasoning level of the profile: the search is 60 to 70 % of the time of a searched screen, and it
+            // took a median of 10.6 s with this level against 16.3 s with the default one, with the same rows of values (9 calls each,
+            // probe of 2026-11-30). The search of a typed answer or of a course keeps the default level: no check measured those.
+            provider.profile.reasoningOff.let { low -> low.keys().forEach { body.put(it, JSONObject(low.get(it).toString())) } }
+        }
         val reply = http.searchReply(provider, endpoints.checked(provider) + provider.profile.chatPath, key, body, session)
         val output = reply.optJSONArray("output") ?: throw invalidSearchReply()
         val cited = LinkedHashMap<String, MutableList<String>>()
