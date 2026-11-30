@@ -164,6 +164,22 @@ class ChartWorkflowTest {
         } finally { image.recycle() }
     }
 
+    /**
+     * The chart of the population of Moscow by years from a search (the probe of 2026-11-30): a chart with more points than it labels
+     * shows the range of its values, and that line read "1.237293E7 — 1.3274285E7".
+     */
+    @Test fun theRangeLineOfAChartShowsWholeNumbersAsDigits() {
+        val years = (2016..2025).map(Int::toString)
+        val people = listOf(12372930, 12480152, 12662615, 12827700, 12946607, 12979418, 13015126, 13104177, 13149803, 13274285)
+        val spec = ToolSpec.parse(definition(chart("line"), state(years, people)).toString())
+        withSavedChart(spec) { _, _ ->
+            robot.waitFor(description(years, people))
+            val shown = robot.texts()
+            // The digits stand in groups of three with a thin space between them (dataValue).
+            assertTrue(shown.toString(), shown.any { text -> text.filter { it.isDigit() || it == '—' } == "12372930—13274285" && 'E' !in text })
+        }
+    }
+
     private fun assertVisible(label: String) = robot.reveal(label).also { assertTrue(label, it.isVisibleToUser) }
 
     private fun withSavedChart(spec: ToolSpec, exercise: (ToolStore, ShellFixture) -> Unit) {

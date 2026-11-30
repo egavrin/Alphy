@@ -2756,7 +2756,7 @@ private const val LABELED_POINTS=8
             val labeled=categories.length() <= LABELED_POINTS
             fun number(value: Double)=dataValue(if(value % 1.0 == 0.0 && abs(value) < 1e15) value.toLong().toString() else value.toString())
             // A labeled chart shows each value over its point, so the range line would say the same a second time.
-            if(!labeled) Text("${range.first} — ${range.second}",style=MaterialTheme.typography.labelSmall)
+            if(!labeled) Text("${number(range.first)} — ${number(range.second)}",style=MaterialTheme.typography.labelSmall)
             // A bar starts at zero. A line leaves 15 % of its range free under its lowest point and over its highest point, and it goes under
             // zero only when a value does, so a small change does not look like a fall to the base line.
             val all=values.flatMap {points -> (0 until points.length()).map {points.getDouble(it)}}

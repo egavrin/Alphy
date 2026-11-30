@@ -15,6 +15,9 @@ internal interface SearchWire {
 
 private const val MAX_SEARCH_RESPONSE = 1024 * 1024
 
+/** The longest excerpt of one source, in characters. */
+private const val MAX_EXCERPT = 6000
+
 /** Room for the low-effort thinking and the answer of one Anthropic search. */
 private const val ANTHROPIC_SEARCH_TOKENS = 16_000
 
@@ -60,10 +63,14 @@ internal class OpenAiSearch(private val endpoints: Endpoints, private val model:
             .put("instructions", "Search the web for the query in the user input. For each source that you use, write one short paragraph " +
                 "with the facts that it states about the query, and cite the source in that paragraph. $SOURCE_LIST")
             .put("input", query)
+        // The search of a spoken request asks for the priority tier as each other call of it (OpenAiResponsesWire.wireBody, F1). This call
+        // builds its own body, so Alpha 32 sent it on the default tier.
+        if (session.priority) body.put("service_tier", "priority")
         val reply = http.searchReply(provider, endpoints.checked(provider) + provider.profile.chatPath, key, body, session)
         val output = reply.optJSONArray("output") ?: throw invalidSearchReply()
         val cited = LinkedHashMap<String, MutableList<String>>()
         val answer = StringBuilder()
+        val lines = ArrayList<Pair<String, List<String>>>()
         for (item in output.objects()) when (item.optString("type")) {
             "web_search_call" -> for (source in item.optJSONObject("action")?.optJSONArray("sources").objects())
                 (source.opt("url") as? String)?.let { cited.getOrPut(it) { mutableListOf() } }
@@ -71,17 +78,26 @@ internal class OpenAiSearch(private val endpoints: Endpoints, private val model:
                 if (part.optString("type") == "refusal") throw refusalFailure(provider, true)
                 val text = part.opt("text") as? String ?: continue
                 answer.append(text).append('\n')
-                citeParagraphs(text, part.optJSONArray("annotations").objects(), cited)
+                lines += citedLines(text, part.optJSONArray("annotations").objects(), cited)
             }
         }
-        return citedSources(answer.toString(), cited)
+        val sources = citedSources(answer.toString(), cited)
+        // No line of the prose is lost: a line of a citation whose URL the source list does not name, and each line of a reply with no
+        // citation mark, goes to the first source. A second search of 2026-11-30 gave its source an empty excerpt beside a reply with the list.
+        val kept = sources.map { it.url }.toSet()
+        val loose = lines.filter { (_, urls) -> urls.none(kept::contains) }.map { it.first }
+        if (loose.isEmpty() || sources.isEmpty()) return sources
+        val first = sources[0]
+        return listOf(first.copy(summary = (first.summary.lines() + loose).filter { it.isNotEmpty() }.distinct().joinToString("\n").take(MAX_EXCERPT))) + sources.drop(1)
     }
 
     /**
-     * Adds the excerpt of each url_citation in [text] to [cited]: the paragraph of the citation without its citation marks.
-     * A citation inside the JSON source list gives no excerpt.
+     * Adds each line of the prose of [text], without its citation marks, to the excerpts in [cited] of the URLs that the line cites, and
+     * gives each line with those URLs. A line with no url_citation, such as a heading or the rows of a table, goes to the URLs of the cited
+     * line before it, or of the first cited line: the search of 2026-11-30 for a population by years lost its table this way, and its chart
+     * had no value. A citation inside the JSON source list gives no excerpt. The lines of prose with no citation at all have no URL.
      */
-    private fun citeParagraphs(text: String, annotations: List<JSONObject>, cited: MutableMap<String, MutableList<String>>) {
+    private fun citedLines(text: String, annotations: List<JSONObject>, cited: MutableMap<String, MutableList<String>>): List<Pair<String, List<String>>> {
         class Mark(val url: String, val start: Int, val end: Int)
         val prose = sourceListStart(text)
         val marks = annotations.filter { it.optString("type") == "url_citation" }.mapNotNull { annotation ->
@@ -92,15 +108,25 @@ internal class OpenAiSearch(private val endpoints: Endpoints, private val model:
             if (start < 0 || start > end || end > prose) return@mapNotNull null
             Mark(url, start, end)
         }.sortedBy { it.start }
-        for (mark in marks) {
-            val from = text.lastIndexOf('\n', mark.start - 1) + 1
-            val to = text.indexOf('\n', mark.end).let { if (it < 0) text.length else it }
-            val paragraph = buildString {
+        val lines = ArrayList<Pair<String, List<String>>>()
+        var from = 0
+        while (from < prose) {
+            val to = text.indexOf('\n', from).let { if (it < 0 || it > prose) prose else it }
+            // A mark belongs to the line of its start. The rare mark that runs past the end of its line is cut there.
+            val own = marks.filter { it.start in from until to }
+            val line = buildString {
                 var at = from
-                for (other in marks) if (other.start >= at && other.end <= to) { append(text, at, other.start); at = other.end }
+                for (mark in own) if (mark.start >= at) { append(text, at, mark.start); at = minOf(mark.end, to) }
                 append(text, at, to)
             }.trim()
-            if (paragraph.isNotEmpty()) cited.getValue(mark.url) += paragraph
+            if (line.isNotEmpty()) lines += line to own.map { it.url }.distinct()
+            from = to + 1
+        }
+        var owners = lines.firstOrNull { it.second.isNotEmpty() }?.second ?: return lines
+        return lines.map { (line, urls) ->
+            if (urls.isNotEmpty()) owners = urls
+            for (url in owners) cited.getValue(url) += line
+            line to owners
         }
     }
 }
@@ -205,7 +231,7 @@ private fun contractSource(url: String, title: String, excerpts: List<String>, d
     if (!validSourceUrl(url) || title.isBlank()) return null
     // WebQuery.includes parses the stored value again, so only a parsed instant is stored.
     val publishedAt = date?.let { runCatching { Instant.parse(it).toString() }.getOrNull() }
-    return Source(title.take(300), url, excerpts.distinct().joinToString("\n").take(6000), siteName, siteIcon, publishedAt)
+    return Source(title.take(300), url, excerpts.distinct().joinToString("\n").take(MAX_EXCERPT), siteName, siteIcon, publishedAt)
 }
 
 /** At most 5 sources. A search that [found] results or citations but kept no source fails (spec 9.2). */

@@ -141,6 +141,38 @@ class SurfaceStyleWorkflowTest {
         assertTrue("a word beside a disk keeps its ink", pixels(beside, 22 until 50).any { it == dark.getValue("default") })
     }
 
+    /**
+     * The owner's report of 2026-11-30 (an engine in the dark theme): a label in the ink of the theme stood partly on a pale part of a thing,
+     * and its letters there were light on light. A text that stands on a shape only in part cannot take one color for both grounds: it gets
+     * an edge in the opposite color of the theme. A free form counts as a shape: a text in the whole of one takes the color that reads.
+     * A text beside a shape stays as it is.
+     */
+    @Test fun aTextPartlyOnAShapeReadsInBothThemes() {
+        val night = com.alpha.assistant.ui.AlphaStyle.dark.stage
+        val dark = AlphaDarkColors.drawingRoles(night)
+        val light = AlphaLightColors.drawingRoles(com.alpha.assistant.ui.AlphaStyle.light.stage)
+        fun form(from: Int, to: Int, color: String) = """{"type":"path","segments":[{"type":"move","x":$from,"y":40},{"type":"line","x":$to,"y":40},""" +
+            """{"type":"line","x":$to,"y":160},{"type":"line","x":$from,"y":160},{"type":"close"}],"color":"$color"}"""
+        fun word(x: Int, size: Int = 60) = """{"type":"text","x":$x,"y":100,"size":$size,"text":"ЖЖЖ","align":"center","baseline":"middle","color":"default"}"""
+        fun region(shot: Bitmap, xs: IntRange) = xs.flatMap { x -> (60 until 140).map { y -> shot.getPixel(x, y) } }
+        fun reads(pixels: List<Int>, ground: Int) = pixels.maxOf { androidx.core.graphics.ColorUtils.calculateContrast(it, ground) }
+        // Dark: the light word stands with its left half on a pale form. The letters on the form have a dark edge there.
+        val pale = 0xFFEBDFCC.toInt()
+        val half = drawn(form(20, 100, "#EBDFCC"), word(100), roles = dark, background = night.toArgb())
+        assertTrue("dark, a word half on a pale form: ${reads(region(half, 24..96), pale)}", reads(region(half, 24..96), pale) >= 4.5)
+        // Light: the dark word stands with its left half on a dark form.
+        val deep = 0xFF1E2B28.toInt()
+        val shade = drawn(form(20, 100, "#1E2B28"), word(100), roles = light)
+        assertTrue("light, a word half on a dark form: ${reads(region(shade, 24..96), deep)}", reads(region(shade, 24..96), deep) >= 4.5)
+        // A word in the whole of a free form takes the color of the theme that reads there, as in a box.
+        val whole = drawn(form(4, 196, "#EBDFCC"), word(100), roles = dark, background = night.toArgb())
+        assertTrue("dark, a word in a pale form takes the surface", region(whole, 20..180).any { it == dark.getValue("surface") })
+        // A word beside a form has no edge: its pixels equal those of the word alone.
+        val beside = drawn(form(10, 40, "#EBDFCC"), word(130, 30), roles = dark, background = night.toArgb())
+        val alone = drawn(word(130, 30), roles = dark, background = night.toArgb())
+        assertEquals("a word beside a form stays as it is", region(alone, 80..190), region(beside, 80..190))
+    }
+
     @Test fun aPictureShadowDrawsOnTheHardwarePath() {
         val image = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).also { Canvas(it).drawCircle(50f, 50f, 30f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.RED }) }
         val images = mapOf(LibraryImages.key("world.plants.flower") to image)

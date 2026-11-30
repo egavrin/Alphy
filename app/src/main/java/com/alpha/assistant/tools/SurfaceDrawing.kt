@@ -10,6 +10,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.Region
 import android.graphics.Shader
 import android.util.Base64
 import androidx.compose.ui.graphics.toArgb
@@ -251,11 +252,20 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
             shadow?.let {setShadowLayer(it.blur,it.dx,it.dy,it.color)}
         }
         // A text in a shape reads there in both themes when one of the two colors is of a role (SurfaceFills). Hex on hex is the producer's choice.
+        var edge: Int?=null
         if(text) {
             val own=!c.getString("color").startsWith("#")
             // A hex text in a frame with no shape of a role, such as a frame of a game, has nothing to decide.
-            if(paint.shader==null && (own || fills.roles)) fills.under(surfaceTextPlace(c,paint).box,at)?.let {(under,role) ->
-                if(role || own) paint.color=readableOn(paint.color,under,roleColors)
+            if(paint.shader==null && (own || fills.roles)) {
+                val box=surfaceTextPlace(c,paint).box
+                val whole=fills.under(box,at)
+                if(whole!=null && (whole.second || own)) paint.color=readableOn(paint.color,whole.first,roleColors)
+                // A text that also stands on another shape in part cannot take one color for both grounds: it gets an edge in the color of the
+                // theme that differs most from its own (the owner's report of 2026-11-30: a light label on a pale part in the dark theme).
+                if(fills.grounds(box,at).any {(ground,role) -> ground!=whole?.first && (role || own) && ColorUtils.calculateContrast(paint.color,ground)<LEAST_TEXT_CONTRAST}) {
+                    val ink=ColorUtils.setAlphaComponent(paint.color,255)
+                    edge=listOfNotNull(roleColors["default"],roleColors[GraphicsContract.SURFACE_ROLE]).maxByOrNull {ColorUtils.calculateContrast(it,ink)}
+                }
             }
         } else if(!c.has("stroke") && c.getString("type") in SurfaceFills.TYPES) {
             val own=GraphicsContract.gradientOf(c)?.getJSONArray("stops")
@@ -272,20 +282,34 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
             drawShape(canvas,c,Paint(paint).apply {shader=null;color=shadow.color},::f)
             paint.clearShadowLayer()
         }
+        edge?.let {color ->
+            drawShape(canvas,c,Paint(paint).apply {style=Paint.Style.STROKE;strokeJoin=Paint.Join.ROUND;strokeWidth=c.getDouble("size").toFloat()*TEXT_EDGE;this.color=color;clearShadowLayer()},::f)
+        }
         drawShape(canvas,c,paint,::f)
     }
 }
 
+/** The width of the edge of a text that stands partly on a shape, as a share of its size. Half of it shows outside the letters. */
+private const val TEXT_EDGE=0.24f
+
 /**
- * The filled boxes, disks, and polygons of one frame in the order of their draw, each with its color in the theme, so that a text in a shape
+ * The filled boxes, disks, polygons, and free forms of one frame in the order of their draw, each with its color in the theme, so that a text in a shape
  * reads there in both themes. The kit gives a text on a shape one role for both themes (draw.js commandsOf), and a role changes its lightness
  * with the theme: the light label of a darker accent box was dark on dark (the dark scheme sheets of 2026-11-30).
  */
 private class SurfaceFills {
     /** One shape: its color is [solid], or what [shaded] gives for a gradient. [bounds] are its left, top, right, and bottom, read at the first search. */
-    private class Fill(val c: JSONObject,val at: Matrix?,val role: Boolean,val solid: Int,val shaded: (() -> Int)?) {var bounds: FloatArray?=null}
+    private class Fill(val c: JSONObject,val at: Matrix?,val role: Boolean,val solid: Int,val shaded: (() -> Int)?) {
+        var bounds: FloatArray?=null
+        /** The area of a free form in units of 1/[REGION_SCALE], made at the first point inside its bounds. */
+        var region: Region?=null
+        /** The matrix from the space of the frame to the space of the shape, or null when [at] has no inverse. */
+        val back: Matrix? by lazy {at?.let {own -> Matrix().takeIf(own::invert)}}
+        /** The color as the eye sees it, or null for a faint shape: that is a tint of what is under it, so a text reads on the shape below. */
+        val seen: Int? get()=(shaded?.invoke() ?: solid).takeIf {Color.alpha(it)>=128}?.let {ColorUtils.setAlphaComponent(it,255)}
+    }
     private val fills=ArrayList<Fill>()
-    private val local=FloatArray(8)
+    private val local=FloatArray(2)
     /** True when a shape of the frame has a role color. */
     var roles=false
         private set
@@ -294,25 +318,44 @@ private class SurfaceFills {
 
     /**
      * The color of the last opaque shape that holds the whole [box] of a text inside groups of [at], and true when that color is of a role.
-     * Null with no such shape: a text larger than the shape under it, such as a label over a thin rod, reads on what is around that shape.
+     * Null with no such shape: a text larger than the shape under it, such as a label over a thin rod, keeps the color that reads on what is
+     * around that shape, and gets an edge when its letters do not read on the shape ([grounds]).
      */
     fun under(box: RectF,at: Matrix?): Pair<Int,Boolean>? {
         val corners=floatArrayOf(box.left,box.top,box.right,box.top,box.left,box.bottom,box.right,box.bottom)
         at?.mapPoints(corners)
         for(index in fills.indices.reversed()) {
             val fill=fills[index]
-            corners.copyInto(local)
-            if(fill.at!=null) {val back=Matrix();if(!fill.at.invert(back)) continue;back.mapPoints(local)}
-            if(!holds(fill)) continue
-            val color=fill.shaded?.invoke() ?: fill.solid
-            // A faint shape is a tint of what is under it: the text reads on the shape below.
-            if(Color.alpha(color)>=128) return ColorUtils.setAlphaComponent(color,255) to fill.role
+            if((0 until 4).all {holds(fill,corners[2*it],corners[2*it+1])}) fill.seen?.let {return it to fill.role}
         }
         return null
     }
 
-    /** True when the shape of [fill] holds the four points of [local]: its bounds first, then the disk or the polygon itself. */
-    private fun holds(fill: Fill): Boolean {
+    /**
+     * The colors that show under a text of [box]: the opaque shape on top at each point of a grid of three rows and of columns half the
+     * height of the box apart, each with true for a color of a role. A narrow part under the middle of a word, such as a wall of a
+     * cylinder, stands between the corners. A point on no shape adds nothing: there the text stands on the surface.
+     */
+    fun grounds(box: RectF,at: Matrix?): Set<Pair<Int,Boolean>> {
+        val columns=(box.width()/(box.height()/2)).toInt().coerceIn(2,GROUND_COLUMNS-1)
+        val points=FloatArray(2*3*(columns+1)) {
+            val point=it/2
+            if(it%2==0) box.left+box.width()*(point%(columns+1))/columns else box.top+box.height()*(point/(columns+1))/2
+        }
+        at?.mapPoints(points)
+        val out=LinkedHashSet<Pair<Int,Boolean>>()
+        for(point in 0 until points.size/2) for(index in fills.indices.reversed()) {
+            val fill=fills[index]
+            if(holds(fill,points[2*point],points[2*point+1])) {fill.seen?.let {out+=it to fill.role} ?: continue;break}
+        }
+        return out
+    }
+
+    /** True when the shape of [fill] holds the point ([frameX], [frameY]) of the frame: its bounds first, then the disk, the polygon, or the free form itself. */
+    private fun holds(fill: Fill,frameX: Float,frameY: Float): Boolean {
+        local[0]=frameX;local[1]=frameY
+        if(fill.at!=null) (fill.back ?: return false).mapPoints(local)
+        val x=local[0];val y=local[1]
         val c=fill.c;val type=c.getString("type")
         fun n(key: String)=c.getDouble(key).toFloat()
         val bounds=fill.bounds ?: when(type) {
@@ -321,28 +364,40 @@ private class SurfaceFills {
                 val xs=List(p.length()) {p.getJSONArray(it).getDouble(0).toFloat()};val ys=List(p.length()) {p.getJSONArray(it).getDouble(1).toFloat()}
                 floatArrayOf(xs.min(),ys.min(),xs.max(),ys.max())
             }
+            "path" -> RectF().also {surfacePath(c).computeBounds(it,true)}.let {floatArrayOf(it.left,it.top,it.right,it.bottom)}
             else -> floatArrayOf(n("x"),n("y"),n("x")+n("width"),n("y")+n("height"))
         }.also {fill.bounds=it}
-        for(i in 0 until 4) {
-            val x=local[2*i];val y=local[2*i+1]
-            if(x<bounds[0] || y<bounds[1] || x>bounds[2] || y>bounds[3]) return false
-            if(type=="circle" && (x-n("x"))*(x-n("x"))+(y-n("y"))*(y-n("y"))>n("radius")*n("radius")) return false
-            if(type=="polygon") {
-                // The even-odd rule: a ray to the right crosses the edges an odd count of times.
-                val points=c.getJSONArray("points");var inside=false;var last=points.getJSONArray(points.length()-1)
-                repeat(points.length()) {
-                    val next=points.getJSONArray(it)
-                    val x1=last.getDouble(0);val y1=last.getDouble(1);val x2=next.getDouble(0);val y2=next.getDouble(1)
-                    if((y1>y)!=(y2>y) && x<(x2-x1)*(y-y1)/(y2-y1)+x1) inside=!inside
-                    last=next
-                }
-                if(!inside) return false
+        if(x<bounds[0] || y<bounds[1] || x>bounds[2] || y>bounds[3]) return false
+        if(type=="circle") return (x-n("x"))*(x-n("x"))+(y-n("y"))*(y-n("y"))<=n("radius")*n("radius")
+        if(type=="polygon") {
+            // The even-odd rule: a ray to the right crosses the edges an odd count of times.
+            val points=c.getJSONArray("points");var inside=false;var last=points.getJSONArray(points.length()-1)
+            repeat(points.length()) {
+                val next=points.getJSONArray(it)
+                val x1=last.getDouble(0);val y1=last.getDouble(1);val x2=next.getDouble(0);val y2=next.getDouble(1)
+                if((y1>y)!=(y2>y) && x<(x2-x1)*(y-y1)/(y2-y1)+x1) inside=!inside
+                last=next
             }
+            return inside
+        }
+        if(type=="path") {
+            val region=fill.region ?: Region().also {made ->
+                val path=surfacePath(c).apply {transform(Matrix().apply {setScale(REGION_SCALE,REGION_SCALE)})}
+                made.setPath(path,Region((bounds[0]*REGION_SCALE).toInt()-1,(bounds[1]*REGION_SCALE).toInt()-1,(bounds[2]*REGION_SCALE).toInt()+1,(bounds[3]*REGION_SCALE).toInt()+1))
+                fill.region=made
+            }
+            return region.contains((x*REGION_SCALE).toInt(),(y*REGION_SCALE).toInt())
         }
         return true
     }
 
-    companion object {val TYPES=setOf("rect","roundRect","circle","polygon")}
+    companion object {
+        val TYPES=setOf("rect","roundRect","circle","polygon","path")
+        /** The most columns of the grid of [grounds]: a long line of text is read at this count of places. */
+        const val GROUND_COLUMNS=16
+        /** A region has whole units: a free form is read at a quarter of a unit of the frame. */
+        const val REGION_SCALE=4f
+    }
 }
 
 /**
@@ -356,6 +411,23 @@ internal fun readableOn(color: Int,under: Int,roleColors: Map<String,Int>): Int 
 }
 
 /** One shape command [c] with [paint]: [f] reads a number of the command. */
+/** The path of the free form [c] from its segments. */
+private fun surfacePath(c: JSONObject): Path {
+    val path=Path();val segments=c.getJSONArray("segments")
+    repeat(segments.length()) {
+        val s=segments.getJSONObject(it)
+        fun p(k: String)=s.getDouble(k).toFloat()
+        when(s.getString("type")) {
+            "move" -> path.moveTo(p("x"),p("y"))
+            "line" -> path.lineTo(p("x"),p("y"))
+            "quad" -> path.quadTo(p("cx"),p("cy"),p("x"),p("y"))
+            "cubic" -> path.cubicTo(p("cx1"),p("cy1"),p("cx2"),p("cy2"),p("x"),p("y"))
+            "close" -> path.close()
+        }
+    }
+    return path
+}
+
 private fun drawShape(canvas: Canvas,c: JSONObject,paint: Paint,f: (String) -> Float) {
     when(c.getString("type")) {
         "rect" -> canvas.drawRect(f("x"),f("y"),f("x")+f("width"),f("y")+f("height"),paint)
@@ -370,20 +442,8 @@ private fun drawShape(canvas: Canvas,c: JSONObject,paint: Paint,f: (String) -> F
             canvas.drawPath(path,paint)
         }
         "path" -> {
-            val path=Path();val segments=c.getJSONArray("segments")
-            repeat(segments.length()) {
-                val s=segments.getJSONObject(it)
-                fun p(k: String)=s.getDouble(k).toFloat()
-                when(s.getString("type")) {
-                    "move" -> path.moveTo(p("x"),p("y"))
-                    "line" -> path.lineTo(p("x"),p("y"))
-                    "quad" -> path.quadTo(p("cx"),p("cy"),p("x"),p("y"))
-                    "cubic" -> path.cubicTo(p("cx1"),p("cy1"),p("cx2"),p("cy2"),p("x"),p("y"))
-                    "close" -> path.close()
-                }
-            }
             if(c.has("stroke")) {paint.style=Paint.Style.STROKE;paint.strokeWidth=f("stroke")}
-            canvas.drawPath(path,paint)
+            canvas.drawPath(surfacePath(c),paint)
         }
         "text" -> {val place=surfaceTextPlace(c,paint);canvas.drawText(c.getString("text"),place.x,place.baseline,paint)}
     }

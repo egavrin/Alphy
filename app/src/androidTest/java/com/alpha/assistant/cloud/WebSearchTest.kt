@@ -57,10 +57,10 @@ class WebSearchTest {
     private var request: LoopbackRequest? = null
 
     /** Runs one search through an [account] account. The loopback answers with [reply]. */
-    private fun search(query: String): List<Source> = LoopbackServer { _, output -> output.jsonResponse(reply) }.use { server ->
+    private fun search(query: String, session: CloudSession = CloudSession()): List<Source> = LoopbackServer { _, output -> output.jsonResponse(reply) }.use { server ->
         val provider = CloudChatProvider({ AiAccount(account, key) }, Endpoints { server.url })
         try {
-            runBlocking { provider.search(key, query, CloudSession()) }
+            runBlocking { provider.search(key, query, session) }
         } finally {
             assertTrue(server.failures.toString(), server.failures.isEmpty())
             request = server.requests.singleOrNull()
@@ -78,6 +78,10 @@ class WebSearchTest {
             })))))
 
     private fun entries(vararg entries: JSONObject) = JSONArray(entries.toList()).toString()
+
+    /** A url_citation mark of a Responses answer: [text], which starts at [start], cites [url]. */
+    private fun citation(url: String, start: Int, text: String) = JSONObject().put("type", "url_citation").put("start_index", start)
+        .put("end_index", start + text.length).put("url", url).put("title", "Page")
 
     @Test fun openRouterSearchMapsAnnotations() {
         reply = openRouter(entries(sourceEntry(first, "First"), sourceEntry(second, "Second")),
@@ -107,8 +111,7 @@ class WebSearchTest {
         val prose = "The first page states the fact. "
         val mark = "([example.com]($first))"
         val text = prose + mark + "\n" + entries(sourceEntry(first, "First"), sourceEntry(second, "Second"), sourceEntry(third, "Third"))
-        reply = openAiSearchReply(text, listOf(second), JSONObject().put("type", "url_citation")
-            .put("start_index", prose.length).put("end_index", prose.length + mark.length).put("url", first).put("title", "First"))
+        reply = openAiSearchReply(text, listOf(second), citation(first, prose.length, mark))
         val sources = search("Fact")
         // The answer cites the first URL, the search call lists the second, and nothing cites the third.
         assertEquals(listOf(first, second), sources.map { it.url })
@@ -122,6 +125,56 @@ class WebSearchTest {
         val include = json.getJSONArray("include")
         assertTrue(include.toString(), (0 until include.length()).any { include.getString(it) == "web_search_call.action.sources" })
         assertEquals("Fact", json.getString("input"))
+    }
+
+    /**
+     * The live reply of 2026-11-30 for the population of Moscow by years: the rows of the table have no citation mark of their own. The
+     * excerpt kept only the cited line, so the chart of that search had no value to show. No prose line of a cited reply is lost: a line
+     * above the first citation goes to its source, and a line under a citation goes to the source of that citation.
+     */
+    @Test fun openAiSearchKeepsEachLineOfACitedReply() {
+        account = AiProvider.OPENAI
+        val table = "### Население Москвы по годам\n\n| Год | Население |\n|---|---:|\n| 2016 | 12 372 930 |\n| 2025 | 13 274 285 |\n\n"
+        val prose = "Это численность постоянного населения на 1 января. "
+        val cite = "([example.com]($first))"
+        val next = "\n\nВторая страница даёт оценку на 2026 год: "
+        val nextCite = "([example.org]($second))"
+        val text = table + prose + cite + next + nextCite + "\n- 13,3 млн человек\n" + entries(sourceEntry(first, "First"), sourceEntry(second, "Second"))
+        reply = openAiSearchReply(text, emptyList(), citation(first, table.length + prose.length, cite),
+            citation(second, table.length + prose.length + cite.length + next.length, nextCite))
+        val sources = search("Население Москвы")
+        assertEquals(listOf(first, second), sources.map { it.url })
+        assertEquals("### Население Москвы по годам\n| Год | Население |\n|---|---:|\n| 2016 | 12 372 930 |\n| 2025 | 13 274 285 |\n" +
+            "Это численность постоянного населения на 1 января.", sources[0].summary)
+        assertEquals("Вторая страница даёт оценку на 2026 год:\n- 13,3 млн человек", sources[1].summary)
+    }
+
+    /**
+     * A second live reply of 2026-11-30 gave its source an empty excerpt beside prose with the list of the buildings. The prose of a reply
+     * goes to the first source when no kept source owns it: the reply has no citation mark, or its mark names a URL outside the source list.
+     */
+    @Test fun openAiSearchKeepsProseThatNoListedSourceOwns() {
+        account = AiProvider.OPENAI
+        val prose = "| 1 | Бурдж-Халифа | 828 м |\n| 2 | Merdeka 118 | 679 м |"
+        // No citation mark: the search call names the source, and the list keeps it.
+        reply = openAiSearchReply(prose + "\n" + entries(sourceEntry(first, "First")), listOf(first))
+        assertEquals(listOf(prose), search("Здания").map { it.summary })
+        // The mark names another form of the address than the list.
+        val cite = "([example.com]($first?status=completed))"
+        reply = openAiSearchReply(prose + " " + cite + "\n" + entries(sourceEntry(first, "First"), sourceEntry(second, "Second")), listOf(first, second),
+            citation("$first?status=completed", prose.length + 1, cite))
+        assertEquals(listOf(prose, ""), search("Здания").map { it.summary })
+    }
+
+    /** F1: each call of a spoken request of the voice mode asks for the priority tier. The search call builds its own body. */
+    @Test fun aSpokenOpenAiSearchAsksForThePriorityTier() {
+        account = AiProvider.OPENAI
+        val cite = "([example.com]($first))"
+        reply = openAiSearchReply("Fact. $cite\n" + entries(sourceEntry(first, "First")), emptyList(), citation(first, 6, cite))
+        assertEquals(listOf("Fact."), search("Fact", CloudSession(priority = true)).map { it.summary })
+        assertEquals("priority", JSONObject(checkNotNull(request).body).getString("service_tier"))
+        search("Fact")
+        assertFalse(JSONObject(checkNotNull(request).body).has("service_tier"))
     }
 
     @Test fun dropsUrlsThatProviderDidNotCite() {
