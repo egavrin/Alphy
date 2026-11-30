@@ -1,0 +1,14 @@
+app({{title}}, lang={{lang}}, preset="clean", palette={{palette}})
+$/tap = ""
+$/choices_open = false
+$/last = ""
+$/event = ""
+$/tries = 0
+$/finished = false
+$/reward = 0
+$/feedback := $/finished ? {{right}} : $/event == "wrong" ? {{wrong}} : ""
+root = Column([board, caption, open, panel])
+board = Drawing({{title}}, 300, {{height}}, [{{shapes}}], bind=$/tap, taps=[{{taps}}], action=[{{play}}])
+open = Button({{choose}}, set($/choices_open, true), variant="text", visible=!$/finished && !$/choices_open)
+panel = Dialog($/feedback == "" ? {{choose}} : $/feedback, [{{choices}}], visible=$/choices_open)
+caption = Text($/feedback, variant="muted", visible=$/feedback != "" && !$/choices_open)

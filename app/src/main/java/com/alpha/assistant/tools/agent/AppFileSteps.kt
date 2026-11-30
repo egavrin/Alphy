@@ -167,7 +167,7 @@ internal class ScreenRun(val early: Deferred<AppFileOutcome>? = null, val templa
     val preview: ((StagePreviewFrame) -> Unit)? = null, val outlive: CoroutineScope? = null,
     val data: Boolean = false, val check: DataCheck? = null,
     /** The detail of the trace mark library_candidates of its template call or template change call, such as "24 vectors" (fix list 4, K4). */
-    val library: String? = null) {
+    val library: String? = null, val game: Boolean = false) {
     @Volatile var narration: Deferred<String?>? = null
 }
 
@@ -227,10 +227,10 @@ internal class AppFileSteps(
      * With [data], the template call has the section Template data, and [check] is the host check of each compile of a searched form.
      */
     suspend fun screen(templateTask: String, planTask: String, limits: AppFileLimits,
-        preview: ((StagePreviewFrame) -> Unit)? = null, data: Boolean = false, check: DataCheck? = null, library: String? = null): AppFileOutcome {
+        preview: ((StagePreviewFrame) -> Unit)? = null, data: Boolean = false, check: DataCheck? = null, library: String? = null, game: Boolean = false): AppFileOutcome {
         library?.let { phase(AppFileNames.LIBRARY_CANDIDATES, it, null) }
         phase(AppFileNames.TEMPLATE_CALL_START, null, null)
-        val instructions = if (data) prompt.templateData else prompt.template
+        val instructions = if (data) prompt.templateData else if (game) prompt.templateGame else prompt.template
         val outcome = templateSteps(templateTask, null, limits, preview, instructions, check) { compiler.compileReply(it, check) }
         return if (outcome is AppFileOutcome.Outside) plan(planTask, limits) else outcome
     }
@@ -248,7 +248,8 @@ internal class AppFileSteps(
         preview: ((StagePreviewFrame) -> Unit)? = null, templateTask: String? = null, library: String? = null): AppFileOutcome {
         if (template) library?.let { phase(AppFileNames.LIBRARY_CANDIDATES, it, null) }
         phase(AppFileNames.CHANGE_CALL_START, null, null)
-        if (template) templateSteps(prompt.templateChangeText(templateTask ?: request, stored.appFile), stored, limits, preview, prompt.template, null) {
+        val instructions = if (AppFilePrompt.isGame(stored.appFile)) prompt.templateGame else prompt.template
+        if (template) templateSteps(prompt.templateChangeText(templateTask ?: request, stored.appFile), stored, limits, preview, instructions, null) {
             compiler.patch(stored.appFile, it, stored)
         }.let { if (it !is AppFileOutcome.Outside) return it }
         val free = if (!prompt.isTemplate(stored.appFile)) stored else {
@@ -514,7 +515,7 @@ internal suspend fun routeAppFile(
         var check: String? = null
         val steps = appFileSteps(checkNotNull(appFileCall))
         val outcome = screen?.early?.let { earlyOutcome(it, checkActive) }
-            ?: screen?.template?.let { steps.screen(it, request.prompt, checkNotNull(planStep), screen.preview, screen.data, screen.check, screen.library) }
+            ?: screen?.template?.let { steps.screen(it, request.prompt, checkNotNull(planStep), screen.preview, screen.data, screen.check, screen.library, screen.game) }
             ?: steps.plan(request.prompt, checkNotNull(planStep))
         // Only an accepted screen keeps the call of its narration: each other end cancels it.
         val narration = (outcome as? AppFileOutcome.Clean)?.narration

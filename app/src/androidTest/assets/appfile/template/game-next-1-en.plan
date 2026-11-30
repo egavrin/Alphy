@@ -1,0 +1,8 @@
+quiz("Which picture comes next?", lang="en", palette="teal", kind="next")
+r1 = picture("world.food.apple")
+r2 = picture("world.food.banana")
+r3 = picture("world.food.apple")
+i1 = picture("world.food.banana", "Banana")
+i2 = picture("world.food.apple", "Apple")
+answer = answer("Banana", "Well done!", "Try another one.")
+say = "Which picture comes next?"

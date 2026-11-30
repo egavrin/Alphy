@@ -1,5 +1,6 @@
 package com.alpha.assistant.cloud
 
+import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.data.MessageProvenance
 import com.alpha.assistant.tools.SceneMotion
 import com.alpha.assistant.tools.SceneStep
@@ -23,6 +24,20 @@ import org.junit.Test
  */
 class LiveRoutingProbeTest {
     @Test fun allCases() = check(CASES)
+    @Test fun pictureGames() {
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        val stand = JSONObject(assets.open("library/stand.json").bufferedReader().use { it.readText() })
+            .getJSONArray("requests")
+        val cases = List(stand.length()) { stand.getJSONObject(it) }
+            .filter { it.getString("id").startsWith("game-") }
+            .map { row ->
+                val id = row.getString("id")
+                Case(id, row.getString("text"), null, setOf("screen"), if (id.startsWith("game-control-")) "explain" else "game")
+            }
+        check(cases.size == 28)
+        check(cases, runs = 1, cap = 56, freshVoice = true)
+    }
+
     @Test fun tableOfScene() = check(CASES.filter { it.name == "tableOfScene" })
     @Test fun chartOfScene() = check(CASES.filter { it.name == "chartOfScene" })
     @Test fun largerCircles() = check(CASES.filter { it.name == "largerCircles" })
@@ -42,22 +57,24 @@ class LiveRoutingProbeTest {
     private class Case(val name: String, val user: String, val screen: ShownScreen?, val kinds: Set<String>, val family: String?,
         val context: List<CloudTurn> = emptyList(), val control: String? = null)
 
-    private fun check(cases: List<Case>) = liveCheck("LiveRoutingProbeTest", missing = { null }, model = { it.liveChatModel() }) { account, model ->
+    private fun check(cases: List<Case>, runs: Int = RUNS, cap: Int = CAP, freshVoice: Boolean = false) = liveCheck("LiveRoutingProbeTest", missing = { null }, model = { it.liveChatModel() }) { account, model ->
         var calls = 0
         val provider = CloudChatProvider({ account }, Endpoints.PRODUCTION, chatModel = { checkNotNull(model) }, onHttpCall = { calls++ })
         val rows = JSONArray()
-        for (case in cases) repeat(RUNS) { run ->
+        for (case in cases) repeat(runs) { run ->
             val row = JSONObject().put("case", case.name).put("run", run + 1)
                 .put("expected", "${case.kinds.joinToString("|")} family=${case.family ?: "any"}" + (case.control?.let { " control=$it" } ?: ""))
             rows.put(row)
             // A run can take a correction call, so the probe stops one call before the cap.
-            if (calls >= CAP - 1) { row.put("got", JSONObject.NULL).put("pass", JSONObject.NULL).put("failure", "cap"); return@repeat }
+            if (calls >= cap - 1) { row.put("got", JSONObject.NULL).put("pass", JSONObject.NULL).put("failure", "cap"); return@repeat }
             // The request of a spoken turn as ShellViewModel sends it: the earlier turns, the shown screen, and no search.
             val turn = CloudTurn("user", case.user)
             val instructions = ChatToolReply.instructions(available = true)
             val request = CloudRequest(case.context + turn, false, instructions, chatDecision = true, voiceScreen = true,
                 shownScreen = case.screen?.line(), spokenContext = case.context, allowChatImage = true, allowDevicePlan = true, allowMemoryFact = true,
-                decisionContext = ChatDecisionContext(turn, case.context, instructions, MessageProvenance.CLEAN))
+                decisionContext = ChatDecisionContext(turn, case.context, instructions, MessageProvenance.CLEAN),
+                automationDraftChatId = "picture-game-probe".takeIf { freshVoice },
+                capabilityDiscovery = if (freshVoice) ({ error("The picture-game stand has no capability requests.") }) else null)
             val events = mutableListOf<CloudEvent>()
             val failure = runCatching { runBlocking { provider.respond(account.key, request, CloudSession()) { events += it } } }.exceptionOrNull()
             val decision = (events.lastOrNull { it is CloudEvent.RoundComplete } as? CloudEvent.RoundComplete)?.let {
@@ -65,6 +82,7 @@ class LiveRoutingProbeTest {
             }
             row.put("got", decision?.let { "${it.kind} family=${it.family}" } ?: JSONObject.NULL)
                 .put("brief", decision?.brief ?: JSONObject.NULL).put("text", decision?.text ?: JSONObject.NULL)
+                .put("search", decision?.search ?: JSONObject.NULL)
                 .put("pass", decision != null && decision.kind in case.kinds && (case.family == null || decision.family == case.family) &&
                     (case.control == null || decision.brief == case.control))
                 .put("failure", (failure as? CloudFailure)?.code ?: failure?.javaClass?.simpleName ?: JSONObject.NULL)

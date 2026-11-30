@@ -49,6 +49,7 @@ export const hashOf = (names, sections = PROMPT) => new Bun.CryptoHasher("sha256
  */
 export const PROMPT_HASH = hashOf(["System", "Repair", "Dialogue", "Change"]);
 export const TEMPLATE_HASH = hashOf(["Template", "Template repair", "Template change"]);
+export const GAME_HASH = hashOf(["Template game", "Template repair", "Template change"]);
 /** DATA_HASH covers the sections of a call of the data family (block 2 plan, D1): its own section and the repair and change rules that it shares. */
 export const DATA_HASH = hashOf(["Template data", "Template repair", "Template change"]);
 

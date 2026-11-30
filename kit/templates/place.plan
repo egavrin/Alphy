@@ -1,0 +1,20 @@
+app({{title}}, lang={{lang}}, preset="clean", palette={{palette}})
+$/tap = ""
+$/choices_open = false
+$/selection = ""
+$/event = ""
+$/tries = 0
+$/reward = 0
+$/kept = ""
+$/items := {{items}}
+$/selected := find($/items, $id == $/selection)
+$/tapped := find($/items, $id == $/tap)
+$/place := find({{places}}, $it == $/tap)
+$/marked := map($/items, contains($/kept, $key))
+$/finished := all($/marked, $it)
+$/feedback := $/finished ? {{done}} : $/event == "right" ? {{right}} : $/event == "wrong" ? {{wrong}} : ""
+root = Column([board, caption, open, panel])
+board = Drawing({{title}}, 300, {{height}}, [{{shapes}}], bind=$/tap, taps=[{{taps}}], action=[set($/tap, $/tap), {{play}}])
+open = Button({{choose}}, set($/choices_open, true), variant="text", visible=!$/finished && !$/choices_open)
+panel = Dialog($/feedback == "" ? {{choose}} : $/feedback, [{{choices}}], visible=$/choices_open)
+caption = Text($/feedback, variant="muted", visible=$/feedback != "" && !$/choices_open)

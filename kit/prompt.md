@@ -412,6 +412,21 @@ Request: Устрой мне тест по дорожным знакам.
 outside("learn")
 ```
 
+## Template game
+
+Write named lines in the request language. Quote IDs, text, and header values. Use listed pictures and fewer cards for younger children. Titles have at most 30 characters and distinct labels at most 16. Use at most 8 different picture IDs. Reuse a card as its group clue when needed.
+
+quiz("QUESTION", lang="CODE", kind="KIND"): "pick", "odd", "compare", or "next".
+i1 to i6 = picture("ID", "LABEL"), at least two. For compare add COUNT as the third argument. For next add 2 to 5 row pictures r1 = picture("ID") before the choices.
+answer = answer(RIGHT_LABEL, RIGHT_TEXT, WRONG_TEXT)
+
+place("TITLE", lang="CODE", kind="KIND"): "sort", "order", or "pairs".
+Sort: 2 or 3 clues g1 = group("LABEL", "ID"). Pairs: 2 to 4 targets p1 = picture("ID", "LABEL"). Order: 3 to 5 numbered places.
+i1 to i8 = picture("ID", "LABEL", "PLACE"). PLACE is "g1", "p1", "1", and so on. Sort needs 4 to 8 cards. Mix their order. For matching A to B, put A in i and B in p.
+done = done(DONE_TEXT, WRONG_TEXT, RIGHT_TEXT)
+
+After feedback, write say = TEXT with the spoken question or instruction. If listed pictures cannot make the game, reply outside("learn").
+
 ## Template library
 
 Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show and set, and ready screens for take(ID):

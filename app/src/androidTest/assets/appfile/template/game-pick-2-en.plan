@@ -1,0 +1,9 @@
+quiz("Where is the carrot?", lang="en", palette="teal", kind="pick")
+i1 = picture("world.food.apple", "Apple")
+i2 = picture("world.food.banana", "Banana")
+i3 = picture("world.food.orange", "Orange")
+i4 = picture("world.food.carrot", "Carrot")
+i5 = picture("world.food.pear", "Pear")
+i6 = picture("world.food.tomato", "Tomato")
+answer = answer("Carrot", "Well done!", "Try another one.")
+say = "Where is the carrot?"

@@ -13,7 +13,7 @@ const step = (text, input = {}) => compileStep({ text, plan: null, read: true, p
 
 /** The example reply of each ready plan of kit/templates. */
 const EXAMPLES = { scene: "ship", items: "word-parts", cells: "majority", compare: "compare-caps", table: "table-caps", chart: "chart-caps", nodata: "nodata-caps",
-  collect: "collect-stones", predict: "predict-cart", show: "show-house", set: "set-4", read: "read-3" };
+  collect: "collect-stones", predict: "predict-cart", show: "show-house", set: "set-4", read: "read-3", quiz: "game-pick-1-en", place: "game-sort-1-en" };
 const TASKS = { collect: "collect-stones", predict: "predict-cart" };
 const reply = (word) => read(`./fixtures/template/${TASKS[word]}.plan`);
 
