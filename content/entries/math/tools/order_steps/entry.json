@@ -1,0 +1,42 @@
+{
+ "id": "math.tools.order_steps",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "порядок действий"
+  ],
+  "en": [
+   "order of operations"
+  ]
+ },
+ "line": {
+  "ru": "Скобки, умножение, сложение.",
+  "en": "Work out brackets, multiplication, and addition."
+ },
+ "words": {
+  "ru": [
+   "порядок",
+   "действий"
+  ],
+  "en": [
+   "order",
+   "of",
+   "operations"
+  ]
+ },
+ "topics": [
+  "numbers.order_of_operations"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Steps: 3 + 4 x (6 - 2); a step number stands over each operation, brackets first, then x, then +, with the value of each step.",
+ "file": "screen.plan"
+}

@@ -1,0 +1,43 @@
+{
+ "id": "math.tools.price_cost",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "тетради и стоимость"
+  ],
+  "en": [
+   "notebooks and cost"
+  ]
+ },
+ "line": {
+  "ru": "Посмотри, как общая стоимость зависит от числа тетрадей.",
+  "en": "See how cost depends on the number of notebooks."
+ },
+ "words": {
+  "ru": [
+   "тетради",
+   "и",
+   "стоимость"
+  ],
+  "en": [
+   "notebooks",
+   "and",
+   "cost"
+  ]
+ },
+ "topics": [
+  "numbers.price_quantity_cost"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Slider 1 to 10: notebooks at one price; the count of notebooks, the cost = price x quantity large, and a row of price, quantity, cost.",
+ "file": "screen.plan"
+}

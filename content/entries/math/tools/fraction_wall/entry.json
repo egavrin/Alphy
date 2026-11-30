@@ -1,0 +1,41 @@
+{
+ "id": "math.tools.fraction_wall",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "стена дробей"
+  ],
+  "en": [
+   "fraction wall"
+  ]
+ },
+ "line": {
+  "ru": "Сравни половины, трети, четверти, шестые и восьмые.",
+  "en": "Compare halves, thirds, quarters, sixths, and eighths."
+ },
+ "words": {
+  "ru": [
+   "стена",
+   "дробей"
+  ],
+  "en": [
+   "fraction",
+   "wall"
+  ]
+ },
+ "topics": [
+  "numbers.fractions"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Choice halves, thirds, quarters, sixths, eighths: the fraction wall with the chosen row in the accent colour, equal parts lined up.",
+ "file": "screen.plan"
+}

@@ -1,0 +1,44 @@
+{
+ "id": "math.tools.balance_box",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "найди массу коробки"
+  ],
+  "en": [
+   "find the box weight"
+  ]
+ },
+ "line": {
+  "ru": "Три груза и коробка должны уравновесить семь грузов.",
+  "en": "A box and three weights must balance seven weights."
+ },
+ "words": {
+  "ru": [
+   "найди",
+   "массу",
+   "коробки"
+  ],
+  "en": [
+   "find",
+   "the",
+   "box",
+   "weight"
+  ]
+ },
+ "topics": [
+  "numbers.equations_unknown"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Slider 0 to 10: a box of the slider value and 3 weights on the left pan, 7 weights on the right; the beam is level only at 4.",
+ "file": "screen.plan"
+}

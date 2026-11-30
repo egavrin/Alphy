@@ -1,0 +1,45 @@
+{
+ "id": "math.tools.two_cars",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "когда встретятся машины?"
+  ],
+  "en": [
+   "when do the cars meet?"
+  ]
+ },
+ "line": {
+  "ru": "Измени скорость и сравни время до встречи.",
+  "en": "Change the speed and compare the time until the cars meet."
+ },
+ "words": {
+  "ru": [
+   "когда",
+   "встретятся",
+   "машины?"
+  ],
+  "en": [
+   "when",
+   "do",
+   "the",
+   "cars",
+   "meet?"
+  ]
+ },
+ "topics": [
+  "numbers.speed_distance"
+ ],
+ "ages": [
+  9,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Play line and a speed slider: two cars drive toward each other on a road with km marks and meet; the hours run beside them.",
+ "file": "screen.plan"
+}
