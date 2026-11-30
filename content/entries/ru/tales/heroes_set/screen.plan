@@ -1,0 +1,15 @@
+set("Герои сказок России", lang="ru", palette="teal")
+i1 = picture("ru.tales.kolobok", "Колобок", "Колобок катится по тропинке в сказке «Колобок».")
+i2 = picture("ru.tales.turnip", "Репка", "В сказке «Репка» герои тянут репку вместе.")
+i3 = picture("ru.tales.teremok", "Теремок", "В сказке «Теремок» звери находят домик.")
+i4 = picture("world.animals.fox", "Лиса", "Лиса встречает Колобка на тропинке.")
+control = choice("Картинка")
+say = "Выбери героя сказки."
+
+set("Folk tales of Russia", lang="en", palette="teal")
+i1 = picture("ru.tales.kolobok", "Kolobok", "The little round bun rolls away in the tale Kolobok.")
+i2 = picture("ru.tales.turnip", "Turnip", "In The Giant Turnip, the characters pull together.")
+i3 = picture("ru.tales.teremok", "Little house", "The animals find a little house in Teremok.")
+i4 = picture("world.animals.fox", "Fox", "The fox meets Kolobok on his path.")
+control = choice("Picture")
+say = "Choose a character."

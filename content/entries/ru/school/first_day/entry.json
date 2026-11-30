@@ -1,0 +1,44 @@
+{
+ "id": "ru.school.first_day",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Первоклассник с букетом в России"
+  ],
+  "en": [
+   "First-grader with flowers in Russia"
+  ]
+ },
+ "line": {
+  "ru": "Первоклассник идёт на свой первый урок (в России).",
+  "en": "A first-grader goes to the first lesson (in Russia)."
+ },
+ "words": {
+  "ru": [
+   "Россия"
+  ],
+  "en": [
+   "Russia"
+  ]
+ },
+ "topics": [
+  "people.school_life"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://deti.gov.ru/Press-Centr/region-news/24610"
+ },
+ "recipe": "A full-body fictional first-grade pupil in neat simple school clothes, with a small backpack and bouquet, facing forward like people.children.wave. Keep both hands clear and use an ordinary school outfit without a badge.",
+ "box": [
+  58.6,
+  98.4
+ ],
+ "country": "ru"
+}

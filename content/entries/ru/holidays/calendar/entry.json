@@ -1,0 +1,40 @@
+{
+ "id": "ru.holidays.calendar",
+ "kind": "screen",
+ "status": "checked",
+ "country": "ru",
+ "names": {
+  "ru": [
+   "Праздники России"
+  ],
+  "en": [
+   "Holidays in Russia"
+  ]
+ },
+ "line": {
+  "ru": "Календарь праздников с названиями и датами (в России).",
+  "en": "Read the names and dates of the holidays (in Russia)."
+ },
+ "words": {
+  "ru": [
+   "Россия"
+  ],
+  "en": [
+   "Russia"
+  ]
+ },
+ "topics": [
+  "people.holidays_customs"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://mintrud.gov.ru/labour/relationship/351"
+ },
+ "file": "screen.plan",
+ "recipe": "Show sourced names and dates as text on a calendar card."
+}

@@ -1,0 +1,44 @@
+{
+ "id": "ru.places.moscow_kremlin",
+ "kind": "picture",
+ "status": "checked",
+ "country": "ru",
+ "names": {
+  "ru": [
+   "Московский Кремль (Россия)"
+  ],
+  "en": [
+   "Moscow Kremlin (Russia)"
+  ]
+ },
+ "line": {
+  "ru": "Стена и башня Кремля стоят в Москве (в России).",
+  "en": "The Kremlin wall and tower stand in Moscow (in Russia)."
+ },
+ "words": {
+  "ru": [
+   "Россия"
+  ],
+  "en": [
+   "Russia"
+  ]
+ },
+ "topics": [
+  "people.home_place"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "photo",
+  "credit": "Юрий Д.К. · CC BY 4.0 · resized",
+  "link": "https://commons.wikimedia.org/wiki/File:Moscow_-_2025_-_Tsarskaya_Tower_and_the_Kremlin_Wall.jpg"
+ },
+ "recipe": "Licensed photo or faithful reproduction from the original Commons file. Fact checked against https://whc.unesco.org/en/list/545/.",
+ "file": "picture.webp",
+ "focus": [
+  0.5,
+  0.5
+ ]
+}

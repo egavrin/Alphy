@@ -1,0 +1,40 @@
+{
+ "id": "ru.money.coins_set",
+ "kind": "screen",
+ "status": "checked",
+ "country": "ru",
+ "names": {
+  "ru": [
+   "Монеты России"
+  ],
+  "en": [
+   "Coins of Russia"
+  ]
+ },
+ "line": {
+  "ru": "На монетах здесь показан номинал (в России).",
+  "en": "The drawings show each coin’s value (in Russia)."
+ },
+ "words": {
+  "ru": [
+   "Россия"
+  ],
+  "en": [
+   "Russia"
+  ]
+ },
+ "topics": [
+  "numbers.money_early"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.cbr.ru/cash_circulation/"
+ },
+ "file": "screen.plan",
+ "recipe": "Use plain round drawings with the denomination only."
+}
