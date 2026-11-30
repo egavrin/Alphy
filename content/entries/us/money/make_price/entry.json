@@ -1,0 +1,40 @@
+{
+ "id": "us.money.make_price",
+ "kind": "screen",
+ "status": "checked",
+ "country": "us",
+ "names": {
+  "ru": [
+   "Цена в центах (США)"
+  ],
+  "en": [
+   "Make a price in US cents"
+  ]
+ },
+ "line": {
+  "ru": "Подбери монеты к цене (в США).",
+  "en": "Match the coins to the price (in the United States)."
+ },
+ "words": {
+  "ru": [
+   "США"
+  ],
+  "en": [
+   "the United States"
+  ]
+ },
+ "topics": [
+  "numbers.money_early"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.usmint.gov/learn/coins-and-medals/circulating-coins"
+ },
+ "file": "screen.plan",
+ "recipe": "Show the fewest coins of the four displayed values for each price."
+}

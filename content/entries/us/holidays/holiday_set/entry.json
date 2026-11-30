@@ -1,0 +1,40 @@
+{
+ "id": "us.holidays.holiday_set",
+ "kind": "screen",
+ "status": "checked",
+ "country": "us",
+ "names": {
+  "ru": [
+   "Праздники в США"
+  ],
+  "en": [
+   "Celebrations in the US"
+  ]
+ },
+ "line": {
+  "ru": "Выбери картинку праздника (в США).",
+  "en": "Choose a celebration picture (in the United States)."
+ },
+ "words": {
+  "ru": [
+   "США"
+  ],
+  "en": [
+   "the United States"
+  ]
+ },
+ "topics": [
+  "people.holidays_early"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://uscode.house.gov/us/usc/119-136/t5/s6103/"
+ },
+ "file": "screen.plan",
+ "recipe": "Select a picture and read its short caption."
+}

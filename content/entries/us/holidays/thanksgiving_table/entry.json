@@ -1,0 +1,44 @@
+{
+ "id": "us.holidays.thanksgiving_table",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Стол ко Дню благодарения в США"
+  ],
+  "en": [
+   "Thanksgiving table in the United States"
+  ]
+ },
+ "line": {
+  "ru": "В США День благодарения отмечают в четвёртый четверг ноября.",
+  "en": "US Thanksgiving is the fourth Thursday in November."
+ },
+ "words": {
+  "ru": [
+   "США"
+  ],
+  "en": [
+   "the United States"
+  ]
+ },
+ "topics": [
+  "people.holidays_early"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": "https://uscode.house.gov/us/usc/119-136/t5/s6103/"
+ },
+ "recipe": "One little Thanksgiving dinner table with an oval white serving dish, a golden roasted turkey, and two small simple side dishes, in three-quarter view. Table has no people, lettering, flags, candles, plates with text, or extra items.",
+ "box": [
+  95.6,
+  82.8
+ ],
+ "country": "us"
+}

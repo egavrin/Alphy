@@ -1,0 +1,40 @@
+{
+ "id": "us.symbols.flag_stripes",
+ "kind": "screen",
+ "status": "checked",
+ "country": "us",
+ "names": {
+  "ru": [
+   "Флаг США"
+  ],
+  "en": [
+   "Flag of the United States"
+  ]
+ },
+ "line": {
+  "ru": "На флаге видны его основные части (в США).",
+  "en": "Explore the parts of the flag (in the United States)."
+ },
+ "words": {
+  "ru": [
+   "США"
+  ],
+  "en": [
+   "the United States"
+  ]
+ },
+ "topics": [
+  "people.home_place"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://www.govinfo.gov/content/pkg/USCODE-2022-title4/html/USCODE-2022-title4-chap1-sec1.htm"
+ },
+ "file": "screen.plan",
+ "recipe": "Draw the flag and reveal its parts in order using kit shapes."
+}

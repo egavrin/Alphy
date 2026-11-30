@@ -1,0 +1,44 @@
+{
+ "id": "us.places.statue_of_liberty",
+ "kind": "picture",
+ "status": "checked",
+ "country": "us",
+ "names": {
+  "ru": [
+   "Статуя Свободы в США"
+  ],
+  "en": [
+   "Statue of Liberty (the United States)"
+  ]
+ },
+ "line": {
+  "ru": "Статую Свободы открыли в Нью-Йорке в 1886 году (в США).",
+  "en": "The Statue of Liberty was dedicated in New York in 1886 (in the United States)."
+ },
+ "words": {
+  "ru": [
+   "США"
+  ],
+  "en": [
+   "the United States"
+  ]
+ },
+ "topics": [
+  "people.home_place"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "photo",
+  "credit": "Theodoranian · CC BY-SA 3.0 · resized",
+  "link": "https://commons.wikimedia.org/wiki/File:Statueoflibertywithbluesky.jpg"
+ },
+ "recipe": "Licensed photo or faithful reproduction from the original Commons file. Fact checked against https://www.nps.gov/stli/index.htm.",
+ "file": "picture.webp",
+ "focus": [
+  0.5,
+  0.5
+ ]
+}
