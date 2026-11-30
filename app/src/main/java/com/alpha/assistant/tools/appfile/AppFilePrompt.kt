@@ -5,6 +5,7 @@ import com.alpha.assistant.semantic.LibraryEntry
 import org.json.JSONObject
 
 private const val PROMPT_ASSET="appfile/prompt.json"
+private val GAME_HEAD = Regex("""^\s*(quiz|place)\s*\(""")
 private val PLACEHOLDER=Regex("""\{\{(\w+)\}\}""")
 
 /**
@@ -17,7 +18,7 @@ internal class AppFilePrompt(val system: String,
     private val templateRepairTask: String,private val templateChangeTask: String,private val templateRestTask: String,templateHead: String,
     /** The section Template data: the instructions of a template call of the data family (block 2 plan, D1). */ val templateData: String,
     dataHead: String,
-    /** The section Template library with its placeholder {{candidates}} (stage 6, S3). */ private val templateLibrary: String) {
+    /** The section Template library with its placeholder {{candidates}} (stage 6, S3). */ private val templateLibrary: String, val templateGame: String) {
     /** TEMPLATE_HEAD of kit/src/ready.js. */
     private val head=Regex(templateHead)
     /** DATA_HEAD of kit/src/ready.js. */
@@ -48,12 +49,13 @@ internal class AppFilePrompt(val system: String,
     fun isData(appFile: String)=dataHead.containsMatchIn(appFile.lineSequence().firstOrNull {it.isNotBlank()}.orEmpty())
 
     companion object {
+        fun isGame(appFile: String) = GAME_HEAD.containsMatchIn(appFile.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty())
         @Volatile private var loaded: AppFilePrompt?=null
         /** The asset, read once. */
         fun load(context: Context): AppFilePrompt=loaded ?: JSONObject(context.assets.open(PROMPT_ASSET).use {it.readBytes().decodeToString()}).let {
             AppFilePrompt(it.getString("system"),it.getString("dialogue"),it.getString("repairTask"),it.getString("changeTask"),it.getString("template"),
                 it.getString("templateRepairTask"),it.getString("templateChangeTask"),it.getString("templateRestTask"),it.getString("templateHead"),
-                it.getString("templateData"),it.getString("dataHead"),it.getString("templateLibrary"))
+                it.getString("templateData"),it.getString("dataHead"),it.getString("templateLibrary"),it.getString("templateGame"))
         }.also {loaded=it}
         // One pass, so a placeholder text inside a request or a plan is not filled again. The text of the lambda is no replacement pattern, so $/x stays.
         private fun fill(template: String,values: Map<String,String>)=PLACEHOLDER.replace(template) {values[it.groupValues[1]] ?: it.value}

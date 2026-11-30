@@ -1,0 +1,7 @@
+quiz("Что лишнее?", lang="ru", palette="teal", kind="odd")
+i1 = picture("world.food.apple", "Яблоко")
+i2 = picture("world.food.banana", "Банан")
+i3 = picture("world.food.orange", "Апельсин")
+i4 = picture("world.food.carrot", "Морковь")
+answer = answer("Морковь", "Верно!", "Попробуй ещё раз.")
+say = "Что лишнее?"

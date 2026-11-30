@@ -1,0 +1,8 @@
+quiz("Что дальше?", lang="ru", palette="teal", kind="next")
+r1 = picture("world.food.apple")
+r2 = picture("world.food.banana")
+r3 = picture("world.food.apple")
+i1 = picture("world.food.banana", "Банан")
+i2 = picture("world.food.apple", "Яблоко")
+answer = answer("Банан", "Верно!", "Попробуй ещё раз.")
+say = "Что дальше?"

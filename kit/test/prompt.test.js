@@ -24,8 +24,8 @@ const optionsIn = (text) => [...new Set([...text.matchAll(/\b([A-Za-z]+)=/g)].ma
 /** A task text of prompt.json with each placeholder filled one time, as the host fills it. */
 const fill = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (_, key) => values[key]);
 
-test("prompt: the file has the sections System, Repair, Dialogue, Change, Template, Template repair, Template change, Template rest, and Template data", () => {
-  expect(Object.keys(SECTIONS)).toEqual(["System", "Repair", "Dialogue", "Change", "Template", "Template library", "Template repair", "Template change", "Template rest", "Template data"]);
+test("prompt: the file has the expected sections", () => {
+  expect(Object.keys(SECTIONS)).toEqual(["System", "Repair", "Dialogue", "Change", "Template", "Template game", "Template library", "Template repair", "Template change", "Template rest", "Template data"]);
   // The section Template library is one line over the candidates that the host puts in (stage 6, S3), so it is short.
   for (const [name, text] of Object.entries(SECTIONS)) expect([name, text.length > (name === "Template library" ? 40 : 100)]).toEqual([name, true]);
   expect(SECTIONS["Template library"]).toContain("{{candidates}}");
@@ -58,7 +58,8 @@ test("prompt (task 1): the section Change is one paragraph that names the change
 
 test("prompt.json (task 1): it holds each section of prompt.md and the two templates, and a filled template is the text that the model check sends", () => {
   const asset = promptAsset();
-  expect(Object.keys(asset)).toEqual(["system", "repair", "dialogue", "change", "repairTask", "changeTask", "template", "templateLibrary", "templateRepairTask", "templateChangeTask", "templateRestTask", "templateHead", "templateData", "dataHead"]);
+  expect(Object.keys(asset)).toEqual(["system", "repair", "dialogue", "change", "repairTask", "changeTask", "template", "templateGame", "templateLibrary", "templateRepairTask", "templateChangeTask", "templateRestTask", "templateHead", "templateData", "dataHead"]);
+  expect(asset.templateGame).toBe(SECTIONS["Template game"]);
   expect([asset.system, asset.repair, asset.dialogue, asset.change, asset.template]).toEqual([SECTIONS.System, SECTIONS.Repair, SECTIONS.Dialogue, SECTIONS.Change, SECTIONS.Template]);
   // templateHead is the source of the pattern of a first line, not a text of the prompt, so it is short.
   const { templateHead, dataHead, templateLibrary, ...texts } = asset;
@@ -272,7 +273,7 @@ test("theBundleReadsATemplate", async () => {
 });
 
 test("theRestSectionChangesNoHash", () => {
-  // The hashes of the free records and of the records of gate 2b: the rest section came after them.
+  // These hashes identify the free and template prompts of the model checks.
   const { PROMPT_HASH, TEMPLATE_HASH, hashOf } = prompts, rest = SECTIONS["Template rest"];
   expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "756d65d3af93"]);
   expect(rest?.length).toBeGreaterThan(100);

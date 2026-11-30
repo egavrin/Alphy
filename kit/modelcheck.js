@@ -26,6 +26,7 @@
 //                                                              SET A (stand tuning) or B (stand held-out) is the stand of the content base (content base
 //                                                              plan, C1.9): small children's requests in Russian and English. Each request gets the
 //                                                              entries that the search of the device found for it (template-stand-found.json).
+//                                                              SET I uses the same search for the picture games and the other screen types.
 //   bun kit/modelcheck.js table LABEL...                       the numbers of each label, from its records; one line for a label of the template check
 //   bun kit/modelcheck.js stand LABEL...                       the stand report of each label of set A or B: the found entries, the template and the entries
 //                                                              of the reply, the time, and whether the right entry was found and used
@@ -40,7 +41,7 @@ import { LINE, compileAppFile, compileStep, linesOf, needsIn, patchAppFile, prev
 import { dataOf, runtime } from "./src/emit.js";
 import { MAX_STATE_BYTES, handle } from "./src/run.js";
 import { runtimeText } from "./build.js";
-import { DATA_HASH, PROMPT, PROMPT_HASH, TEMPLATE_HASH, candidatesText, changeText, repairText, taskText, templateChangeText, templateRepairText } from "./prompt.js";
+import { DATA_HASH, GAME_HASH, PROMPT, PROMPT_HASH, TEMPLATE_HASH, candidatesText, changeText, repairText, taskText, templateChangeText, templateRepairText } from "./prompt.js";
 import { TEST_CONTENT } from "./build.js";
 import { indexEntries } from "../content/build.js";
 import { LIBRARY, entryOf } from "./src/library.js";
@@ -102,13 +103,13 @@ const TEMPLATE_SETS = { T: "template-tuning.json", U: "template-holdout.json", V
   L: "template-library-tuning.json", M: "template-library-final.json", N: "template-library-final.json", O: "template-library-none.json",
   P: "template-motion-tuning.json", Q: "template-motion-final.json", S: "template-same.json",
   G: "template-parts-tuning.json", H: "template-parts-final.json", J: "template-tasks-tuning.json", K: "template-tasks-final.json",
-  A: "template-stand-tuning.json", B: "template-stand-final.json", R: "template-read-tuning.json" };
+  A: "template-stand-tuning.json", B: "template-stand-final.json", I: "template-games.json", R: "template-read-tuning.json" };
 /**
  * The arm of each set of the library check (stage 6, M1): "library" sends each entry of the content base in the host line, "free" sends none, and
  * "stand" sends the entries that the search of the device found for the request (content base plan, C1.9).
  */
 export const LIBRARY_ARMS = { L: "library", M: "library", N: "free", O: "library", P: "library", Q: "library", G: "library", H: "library", J: "library", K: "library",
-  A: "stand", B: "stand", R: "library" };
+  A: "stand", B: "stand", I: "stand", R: "library" };
 /** The entries of the content base (content/index/catalog.json). The base holds 28 entries, so the library arm sends each of them, as the search of 24 or more does. */
 const baseEntries = () => (baseEntries.items ??= indexEntries());
 /**
@@ -449,13 +450,17 @@ export const checkTemplateData = (item, options) => templateRecord(item, options
 export async function checkTemplate(item, options) {
   const arm = LIBRARY_ARMS[item.set], found = arm === "stand" ? standFound(item.id) : [];
   const host = arm === "library" ? candidatesText(baseEntries()) : arm === "stand" ? candidatesText(found) : "";
-  const record = await templateRecord(item, options, taskText({ request: item.request, brief: "", host }), null, null);
+  // Set I fixtures isolate template generation. A measured routing decision can select the real family and task instead.
+  const routing = options.routing;
+  const game = routing ? routing.family === "game" : item.set === "I" && Boolean(item.gameKind);
+  const task = taskText({ request: item.request, brief: game ? routing?.brief ?? "" : "", reply: game ? routing?.text ?? "" : "", host });
+  const record = await templateRecord(item, options, task, null, null, game ? { system: PROMPT["Template game"], hash: GAME_HASH } : undefined);
   if (!arm) return record;
   const library = { ...record, arm, names: libraryNames(record.kept ?? "") };
   return arm === "stand" ? { ...library, entry: item.entry ?? null, word: item.word ?? null, found: found.map((one) => one.id), template: templateOf(record.kept) } : library;
 }
 /** The names of the library lines of a template file, in their order: the names of use(...) and of picture(...). */
-export const libraryNames = (text) => [...text.matchAll(/=\s*(?:use|picture)\("([^"]+)"/g)].map((match) => match[1]);
+export const libraryNames = (text) => [...text.matchAll(/=\s*(?:(?:use|picture)\s*\(\s*|group\s*\(\s*"(?:[^"\\]|\\.)*"\s*,\s*)"([^"]+)"/g)].map((match) => match[1]);
 /** The word of the template of a template file, from its first line, or null. */
 export const templateOf = (text) => /^(\w+)\(/.exec(text ?? "")?.[1] ?? null;
 
@@ -700,7 +705,13 @@ function libraryRow(label, records) {
  */
 export function standNumbers(records) {
   const idOf = (name) => entryOf(name)?.entry?.id ?? name, clean = (record) => /^clean[01]$/.test(record.outcome);
+  const games = records.some((record) => record.set === "I") ? new Map(templateSet("I").map((item) => [item.id, item])) : null;
   const used = (record) => {
+    if (record.set === "I") {
+      const expected = games.get(record.id), kind = /^\w+\([^\n]*\bkind\s*=\s*"([^"]+)"/.exec(record.kept ?? "")?.[1];
+      return Boolean(expected && clean(record) && record.template === expected.word &&
+        (!expected.gameKind || kind === expected.gameKind) && record.names.map(idOf).every((id) => record.found.includes(id)));
+    }
     if (record.expect === "outside") return record.outcome === "outside";
     if (LIBRARY.entries.get(record.entry)?.kind === "screen") return record.taken === record.entry && clean(record);
     return clean(record) && (record.entry ? record.names.map(idOf).includes(record.entry) && (!record.word || record.template === record.word) : record.template !== "show");
@@ -760,7 +771,7 @@ if (import.meta.main) {
     // A template run counts under its own cap only with a label that starts with tpl-, and a run of the free prompt never takes that cap.
     const template = [...set].filter((name) => Object.hasOwn(TEMPLATE_SETS, name));
     if (template.length ? template.length !== set.length || !isTemplateLabel(label) : isTemplateLabel(label)) {
-      console.log("refused: the template sets (T, U, V, W, X, Y, L, M, N, O, P, Q, S, G, H, J, K, A, B, and R) run alone, with a label that starts with tpl-, and only they take such a label"); process.exit(2);
+      console.log("refused: the template sets (T, U, V, W, X, Y, L, M, N, O, P, Q, S, G, H, I, J, K, A, B, and R) run alone, with a label that starts with tpl-, and only they take such a label"); process.exit(2);
     }
     const items = (template.length ? template.flatMap(templateSet) : [...(set.includes("C") ? corpus() : []), ...(set.includes("D") ? SET_D : []), ...(set.includes("E") ? SET_E : []), ...(set.includes("F") ? SET_F : [])])
       .filter((item) => !ids.length || ids.includes(item.id))

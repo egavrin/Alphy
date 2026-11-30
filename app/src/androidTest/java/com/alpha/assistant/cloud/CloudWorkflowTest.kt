@@ -998,7 +998,7 @@ class CloudWorkflowTest {
         assertEquals(fields, properties.keys().asSequence().toSet())
         strings.forEach { assertEquals("string", properties.getJSONObject(it).getString("type")) }
         if (show) assertEquals("boolean", properties.getJSONObject("show").getString("type"))
-        if (show) assertEquals("[\"explain\",\"data\"]", properties.getJSONObject("family").getJSONArray("enum").toString())
+        if (show) assertEquals("[\"explain\",\"data\",\"game\"]", properties.getJSONObject("family").getJSONArray("enum").toString())
         val policies = properties.getJSONObject("search").getJSONArray("enum")
         assertEquals(setOf("none", "optional", "required"), (0 until policies.length()).map(policies::getString).toSet())
         return properties
@@ -1792,7 +1792,7 @@ class CloudWorkflowTest {
         assertEquals(data, ChatToolReply.decode(ChatToolReply.encode(data), allowScreen = true))
         assertEquals(screen, ChatToolReply.encode(ChatToolReply.decode(withFamily(screen, "explain"), allowScreen = true)))
         val spoken = ChatToolReply.decisionSchema(allowAutomation = false, allowWeatherLocation = false, allowScreen = true)
-        assertEquals("[\"explain\",\"data\"]", spoken.getJSONObject("properties").getJSONObject("family").getJSONArray("enum").toString())
+        assertEquals("[\"explain\",\"data\",\"game\"]", spoken.getJSONObject("properties").getJSONObject("family").getJSONArray("enum").toString())
         val required = spoken.getJSONArray("required")
         assertTrue("family" in (0 until required.length()).map(required::getString))
         assertFalse(ChatToolReply.decisionSchema(allowAutomation = false, allowWeatherLocation = false).getJSONObject("properties").has("family"))
@@ -2088,7 +2088,7 @@ class CloudWorkflowTest {
             assertFalse(parameters.getBoolean("additionalProperties"))
             val required = parameters.getJSONArray("required")
             assertEquals(listOf("kind", "brief", "target", "answered", "family"), List(required.length(), required::getString))
-            assertEquals("[\"explain\",\"data\"]", parameters.getJSONObject("properties").getJSONObject("family").getJSONArray("enum").toString())
+            assertEquals("[\"explain\",\"data\",\"game\"]", parameters.getJSONObject("properties").getJSONObject("family").getJSONArray("enum").toString())
             assertEquals(ChatToolReply.followKinds, parameters.getJSONObject("properties").getJSONObject("kind").getJSONArray("enum")
                 .let { kinds -> List(kinds.length(), kinds::getString) })
             assertEquals(listOf("user" to "Привет", "assistant" to "Здравствуйте!", "user" to line, "user" to "Почему небо голубое?",

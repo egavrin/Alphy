@@ -502,6 +502,21 @@ test("run: a drawing with bind= and taps= sets the bound value to the value of t
   expect(send(left, { ...pointer("down", 50, "board_view"), y: 101 })).toEqual({ state: left });
 });
 
+test("a drawing action reads the tapped value and clears it before the next tap", async () => {
+  const { definition, app } = await compiled([
+    'app("Taps", lang="en")',
+    '$/pick = ""',
+    '$/count = 0',
+    'root = Column([board, Text(text($/count))])',
+    'board = Drawing("Board", 100, 100, [rect(0, 0, 100, 100, "water")], bind=$/pick, taps=[{x: 0, y: 0, w: 100, h: 100, value: "left"}], action=[when($/pick == "left", inc($/count)), set($/pick, "")])',
+  ].join("\n"));
+  const send = (state, phase) => handle(request(state, { ...pointer(phase, 50, "board"), y: 50 }), app).state;
+  const once = send(send(definition.initialState, "down"), "up");
+  expect([once.pick, once.count]).toEqual(["", 1]);
+  const twice = send(send(once, "down"), "up");
+  expect([twice.pick, twice.count]).toEqual(["", 2]);
+});
+
 test("run: the part buttons and the arrows give the values of the kit's App, and the arrows keep its turn past 0 and 360", async () => {
   const twin = await clocked(plan("model3d"));
   const camera = twin.send(0, press("rover_part_camera"));

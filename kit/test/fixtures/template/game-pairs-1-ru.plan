@@ -1,0 +1,7 @@
+place("Найди маму", lang="ru", palette="teal", kind="pairs")
+p1 = picture("world.animals.cat", "Кошка")
+p2 = picture("world.animals.cow", "Корова")
+i1 = picture("world.animals.calf", "Телёнок", "p2")
+i2 = picture("world.animals.kitten", "Котёнок", "p1")
+done = done("Все картинки на месте!", "Попробуй ещё раз.", "Верно!")
+say = "Найди маму."

@@ -1,0 +1,6 @@
+quiz("Where are more ducks?", lang="en", palette="teal", kind="compare")
+i1 = picture("world.animals.duck", "Group 1", 2)
+i2 = picture("world.animals.duck", "Group 2", 4)
+i3 = picture("world.animals.duck", "Group 3", 6)
+answer = answer("Group 3", "Well done!", "Try another one.")
+say = "Where are more ducks?"

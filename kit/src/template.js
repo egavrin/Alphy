@@ -337,7 +337,9 @@ export function buildTemplate(text, stored, build, preview = false) {
   const compile = () => build(expanded = expandTemplate(readTemplate(kept), new Set(), preview));
   if (!whole()) {
     built = compile();
-    if (built.faults.length) {
+    // A place game's source limit belongs to the whole board.
+    const placeOverLimit = read.word === "place" && built.faults.some((fault) => fault.startsWith("app: the source is "));
+    if (built.faults.length && !placeOverLimit) {
       for (const [name, list] of ownersOf(read, leftOut, built.faults, build)) { faults.push(...list); out.add(name); }
       settle();
       built = whole() ? null : compile();

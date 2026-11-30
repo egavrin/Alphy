@@ -1,0 +1,6 @@
+place("От зёрнышка до хлеба", lang="ru", palette="teal", kind="order")
+i1 = picture("world.food.bread", "Хлеб", "3")
+i2 = picture("world.plants.wheat", "Пшеница", "1")
+i3 = picture("world.food.flour_bag", "Мука", "2")
+done = done("Все картинки на месте!", "Попробуй ещё раз.", "Верно!")
+say = "От зёрнышка до хлеба."

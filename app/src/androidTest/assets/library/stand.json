@@ -409,6 +409,118 @@
    "id": "b-bark-ru",
    "text": "Как лает собачка?",
    "entry": "world.animals.dog"
+  },
+  {
+   "id": "game-pick-animal-ru",
+   "text": "Мне четыре года. Покажи кота, собаку и лягушку. Сделай игру, где надо нажать на кота."
+  },
+  {
+   "id": "game-pick-colour-en",
+   "text": "I'm five. Give me a picture game with an apple, a banana, a strawberry and a tomato. Which one is yellow? Let me tap the answer."
+  },
+  {
+   "id": "game-pick-group-en",
+   "text": "I'm six. Make a game where I tap the piece of clothing among a jacket, a cup, a plate and a chair."
+  },
+  {
+   "id": "game-odd-vegetable-ru",
+   "text": "Я хочу игру с картинками. Среди яблока, банана, апельсина и моркови кто лишний? Дай нажать на ответ."
+  },
+  {
+   "id": "game-odd-magic-en",
+   "text": "I'm six. Show four tiles with a magic wand, a flying carpet, a magic lamp and a key. Let me tap the ordinary thing that doesn't fit."
+  },
+  {
+   "id": "game-odd-key-ru",
+   "text": "Мне семь. Сделай игру «Что лишнее?» с картинками яблока, банана, апельсина и ключа. Я нажму на лишнее."
+  },
+  {
+   "id": "game-compare-ducks-ru",
+   "text": "Мне четыре года. Покажи две группы с двумя и пятью уточками. Хочу нажать на ту, где уточек больше."
+  },
+  {
+   "id": "game-compare-apples-en",
+   "text": "I'm five. Use a picture of an apple to make two groups, four apples and five apples. I want to tap the group with fewer apples."
+  },
+  {
+   "id": "game-compare-toy-size-en",
+   "text": "I'm six. Make a picture game with two groups of toy cars, three cars and four cars. Let me tap the group with more cars."
+  },
+  {
+   "id": "game-next-butterfly-ru",
+   "text": "Мне шесть лет. Покажи ряд превращений бабочки: гусеница, куколка, пустое место. Сделай игру: я нажму на картинку, которая продолжает ряд."
+  },
+  {
+   "id": "game-next-repeat-en",
+   "text": "I'm five. Make a game with a row of picture tiles: an apple, a banana, an apple, a banana and a missing tile. Let me tap what comes next."
+  },
+  {
+   "id": "game-sort-colours-ru",
+   "text": "Мне четыре года. Сделай игру: нажимаю на яблоко, клубнику, банан или лимон и кладу картинку в красную или жёлтую группу."
+  },
+  {
+   "id": "game-sort-dishes-en",
+   "text": "I'm five. Make a game where I put a jacket, trousers, a dress, a cup, a plate and a saucepan into two groups: clothes and dishes."
+  },
+  {
+   "id": "game-sort-food-en",
+   "text": "I'm seven. Let me sort picture cards into two groups, fruit and vegetables. Use an apple, a banana, an orange, a carrot, a potato and a cucumber."
+  },
+  {
+   "id": "game-order-frog-ru",
+   "text": "Мне пять лет. Перемешай картинки: икра лягушки, головастик, головастик с лапками и лягушка. Дай разложить их по порядку в четыре места."
+  },
+  {
+   "id": "game-order-plant-en",
+   "text": "I'm four. Make a game with pictures of a tomato seed, a sprout and a tomato plant. Let me put the pictures in order from first to last."
+  },
+  {
+   "id": "game-order-chicken-ru",
+   "text": "Мне шесть. Сделай три места по порядку и перемешай картинки яйца, цыплёнка и курицы. Я хочу разложить их по порядку."
+  },
+  {
+   "id": "game-pairs-young-en",
+   "text": "I'm four. Give me a matching game with a cat and a cow on one side and a calf and a kitten on the other. Let me match each animal to its baby."
+  },
+  {
+   "id": "game-pairs-home-ru",
+   "text": "Мне шесть лет. Сделай игру с парами: медведь и берлога, лиса и нора, сова и гнездо. Я хочу нажать на зверя, а потом на его дом."
+  },
+  {
+   "id": "game-pairs-three-en",
+   "text": "I'm seven. Make a matching game with a kitten, a calf and a chick on one side and a hen, a cat and a cow on the other. Let me match each baby to its mother."
+  },
+  {
+   "id": "game-control-set-ru",
+   "text": "Покажи рядом кошку, собаку и кролика. Я хочу просто выбрать картинку и узнать, кто на ней."
+  },
+  {
+   "id": "game-control-set-en",
+   "text": "Show pictures of an apple, an orange and a banana. Say something short about each when I choose it."
+  },
+  {
+   "id": "game-control-scene-ru",
+   "text": "Покажи по шагам, как из яйца вылупляется цыплёнок и как он растёт."
+  },
+  {
+   "id": "game-control-scene-en",
+   "text": "Show how a caterpillar becomes a butterfly one step at a time."
+  },
+  {
+   "id": "game-control-count-ru",
+   "text": "Сделай поле из семи пустых мест. Я буду добавлять фишки по одной, пока их не станет семь, а потом нажму «Проверить»."
+  },
+  {
+   "id": "game-control-count-en",
+   "text": "Give me eight empty spaces to fill with counters one at a time. Let me check when I have eight."
+  },
+  {
+   "id": "game-control-read-ru",
+   "text": "Я учусь читать. Покажи слово «корова» по слогам и дай нажать на каждый слог отдельно."
+  },
+  {
+   "id": "game-control-read-en",
+   "text": "Help me read the word butterfly one syllable at a time. Let me tap a syllable to practice it."
   }
  ]
 }

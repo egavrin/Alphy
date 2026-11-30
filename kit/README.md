@@ -291,6 +291,18 @@ say3 = "Ва."
 - The grid comes from the count of the units, from the lines before them, and from the stepper, so the first preview frame waits for the first control or narration line after a unit (`first` and `after`). A caption gives no frame, because a control can come after it. The picture only grows from that frame (`test/template-grow.test.js`). A control after a say line changes the height and moves the tiles: the prompt puts the control right after the units.
 - Stroke order, a sound of a unit, and a sound button are not in `read`.
 
+### Picture games
+
+The board takes picture taps directly. Open **Your answer** to use the same choices with a screen reader or a spoken press. For a place game, choose a picture first. The panel then enables its destinations. The last correct choice closes the panel.
+
+`quiz` asks for one tap from two to six picture tiles. Set `kind=` to `"pick"`, `"odd"`, `"compare"`, or `"next"`. Write `i1 = picture(ID, LABEL)` for each tile. A comparison can give each tile a count as its third argument. A next quiz uses `r1 = picture(ID)` and more row pictures before the gap. Finish the tiles with `answer = answer(RIGHT_LABEL, RIGHT_TEXT, WRONG_TEXT)`.
+
+`place` has a tile to take and a destination to tap. Set `kind=` to `"sort"`, `"order"`, or `"pairs"`. A sort takes four to eight tiles and two or three groups, such as `g1 = group(LABEL, ID)`. A pairs game takes two to four partners, such as `p1 = picture(ID, LABEL)`. An order has three to five numbered places. Write each tile as `i1 = picture(ID, LABEL, PLACE)`, where PLACE is a group key, partner key, or number in quotes. Finish with `done = done(DONE_TEXT, WRONG_TEXT, RIGHT_TEXT)`.
+
+Write the feedback line after the pictures, then write `say = TEXT` with the question or instruction. The first frame waits for the feedback line so it can keep the positions of the tiles. The controls under the board expose the same choices to the screen reader and the spoken press.
+
+An accepted tap increments `$/tries` and sets `$/event` to `"pick"`, `"wrong"`, `"right"`, or `"done"`. The last correct tap writes `"done"`. After it, further taps leave both fields unchanged. A wrong destination clears the selection so the child can pick the tile again. A place game saves each correct placement in `$/kept`. It counts the saved placements of the current tiles after an edit.
+
 ### Ready screens
 
 A ready screen is a content entry of kind `screen` with `file: "screen.plan"`.

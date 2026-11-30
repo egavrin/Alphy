@@ -1,0 +1,8 @@
+quiz("Which picture is different?", lang="en", palette="teal", kind="odd")
+i1 = picture("world.food.apple", "Apple")
+i2 = picture("world.food.banana", "Banana")
+i3 = picture("world.food.orange", "Orange")
+i4 = picture("world.food.carrot", "Carrot")
+i5 = picture("world.food.pear", "Pear")
+answer = answer("Carrot", "Well done!", "Try another one.")
+say = "Which picture is different?"

@@ -21,7 +21,7 @@ import { catalogText, checkBase, countryNames, indexEntries, outputs as contentO
  * ready plans are in kit/templates.
  */
 const MODULES = ["icons", "dsl", "kinds", "core", "words", "parts", "check", "rows", "draw", "drag", "run", "emit", "change", "form-base", "elements", "library", "form-data", "plans",
-  ...["scene", "items", "cells", "compare", "table", "chart", "nodata", "collect", "predict", "show", "set", "read"].map((word) => `../templates/${word}`), "ready", "template", "compile"];
+  ...["scene", "items", "cells", "compare", "table", "chart", "nodata", "collect", "predict", "show", "set", "read", "games"].map((word) => `../templates/${word}`), "ready", "template", "compile"];
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 /** The host's sources of its icon names (ToolUiCatalog.icons): the shell glyphs and the domain icons. */
 const HOST_SOURCES = ["ToolUiCatalog", "ToolIcons"].map((name) => at(`../app/src/main/java/com/alpha/assistant/tools/${name}.kt`));
@@ -151,7 +151,7 @@ export async function bundle() {
  */
 export const promptAsset = () => ({ system: PROMPT.System, repair: PROMPT.Repair, dialogue: PROMPT.Dialogue, change: PROMPT.Change,
   repairTask: repairText({ task: "{{task}}", plan: "{{plan}}", faults: ["{{faults}}"] }), changeTask: changeText({ request: "{{request}}", plan: "{{plan}}" }),
-  template: PROMPT.Template, templateLibrary: PROMPT["Template library"], templateRepairTask: templateRepairText({ task: "{{task}}", plan: "{{plan}}", faults: ["{{faults}}"] }),
+  template: PROMPT.Template, templateGame: PROMPT["Template game"], templateLibrary: PROMPT["Template library"], templateRepairTask: templateRepairText({ task: "{{task}}", plan: "{{plan}}", faults: ["{{faults}}"] }),
   templateChangeTask: templateChangeText({ request: "{{request}}", plan: "{{plan}}" }), templateRestTask: templateRestText({ task: "{{task}}", plan: "{{plan}}" }),
   templateHead: TEMPLATE_HEAD.source, templateData: PROMPT["Template data"], dataHead: DATA_HEAD.source });
 
@@ -180,7 +180,7 @@ async function testContent() {
  * The requests of the stand of the content base (content base plan, C1.9), sets A and B of modelcheck.js, for LibrarySearchTest#standFound: the
  * device test writes the entries that the search found for each request, and modelcheck.js sends them as the candidates of the request.
  */
-const standRequests = () => JSON.stringify({ requests: ["tuning", "final"].flatMap((name) => JSON.parse(readFileSync(at(`test/fixtures/template-stand-${name}.json`), "utf8"))
+const standRequests = () => JSON.stringify({ requests: ["template-stand-tuning", "template-stand-final", "template-games"].flatMap((name) => JSON.parse(readFileSync(at(`test/fixtures/${name}.json`), "utf8"))
   .map(({ id, request, entry }) => ({ id, text: request, entry }))) }, null, 1) + "\n";
 
 /** The fixtures that share a name with a case of the corpus: the pictures of AppFileLookTest and kit/look.js show them beside the saved plans. */

@@ -37,7 +37,7 @@ object ChatToolReply {
     internal fun hasBrief(kind: String?) = kind in miniAppKinds || kind == "press"
     private val searchPolicies = setOf("none", "optional", "required")
     /** The families of a screen (block 2 plan, decision 1): explain fills the explain templates, and data fills a comparison, a table, or a chart. */
-    internal val screenFamilies = listOf("explain", "data")
+    internal val screenFamilies = listOf("explain", "data", "game")
 
     internal fun decisionSchema(allowAutomation: Boolean, allowWeatherLocation: Boolean, allowImage: Boolean = false,
         allowScreen: Boolean = false, allowPress: Boolean = false): JSONObject {
@@ -113,7 +113,8 @@ opens outline review. The user starts and saves the course from that review.
 
     /** The family sentence of the routing text and of the follow text (block 2 plan, decision 1, and the stage 5 live check, L1 and L2). */
     internal const val FAMILY_RULE = "Set family to data for a screen or a change that shows values side by side: a comparison of two or three things, a table of a set of things, or a chart of numbers. " +
-        "A request to show the present subject as a table, a chart, or a comparison has the family data. Set family to explain for each other screen, change, and kind."
+        "A request to show the present subject as a table, a chart, or a comparison has the family data. Set kind to screen and family to game for a checked picture game where the child picks the right picture or sorts, orders, or matches cards. " +
+        "Use refine to edit a shown game when refine is available. Practice with counters or syllables uses screen and family explain. Set family to explain for other screens, changes, and kinds."
 
     /** The routing text of a spoken request when the kind screen is on offer. The model chooses the kind, no word list does. */
     internal val voiceScreenInstructions = """

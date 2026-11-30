@@ -1,0 +1,9 @@
+quiz("Где морковь?", lang="ru", palette="teal", kind="pick")
+i1 = picture("world.food.apple", "Яблоко")
+i2 = picture("world.food.banana", "Банан")
+i3 = picture("world.food.orange", "Апельсин")
+i4 = picture("world.food.carrot", "Морковь")
+i5 = picture("world.food.pear", "Груша")
+i6 = picture("world.food.tomato", "Помидор")
+answer = answer("Морковь", "Верно!", "Попробуй ещё раз.")
+say = "Где морковь?"

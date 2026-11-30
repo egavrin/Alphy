@@ -1,0 +1,6 @@
+quiz("Где больше уток?", lang="ru", palette="teal", kind="compare")
+i1 = picture("world.animals.duck", "Группа 1", 2)
+i2 = picture("world.animals.duck", "Группа 2", 4)
+i3 = picture("world.animals.duck", "Группа 3", 6)
+answer = answer("Группа 3", "Верно!", "Попробуй ещё раз.")
+say = "Где больше уток?"

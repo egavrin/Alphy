@@ -2034,9 +2034,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     testFix != null -> ChatToolReply.Decision("test_fix", "", "", "none")
                     else -> ChatToolReply.decode(completed.text, allowScreen = voiceScreen, allowPress = shownScreen != null)
                 }
-                // The early plan has no brief and no found facts, so only an explain screen with no search uses it. A data screen stops it, so its
-                // frame goes and the work card shows until the data call draws (block 2 plan, decision 1 and D10).
-                if (!decoded.isScreen || decoded.isData || decoded.search != "none") stopEarlyPlan(request)
+                // Only an explain screen with no search can use the speculative plan and its preview.
+                val game = decoded.family == "game"
+                if (!decoded.isScreen || decoded.isData || game || decoded.search != "none") stopEarlyPlan(request)
                 if(answerFragment.isNotEmpty() && decoded.kind != "answer")
                     throw CloudFailure("decision_changed","The assistant changed the requested operation after streaming an answer.")
                 val reported = completed.provenance ?: inputProvenance
@@ -2187,14 +2187,17 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     // A spoken change of the stage app is a change by lines only when the kit made that app (plan D, Dc2).
                     val screenChange = changed != null && changed.id == stageTarget && tools.planStep() != null &&
                         ToolSpec.availablePersisted(changed)?.appFile != null
+                    val gameEdit = screenChange && AppFilePrompt.isGame(checkNotNull(ToolSpec.availablePersisted(checkNotNull(changed))?.appFile))
+                    val gameConversion = screenChange && game && !gameEdit
+                    val newScreen = decoded.isScreen || gameConversion
                     // A spoken change of a data form is a new data screen with the shown form, such as the same planets as a chart (block 2 plan, D1).
                     // So is a change of the family data of another stage app, such as a scene shown as a table (stage 5 live check, L2).
-                    val dataChange = screenChange && (decoded.family == "data" || withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }
+                    val dataChange = screenChange && !gameConversion && (decoded.family == "data" || withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }
                         .isData(checkNotNull(ToolSpec.availablePersisted(checkNotNull(changed))?.appFile)))
                     val bridge = liveBridge?.takeIf { liveVoice.active }
                     // The voice says the answer of a screen now: the screen comes later, or not at all (plan D, Db2).
-                    if (decoded.isScreen || dataChange) bridge?.screenStarted(assistant.id, decoded.text)
-                    if (screenChange && !dataChange) bridge?.changeStarted(assistant.id)
+                    if (newScreen || dataChange) bridge?.screenStarted(assistant.id, decoded.text)
+                    if (screenChange && !dataChange && !gameConversion) bridge?.changeStarted(assistant.id)
                     // The plan of the changed app goes after the brief as one untrusted line, so that a new screen keeps what the request does not change (ruling FX-3).
                     val shown = changed?.takeIf { screenChange }?.let(ToolSpec::availablePersisted)?.appFile
                         ?.let { "\n" + ShownScreen.PREFIX + JSONObject().put("appFile", it) }.orEmpty()
@@ -2221,7 +2224,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         throw failure
                     }
                     try {
-                        logged(if (decoded.isScreen || dataChange) "screen" else if (screenChange) "change" else "app") {
+                        logged(if (newScreen || dataChange) "screen" else if (screenChange) "change" else "app") {
                             if (decoded.isData || dataChange) {
                                 // The data call starts after the routing call, with the excerpts of a search and its host check (decision 3, D6).
                                 val brief = if (dataChange) decoded.brief + shown else decoded.brief
@@ -2233,17 +2236,18 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                                 val check = DataCheck.of(checked, System.currentTimeMillis())
                                 return@logged generate(prompt(dialogue(), brief, checked), null, ScreenRun(null, prompt("", brief, checked), data = true, check = check))
                             }
-                            val input = prompt(if (decoded.isScreen) dialogue() else "")
+                            val brief = if (gameConversion) decoded.brief + shown else decoded.brief
+                            val input = prompt(if (newScreen) dialogue() else "", brief)
                             // Only a screen with no search keeps it. It stays on the request, so a stop or the end can still cancel it.
                             val early = request.earlyPlan?.use()
                             // A new screen sends its template task first: the request with no dialogue line, and the ready objects of the search (S3).
                             // A change of a shown template gets them too, so a ready object can replace or join its shapes (fix list 4, K3).
-                            val template = if (!decoded.isScreen && !screenChange) null else candidates(request).let { (library, mark) ->
-                                try { prompt(library) to mark } catch (_: ScreenFallback) { prompt("") to LibraryFound.EMPTY.mark }
+                            val template = if (!newScreen && !screenChange) null else candidates(request).let { (library, mark) ->
+                                try { prompt(library, brief) to mark } catch (_: ScreenFallback) { prompt("", brief) to LibraryFound.EMPTY.mark }
                             }
-                            generate(input, changed, when {
+                            generate(input, changed.takeUnless { gameConversion }, when {
                                 template == null -> null
-                                decoded.isScreen -> ScreenRun(early, template.first, library = template.second)
+                                newScreen -> ScreenRun(early, template.first, library = template.second, game = game)
                                 // A change keeps its request for the change call outside a template: only the template change call gets the objects.
                                 else -> ScreenRun(template = template.first, library = template.second)
                             })
@@ -2256,10 +2260,13 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                                 status = "complete", provenance = replyProvenance)
                         }
                         // A change that the kit cannot make becomes a new screen with the plan prompt of a screen, and the old app stays (ruling OD-5).
-                        val built = same || screenChange && try {
+                        val built = same || screenChange && !gameConversion && try {
                             logged("screen") {
                                 // A taken change starts a new screen without another plan call (fix list 1, F4).
-                                val screen = if (fallback.outcome != null) ScreenRun(CompletableDeferred<AppFileOutcome>(fallback.outcome)) else ScreenRun()
+                                val screen = fallback.outcome?.let { ScreenRun(CompletableDeferred<AppFileOutcome>(it)) }
+                                    ?: if (gameEdit && !dataChange) candidates(request).let { (library, mark) ->
+                                        ScreenRun(template = prompt(library, decoded.brief + shown), library = mark, game = true)
+                                    } else ScreenRun()
                                 generate(prompt(dialogue(), decoded.brief + shown), null, screen)
                             }; true
                         } catch (_: ScreenFallback) { false }

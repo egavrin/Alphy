@@ -48,7 +48,7 @@ test("the library check has 10 tuning, 20 final, and 10 no-entry requests, and i
   expect(free.map(({ id, request }) => [id, request])).toEqual(final.map(({ id, request }) => [id, request]));
   // The motion sets P and Q of stage 7, and the parts sets G and H of stage 7b, send the candidates too.
   expect(LIBRARY_ARMS).toEqual({ L: "library", M: "library", N: "free", O: "library", P: "library", Q: "library", G: "library", H: "library", J: "library", K: "library",
-    A: "stand", B: "stand", R: "library" });
+    A: "stand", B: "stand", I: "stand", R: "library" });
   // The reading check: 18 reading requests in Russian, English, Chinese, Japanese, Arabic, and Spanish, and 6 requests that must not give read.
   const read = templateSet("R");
   expect([read.length, read.filter((item) => item.word === "read").length, new Set(read.map(({ id }) => id)).size]).toEqual([24, 18, 24]);
@@ -89,4 +89,14 @@ test("the task sets hold practice requests of both tasks and practice requests t
   expect(all.filter((item) => examples.includes(item.request) || tuning.some((one) => one !== item && one.request === item.request))).toEqual([]);
   expect(new Set(all.map((item) => item.id)).size).toBe(26);
   expect(new Set(final.filter((item) => item.word).map((item) => item.lang))).toEqual(new Set(["ru", "en", "it", "de"]));
+});
+
+test("the game stand rejects pictures outside the candidate list for every reply", async () => {
+  const { libraryNames, standNumbers } = await import("../modelcheck.js");
+  const kept = 'set("Fruit", lang="en")\ni1 = picture( "world.food.carrot", "Carrot")';
+  const names = libraryNames(kept);
+  expect(names).toEqual(["world.food.carrot"]);
+  const record = { set: "I", id: "game-control-set-en", template: "set", outcome: "clean0", kept, names };
+  expect(standNumbers([{ ...record, found: ["world.food.apple"] }]).usedRight).toBe(0);
+  expect(standNumbers([{ ...record, found: ["world.food.carrot"] }]).usedRight).toBe(1);
 });
