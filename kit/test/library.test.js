@@ -261,9 +261,9 @@ test("a change of a registry changes the prompt, the grammar, and the faults", a
 });
 
 test("the candidates of a request are one line each, with the id, the kind, the line, and the parts", () => {
-  const two = entries.slice(0, 2), text = candidatesText(two);
+  const pictures = [OBJECTS.eye, OBJECTS.heart], text = candidatesText(pictures);
   expect(text.split("\n")[0]).toBe(PROMPT["Template library"].split("\n")[0]);
-  for (const entry of two) expect(text).toContain(`- ${entry.id} (picture): ${entry.line.en}. Parts: ${entry.parts.map((part) => part.id).join(", ")}`);
+  for (const entry of pictures) expect(text).toContain(`- ${entry.id} (picture): ${entry.line.en}. Parts: ${entry.parts.map((part) => part.id).join(", ")}`);
   // An entry with no line in English gives its first line, and an entry with no part gives no part list.
   expect(candidatesText([{ id: "test.animals.cat", kind: "picture", line: { ru: "Кошка" } }]).split("\n")[1]).toBe("- test.animals.cat (picture): Кошка");
   expect(candidatesText([])).toBe("");
