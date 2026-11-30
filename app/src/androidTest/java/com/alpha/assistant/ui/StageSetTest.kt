@@ -53,7 +53,7 @@ class StageSetTest {
     /**
      * C2.3: a set of 2, 4, and 6 pictures. Its drawing lies inside the large picture card, and each empty band between the drawing and the card
      * edge is at most 30% of the card. Each option of the choice selects its picture, and the sound button is enabled only for a picture with a
-     * sound. The set of 6 pictures has no sound, so it has no sound button.
+     * sound. The set of 6 pictures takes farm animals of the shipped base, and each of them has a sound.
      */
     @Test fun aSetOfTwoFillsTheCard() = set("set-2", listOf(true, false))
 
@@ -64,14 +64,14 @@ class StageSetTest {
     @Test fun aSetOfFiveFillsTheCard() = set("set-5", listOf(true, true, true, false, false), listen = "Listen")
 
     /** The test base has five pictures of things, so the set of 6 pictures takes farm animals of the shipped base. */
-    @Test fun aSetOfSixFillsTheCard() = set("set-6", List(6) { false }, shipped = true)
+    @Test fun aSetOfSixFillsTheCard() = set("set-6", List(6) { true }, shipped = true)
 
     /** The same counts in the other language: English labels are short, and a Russian label of 14 characters gets a smaller size in its tile. */
     @Test fun aSetOfTwoInEnglishFillsTheCard() = set("set-2-en", listOf(true, false), listen = "Listen")
 
     @Test fun aSetOfFourInRussianFillsTheCard() = set("set-4-ru", listOf(true, true, true, false))
 
-    @Test fun aSetOfSixInEnglishFillsTheCard() = set("set-6-en", List(6) { false }, shipped = true, listen = "Listen")
+    @Test fun aSetOfSixInEnglishFillsTheCard() = set("set-6-en", List(6) { true }, shipped = true, listen = "Listen")
 
     /** The set of the fixture [fixture], with true in [sounds] for each picture that has a sound, in the order of its options, and the sound button [listen]. */
     private fun set(fixture: String, sounds: List<Boolean>, shipped: Boolean = false, listen: String = LISTEN) = live(fixture, shipped) { model, title, labels ->
