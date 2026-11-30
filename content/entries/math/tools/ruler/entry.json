@@ -1,0 +1,43 @@
+{
+ "id": "math.tools.ruler",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "измерь карандаш"
+  ],
+  "en": [
+   "measure a pencil"
+  ]
+ },
+ "line": {
+  "ru": "Измени длину карандаша и прочитай деление под его кончиком.",
+  "en": "Change the pencil length and read the mark under its tip."
+ },
+ "words": {
+  "ru": [
+   "измерь",
+   "карандаш"
+  ],
+  "en": [
+   "measure",
+   "a",
+   "pencil"
+  ]
+ },
+ "topics": [
+  "numbers.measuring",
+  "numbers.compare_size"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Change the pencil length and read the mark under its tip. Use the scene template and its existing controls.",
+ "file": "screen.plan"
+}

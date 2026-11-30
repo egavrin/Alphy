@@ -1,0 +1,15 @@
+scene("Часы и полчаса", lang="ru", palette="indigo")
+control = slider("Шаг", 1, 23, 1, 6)
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="surface")
+s2 = use("clock", 150, 135, 223, [floor(($/v + 1) / 2), (($/v + 1) % 2) * 30])
+s3 = text(150, 267, text(floor(($/v + 1) / 2)) + ($/v % 2 == 1 ? ":00" : ":30"), "ink", 28)
+caption = "Короткая стрелка показывает часы, а длинная показывает минуты."
+say = "Измени время и посмотри, куда показывают обе стрелки."
+
+scene("Hours and half hours", lang="en", palette="indigo")
+control = slider("Step", 1, 23, 1, 6)
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="surface")
+s2 = use("clock", 150, 135, 223, [floor(($/v + 1) / 2), (($/v + 1) % 2) * 30])
+s3 = text(150, 267, text(floor(($/v + 1) / 2)) + ($/v % 2 == 1 ? ":00" : ":30"), "ink", 28)
+caption = "The short hand shows hours and the long hand shows minutes."
+say = "Change the time and watch where both hands point."

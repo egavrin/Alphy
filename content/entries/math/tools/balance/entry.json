@@ -1,0 +1,41 @@
+{
+ "id": "math.tools.balance",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "весы"
+  ],
+  "en": [
+   "balance scale"
+  ]
+ },
+ "line": {
+  "ru": "Измени груз справа и сравни, какая чаша ниже.",
+  "en": "Change the weight on the right and see which pan is lower."
+ },
+ "words": {
+  "ru": [
+   "весы"
+  ],
+  "en": [
+   "balance",
+   "scale"
+  ]
+ },
+ "topics": [
+  "numbers.measuring",
+  "numbers.more_fewer"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Change the weight on the right and see which pan is lower. Use the scene template and its existing controls.",
+ "file": "screen.plan"
+}

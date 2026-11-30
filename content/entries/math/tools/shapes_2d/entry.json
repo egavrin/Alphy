@@ -1,0 +1,42 @@
+{
+ "id": "math.tools.shapes_2d",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "плоские фигуры"
+  ],
+  "en": [
+   "flat shapes"
+  ]
+ },
+ "line": {
+  "ru": "Выбери фигуру и посчитай прямые стороны и углы.",
+  "en": "Choose a shape and count its straight sides and corners."
+ },
+ "words": {
+  "ru": [
+   "плоские",
+   "фигуры"
+  ],
+  "en": [
+   "flat",
+   "shapes"
+  ]
+ },
+ "topics": [
+  "numbers.shapes_early",
+  "numbers.shapes_2d_3d"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Choose a shape and count its straight sides and corners. Use the scene template and its existing controls.",
+ "file": "screen.plan"
+}

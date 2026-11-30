@@ -1,0 +1,44 @@
+{
+ "id": "math.tools.ten_frame",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "заполни рамку"
+  ],
+  "en": [
+   "fill a ten frame"
+  ]
+ },
+ "line": {
+  "ru": "Собери десять фишек в двух рядах и проверь число.",
+  "en": "Fill two rows with ten counters and check the count."
+ },
+ "words": {
+  "ru": [
+   "заполни",
+   "рамку"
+  ],
+  "en": [
+   "fill",
+   "a",
+   "ten",
+   "frame"
+  ]
+ },
+ "topics": [
+  "numbers.counting_to_10",
+  "numbers.number_bonds"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Fill two rows with ten counters and check the count. Use the collect template and its existing controls.",
+ "file": "screen.plan"
+}

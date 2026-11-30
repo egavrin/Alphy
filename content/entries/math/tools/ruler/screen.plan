@@ -1,0 +1,19 @@
+scene("Измерь карандаш", lang="ru", palette="amber")
+control = slider("Длина", 1, 10, 1, 5)
+s1 = use("ruler", 150, 173, 260, [10])
+s2 = rect(30.4, 126, 23.92 * $/v - 9, 13, "sun", 4, gradient="wood-1")
+s3 = polygon([21.4 + 23.92 * $/v, 123, 30.4 + 23.92 * $/v, 132.5, 21.4 + 23.92 * $/v, 142], "wood")
+s4 = line(30.4 + 23.92 * $/v, 137, 30.4 + 23.92 * $/v, 164, "teal", 3)
+s5 = text(30.4 + 23.92 * $/v, 234, text($/v), "ink", 33)
+caption = "Карандаш начинается у нуля."
+say = "Измени длину и найди деление под кончиком карандаша."
+
+scene("Measure a pencil", lang="en", palette="amber")
+control = slider("Length", 1, 10, 1, 5)
+s1 = use("ruler", 150, 173, 260, [10])
+s2 = rect(30.4, 126, 23.92 * $/v - 9, 13, "sun", 4, gradient="wood-1")
+s3 = polygon([21.4 + 23.92 * $/v, 123, 30.4 + 23.92 * $/v, 132.5, 21.4 + 23.92 * $/v, 142], "wood")
+s4 = line(30.4 + 23.92 * $/v, 137, 30.4 + 23.92 * $/v, 164, "teal", 3)
+s5 = text(30.4 + 23.92 * $/v, 234, text($/v), "ink", 33)
+caption = "The pencil starts at zero."
+say = "Change the length and find the mark at the pencil tip."

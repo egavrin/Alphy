@@ -1,0 +1,29 @@
+scene("Половины и четверти", lang="ru", palette="teal")
+control = choice("Часть", ["Целое", "Половина", "Четверть"], "Целое")
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="surface")
+s2 = use("sector", 76, 137, 119, [$/v == "Целое" ? 1 : $/v == "Половина" ? 0.5 : 0.25], color="teal")
+s3 = rect(163, 78, 117, 117, "teal+2", 3)
+s4 = rect(163, 78, $/v == "Целое" ? 117 : 58.5, $/v == "Четверть" ? 58.5 : 117, "teal", 3)
+s5 = rect(163, 78, 117, 117, "ink", stroke=true)
+s6 = line(221.5, 78, 221.5, 195, "ink", 2, visible=$/v != "Целое")
+s7 = line(163, 136.5, 280, 136.5, "ink", 2, visible=$/v == "Четверть")
+s8 = line(76, 83, 76, 191, "ink", 2, visible=$/v != "Целое")
+s9 = line(22, 137, 130, 137, "ink", 2, visible=$/v == "Четверть")
+s10 = text(150, 240, $/v == "Целое" ? "1" : $/v == "Половина" ? "½" : "¼", "ink", 40)
+caption = "Закрашена одна часть каждой фигуры."
+say = "Выбери часть и сравни её в круге и квадрате."
+
+scene("Halves and quarters", lang="en", palette="teal")
+control = choice("Part", ["Whole", "Half", "Quarter"], "Whole")
+s1 = rect(-150, -150, 600, 600, "water+2", 0, gradient="surface")
+s2 = use("sector", 76, 137, 119, [$/v == "Whole" ? 1 : $/v == "Half" ? 0.5 : 0.25], color="teal")
+s3 = rect(163, 78, 117, 117, "teal+2", 3)
+s4 = rect(163, 78, $/v == "Whole" ? 117 : 58.5, $/v == "Quarter" ? 58.5 : 117, "teal", 3)
+s5 = rect(163, 78, 117, 117, "ink", stroke=true)
+s6 = line(221.5, 78, 221.5, 195, "ink", 2, visible=$/v != "Whole")
+s7 = line(163, 136.5, 280, 136.5, "ink", 2, visible=$/v == "Quarter")
+s8 = line(76, 83, 76, 191, "ink", 2, visible=$/v != "Whole")
+s9 = line(22, 137, 130, 137, "ink", 2, visible=$/v == "Quarter")
+s10 = text(150, 240, $/v == "Whole" ? "1" : $/v == "Half" ? "½" : "¼", "ink", 40)
+caption = "One part of each shape is shaded."
+say = "Choose a part and compare it in the circle and the square."

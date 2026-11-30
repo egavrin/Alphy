@@ -1,0 +1,43 @@
+{
+ "id": "math.tools.turns",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "повороты стрелки"
+  ],
+  "en": [
+   "turn the arrow"
+  ]
+ },
+ "line": {
+  "ru": "Поверни стрелку влево или вправо и проследи её путь.",
+  "en": "Turn the arrow left or right and see the path it follows."
+ },
+ "words": {
+  "ru": [
+   "повороты",
+   "стрелки"
+  ],
+  "en": [
+   "turn",
+   "the",
+   "arrow"
+  ]
+ },
+ "topics": [
+  "numbers.directions_turns",
+  "numbers.position_words"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Turn the arrow left or right and see the path it follows. Use the scene template and its existing controls.",
+ "file": "screen.plan"
+}

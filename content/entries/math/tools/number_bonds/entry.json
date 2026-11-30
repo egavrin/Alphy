@@ -1,0 +1,46 @@
+{
+ "id": "math.tools.number_bonds",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "два числа дают десять"
+  ],
+  "en": [
+   "two parts make ten"
+  ]
+ },
+ "line": {
+  "ru": "Раздели десять шариков на две части.",
+  "en": "Split ten balls into two parts."
+ },
+ "words": {
+  "ru": [
+   "два",
+   "числа",
+   "дают",
+   "десять"
+  ],
+  "en": [
+   "two",
+   "parts",
+   "make",
+   "ten"
+  ]
+ },
+ "topics": [
+  "numbers.number_parts_early",
+  "numbers.number_bonds"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Split ten balls into two parts. Use the scene template and its existing controls.",
+ "file": "screen.plan"
+}

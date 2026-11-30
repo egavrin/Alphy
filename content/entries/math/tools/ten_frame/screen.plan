@@ -1,0 +1,9 @@
+collect("Заполни рамку", lang="ru", palette="green")
+target = target(10, 4)
+check = check("Верно, теперь в рамке десять фишек.", "Посчитай фишки и заполни пустые места.")
+say = "Добавляй фишки, пока не заполнишь рамку, а потом проверь число."
+
+collect("Fill a ten frame", lang="en", palette="green")
+target = target(10, 4)
+check = check("Right, all ten places are full.", "Count the counters and fill the empty places.")
+say = "Add counters until the frame is full, then check the count."

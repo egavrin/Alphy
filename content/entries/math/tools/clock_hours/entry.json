@@ -1,0 +1,44 @@
+{
+ "id": "math.tools.clock_hours",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "часы и полчаса"
+  ],
+  "en": [
+   "hours and half hours"
+  ]
+ },
+ "line": {
+  "ru": "Передвигай стрелки на полчаса за раз.",
+  "en": "Move the hands half an hour at a time."
+ },
+ "words": {
+  "ru": [
+   "часы",
+   "и",
+   "полчаса"
+  ],
+  "en": [
+   "hours",
+   "and",
+   "half",
+   "hours"
+  ]
+ },
+ "topics": [
+  "numbers.clock_calendar"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Move the hands half an hour at a time. Use the scene template and its existing controls.",
+ "file": "screen.plan"
+}

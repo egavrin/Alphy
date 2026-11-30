@@ -1,0 +1,19 @@
+scene("Как меняется тепло", lang="ru", palette="blue")
+control = slider("Тепло", 0, 10, 1, 5)
+s1 = rect(-150, -150, 600, 600, $/v < 4 ? "water+2" : $/v < 7 ? "land+2" : "sun+2", 0)
+s2 = rect(-150, 215, 600, 235, $/v < 4 ? "#D5EFF8" : $/v < 7 ? "land" : "sand", 0)
+s3 = circle(229, 62, 33, "sun", gradient="sun-1", radial=1, visible=$/v >= 7)
+s4 = polygon([11, 214, 46, 177, 73, 214, 103, 198, 139, 216], "#F5FCFF", visible=$/v < 4)
+s5 = use("thermometer", 149, 145, 243, [$/v / 10], color="red")
+caption = $/v < 4 ? "Холодно." : $/v < 7 ? "Мягкое тепло." : "Жарко."
+say = "Передвинь ползунок тепла и посмотри, как изменится столбик."
+
+scene("Warm and cold", lang="en", palette="blue")
+control = slider("Warmth", 0, 10, 1, 5)
+s1 = rect(-150, -150, 600, 600, $/v < 4 ? "water+2" : $/v < 7 ? "land+2" : "sun+2", 0)
+s2 = rect(-150, 215, 600, 235, $/v < 4 ? "#D5EFF8" : $/v < 7 ? "land" : "sand", 0)
+s3 = circle(229, 62, 33, "sun", gradient="sun-1", radial=1, visible=$/v >= 7)
+s4 = polygon([11, 214, 46, 177, 73, 214, 103, 198, 139, 216], "#F5FCFF", visible=$/v < 4)
+s5 = use("thermometer", 149, 145, 243, [$/v / 10], color="red")
+caption = $/v < 4 ? "Cold." : $/v < 7 ? "Mild." : "Hot."
+say = "Move the warmth slider and watch the column rise or fall."
