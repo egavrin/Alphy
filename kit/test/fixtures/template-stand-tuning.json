@@ -38,5 +38,11 @@
  {"id": "a-farm-ru", "request": "Какие животные живут на ферме?", "expect": "template", "entry": "world.animals.cow", "word": "set"},
  {"id": "a-dinos-en", "request": "What kinds of dinosaurs were there?", "expect": "template", "entry": "world.dinosaurs.tyrannosaurus", "word": "set"},
  {"id": "a-doorbell-ru", "request": "Как звенит звонок у домика?", "expect": "template", "entry": "test.things.house", "word": "show"},
- {"id": "a-moo-en", "request": "What sound does a cow make?", "expect": "template", "entry": "world.animals.cow", "word": "show"}
+ {"id": "a-moo-en", "request": "What sound does a cow make?", "expect": "template", "entry": "world.animals.cow", "word": "show"},
+ {"id": "a-snow-ru", "request": "Откуда берётся снег?", "expect": "template", "entry": null},
+ {"id": "a-seed-tree-ru", "request": "Как из семечка вырастает дерево?", "expect": "template", "entry": null},
+ {"id": "a-rain-en", "request": "Where does rain come from?", "expect": "template", "entry": null},
+ {"id": "a-ship-float-ru", "request": "Почему корабль не тонет?", "expect": "template", "entry": null},
+ {"id": "a-moon-shape-ru", "request": "Почему Луна бывает разной формы?", "expect": "template", "entry": null},
+ {"id": "a-night-en", "request": "Why is it dark at night?", "expect": "template", "entry": null}
 ]

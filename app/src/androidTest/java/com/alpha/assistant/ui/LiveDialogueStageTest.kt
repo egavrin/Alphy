@@ -100,6 +100,11 @@ class LiveDialogueStageTest {
 
     @Test fun speedOrbit() = live("speed-orbit", "speedOrbit")
 
+    // The picture check of the content base: does a screen use the ready pictures and screens of the base, and do they help.
+    @Test fun picA() = live("pic-a", "picA")
+
+    @Test fun picB() = live("pic-b", "picB")
+
     /** Runs the dialogue [name] as the test method [method]. */
     private fun live(name: String, method: String = name) {
         val runId = InstrumentationRegistry.getArguments().getString("liveRunId")

@@ -201,6 +201,36 @@
    "entry": "world.animals.cow"
   },
   {
+   "id": "a-snow-ru",
+   "text": "Откуда берётся снег?",
+   "entry": null
+  },
+  {
+   "id": "a-seed-tree-ru",
+   "text": "Как из семечка вырастает дерево?",
+   "entry": null
+  },
+  {
+   "id": "a-rain-en",
+   "text": "Where does rain come from?",
+   "entry": null
+  },
+  {
+   "id": "a-ship-float-ru",
+   "text": "Почему корабль не тонет?",
+   "entry": null
+  },
+  {
+   "id": "a-moon-shape-ru",
+   "text": "Почему Луна бывает разной формы?",
+   "entry": null
+  },
+  {
+   "id": "a-night-en",
+   "text": "Why is it dark at night?",
+   "entry": null
+  },
+  {
    "id": "b-fish-ru",
    "text": "Как выглядит рыбка?",
    "entry": "test.animals.fish"
@@ -409,6 +439,26 @@
    "id": "b-bark-ru",
    "text": "Как лает собачка?",
    "entry": "world.animals.dog"
+  },
+  {
+   "id": "b-teeth-why-ru",
+   "text": "Зачем нам нужны зубы?",
+   "entry": null
+  },
+  {
+   "id": "b-birds-fly-en",
+   "text": "How do birds fly?",
+   "entry": null
+  },
+  {
+   "id": "b-apple-fall-ru",
+   "text": "Почему яблоко падает с дерева?",
+   "entry": null
+  },
+  {
+   "id": "b-dinos-gone-en",
+   "text": "Where did the dinosaurs go?",
+   "entry": null
   }
  ]
 }

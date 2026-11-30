@@ -171,9 +171,9 @@ internal fun probe(fixture: String, words: String, tapWhileSpeaking: Boolean = f
     DialogueStep(Speech(fixture, words), handOff = true, screen = false, goal = PROBE, touch = touch, tapWhileSpeaking = tapWhileSpeaking)
 
 /** A research dialogue: one probe step for each of [lines], with the fixture `<name>-<step>`. [taps] and [touches] are step numbers. */
-private fun research(name: String, vararg lines: String, taps: Set<Int> = emptySet(), touches: Set<Int> = emptySet()) =
+private fun research(name: String, vararg lines: String, taps: Set<Int> = emptySet(), touches: Set<Int> = emptySet(), voiceCapMs: Long? = null) =
     Dialogue(name, lines.mapIndexed { i, words -> probe("$name-${i + 1}", words, i + 1 in taps, i + 1 in touches) }, maxCalls = RESEARCH_CALLS,
-        adaptive = true)
+        adaptive = true, voiceCapMs = voiceCapMs)
 
 /**
  * The three live dialogues of design part 4: «Шаг 1» the stage, «Шаг 2» the request, «Шаг 3» a press, «Шаг 4» a change. Then the
@@ -284,6 +284,12 @@ internal val DIALOGUES = listOf(
     Dialogue("c2-play", listOf(sound("c2-lions", "Расскажи, как живут львы.", "sound-foghorn"),
         sound("c2-elephants", "А как живут слоны?", "sound-doorbell"), sound("c2-giraffes", "А жирафы?", "sound-bubbles")),
         maxCalls = RESEARCH_CALLS, adaptive = true, voiceCapMs = C2_VOICE_MS, soundGate = true),
+    // The picture check of the content base: questions of a child on many subjects, each a new screen. Nine subjects have pictures in the
+    // base, and the fridge has none. The phrases are of the macOS voice Milena, as ux-steps has them.
+    research("pic-a", "Почему у жирафа такая длинная шея?", "Как пчёлы делают мёд?", "Откуда берётся снег?", "Почему кошки мурлычут?",
+        "Как из семечка вырастает дерево?", voiceCapMs = PIC_VOICE_MS),
+    research("pic-b", "Почему корабль не тонет, а камень тонет?", "Как работает холодильник?", "Зачем нам нужны зубы?",
+        "Почему Луна бывает разной формы?", "Куда делись динозавры?", voiceCapMs = PIC_VOICE_MS),
     // The live probe of the reading screen: one request for a screen of read, then the voice walks its units. LiveReadTest gives the reply.
     // The phrases are of the macOS voices Milena and Samantha.
     Dialogue("read-syllables", listOf(probe("read-cow", "Покажи на экране, как читать слово корова по слогам.")), maxCalls = RESEARCH_CALLS,
@@ -291,6 +297,9 @@ internal val DIALOGUES = listOf(
     Dialogue("read-sounds", listOf(probe("read-sheep", "Show me on the screen how to read the word sheep, sound by sound.")),
         maxCalls = RESEARCH_CALLS, adaptive = true, voiceCapMs = READ_VOICE_MS),
 ).associateBy { it.name }
+
+/** The cap of one paid talk of the picture check of the content base: 300 s of voice for five questions. */
+internal const val PIC_VOICE_MS = 300_000L
 
 /** The cap of one paid talk of the reading probe (its brief: at most 60 s for each talk). */
 internal const val READ_VOICE_MS = 58_000L

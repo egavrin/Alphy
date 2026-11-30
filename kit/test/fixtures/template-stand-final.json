@@ -40,5 +40,9 @@
  {"id": "b-fruits-en", "request": "What kinds of fruit are there?", "expect": "template", "entry": "world.food.apple", "word": "set"},
  {"id": "b-sea-ru", "request": "Кто живёт в море?", "expect": "template", "entry": "world.animals.dolphin", "word": "set"},
  {"id": "b-foghorn-en", "request": "What sound does a lighthouse make?", "expect": "template", "entry": "test.things.lighthouse", "word": "show"},
- {"id": "b-bark-ru", "request": "Как лает собачка?", "expect": "template", "entry": "world.animals.dog", "word": "show"}
+ {"id": "b-bark-ru", "request": "Как лает собачка?", "expect": "template", "entry": "world.animals.dog", "word": "show"},
+ {"id": "b-teeth-why-ru", "request": "Зачем нам нужны зубы?", "expect": "template", "entry": null},
+ {"id": "b-birds-fly-en", "request": "How do birds fly?", "expect": "template", "entry": null},
+ {"id": "b-apple-fall-ru", "request": "Почему яблоко падает с дерева?", "expect": "template", "entry": null},
+ {"id": "b-dinos-gone-en", "request": "Where did the dinosaurs go?", "expect": "template", "entry": null}
 ]

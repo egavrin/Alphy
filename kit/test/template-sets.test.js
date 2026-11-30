@@ -67,7 +67,8 @@ test("the stand of the content base: small requests in Russian and English, a ri
   const [tuning, final] = ["A", "B"].map(templateSet), all = [...tuning, ...final], ids = new Set([...indexEntries(), ...indexEntries(TEST_CONTENT)].map((entry) => entry.id));
   const examples = [...PROMPT.Template.matchAll(/^Request: (.*)$/gm)].map(([, request]) => request);
   // Job C2 added in each set two requests for set and two for the sound of a thing: one with a sound in the test base and one with none.
-  expect([tuning.length, final.length, new Set(all.map((item) => item.id)).size, new Set(all.map((item) => item.request)).size]).toEqual([40, 42, 82, 82]);
+  // The picture rule (2026-11-30) added six requests to set A and four to set B: explanations with a thing that the request does not name.
+  expect([tuning.length, final.length, new Set(all.map((item) => item.id)).size, new Set(all.map((item) => item.request)).size]).toEqual([46, 46, 92, 92]);
   for (const items of [tuning, final]) expect(items.filter((item) => item.word === "set").length).toBe(2);
   for (const item of all) expect([item.id, examples.includes(item.request), item.entry === null || ids.has(item.entry), item.expect === "outside" ? item.entry : "-"]).toEqual([item.id, false, true, item.expect === "outside" ? null : "-"]);
   for (const items of [tuning, final]) expect([items.some((item) => /[а-я]/i.test(item.request)), items.some((item) => /^[a-z ,.:?'!]+$/i.test(item.request)), items.some((item) => item.word === "show"), items.some((item) => item.word === "scene")]).toEqual([true, true, true, true]);
