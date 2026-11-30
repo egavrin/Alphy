@@ -6225,11 +6225,12 @@ const PLACE = {
     });
     const landingHeight = Math.max(40, ...lanes.map((lane) => lane.height));
     const targetHeight = clue + 24 + landingHeight + 5;
+    const labelSpace = kind === "sort" ? 20 : 0;
     const targets = points(places.length, places.length || 1, wide, top, targetHeight);
     places.forEach(({ choice, label, picture, color }, i) => {
       const [x, y] = targets[i];
       taps.push(region(x, y, wide, targetHeight, choice));
-      shapes.push(rect(x, y, wide, targetHeight, color), rect(x + 4, landing, wide - 8, landingHeight, "surface", 8));
+      shapes.push(rect(x, y, wide, targetHeight, color), rect(x + 4, landing - labelSpace, wide - 8, landingHeight + labelSpace, "surface", 8));
       if (picture) shapes.push(image(picture, x + (wide - clue) / 2, y + 3, clue));
       shapes.push(caption(x + wide / 2, y + clue + 14, kind === "order" ? label.slice(1) : fitting(label, wide), kind === "order" ? 16 : 12));
       const { hits, columns, side } = lanes[i], left = (wide - columns * side) / 2;

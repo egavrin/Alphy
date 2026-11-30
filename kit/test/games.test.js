@@ -130,6 +130,15 @@ test("a two-picture quiz fills a short board", async () => {
   expect(taps.every(([, width, height]) => Number(width) >= 138 && Number(height) >= 120)).toBe(true);
 });
 
+test("sort group names use the theme text color", async () => {
+  const result = await step(read("game-sort-2-ru"));
+  expect(result.faults).toEqual([]);
+  const commands = Object.values(result.frame.drawing)[0].commands;
+  for (const name of ["Фрукты", "Овощи", "Из зерна"]) {
+    expect(commands.find((one) => one.type === "text" && one.text === name)?.color).toBe("default");
+  }
+});
+
 test("a rejected fifth picture leaves the four pairs on the board", async () => {
   const good = read("game-pairs-2-en"), changed = good + 'i5 = picture("world.food.pear", "Pear", "p1")\n';
   const [before, after] = await Promise.all([step(good), step(changed)]);
