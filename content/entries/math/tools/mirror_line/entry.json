@@ -1,0 +1,41 @@
+{
+ "id": "math.tools.mirror_line",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "линия симметрии"
+  ],
+  "en": [
+   "mirror line"
+  ]
+ },
+ "line": {
+  "ru": "Бумажная фигура раскрывается по линии сгиба.",
+  "en": "A paper shape opens along its fold line."
+ },
+ "words": {
+  "ru": [
+   "линия",
+   "симметрии"
+  ],
+  "en": [
+   "mirror",
+   "line"
+  ]
+ },
+ "topics": [
+  "numbers.symmetry"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Play line: a folded paper cut-out opens along its mirror line and shows the two equal halves.",
+ "file": "screen.plan"
+}

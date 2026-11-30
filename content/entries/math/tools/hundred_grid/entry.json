@@ -1,0 +1,46 @@
+{
+ "id": "math.tools.hundred_grid",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "десятичные доли на сетке"
+  ],
+  "en": [
+   "decimals on a hundred grid"
+  ]
+ },
+ "line": {
+  "ru": "Закрась часть ста клеток и прочитай долю.",
+  "en": "Shade part of a hundred cells and read the amount."
+ },
+ "words": {
+  "ru": [
+   "десятичные",
+   "доли",
+   "на",
+   "сетке"
+  ],
+  "en": [
+   "decimals",
+   "on",
+   "a",
+   "hundred",
+   "grid"
+  ]
+ },
+ "topics": [
+  "numbers.decimals"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Cells 0 to 100: the shaded part of a hundred grid as a decimal and a percent (K / 100 = P%).",
+ "file": "screen.plan"
+}

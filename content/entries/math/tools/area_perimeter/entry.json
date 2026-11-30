@@ -1,0 +1,43 @@
+{
+ "id": "math.tools.area_perimeter",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "площадь и периметр"
+  ],
+  "en": [
+   "area and perimeter"
+  ]
+ },
+ "line": {
+  "ru": "Все прямоугольники занимают 12 клеток. Сравни, какая граница длиннее.",
+  "en": "Each rectangle covers twelve squares. Compare the distance around the outside."
+ },
+ "words": {
+  "ru": [
+   "площадь",
+   "и",
+   "периметр"
+  ],
+  "en": [
+   "area",
+   "and",
+   "perimeter"
+  ]
+ },
+ "topics": [
+  "numbers.perimeter_area"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Choice 1 x 12, 2 x 6, 3 x 4: rectangles of area 12 on squared paper, with the perimeter of each large.",
+ "file": "screen.plan"
+}

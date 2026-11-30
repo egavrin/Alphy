@@ -1,0 +1,15 @@
+scene("Время в часах и минутах", lang="ru", palette="teal")
+control = slider("Минуты дня", 0, 1435, 5, 815)
+s1 = rect(-150, -150, 600, 600, "#F2F7FD")
+s2 = use("clock", 150, 128, 204, [floor($/v / 60) % 12, $/v % 60])
+s3 = text(150, 251, (floor($/v / 60) < 10 ? "0" : "") + text(floor($/v / 60)) + ":" + (($/v % 60) < 10 ? "0" : "") + text(($/v % 60)), "#216985", 40)
+caption = "Сутки на экране начинаются в полночь."
+say = "Передвинь время на пять минут и сравни стрелки с цифрами."
+
+scene("Hours and minutes", lang="en", palette="teal")
+control = slider("Minutes of day", 0, 1435, 5, 815)
+s1 = rect(-150, -150, 600, 600, "#F2F7FD")
+s2 = use("clock", 150, 128, 204, [floor($/v / 60) % 12, $/v % 60])
+s3 = text(150, 251, (floor($/v / 60) < 10 ? "0" : "") + text(floor($/v / 60)) + ":" + (($/v % 60) < 10 ? "0" : "") + text(($/v % 60)), "#216985", 40)
+caption = "The day on the screen starts at midnight."
+say = "Move time by five minutes and compare the hands with the digits."

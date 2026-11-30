@@ -1,0 +1,13 @@
+scene("Поворачивай луч", lang="ru", palette="teal")
+control = slider("Угол", 0, 180, 5, 60)
+s1 = rect(-150, -150, 600, 600, "surface")
+s2 = use("angle_mark", 150, 154, 216, [$/v], color="teal")
+s3 = text(150, 249, text($/v) + "°" + "  " + ($/v == 0 ? "Нулевой" : $/v < 90 ? "Острый" : $/v == 90 ? "Прямой" : $/v < 180 ? "Тупой" : "Развёрнутый"), "ink", 28)
+say = "Поверни луч и найди прямой угол."
+
+scene("Turn the ray", lang="en", palette="teal")
+control = slider("Angle", 0, 180, 5, 60)
+s1 = rect(-150, -150, 600, 600, "surface")
+s2 = use("angle_mark", 150, 154, 216, [$/v], color="teal")
+s3 = text(150, 249, text($/v) + "°" + "  " + ($/v == 0 ? "Zero" : $/v < 90 ? "Acute" : $/v == 90 ? "Right" : $/v < 180 ? "Obtuse" : "Straight"), "ink", 28)
+say = "Turn the ray and find a right angle."

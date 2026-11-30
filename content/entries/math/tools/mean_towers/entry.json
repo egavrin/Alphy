@@ -1,0 +1,45 @@
+{
+ "id": "math.tools.mean_towers",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "среднее по башням"
+  ],
+  "en": [
+   "average height of the towers"
+  ]
+ },
+ "line": {
+  "ru": "Двадцать кубиков поровну между пятью башнями дают по четыре.",
+  "en": "Share twenty cubes among five towers to get four in each."
+ },
+ "words": {
+  "ru": [
+   "среднее",
+   "по",
+   "башням"
+  ],
+  "en": [
+   "average",
+   "height",
+   "of",
+   "the",
+   "towers"
+  ]
+ },
+ "topics": [
+  "numbers.graphs_data"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Play line: five towers of cubes of 2, 5, 3, 6 and 4 even out to five towers of 4, the mean.",
+ "file": "screen.plan"
+}

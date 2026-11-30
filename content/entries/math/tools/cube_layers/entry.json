@@ -1,0 +1,44 @@
+{
+ "id": "math.tools.cube_layers",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "слои единичных кубиков"
+  ],
+  "en": [
+   "layers of unit cubes"
+  ]
+ },
+ "line": {
+  "ru": "В каждом ряду основания по три кубика, в каждом слое два ряда.",
+  "en": "The base has two rows of three cubes."
+ },
+ "words": {
+  "ru": [
+   "слои",
+   "единичных",
+   "кубиков"
+  ],
+  "en": [
+   "layers",
+   "of",
+   "unit",
+   "cubes"
+  ]
+ },
+ "topics": [
+  "numbers.volume"
+ ],
+ "ages": [
+  9,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Slider 1 to 4: layers of a 3 x 2 base of unit cubes; V = 3 x 2 x layers stands large.",
+ "file": "screen.plan"
+}

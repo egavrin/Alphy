@@ -1,0 +1,45 @@
+{
+ "id": "math.tools.clock_minutes",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "время в часах и минутах"
+  ],
+  "en": [
+   "hours and minutes"
+  ]
+ },
+ "line": {
+  "ru": "Сравни стрелки и время в сутках.",
+  "en": "Compare the hands with 24-hour time."
+ },
+ "words": {
+  "ru": [
+   "время",
+   "в",
+   "часах",
+   "и",
+   "минутах"
+  ],
+  "en": [
+   "hours",
+   "and",
+   "minutes"
+  ]
+ },
+ "topics": [
+  "numbers.time_units"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Slider of the minutes of a day in steps of 5: the hands of a clock and the 24-hour time beside it.",
+ "file": "screen.plan"
+}

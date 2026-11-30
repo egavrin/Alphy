@@ -1,0 +1,46 @@
+{
+ "id": "math.tools.coordinate_point",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "найди точку по координатам"
+  ],
+  "en": [
+   "find the point by coordinates"
+  ]
+ },
+ "line": {
+  "ru": "Отсчитай три клетки вправо и четыре вверх.",
+  "en": "Count three squares to the right and four up."
+ },
+ "words": {
+  "ru": [
+   "найди",
+   "точку",
+   "по",
+   "координатам"
+  ],
+  "en": [
+   "find",
+   "the",
+   "point",
+   "by",
+   "coordinates"
+  ]
+ },
+ "topics": [
+  "numbers.grid_coordinates"
+ ],
+ "ages": [
+  8,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Steps: the point (3; 4): 3 steps along the x axis, then 4 steps up, on a 6 x 6 grid with numbered axes.",
+ "file": "screen.plan"
+}

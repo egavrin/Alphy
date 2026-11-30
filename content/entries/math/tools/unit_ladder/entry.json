@@ -1,0 +1,43 @@
+{
+ "id": "math.tools.unit_ladder",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лестница единиц длины"
+  ],
+  "en": [
+   "length unit ladder"
+  ]
+ },
+ "line": {
+  "ru": "Одна длина в километрах, метрах, сантиметрах и миллиметрах.",
+  "en": "One length in kilometres, metres, centimetres, and millimetres."
+ },
+ "words": {
+  "ru": [
+   "лестница",
+   "единиц",
+   "длины"
+  ],
+  "en": [
+   "length",
+   "unit",
+   "ladder"
+  ]
+ },
+ "topics": [
+  "numbers.units_convert"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Choice km, m, cm, mm: a ladder with x 10, x 100, x 1000 steps; one length shown in the chosen unit.",
+ "file": "screen.plan"
+}

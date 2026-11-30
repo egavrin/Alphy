@@ -1,0 +1,44 @@
+{
+ "id": "math.tools.fraction_add",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "сложение дробей полосками"
+  ],
+  "en": [
+   "add fractions with strips"
+  ]
+ },
+ "line": {
+  "ru": "Сложи доли одной полоски и сравни два способа.",
+  "en": "Add parts of a strip and compare two ways to make the same amount."
+ },
+ "words": {
+  "ru": [
+   "сложение",
+   "дробей",
+   "полосками"
+  ],
+  "en": [
+   "add",
+   "fractions",
+   "with",
+   "strips"
+  ]
+ },
+ "topics": [
+  "numbers.fraction_operations"
+ ],
+ "ages": [
+  9,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "Steps: strips of 1/4 and 2/4 join into 3/4; then 1/2 and 1/4 become 2/4 and 1/4.",
+ "file": "screen.plan"
+}

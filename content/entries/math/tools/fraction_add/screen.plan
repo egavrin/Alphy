@@ -1,0 +1,25 @@
+scene("Сложение дробей полосками", lang="ru", palette="teal")
+control = steps("Дроби", ["Четверти", "Сумма", "Половина", "Замена"], "Четверти")
+s1 = rect(-150, -150, 600, 600, "#F2F7FD")
+s2 = use("fraction_bar", 155, 87, 210, [4, ($/v == "Четверти" ? 0 : $/v == "Сумма" ? 1 : $/v == "Половина" ? 2 : 3) == 3 ? 2 : 1], color="teal", visible=($/v == "Четверти" ? 0 : $/v == "Сумма" ? 1 : $/v == "Половина" ? 2 : 3) != 2)
+s3 = use("fraction_bar", 155, 87, 210, [2, 1], color="teal", visible=($/v == "Четверти" ? 0 : $/v == "Сумма" ? 1 : $/v == "Половина" ? 2 : 3) == 2)
+s4 = use("fraction_bar", 155, 150, 210, [4, ($/v == "Четверти" ? 0 : $/v == "Сумма" ? 1 : $/v == "Половина" ? 2 : 3) < 2 ? 2 : 1], color="blue")
+s5 = use("fraction_bar", 155, 225, 210, [4, 3], color="amber", visible=($/v == "Четверти" ? 0 : $/v == "Сумма" ? 1 : $/v == "Половина" ? 2 : 3) == 1 || ($/v == "Четверти" ? 0 : $/v == "Сумма" ? 1 : $/v == "Половина" ? 2 : 3) == 3)
+s6 = text(150, 38, ($/v == "Четверти" ? 0 : $/v == "Сумма" ? 1 : $/v == "Половина" ? 2 : 3) == 0 ? "1/4 + 2/4" : ($/v == "Четверти" ? 0 : $/v == "Сумма" ? 1 : $/v == "Половина" ? 2 : 3) == 1 ? "1/4 + 2/4 = 3/4" : ($/v == "Четверти" ? 0 : $/v == "Сумма" ? 1 : $/v == "Половина" ? 2 : 3) == 2 ? "1/2 + 1/4" : "2/4 + 1/4 = 3/4", "#216985", 23)
+say1 = "Сначала возьми одну и две четверти."
+say2 = "Вместе это три четверти."
+say3 = "Теперь сложи половину и четверть."
+say4 = "Половина — это две четверти, а вместе получается три четверти."
+
+scene("Add fractions with strips", lang="en", palette="teal")
+control = steps("Fractions", ["Quarters", "Sum", "Half", "Rename"], "Quarters")
+s1 = rect(-150, -150, 600, 600, "#F2F7FD")
+s2 = use("fraction_bar", 155, 87, 210, [4, ($/v == "Quarters" ? 0 : $/v == "Sum" ? 1 : $/v == "Half" ? 2 : 3) == 3 ? 2 : 1], color="teal", visible=($/v == "Quarters" ? 0 : $/v == "Sum" ? 1 : $/v == "Half" ? 2 : 3) != 2)
+s3 = use("fraction_bar", 155, 87, 210, [2, 1], color="teal", visible=($/v == "Quarters" ? 0 : $/v == "Sum" ? 1 : $/v == "Half" ? 2 : 3) == 2)
+s4 = use("fraction_bar", 155, 150, 210, [4, ($/v == "Quarters" ? 0 : $/v == "Sum" ? 1 : $/v == "Half" ? 2 : 3) < 2 ? 2 : 1], color="blue")
+s5 = use("fraction_bar", 155, 225, 210, [4, 3], color="amber", visible=($/v == "Quarters" ? 0 : $/v == "Sum" ? 1 : $/v == "Half" ? 2 : 3) == 1 || ($/v == "Quarters" ? 0 : $/v == "Sum" ? 1 : $/v == "Half" ? 2 : 3) == 3)
+s6 = text(150, 38, ($/v == "Quarters" ? 0 : $/v == "Sum" ? 1 : $/v == "Half" ? 2 : 3) == 0 ? "1/4 + 2/4" : ($/v == "Quarters" ? 0 : $/v == "Sum" ? 1 : $/v == "Half" ? 2 : 3) == 1 ? "1/4 + 2/4 = 3/4" : ($/v == "Quarters" ? 0 : $/v == "Sum" ? 1 : $/v == "Half" ? 2 : 3) == 2 ? "1/2 + 1/4" : "2/4 + 1/4 = 3/4", "#216985", 23)
+say1 = "Start with one quarter and two quarters."
+say2 = "Together they make three quarters."
+say3 = "Now add a half and a quarter."
+say4 = "A half is two quarters, so the answer is three quarters."
