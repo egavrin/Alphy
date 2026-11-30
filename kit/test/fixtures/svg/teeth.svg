@@ -1,0 +1,39 @@
+<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+<desc>Чистка зуба щёткой удаляет налёт и защищает эмаль.</desc>
+<defs>
+<linearGradient id="tooth" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#FFFDF8"/>
+<stop offset="1" stop-color="#B9DCD3"/>
+</linearGradient>
+<linearGradient id="brush" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#80B7FF"/>
+<stop offset="1" stop-color="#3473CF"/>
+</linearGradient>
+<linearGradient id="paste" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#FFFDF8"/>
+<stop offset="1" stop-color="#C5E7DB"/>
+</linearGradient>
+</defs>
+<ellipse cx="154" cy="266" rx="79" ry="9" fill="#DCEEE7"/>
+<path d="M151 100 C132 85 105 87 96 108 C86 130 96 153 102 174 C108 194 107 228 119 245 C124 252 132 248 135 238 L146 205 C149 195 157 195 160 205 L171 238 C174 248 182 252 187 245 C199 228 198 194 204 174 C210 153 220 130 210 108 C201 87 173 85 155 100 Z" fill="url(#tooth)"/>
+<path d="M110 121 C115 107 126 103 138 106" fill="none" stroke="#FFFDF8" stroke-width="6" stroke-linecap="round"/>
+<path d="M102 149 C109 145 115 148 120 153 M188 150 C194 146 200 146 205 150" fill="none" stroke="#F0A14A" stroke-width="5" stroke-linecap="round"/>
+<circle cx="112" cy="160" r="3" fill="#F0A14A"/>
+<circle cx="196" cy="159" r="3" fill="#F0A14A"/>
+<g transform="rotate(-17 150 94)">
+<rect x="56" y="78" width="165" height="17" rx="8.5" fill="url(#brush)"/>
+<rect x="207" y="80" width="65" height="13" rx="6.5" fill="url(#brush)"/>
+<path d="M77 77 L77 65 M87 77 L87 64 M97 77 L97 64 M107 77 L107 64 M117 77 L117 64 M127 77 L127 64 M137 77 L137 64" fill="none" stroke="#0E6B5B" stroke-width="4" stroke-linecap="round"/>
+<path d="M74 63 C82 55 91 64 100 58 C109 52 117 61 126 57 C133 54 140 57 143 63 Z" fill="url(#paste)"/>
+</g>
+<path d="M75 55 L61 43 L31 43" fill="none" stroke="#1E2B28" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="75" cy="55" r="3" fill="#0E6B5B"/>
+<text x="15" y="35" fill="#1E2B28" font-family="Nunito, sans-serif" font-size="15" font-weight="600">Щётка</text>
+<path d="M111 160 L73 180 L30 180" fill="none" stroke="#1E2B28" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="111" cy="160" r="3" fill="#0E6B5B"/>
+<text x="14" y="172" fill="#1E2B28" font-family="Nunito, sans-serif" font-size="15" font-weight="600">Налёт</text>
+<path d="M192 191 L225 207 L265 207" fill="none" stroke="#1E2B28" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="192" cy="191" r="3" fill="#0E6B5B"/>
+<text x="215" y="198" fill="#1E2B28" font-family="Nunito, sans-serif" font-size="15" font-weight="600">Эмаль</text>
+<text x="150" y="289" text-anchor="middle" fill="#0E6B5B" font-family="Nunito, sans-serif" font-size="15" font-weight="600">Меньше налёта — здоровее зубы</text>
+</svg>

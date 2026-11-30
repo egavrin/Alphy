@@ -31,8 +31,12 @@ internal class OpenAiResponsesWire(
      * of the voice mode asks for the priority tier (F1: the screen call takes 4.1 s on it against 10.6 s on the default tier).
      */
     private fun wireBody(body: JSONObject, priority: Boolean): JSONObject {
-        val enabled = body.optJSONObject("thinking")?.optString("type") == "enabled"
-        val wire = JSONObject((if (enabled) profile.reasoningOn else profile.reasoningOff).toString())
+        val thinking = body.optJSONObject("thinking")
+        val enabled = thinking?.optString("type") == "enabled"
+        // A template call asks for no reasoning where the profile has that level: the first piece of its screen comes about 1 s earlier
+        // (docs/superpowers/specs/2026-11-30-svg-pictures-design.md, S9).
+        val none = profile.reasoningNone?.takeIf { !enabled && thinking?.optString("effort") == "none" }
+        val wire = JSONObject((none ?: if (enabled) profile.reasoningOn else profile.reasoningOff).toString())
             .put("model", model).put("stream", true).put("store", false)
             // With store false, OpenAI returns the encrypted reasoning only on request. A tool round sends it back.
             .put("include", JSONArray().put("reasoning.encrypted_content"))

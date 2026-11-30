@@ -21,9 +21,8 @@ class StageStyleLookTest {
     @Test fun eachStylePlanGivesItsPictureInBothThemes() {
         val tag = InstrumentationRegistry.getArguments().getString("styleTag")
         assumeTrue("no -e styleTag", tag != null)
-        val assets = InstrumentationRegistry.getInstrumentation().context.assets
         val plans = if (InstrumentationRegistry.getArguments().getString("stylePlans") != null) robot.pushedPlans("style-plans").map { it.name to it.readText() }
-        else checkNotNull(assets.list("style")).filter { it.endsWith(".plan") }.sorted().map { name -> name to assets.open("style/$name").bufferedReader().use { it.readText() } }
+        else checkNotNull(robot.instrumentation.context.assets.list("style")).filter { it.endsWith(".plan") }.sorted().map { it to robot.testAsset("style/$it") }
         robot.lookPictures(tag) { _, file -> for ((name, text) in plans) picture(text, file("style-${name.removeSuffix(".plan")}")) }
     }
 

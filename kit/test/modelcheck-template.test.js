@@ -124,12 +124,12 @@ test("aRightRefusalOfAChangeCountsAsOnlyChangedLines", () => {
 });
 
 test("overLimitHoldsBothCaps", () => {
-  // The owner raised both caps by 2000 on 2026-11-22 (block 2 plan, stage 5), the dispatch of stage 7 raised both by 200, and stage 2 of the style system by 300.
-  expect([check.LIMIT, check.TEMPLATE_LIMIT]).toEqual([3189, 2650]);
+  // The owner raised both caps by 2000 on 2026-11-22 (block 2 plan, stage 5), the dispatch of stage 7 raised both by 200, stage 2 of the style system by 300, and the SVG pictures job by 347.
+  expect([check.LIMIT, check.TEMPLATE_LIMIT]).toEqual([3536, 2997]);
   const entries = (count, label) => Array.from({ length: count }, () => [label, "2026-11-21T00:00:00.000Z"]);
-  const full = entries(3189, "final-terra-low d-moon low");
+  const full = entries(3536, "final-terra-low d-moon low");
   expect([check.overLimit(full, "tpl-tune t-ship low"), check.overLimit(full, "fresh-terra-low e-bmi-en low"), check.overLimit(full.slice(1), "fresh-terra-low e-bmi-en low")]).toEqual([true, true, false]);
-  const templates = [...entries(525, "final-terra-low d-moon low"), ...entries(2650, "tpl-tune t-ship low")];
+  const templates = [...entries(525, "final-terra-low d-moon low"), ...entries(2997, "tpl-tune t-ship low")];
   expect([check.overLimit(templates, "tpl-final u-x low"), check.overLimit(templates, "fresh-terra-low e-bmi-en low"), check.overLimit(templates.slice(0, -1), "tpl-final u-x low")]).toEqual([true, false, false]);
 });
 
@@ -283,4 +283,13 @@ test("a motion record of a diagram says whether its control gives the part names
   const item = { kind: "diagram", entry: false }, record = (kept) => check.motionOf(item, { outcome: "clean0", kept });
   expect(record('scene("A", lang="en")\ncontrol = parts("Part", [part("cap", 150, 60), part("stem", 146, 200)])\n').named).toBe(true);
   expect(record('scene("A", lang="en")\ncontrol = parts("Part", ["cornea", "iris"])\n').named).toBe(false);
+});
+
+test("svg pictures (S7, S10): set Z holds the seven requests of the experiment, a call takes its tier from service, and a screen call carries the level of its item", async () => {
+  const items = check.templateSet("Z");
+  expect([items.length, items.every((item) => item.expect === "template"), items.map((item) => item.id)]).toEqual([7, true, ["gun", "dryer", "llm", "teeth", "lora", "fridge", "thermos"]]);
+  expect([check.bodyOf({ model: "m", effort: "none", system: "S", input: "I", service: "priority" }).service_tier, "service_tier" in check.bodyOf({ model: "m", effort: "low", system: "S", input: "I" })]).toEqual(["priority", false]);
+  const { ask, bodies } = fake('outside("other")');
+  await check.checkTemplate({ ...items[1], level: "simple" }, { ask, model: "m", effort: "none" });
+  expect(bodies[0].input[0].content[0].text).toContain(`User request: ${items[1].request}\n${prompts.LEVELS.simple}\n`);
 });

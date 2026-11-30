@@ -66,7 +66,8 @@ test("limits: each ready plan of the content base, the fixtures, and the look sh
     for (const state of states) {
       const commands = Object.entries(handle(request(state, { type: "open" }), app).surfaces ?? {}).map(([id, one]) => [id, one.commands ?? []]), budget = budgetOf(commands);
       for (const key of Object.keys(LIMITS)) worst[key] = Math.max(worst[key], budget[key]);
-      if (/"(shadow|cap|backdrop)"/.test(JSON.stringify(commands))) styled.push(text.split("\n")[0]);
+      // A picture is flat: it keeps the line caps of its own SVG (FORMS).
+      if (result.template !== "picture" && /"(shadow|cap|backdrop)"/.test(JSON.stringify(commands))) styled.push(text.split("\n")[0]);
     }
   }
   console.log("ready plans", JSON.stringify(heads), "worst", JSON.stringify(worst));

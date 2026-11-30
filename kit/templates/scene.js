@@ -104,7 +104,7 @@ export function controlStart({ tree, parts, lang }) {
  * The caption of a walk (stage A, K1): the narration sentence of the present step (sayK), else the name of the step, as a formula of $/v.
  * Null with no narration line, so a walk with no narration has no caption, and the caption of a stream comes with its first narration line.
  */
-function walkCaption(read, steps) {
+export function walkCaption(read, steps) {
   const said = steps.map((_, index) => { const raw = read.lines.find((line) => line.name === `say${index + 1}` && line.tree)?.raw; try { return raw && JSON.parse(raw.slice(raw.indexOf("=") + 1)); } catch { return null; } });
   if (!said.some(Boolean)) return null;
   const values = steps.map((step, index) => said[index] ?? step);

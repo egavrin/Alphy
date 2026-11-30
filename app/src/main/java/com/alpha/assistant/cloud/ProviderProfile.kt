@@ -23,6 +23,8 @@ internal data class ProviderProfile(
     val reasoningOn: JSONObject,
     val reasoningOff: JSONObject,
     val keyPage: String,
+    /** The fields of a call with no reasoning at all, for a profile that has such a level. A template call asks for it. */
+    val reasoningNone: JSONObject? = null,
 )
 
 private fun effort(level: String) = JSONObject().put("reasoning", JSONObject().put("effort", level))
@@ -46,6 +48,7 @@ internal val OpenAiProfile = ProviderProfile(
     maxOutputTokens = 128000,
     reasoningOn = effort("medium"),
     reasoningOff = effort("low"),
+    reasoningNone = effort("none"),
     keyPage = "https://platform.openai.com/api-keys",
 )
 

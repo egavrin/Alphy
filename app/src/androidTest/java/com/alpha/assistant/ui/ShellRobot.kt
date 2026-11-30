@@ -314,6 +314,9 @@ internal class ShellRobot(fixture: String) {
         } finally { shell("cmd uimode night $night") }
     }
 
+    /** The text of the test asset [path]. */
+    fun testAsset(path: String): String = instrumentation.context.assets.open(path).bufferedReader().use { it.readText() }
+
     /** The template files of [folder] in the external files directory of the app, which adb puts there, in the order of their names. */
     fun pushedPlans(folder: String): List<java.io.File> =
         java.io.File(instrumentation.targetContext.getExternalFilesDir(null), folder).listFiles { file -> file.name.endsWith(".plan") }?.sortedBy { it.name }.orEmpty()

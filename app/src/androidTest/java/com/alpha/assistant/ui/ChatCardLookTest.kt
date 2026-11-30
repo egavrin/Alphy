@@ -19,9 +19,11 @@ class ChatCardLookTest {
     @Test fun eachChatCardAndItsOpenedAppInBothThemes() {
         val tag = InstrumentationRegistry.getArguments().getString("styleTag")
         assumeTrue("no -e styleTag", tag != null)
-        val names = checkNotNull(InstrumentationRegistry.getInstrumentation().context.assets.list("chat")).filter { it.endsWith(".plan") }.sorted()
+        // With `-e chatPlans true` the plans are the files of chat-plans in the external files directory, which adb puts there.
+        val plans = if (InstrumentationRegistry.getArguments().getString("chatPlans") != null) robot.pushedPlans("chat-plans").map { it.name to it.readText() }
+        else checkNotNull(robot.instrumentation.context.assets.list("chat")).filter { it.endsWith(".plan") }.sorted().map { it to robot.testAsset("chat/$it") }
         robot.lookPictures(tag) { _, file ->
-            for (name in names) pictures("chat/$name") { kind -> file("stage34-${name.removeSuffix(".plan")}-$kind") }
+            for ((name, text) in plans) pictures(text) { kind -> file("stage34-${name.removeSuffix(".plan")}-$kind") }
         }
     }
 

@@ -21,7 +21,7 @@ class StyleShellLookTest {
         robot.lookPictures(tag) { _, file -> for ((plan, labels) in plans) picture(plan, labels, file("stage1-chat-${plan.substringAfter('/')}")) }
     }
 
-    private fun picture(plan: String, labels: List<String>, target: File) = chatWithAppCard("style-shell-look", "$plan.plan", robot) {
+    private fun picture(plan: String, labels: List<String>, target: File) = chatWithAppCard("style-shell-look", robot.testAsset("$plan.plan"), robot) {
         // A phone can show a card with none of these labels on the screen, so the picture is taken after the wait in each case.
         runCatching { robot.waitUntil { robot.texts().any { text -> labels.any { it in text } } } }
         robot.awaitFrames(30)

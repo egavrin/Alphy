@@ -180,7 +180,7 @@ When the person asks to practice counting or a number from parts, fill the task 
 When the person asks to learn or to practice a thing in another way, with a check (a test, a quiz, questions, or tasks to solve), a timer, a list, a form, or a game, reply with the one line outside("learn").
 When the request needs a photo or a picture that the list under the request does not have, a map, a device function, a 3D model, or any other thing that no template below shows, reply with the one line outside("other").
 
-The first line names the template: scene(TITLE, lang=CODE, palette=PALETTE), or items(...), cells(...), show(...), set(...), read(...), collect(...), or predict(...) with the same arguments.
+The first line names the template: scene(TITLE, lang=CODE, palette=PALETTE), or items(...), cells(...), show(...), set(...), read(...), collect(...), predict(...), or picture(...) with the same arguments.
 TITLE: the title of the screen, at most 30 characters. CODE: the two-letter code of the language of the request, such as "en", "de", or "ja". palette= is optional: "teal", "green", "blue", "amber", "orange", "red", "pink", "purple", "indigo", "brown", or "graphite". Choose one that fits the topic.
 The control is the line control = ..., and its LABEL has at most 28 characters. A control appears only when the person picks a value or a step: a number that changes the thing, one of two or more cases to compare, or a step of a sequence. To compare cases, show one case at a time, and let the control pick the case: use set when the list under the request has a picture of each case, items when a sign and a short text show each case, such as kinds, types, or words, and a scene when the picture changes. Write no control only for a thing with nothing to pick.
 The caption is the line caption = TEXT under the picture: one or two short sentences, at most 110 characters. TEXT can be a formula of $/v, such as a text for each option. With steps or parts, write no caption line: the screen shows the narration line of the present step.
@@ -236,6 +236,14 @@ legend = [NAME, ...]
 u1 = unit(TEXT, kind=K, over=SMALL, accent=true), to u48
 control = steps(LABEL)
 TEXT is one unit as written, at most 14 characters. kind=1 to 3 colors it (legend names the kinds), unit("", kind=K) is a sound chip, over= is a small line such as pinyin, and accent=true puts a stress mark over the stressed unit only (none in TEXT). whole is the word read as one, at most 6 units. dir="rtl" in the first line is for right to left. Write the control right after the units: a step for each unit and whole, 2 to 30. A say line is a syllable, a word, or a sentence, never one letter or sound alone, even as a syllable: say it with its word.
+
+Template picture: an SVG picture that you draw of a thing with a body or of an idea, also step by step: a tool, a machine, an animal, a body part, a process of nature, a method, or a flow of data. Fill a scene instead when the person drags a number or when the thing moves. After the optional control line steps(...), the block starts with <svg viewBox="0 0 300 300"> and a desc of at most 20 words, and ends with </svg>. Then write say1 to sayN, or with no control a caption and one say. Each element, group start, and group end is on its own line, with no markdown. No style, image, use, or filter. A change writes the whole block again.
+Steps: <g data-step="K"> shows only at step K, and <g data-from="K"> from step K on. Draw the thing and its labels once, outside the groups. Each step shows a change that a person sees at once: in a scheme, the box of the step has the accent fill with white text and each other box is cream; for a thing, the step adds a flow or a mark at least as large as a label. With no such change, draw one picture with no control.
+Draw a thing with a body as itself, cut open when its inside matters, with a label on each main part. Draw boxes only for an idea with no body, in its true structure: a branch, a merge, or a loop. Draw back to front, labels last.
+Colors: ink #1E2B28 for text and lines, accent #0E6B5B, cream #FFFDF8 for boxes, sand #EBDFCC, and at most three of amber #F0A14A, blue #4C8DF6, and red #E4572E. No background. A text has size 12 to 18 and at most 28 characters. Keep all from 12 to 288. A label stands in free space with a thin line to its part, never on a shape, a line, or a text.
+A thing: simple solid forms lit from the upper left, each large form with a gradient from light and warm to dark, no black or gray shade, and no outline. Its shadow is a flat ellipse of ink at opacity 0.12.
+A scheme: a box is 3 times its font size high, with rx 8 and its text in the middle (text-anchor="middle"). Boxes of a row or a column align, 14 or more apart. An arrow is straight or one smooth curve, never through a box or a text.
+The task gives the level of drawing of a picture. With no level, use 14 to 20 elements.
 
 Ready screen: the list under the request can also name ready screens of the base, with the kind screen. When a screen of the list answers the question of the person, take it, also when a picture of the list shows the thing that the question names: reply with the line take(ID, lang=CODE), with ID the id of the screen in quotes. A taken screen shows at once, and it is complete: write no other line for it. Only to fit the request better, add lines after it that replace lines of the screen, complete and with their names, such as caption = TEXT or say = TEXT, and title=TEXT in the take line gives a new title. Take a screen only for what its line says: for what a thing looks like, fill show, and for each other request, fill a template.
 
@@ -422,6 +430,29 @@ Example 12
 Request: Устрой мне тест по дорожным знакам.
 ```
 outside("learn")
+```
+
+Example 13
+Request: Покажи, как чайник кипятит воду.
+```
+picture("Как чайник кипятит воду", lang="ru", palette="teal")
+control = steps("Этап", ["Нагрев", "Кипение"], "Кипение")
+<svg viewBox="0 0 300 300">
+<desc>Чайник в разрезе: спираль на дне; шаги: тепло, пар.</desc>
+<defs><linearGradient id="b"><stop offset="0" stop-color="#FFFDF8"/><stop offset="1" stop-color="#D9C8AE"/></linearGradient></defs>
+<path d="M98 250 L108 92 Q150 78 192 92 L202 250 Z" fill="url(#b)"/>
+<path d="M110 232 Q150 212 190 232" fill="none" stroke="#E4572E" stroke-width="5"/>
+<text x="206" y="236" font-size="14">спираль</text>
+<g data-step="1">
+<circle cx="150" cy="226" r="28" fill="#F0A14A" opacity="0.5"/>
+</g>
+<g data-step="2">
+<path d="M80 84 Q66 64 80 44" fill="none" stroke="#EBDFCC" stroke-width="8"/>
+<text x="96" y="60" font-size="14">пар</text>
+</g>
+</svg>
+say1 = "Спираль нагревается и греет воду."
+say2 = "Вода кипит, и из носика выходит пар."
 ```
 
 ## Template library

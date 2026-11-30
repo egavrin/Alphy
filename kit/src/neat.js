@@ -28,7 +28,7 @@ const SIDE = 300;
 const WIDTHS = new Map(Object.entries({ 25: "ij.,:;!'·\u2009\u202f", 30: "I |\u00a0", 35: "lJ/\\", 40: "frt()[]{}°²³", 45: "г?-*", 50: "cszстэ\"–_•↑↓\u2002",
   55: "aekvxyFLаеёзухьяГ«»", 60: "0123456789bdghnopquEZбвийклнопчЕЁ+×÷=<>#^~$€₽", 65: "PSTYдрцъЗРТУ", 70: "BCKRXмБВКСХЧЬЭЯ", 75: "ADGNUVАИЙЛП&",
   80: "HOQыДНОЦЪ…", 85: "wжфшю", 90: "mMщМФ", 95: "Ы%@½", 100: "—→←★\u2003", 105: "ЖЮ", 110: "WШ№", 115: "Щ" }).flatMap(([width, chars]) => [...chars].map((char) => [char, width / 100])));
-const widthOf = (text) => [...text].reduce((sum, char) => sum + (WIDTHS.get(char) ?? (char.codePointAt(0) >= 0x1f000 ? 1.25 : 1)), 0);
+export const widthOf = (text) => [...text].reduce((sum, char) => sum + (WIDTHS.get(char) ?? (char.codePointAt(0) >= 0x1f000 ? 1.25 : 1)), 0);
 /** The template forms whose model draws its own shapes: their new screens get the check (compile.js compileAppFile). */
 export const NEAT_FORMS = ["scene", "predict"];
 

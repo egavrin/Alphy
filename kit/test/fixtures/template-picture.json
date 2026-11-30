@@ -1,0 +1,9 @@
+[
+  { "id": "gun", "request": "Хочу узнать, как работает клеевой пистолет", "expect": "template" },
+  { "id": "dryer", "request": "Покажи, как работает фен", "expect": "template" },
+  { "id": "llm", "request": "Расскажи и покажи, как работают большие языковые модели", "expect": "template" },
+  { "id": "teeth", "request": "Покажи, пожалуйста, почему важно чистить зубы", "expect": "template" },
+  { "id": "lora", "request": "Покажи, как работает LoRA", "expect": "template" },
+  { "id": "fridge", "request": "Как работает холодильник? Покажи", "expect": "template" },
+  { "id": "thermos", "request": "Почему чай в термосе долго остаётся горячим? Покажи", "expect": "template" }
+]

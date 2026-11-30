@@ -1,6 +1,6 @@
 # Pictures through SVG
 
-Date: 2026-11-30. Base: `554cd12a` (Alpha 31). Release: Alpha 33, right after Alpha 32. The owner: «33 сразу релизь как сделаешь».
+Date: 2026-11-30. Base: `554cd12a` (Alpha 31). Release: Alpha 32, together with the style system. The owner first set Alpha 33 («33 сразу релизь как сделаешь»), then one release for all of it («Один релиз, давай»).
 
 ## 1. Intent
 
@@ -103,6 +103,20 @@ Write each test before its code.
 | S11 | Nothing else breaks. | Kit tests and `bun kit/build.js --check`. |
 
 Paid budget: at most 400 calls.
+
+## 5a. Rulings of the build (2026-11-30)
+
+- Colors (S5, replaces the first sentence pair of "Colors and the theme"): a thing keeps its colors in both themes, as a ready picture does. A fill keeps its hex. A text in the ink, muted, or accent color takes that role, and a line only in the ink or the accent: the app draws a shape of the muted role faint. A rect over the whole box in a surface color of the style sheet is dropped, because the stage is the background. The first build made each style color a role, and the cream parts of a thing turned black in the dark theme.
+- A label in a box reads in both themes by the rule of the drawer (`SurfaceDrawing.kt` `readableOn`). A label on an ellipse or a path has no such guard: the reader makes an ellipse a path.
+- Steps: each step shows a change that a person sees at once. In a scheme the box of the step has the accent fill. With no such change the picture has no control.
+- Labels: a text wider than its box gets a smaller size until it fits, down to 10.
+- The surface of a picture has the style `flat`: the app adds no shading and no shadow to it.
+- Settings in the app: the level line stands under the request of each template call, simple for a spoken request and medium for a typed one (`AppFilePrompt.pictureLevel`). A template call of the explain family (scene, picture, show, set, and the other forms of the section Template) asks OpenAI for no reasoning (`CloudRequest.noReasoning`, `ProviderProfile.reasoningNone`). The data family (compare, table, chart) keeps the low level, because the model check did not measure it with none. A spoken request asks for the priority tier (F1 of the style system). Two calls with the exact request fields of the app proved that the service takes them together: the voice call ran on the priority tier, and both calls used 0 reasoning tokens and gave a picture with no fault.
+- Speed: the prompt grew by 3317 characters (951 tokens). Two paired runs of 12 stand requests gave no slower first text, but the base prompt was slower in that hour for a cause that the job did not find. The estimate from the first round is up to 0.4 s for the first text.
+- Labels: a pale form with no outline gets a thin rim in the muted role, so a cream thing shows on the light stage.
+- Paid calls: 347 of 400 by the job, and 2 for the proof of the request fields.
+
+Known limits: the label faults that the kit cannot see (a leader that crosses an arrow, a label on a pipe) are 2 for each voice sheet and 5 for each chat sheet of 7 pictures. One stand request (the neck of a giraffe) moved from a scene to a ready picture. The walk of the voice over the steps of a picture has no device test.
 
 ## 6. Not in this stage
 

@@ -1,0 +1,20 @@
+<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <g stroke="#0E6B5B" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="150" y1="69" x2="150" y2="86"/>
+    <polyline points="145,81 150,86 155,81"/>
+    <line x1="150" y1="140" x2="150" y2="157"/>
+    <polyline points="145,152 150,157 155,152"/>
+    <line x1="150" y1="211" x2="150" y2="228"/>
+    <polyline points="145,223 150,228 155,223"/>
+  </g>
+  <g font-family="Nunito, sans-serif" font-weight="700" text-anchor="middle">
+    <rect x="25" y="18" width="250" height="48" rx="8" fill="#FFFDF8" stroke="#EBDFCC"/>
+    <text x="150" y="47.6" font-size="16" fill="#1E2B28">Ваш запрос</text>
+    <rect x="25" y="89" width="250" height="48" rx="8" fill="#0E6B5B"/>
+    <text x="150" y="118.6" font-size="16" fill="#FFFDF8">Языковая модель</text>
+    <rect x="25" y="160" width="250" height="48" rx="8" fill="#FFFDF8" stroke="#EBDFCC"/>
+    <text x="150" y="189.6" font-size="16" fill="#1E2B28">Прогноз следующего слова</text>
+    <rect x="25" y="231" width="250" height="48" rx="8" fill="#FFFDF8" stroke="#EBDFCC"/>
+    <text x="150" y="260.6" font-size="16" fill="#1E2B28">Ответ слово за словом</text>
+  </g>
+</svg>

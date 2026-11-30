@@ -17,7 +17,8 @@ internal class AppFilePrompt(val system: String,
     private val templateRepairTask: String,private val templateChangeTask: String,private val templateRestTask: String,templateHead: String,
     /** The section Template data: the instructions of a template call of the data family (block 2 plan, D1). */ val templateData: String,
     dataHead: String,
-    /** The section Template library with its placeholder {{candidates}} (stage 6, S3). */ private val templateLibrary: String) {
+    /** The section Template library with its placeholder {{candidates}} (stage 6, S3). */ private val templateLibrary: String,
+    /** The level text of a picture for each mode: simple and medium (kit/prompt.js LEVELS). */ private val pictureLevels: Map<String,String>) {
     /** TEMPLATE_HEAD of kit/src/ready.js. */
     private val head=Regex(templateHead)
     /** DATA_HEAD of kit/src/ready.js. */
@@ -44,6 +45,11 @@ internal class AppFilePrompt(val system: String,
     fun templateRestText(task: String,plan: String)=fill(templateRestTask,mapOf("task" to task,"plan" to plan.trimEnd()))
     /** True for a template file, as isTemplateFile of kit/src/template.js tests it: on the first line that is not empty. */
     fun isTemplate(appFile: String)=head.containsMatchIn(appFile.lineSequence().firstOrNull {it.isNotBlank()}.orEmpty())
+    /**
+     * The host line with the level of drawing of a picture, which stands under the request of a template call as taskText of kit/prompt.js
+     * puts it: simple for a spoken request, so its picture comes fast, and medium for a typed one (the owner's settings of 2026-11-30).
+     */
+    fun pictureLevel(spoken: Boolean)=pictureLevels.getValue(if(spoken) "simple" else "medium")
     /** True for a form of the data family: compare, table, chart, or nodata. */
     fun isData(appFile: String)=dataHead.containsMatchIn(appFile.lineSequence().firstOrNull {it.isNotBlank()}.orEmpty())
 
@@ -53,8 +59,11 @@ internal class AppFilePrompt(val system: String,
         fun load(context: Context): AppFilePrompt=loaded ?: JSONObject(context.assets.open(PROMPT_ASSET).use {it.readBytes().decodeToString()}).let {
             AppFilePrompt(it.getString("system"),it.getString("dialogue"),it.getString("repairTask"),it.getString("changeTask"),it.getString("template"),
                 it.getString("templateRepairTask"),it.getString("templateChangeTask"),it.getString("templateRestTask"),it.getString("templateHead"),
-                it.getString("templateData"),it.getString("dataHead"),it.getString("templateLibrary"))
+                it.getString("templateData"),it.getString("dataHead"),it.getString("templateLibrary"),
+                it.getJSONObject("pictureLevels").let {levels -> levels.keys().asSequence().associateWith(levels::getString)})
         }.also {loaded=it}
+        /** The host lines of a task text, one on each line, with no empty line. */
+        fun hostLines(vararg lines: String)=lines.filter {it.isNotEmpty()}.joinToString("\n")
         // One pass, so a placeholder text inside a request or a plan is not filled again. The text of the lambda is no replacement pattern, so $/x stays.
         private fun fill(template: String,values: Map<String,String>)=PLACEHOLDER.replace(template) {values[it.groupValues[1]] ?: it.value}
     }

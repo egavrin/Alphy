@@ -22,6 +22,7 @@ import com.alpha.assistant.tools.agent.AppAgentGuide
 import com.alpha.assistant.tools.agent.AppAgentRequest
 import com.alpha.assistant.tools.agent.AppAgentResult
 import com.alpha.assistant.tools.agent.AppFileCall
+import com.alpha.assistant.tools.appfile.AppFilePrompt
 import com.alpha.assistant.tools.agent.AppFileNames
 import com.alpha.assistant.tools.agent.AppFileOutcome
 import com.alpha.assistant.tools.agent.AppFileSteps
@@ -86,6 +87,8 @@ class ToolGenerationService internal constructor(private val provider: ChatProvi
     internal val imageGeneration: ImageGeneration) {
     constructor(provider: ChatProvider, sandbox: SandboxClient): this(provider,sandbox,ImageGeneration(sandbox.context))
     internal fun retainedSession()=sandbox.retainedSession()
+    /** True for the instructions of a template call of the explain family (the section Template): such a call uses no reasoning. */
+    internal fun explainTemplate(instructions: String) = instructions == AppFilePrompt.load(sandbox.context).template
     /** The kit compiles [appFile] with the stored app [previous], with no model call. */
     internal suspend fun compileAppFile(appFile: String, previous: AppFilePrevious): AppFileCompilation =
         AppFileCompiler(sandbox.context, sandbox).compile(appFile, previous)
@@ -197,7 +200,7 @@ class ToolGenerationService internal constructor(private val provider: ChatProvi
     internal suspend fun response(key: String, turns: List<CloudTurn>, session: CloudSession, stage: CloudGenerationStage?,
         instructions: String = "", expandedWriterOutput: Boolean = false,
         onCompletion: ((ModelCompletionTiming) -> Unit)? = null, jsonObject: Boolean = true,
-        onFirstText: (() -> Unit)? = null, onText: ((String) -> Unit)? = null): String {
+        onFirstText: (() -> Unit)? = null, onText: ((String) -> Unit)? = null, noReasoning: Boolean = false): String {
         val maxBytes = if (expandedWriterOutput) ToolSpec.MAX_DEFINITION_BYTES else SandboxContract.MAX_BYTES
         val output = StringBuilder()
         fun tooLarge() = CloudFailure("widget_response_size", "The generator response exceeds the allowed size. Request a smaller tool.")
@@ -207,7 +210,7 @@ class ToolGenerationService internal constructor(private val provider: ChatProvi
         var completed = false
         try {
             provider.respond(key, CloudRequest(turns, false, systemInstructions = instructions, jsonObject = jsonObject,
-                generationStage = stage, expandedWriterOutput = expandedWriterOutput), session) { event ->
+                generationStage = stage, expandedWriterOutput = expandedWriterOutput, noReasoning = noReasoning), session) { event ->
                 if (event is CloudEvent.Text) {
                     if (event.value.length > maxBytes - output.length) throw tooLarge()
                     if (firstText == null && event.value.isNotBlank()) {
@@ -400,7 +403,8 @@ internal suspend fun ToolGenerationService.appFileCall(key: String, session: Clo
         coroutineScope {
             val call = async {
                 response(key, listOf(CloudTurn("user", input)), session, stage, instructions, onCompletion = onTiming,
-                    jsonObject = false, onFirstText = { textStarted.complete(Unit) }, onText = onText)
+                    jsonObject = false, onFirstText = { textStarted.complete(Unit) }, onText = onText,
+                    noReasoning = stage == CloudGenerationStage.APP_FILE_TEMPLATE && explainTemplate(instructions))
             }
             // A blocked HTTP read holds the thread of the call, so the watcher runs on a different thread.
             val watcher = launch(Dispatchers.Default) {

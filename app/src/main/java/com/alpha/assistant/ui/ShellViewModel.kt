@@ -1898,6 +1898,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 }
                 val operationId = assistant.toolOperationId ?: assistant.id
                 suspend fun dialogue() = withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }.dialogue
+                // The level of drawing of a picture stands under the request of each template call. The session of a spoken request has the mark priority.
+                suspend fun level() = withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }.pictureLevel(request.session.priority)
                 // A screen does not wait for the routing call: its plan call starts now, with no brief yet (plan D, Db4, ruling OD-4).
                 if (voiceScreen && stageToolId == null && follow == null) {
                     // A request too long for a plan prompt gets no early plan, and its routing decides as before.
@@ -1905,9 +1907,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     // Its template call goes first, with no dialogue line: that task is shorter than the plan prompt. Its host line holds the ready
                     // objects that the search found within 150 ms, else nothing (stage 6, S3 and S4).
                     val (library, mark) = candidates(request)
+                    val level = level()
                     request.earlyPlan = prompt?.let {
-                        val (template, sent) = try { ChatToolReply.generationPrompt(user.text, "", "", emptyList(), host = library) to mark } catch (_: CloudFailure) {
-                            ChatToolReply.generationPrompt(user.text, "", "", emptyList(), host = "") to LibraryFound.EMPTY.mark
+                        val (template, sent) = try { ChatToolReply.generationPrompt(user.text, "", "", emptyList(), host = AppFilePrompt.hostLines(library, level)) to mark } catch (_: CloudFailure) {
+                            ChatToolReply.generationPrompt(user.text, "", "", emptyList(), host = level) to LibraryFound.EMPTY.mark
                         }
                         tools.startEarlyPlan(template, it, key, operationId, sent)
                     }
@@ -2240,7 +2243,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                             // A new screen sends its template task first: the request with no dialogue line, and the ready objects of the search (S3).
                             // A change of a shown template gets them too, so a ready object can replace or join its shapes (fix list 4, K3).
                             val template = if (!decoded.isScreen && !screenChange) null else candidates(request).let { (library, mark) ->
-                                try { prompt(library) to mark } catch (_: ScreenFallback) { prompt("") to LibraryFound.EMPTY.mark }
+                                val level = level()
+                                try { prompt(AppFilePrompt.hostLines(library, level)) to mark } catch (_: ScreenFallback) { prompt(level) to LibraryFound.EMPTY.mark }
                             }
                             generate(input, changed, when {
                                 template == null -> null

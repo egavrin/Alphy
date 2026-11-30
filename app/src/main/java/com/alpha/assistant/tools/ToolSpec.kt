@@ -44,7 +44,7 @@ internal fun <T> validateTool(category: ToolValidationCategory, details: ToolVal
 internal fun validAppLanguageTag(tag: String) = tag.length in 2..3 && tag.all { it in 'a'..'z' }
 
 /** The first line of the app file of a kit template of the stage with a drawing that moves (ToolSpec.kitScene). */
-private val KIT_STAGE = Regex("^(?:scene|collect|predict|read)\\s*\\(")
+private val KIT_STAGE = Regex("^(?:scene|collect|predict|read|picture)\\s*\\(")
 
 /** Generated data describes native controls. Generated code never runs in the host process. */
 @ConsistentCopyVisibility

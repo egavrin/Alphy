@@ -82,6 +82,8 @@ function commandsOfShape(shape, palette) {
   }
   const command = KINDS[shape.shape]?.draw(shape);
   if (!command) return [];
+  // The commands of a picture are drawn as they are: the reader of the kit gave their colors (kinds.js commands).
+  if (command.map) return command;
   // A picture of the library keeps its own colors: no paint, no glow.
   if (command.type === "image") return [{ ...command, ...flatOf(shape) }];
   const box = boxOf(command), [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2], out = [];

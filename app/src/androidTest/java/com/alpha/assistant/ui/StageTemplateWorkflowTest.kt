@@ -165,9 +165,11 @@ class StageTemplateWorkflowTest {
             val call = talk.calls.single()
             assertEquals(APP_FILE_TEMPLATE, call.generationStage)
             assertEquals(prompt.template, call.systemInstructions)
+            assertTrue("a template call of the explain family uses no reasoning", call.noReasoning)
             // The call starts beside the routing call: no brief yet, and no dialogue line. Its ready objects are the count of its trace mark.
             val (task, count) = TemplateTalk.withoutLibrary(call.turns.single().text)
-            assertEquals(ChatToolReply.generationPrompt(SCREEN_REQUEST, "", "", emptyList(), host = ""), task)
+            // The level of drawing of a picture stands under a spoken request: simple.
+            assertEquals(ChatToolReply.generationPrompt(SCREEN_REQUEST, "", "", emptyList(), host = prompt.pictureLevel(spoken = true)), task)
             assertEquals(phases.toString(), listOf(count), TemplateTalk.libraryMarks(phases))
             assertFalse(prompt.dialogue in call.turns.single().text)
             assertEquals(listOf("early_plan_start", "early_plan_used"), phases.filter { it.startsWith("early_plan") })

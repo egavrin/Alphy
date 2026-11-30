@@ -103,6 +103,12 @@ export const KINDS = {
   // it takes no color. No prompt: only a library line writes it.
   image: { args: ["x", "y", "w", "h", "image"], color: false, prompt: null,
     draw: ({ x, y, w, h, image }) => (w > 0 && h > 0 && inside([x, y, x + w, y + h]) ? { type: "image", id: image, x, y, width: w, height: h } : null) },
+  // The commands of a picture (templates/picture.js packed): the kit reads its SVG when it compiles, and the app draws these commands as they
+  // are, with their own colors and no style (draw.js). The text is JSON with ' for ", and each path is path data such as "M 1 2 C 3 4 5 6 7 8 Z".
+  // No prompt: only the picture template writes it, so the text is never broken. The run-time has no bytes to spare: keep this short.
+  commands: { args: ["text"], color: false, prompt: null,
+    draw: ({ text }) => JSON.parse(text.replace(/'/g, '"'), (key, value) => (key === "segments" ? value.split(/ (?=[A-Z])/).map((part) => Object.fromEntries(
+      { M: "move x y", L: "line x y", Q: "quad cx cy x y", C: "cubic cx1 cy1 cx2 cy2 x y", Z: "close" }[part[0]].split(" ").map((name, index) => (index ? [name, +part.split(" ")[index]] : ["type", name])))) : value)) },
 };
 
 /**

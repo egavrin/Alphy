@@ -26,6 +26,8 @@
 //                                                              SET A (stand tuning) or B (stand held-out) is the stand of the content base (content base
 //                                                              plan, C1.9): small children's requests in Russian and English. Each request gets the
 //                                                              entries that the search of the device found for it (template-stand-found.json).
+//                                                              SET Z is the seven requests of the SVG experiment (template-picture.json). LEVEL (simple or
+//                                                              medium) puts the level of drawing of a picture in each screen task, and SERVICE sets the tier.
 //   bun kit/modelcheck.js table LABEL...                       the numbers of each label, from its records; one line for a label of the template check
 //   bun kit/modelcheck.js stand LABEL...                       the stand report of each label of set A or B: the found entries, the template and the entries
 //                                                              of the reply, the time, and whether the right entry was found and used
@@ -54,11 +56,11 @@ const EVIDENCE = ROOT + "evidence/modelcheck/";
  * The calls that the owner approved for the model checks: 491 before task P4 (A0, H1, P2, task 2b, and P3), P4 adds at most 32 (its decision 4), and task B1b adds at most 28.
  * The approval of the design of 2026-11-21 (docs/superpowers/specs/2026-11-21-stage-templates-stream-design.md, section 7) adds at most 150 calls of the template check.
  * The owner raised both caps by 2000 on 2026-11-22 (block 2 plan, stage 5), and the dispatch of stage 7 raised both by 200. The cap of each stage stays in its dispatch.
- * Stage 2 of the style system (detailed and neat pictures, 2026-11-30) raised both caps by 300.
+ * Stage 2 of the style system (detailed and neat pictures, 2026-11-30) raised both caps by 300, and the SVG pictures job (2026-11-30) by its 347 calls.
  */
-export const LIMIT = 3189;
-/** The calls of the template check, the labels that start with tpl-: at most 2650, whatever the calls of the other labels are. */
-export const TEMPLATE_LIMIT = 2650;
+export const LIMIT = 3536;
+/** The calls of the template check, the labels that start with tpl-: at most 2997, whatever the calls of the other labels are. */
+export const TEMPLATE_LIMIT = 2997;
 /** The saved reports of today's agent loop: final-30d43aa, and for the 11 cases that it lacks, the first showcase run of 2026-11-16. */
 const REPORTS = ["/Users/egavrin/Documents/alpha/alphy-agent-evidence-2026-11-17/final-30d43aa/", "/Users/egavrin/Documents/alpha/alphy-agent-evidence-2026-11-16/showcase1/"];
 /** The output limit of the agent call of the app (ToolEngine.kt 131072, capped by OpenAiProfile.maxOutputTokens). */
@@ -103,7 +105,7 @@ const TEMPLATE_SETS = { T: "template-tuning.json", U: "template-holdout.json", V
   L: "template-library-tuning.json", M: "template-library-final.json", N: "template-library-final.json", O: "template-library-none.json",
   P: "template-motion-tuning.json", Q: "template-motion-final.json", S: "template-same.json",
   G: "template-parts-tuning.json", H: "template-parts-final.json", J: "template-tasks-tuning.json", K: "template-tasks-final.json",
-  A: "template-stand-tuning.json", B: "template-stand-final.json", R: "template-read-tuning.json" };
+  A: "template-stand-tuning.json", B: "template-stand-final.json", R: "template-read-tuning.json", Z: "template-picture.json" };
 /**
  * The arm of each set of the library check (stage 6, M1): "library" sends each entry of the content base in the host line, "free" sends none, and
  * "stand" sends the entries that the search of the device found for the request (content base plan, C1.9).
@@ -162,8 +164,9 @@ export function corpus() {
 }
 
 /** The body of a call as OpenAiResponsesWire.wireBody builds it with no JSON mode: the profile's reasoning effort, the model, the instructions, and one user message. */
-export const bodyOf = ({ model, effort, system, input, maxTokens = MAX_OUTPUT }) => ({
-  reasoning: { effort }, model, stream: true, store: false, include: ["reasoning.encrypted_content"], max_output_tokens: maxTokens,
+// service is the service tier of the call (SERVICE, such as "priority"): the app sends it for the voice mode only (SVG pictures, Settings).
+export const bodyOf = ({ model, effort, system, input, maxTokens = MAX_OUTPUT, service = process.env.SERVICE }) => ({
+  reasoning: { effort }, model, stream: true, store: false, include: ["reasoning.encrypted_content"], max_output_tokens: maxTokens, ...(service && { service_tier: service }),
   instructions: system, input: [{ type: "message", role: "user", content: [{ type: "input_text", text: input }] }],
 });
 /** The call of one request: it sends input with system as the instructions through ask, and keeps the call in calls with its step and effort. */
@@ -452,7 +455,8 @@ export const checkTemplateData = (item, options) => templateRecord(item, options
 export async function checkTemplate(item, options) {
   const arm = LIBRARY_ARMS[item.set], found = arm === "stand" ? standFound(item.id) : [];
   const host = arm === "library" ? candidatesText(baseEntries()) : arm === "stand" ? candidatesText(found) : "";
-  const record = await templateRecord(item, options, taskText({ request: item.request, brief: "", host }), null, null);
+  // The level of drawing of a picture: of the item, else LEVEL (simple for the voice mode, medium for the chat).
+  const record = await templateRecord(item, options, taskText({ request: item.request, brief: "", host, level: item.level ?? process.env.LEVEL ?? "" }), null, null);
   if (!arm) return record;
   const library = { ...record, arm, names: libraryNames(record.kept ?? "") };
   return arm === "stand" ? { ...library, entry: item.entry ?? null, word: item.word ?? null, found: found.map((one) => one.id), template: templateOf(record.kept) } : library;
@@ -525,6 +529,8 @@ export async function openai(body, label, rawTo = null) {
           // The last line of a reply often has no newline: it is complete when the reply ends.
           if (out.text && !out.text.endsWith("\n")) out.lineS.push(now());
           out.usage = event.response?.usage ?? null;
+          // The tier that served the call, so that a record shows whether SERVICE took effect.
+          if (event.response?.service_tier) out.tier = event.response.service_tier;
           if (event.response?.incomplete_details) out.incomplete = event.response.incomplete_details;
           if (event.response?.error) out.error = masked(JSON.stringify(event.response.error));
         } else if (event.type === "error") out.error = masked(JSON.stringify(event));
@@ -763,7 +769,7 @@ if (import.meta.main) {
     // A template run counts under its own cap only with a label that starts with tpl-, and a run of the free prompt never takes that cap.
     const template = [...set].filter((name) => Object.hasOwn(TEMPLATE_SETS, name));
     if (template.length ? template.length !== set.length || !isTemplateLabel(label) : isTemplateLabel(label)) {
-      console.log("refused: the template sets (T, U, V, W, X, Y, L, M, N, O, P, Q, S, G, H, J, K, A, B, and R) run alone, with a label that starts with tpl-, and only they take such a label"); process.exit(2);
+      console.log("refused: the template sets (T, U, V, W, X, Y, L, M, N, O, P, Q, S, G, H, J, K, A, B, R, and Z) run alone, with a label that starts with tpl-, and only they take such a label"); process.exit(2);
     }
     const items = (template.length ? template.flatMap(templateSet) : [...(set.includes("C") ? corpus() : []), ...(set.includes("D") ? SET_D : []), ...(set.includes("E") ? SET_E : []), ...(set.includes("F") ? SET_F : [])])
       .filter((item) => !ids.length || ids.includes(item.id))

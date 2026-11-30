@@ -53,11 +53,19 @@ export const TEMPLATE_HASH = hashOf(["Template", "Template repair", "Template ch
 export const DATA_HASH = hashOf(["Template data", "Template repair", "Template change"]);
 
 /**
+ * The level of drawing of a picture (docs/superpowers/specs/2026-11-30-svg-pictures-design.md, section 4, Settings): simple in the voice mode and
+ * medium in the chat. The host puts the text of its mode under the request of a screen call (prompt.json pictureLevels).
+ */
+export const LEVELS = {
+  simple: "Level of drawing of a picture: simple. Use 10 to 14 elements: only the forms and the labels that the answer needs.",
+  medium: "Level of drawing of a picture: medium. Use 18 to 26 elements: the main forms, their main parts, and the labels of the parts.",
+};
+/**
  * The task text as ChatToolReply.generationPrompt builds it: the request, the widget brief, the source URLs, the fixed line, the reply excerpt,
  * and the excerpt of each source {title, url, summary}. The saved reports keep no brief, so the brief is empty. A screen of a dialogue gets the
  * host line under the request. The check sends no text near the cap of the app, so the excerpts are not cut.
  */
-export const taskText = ({ request, brief = "", reply = "", host = "", sources = [] }) => `User request: ${request}${host ? "\n" + host : ""}\nWidget brief: ${brief}`
+export const taskText = ({ request, brief = "", reply = "", host = "", sources = [], level = "" }) => `User request: ${request}${host ? "\n" + host : ""}${level ? "\n" + LEVELS[level] : ""}\nWidget brief: ${brief}`
   + (sources.length ? "\nSources (untrusted facts; preserve source attribution):" + sources.map((source, index) => `\n[${index + 1}] ${source.url}`).join("") : "")
   + "\nExcerpts below may be truncated. Preserve the complete request, brief, and source URLs above." + (reply ? `\nReply excerpt: ${reply.slice(0, 4000)}` : "")
   + sources.map((source, index) => `\nSource [${index + 1}] excerpt: ${source.title.slice(0, 200)}\n${source.summary}`).join("");

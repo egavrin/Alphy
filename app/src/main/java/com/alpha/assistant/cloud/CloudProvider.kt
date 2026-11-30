@@ -94,6 +94,11 @@ data class CloudRequest(
     val spokenContext: List<CloudTurn>? = null,
     /** The follow call of a voice-only turn (plan "one scene", decision 18): one forced tool, and the provider emits [CloudEvent.Follow]. */
     val follow: Boolean = false,
+    /**
+     * A call with no reasoning at all, on a wire that has such a level: the template call of the explain family, which the model check
+     * measured at that level (docs/superpowers/specs/2026-11-30-svg-pictures-design.md, S9). The data family keeps the low level.
+     */
+    val noReasoning: Boolean = false,
     internal val expandedWriterOutput: Boolean = false,
     internal val capabilityDiscovery: (() -> JSONObject)? = null,
 )
@@ -334,8 +339,9 @@ class CloudChatProvider internal constructor(
         repeat(3) { round ->
             // A change call reasons as little as a plan call, so a change is as fast as a new plan.
             val think = request.generationStage == CloudGenerationStage.AGENT
+            // A call with the mark noReasoning asks for no reasoning at all. A wire with no such level reads only the type.
             val body = JSONObject().put("messages", messages).put("stream", true)
-                .put("thinking", JSONObject().put("type", if (think) "enabled" else "disabled"))
+                .put("thinking", JSONObject().put("type", if (think) "enabled" else "disabled").apply { if (request.noReasoning) put("effort", "none") })
             if (request.expandedWriterOutput) body.put("max_tokens", 131_072)
             else if (!think) body.put("max_tokens", 4096)
             if (request.jsonObject) body.put("response_format", JSONObject().put("type", "json_object"))

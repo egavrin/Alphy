@@ -1,0 +1,50 @@
+<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <desc>Холодильник с морозилкой, холодильной камерой и компрессором: холод создаётся переносом тепла наружу.</desc>
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFDF8"/>
+      <stop offset=".55" stop-color="#DCEEE7"/>
+      <stop offset=".88" stop-color="#A6C9BF"/>
+      <stop offset="1" stop-color="#C7E0D8"/>
+    </linearGradient>
+    <linearGradient id="cold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E4F4FF"/>
+      <stop offset=".55" stop-color="#A9D2FA"/>
+      <stop offset=".88" stop-color="#6CA9E4"/>
+      <stop offset="1" stop-color="#8EC2F0"/>
+    </linearGradient>
+    <linearGradient id="motor" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#66B7A2"/>
+      <stop offset=".55" stop-color="#0E6B5B"/>
+      <stop offset=".88" stop-color="#145448"/>
+      <stop offset="1" stop-color="#277564"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="121" cy="267" rx="69" ry="9" fill="#EBDFCC"/>
+  <rect x="58" y="28" width="128" height="239" rx="13" fill="url(#body)"/>
+  <rect x="69" y="40" width="106" height="64" rx="6" fill="url(#cold)"/>
+  <rect x="69" y="113" width="106" height="111" rx="6" fill="url(#cold)"/>
+  <path d="M75 150H169 M75 187H169" fill="none" stroke="#FFFDF8" stroke-width="4" stroke-linecap="round"/>
+  <path d="M91 254v-7a15 15 0 0 1 15-15h30a15 15 0 0 1 15 15v7z" fill="url(#motor)"/>
+  <path d="M81 58h77M158 58v30H81M81 88V73h68" fill="none" stroke="#0E6B5B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M175 74h12c10 0 10 10 0 10s-10 10 0 10 10 10 0 10-10 10 0 10 10 10 0 10-10 10 0 10 10 10 0 10-10 10 0 10 10 10 0 10-10 10 0 10v48h-36" fill="none" stroke="#E4572E" stroke-width="3" stroke-linecap="round"/>
+  <g fill="none" stroke="#1E2B28" stroke-width="1">
+    <path d="M159 69H203"/>
+    <path d="M169 166H205"/>
+    <path d="M137 243H205"/>
+    <path d="M187 121H207"/>
+  </g>
+  <g fill="#1E2B28">
+    <circle cx="159" cy="69" r="2.5"/>
+    <circle cx="169" cy="166" r="2.5"/>
+    <circle cx="137" cy="243" r="2.5"/>
+    <circle cx="187" cy="121" r="2.5"/>
+  </g>
+  <g fill="#1E2B28" font-family="Nunito, sans-serif" font-size="12" font-weight="600">
+    <text x="207" y="73">Охлаждение</text>
+    <text x="209" y="170">Камера</text>
+    <text x="209" y="247">Компрессор</text>
+    <text x="211" y="117">Тепло</text>
+    <text x="211" y="133">наружу</text>
+  </g>
+</svg>

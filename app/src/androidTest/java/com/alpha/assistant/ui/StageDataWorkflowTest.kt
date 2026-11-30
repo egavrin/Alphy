@@ -65,6 +65,8 @@ class StageDataWorkflowTest {
             val call = talk.calls.single()
             assertEquals(APP_FILE_TEMPLATE, call.generationStage)
             assertEquals(prompt.templateData, call.systemInstructions)
+            // The data family keeps its reasoning: only the explain family was measured with none.
+            assertFalse(call.noReasoning)
             val input = call.turns.single().text
             assertTrue(input, input.startsWith("User request: $DATA_REQUEST\nWidget brief: $DATA_BRIEF\n"))
             assertFalse(input, prompt.dialogue in input)

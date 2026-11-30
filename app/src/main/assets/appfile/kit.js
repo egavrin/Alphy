@@ -410,6 +410,12 @@ const KINDS = {
   // it takes no color. No prompt: only a library line writes it.
   image: { args: ["x", "y", "w", "h", "image"], color: false, prompt: null,
     draw: ({ x, y, w, h, image }) => (w > 0 && h > 0 && inside([x, y, x + w, y + h]) ? { type: "image", id: image, x, y, width: w, height: h } : null) },
+  // The commands of a picture (templates/picture.js packed): the kit reads its SVG when it compiles, and the app draws these commands as they
+  // are, with their own colors and no style (draw.js). The text is JSON with ' for ", and each path is path data such as "M 1 2 C 3 4 5 6 7 8 Z".
+  // No prompt: only the picture template writes it, so the text is never broken. The run-time has no bytes to spare: keep this short.
+  commands: { args: ["text"], color: false, prompt: null,
+    draw: ({ text }) => JSON.parse(text.replace(/'/g, '"'), (key, value) => (key === "segments" ? value.split(/ (?=[A-Z])/).map((part) => Object.fromEntries(
+      { M: "move x y", L: "line x y", Q: "quad cx cy x y", C: "cubic cx1 cy1 cx2 cy2 x y", Z: "close" }[part[0]].split(" ").map((name, index) => (index ? [name, +part.split(" ")[index]] : ["type", name])))) : value)) },
 };
 
 /**
@@ -2781,6 +2787,8 @@ function commandsOfShape(shape, palette) {
   }
   const command = KINDS[shape.shape]?.draw(shape);
   if (!command) return [];
+  // The commands of a picture are drawn as they are: the reader of the kit gave their colors (kinds.js commands).
+  if (command.map) return command;
   // A picture of the library keeps its own colors: no paint, no glow.
   if (command.type === "image") return [{ ...command, ...flatOf(shape) }];
   const box = boxOf(command), [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2], out = [];
@@ -5060,6 +5068,7 @@ const PLANS = {
  "compare": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n$/v = {{mark}}\ndata_view = {{main}}\nneed card = card({{cardTitle}}, {{cardText}})\ndata_source = Text({{source}}, variant=\"source\")\ndata_wait = Divider({{wait}})\nroot = Column([{{top}}])\n",
  "items": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n$/items := [{{items}}]\n$/now := find($/items, $label == $/v)\n$/v = {{held}}\nneed v = input(\"choice\", {{label}}, {{start}}, options={{options}}, variant=\"items\", signs={{signs}})\nneed caption = content({{caption}}, variant=\"caption\")\n",
  "nodata": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\nneed card = card({{cardTitle}}, {{cardText}}, icon=\"Search\")\ndata_source = Text({{source}}, variant=\"source\")\ndata_wait = Divider({{wait}})\nroot = Column([{{top}}])\n",
+ "picture": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\nneed picture = drawing({{title}}, 300, 300, [{{shapes}}], style={{style}})\n$/v = {{held}}\nneed v = input(\"choice\", {{label}}, {{start}}, options={{options}}, variant=\"inline\")\nneed caption = content({{caption}}, variant=\"caption\")\n",
  "predict": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n$/t = {{from}}\n$/pick = \"\"\n$/ran = \"\"\n{{lines}}\nneed picture = drawing({{title}}, 300, 300, [{{shapes}}], style={{style}})\nneed task = content({{title}}, variant=\"task\")\nneed caption = content($/ran != \"\" && $/ran == $/pick && {{ended}} ? ($/pick == {{right}} ? {{rightText}} : {{wrongText}}) : {{hint}}, variant=\"caption\")\n$/v = {{held}}\nneed v = input(\"slider\", {{label}}, {{start}}, min={{min}}, max={{max}}, step={{step}})\nneed v = input(\"choice\", {{label}}, {{start}}, options={{options}})\nneed pick = answers({{question}}, {{answers}})\nneed go = button({{button}}, [set($/ran, $/pick), set($/t, {{from}}), animate($/t, {{to}}, max(0.5, min(120, {{seconds}})) * 1000)], icon=\"Flask\", enabled={{ready}})\n",
  "read": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n$/units := [{{units}}]\nneed picture = drawing({{title}}, 330, {{height}}, [{{shapes}}], style={{style}}, bind=$/v, taps=$/units)\n$/v = {{held}}\nneed v = input(\"choice\", {{label}}, {{start}}, options={{options}}, variant=\"stepper\")\nneed caption = content({{caption}}, variant=\"caption\")\n",
  "scene": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n{{lines}}\nneed picture = drawing({{title}}, 300, 300, [{{shapes}}], style={{style}})\n$/v = {{held}}\nneed v = input(\"slider\", {{label}}, {{start}}, min={{min}}, max={{max}}, step={{step}})\nneed v = input(\"choice\", {{label}}, {{start}}, options={{options}}, variant=\"inline\")\nneed v = input(\"choice\", {{label}}, {{start}}, options={{steps}}, variant=\"stepper\")\nneed t = {{play}}\nneed caption = content({{caption}}, variant=\"caption\")\n",
@@ -5070,8 +5079,899 @@ const PLANS = {
 
 return { PLANS };
 })();
+// neat.js
+const { NEAT, widthOf, NEAT_FORMS, NEAT_SHEET, itemsOf, neatFaults } = (() => {
+// The neatness check of a drawn template screen (docs/superpowers/specs/2026-11-30-style-system-design.md, stage 2, section 5a). A prompt
+// cannot promise a neat picture, so the kit reads the drawing commands of the screen at each control value and at a few times of play or run,
+// as the run-time draws them, and finds what is not neat. compile.js gives the faults to the one repair call that a template plan already has,
+// and the screen stays with each fault that is left. The kit fixes what it can fix with no risk to the meaning itself (scene.js tidyShapes).
+// The measures of a text follow Papermorph (github.com/DozenTwelve/Papermorph, scripts/overlap.py, MIT): the ink box of a text, a margin of
+// one unit, a line sampled along its length and widened by half its width, and no shape or text under 15 % opacity.
+
+
+
+
+
+
+/**
+ * The bars of the check, in units of the box of 300 (form-base.js WIDTH):
+ * - margin: how far two ink boxes, or a line and an ink box, overlap before they collide (Papermorph: 4 px of 1600, about 0.75 unit).
+ * - up, down: the ink of a text above and under its anchor, in em: Nunito with the middle baseline of the host (SurfaceDrawing.kt) puts
+ *   the baseline 0.33 em under the anchor, and the glyphs reach 0.72 em above the baseline and 0.17 em under it.
+ * - contrast: the least contrast of a text and the shape under it in the light theme of the style sheet, as a ratio to 1.
+ * - faint: the least opacity of a shape or a text that counts. step: the distance of the samples along a line. times: the samples of play or run.
+ * - through: the least length of a line inside a shape that it passes through, and near: how near an end of a line is to a shape that it starts or ends at.
+ */
+const NEAT = { margin: 1, up: 0.4, down: 0.5, contrast: 3, faint: 0.15, step: 1.5, times: 4, through: 3, near: 2 };
+const SIDE = 300;
+/**
+ * The width of a character in em, on the wide side: the advance of Nunito at weight 800 to the nearest 0.05 em. Weight 800 is 0 to 9 % wider than
+ * weight 700, the weight of the style sheet (evidence/design-system-2026-11-30/mock.html), and Roboto, the font of the host now, is narrower. A character with no entry, such as a letter of another script, takes 1 em, and an emoji 1.25 em.
+ */
+const WIDTHS = new Map(Object.entries({ 25: "ij.,:;!'·\u2009\u202f", 30: "I |\u00a0", 35: "lJ/\\", 40: "frt()[]{}°²³", 45: "г?-*", 50: "cszстэ\"–_•↑↓\u2002",
+  55: "aekvxyFLаеёзухьяГ«»", 60: "0123456789bdghnopquEZбвийклнопчЕЁ+×÷=<>#^~$€₽", 65: "PSTYдрцъЗРТУ", 70: "BCKRXмБВКСХЧЬЭЯ", 75: "ADGNUVАИЙЛП&",
+  80: "HOQыДНОЦЪ…", 85: "wжфшю", 90: "mMщМФ", 95: "Ы%@½", 100: "—→←★\u2003", 105: "ЖЮ", 110: "WШ№", 115: "Щ" }).flatMap(([width, chars]) => [...chars].map((char) => [char, width / 100])));
+const widthOf = (text) => [...text].reduce((sum, char) => sum + (WIDTHS.get(char) ?? (char.codePointAt(0) >= 0x1f000 ? 1.25 : 1)), 0);
+/** The template forms whose model draws its own shapes: their new screens get the check (compile.js compileAppFile). */
+const NEAT_FORMS = ["scene", "predict"];
+
+/** The colors of the light theme of the style sheet (AlphaTheme.kt AlphaStyle.light) for the roles of a drawing (draw.js ROLES), and the stage under a picture. neat.test.js pins both to the sheet. */
+const LIGHT = { default: "#1e2b28", muted: "#5f6a65", accent: "#0e6b5b", surface: "#fffdf8", success: "#19743c", warning: "#835400", error: "#ba1a1a" };
+const STAGE = [243, 235, 220];
+/** Both for the test that pins them. The bundle has one scope for the names of all modules, so the two short names stay inside. */
+const NEAT_SHEET = { LIGHT, STAGE };
+/** The alpha of a muted shape of the host (SurfaceDrawing.kt MUTED_SHAPE_ALPHA). */
+const MUTED = 56 / 255;
+/** A color of a command as [red, green, blue, alpha from 0 to 1]: a hex, or a tone of a role in the light theme, mixed as draw.js colorOf mixes a tone. */
+function rgbaOf(color) {
+  const hex = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.exec(color ?? "");
+  if (hex) { const digits = hex[1].length === 6 ? "ff" + hex[1] : hex[1], [a, r, g, b] = [0, 2, 4, 6].map((at) => parseInt(digits.slice(at, at + 2), 16)); return [r, g, b, a / 255]; }
+  const [, name = "default", step = "0", alpha = "100"] = /^([a-z]+)([+-]\d)?(?:@(\d+))?$/.exec(color ?? "") ?? [], n = Number(step), mix = n > 0 ? 0.3 * n : -0.25 * n;
+  const base = rgbaOf(LIGHT[name] ?? LIGHT.default);
+  return [...base.slice(0, 3).map((value) => value + ((n > 0 ? 255 : 0) - value) * mix), Number(alpha) / 100];
+}
+/** The colors of the paint of a command: its color, or the stops of its gradient. The host draws a shape of the color "muted" with the alpha MUTED. */
+const paintOf = (command) => {
+  const faded = command.type !== "text" && command.color === "muted" ? MUTED : 1;
+  return (command.gradient ? command.gradient.stops.map((stop) => stop.color) : [command.color ?? "default"]).map(rgbaOf).map(([r, g, b, a]) => [r, g, b, a * faded]);
+};
+/** A color as the eye sees it on the stage: the alpha mixes it with the stage. */
+const seen = ([r, g, b, a]) => [r, g, b].map((value, index) => value * a + STAGE[index] * (1 - a));
+const luminance = (rgb) => rgb.reduce((sum, value, index) => { const c = value / 255; return sum + [0.2126, 0.7152, 0.0722][index] * (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); }, 0);
+const contrastOf = (a, b) => { const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (high + 0.05) / (low + 0.05); };
+
+// ---- Geometry: a matrix [a, b, c, d, e, f] maps x, y to a x + c y + e, b x + d y + f, as a group of draw.js transformOf does.
+const ID = [1, 0, 0, 1, 0, 0];
+const apply = ([a, b, c, d, e, f], [x, y]) => [a * x + c * y + e, b * x + d * y + f];
+const compose = ([a1, b1, c1, d1, e1, f1], [a2, b2, c2, d2, e2, f2]) => [a1 * a2 + c1 * b2, b1 * a2 + d1 * b2, a1 * c2 + c1 * d2, b1 * c2 + d1 * d2, a1 * e2 + c1 * f2 + e1, b1 * e2 + d1 * f2 + f1];
+const scaleOf = ([a, b, c, d]) => Math.sqrt(Math.abs(a * d - b * c));
+const boxOf = (points) => { const xs = points.map(([x]) => x), ys = points.map(([, y]) => y); return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) }; };
+const corners = ({ left, top, right, bottom }) => [[left, top], [right, top], [right, bottom], [left, bottom]];
+/** The points of a list of path segments, with each curve sampled at 6 points. */
+function flatOf(segments) {
+  const out = [];
+  for (const one of segments) {
+    const from = out.at(-1) ?? [one.x, one.y];
+    if (one.type === "quad") for (let i = 1; i <= 6; i++) { const t = i / 6, u = 1 - t; out.push([u * u * from[0] + 2 * u * t * one.cx + t * t * one.x, u * u * from[1] + 2 * u * t * one.cy + t * t * one.y]); }
+    else if (one.type === "cubic") for (let i = 1; i <= 6; i++) { const t = i / 6, u = 1 - t; out.push([0, 1].map((k) => u ** 3 * from[k] + 3 * u * u * t * [one.cx1, one.cy1][k] + 3 * u * t * t * [one.cx2, one.cy2][k] + t ** 3 * [one.x, one.y][k])); }
+    else if (one.type !== "close") out.push([one.x, one.y]);
+  }
+  return out;
+}
+/** Points along a polyline, one each NEAT.step. */
+function along(points) {
+  const out = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    const [[x1, y1], [x2, y2]] = [points[i - 1], points[i]], count = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / NEAT.step));
+    for (let k = 1; k <= count; k++) out.push([x1 + ((x2 - x1) * k) / count, y1 + ((y2 - y1) * k) / count]);
+  }
+  return out;
+}
+/** True when the point is inside the region of a solid: a circle, or a polygon by the non-zero rule of an Android Path. */
+function within(region, [X, Y]) {
+  if (region.circle) return Math.hypot(X - region.circle[0], Y - region.circle[1]) <= region.circle[2];
+  return wound(region.points, X, Y);
+}
+/** The distance of a point to the edge of a region. */
+function edgeOf(region, [X, Y]) {
+  if (region.circle) return Math.abs(Math.hypot(X - region.circle[0], Y - region.circle[1]) - region.circle[2]);
+  return Math.min(...region.points.map(([x2, y2], index) => {
+    const [x1, y1] = region.points.at(index - 1), dx = x2 - x1, dy = y2 - y1, t = Math.max(0, Math.min(1, ((X - x1) * dx + (Y - y1) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(X - x1 - t * dx, Y - y1 - t * dy);
+  }));
+}
+/** A grid of points over a box less the margin: 9 across and 3 down. */
+const gridOf = ({ left, top, right, bottom }) => [0, 1, 2].flatMap((row) => Array.from({ length: 9 }, (_, column) => [left + NEAT.margin + ((right - left - 2 * NEAT.margin) * column) / 8, top + NEAT.margin + ((bottom - top - 2 * NEAT.margin) * row) / 2]));
+
+/**
+ * The drawn items of the commands of a surface in their order: a text with its ink box, a solid with its region, and a line with its points
+ * and its width. A group gives its children with its matrix and the number of its top group, so the parts of one ready thing are one group.
+ * A picture of the library has no item: its box is not its outline.
+ */
+function itemsOf(commands) {
+  const items = [];
+  let groups = 0;
+  const walk = (list, matrix, group, local) => {
+    for (const command of list) {
+      if (command.type === "group") { walk(command.children ?? [], compose(matrix, command.transform ?? ID), group ?? ++groups, group ? local : command); continue; }
+      const item = itemOf(command, matrix);
+      if (item) items.push({ ...item, at: items.length, group, top: local, command, alpha: Math.min(...paintOf(command).map((rgba) => rgba[3])) });
+    }
+  };
+  walk(commands, ID, null, null);
+  return items;
+}
+function itemOf(command, matrix) {
+  const { type } = command, scale = scaleOf(matrix), points = (list) => list.map((point) => apply(matrix, point));
+  if (type === "text") {
+    const size = command.size ?? 14, width = widthOf(command.text) * size;
+    const left = command.align === "start" ? command.x : command.align === "end" ? command.x - width : command.x - width / 2;
+    const box = boxOf(points(corners({ left, top: command.y - NEAT.up * size, right: left + width, bottom: command.y + NEAT.down * size })));
+    return command.text.trim() ? { kind: "text", box, text: command.text, center: [(box.left + box.right) / 2, (box.top + box.bottom) / 2] } : null;
+  }
+  if (type === "rect" || type === "roundRect") return { kind: "solid", box: true, region: { points: points(corners({ left: command.x, top: command.y, right: command.x + command.width, bottom: command.y + command.height })) } };
+  if (type === "circle") {
+    const [a, b, c, d] = matrix, round = Math.abs(a - d) < 1e-6 && Math.abs(b + c) < 1e-6;
+    return { kind: "solid", region: round ? { circle: [...apply(matrix, [command.x, command.y]), command.radius * scale] }
+      : { points: points(Array.from({ length: 16 }, (_, i) => [command.x + command.radius * Math.cos((i * Math.PI) / 8), command.y + command.radius * Math.sin((i * Math.PI) / 8)])) } };
+  }
+  if (type === "polygon") return { kind: "solid", region: { points: points(command.points) } };
+  if (type === "line") return { kind: "line", width: (command.stroke ?? 2) * scale, points: along(points([[command.x, command.y], [command.x2, command.y2]])) };
+  if (type === "polyline") return { kind: "line", width: (command.stroke ?? 2) * scale, points: along(points(command.points)) };
+  if (type === "arc") {
+    const [rx, ry] = [command.width / 2, command.height / 2], count = Math.max(2, Math.ceil(Math.abs(command.sweep) / 6));
+    const list = Array.from({ length: count + 1 }, (_, i) => { const angle = ((command.start + (command.sweep * i) / count) * Math.PI) / 180; return [command.x + rx + rx * Math.cos(angle), command.y + ry + ry * Math.sin(angle)]; });
+    return { kind: "line", width: (command.stroke ?? 2) * scale, points: along(points(list)) };
+  }
+  if (type !== "path") return null;
+  const quads = command.segments.filter((one) => one.type === "quad");
+  // The solid arrow of kinds.js: seven rounded corners, whose controls are the corners of its outline, from one side of the tail to the other.
+  if (command.stroke === undefined && quads.length === 7) {
+    const q = quads.map((one) => [one.cx, one.cy]), tail = [(q[0][0] + q[6][0]) / 2, (q[0][1] + q[6][1]) / 2];
+    return { kind: "line", arrow: true, width: Math.hypot(q[0][0] - q[6][0], q[0][1] - q[6][1]) * scale, ends: points([tail, q[3]]), points: along(points([tail, q[3]])).concat(along(points([q[2], q[3], q[4]]))) };
+  }
+  const list = points(flatOf(command.segments));
+  if (list.length < 2) return null;
+  return command.stroke === undefined ? { kind: "solid", region: { points: list } } : { kind: "line", width: command.stroke * scale, points: along(list) };
+}
+
+/**
+ * The line of the plan that draws an item: by the text of a text, else by the plain numbers of the place of its own command (a turned shape keeps
+ * them inside its group), else by the place of its top group (a library line use(NAME, X, Y, SIZE)). Null for a mark of the kit or a place of a formula.
+ */
+function ownerOf(item, parts) {
+  const close = (values, wanted) => wanted && values.every((value, index) => Math.abs(value - wanted[index]) <= 0.5);
+  const nums = (tree, count) => { const out = tree.args.slice(0, count).map(numberOf); return out.every((value) => value !== undefined) ? out : null; };
+  const { command } = item;
+  const keyOf = (tree) => {
+    if (tree.name === "rect") { const n = nums(tree, 4); return n && [Math.min(n[0], n[0] + n[2]), Math.min(n[1], n[1] + n[3]), Math.abs(n[2]), Math.abs(n[3])]; }
+    if (tree.name === "arrow" || tree.name === "line" || tree.name === "circle" || tree.name === "text") return nums(tree, tree.name === "circle" ? 3 : tree.name === "text" ? 2 : 4);
+    const list = tree.args[0]?.k === "list" ? tree.args[0].items.slice(0, 2).map(numberOf) : null;
+    return list?.every((value) => value !== undefined) ? list : null;
+  };
+  // A rect with stroke=true draws its outline as a closed polyline of five points.
+  const outline = command.type === "polyline" && command.points.length === 5 && boxOf(command.points);
+  const own = command.type === "rect" || command.type === "roundRect" ? ["rect", [command.x, command.y, command.width, command.height]]
+    : outline ? ["rect", [outline.left, outline.top, outline.right - outline.left, outline.bottom - outline.top]]
+    : command.type === "circle" ? ["circle", [command.x, command.y, command.radius]] : command.type === "line" ? ["line", [command.x, command.y, command.x2, command.y2]]
+      : command.type === "text" ? ["text", [command.x, command.y]] : command.type === "polygon" ? ["polygon", command.points[0]]
+        : item.arrow && !item.group ? ["arrow", [...item.ends[0], ...item.ends[1]]] : command.type === "path" ? ["path", [command.segments[0].x, command.segments[0].y]] : null;
+  const found = own && parts.find((line) => line.tree.name === own[0] && close(own[1], keyOf(line.tree)));
+  // A text of a label or of a place that is a formula has no plain place of its own: its text names its line, and its place picks one of two same texts.
+  const texts = item.kind === "text" ? parts.filter((line) => line.raw.includes(JSON.stringify(item.text))) : [];
+  if (texts.length) return (texts.includes(found) ? found : texts[0]).name;
+  if (found) return found.name;
+  if (item.top?.transform) return parts.find((line) => line.tree.name === "use" && close([item.top.transform[4], item.top.transform[5]], [1, 2].map((at) => numberOf(line.tree.args[at]))))?.name ?? null;
+  return null;
+}
+
+/** The faults of the items of one state, as texts that start with the name of the line that the model should write again. */
+function faultsOf(items) {
+  const out = [], counts = (item) => item.alpha >= NEAT.faint && (item.kind !== "text" || (item.box.right > 0 && item.box.left < SIDE && item.box.bottom > 0 && item.box.top < SIDE));
+  const texts = items.filter((one) => one.kind === "text" && counts(one)), solids = items.filter((one) => one.kind === "solid" && counts(one)), lines = items.filter((one) => one.kind === "line" && counts(one));
+  const apart = (a, b) => (a.group && a.group === b.group) || (a.owner && a.owner === b.owner);
+  // The holder of a text is the last shape under its middle: a box of a scheme, or a part of a thing that carries a label.
+  const holderOf = (t) => solids.filter((one) => one.at < t.at && within(one.region, t.center)).at(-1), holders = new Set(texts.map(holderOf).filter(Boolean));
+  const q = (text) => JSON.stringify(text), shape = (one) => (one.owner ? `the shape ${one.owner}` : "a shape"), of = (one) => (one.owner ? ` of ${one.owner}` : "");
+  // An opaque solid between two items that holds the whole box hides the lower item there, such as a chip of a part name over a line.
+  const hidden = (low, high, box) => solids.some((one) => one.at > low.at && one.at < high.at && one.alpha >= 0.9 && corners(box).every((point) => within(one.region, point)));
+  for (const [index, b] of texts.entries()) {
+    for (const a of texts.slice(0, index)) {
+      if (apart(a, b) || hidden(a, b, a.box)) continue;
+      const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left), y = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+      if (x > NEAT.margin && y > NEAT.margin && (b.owner || a.owner)) out.push(`${b.owner ?? a.owner}: the text ${q(b.text)} lies on the text ${q(a.text)}${b.owner ? of(a) : ""}. Move one of them, so that the two texts do not touch`);
+    }
+  }
+  for (const t of texts.filter((one) => one.owner)) {
+    const { box } = t, cut = box.left < -NEAT.margin || box.top < -NEAT.margin || box.right > SIDE + NEAT.margin || box.bottom > SIDE + NEAT.margin;
+    if (cut) out.push(`${t.owner}: the edge of the picture cuts the text ${q(t.text)}. Keep each text inside the box from 0 to ${SIDE}`);
+    const under = holderOf(t);
+    // The host makes a text in a box, a disk, or a polygon read in both themes when the text or the shape has a role color (SurfaceDrawing.kt
+    // readableOn): no fault for the model there. A text larger than its shape, and a hex text on a hex shape, stay with this check.
+    const role = (command) => [command.color, ...(command.gradient?.stops.map((stop) => stop.color) ?? [])].some((color) => color && !color.startsWith("#"));
+    const guarded = under && /^(rect|roundRect|circle|polygon)$/.test(under.command.type) && (role(t.command) || role(under.command)) && corners(box).every((point) => within(under.region, point));
+    if (under && !apart(under, t) && !guarded) {
+      const text = seen(paintOf(t.command)[0]), best = Math.max(...paintOf(under.command).map((rgba) => contrastOf(text, seen(rgba))));
+      // An emoji draws in its own colors, so the color of its text gives no contrast.
+      if (best < NEAT.contrast && ![...t.text].some((char) => char.codePointAt(0) >= 0x1f000)) out.push(`${t.owner}: the text ${q(t.text)} is hard to read on ${shape(under)} under it. Give the text a light color, such as "surface", on a dark shape, and a dark color, such as "ink", on a light shape`);
+    }
+    const grid = gridOf(box);
+    // A shape with no line of its own, such as a mark of the kit or a shape whose place is a formula, cuts no text: the model cannot move it.
+    for (const s of solids.filter((one) => one.owner)) {
+      if (apart(s, t) || (s.at < t.at && hidden(s, t, box))) continue;
+      const inside = grid.filter((point) => within(s.region, point)).length;
+      if (s.at > t.at && inside) out.push(`${t.owner}: ${shape(s)} covers a part of the text ${q(t.text)}. Move the text off the shape, or draw the text after it`);
+      else if (s.at < t.at && inside && inside < grid.length) {
+        out.push(within(s.region, t.center) ? `${t.owner}: the text ${q(t.text)} is wider than ${shape(s)} that holds it. Write a shorter text, use a smaller size, or make the shape wider`
+          : `${t.owner}: the edge of ${shape(s)} cuts the text ${q(t.text)}. Put the text fully on the shape or fully beside it`);
+      }
+    }
+  }
+  for (const l of lines) {
+    const kind = l.arrow ? "arrow" : "line", half = l.width / 2;
+    for (const t of texts) {
+      if (apart(l, t) || !(l.owner || t.owner) || (l.at < t.at && hidden(l, t, t.box))) continue;
+      const { left, top, right, bottom } = t.box;
+      if (l.points.some(([x, y]) => x > left - half + NEAT.margin && x < right + half - NEAT.margin && y > top - half + NEAT.margin && y < bottom + half - NEAT.margin)) {
+        out.push(l.owner ? `${l.owner}: the ${kind} passes through the text ${q(t.text)}${of(t)}. Move the ${kind} or the text, so that the ${kind} goes past the text`
+          : `${t.owner}: a line passes through the text ${q(t.text)}. Move the text off the line`);
+      }
+    }
+    if (!l.owner) continue;
+    for (const s of [...holders].filter((one) => one.box && one.at < l.at && !apart(one, l) && one.owner)) {
+      const near = (point) => within(s.region, point) || edgeOf(s.region, point) <= half + NEAT.near, flags = l.points.map((point) => within(s.region, point));
+      if (near(l.points[0]) || near(l.points.at(-1))) continue;
+      let run = 0, longest = 0;
+      for (const flag of flags) { run = flag ? run + 1 : 0; longest = Math.max(longest, run); }
+      if (longest * NEAT.step >= NEAT.through) out.push(`${l.owner}: the ${kind} passes through ${shape(s)}. Start or end the ${kind} at the edge of a shape, or lead it around the shape`);
+    }
+  }
+  // Two boxes of a scheme, each with a word in it, touch or overlap when neither holds the other. The parts of a thing with a letter or a number on
+  // them, such as the two poles of a magnet, may touch.
+  const words = new Set(texts.filter((t) => /\p{L}{2}/u.test(t.text)).map(holderOf));
+  const boxes = [...holders].filter((one) => one.box && one.owner && words.has(one)).map((one) => ({ ...one, rect: boxOf(one.region.points) }));
+  for (const [index, b] of boxes.entries()) {
+    for (const a of boxes.slice(0, index)) {
+      const [r, s] = [a.rect, b.rect], holds = (x, y) => x.left <= y.left && x.top <= y.top && x.right >= y.right && x.bottom >= y.bottom;
+      const touch = Math.min(r.right, s.right) - Math.max(r.left, s.left) > -NEAT.margin && Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top) > -NEAT.margin;
+      if (!apart(a, b) && touch && !holds(r, s) && !holds(s, r)) out.push(`${b.owner}: the box touches the box ${a.owner}. Keep a gap between the boxes, or put one inside the other`);
+    }
+  }
+  return out;
+}
+
+/** Each node of a ui. */
+const nodesOf = (node) => [node, ...(node.children ?? []).flatMap(nodesOf)];
+const request = (state, event) => ({ artifactId: "neat", revision: 0, state, event });
+/** A still run of each value that play or run moves: the time samples set the value itself. */
+const STILL = { from: 0, to: 0, start: 0, end: 0, at: 0, loop: 0 };
+
+/**
+ * The states that the check draws: the first state, each option of a choice or a steps control, the two ends of a slider, and NEAT.times
+ * values of $/t from FROM to TO of a play or a run line at the first value of the control.
+ */
+function statesOf(definition, app, read) {
+  const first = definition.initialState, control = nodesOf(definition.ui).find((node) => node.action === "v_field"), states = [first];
+  const values = control?.options?.map((option) => option.value) ?? (control?.type === "slider" ? [control.min, control.max] : []);
+  for (const value of values) states.push(handle(request(first, { type: control.type === "slider" ? "liveInput" : "action", actionId: "v_field", value }), app).state);
+  const time = read.lines.find((line) => (line.name === "play" || line.name === "run") && line.tree), field = app.fields.find(([root]) => root === "t")?.[1];
+  if (time && app.anim && field && !field.includes(".")) {
+    const [from, to] = [1, 2].map((at) => numberOf(time.tree.args[at]));
+    const still = Object.fromEntries(app.anim.keys.map(([, key]) => [key, STILL]));
+    for (let k = 1; k <= NEAT.times; k++) states.push({ ...first, [field]: from + ((to - from) * k) / NEAT.times, [app.anim.field]: still });
+  }
+  return states;
+}
+
+/**
+ * The neatness faults of a compiled template screen whose model draws shapes: definition is its definition, and read is the read of its kept
+ * text (template.js readTemplate), whose part lines own the faults. Each fault is a text "NAME: message", once for all states.
+ */
+function neatFaults(definition, read) {
+  const app = dataOf(definition), parts = read.lines.filter((line) => line.tree?.k === "call" && /^s\d+$/.test(line.name)), out = new Set();
+  for (const state of statesOf(definition, app, read)) {
+    // A moving value shows the state at the start of its run, as compile.js frameOf draws it.
+    const starts = app.anim ? Object.values(state?.[app.anim.field] ?? {}).map((run) => run?.start).filter((start) => Number.isFinite(start) && start > 0) : [];
+    const surfaces = handle(request(state, { type: "open" }), app, Math.min(Date.now(), ...starts)).surfaces ?? {};
+    for (const { commands = [] } of Object.values(surfaces)) {
+      const items = itemsOf(commands);
+      for (const item of items) item.owner = ownerOf(item, parts);
+      faultsOf(items).forEach((fault) => out.add(fault));
+    }
+  }
+  return [...out];
+}
+
+return { NEAT, widthOf, NEAT_FORMS, NEAT_SHEET, itemsOf, neatFaults };
+})();
+// svg.js
+const { readSvg, pathSegments } = (() => {
+// The reader of a picture (docs/superpowers/specs/2026-11-30-svg-pictures-design.md, section 4): a strict subset of SVG, one element on each
+// line, as Alphy's drawing commands (GraphicsContract.frame). The app draws them with its one renderer, so no SVG reaches the screen: the
+// reader keeps each element and attribute that it knows, and drops and counts each other one, an unknown element with all that it holds.
+// Only the compile step reads this module. The run-time draws the commands that it gives (templates/picture.js).
+
+
+
+/** The side of the box of a picture in units (form-base.js WIDTH and HEIGHT). */
+const VIEW = 300;
+/**
+ * The ink, muted, and accent colors of the style sheet (AlphaTheme.kt AlphaStyle.light) as roles of the theme: a text or a line in one of them
+ * reads on the stage of both themes. A fill keeps its own color in both themes, as a ready picture of the base does. Each other color stays.
+ */
+const ROLES = { "#1e2b28": "default", "#5f6a65": "muted", "#0e6b5b": "accent" };
+/** The surface colors of the style sheet (canvas, card, stage, and bubble): a rect of one of them over the whole drawing is the stage itself. */
+const SURFACES = new Set(["#fbf5ec", "#fffdf8", "#f3ebdc", "#f1e8d9"]);
+/** The edges of the drawing area of the prompt (x and y from 12 to 288), and the room between a label and the edge of its box. */
+const AREA = [12, 288], PAD = 4;
+/** The basic color names. */
+const NAMES = { black: "#000000", white: "#ffffff", red: "#ff0000", green: "#008000", blue: "#0000ff", yellow: "#ffff00", gray: "#808080", grey: "#808080",
+  silver: "#c0c0c0", maroon: "#800000", purple: "#800080", fuchsia: "#ff00ff", magenta: "#ff00ff", lime: "#00ff00", olive: "#808000", navy: "#000080",
+  teal: "#008080", aqua: "#00ffff", cyan: "#00ffff", orange: "#ffa500", pink: "#ffc0cb", brown: "#a52a2a", gold: "#ffd700" };
+const SHAPES = new Set(["rect", "circle", "ellipse", "line", "polyline", "polygon", "path"]);
+/** The attributes that each element keeps (PAINT on each element that draws or holds elements). Each other attribute is dropped and counted. */
+const PAINT = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "opacity", "fill-opacity", "stroke-opacity", "transform",
+  "font-size", "font-weight", "font-family", "text-anchor", "dominant-baseline", "id", "data-step", "data-from"];
+const OWN = { svg: ["viewBox", "xmlns", "xmlns:xlink", "version", "width", "height", "preserveAspectRatio"], g: [], rect: ["x", "y", "width", "height", "rx", "ry"],
+  circle: ["cx", "cy", "r"], ellipse: ["cx", "cy", "rx", "ry"], line: ["x1", "y1", "x2", "y2"], polyline: ["points"], polygon: ["points"], path: ["d"],
+  text: ["x", "y", "dx", "dy"], tspan: ["x", "y", "dx", "dy"] };
+const GRADIENT = ["id", "x1", "y1", "x2", "y2", "cx", "cy", "r", "fx", "fy", "gradientUnits"];
+const KEEP = { ...Object.fromEntries(Object.entries(OWN).map(([name, list]) => [name, new Set([...PAINT, ...list])])), defs: new Set(["id"]),
+  linearGradient: new Set(GRADIENT), radialGradient: new Set(GRADIENT), stop: new Set(["offset", "stop-color", "stop-opacity"]), desc: new Set(), title: new Set() };
+/** The tokens of the text: a comment, a doctype, a CDATA part, a processing instruction, an end tag, a start tag, a broken tag, or text. */
+const TOKEN = /<!--[\s\S]*?(?:-->|$)|<!DOCTYPE[^[>]*(?:\[[\s\S]*?\])?\s*>?|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<\?[\s\S]*?(?:\?>|$)|<\/([A-Za-z][\w:.-]*)\s*>|<([A-Za-z][\w:.-]*)((?:\s+[^\s"'<>/=]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(\/?)>|<[^<]*|[^<]+/gi;
+const ATTRIBUTE = /([^\s"'<>/=]+)\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/g;
+const IDENTITY = [1, 0, 0, 1, 0, 0];
+/** The tangent factor of a cubic curve for a quarter of a circle. */
+const KAPPA = 0.5523;
+
+/** A number with 2 decimals, as the kit's numbers have, and no -0. */
+const num = (value) => Math.round(value * 100) / 100 + 0;
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+/** A length of SVG: a number, with px or no unit, or a percent of the box. NaN for each other text. */
+const length = (text, whole = VIEW) => (text === undefined ? NaN : /%\s*$/.test(text) ? (parseFloat(text) / 100) * whole : parseFloat(text));
+const numbersIn = (text) => (String(text ?? "").match(/[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi) ?? []).map(Number);
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+
+/**
+ * The picture of an SVG text as {chunks, drawn, dropped, closed}: chunks are the commands of the elements in their order, split where the
+ * condition of a step changes (when: [{step: K}] for a group with data-step="K", [{from: K}] for data-from="K", [] for an element outside
+ * such groups). drawn counts the elements that gave commands, dropped counts each item that the reader left out by its name ("<script>",
+ * "@onclick", "&boom;", "broken tag"), and closed is true after </svg>. A line that is not complete and a text with no end tag wait: they
+ * give nothing until they are complete, so the lines so far of a stream draw only what the whole reply draws too. A group with no end tag
+ * still draws what it holds. The reader never throws.
+ */
+function readSvg(text) {
+  const dropped = {}, drop = (name) => { dropped[name] = (dropped[name] ?? 0) + 1; }, gradients = new Map(), pending = [];
+  const root = { name: "#root", state: { opacity: 1, matrix: IDENTITY, when: [] } };
+  const stack = [root];
+  let closed = false, seen = false;
+  for (const [token, end, start, rawAttributes, self] of String(text).matchAll(TOKEN)) {
+    const top = stack.at(-1);
+    if (end !== undefined) {
+      const at = stack.findLastIndex((frame) => frame.name === end);
+      if (at > 0) {
+        for (const frame of stack.splice(at)) frame.close?.();
+        if (end === "svg" && at === 1) closed = true;
+      }
+      continue;
+    }
+    if (start === undefined) {
+      if (token.startsWith("<!--") || token.startsWith("<?")) continue;
+      if (/^<!DOCTYPE/i.test(token)) drop("<!DOCTYPE>");
+      else if (token.startsWith("<![CDATA[")) drop("<![CDATA[>");
+      else if (token.startsWith("<")) drop("broken tag");
+      else if (top.text) top.text(token, drop);
+      else if (token.trim() && !top.quiet && !top.skip) drop("stray text");
+      continue;
+    }
+    const frame = { name: start };
+    if (!self) stack.push(frame);
+    if (top.skip) { frame.skip = true; continue; }
+    const known = KEEP[start] && !(start === "svg" && seen) && !(start === "stop" && !top.gradient) && !(start === "tspan" && !top.text)
+      && !((SHAPES.has(start) || start === "text" || start === "g") && top.gradient);
+    if (!known) { drop(`<${start}>`); frame.skip = true; continue; }
+    const attributes = {};
+    for (const [, name, double, single] of rawAttributes.matchAll(ATTRIBUTE)) {
+      if (!KEEP[start].has(name)) drop(`@${name}`);
+      else attributes[name] = decode(double ?? single ?? "", drop);
+    }
+    if (start === "desc" || start === "title") { frame.skip = frame.quiet = true; continue; }
+    if (start === "defs") { frame.defs = true; frame.state = top.state; continue; }
+    if (start === "linearGradient" || start === "radialGradient") {
+      const done = { type: start === "linearGradient" ? "linear" : "radial", attributes, stops: [] }, register = () => { if (attributes.id) gradients.set(attributes.id, done); };
+      if (self) register(); else { frame.gradient = done; frame.close = register; frame.quiet = true; }
+      continue;
+    }
+    if (start === "stop") {
+      const color = colorOf(attributes["stop-color"] ?? "black");
+      const alpha = clamp(Number(attributes["stop-opacity"] ?? 1), 0, 1) * (color?.alpha ?? 1);
+      top.gradient.stops.push({ offset: clamp(attributes.offset?.trim().endsWith("%") ? parseFloat(attributes.offset) / 100 : Number(attributes.offset ?? 0) || 0, 0, 1),
+        hex: color?.hex ?? "#000000", alpha: Number.isFinite(alpha) ? alpha : 1 });
+      if (!self) frame.skip = frame.quiet = true;
+      continue;
+    }
+    const state = stateOf(top.state, attributes, drop);
+    if (start === "svg") {
+      seen = true;
+      const box = numbersIn(attributes.viewBox);
+      if (box.length === 4 && box[2] > 0 && box[3] > 0) {
+        const scale = Math.min(VIEW / box[2], VIEW / box[3]);
+        state.matrix = times(state.matrix, [scale, 0, 0, scale, (VIEW - box[2] * scale) / 2 - box[0] * scale, (VIEW - box[3] * scale) / 2 - box[1] * scale]);
+      }
+    }
+    frame.state = state;
+    if (top.defs || top.inDefs) frame.inDefs = true;
+    if (start === "g" || start === "svg") continue;
+    if (frame.inDefs) { drop(`<${start}> in <defs>`); frame.skip = true; continue; }
+    if (SHAPES.has(start)) {
+      pending.push({ when: state.when, matrix: state.matrix, make: (areas) => shapeCommands(start, attributes, state, gradients, areas) });
+      if (!self) frame.skip = frame.quiet = true;
+      continue;
+    }
+    if (start === "tspan") {
+      const run = top.textRun(attributes, state);
+      frame.text = run.add;
+      continue;
+    }
+    // A text: its runs (a tspan with x or y starts a run of its own) draw at its end tag only.
+    const runs = [], begin = (own, at, inherited) => {
+      const x = numbersIn(own.x)[0] ?? at.x, y = numbersIn(own.y)[0] ?? at.y;
+      const run = { x: x + (numbersIn(own.dx)[0] ?? 0), y: y + (numbersIn(own.dy)[0] ?? 0), state: inherited, parts: [] };
+      runs.push(run);
+      return run;
+    };
+    let current = begin(attributes, { x: 0, y: 0 }, state);
+    frame.text = (piece, dropping) => current.parts.push(decode(piece, dropping));
+    frame.textRun = (own, inner) => {
+      if (own.x === undefined && own.y === undefined) return { add: frame.text };
+      current = begin(own, current, inner);
+      return { add: frame.text };
+    };
+    if (self) continue;
+    frame.close = () => {
+      const made = runs.map((run) => ({ run, text: run.parts.join("").replace(/\s+/g, " ").replace(/[\u0000-\u001f\u007f]/g, "").trim() })).filter((one) => one.text);
+      pending.push({ when: state.when, matrix: state.matrix, make: (areas) => made.flatMap(({ run, text }) => textCommand(run, text, gradients, areas)) });
+    };
+  }
+  return { ...chunked(pending, drop), dropped, closed };
+}
+
+/** The elements as chunks of one condition each. The elements of one chunk with one transform share one group. */
+function chunked(pending, drop) {
+  const chunks = [], areas = [];
+  let drawn = 0;
+  for (const item of pending) {
+    const mark = areas.length, made = valid(item.matrix) ? item.make(areas) : [];
+    if (!made.length) continue;
+    // The app refuses the whole frame for one such number (GraphicsContract.frame), so the element is left out alone.
+    if (!made.every((command) => fits(command, item.matrix))) { areas.length = mark; drop("out of range"); continue; }
+    drawn++;
+    let chunk = chunks.at(-1);
+    if (!chunk || JSON.stringify(chunk.when) !== JSON.stringify(item.when)) chunks.push(chunk = { when: item.when, commands: [], matrix: null });
+    if (item.matrix.every((value, index) => value === IDENTITY[index])) { chunk.commands.push(...made); chunk.matrix = null; continue; }
+    const transform = [...item.matrix.slice(0, 4).map((value) => Math.round(value * 10000) / 10000 + 0), ...item.matrix.slice(4).map(num)], last = chunk.commands.at(-1);
+    if (last?.type === "group" && chunk.matrix === item.matrix) last.children.push(...made);
+    else chunk.commands.push({ type: "group", transform, children: made });
+    chunk.matrix = item.matrix;
+  }
+  return { chunks: chunks.map(({ when, commands }) => ({ when, commands })), drawn };
+}
+/** A transform that the app takes (GraphicsContract.transform): finite, a to d within 1024, and not singular. */
+const valid = (m) => m.every(Number.isFinite) && m.slice(0, 4).every((value) => Math.abs(value) <= 1024) && Math.abs(m[0] * m[3] - m[1] * m[2]) >= 1e-8
+  && m.slice(4).every((value) => Math.abs(value) <= 8192);
+const within = (value, low = -8192, high = 8192) => Number.isFinite(value) && value >= low && value <= high;
+const PAIRS = [["x", "y"], ["cx", "cy"], ["cx1", "cy1"], ["cx2", "cy2"]];
+/** A command that the app takes (GraphicsContract.frame): each number finite and within its limit, and each point within 8192 also after the transform m. */
+function fits(command, m) {
+  if (command.children) return command.children.every((child) => fits(child, m));
+  const at = (x, y) => within(x) && within(y) && within(m[0] * x + m[2] * y + m[4]) && within(m[1] * x + m[3] * y + m[5]);
+  const box = (x, y, w, h) => within(w, 0) && within(h, 0) && at(x, y) && at(x + w, y) && at(x, y + h) && at(x + w, y + h);
+  const round = (x, y, r, most) => within(r, 0, most) && box(x - r, y - r, r * 2, r * 2);
+  const { type, x, y, radius = 0, gradient: g } = command;
+  const shape = type === "circle" ? round(x, y, radius, 2048) : "width" in command ? within(radius, 0, 1024) && box(x, y, command.width, command.height)
+    : type === "line" ? at(x, y) && at(command.x2, command.y2) : type === "text" ? at(x, y) && within(command.size, 1, 128)
+      : (command.points ?? command.segments.flatMap((segment) => PAIRS.filter(([key]) => key in segment).map(([a, b]) => [segment[a], segment[b]]))).every(([a, b]) => at(a, b));
+  return shape && (!("stroke" in command) || within(command.stroke, 0.1, 128))
+    && (!g || (at(g.x, g.y) && (g.type === "linear" ? at(g.x2, g.y2) : g.radius >= 0.1 && round(g.x, g.y, g.radius, 2048))));
+}
+
+/** The text of XML with its entities read: each other entity is dropped and counted. */
+function decode(text, drop) {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (all, name) => {
+    if (name[0] === "#") {
+      const code = name[1] === "x" || name[1] === "X" ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
+    }
+    if (Object.hasOwn(ENTITIES, name)) return ENTITIES[name];
+    drop(all);
+    return "";
+  });
+}
+
+/** The state of an element: the state of its group with the attributes that it inherits, the opacity product, the transform, and the condition of its step. */
+function stateOf(parent, attributes, drop) {
+  const state = { ...parent, opacity: parent.opacity * clamp(Number(attributes.opacity ?? 1), 0, 1) };
+  if (!Number.isFinite(state.opacity)) state.opacity = parent.opacity;
+  for (const [name, key] of [["fill", "fill"], ["stroke", "stroke"]]) {
+    const value = attributes[name];
+    if (value === undefined) continue;
+    const paint = paintValue(value);
+    if (paint) state[key] = paint; else drop(`color ${value.slice(0, 24)}`);
+  }
+  const number = (name, key, low = 0) => { const value = parseFloat(attributes[name]); if (Number.isFinite(value) && value >= low) state[key] = value; };
+  number("stroke-width", "strokeWidth");
+  number("fill-opacity", "fillOpacity");
+  number("stroke-opacity", "strokeOpacity");
+  number("font-size", "fontSize");
+  if (attributes["stroke-linecap"]) state.cap = attributes["stroke-linecap"].trim();
+  if (attributes["text-anchor"]) state.anchor = attributes["text-anchor"].trim();
+  if (attributes["dominant-baseline"]) state.baseline = attributes["dominant-baseline"].trim();
+  if (attributes.transform !== undefined) {
+    const own = transformOf(attributes.transform);
+    if (own) state.matrix = times(parent.matrix, own); else drop("@transform");
+  }
+  for (const [name, key] of [["data-step", "step"], ["data-from", "from"]]) {
+    if (attributes[name] === undefined) continue;
+    const value = Number(attributes[name]);
+    if (Number.isInteger(value) && value >= 1) state.when = [...state.when, { [key]: value }]; else drop(`@${name}`);
+  }
+  return state;
+}
+
+/** A paint value: "none", a gradient as {url}, or a color as {hex, alpha}. Null for a text that is no paint. */
+function paintValue(text) {
+  const value = text.trim(), url = /^url\(\s*['"]?#([^'")\s]+)['"]?\s*\)(?:\s+(.+))?$/.exec(value);
+  if (url) return { url: url[1], fallback: url[2] ? colorOf(url[2]) : null };
+  if (/^(none|transparent)$/i.test(value)) return "none";
+  return colorOf(value);
+}
+/** A color of SVG as {hex: "#rrggbb", alpha}: hex of 3, 4, 6, or 8 digits, rgb() or rgba() of numbers or percents, a basic name, or currentColor as the ink. */
+function colorOf(text) {
+  const value = String(text).trim().toLowerCase();
+  if (value === "currentcolor") return { hex: "#1e2b28", alpha: 1 };
+  if (Object.hasOwn(NAMES, value)) return { hex: NAMES[value], alpha: 1 };
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])([0-9a-f])?$/.exec(value);
+  if (short) return { hex: `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`, alpha: short[4] ? parseInt(short[4] + short[4], 16) / 255 : 1 };
+  const long = /^#([0-9a-f]{6})([0-9a-f]{2})?$/.exec(value);
+  if (long) return { hex: `#${long[1]}`, alpha: long[2] ? parseInt(long[2], 16) / 255 : 1 };
+  const rgb = /^rgba?\(\s*([^,\s]+)\s*,?\s*([^,\s]+)\s*,?\s*([^,\s)/]+)\s*(?:[,/]\s*([^\s)]+)\s*)?\)$/.exec(value);
+  if (!rgb) return null;
+  const channel = (part) => (part.endsWith("%") ? (parseFloat(part) / 100) * 255 : parseFloat(part));
+  const channels = rgb.slice(1, 4).map(channel), alpha = rgb[4] === undefined ? 1 : rgb[4].endsWith("%") ? parseFloat(rgb[4]) / 100 : parseFloat(rgb[4]);
+  if (![...channels, alpha].every(Number.isFinite)) return null;
+  return { hex: "#" + channels.map((one) => Math.round(clamp(one, 0, 255)).toString(16).padStart(2, "0")).join(""), alpha: clamp(alpha, 0, 1) };
+}
+const hex2 = (alpha) => Math.round(clamp(alpha, 0, 1) * 255).toString(16).padStart(2, "0");
+/**
+ * A color of the app: for a text (role true) or a line (role "line"), the role of a color of ROLES with its alpha in percent, else "#rrggbb" or "#aarrggbb".
+ * Null for a color that the alpha hides.
+ */
+function appColor({ hex, alpha }, role = false) {
+  // The app draws a shape in the muted role faint (SurfaceDrawing.kt MUTED_SHAPE_ALPHA), so a muted line keeps its own color.
+  const name = role && !(role === "line" && ROLES[hex] === "muted") && ROLES[hex];
+  if (name) {
+    const share = Math.round(100 * alpha);
+    return share <= 0 ? null : share >= 100 ? name : `${name}@${share}`;
+  }
+  if (Math.round(alpha * 255) <= 0) return null;
+  return alpha >= 1 ? hex : `#${hex2(alpha)}${hex.slice(1)}`;
+}
+
+/** The matrix of a transform list of SVG, or null for a text that is no such list. */
+function transformOf(text) {
+  let matrix = IDENTITY, rest = text;
+  for (const [all, name, values] of text.matchAll(/(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^)]*)\)/g)) {
+    const v = numbersIn(values), [a = 0, b, c] = v, turn = (a * Math.PI) / 180;
+    const own = name === "matrix" ? (v.length === 6 ? v : null) : name === "translate" ? [1, 0, 0, 1, a, b ?? 0] : name === "scale" ? [a, 0, 0, b ?? a, 0, 0]
+      : name === "skewX" ? [1, 0, Math.tan(turn), 1, 0, 0] : name === "skewY" ? [1, Math.tan(turn), 0, 1, 0, 0]
+        : times(times([1, 0, 0, 1, b ?? 0, c ?? 0], [Math.cos(turn), Math.sin(turn), -Math.sin(turn), Math.cos(turn), 0, 0]), [1, 0, 0, 1, -(b ?? 0), -(c ?? 0)]);
+    if (!own || !v.length) return null;
+    matrix = times(matrix, own);
+    rest = rest.replace(all, "");
+  }
+  return /^[\s,]*$/.test(rest) ? matrix : null;
+}
+/** The product of two matrices [a, b, c, d, e, f] of SVG: first n, then m. */
+const times = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+
+// ---- The commands of an element.
+
+const at = (x, y) => ({ x: num(x), y: num(y) });
+const pairsOf = (text) => { const v = numbersIn(text), out = []; for (let index = 0; index + 1 < v.length; index += 2) out.push([num(v[index]), num(v[index + 1])]); return out; };
+/** The four cubic curves of an ellipse from its right point, clockwise on the screen. */
+function ellipseSegments(cx, cy, rx, ry) {
+  const [kx, ky] = [KAPPA * rx, KAPPA * ry];
+  return [{ type: "move", ...at(cx + rx, cy) },
+    { type: "cubic", cx1: num(cx + rx), cy1: num(cy + ky), cx2: num(cx + kx), cy2: num(cy + ry), ...at(cx, cy + ry) },
+    { type: "cubic", cx1: num(cx - kx), cy1: num(cy + ry), cx2: num(cx - rx), cy2: num(cy + ky), ...at(cx - rx, cy) },
+    { type: "cubic", cx1: num(cx - rx), cy1: num(cy - ky), cx2: num(cx - kx), cy2: num(cy - ry), ...at(cx, cy - ry) },
+    { type: "cubic", cx1: num(cx + kx), cy1: num(cy - ry), cx2: num(cx + rx), cy2: num(cy - ky), ...at(cx + rx, cy) }, { type: "close" }];
+}
+/** The outline of a box, with corners of radius r as cubic curves. */
+function boxSegments(x, y, w, h, r) {
+  if (!r) return [{ type: "move", ...at(x, y) }, { type: "line", ...at(x + w, y) }, { type: "line", ...at(x + w, y + h) }, { type: "line", ...at(x, y + h) }, { type: "close" }];
+  const k = (1 - KAPPA) * r, corner = (cx1, cy1, cx2, cy2, ex, ey) => ({ type: "cubic", cx1: num(cx1), cy1: num(cy1), cx2: num(cx2), cy2: num(cy2), ...at(ex, ey) });
+  return [{ type: "move", ...at(x + r, y) }, { type: "line", ...at(x + w - r, y) }, corner(x + w - k, y, x + w, y + k, x + w, y + r),
+    { type: "line", ...at(x + w, y + h - r) }, corner(x + w, y + h - k, x + w - k, y + h, x + w - r, y + h),
+    { type: "line", ...at(x + r, y + h) }, corner(x + k, y + h, x, y + h - k, x, y + h - r),
+    { type: "line", ...at(x, y + r) }, corner(x, y + k, x + k, y, x + r, y), { type: "close" }];
+}
+
+/** The geometry of a shape: its fill command and its stroke command with no paint, and its box. Null for a shape that draws nothing. */
+function geometryOf(name, a) {
+  const n = (key, fallback = 0) => { const value = length(a[key]); return Number.isFinite(value) ? value : fallback; };
+  if (name === "rect") {
+    const [x, y, w, h] = [n("x"), n("y"), n("width"), n("height")];
+    if (!(w > 0 && h > 0)) return null;
+    const given = a.rx !== undefined ? n("rx") : a.ry !== undefined ? n("ry") : 0, r = num(clamp(given, 0, Math.min(w, h) / 2));
+    const box = { x: num(x), y: num(y), width: num(w), height: num(h) };
+    return { fill: r ? { type: "roundRect", ...box, radius: r } : { type: "rect", ...box }, stroke: { type: "path", segments: boxSegments(x, y, w, h, r) }, box: { x, y, w, h } };
+  }
+  if (name === "circle" || name === "ellipse") {
+    const [cx, cy] = [n("cx"), n("cy")], rx = name === "circle" ? n("r") : n("rx", n("ry")), ry = name === "circle" ? rx : n("ry", rx);
+    if (!(rx > 0 && ry > 0)) return null;
+    const fill = rx === ry ? { type: "circle", x: num(cx), y: num(cy), radius: num(rx) } : { type: "path", segments: ellipseSegments(cx, cy, rx, ry) };
+    return { fill, stroke: { type: "arc", x: num(cx - rx), y: num(cy - ry), width: num(2 * rx), height: num(2 * ry), start: 0, sweep: 360 }, box: { x: cx - rx, y: cy - ry, w: 2 * rx, h: 2 * ry } };
+  }
+  if (name === "line") {
+    const [x1, y1, x2, y2] = [n("x1"), n("y1"), n("x2"), n("y2")];
+    return { fill: null, stroke: { type: "line", x: num(x1), y: num(y1), x2: num(x2), y2: num(y2) }, box: boxOf([[x1, y1], [x2, y2]]) };
+  }
+  if (name === "polyline" || name === "polygon") {
+    const points = pairsOf(a.points);
+    if (points.length < 2) return null;
+    const closed = [{ type: "move", ...at(...points[0]) }, ...points.slice(1).map(([x, y]) => ({ type: "line", ...at(x, y) })), { type: "close" }];
+    return { fill: points.length >= 3 ? { type: "polygon", points } : null, stroke: name === "polyline" ? { type: "polyline", points } : { type: "path", segments: closed }, box: boxOf(points) };
+  }
+  const segments = pathSegments(a.d ?? "");
+  if (segments.length < 2) return null;
+  // A path with no area, such as a straight line, fills nothing.
+  const box = boxOf(segmentPoints(segments));
+  return { fill: box.w > 0 && box.h > 0 ? { type: "path", segments } : null, stroke: { type: "path", segments }, box };
+}
+const boxOf = (points) => {
+  const xs = points.map(([x]) => x), ys = points.map(([, y]) => y), x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+};
+/** Points on the segments of a path, for its box: each end point, and three points of each curve. */
+function segmentPoints(segments) {
+  const points = [];
+  let [px, py] = [0, 0];
+  for (const one of segments) {
+    if (one.type === "close") continue;
+    for (const t of one.type === "cubic" || one.type === "quad" ? [0.25, 0.5, 0.75] : []) {
+      const u = 1 - t;
+      points.push(one.type === "quad" ? [u * u * px + 2 * u * t * one.cx + t * t * one.x, u * u * py + 2 * u * t * one.cy + t * t * one.y]
+        : [u ** 3 * px + 3 * u * u * t * one.cx1 + 3 * u * t * t * one.cx2 + t ** 3 * one.x, u ** 3 * py + 3 * u * u * t * one.cy1 + 3 * u * t * t * one.cy2 + t ** 3 * one.y]);
+    }
+    points.push([one.x, one.y]);
+    [px, py] = [one.x, one.y];
+  }
+  return points;
+}
+
+/** The commands of a shape: its fill, then its stroke, each with its paint. A filled shape is an area for each later text on it (roomOf). */
+function shapeCommands(name, attributes, state, gradients, areas) {
+  const geometry = geometryOf(name, attributes);
+  if (!geometry) return [];
+  const { box } = geometry, out = [];
+  // The stage of the host is the background in both themes, so a light card over the whole picture would be a light area in the dark theme.
+  if (name === "rect" && SURFACES.has(state.fill?.hex) && covers(state.matrix, box)) return [];
+  const fill = geometry.fill && paintOf(state.fill ?? { hex: "#000000", alpha: 1 }, state.opacity * clamp(state.fillOpacity ?? 1, 0, 1), box, gradients);
+  if (fill) {
+    out.push({ ...geometry.fill, ...fill });
+    areas.push({ inverse: inverseOf(state.matrix), inside: insideOf(name, geometry), box: name === "rect" ? box : null, matrix: state.matrix });
+  }
+  const width = state.strokeWidth ?? 1, stroke = state.stroke && width > 0 && paintOf(state.stroke, state.opacity * clamp(state.strokeOpacity ?? 1, 0, 1), box, gradients, "line");
+  if (stroke) out.push({ ...geometry.stroke, stroke: num(clamp(width, 0.1, 128)), ...(state.cap === "round" && { cap: "round" }), ...stroke });
+  // A light form with no outline hardly shows on the light stage (the cream dryer and the tooth of the device sheets of 2026-11-30). It gets
+  // a thin outline in the muted role, which the app draws faint in both themes. A background over the whole picture gets none.
+  else if (fill && pale(fill) && box.w >= RIM.least && box.h >= RIM.least && !covers(state.matrix, box)) out.push({ ...geometry.stroke, stroke: RIM.width, color: "muted" });
+  return out;
+}
+/** The outline of a pale form: its width, the least side of a form that gets it, and the least luminance of a pale color (cream is 0.98, the stage 0.84). */
+const RIM = { width: 1.2, least: 16, pale: 0.7 };
+/** True when each color of a paint is an opaque hex color about as light as the light stage. */
+function pale(paint) {
+  const colors = paint.gradient ? paint.gradient.stops.map((stop) => stop.color) : [paint.color];
+  return colors.every((color) => /^#[0-9a-f]{6}$/i.test(color) && [1, 3, 5].reduce((sum, at, index) => {
+    const channel = parseInt(color.slice(at, at + 2), 16) / 255;
+    return sum + [0.2126, 0.7152, 0.0722][index] * (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+  }, 0) >= RIM.pale);
+}
+
+/** The test whether a point of the space of a filled shape is on it: its box, its disk, or its outline by the non-zero rule. */
+function insideOf(name, { fill, box }) {
+  if (fill.type === "rect" || fill.type === "roundRect") return ([x, y]) => x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
+  if (name === "circle" || name === "ellipse") return ([x, y]) => ((x - box.x - box.w / 2) / (box.w / 2)) ** 2 + ((y - box.y - box.h / 2) / (box.h / 2)) ** 2 <= 1;
+  const points = fill.points ?? segmentPoints(fill.segments);
+  return ([X, Y]) => points.reduce((turns, [x, y], index) => {
+    const [a, b] = points.at(index - 1), side = (x - a) * (Y - b) - (X - a) * (y - b);
+    return turns + (b <= Y ? +(y > Y && side > 0) : -(y <= Y && side < 0));
+  }, 0) !== 0;
+}
+/** The inverse of a matrix of SVG, which valid() keeps from being singular. */
+const inverseOf = ([a, b, c, d, e, f]) => { const det = a * d - b * c; return [d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det]; };
+const apply = (m, [x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+/** Whether a box under a matrix covers the whole drawing area. */
+function covers(matrix, { x, y, w, h }) {
+  const corners = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map((point) => apply(matrix, point)), [xs, ys] = [0, 1].map((k) => corners.map((one) => one[k]));
+  return Math.min(...xs) <= AREA[0] && Math.max(...xs) >= AREA[1] && Math.min(...ys) <= AREA[0] && Math.max(...ys) >= AREA[1];
+}
+/**
+ * The width that a text at the point of its anchor has in the box of a rect under it, or null: the last filled shape under the point is no
+ * rect, or a rect of another matrix.
+ * shortcut: a text and its box in two groups with two matrices keep the size of the text; compare in one space when a reply needs it.
+ */
+function roomOf(areas, matrix, [x, y], anchor) {
+  const at = apply(matrix, [x, y]), index = areas.findLastIndex((area) => area.inside(apply(area.inverse, at))), area = areas[index];
+  if (!area?.box || !area.matrix.every((value, k) => value === matrix[k])) return null;
+  const [left, right] = [x - area.box.x, area.box.x + area.box.w - x];
+  return (anchor === "middle" ? 2 * Math.min(left, right) : anchor === "end" ? left : right) - 2 * PAD;
+}
+
+/** The paint of a command: {color} or {gradient}, or null for none. role is true for a line, which may take a role (appColor). */
+function paintOf(paint, alpha, box, gradients, role = false) {
+  if (!paint || paint === "none") return null;
+  if (paint.url) {
+    const gradient = gradients.get(paint.url);
+    if (!gradient) return paint.fallback ? paintOf(paint.fallback, alpha, box, gradients, role) : null;
+    return gradientPaint(gradient, alpha, box, role);
+  }
+  const color = appColor({ hex: paint.hex, alpha: paint.alpha * alpha }, role);
+  return color && { color };
+}
+/** The stops of a gradient as the app takes them: 2 to 32, from 0 to 1, each offset above the one before (GraphicsContract.paint). */
+function stopsOf(stops, alpha) {
+  const list = [];
+  for (const stop of stops) list.push({ offset: Math.max(stop.offset, list.at(-1)?.offset ?? 0), color: { hex: stop.hex, alpha: stop.alpha * alpha } });
+  if (list.length > 32) list.splice(31, list.length - 32);
+  if (list[0].offset > 0) list.unshift({ offset: 0, color: list[0].color });
+  if (list.at(-1).offset < 1) list.push({ offset: 1, color: list.at(-1).color });
+  list.forEach((stop, index) => { stop.offset = Math.round(stop.offset * 1000) / 1000; if (index && stop.offset <= list[index - 1].offset) stop.offset = Math.round((list[index - 1].offset + 0.001) * 1000) / 1000; });
+  list[list.length - 1].offset = 1;
+  for (let index = list.length - 2; index >= 0 && list[index].offset >= list[index + 1].offset; index--) list[index].offset = Math.round((list[index + 1].offset - 0.001) * 1000) / 1000;
+  list[0].offset = 0;
+  return list.map((stop) => ({ offset: stop.offset, color: stop.color.alpha >= 1 ? stop.color.hex : `#${hex2(stop.color.alpha)}${stop.color.hex.slice(1)}` }));
+}
+/** The paint of a gradient over the box of its shape, or a plain color for a gradient of one stop, or null. */
+function gradientPaint({ type, attributes: a, stops }, alpha, box, role) {
+  if (!stops.length) return null;
+  if (stops.length === 1) { const color = appColor({ hex: stops[0].hex, alpha: stops[0].alpha * alpha }, role); return color && { color }; }
+  const user = a.gradientUnits === "userSpaceOnUse", value = (key, fallback) => {
+    const text = a[key];
+    if (text === undefined) return fallback;
+    const out = user ? length(text) : text.trim().endsWith("%") ? parseFloat(text) / 100 : parseFloat(text);
+    return Number.isFinite(out) ? out : fallback;
+  };
+  // A gradient of the box of a shape with no width or no height is not drawn, as in SVG.
+  if (!user && !(box.w > 0 && box.h > 0)) return null;
+  const point = (x, y) => (user ? [x, y] : [box.x + x * box.w, box.y + y * box.h]), list = stopsOf(stops, alpha);
+  if (type === "linear") {
+    const [x1, y1, x2, y2] = [value("x1", 0), value("y1", 0), value("x2", user ? VIEW : 1), value("y2", 0)], [dx, dy] = [x2 - x1, y2 - y1];
+    if (!dx && !dy) return { color: list.at(-1).color };
+    // The isolines of a gradient of the box stay parallel in the box: the vector of the app is the normal of that direction (B^-T d).
+    const [nx, ny] = user ? [dx, dy] : [dx / box.w, dy / box.h], k = user ? 1 : (dx * dx + dy * dy) / (nx * nx + ny * ny);
+    const [sx, sy] = point(x1, y1), [ex, ey] = [sx + nx * k, sy + ny * k];
+    if (num(sx) === num(ex) && num(sy) === num(ey)) return { color: list.at(-1).color };
+    return { gradient: { type: "linear", x: num(sx), y: num(sy), x2: num(ex), y2: num(ey), stops: list } };
+  }
+  const [cx, cy, r] = [value("cx", user ? VIEW / 2 : 0.5), value("cy", user ? VIEW / 2 : 0.5), value("r", user ? VIEW / 2 : 0.5)];
+  const [fx, fy] = [value("fx", cx), value("fy", cy)], [px, py] = point(cx, cy), [qx, qy] = point(fx, fy);
+  // shortcut: an ellipse of a gradient of the box is a circle of the mean radius, centered at the focus; the app has one center and a round gradient.
+  const radius = (user ? r : r * (box.w + box.h) / 2) + Math.hypot(qx - px, qy - py);
+  if (!(radius >= 0.1)) return { color: list.at(-1).color };
+  return { gradient: { type: "radial", x: num(qx), y: num(qy), radius: num(clamp(radius, 0.1, 2048)), stops: list } };
+}
+
+/**
+ * The command of one run of a text, or none. A text with no fill takes the ink, and its gradient the color of its first stop. A text in a
+ * box that is wider than its box gets smaller until it fits, down to size 10, with the width of neat.js (on the wide side).
+ */
+function textCommand(run, text, gradients, areas) {
+  const { state } = run, paint = state.fill ?? { hex: "#1e2b28", alpha: 1 }, alpha = state.opacity * clamp(state.fillOpacity ?? 1, 0, 1);
+  // shortcut: the app has no width of a text in the kit, so a text with a gradient takes the color of the first stop of its gradient.
+  const color = paint === "none" ? null : paint.url ? gradients.get(paint.url)?.stops[0] : paint;
+  const shown = color && appColor({ hex: color.hex, alpha: color.alpha * alpha }, true);
+  if (!shown) return [];
+  let size = clamp(state.fontSize ?? 16, 1, 128);
+  const room = roomOf(areas, state.matrix, [run.x, run.y + ({ middle: 0, central: 0, hanging: 0.5, "text-before-edge": 0.5 }[state.baseline] ?? -0.35) * size], state.anchor);
+  const wide = widthOf(text) * size;
+  if (room !== null && wide > room && size > 10) size = Math.max(10, Math.floor((size * Math.max(room, 0)) / wide * 10) / 10);
+  const anchor = { middle: "center", end: "end" }[state.anchor], baseline = { middle: "middle", central: "middle", hanging: "top", "text-before-edge": "top" }[state.baseline];
+  return [{ type: "text", x: num(run.x), y: num(run.y), size: num(size), text, color: shown, ...(anchor && { align: anchor }), ...(baseline && { baseline }) }];
+}
+
+// ---- The data of a path.
+
+const NUMBER = /^[\s,]*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/;
+/**
+ * The segments of the path data d of SVG as the app's segments: move, line, quad, cubic, and close, each with its end point and its control
+ * points from the start of the box. H, V, S, T, A, and each relative command become one of these, an arc as cubic curves of at most 90
+ * degrees. A part of d that is no path data ends it: the segments before it stay, as in SVG.
+ */
+function pathSegments(d) {
+  const out = [], text = String(d);
+  let at = 0, command = null, x = 0, y = 0, sx = 0, sy = 0, control = null, kind = null;
+  const number = () => { const match = NUMBER.exec(text.slice(at)); if (!match) return null; at += match[0].length; return Number(match[1]); };
+  const flag = () => { const match = /^[\s,]*([01])/.exec(text.slice(at)); if (!match) return null; at += match[0].length; return match[1] === "1"; };
+  const numbers = (count) => { const values = []; for (let index = 0; index < count; index++) { const value = number(); if (value === null) return null; values.push(value); } return values; };
+  const point = (px, py) => ({ x: num(px), y: num(py) });
+  while (true) {
+    const next = /^[\s,]*([MmLlHhVvCcSsQqTtAaZz])/.exec(text.slice(at));
+    if (next) { command = next[1]; at += next[0].length; }
+    else if (!command || /^[\s,]*$/.test(text.slice(at)) || !NUMBER.test(text.slice(at))) break;
+    else if (command === "M") command = "L"; else if (command === "m") command = "l";
+    const relative = command === command.toLowerCase(), base = relative ? [x, y] : [0, 0], upper = command.toUpperCase();
+    if (upper === "Z") { if (out.length && out.at(-1).type !== "close") out.push({ type: "close" }); [x, y] = [sx, sy]; control = kind = null; if (!next) break; continue; }
+    if (!out.length && upper !== "M") break;
+    // The app takes a segment after a close only after a move: a command after z starts at the start of the closed subpath, as in SVG.
+    if (upper !== "M" && out.at(-1).type === "close") out.push({ type: "move", ...point(x, y) });
+    let values;
+    if (upper === "A") {
+      const [rx, ry, turn] = numbers(3) ?? [], large = rx === undefined ? null : flag(), sweep = large === null ? null : flag(), end = sweep === null ? null : numbers(2);
+      if (!end) break;
+      const [ex, ey] = [base[0] + end[0], base[1] + end[1]];
+      out.push(...arcSegments(x, y, rx, ry, (turn * Math.PI) / 180, large, sweep, ex, ey));
+      [x, y] = [ex, ey]; control = kind = null;
+      continue;
+    }
+    values = numbers({ M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2 }[upper]);
+    if (!values) break;
+    if (upper === "M") { [x, y] = [base[0] + values[0], base[1] + values[1]]; [sx, sy] = [x, y]; out.push({ type: "move", ...point(x, y) }); control = kind = null; continue; }
+    if (upper === "L" || upper === "H" || upper === "V") {
+      if (upper === "L") [x, y] = [base[0] + values[0], base[1] + values[1]]; else if (upper === "H") x = base[0] + values[0]; else y = base[1] + values[0];
+      out.push({ type: "line", ...point(x, y) }); control = kind = null;
+      continue;
+    }
+    const reflected = () => (control ? [2 * x - control[0], 2 * y - control[1]] : [x, y]);
+    if (upper === "C" || upper === "S") {
+      const [c1x, c1y] = upper === "C" ? [base[0] + values[0], base[1] + values[1]] : kind === "cubic" ? reflected() : [x, y];
+      const rest = upper === "C" ? values.slice(2) : values, [c2x, c2y, ex, ey] = [base[0] + rest[0], base[1] + rest[1], base[0] + rest[2], base[1] + rest[3]];
+      out.push({ type: "cubic", cx1: num(c1x), cy1: num(c1y), cx2: num(c2x), cy2: num(c2y), ...point(ex, ey) });
+      [x, y, control, kind] = [ex, ey, [c2x, c2y], "cubic"];
+      continue;
+    }
+    const [qx, qy] = upper === "Q" ? [base[0] + values[0], base[1] + values[1]] : kind === "quad" ? reflected() : [x, y];
+    const [ex, ey] = upper === "Q" ? [base[0] + values[2], base[1] + values[3]] : [base[0] + values[0], base[1] + values[1]];
+    out.push({ type: "quad", cx: num(qx), cy: num(qy), ...point(ex, ey) });
+    [x, y, control, kind] = [ex, ey, [qx, qy], "quad"];
+  }
+  return out;
+}
+
+/** An arc of SVG (endpoint form) as cubic curves of at most 90 degrees each (SVG 1.1, appendix F.6), or a line for a radius of 0. */
+function arcSegments(x1, y1, rx, ry, phi, large, sweep, x2, y2) {
+  if (x1 === x2 && y1 === y2) return [];
+  [rx, ry] = [Math.abs(rx), Math.abs(ry)];
+  if (!rx || !ry) return [{ type: "line", x: num(x2), y: num(y2) }];
+  const [cos, sin] = [Math.cos(phi), Math.sin(phi)], [dx, dy] = [(x1 - x2) / 2, (y1 - y2) / 2];
+  const [xp, yp] = [cos * dx + sin * dy, -sin * dx + cos * dy], grow = (xp * xp) / (rx * rx) + (yp * yp) / (ry * ry);
+  if (grow > 1) [rx, ry] = [rx * Math.sqrt(grow), ry * Math.sqrt(grow)];
+  const top = rx * rx * ry * ry - rx * rx * yp * yp - ry * ry * xp * xp, bottom = rx * rx * yp * yp + ry * ry * xp * xp;
+  const coef = (large === sweep ? -1 : 1) * Math.sqrt(Math.max(0, top / bottom)), [cxp, cyp] = [(coef * rx * yp) / ry, (-coef * ry * xp) / rx];
+  const [cx, cy] = [cos * cxp - sin * cyp + (x1 + x2) / 2, sin * cxp + cos * cyp + (y1 + y2) / 2];
+  const angle = (ux, uy, vx, vy) => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+  const [ux, uy, vx, vy] = [(xp - cxp) / rx, (yp - cyp) / ry, (-xp - cxp) / rx, (-yp - cyp) / ry], start = angle(1, 0, ux, uy);
+  let delta = angle(ux, uy, vx, vy);
+  if (!sweep && delta > 0) delta -= 2 * Math.PI; else if (sweep && delta < 0) delta += 2 * Math.PI;
+  const parts = Math.max(1, Math.ceil(Math.abs(delta) / (Math.PI / 2) - 1e-9)), step = delta / parts, k = (4 / 3) * Math.tan(step / 4);
+  const pointAt = (t) => [cx + rx * Math.cos(t) * cos - ry * Math.sin(t) * sin, cy + rx * Math.cos(t) * sin + ry * Math.sin(t) * cos];
+  const slope = (t) => [-rx * Math.sin(t) * cos - ry * Math.cos(t) * sin, -rx * Math.sin(t) * sin + ry * Math.cos(t) * cos];
+  const out = [];
+  for (let index = 0; index < parts; index++) {
+    const [t1, t2] = [start + index * step, start + (index + 1) * step], p1 = index ? pointAt(t1) : [x1, y1], p2 = index === parts - 1 ? [x2, y2] : pointAt(t2);
+    const [d1, d2] = [slope(t1), slope(t2)];
+    out.push({ type: "cubic", cx1: num(p1[0] + k * d1[0]), cy1: num(p1[1] + k * d1[1]), cx2: num(p2[0] - k * d2[0]), cy2: num(p2[1] - k * d2[1]), x: num(p2[0]), y: num(p2[1]) });
+  }
+  return out;
+}
+
+return { readSvg, pathSegments };
+})();
 // ../templates/scene.js
-const { partFault, SHAPES, controlStart, SCENE, GAP, tidyShapes, diagramOf } = (() => {
+const { partFault, SHAPES, controlStart, walkCaption, SCENE, GAP, tidyShapes, diagramOf } = (() => {
 // The line table of the ready plan scene.plan (kit/README.md, section "Ready plans"): a picture of the shapes s1 to s20, one slider, choice,
 // steps, or parts control, a play line, and a caption. The kit draws each shape as it is, and a library line as the shapes of its element or
 // object (library.js). The shape kinds and their properties come from the registry of kinds.js, so a new kind needs no edit here.
@@ -5348,7 +6248,7 @@ function freeDiagram(items, kind) {
   return { object: null, steps: points.map(([name]) => name), points };
 }
 
-return { partFault, SHAPES, controlStart, SCENE, GAP, tidyShapes, diagramOf };
+return { partFault, SHAPES, controlStart, walkCaption, SCENE, GAP, tidyShapes, diagramOf };
 })();
 // ../templates/items.js
 const { ITEMS } = (() => {
@@ -6107,11 +7007,97 @@ const READ = {
 
 return { unitWidth, READ };
 })();
+// ../templates/picture.js
+const { packed, PICTURE } = (() => {
+// The line table of the ready plan picture.plan (docs/superpowers/specs/2026-11-30-svg-pictures-design.md, section 4): a picture that the model
+// writes as an SVG block, one element on each line, which the reader of the kit (svg.js) turns into the drawing commands of the app. A steps
+// control shows a group <g data-step="K"> at step K only and a group <g data-from="K"> from step K on. A caption, or the narration of the steps.
+//
+//   picture("Как работает фен", lang="ru")
+//   control = steps("Этап", ["Воздух", "Нагрев", "Поток"], "Нагрев")
+//   <svg viewBox="0 0 300 300">
+//   <desc>…</desc>
+//   …one element on each line…
+//   </svg>
+//   say1 = "…"
+
+
+
+
+
+/** The least count of drawn elements of a picture (spec section 4, Faults). */
+const LEAST = 3;
+const STEPS = "steps(LABEL, [STEP, …], ANSWER)";
+/** The path data of each segment, as the run-time reads it (kinds.js commands): a letter, then each number after a space. */
+const PATH = { move: (s) => `M ${s.x} ${s.y}`, line: (s) => `L ${s.x} ${s.y}`, quad: (s) => `Q ${s.cx} ${s.cy} ${s.x} ${s.y}`,
+  cubic: (s) => `C ${s.cx1} ${s.cy1} ${s.cx2} ${s.cy2} ${s.x} ${s.y}`, close: () => "Z" };
+
+/**
+ * The commands of a picture as the text of the shape commands (kinds.js): JSON with ' in the place of ", each ' and " of a text as a \u escape,
+ * and the segments of each path as path data. The source of an app holds the lines of its plan, and this form takes about 60 % of the bytes
+ * of plain JSON there (the measure of 105 replies of the experiments, 2026-11-30).
+ */
+function packed(commands) {
+  const pack = (command) => (command.children ? { ...command, children: command.children.map(pack) }
+    : command.segments ? { ...command, segments: command.segments.map((segment) => PATH[segment.type](segment)).join(" ") } : command);
+  return JSON.stringify(commands.map(pack)).replace(/"(?:[^"\\]|\\.)*"/g, (text) => `'${text.slice(1, -1).replace(/'/g, "\\u0027").replace(/\\"/g, "\\u0022")}'`);
+}
+
+/** The labels of the steps of the control line, also of one with a fault, else null. */
+function stepsOf({ call, tree }) {
+  const control = call ?? (tree?.k === "call" ? tree : null), items = control?.name === "steps" ? control.args?.[1]?.items : null;
+  return items?.length && items.every((item) => item.k === "lit" && typeof item.v === "string") ? items.map((item) => item.v) : null;
+}
+
+/**
+ * The SVG block: what the reader gives, as a tree that is a call (a drawn part) from LEAST drawn elements on. A block with no drawn element
+ * is a fault of the line. Each chunk of one condition is one shape commands(...), with visible= for the steps where it shows.
+ */
+const SVG = { name: "svg", part: true, block: /^<(?:svg\b|\?xml\b|!DOCTYPE\b)/i, end: /<\/svg>\s*$/i,
+  read(raw) {
+    const picture = readSvg(raw);
+    return { k: picture.drawn >= LEAST ? "call" : "few", name: "svg", args: [], named: {}, picture };
+  },
+  fault: (tree) => (tree.picture.drawn ? null : "the picture has no element that draws. Write one element on each line: rect, circle, ellipse, line, polyline, polygon, path, or text"),
+  fill(drawn, context) {
+    const picture = drawn[0]?.tree.picture, labels = stepsOf(context);
+    if (!picture) return { shapes: "" };
+    const shapes = picture.chunks.flatMap(({ when, commands }) => {
+      const shown = labels && labels.filter((_, index) => when.every(({ step, from }) => (step ? index + 1 === step : index + 1 >= from)));
+      if (shown && !shown.length) return [];
+      const visible = shown && shown.length < labels.length ? `, visible=${shown.map((label) => `$/v == ${JSON.stringify(label)}`).join(" || ")}` : "";
+      return [`commands(${JSON.stringify(packed(commands))}${visible})`];
+    });
+    return { shapes: shapes.join(", ") };
+  } };
+
+const PICTURE = {
+  word: "picture",
+  text: "control, svg (the block from <svg> to </svg>), and caption",
+  values: [CONTROL_VALUE],
+  whole: { line: "svg", count: 1, fault: `picture: the picture needs at least ${LEAST} drawn elements` },
+  owner: "control",
+  lines: [
+    { ...CONTROL_LINE, form: `the control of picture is ${STEPS}`,
+      forms: { steps: [CONTROL_LABEL, { slot: "options", type: "list", what: "steps control", word: "step", least: 2, most: BUDGET.options }, { slot: "start", type: "word", optional: true }] },
+      walk: (tree) => (tree.name === "steps" ? tree.args[1].items.length : null) },
+    SVG,
+    CAPTION,
+    NARRATION,
+  ],
+  start: controlStart,
+  /** A walk: the caption is the narration sentence of the present step (scene.js walkCaption). */
+  fill: ({ read, call }) => (call?.name === "steps" ? { caption: walkCaption(read, call.args[1].items.map((item) => item.v)) } : {}),
+};
+
+return { packed, PICTURE };
+})();
 // ready.js
 const { READY, register, FORMS, DATA_WORDS, TEMPLATE_HEAD, DATA_HEAD } = (() => {
 // The registry of the ready plans (kit/README.md, section "Ready plans"): each template is a ready plan (kit/templates/WORD.plan, in the module
 // plans.js that kit/build.js writes) and its line table (kit/templates/WORD.js). template.js reads, merges, fills, and builds a template file
 // with the entry of its word. A test can add a ready plan with register.
+
 
 
 
@@ -6135,7 +7121,7 @@ function register(table, plan) {
   return READY[table.word];
 }
 // The explain family first, then the data family, then the tasks (stage B), then show, set, and read (content base): placeOf takes the first table that names a line.
-for (const table of [SCENE, ITEMS, CELLS, COMPARE, TABLE, CHART, NODATA, COLLECT, PREDICT, SHOW, SET, READ]) register(table, PLANS[table.word]);
+for (const table of [SCENE, ITEMS, CELLS, COMPARE, TABLE, CHART, NODATA, COLLECT, PREDICT, SHOW, SET, READ, PICTURE]) register(table, PLANS[table.word]);
 
 /**
  * The surface style of the drawing of each form head of templateHead (app/src/main/assets/appfile/prompt.json), which the host reads
@@ -6155,6 +7141,7 @@ const FORMS = {
   table: "flat", // rows and columns of values, with no drawing
   chart: "flat", // a chart of values
   nodata: "flat", // a text that no source holds the values, with no drawing
+  picture: "flat", // an SVG picture, drawn as its SVG says
 };
 /** The words of the data family. */
 const DATA_WORDS = new Set(Object.values(READY).filter((entry) => entry.family === "data").map((entry) => entry.word));
@@ -6249,10 +7236,27 @@ function placeOf(name) {
  * $/NAME = VALUE is the line of the entry that it stands for (held), such as $/v of the control.
  */
 function lineOf(raw) {
-  const line = raw.trim(), word = wordOf(line), gone = /^delete\s+(\S+)$/.exec(line)?.[1];
+  const line = raw.trim(), word = wordOf(line), gone = /^delete\s+(\S+)$/.exec(line)?.[1], block = blockOf(line.split("\n")[0]);
   const [, value, plain] = /^(?:\$\/([\p{L}_][\p{L}\p{N}_]*)|([\p{L}_][\p{L}\p{N}_]*))\s*=(?!=)/u.exec(line) ?? [];
   const name = plain ?? (value && Object.values(READY).map(heldOf).find((entry) => entry?.sets === value)?.name);
-  return word ? { name: word, head: true, raw: line } : gone ? { gone } : name ? { name, raw: line } : null;
+  return word ? { name: word, head: true, raw: line } : gone ? { gone } : name ? { name, raw: line } : block ? { name: block.name, raw: line } : null;
+}
+/** The entry of a line table whose block starts at this line, such as the SVG block of picture, else undefined. */
+const blockOf = (line) => Object.values(READY).flatMap((ready) => ready.lines).find((entry) => entry.block?.test(line.trim()));
+/**
+ * The rows of the lines of a text: each line, and each block (blockOf) as one row with its lines, from its first line to its end line, or to
+ * the next line with a name when the end does not come.
+ */
+function rowsOf(lines) {
+  const rows = [];
+  let open = null;
+  for (const line of lines) {
+    if (open && !lineOf(line)) { rows[rows.length - 1] += `\n${line}`; if (open.end.test(line.trim())) open = null; continue; }
+    open = blockOf(line) ?? null;
+    if (open?.end.test(line.trim())) open = null;
+    rows.push(line);
+  }
+  return rows;
 }
 /**
  * A narration line: its sentence with each run of space as one space, cut to BUDGET.say, as say = "<JSON string>", so the host reads it as JSON.
@@ -6273,7 +7277,7 @@ function narrationLine(name, raw) {
  * misses names each library name that a line places and the library does not have (library.js missOf): the miss log of spec 12.8.
  */
 function readTemplate(text) {
-  const [first = "", ...rest] = text.split("\n").filter((line) => line.trim() && !line.trim().startsWith("#")), word = wordOf(first), ready = READY[word];
+  const [first = "", ...rest] = rowsOf(text.split("\n").filter((line) => line.trim() && !line.trim().startsWith("#"))), word = wordOf(first), ready = READY[word];
   const faults = [], lines = [], misses = [], fault = (name, message) => { faults.push(`${name}: ${message}`); return message; };
   // A line reads only the values of its template, and a value of a line only beside that line, such as $/t beside play.
   const values = ready.values.filter((value) => !value.line || rest.some((raw) => lineOf(raw)?.name === value.line));
@@ -6296,6 +7300,13 @@ function readTemplate(text) {
     }
     if (!entry) { fault(name, `the template ${word} has no line ${name}. Its lines are ${ready.text}`); continue; }
     if (lines.some((line) => line.name === name)) { fault(name, `this is a second line ${name}. Each line has its own name`); continue; }
+    // A block, such as the SVG of picture, is read by its entry and has no tree of a plan line.
+    if (entry.block) {
+      const tree = entry.read(raw), message = entry.fault(tree);
+      if (message) fault(name, message);
+      lines.push({ name, raw: raw.trim(), tree: message ? null : tree });
+      continue;
+    }
     const parsed = read(raw, parseLine);
     let tree = parsed instanceof DslError ? null : parsed.tree, message = parsed instanceof DslError ? parsed.message : null, source = raw.trim();
     if (missOf(tree)) misses.push(missOf(tree));
@@ -6344,9 +7355,9 @@ function readTemplate(text) {
  * line of its name, and a new first line replaces the first line. A line with no name, such as prose or a fence, goes.
  */
 function mergeTemplate(stored, reply) {
-  let lines = stored.split("\n").map(lineOf).filter((line) => line && !line.gone);
+  let lines = rowsOf(stored.split("\n")).map(lineOf).filter((line) => line && !line.gone);
   const last = (test) => lines.reduce((found, line, index) => (test(line) ? index : found), -1), at = (place) => (line) => !line.head && placeOf(line.name) === place;
-  for (const line of reply.split("\n").map(lineOf).filter(Boolean)) {
+  for (const line of rowsOf(reply.split("\n")).map(lineOf).filter(Boolean)) {
     if (line.gone) { lines = lines.filter((one) => one.head || one.name !== line.gone); continue; }
     const same = lines.findIndex((one) => (line.head ? one.head : !one.head && one.name === line.name));
     if (same >= 0) { lines[same] = line; continue; }
@@ -6530,311 +7541,6 @@ function buildTemplate(text, stored, build, preview = false) {
 }
 
 return { isTemplateFile, blocksOf, readTemplate, mergeTemplate, checkData, expandTemplate, buildTemplate };
-})();
-// neat.js
-const { NEAT, NEAT_FORMS, NEAT_SHEET, itemsOf, neatFaults } = (() => {
-// The neatness check of a drawn template screen (docs/superpowers/specs/2026-11-30-style-system-design.md, stage 2, section 5a). A prompt
-// cannot promise a neat picture, so the kit reads the drawing commands of the screen at each control value and at a few times of play or run,
-// as the run-time draws them, and finds what is not neat. compile.js gives the faults to the one repair call that a template plan already has,
-// and the screen stays with each fault that is left. The kit fixes what it can fix with no risk to the meaning itself (scene.js tidyShapes).
-// The measures of a text follow Papermorph (github.com/DozenTwelve/Papermorph, scripts/overlap.py, MIT): the ink box of a text, a margin of
-// one unit, a line sampled along its length and widened by half its width, and no shape or text under 15 % opacity.
-
-
-
-
-
-
-/**
- * The bars of the check, in units of the box of 300 (form-base.js WIDTH):
- * - margin: how far two ink boxes, or a line and an ink box, overlap before they collide (Papermorph: 4 px of 1600, about 0.75 unit).
- * - up, down: the ink of a text above and under its anchor, in em: Nunito with the middle baseline of the host (SurfaceDrawing.kt) puts
- *   the baseline 0.33 em under the anchor, and the glyphs reach 0.72 em above the baseline and 0.17 em under it.
- * - contrast: the least contrast of a text and the shape under it in the light theme of the style sheet, as a ratio to 1.
- * - faint: the least opacity of a shape or a text that counts. step: the distance of the samples along a line. times: the samples of play or run.
- * - through: the least length of a line inside a shape that it passes through, and near: how near an end of a line is to a shape that it starts or ends at.
- */
-const NEAT = { margin: 1, up: 0.4, down: 0.5, contrast: 3, faint: 0.15, step: 1.5, times: 4, through: 3, near: 2 };
-const SIDE = 300;
-/**
- * The width of a character in em, on the wide side: the advance of Nunito at weight 800 to the nearest 0.05 em. Weight 800 is 0 to 9 % wider than
- * weight 700, the weight of the style sheet (evidence/design-system-2026-11-30/mock.html), and Roboto, the font of the host now, is narrower. A character with no entry, such as a letter of another script, takes 1 em, and an emoji 1.25 em.
- */
-const WIDTHS = new Map(Object.entries({ 25: "ij.,:;!'·\u2009\u202f", 30: "I |\u00a0", 35: "lJ/\\", 40: "frt()[]{}°²³", 45: "г?-*", 50: "cszстэ\"–_•↑↓\u2002",
-  55: "aekvxyFLаеёзухьяГ«»", 60: "0123456789bdghnopquEZбвийклнопчЕЁ+×÷=<>#^~$€₽", 65: "PSTYдрцъЗРТУ", 70: "BCKRXмБВКСХЧЬЭЯ", 75: "ADGNUVАИЙЛП&",
-  80: "HOQыДНОЦЪ…", 85: "wжфшю", 90: "mMщМФ", 95: "Ы%@½", 100: "—→←★\u2003", 105: "ЖЮ", 110: "WШ№", 115: "Щ" }).flatMap(([width, chars]) => [...chars].map((char) => [char, width / 100])));
-const widthOf = (text) => [...text].reduce((sum, char) => sum + (WIDTHS.get(char) ?? (char.codePointAt(0) >= 0x1f000 ? 1.25 : 1)), 0);
-/** The template forms whose model draws its own shapes: their new screens get the check (compile.js compileAppFile). */
-const NEAT_FORMS = ["scene", "predict"];
-
-/** The colors of the light theme of the style sheet (AlphaTheme.kt AlphaStyle.light) for the roles of a drawing (draw.js ROLES), and the stage under a picture. neat.test.js pins both to the sheet. */
-const LIGHT = { default: "#1e2b28", muted: "#5f6a65", accent: "#0e6b5b", surface: "#fffdf8", success: "#19743c", warning: "#835400", error: "#ba1a1a" };
-const STAGE = [243, 235, 220];
-/** Both for the test that pins them. The bundle has one scope for the names of all modules, so the two short names stay inside. */
-const NEAT_SHEET = { LIGHT, STAGE };
-/** The alpha of a muted shape of the host (SurfaceDrawing.kt MUTED_SHAPE_ALPHA). */
-const MUTED = 56 / 255;
-/** A color of a command as [red, green, blue, alpha from 0 to 1]: a hex, or a tone of a role in the light theme, mixed as draw.js colorOf mixes a tone. */
-function rgbaOf(color) {
-  const hex = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.exec(color ?? "");
-  if (hex) { const digits = hex[1].length === 6 ? "ff" + hex[1] : hex[1], [a, r, g, b] = [0, 2, 4, 6].map((at) => parseInt(digits.slice(at, at + 2), 16)); return [r, g, b, a / 255]; }
-  const [, name = "default", step = "0", alpha = "100"] = /^([a-z]+)([+-]\d)?(?:@(\d+))?$/.exec(color ?? "") ?? [], n = Number(step), mix = n > 0 ? 0.3 * n : -0.25 * n;
-  const base = rgbaOf(LIGHT[name] ?? LIGHT.default);
-  return [...base.slice(0, 3).map((value) => value + ((n > 0 ? 255 : 0) - value) * mix), Number(alpha) / 100];
-}
-/** The colors of the paint of a command: its color, or the stops of its gradient. The host draws a shape of the color "muted" with the alpha MUTED. */
-const paintOf = (command) => {
-  const faded = command.type !== "text" && command.color === "muted" ? MUTED : 1;
-  return (command.gradient ? command.gradient.stops.map((stop) => stop.color) : [command.color ?? "default"]).map(rgbaOf).map(([r, g, b, a]) => [r, g, b, a * faded]);
-};
-/** A color as the eye sees it on the stage: the alpha mixes it with the stage. */
-const seen = ([r, g, b, a]) => [r, g, b].map((value, index) => value * a + STAGE[index] * (1 - a));
-const luminance = (rgb) => rgb.reduce((sum, value, index) => { const c = value / 255; return sum + [0.2126, 0.7152, 0.0722][index] * (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); }, 0);
-const contrastOf = (a, b) => { const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (high + 0.05) / (low + 0.05); };
-
-// ---- Geometry: a matrix [a, b, c, d, e, f] maps x, y to a x + c y + e, b x + d y + f, as a group of draw.js transformOf does.
-const ID = [1, 0, 0, 1, 0, 0];
-const apply = ([a, b, c, d, e, f], [x, y]) => [a * x + c * y + e, b * x + d * y + f];
-const compose = ([a1, b1, c1, d1, e1, f1], [a2, b2, c2, d2, e2, f2]) => [a1 * a2 + c1 * b2, b1 * a2 + d1 * b2, a1 * c2 + c1 * d2, b1 * c2 + d1 * d2, a1 * e2 + c1 * f2 + e1, b1 * e2 + d1 * f2 + f1];
-const scaleOf = ([a, b, c, d]) => Math.sqrt(Math.abs(a * d - b * c));
-const boxOf = (points) => { const xs = points.map(([x]) => x), ys = points.map(([, y]) => y); return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) }; };
-const corners = ({ left, top, right, bottom }) => [[left, top], [right, top], [right, bottom], [left, bottom]];
-/** The points of a list of path segments, with each curve sampled at 6 points. */
-function flatOf(segments) {
-  const out = [];
-  for (const one of segments) {
-    const from = out.at(-1) ?? [one.x, one.y];
-    if (one.type === "quad") for (let i = 1; i <= 6; i++) { const t = i / 6, u = 1 - t; out.push([u * u * from[0] + 2 * u * t * one.cx + t * t * one.x, u * u * from[1] + 2 * u * t * one.cy + t * t * one.y]); }
-    else if (one.type === "cubic") for (let i = 1; i <= 6; i++) { const t = i / 6, u = 1 - t; out.push([0, 1].map((k) => u ** 3 * from[k] + 3 * u * u * t * [one.cx1, one.cy1][k] + 3 * u * t * t * [one.cx2, one.cy2][k] + t ** 3 * [one.x, one.y][k])); }
-    else if (one.type !== "close") out.push([one.x, one.y]);
-  }
-  return out;
-}
-/** Points along a polyline, one each NEAT.step. */
-function along(points) {
-  const out = [points[0]];
-  for (let i = 1; i < points.length; i++) {
-    const [[x1, y1], [x2, y2]] = [points[i - 1], points[i]], count = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / NEAT.step));
-    for (let k = 1; k <= count; k++) out.push([x1 + ((x2 - x1) * k) / count, y1 + ((y2 - y1) * k) / count]);
-  }
-  return out;
-}
-/** True when the point is inside the region of a solid: a circle, or a polygon by the non-zero rule of an Android Path. */
-function within(region, [X, Y]) {
-  if (region.circle) return Math.hypot(X - region.circle[0], Y - region.circle[1]) <= region.circle[2];
-  return wound(region.points, X, Y);
-}
-/** The distance of a point to the edge of a region. */
-function edgeOf(region, [X, Y]) {
-  if (region.circle) return Math.abs(Math.hypot(X - region.circle[0], Y - region.circle[1]) - region.circle[2]);
-  return Math.min(...region.points.map(([x2, y2], index) => {
-    const [x1, y1] = region.points.at(index - 1), dx = x2 - x1, dy = y2 - y1, t = Math.max(0, Math.min(1, ((X - x1) * dx + (Y - y1) * dy) / (dx * dx + dy * dy || 1)));
-    return Math.hypot(X - x1 - t * dx, Y - y1 - t * dy);
-  }));
-}
-/** A grid of points over a box less the margin: 9 across and 3 down. */
-const gridOf = ({ left, top, right, bottom }) => [0, 1, 2].flatMap((row) => Array.from({ length: 9 }, (_, column) => [left + NEAT.margin + ((right - left - 2 * NEAT.margin) * column) / 8, top + NEAT.margin + ((bottom - top - 2 * NEAT.margin) * row) / 2]));
-
-/**
- * The drawn items of the commands of a surface in their order: a text with its ink box, a solid with its region, and a line with its points
- * and its width. A group gives its children with its matrix and the number of its top group, so the parts of one ready thing are one group.
- * A picture of the library has no item: its box is not its outline.
- */
-function itemsOf(commands) {
-  const items = [];
-  let groups = 0;
-  const walk = (list, matrix, group, local) => {
-    for (const command of list) {
-      if (command.type === "group") { walk(command.children ?? [], compose(matrix, command.transform ?? ID), group ?? ++groups, group ? local : command); continue; }
-      const item = itemOf(command, matrix);
-      if (item) items.push({ ...item, at: items.length, group, top: local, command, alpha: Math.min(...paintOf(command).map((rgba) => rgba[3])) });
-    }
-  };
-  walk(commands, ID, null, null);
-  return items;
-}
-function itemOf(command, matrix) {
-  const { type } = command, scale = scaleOf(matrix), points = (list) => list.map((point) => apply(matrix, point));
-  if (type === "text") {
-    const size = command.size ?? 14, width = widthOf(command.text) * size;
-    const left = command.align === "start" ? command.x : command.align === "end" ? command.x - width : command.x - width / 2;
-    const box = boxOf(points(corners({ left, top: command.y - NEAT.up * size, right: left + width, bottom: command.y + NEAT.down * size })));
-    return command.text.trim() ? { kind: "text", box, text: command.text, center: [(box.left + box.right) / 2, (box.top + box.bottom) / 2] } : null;
-  }
-  if (type === "rect" || type === "roundRect") return { kind: "solid", box: true, region: { points: points(corners({ left: command.x, top: command.y, right: command.x + command.width, bottom: command.y + command.height })) } };
-  if (type === "circle") {
-    const [a, b, c, d] = matrix, round = Math.abs(a - d) < 1e-6 && Math.abs(b + c) < 1e-6;
-    return { kind: "solid", region: round ? { circle: [...apply(matrix, [command.x, command.y]), command.radius * scale] }
-      : { points: points(Array.from({ length: 16 }, (_, i) => [command.x + command.radius * Math.cos((i * Math.PI) / 8), command.y + command.radius * Math.sin((i * Math.PI) / 8)])) } };
-  }
-  if (type === "polygon") return { kind: "solid", region: { points: points(command.points) } };
-  if (type === "line") return { kind: "line", width: (command.stroke ?? 2) * scale, points: along(points([[command.x, command.y], [command.x2, command.y2]])) };
-  if (type === "polyline") return { kind: "line", width: (command.stroke ?? 2) * scale, points: along(points(command.points)) };
-  if (type === "arc") {
-    const [rx, ry] = [command.width / 2, command.height / 2], count = Math.max(2, Math.ceil(Math.abs(command.sweep) / 6));
-    const list = Array.from({ length: count + 1 }, (_, i) => { const angle = ((command.start + (command.sweep * i) / count) * Math.PI) / 180; return [command.x + rx + rx * Math.cos(angle), command.y + ry + ry * Math.sin(angle)]; });
-    return { kind: "line", width: (command.stroke ?? 2) * scale, points: along(points(list)) };
-  }
-  if (type !== "path") return null;
-  const quads = command.segments.filter((one) => one.type === "quad");
-  // The solid arrow of kinds.js: seven rounded corners, whose controls are the corners of its outline, from one side of the tail to the other.
-  if (command.stroke === undefined && quads.length === 7) {
-    const q = quads.map((one) => [one.cx, one.cy]), tail = [(q[0][0] + q[6][0]) / 2, (q[0][1] + q[6][1]) / 2];
-    return { kind: "line", arrow: true, width: Math.hypot(q[0][0] - q[6][0], q[0][1] - q[6][1]) * scale, ends: points([tail, q[3]]), points: along(points([tail, q[3]])).concat(along(points([q[2], q[3], q[4]]))) };
-  }
-  const list = points(flatOf(command.segments));
-  if (list.length < 2) return null;
-  return command.stroke === undefined ? { kind: "solid", region: { points: list } } : { kind: "line", width: command.stroke * scale, points: along(list) };
-}
-
-/**
- * The line of the plan that draws an item: by the text of a text, else by the plain numbers of the place of its own command (a turned shape keeps
- * them inside its group), else by the place of its top group (a library line use(NAME, X, Y, SIZE)). Null for a mark of the kit or a place of a formula.
- */
-function ownerOf(item, parts) {
-  const close = (values, wanted) => wanted && values.every((value, index) => Math.abs(value - wanted[index]) <= 0.5);
-  const nums = (tree, count) => { const out = tree.args.slice(0, count).map(numberOf); return out.every((value) => value !== undefined) ? out : null; };
-  const { command } = item;
-  const keyOf = (tree) => {
-    if (tree.name === "rect") { const n = nums(tree, 4); return n && [Math.min(n[0], n[0] + n[2]), Math.min(n[1], n[1] + n[3]), Math.abs(n[2]), Math.abs(n[3])]; }
-    if (tree.name === "arrow" || tree.name === "line" || tree.name === "circle" || tree.name === "text") return nums(tree, tree.name === "circle" ? 3 : tree.name === "text" ? 2 : 4);
-    const list = tree.args[0]?.k === "list" ? tree.args[0].items.slice(0, 2).map(numberOf) : null;
-    return list?.every((value) => value !== undefined) ? list : null;
-  };
-  // A rect with stroke=true draws its outline as a closed polyline of five points.
-  const outline = command.type === "polyline" && command.points.length === 5 && boxOf(command.points);
-  const own = command.type === "rect" || command.type === "roundRect" ? ["rect", [command.x, command.y, command.width, command.height]]
-    : outline ? ["rect", [outline.left, outline.top, outline.right - outline.left, outline.bottom - outline.top]]
-    : command.type === "circle" ? ["circle", [command.x, command.y, command.radius]] : command.type === "line" ? ["line", [command.x, command.y, command.x2, command.y2]]
-      : command.type === "text" ? ["text", [command.x, command.y]] : command.type === "polygon" ? ["polygon", command.points[0]]
-        : item.arrow && !item.group ? ["arrow", [...item.ends[0], ...item.ends[1]]] : command.type === "path" ? ["path", [command.segments[0].x, command.segments[0].y]] : null;
-  const found = own && parts.find((line) => line.tree.name === own[0] && close(own[1], keyOf(line.tree)));
-  // A text of a label or of a place that is a formula has no plain place of its own: its text names its line, and its place picks one of two same texts.
-  const texts = item.kind === "text" ? parts.filter((line) => line.raw.includes(JSON.stringify(item.text))) : [];
-  if (texts.length) return (texts.includes(found) ? found : texts[0]).name;
-  if (found) return found.name;
-  if (item.top?.transform) return parts.find((line) => line.tree.name === "use" && close([item.top.transform[4], item.top.transform[5]], [1, 2].map((at) => numberOf(line.tree.args[at]))))?.name ?? null;
-  return null;
-}
-
-/** The faults of the items of one state, as texts that start with the name of the line that the model should write again. */
-function faultsOf(items) {
-  const out = [], counts = (item) => item.alpha >= NEAT.faint && (item.kind !== "text" || (item.box.right > 0 && item.box.left < SIDE && item.box.bottom > 0 && item.box.top < SIDE));
-  const texts = items.filter((one) => one.kind === "text" && counts(one)), solids = items.filter((one) => one.kind === "solid" && counts(one)), lines = items.filter((one) => one.kind === "line" && counts(one));
-  const apart = (a, b) => (a.group && a.group === b.group) || (a.owner && a.owner === b.owner);
-  // The holder of a text is the last shape under its middle: a box of a scheme, or a part of a thing that carries a label.
-  const holderOf = (t) => solids.filter((one) => one.at < t.at && within(one.region, t.center)).at(-1), holders = new Set(texts.map(holderOf).filter(Boolean));
-  const q = (text) => JSON.stringify(text), shape = (one) => (one.owner ? `the shape ${one.owner}` : "a shape"), of = (one) => (one.owner ? ` of ${one.owner}` : "");
-  // An opaque solid between two items that holds the whole box hides the lower item there, such as a chip of a part name over a line.
-  const hidden = (low, high, box) => solids.some((one) => one.at > low.at && one.at < high.at && one.alpha >= 0.9 && corners(box).every((point) => within(one.region, point)));
-  for (const [index, b] of texts.entries()) {
-    for (const a of texts.slice(0, index)) {
-      if (apart(a, b) || hidden(a, b, a.box)) continue;
-      const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left), y = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
-      if (x > NEAT.margin && y > NEAT.margin && (b.owner || a.owner)) out.push(`${b.owner ?? a.owner}: the text ${q(b.text)} lies on the text ${q(a.text)}${b.owner ? of(a) : ""}. Move one of them, so that the two texts do not touch`);
-    }
-  }
-  for (const t of texts.filter((one) => one.owner)) {
-    const { box } = t, cut = box.left < -NEAT.margin || box.top < -NEAT.margin || box.right > SIDE + NEAT.margin || box.bottom > SIDE + NEAT.margin;
-    if (cut) out.push(`${t.owner}: the edge of the picture cuts the text ${q(t.text)}. Keep each text inside the box from 0 to ${SIDE}`);
-    const under = holderOf(t);
-    // The host makes a text in a box, a disk, or a polygon read in both themes when the text or the shape has a role color (SurfaceDrawing.kt
-    // readableOn): no fault for the model there. A text larger than its shape, and a hex text on a hex shape, stay with this check.
-    const role = (command) => [command.color, ...(command.gradient?.stops.map((stop) => stop.color) ?? [])].some((color) => color && !color.startsWith("#"));
-    const guarded = under && /^(rect|roundRect|circle|polygon)$/.test(under.command.type) && (role(t.command) || role(under.command)) && corners(box).every((point) => within(under.region, point));
-    if (under && !apart(under, t) && !guarded) {
-      const text = seen(paintOf(t.command)[0]), best = Math.max(...paintOf(under.command).map((rgba) => contrastOf(text, seen(rgba))));
-      // An emoji draws in its own colors, so the color of its text gives no contrast.
-      if (best < NEAT.contrast && ![...t.text].some((char) => char.codePointAt(0) >= 0x1f000)) out.push(`${t.owner}: the text ${q(t.text)} is hard to read on ${shape(under)} under it. Give the text a light color, such as "surface", on a dark shape, and a dark color, such as "ink", on a light shape`);
-    }
-    const grid = gridOf(box);
-    // A shape with no line of its own, such as a mark of the kit or a shape whose place is a formula, cuts no text: the model cannot move it.
-    for (const s of solids.filter((one) => one.owner)) {
-      if (apart(s, t) || (s.at < t.at && hidden(s, t, box))) continue;
-      const inside = grid.filter((point) => within(s.region, point)).length;
-      if (s.at > t.at && inside) out.push(`${t.owner}: ${shape(s)} covers a part of the text ${q(t.text)}. Move the text off the shape, or draw the text after it`);
-      else if (s.at < t.at && inside && inside < grid.length) {
-        out.push(within(s.region, t.center) ? `${t.owner}: the text ${q(t.text)} is wider than ${shape(s)} that holds it. Write a shorter text, use a smaller size, or make the shape wider`
-          : `${t.owner}: the edge of ${shape(s)} cuts the text ${q(t.text)}. Put the text fully on the shape or fully beside it`);
-      }
-    }
-  }
-  for (const l of lines) {
-    const kind = l.arrow ? "arrow" : "line", half = l.width / 2;
-    for (const t of texts) {
-      if (apart(l, t) || !(l.owner || t.owner) || (l.at < t.at && hidden(l, t, t.box))) continue;
-      const { left, top, right, bottom } = t.box;
-      if (l.points.some(([x, y]) => x > left - half + NEAT.margin && x < right + half - NEAT.margin && y > top - half + NEAT.margin && y < bottom + half - NEAT.margin)) {
-        out.push(l.owner ? `${l.owner}: the ${kind} passes through the text ${q(t.text)}${of(t)}. Move the ${kind} or the text, so that the ${kind} goes past the text`
-          : `${t.owner}: a line passes through the text ${q(t.text)}. Move the text off the line`);
-      }
-    }
-    if (!l.owner) continue;
-    for (const s of [...holders].filter((one) => one.box && one.at < l.at && !apart(one, l) && one.owner)) {
-      const near = (point) => within(s.region, point) || edgeOf(s.region, point) <= half + NEAT.near, flags = l.points.map((point) => within(s.region, point));
-      if (near(l.points[0]) || near(l.points.at(-1))) continue;
-      let run = 0, longest = 0;
-      for (const flag of flags) { run = flag ? run + 1 : 0; longest = Math.max(longest, run); }
-      if (longest * NEAT.step >= NEAT.through) out.push(`${l.owner}: the ${kind} passes through ${shape(s)}. Start or end the ${kind} at the edge of a shape, or lead it around the shape`);
-    }
-  }
-  // Two boxes of a scheme, each with a word in it, touch or overlap when neither holds the other. The parts of a thing with a letter or a number on
-  // them, such as the two poles of a magnet, may touch.
-  const words = new Set(texts.filter((t) => /\p{L}{2}/u.test(t.text)).map(holderOf));
-  const boxes = [...holders].filter((one) => one.box && one.owner && words.has(one)).map((one) => ({ ...one, rect: boxOf(one.region.points) }));
-  for (const [index, b] of boxes.entries()) {
-    for (const a of boxes.slice(0, index)) {
-      const [r, s] = [a.rect, b.rect], holds = (x, y) => x.left <= y.left && x.top <= y.top && x.right >= y.right && x.bottom >= y.bottom;
-      const touch = Math.min(r.right, s.right) - Math.max(r.left, s.left) > -NEAT.margin && Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top) > -NEAT.margin;
-      if (!apart(a, b) && touch && !holds(r, s) && !holds(s, r)) out.push(`${b.owner}: the box touches the box ${a.owner}. Keep a gap between the boxes, or put one inside the other`);
-    }
-  }
-  return out;
-}
-
-/** Each node of a ui. */
-const nodesOf = (node) => [node, ...(node.children ?? []).flatMap(nodesOf)];
-const request = (state, event) => ({ artifactId: "neat", revision: 0, state, event });
-/** A still run of each value that play or run moves: the time samples set the value itself. */
-const STILL = { from: 0, to: 0, start: 0, end: 0, at: 0, loop: 0 };
-
-/**
- * The states that the check draws: the first state, each option of a choice or a steps control, the two ends of a slider, and NEAT.times
- * values of $/t from FROM to TO of a play or a run line at the first value of the control.
- */
-function statesOf(definition, app, read) {
-  const first = definition.initialState, control = nodesOf(definition.ui).find((node) => node.action === "v_field"), states = [first];
-  const values = control?.options?.map((option) => option.value) ?? (control?.type === "slider" ? [control.min, control.max] : []);
-  for (const value of values) states.push(handle(request(first, { type: control.type === "slider" ? "liveInput" : "action", actionId: "v_field", value }), app).state);
-  const time = read.lines.find((line) => (line.name === "play" || line.name === "run") && line.tree), field = app.fields.find(([root]) => root === "t")?.[1];
-  if (time && app.anim && field && !field.includes(".")) {
-    const [from, to] = [1, 2].map((at) => numberOf(time.tree.args[at]));
-    const still = Object.fromEntries(app.anim.keys.map(([, key]) => [key, STILL]));
-    for (let k = 1; k <= NEAT.times; k++) states.push({ ...first, [field]: from + ((to - from) * k) / NEAT.times, [app.anim.field]: still });
-  }
-  return states;
-}
-
-/**
- * The neatness faults of a compiled template screen whose model draws shapes: definition is its definition, and read is the read of its kept
- * text (template.js readTemplate), whose part lines own the faults. Each fault is a text "NAME: message", once for all states.
- */
-function neatFaults(definition, read) {
-  const app = dataOf(definition), parts = read.lines.filter((line) => line.tree?.k === "call" && /^s\d+$/.test(line.name)), out = new Set();
-  for (const state of statesOf(definition, app, read)) {
-    // A moving value shows the state at the start of its run, as compile.js frameOf draws it.
-    const starts = app.anim ? Object.values(state?.[app.anim.field] ?? {}).map((run) => run?.start).filter((start) => Number.isFinite(start) && start > 0) : [];
-    const surfaces = handle(request(state, { type: "open" }), app, Math.min(Date.now(), ...starts)).surfaces ?? {};
-    for (const { commands = [] } of Object.values(surfaces)) {
-      const items = itemsOf(commands);
-      for (const item of items) item.owner = ownerOf(item, parts);
-      faultsOf(items).forEach((fault) => out.add(fault));
-    }
-  }
-  return [...out];
-}
-
-return { NEAT, NEAT_FORMS, NEAT_SHEET, itemsOf, neatFaults };
 })();
 // compile.js
 const { compileAppFile, linesOf, takeOf, readPlanReply, LINE, NEED_NAME, needsIn, patchAppFile, compileStep, previewStep } = (() => {
@@ -7065,7 +7771,7 @@ async function previewStep({ text, plan = null, previous = null, data = null, en
 
 return { compileAppFile, linesOf, takeOf, readPlanReply, LINE, NEED_NAME, needsIn, patchAppFile, compileStep, previewStep };
 })();
-runtime.text = "let handle;const __handle=(f)=>{handle=f};\n(()=>{var WZ={\"||\":1,\"&&\":2,\"==\":3,\"!=\":3,\"<\":4,\"<=\":4,\">\":4,\">=\":4,\"+\":5,\"-\":5,\"*\":6,\"/\":6,\"%\":6};class R extends Error{}function iZ(Q){let Z=[],$=0,q=(J)=>{throw new R(\"\")};while($<Q.length){let J=Q[$];if(/\\s/.test(J)){$++;continue}if(J==='\"'){let H=$+1,j=\"\";while(H<Q.length&&Q[H]!=='\"'){if(Q[H]===\"\\\\\")H++,j+={n:`\n`,t:\"\\t\"}[Q[H]]??Q[H];else j+=Q[H];H++}if(H>=Q.length)q(\"\");Z.push({t:\"str\",v:j}),$=H+1;continue}if(J===\"$\"){let H=/^\\$(\\/?)([\\p{L}_][\\p{L}\\p{N}_]*(?:\\/[\\p{L}_][\\p{L}\\p{N}_]*)*)/u.exec(Q.slice($));if(!H)q(\"\");Z.push({t:\"path\",abs:H[1]===\"/\",segs:H[2].split(\"/\")}),$+=H[0].length;continue}let V=/^(\\d+\\.?\\d*|\\.\\d+)(e[+-]?\\d+)?/i.exec(Q.slice($));if(V){Z.push({t:\"num\",v:Number(V[0])}),$+=V[0].length;continue}let K=/^[\\p{L}_][\\p{L}\\p{N}_]*/u.exec(Q.slice($));if(K){Z.push({t:\"id\",v:K[0]}),$+=K[0].length;continue}let W=Q.slice($,$+2);if([\":=\",\"==\",\"!=\",\"<=\",\">=\",\"&&\",\"||\"].includes(W)){Z.push({t:\"op\",v:W}),$+=2;continue}if(\"()[]{},:=+-*/%<>!?.\".includes(J)){Z.push({t:\"op\",v:J}),$++;continue}q(\"\")}return Z}function dZ(Q,Z=0){let $=Z,q=0,J=(G)=>Q[$]&&Q[$].t===\"op\"&&Q[$].v===G,V=(G)=>{if(!J(G))throw new R(\"\");$++},K=(G)=>{if((q+=G)>100)throw new R(\"\")};function W(){return H()}function H(){let G=Q[$];if(!G)throw new R(\"\");if($++,G.t===\"num\")return{k:\"lit\",v:G.v};if(G.t===\"str\")return{k:\"lit\",v:G.v};if(G.t===\"path\")return{k:\"path\",abs:G.abs,segs:G.segs};if(G.t===\"id\"){if(G.v===\"true\"||G.v===\"false\")return{k:\"lit\",v:G.v===\"true\"};if(G.v===\"null\")return{k:\"lit\",v:null};if(!J(\"(\"))return{k:\"ref\",name:G.v};$++;let U=[],F={};while(!J(\")\")){if(Q[$]?.t===\"id\"&&Q[$+1]?.t===\"op\"&&Q[$+1].v===\"=\"){let Y=Q[$].v;$+=2,F[Y]=X()}else U.push(X());if(!J(\")\"))V(\",\")}return $++,{k:\"call\",name:G.v,args:U,named:F}}if(G.t===\"op\"&&G.v===\"(\"){let U=X();return V(\")\"),U}if(G.t===\"op\"&&G.v===\"[\"){let U=[];while(!J(\"]\"))if(U.push(X()),!J(\"]\"))V(\",\");return $++,{k:\"list\",items:U}}if(G.t===\"op\"&&G.v===\"{\"){let U=[];while(!J(\"}\")){let F=Q[$++];if(!F||F.t!==\"id\"&&F.t!==\"str\")throw new R(\"\");if(V(\":\"),U.push([F.v,X()]),!J(\"}\"))V(\",\")}return $++,{k:\"map\",entries:U}}if(G.t===\"op\"&&(G.v===\"-\"||G.v===\"!\"))return{k:\"un\",op:G.v,arg:j()};throw new R(\"\")}function j(){let G=W();for(;;){let U=Q[$+1];if(J(\".\")){$++;let F=Q[$++];if(!F||F.t!==\"id\")throw new R(\"\");G={k:\"field\",of:G,name:F.v}}else if(J(\"[\")){$++;let F=X();V(\"]\"),G={k:\"index\",of:G,at:F}}else if(J(\"/\")&&U?.t===\"id\"&&![\"true\",\"false\",\"null\"].includes(U.v)&&!(Q[$+2]?.t===\"op\"&&Q[$+2].v===\"(\"))G={k:\"field\",of:G,name:U.v},$+=2;else return G}}function z(G){let U=j(),F=0;while(Q[$]?.t===\"op\"&&WZ[Q[$].v]>=G){let Y=Q[$++].v;U={k:\"bin\",op:Y,left:U,right:z(WZ[Y]+1)}}return U}function X(){let G=z(1);if(!J(\"?\"))return G;$++;let U=X();V(\":\");let F=X();return{k:\"if\",test:G,yes:U,no:F}}return{tree:X(),used:$-Z}}function cQ(Q){let Z=iZ(Q),{tree:$,used:q}=dZ(Z);if(q!==Z.length)throw new R(\"\");return $}function sZ(Q){let Z=Q.trim();if(!Z||Z.startsWith(\"#\"))return null;let $=(J,V,K)=>{let W=cQ(K);if([\"need\",\"app\",\"check\"].includes(J)&&(W.k!==\"call\"||J!==\"need\"&&W.name!==J))throw new R(\"\");return{kind:J,key:V,tree:W,raw:Z}},q;if(q=/^delete\\s+check\\s*\\(\\s*\"(.*)\"\\s*\\)$/.exec(Z))return{kind:\"delete\",key:\"check:\"+q[1],tree:null,raw:Z};if(q=/^delete\\s+(?:need\\s+)?(\\S+)$/.exec(Z))return{kind:\"delete\",key:q[1],tree:null,raw:Z};if(q=/^need\\s+([\\p{L}_][\\p{L}\\p{N}_]*)\\s*=(?!=)(.*)$/u.exec(Z))return $(\"need\",q[1],q[2]);if(q=/^(\\$\\/[\\p{L}\\p{N}_/]+)\\s*:=(.*)$/u.exec(Z))return $(\"formula\",q[1],q[2]);if(q=/^(\\$\\/[\\p{L}\\p{N}_/]+)\\s*=(?!=)(.*)$/u.exec(Z))return $(\"state\",q[1],q[2]);if(/^app\\s*\\(/.test(Z))return $(\"app\",\"app\",Z);if(/^check\\s*\\(/.test(Z)){let J=$(\"check\",\"\",Z);return{...J,key:\"check:\"+(J.tree.args[0]?.v??\"\")}}if(q=/^([\\p{L}_][\\p{L}\\p{N}_]*)\\s*=(?!=)(.*)$/u.exec(Z))return $(\"component\",q[1],q[2]);throw new R(\"\")}class pQ{constructor(){this.entries=new Map,this.faults=[],this.partFaults=[],this.tops=new Map,this.removed=new Set}beginStep(){this.faults=[]}feed(Q,Z=null,$=\"author\"){let q;try{q=sZ(Q)}catch(V){if(!(V instanceof R))throw V;return this.faults.push({line:Z,text:Q.trim(),message:V.message}),null}if(!q)return null;if(q.kind===\"delete\"){let V=[...this.entries.keys()].find((K)=>K===q.key||K===\"need:\"+q.key);if(V)this.entries.delete(V),this.removed.add(V);else this.faults.push({line:Z,text:q.raw,message:\"\"});return q}let J=q.kind===\"need\"?\"need:\"+q.key:q.key;if(q.origin=$,$===\"author\")this.removed.delete(J);return this.entries.set(J,q),q}feedText(Q){return Q.split(`\n`).forEach((Z,$)=>this.feed(Z,$+1)),this}open(Q){return!this.removed.has(Q)&&(this.entries.get(Q)?.origin??\"part\")===\"part\"}of(Q){return[...this.entries.values()].filter((Z)=>Z.kind===Q)}get(Q){return this.entries.get(Q)}text(){return[...this.entries.values()].map((Q)=>Q.raw).join(`\n`)+`\n`}}var N=(Q)=>Math.round(Q*100)/100,s=(Q)=>Q.every((Z)=>Number.isFinite(Z)&&Math.abs(Z)<=8192),qQ=(Q,Z,$)=>Math.min($,Math.max(Z,Q)),GZ=(Q)=>({type:\"polyline\",points:[...Q,Q[0]],stroke:2}),HZ=(Q)=>{let Z=[];for(let $=0;$+1<Q.length;$+=2)Z.push([Q[$],Q[$+1]]);return Z},PQ=(Q)=>({x:N(Q[0]),y:N(Q[1])});function rZ(Q,Z,$){let q=Q.length,J=[{type:\"move\",...PQ(Q[0])}],V=(K)=>Q[$?(K+q)%q:qQ(K,0,q-1)];for(let K=1;K<q+($?1:0);K++){let[W,H,j,z]=[V(K-2),V(K-1),V(K),V(K+1)];if(!Z){J.push({type:\"line\",...PQ(j)});continue}J.push({type:\"cubic\",cx1:N(H[0]+(j[0]-W[0])/6),cy1:N(H[1]+(j[1]-W[1])/6),cx2:N(j[0]-(z[0]-H[0])/6),cy2:N(j[1]-(z[1]-H[1])/6),...PQ(j)})}if($)J.push({type:\"close\"});return J}function aZ(Q,Z){let $=Q.length,q=(V,K,W)=>{let H=Math.hypot(K[0]-V[0],K[1]-V[1]),j=Math.min(0.5,W/(H||1));return[V[0]+(K[0]-V[0])*j,V[1]+(K[1]-V[1])*j]},J=[];return Q.forEach((V,K)=>{let[W,H]=[q(V,Q[(K+$-1)%$],Z),q(V,Q[(K+1)%$],Z)];J.push({type:K?\"line\":\"move\",...PQ(W)},{type:\"quad\",cx:N(V[0]),cy:N(V[1]),...PQ(H)})}),[...J,{type:\"close\"}]}var TQ={circle:{args:[\"x\",\"y\",\"r\"],prompt:\"\",draw({x:Q,y:Z,r:$,stroke:q}){if(!($>=0&&$<=2048)||!s([Q-$,Z-$,Q+$,Z+$]))return null;let J=N(2*$);return q?{type:\"arc\",x:N(Q-$),y:N(Z-$),width:J,height:J,start:0,sweep:360,stroke:2}:{type:\"circle\",x:Q,y:Z,radius:$}}},rect:{args:[\"x\",\"y\",\"w\",\"h\"],last:\"radius\",prompt:\"\",draw({x:Q,y:Z,w:$,h:q,radius:J,stroke:V}){let K={x:Math.min(Q,N(Q+$)),y:Math.min(Z,N(Z+q)),width:Math.abs($),height:Math.abs(q)},W=N(K.x+K.width),H=N(K.y+K.height);if(!s([K.x,K.y,W,H])||K.width>8192||K.height>8192)return null;if(V)return GZ([[K.x,K.y],[W,K.y],[W,H],[K.x,H]]);return J?{type:\"roundRect\",...K,radius:qQ(J,0,1024)}:{type:\"rect\",...K}}},line:{args:[\"x1\",\"y1\",\"x2\",\"y2\"],last:\"width\",prompt:\"\",draw:({x1:Q,y1:Z,x2:$,y2:q,width:J})=>s([Q,Z,$,q])?{type:\"line\",x:Q,y:Z,x2:$,y2:q,stroke:qQ(J??2,0.1,128)}:null},text:{args:[\"x\",\"y\",\"text\"],last:\"size\",prompt:\"\",draw:({x:Q,y:Z,text:$,size:q,align:J})=>s([Q,Z])?{type:\"text\",x:Q,y:Z,size:qQ(q??14,1,128),text:$.slice(0,2048),align:J??\"center\",baseline:\"middle\"}:null},polygon:{args:[\"points\"],points:3,prompt:\"\",draw({points:Q,stroke:Z}){let $=HZ(Q);if(!s($.flat())||$.length<(Z?2:3)||$.length>(Z?2047:2048))return null;return Z?GZ($):{type:\"polygon\",points:$}}},path:{args:[\"points\"],last:\"width\",points:2,named:[\"smooth\",\"closed\"],prompt:\"\",draw({points:Q,width:Z,smooth:$,closed:q,stroke:J}){let V=HZ(Q);if(!s(V.flat())||V.length<2||V.length>200)return null;let K=rZ(V,Boolean($),Boolean(q));return q&&!J?{type:\"path\",segments:K}:{type:\"path\",segments:K,stroke:qQ(Z??2,0.1,128)}}},arrow:{args:[\"x1\",\"y1\",\"x2\",\"y2\"],last:\"width\",prompt:\"\",draw({x1:Q,y1:Z,x2:$,y2:q,width:J}){let V=Math.hypot($-Q,q-Z),K=qQ(J??4,1,24);if(!s([Q,Z,$,q])||V<1)return null;let[W,H]=[($-Q)/V,(q-Z)/V],j=Math.min(V*0.5,2.8*K+4),z=1.5*K,X=K/2,C=[$-W*j,q-H*j],G=(F,Y)=>[F[0]-H*Y,F[1]+W*Y],U=[G([Q,Z],X),G(C,X),G(C,z),[$,q],G(C,-z),G(C,-X),G([Q,Z],-X)];return{type:\"path\",segments:aZ(U,Math.max(1,K*0.4))}}},arc:{args:[\"x\",\"y\",\"r\",\"from\",\"sweep\"],last:\"width\",prompt:\"\",draw({x:Q,y:Z,r:$,from:q,sweep:J,width:V}){if(!($>0&&$<=2048)||!s([Q-$,Z-$,Q+$,Z+$]))return null;return{type:\"arc\",x:N(Q-$),y:N(Z-$),width:N(2*$),height:N(2*$),start:N(qQ(-q,-360,360)),sweep:N(qQ(-J,-360,360)),stroke:qQ(V??3,0.1,128)}}},group:{args:[\"x\",\"y\",\"scale\",\"shapes\"],prompt:null,draw:()=>null},image:{args:[\"x\",\"y\",\"w\",\"h\",\"image\"],color:!1,prompt:null,draw:({x:Q,y:Z,w:$,h:q,image:J})=>$>0&&q>0&&s([Q,Z,Q+$,Z+q])?{type:\"image\",id:J,x:Q,y:Z,width:$,height:q}:null}},zZ={visible:{kind:\"test\",prompt:\"\"},stroke:{kind:\"boolean\",prompt:\"\"},smooth:{kind:\"boolean\",prompt:null},closed:{kind:\"boolean\",prompt:null},gradient:{kind:\"color\",prompt:\"\"},radial:{kind:\"number\",prompt:\"\"},glow:{kind:\"boolean\",prompt:\"\"},opacity:{kind:\"number\",prompt:\"\"},turn:{kind:\"number\",prompt:\"\"},align:{kind:\"text\",prompt:null},radius:{kind:\"number\",prompt:null},width:{kind:\"number\",prompt:null},size:{kind:\"number\",prompt:null},flat:{kind:\"boolean\",prompt:null}};function lQ(Q){let{type:Z,x:$,y:q,radius:J,width:V,height:K,x2:W,y2:H,points:j,segments:z}=Q;if(Z===\"circle\")return{x:$-J,y:q-J,w:2*J,h:2*J};if(Z===\"line\")return{x:Math.min($,W),y:Math.min(q,H),w:Math.abs(W-$),h:Math.abs(H-q)};let X=j??(z?z.flatMap((C)=>[[C.x,C.y],[C.cx1,C.cy1],[C.cx2,C.cy2]]).filter(([C])=>C!==void 0):null);if(X){let C=X.map(([Y])=>Y),G=X.map(([,Y])=>Y),U=Math.min(...C),F=Math.min(...G);return{x:U,y:F,w:Math.max(...C)-U,h:Math.max(...G)-F}}return{x:$,y:q,w:V??0,h:K??0}}var AQ={Column:[\"children\"],Row:[\"children\"],Card:[\"children\"],Section:[\"title\",\"children\"],Text:[\"text\"],Heading:[\"text\"],Metric:[\"label\",\"value\"],Emoji:[\"value\",\"label\"],Badge:[\"value\"],Grid:[\"children\"],Progress:[\"value\",\"max\",\"label\"],Ring:[\"value\",\"max\",\"text\",\"label\"],Divider:[],Notice:[\"text\"],Button:[\"label\",\"action\",\"sound\"],IconButton:[\"icon\",\"action\",\"label\"],TextField:[\"label\",\"bind\"],NumberField:[\"label\",\"bind\"],Slider:[\"label\",\"bind\"],RangeSlider:[\"label\",\"bind\"],Toggle:[\"label\",\"bind\"],CheckBox:[\"label\",\"bind\"],Segmented:[\"label\",\"bind\",\"options\",\"signs\"],Select:[\"label\",\"bind\",\"options\",\"signs\"],List:[\"items\",\"template\",\"group\"],Chart:[\"items\",\"point\",\"value\",\"label\",\"bind\"],Table:[\"label\",\"heads\",\"rows\",\"bind\",\"column\",\"signs\"],Tabs:[\"titles\",\"groups\",\"label\"],Dialog:[\"title\",\"children\"],DateField:[\"label\",\"bind\"],TimeField:[\"label\",\"bind\"],Picture:[\"text\",\"found\"],Choices:[\"label\",\"bind\",\"options\"],Timer:[\"label\",\"seconds\"],Drawing:[\"label\",\"width\",\"height\",\"shapes\",\"bind\",\"taps\",\"style\"],Model3d:[\"label\",\"bodies\",\"bind\",\"exploded\",\"selected\"],Link:[\"label\",\"url\",\"text\"]},YZ={ArrowUp:\"Arrow\",ArrowDown:\"Sort\",ArrowLeft:\"Back\",ArrowRight:\"Chevron\",Edit:\"Pencil\"},nZ=new Set([\"visible\",\"enabled\",\"variant\",\"tone\",\"emphasis\",\"weight\",\"min\",\"max\",\"step\",\"empty\",\"placeholder\",\"gap\",\"selected\",\"kind\",\"size\",\"align\",\"columns\",\"icon\",\"fit\"]),tZ=new Set([\"set\",\"toggle\",\"inc\",\"dec\",\"append\",\"remove\",\"clear\",\"when\",\"move\",\"flip\",\"animate\"]),eZ={box:{args:[\"part\",\"x\",\"y\",\"z\",\"w\",\"h\",\"d\"]},cylinder:{args:[\"part\",\"x\",\"y\",\"z\",\"radius\",\"length\",\"axis\"]}},Q0=new Set([\"text\",\"part\",\"axis\",\"image\"]),HQ={ink:\"#0f172a\",muted:\"#94a3b8\",accent:null,surface:\"#ffffff\",water:\"#38bdf8\",land:\"#65a30d\",sun:\"#facc15\",sand:\"#e7d3a8\",wood:\"#a16207\",success:\"#16a34a\",warning:\"#ea580c\",error:\"#dc2626\"},LQ=/^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/,FZ=new RegExp(`^(${Object.keys(HQ).join(\"|\")})([+-][123])?(?:@(\\\\d{1,2}|100))?$`);var jZ=200000,Z0=20000,$0=4096,FQ=(Q,Z=0)=>{let $=10**Z;return Math.round((Q+Number.EPSILON)*$)/$},CQ=(Q)=>Array.isArray(Q)?Q.map(CQ):Q&&typeof Q===\"object\"?Object.fromEntries(Object.entries(Q).map(([Z,$])=>[Z,CQ($)])):Q;function dQ(Q){let Z=[\"x\",\"y\",\"z\"].map(($)=>Q.reduce((q,J)=>q+J[$],0)/(Q.length||1));return Q.map(($)=>$.part?{...$,...Object.fromEntries([\"x\",\"y\",\"z\"].map((q,J)=>[q,FQ($[q]+($[q]-Z[J])/2,2)]))}:$)}var UZ={de:\".,\",es:\".,\",it:\".,\",pt:\".,\",tr:\".,\",ru:\" ,\",fr:\" ,\",pl:\" ,\",uk:\" ,\"};function IQ(Q,Z,$,q){let[J,V]=Object.hasOwn(UZ,Q)?UZ[Q]:\",.\",K=Number(Z).toFixed($),W=/^-?(\\d+)\\.?(\\d*)$/.exec(K);if(!W)return K;let[,H,j]=W,z=q?j.replace(/0+$/,\"\"):j;return(Number(K)<0?\"-\":\"\")+(H.length<5&&/^(es|pl|pt)$/.test(Q)?H:H.replace(/\\B(?=(\\d{3})+$)/g,J))+(z?V+z:\"\")}var q0={fixed:(Q,Z,$=2)=>IQ(Q,Z,$),money:(Q,Z,$=\"\")=>$+IQ(Q,Z,/^(ja|ko)$/.test(Q)?0:2),percent:(Q,Z,$=0)=>IQ(Q,Z,$)+\"%\",amount:(Q,Z,$=0)=>typeof Z==\"number\"?IQ(Q,FQ(Z,$),$,!0):Z},J0={round:FQ,floor:Math.floor,ceil:Math.ceil,abs:Math.abs,sin:(Q)=>FQ(Math.sin(Q*Math.PI/180),12)+0,cos:(Q)=>FQ(Math.cos(Q*Math.PI/180),12)+0,pow:Math.pow,sqrt:Math.sqrt,exp:Math.exp,ln:Math.log,log10:Math.log10,min:(...Q)=>Q.flat(3).length?Math.min(...Q.flat(3)):0,max:(...Q)=>Q.flat(3).length?Math.max(...Q.flat(3)):0,clamp:(Q,Z,$)=>Math.min($,Math.max(Z,Q)),len:(Q)=>Q==null?0:Q.length,text:(Q)=>String(Q??\"\"),number:(Q)=>Number(Q)||0,pad2:(Q)=>String(Math.floor(Q)).padStart(2,\"0\"),join:(Q,Z=\", \")=>{let $=Q||[];if($.length*String(Z).length>jZ)throw new R(\"\");return $.join(Z)},upper:(Q)=>String(Q).toUpperCase(),lower:(Q)=>String(Q).toLowerCase(),at:(Q,Z)=>Array.isArray(Q)?Q[Z]??null:null,streak:(Q)=>(Q??[]).reduce(([Z,$],q)=>q?[Math.max(Z,$+1),$+1]:[Z,0],[0,0])[0],near:(Q,Z)=>Math.abs(Q-Z)<=Math.max(0.01,Math.abs(Z)/1000),trim:(Q)=>String(Q).trim(),contains:(Q,Z)=>String(Q).toLowerCase().includes(String(Z).toLowerCase()),has:(Q,Z)=>Array.isArray(Q)&&Q.includes(Z),hours:(Q,Z)=>{let[$,q]=[Q,Z].map(sQ);return $===null||q===null?0:(q-$+1440)%1440/60},today:()=>{let Q=new Date(GQ.now());return`${Q.getFullYear()}-${String(Q.getMonth()+1).padStart(2,\"0\")}-${String(Q.getDate()).padStart(2,\"0\")}`},split:(Q,Z=\",\")=>String(Q??\"\").split(String(Z)||\",\").map(($)=>$.trim()).filter(Boolean),weekday:(Q)=>{let Z=VQ(Q);return Z===null?0:(new Date(Z*86400000).getUTCDay()+6)%7+1},month:(Q)=>VQ(Q)===null?0:Number(String(Q).trim().slice(5,7)),year:(Q)=>VQ(Q)===null?0:Number(String(Q).trim().slice(0,4)),days:(Q,Z)=>{let[$,q]=[VQ(Q),VQ(Z)];return $===null||q===null?0:q-$},addDays:(Q,Z)=>{let $=VQ(Q);return $===null?null:new Date(($+Math.round(Number(Z)||0))*86400000).toISOString().slice(0,10)}};function VQ(Q){let Z=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(Q??\"\").trim());if(!Z)return null;let $=Date.UTC(Number(Z[1]),Number(Z[2])-1,Number(Z[3])),q=new Date($);return q.getUTCMonth()===Number(Z[2])-1&&q.getUTCDate()===Number(Z[3])?$/86400000:null}function sQ(Q){let Z=/^(\\d{1,2}):(\\d{2})$/.exec(String(Q??\"\").trim());return Z&&Number(Z[1])<24&&Number(Z[2])<60?Number(Z[1])*60+Number(Z[2]):null}var BZ=(Q,Z)=>Array.isArray(Q)&&Array.isArray(Z)?Q.reduce(($,q,J)=>$||BZ(q,Z[J]),0):Q<Z?-1:Q>Z?1:0,V0={count:(Q,Z)=>Z?Q.filter(Z).length:Q.length,sum:(Q,Z)=>Q.reduce(($,q)=>$+Number(Z?Z(q):q),0),avg:(Q,Z)=>Q.length?Q.reduce(($,q)=>$+Number(Z?Z(q):q),0)/Q.length:0,filter:(Q,Z)=>Q.filter(Z),any:(Q,Z)=>Q.some(Z),all:(Q,Z)=>Q.every(Z),map:(Q,Z)=>Q.map(Z),find:(Q,Z)=>Q.find(Z)??null,sort:(Q,Z,$)=>[...Q].sort((q,J)=>BZ(Z(q),Z(J))*($===\"desc\"?-1:1)),groups:(Q,Z,$)=>{if(!Z)throw new R(\"\");let q=new Map;for(let J of Q)q.set(Z(J),(q.get(Z(J))??0)+Number($?$(J):1));return[...q].map(([J,V])=>({key:J,value:V}))}};function iQ(Q,Z){if(Q===Z)return!0;if(typeof Q!==\"object\"||typeof Z!==\"object\"||!Q||!Z||Array.isArray(Q)!==Array.isArray(Z))return!1;let $=(q)=>Object.keys(q).filter((J)=>J!==\"id\");return $(Q).length===$(Z).length&&$(Q).every((q)=>iQ(Q[q],Z[q]))}var K0=(Q)=>Q.rest&&Q.rest.v!==0||Q.rounds&&Q.rounds.v!==1,rQ=(Q)=>Q.named.alert?.v===!0&&!K0(Q.named),W0=(Q)=>Q.of(\"need\").filter((Z)=>Z.tree.name===\"entries\"&&Z.tree.named?.show?.k===\"map\").flatMap((Z)=>Z.tree.named.show.entries),m=(Q,Z)=>Object.hasOwn(Q,Z)?Q[Z]:void 0,XZ=12,aQ=(Q)=>({...Object.fromEntries((m(AQ,Q.name)??[]).map((Z,$)=>[Z,Q.args[$]])),...Q.named});class oQ{constructor(Q,Z=!0){if(this.file=Q,this.faults=[],this.nextId=1,this.state={},this.seen=new Map,this.steps=0,this.tripped=!1,Z)this.follow()}follow(){for(let Q of this.file.of(\"state\")){if(this.seen.get(Q.key)===Q.raw)continue;this.seen.set(Q.key,Q.raw),this.write(this.pathOf(Q.key),this.attempt(Q,()=>CQ(this.value(Q.tree,{}))),{})}this.tagRows(this.state),this.recompute()}fault(Q,Z){this.faults.push({where:Q,message:Z})}step(Q=1){if((this.steps+=Q)>jZ||this.tripped)this.stop(\"\")}stop(Q){throw this.tripped=!0,new R(Q)}charge(Q){if(typeof Q===\"string\")this.step(Q.length>>4);else if(Q&&typeof Q===\"object\"){this.step();for(let Z of Object.values(Q))this.charge(Z)}return Q}attempt(Q,Z){try{return Z()}catch($){return this.fault(Q.key,$.message),null}}pathOf(Q){return{k:\"path\",abs:!0,segs:Q.slice(2).split(\"/\")}}tagRows(Q){if(Array.isArray(Q))Q.forEach((Z)=>{if(Z&&typeof Z===\"object\"&&!Array.isArray(Z))Z.id??=\"r\"+this.nextId++,this.tagRows(Z)});else if(Q&&typeof Q===\"object\")Object.values(Q).forEach((Z)=>this.tagRows(Z))}read(Q,Z){let $=Q.abs?this.state:Z.it;for(let q of Q.segs)$=$==null?void 0:m($,q);return $}place(Q,Z){if(Q.k===\"path\"){let q=Q.abs?this.state:Z.it;if(q==null)throw new R(\"\");if(typeof q!==\"object\")throw new R(\"\");for(let J of Q.segs.slice(0,-1))q=m(q,J)??(q[J]={});return[q,Q.segs.at(-1)]}if(Q.k!==\"field\"&&Q.k!==\"index\")throw new R(\"\");let $=this.value(Q.of,Z);if($==null||typeof $!==\"object\")throw new R(\"\");return[$,Q.k===\"field\"?Q.name:this.value(Q.at,Z)]}write(Q,Z,$){let[q,J]=this.place(Q,$);q[J]=Z}value(Q,Z){switch(this.step(),Q.k){case\"lit\":return Q.v;case\"path\":if(!Q.abs&&Q.segs[0]===\"it\")return Q.segs.slice(1).reduce(($,q)=>$==null?void 0:m($,q),Z.it);if(!Q.abs&&Z.each!==void 0&&Q.segs.join()===\"index\"&&!(Z.it&&typeof Z.it===\"object\"&&Object.hasOwn(Z.it,\"index\")))return Z.each;if(!Q.abs&&Z.it===void 0)throw new R(\"\");if(!Q.abs&&Z.it!==void 0&&(Z.it===null||typeof Z.it!==\"object\"))throw new R(\"\");if(!Q.abs&&Z.it&&!Object.hasOwn(Z.it,Q.segs[0])){let $=Q.segs[0];if(this.shown??=Object.fromEntries(W0(this.file)),Q.segs.length===1&&m(this.shown,$)&&!Z.busy?.includes($))return this.value(this.shown[$],{...Z,busy:[...Z.busy??[],$]});throw new R(\"\")}return this.read(Q,Z);case\"list\":return this.charge(Q.items.map(($)=>this.value($,Z)));case\"map\":return this.charge(Object.fromEntries(Q.entries.map(([$,q])=>[$,this.value(q,Z)])));case\"field\":{let $=this.value(Q.of,Z);return $==null?void 0:m($,Q.name)}case\"index\":{let $=this.value(Q.of,Z);return Array.isArray($)?m($,this.value(Q.at,Z))??null:null}case\"un\":return Q.op===\"-\"?-this.value(Q.arg,Z):!this.value(Q.arg,Z);case\"if\":return this.value(Q.test,Z)?this.value(Q.yes,Z):this.value(Q.no,Z);case\"bin\":{if(Q.op===\"&&\")return this.value(Q.left,Z)&&this.value(Q.right,Z);if(Q.op===\"||\")return this.value(Q.left,Z)||this.value(Q.right,Z);let $=this.value(Q.left,Z),q=this.value(Q.right,Z);switch(Q.op){case\"+\":return this.charge(Array.isArray($)&&Array.isArray(q)?[...$,...q]:typeof $===\"string\"||typeof q===\"string\"?String($??\"\")+String(q??\"\"):$+q);case\"-\":return $-q;case\"*\":return $*q;case\"/\":return $/q;case\"%\":return $%q;case\"==\":return iQ($,q);case\"!=\":return!iQ($,q);case\"<\":return $<q;case\"<=\":return $<=q;case\">\":return $>q;case\">=\":return $>=q}break}case\"call\":{if(Q.name===\"if\")return this.value(Q.args[0],Z)?this.value(Q.args[1],Z):this.value(Q.args[2],Z);let $=m(V0,Q.name),q=m(J0,Q.name),J=m(q0,Q.name);if($){let V=this.value(Q.args[0],Z);if(!Array.isArray(V))throw new R(\"\");let K=(W)=>W&&((H)=>this.value(W,{...Z,it:H}));return this.charge($(V,K(Q.args[1]),Q.name===\"groups\"?K(Q.args[2]):Q.args[2]&&this.value(Q.args[2],Z)))}if(q)return this.charge(q(...Q.args.map((V)=>this.value(V,Z))));if(J)return this.charge(J(this.file.get(\"app\")?.tree.named.lang?.v,...Q.args.map((V)=>this.value(V,Z))));if(m(AQ,Q.name))throw new R(\"\");throw new R(\"\")}case\"ref\":throw new R(\"\")}throw new R(\"\")}drawn(Q,Z,$,q){if(this.step(),$.k===\"list\")return $.items.flatMap((U)=>this.drawn(Q,Z,U,q));let{name:J=\"\",args:V=[],named:K={}}=$.k===\"call\"?$:{};if(J===\"each\"&&V.length===2){let U=this.value(V[0],q),F=Array.isArray(U)?U:Number.isInteger(U)&&U>=0&&U<=500?Array.from({length:U},(Y,P)=>P):null;if(!F)throw new R(\"\");return F.flatMap((Y,P)=>this.drawn(Q,Z,V[1],{...q,it:Y,each:P}))}let W=Object.hasOwn(Q,J)?Q[J].args:null;if(!W)throw new R(\"\");let H=Q[J].last,j=W.at(-1)!==\"shapes\"&&Q[J].color!==!1,z=\"\";if(V.length<W.length||V.length>W.length+(H?2:j?1:0))throw new R(\"\");if(K.visible&&!this.value(K.visible,q))return[];let X=(U,F)=>{if(U===null||U===\"\"||typeof U===\"boolean\"||!Number.isFinite(Number(U)))throw new R(\"\");return FQ(Number(U),2)},C=(U,F)=>{return String(U??\"ink\")},G={[Z]:J};if(W.forEach((U,F)=>{if(U===\"shapes\"){G.shapes=this.drawn(Q,Z,V[F],q);return}let Y=this.value(V[F],q);G[U]=Q0.has(U)?String(Y??\"\"):U===\"points\"?[Y].flat().map((P)=>X(P,U)):X(Y,U)}),G.axis!==void 0&&![\"x\",\"y\",\"z\"].includes(G.axis))throw new R(\"\");if(j)G.color=C(V[W.length]?this.value(V[W.length],q):null,\"color\");if(V.length===W.length+2)G[H]=X(this.value(V[W.length+1],q),H);for(let[U,F]of Object.entries(K)){let Y=Z===\"shape\"||[\"radius\",\"width\",\"size\",\"stroke\"].includes(U)?zZ[U]:void 0;if(U===\"visible\")continue;if(!Y)throw new R(\"\");let P=this.value(F,q);if(Y.kind===\"boolean\"){if(P)G[U]=!0}else G[U]=Y.kind===\"color\"?C(P,U):Y.kind===\"text\"?String(P??\"\"):X(P,U)}if(++this.shapes>$0)this.stop(\"\");return[G]}recompute(){let Q=this.file.of(\"formula\");for(let Z=0;Z<=Q.length;Z++){let $=JSON.stringify(this.state);for(let q of Q){if(this.tripped)return;this.attempt(q,()=>this.write(this.pathOf(q.key),this.value(q.tree,{}),{}))}if(JSON.stringify(this.state)===$)return}}act(Q,Z={}){for(let $ of Q.k===\"list\"?Q.items:[Q]){if($.k!==\"call\"||!tZ.has($.name))throw new R(\"\");let[q,J]=$.args;if($!==(Q.k===\"list\"?Q.items[0]:Q))this.recompute();let V=()=>{if(![\"path\",\"field\",\"index\"].includes(q?.k))throw new R(\"\");return q},K=(W)=>{let H=this.value(W,Z);if(!Array.isArray(H))throw new R(\"\");return H};switch($.name){case\"set\":this.write(V(),CQ(this.charge(this.value(J,Z))),Z);break;case\"toggle\":this.write(V(),!this.value(V(),Z),Z);break;case\"inc\":this.write(V(),this.charge((this.value(V(),Z)||0)+(J?this.value(J,Z):1)),Z);break;case\"dec\":this.write(V(),(this.value(V(),Z)||0)-(J?this.value(J,Z):1),Z);break;case\"clear\":this.write(V(),[],Z);break;case\"flip\":{let W=K(V()),H=this.charge(this.value(J,Z));this.write(V(),W.includes(H)?W.filter((j)=>j!==H):[...W,H],Z);break}case\"move\":{let W=$.args.length===1;if(W&&!Z.list)throw new R(\"\");let H=W?this.read(Z.list,{}):K(V()),j=W?H.indexOf(Z.it):H.findIndex((X)=>this.value(J,{...Z,it:X})),z=j+this.value(W?q:$.args[2],Z);if(j>=0&&z>=0&&z<H.length)H.splice(z,0,H.splice(j,1)[0]);break}case\"when\":if(this.value(q,Z))this.act(J,Z);else this.recompute();break;case\"animate\":{if(q?.k!==\"path\"||!q.abs)throw new R(\"\");let W=q.segs.join(\"/\"),H=Number(this.value(q,Z))||0,j=J?Number(this.value(J,Z)):NaN,z=$.args[2]?Number(this.value($.args[2],Z)):0,X=$.args[3]?Number(this.value($.args[3],Z)):NaN;if(!Number.isFinite(j)||!Number.isFinite(z))throw new R(\"\");let C=(this.state._run??[]).filter((F)=>F.path!==W),G=GQ.now(),U=G-z*(H-X)/(j-X);if(z>0&&j!==X&&Number.isFinite(U))C.push({path:W,from:X,to:j,start:U,end:U+z,at:H,loop:1});else if(z>0&&j!==H)C.push({path:W,from:H,to:j,start:G,end:G+z,at:H});else this.write(q,j,Z);if(C.length)this.state._run=C;else delete this.state._run;break}case\"append\":{let W=CQ(this.charge(this.value(J,Z)));K(V()).push(W),this.tagRows([W]);break}case\"remove\":{if(!q){if(!Z.list)throw new R(\"\");this.write(Z.list,this.read(Z.list,{}).filter((W)=>W!==Z.it),{})}else this.write(V(),K(V()).filter((W)=>!this.value(J,{...Z,it:W})),Z);break}}}this.recompute()}tree(Q=!1){this.reached=new Set;let Z=0,$=0,q=(V,K,W,H,j)=>{if(this.step(),++$>Z0)this.stop(\"\");if(H>40)throw new R(\"\");if(V.k===\"ref\"){let G=this.file.get(V.name);if(this.reached.add(V.name),!G||G.kind!==\"component\")return{type:\"Missing\",name:V.name,props:{},children:[]};return q(G.tree,K,V.name,H+1,[...j,V.name])}if(V.k!==\"call\"||!m(AQ,V.name))return this.fault(W??\"?\",\"\"),{type:\"Missing\",name:W,props:{},children:[]};let z={type:V.name,name:W,props:{},children:[],row:K.it,rowIndex:K.index,list:K.list,call:V},X=aQ(V),C=[];for(let[G,U]of Object.entries(X)){if(U===void 0)continue;if(!AQ[V.name].includes(G)&&!nZ.has(G)&&!(G===\"action\"&&X.bind)){this.fault(W??V.name,\"\");continue}if(V.name===\"Chart\"&&(G===\"point\"||G===\"value\")||V.name===\"List\"&&G===\"group\"||G===\"shapes\"||G===\"bodies\")continue;try{if(G===\"children\")z.children=(U.k===\"list\"?U.items:[U]).map((Y)=>q(Y,K,void 0,H+1,j));else if(G===\"groups\")C=U.k===\"list\"?U.items:[U];else if(G===\"action\")z.props.action=U;else if(G===\"bind\"){if(![\"path\",\"field\",\"index\"].includes(U.k))throw new R(\"\");z.props.bind=U,z.props.value=U.k===\"path\"?this.read(U,K):this.value(U,K)}else if(G===\"template\")z.template=U;else z.props[G]=this.value(U,K);let F=z.props.options;if(G===\"options\"&&F&&typeof F===\"object\"&&!Array.isArray(F))[z.props.options,z.props.labels]=[Object.keys(F),Object.values(F)]}catch(F){this.fault(W??V.name,\"\")}}if(V.name===\"Chart\"){try{z.props.points=(Array.isArray(z.props.items)?z.props.items:[]).map((G)=>({label:X.point?this.value(X.point,{...K,it:G}):\"\",value:Number(X.value?this.value(X.value,{...K,it:G}):G)||0}))}catch(G){this.fault(W??V.name,\"\")}delete z.props.items}if(V.name===\"Drawing\"||V.name===\"Model3d\"){let G=V.name===\"Drawing\"?\"shapes\":\"bodies\",U=X[G]??{k:\"list\",items:[]};if(this.shapes=0,z.props[G]=(U.k===\"list\"?U.items:[U]).flatMap((F)=>{try{return this.drawn(G===\"shapes\"?TQ:eZ,G===\"shapes\"?\"shape\":\"body\",F,K)}catch(Y){return this.fault(W??V.name,\"\"),[]}}),G===\"bodies\"&&z.props.exploded)z.props.bodies=dQ(z.props.bodies)}if(V.name===\"Choices\"){let G=Array.isArray(z.props.value)?z.props.value:[],U=z.props.max!==void 0&&G.length>=z.props.max;z.children=(z.props.options??[]).map((F,Y)=>({type:\"Button\",name:W&&`${W}_opt${Y}`,children:[],props:{label:String(z.props.labels?.[Y]??F),selected:G.includes(F),enabled:G.includes(F)||!U,action:{k:\"call\",name:\"flip\",args:[X.bind,{k:\"lit\",v:F}],named:{}}}}))}if(V.name===\"Tabs\"){let G={k:\"path\",abs:!0,segs:[\"_ui\",W??\"tabs\"+Z++]},U=this.read(G,{})??0;z.props.value=U,z.children=[{type:\"Row\",props:{},children:(z.props.titles??[]).map((F,Y)=>({type:\"Button\",name:W&&`${W}_tab${Y}`,tab:!0,children:[],props:{label:F,selected:Y===U,action:{k:\"call\",name:\"set\",args:[G,{k:\"lit\",v:Y}],named:{}}}}))},...C.map((F,Y)=>({type:\"Column\",props:{visible:Y===U},children:(F.k===\"list\"?F.items:[F]).map((P)=>q(P,K,void 0,H+1,j))}))]}if(V.name===\"List\"&&z.template&&Array.isArray(z.props.items)){let G=(P,I=0)=>{if(!P||I>8)return null;if(P.k===\"call\"&&[\"sort\",\"filter\"].includes(P.name))return G(P.args[0],I+1);if(P.k===\"if\")return G(P.yes,I+1)??G(P.no,I+1);if(P.k!==\"path\")return null;let T=P.abs?this.file.get(\"$/\"+P.segs.join(\"/\")):null;return T?.kind===\"formula\"?G(T.tree,I+1):P},U=G(X.items),F=z.props.items,Y=[];if(X.group)try{let P=F.map((T)=>this.value(X.group,{...K,it:T})),I=[...new Set(P)].flatMap((T)=>F.map((v,f)=>[v,T,f]).filter((v)=>P[v[2]]===T));F=I.map((T)=>T[0]),Y=I.map((T,v)=>v===0||I[v-1][1]!==T[1]?[{type:\"Heading\",props:{text:String(T[1]??\"\")},children:[]}]:[])}catch(P){this.fault(W??V.name,\"\")}z.children=F.flatMap((P,I)=>[...Y[I]??[],q(z.template,{it:P,index:I,list:U},void 0,H+1,j)]),z.source=U,z.blank=(P)=>q(z.template,{it:P,index:0,list:U},void 0,H+1,j)}return z},J=this.file.get(\"root\");if(!J)return{type:\"Missing\",name:\"root\",props:{},children:[]};try{return q(J.tree,{},\"root\",0,[\"root\"])}catch(V){return this.fault(\"root\",V.message),{type:\"Missing\",name:\"root\",props:{},children:[]}}}find(Q,Z){let $=(q)=>q.name===Q&&(Z===void 0||q.rowIndex===Z)?q:q.children.reduce((J,V)=>J??$(V),null);return $(this.tree())}tick(){let Q=GQ.now(),Z=this.state;if(Z._run){if(Z._run=Z._run.filter(($)=>{let q=this.pathOf(\"$/\"+$.path);if(this.read(q,{})!==$.at)return!1;let J=$.end-$.start,V=Q-$.start;return $.at=$.loop?$.from+($.to-$.from)*((V%J+J)%J)/J:Q>=$.end?$.to:$.from+($.to-$.from)*Math.max(0,V)/J,this.write(q,$.at,{}),$.loop||Q<$.end}),!Z._run.length)delete Z._run;this.recompute()}for(let $ of this.file.of(\"need\")){if($.tree.name!==\"timer\"||rQ($.tree))continue;let q=$.key,J=(K,W)=>{try{return Number(K?this.value(K,{}):W)||0}catch{return 0}},V=()=>Number(Z[q+\"_phase\"])||0;if(!Z[q+\"_on\"]){Z[q+\"_end\"]=0;continue}if(!Z[q+\"_end\"])Z[q+\"_end\"]=Q+Math.max(0,V()-Z[q+\"_spent\"])*1000;for(let K=0;Z[q+\"_on\"]&&Q>=Z[q+\"_end\"]&&K<1000;K++){let W=$.tree.named,H=Z[q+\"_end\"],j=J(W.rounds,1),z=Z[q+\"_round\"]>=j;if(!Z[q+\"_resting\"])Z[q]+=1;if(!Z[q+\"_resting\"]&&(!z||j<=1||W.cycle?.v===!0)&&J(W.rest,0)>0)Z[q+\"_resting\"]=!0,Z[q+\"_spent\"]=0;else if(z)Z[q+\"_over\"]=!0,Z[q+\"_on\"]=!1,Z[q+\"_spent\"]=V(),Z[q+\"_end\"]=0;else Z[q+\"_round\"]+=1,Z[q+\"_resting\"]=!1,Z[q+\"_spent\"]=0;if(this.recompute(),Z[q+\"_on\"])Z[q+\"_end\"]=H+V()*1000}if(Z[q+\"_on\"])Z[q+\"_spent\"]=Math.max(0,V()-(Z[q+\"_end\"]-Q)/1000);this.recompute()}}change(Q,Z){this.tick();try{if(this.write(Q.props.bind,Z,{it:Q.row}),Q.props.action)this.act(Q.props.action,{it:Q.row,list:Q.list});else this.recompute()}catch($){return this.failed(Q,$)}return this.tick(),\"\"}fire(Q){if(Q.props.enabled===!1||Q.props.visible===!1)return`${Q.name??Q.type} is not active`;this.tick();try{this.act(Q.props.action,{it:Q.row,list:Q.list})}catch(Z){return this.failed(Q,Z)}return this.tick(),\"\"}failed(Q,Z){return`${Q.name??Q.type}: ${Z.message}`}input(Q,Z,$){this.steps=0;let q=this.find(Q,$);if(q?.props.bind)return this.change(q,Z);return(!q?`no field named ${Q}`:q.props.action?`${Q} is not a field: use tap(${Q})`:`${Q} only shows a value and cannot be set. A check sets a field, such as a NumberField`)+($===void 0?\"\":` in row ${$}`)}press(Q,Z){this.steps=0;let $=this.find(Q,Z);if($?.props.action)return this.fire($);return($?.props.bind?`${Q} is a field with no action: use set(${Q}, value)`:`no control named ${Q}`)+(Z===void 0?\"\":` in row ${Z}`)}}var GQ={gate:\"smoke\",now:()=>Date.now()};var G0=/^[A-Za-z][A-Za-z0-9_]{0,47}$/,H0=new Set([\"__proto__\",\"prototype\",\"constructor\"]);var DQ=100,z0={time:\"number\",date:\"string\"},U0=(Q)=>G0.test(Q)&&!H0.has(Q)&&!/^[dv]\\d*$/.test(Q);function nQ(Q={},Z=new Set(Object.values(Q))){let $=new Map,q=0;return(J,V=J)=>{if($.has(J))return $.get(J);let K=Object.hasOwn(Q,J)?Q[J]:V;if(!Object.hasOwn(Q,J)&&(!U0(K)||Z.has(K))){while(Z.has(\"f\"+q))q++;K=Q[J]=\"f\"+q}return $.set(J,K),Z.add(K),K}}var jQ=(Q)=>Q.replaceAll(\":\",\"_\"),PZ=(Q)=>String(Q).padStart(2,\"0\"),SQ=(Q)=>{let Z=Math.min(1439,Math.max(0,Math.round(Number(Q)||0)));return`${PZ(Math.floor(Z/60))}:${PZ(Z%60)}`},CZ=2048,t=(Q,Z,$)=>Q===\"time\"?sQ(Z)??0:Q===\"date\"?VQ(Z)===null?$:String(Z).trim():Q===\"number\"?Number.isFinite(Z)?Math.min(Number.MAX_SAFE_INTEGER,Math.max(-Number.MAX_SAFE_INTEGER,Z)):0:Q===\"boolean\"?Z===!0:(Z===null||Z===void 0||typeof Z===\"object\"?\"\":String(Z)).slice(0,CZ),tQ=(Q,Z,$)=>({id:String(Q?.id??\"\"),...Object.fromEntries(Z.map(([q,J,V])=>[J,t(V,Q?.[q],$)]))}),OQ=(Q)=>Q?.k===\"path\"&&!Q.abs&&Q.segs.length===1?Q.segs[0]:null;function LZ(Q,Z,$,q,J,V,K){let{kit:W,name:H,walk:j,day:z,fields:X,lists:C,views:G,viewSchemas:U,viewOwners:F,listRoots:Y}=Q,P=Z.source,I=P?.k===\"path\"&&P.abs&&P.segs.length===1&&C[P.segs[0]]?P.segs[0]:null;if(!I||!Z.blank)return V.fault(\"\"),null;let T=C[I],v=nQ();v(\"$id\",\"id\"),T.forEach(([M,S])=>v(\"$\"+M,S));let f={key:$,name:v,stored:new Map(T.map(([M,S,y])=>[M,[S,y]])),computed:new Map,flags:{moves:!1},out:null,id:null},x={id:\"\",...Object.fromEntries(T.map(([M,,S])=>[M,S===\"number\"?0:S===\"boolean\"?!1:\"\"]))},n=(M)=>M.name??`${$}:row`,QQ=Z.blank(x),KQ=j(QQ,n(QQ),q,{scope:f,weighted:!1}),r=J.group,WQ=f.stored.get(OQ(r)),a=r?WQ&&WQ[1]!==\"time\"?WQ[0]:v(\"~group\",\"group\"):null;if(r&&!(WQ&&WQ[1]!==\"time\"))f.computed.set(a,\"string\");let NQ=(M)=>M?.k===\"path\"?M.abs&&M.segs.length===1&&M.segs[0]===I:M?.k===\"call\"&&M.name===\"filter\"&&NQ(M.args[0]),UQ=f.flags.moves,ZQ=UQ?v(\"~label\",\"label\"):null;if(ZQ)f.computed.set(ZQ,\"string\");let uQ=Z.children.filter((M)=>M.row).map((M)=>{let S={};if(j(M,n(M),q,{scope:{...f,out:S,id:String(M.row.id??\"\")},weighted:!1,off:V.off}),f.computed.has(a))try{S[a]=t(\"string\",W.value(r,{it:M.row}))}catch{S[a]=\"\"}if(ZQ)S[ZQ]=(T.filter(([,,y])=>y===\"string\").map(([y])=>t(\"string\",M.row[y]).trim()).find(Boolean)??String(M.row.id)).slice(0,300);return{...tQ(M.row,T,z),...S}}),xQ=!(J.items?.k===\"path\"&&NQ(J.items))||f.computed.size>0,B=xQ?H(\"view:\"+$,jQ($)):X.get(I);if(xQ){let M={id:\"string\",...Object.fromEntries(T.map(([,y,c])=>[y,m(z0,c)??c])),...Object.fromEntries(f.computed)},S=Object.keys(M).length;G[B]=uQ,U[B]={type:\"list\",maxItems:DQ,fields:M},F.push(q)}let O=UQ&&V.action((M)=>{let S=W.read(P,{}),y=S.findIndex((b)=>b.id===M?.sourceKey),c=S.findIndex((b)=>b.id===M?.destinationKey);return y<0||c<0?!1:W.fire({props:{action:{k:\"call\",name:\"move\",args:[{k:\"lit\",v:c-y}],named:{}}},row:S[y],list:P})},\"_move\"),h={type:a?\"groupedList\":\"list\",text:V.caption(K),bind:B,...a&&{groupBy:a},...Z.props.empty&&{emptyText:V.plain(Z.props.empty).slice(0,300)},...O&&{reorder:{action:O,labelField:ZQ}},rowTemplate:KQ};return Y.set(h,I),h}var o={width:1024,height:64},eQ=(Q)=>Math.min(2048,Math.max(64,Math.round(Number(Q))||0)),MZ={commands:512,pairs:2048,chars:2048,bytes:32768,segments:512,stops:128},Y0={ink:\"default\",muted:\"muted\",accent:\"accent\",success:\"success\",warning:\"warning\",error:\"error\",surface:\"surface\"},TZ=Object.fromEntries(Object.keys(HQ).map((Q)=>[Q,Y0[Q]??HQ[Q]])),wQ=(Q,Z,$)=>Math.min($,Math.max(Z,Q));function fQ(Q,Z=TZ,$=1){let[,q,J=\"\",V=\"100\"]=FZ.exec(Q)??[],K=Math.round(wQ(Number(V)*$,0,100)),W=q?Z[q]:LQ.test(Q)?Q:\"default\";if(!LQ.test(W)||!J&&K===100)return J||K<100?`${W}${J}${K<100?`@${K}`:\"\"}`:W;let[H,...j]=QZ(W),z=Number(J)>0,X=z?0.3*Number(J):-0.25*Number(J),C=j.map((G)=>hQ(G+((z?255:0)-G)*X)).join(\"\");return H===255&&K===100?`#${C}`:`#${hQ(H*K/100)}${C}`}var F0=(Q)=>{let Z=0;for(let $ of Q){let q=$.codePointAt(0);Z+=q<128?1:q<2048?2:q<65536?3:4}return Z},yQ=(Q)=>F0(JSON.stringify(Q).replace(/\\//g,\"\\\\/\")),j0=(Q,Z,$)=>Q.reduce((q,[J,V],K)=>{let[W,H]=Q.at(K-1),j=(J-W)*($-H)-(Z-W)*(V-H);return q+(H<=$?+(V>$&&j>0):-(V<=$&&j<0))},0)!==0;function B0(Q,Z,$){let q=wQ(Z.opacity??1,0,1),J=fQ(Z.color,$,q);if(!Z.gradient||Q.type===\"text\"||Q.type===\"line\"||Q.type===\"arc\"||Q.stroke)return{...Q,color:J};let{x:V,y:K,w:W,h:H}=lQ(Q),j=[{offset:0,color:J},{offset:1,color:fQ(Z.gradient,$,q)}],z=wQ(Z.radial??0,0,1),X=Z.radial!==void 0?{type:\"radial\",x:N(V+W*(0.5-0.12*z)),y:N(K+H*(0.5-0.16*z)),radius:N(Math.max(0.1,Math.max(W,H)*(0.5+0.3*z))),stops:j}:{type:\"linear\",x:N(V+W/2),y:N(K),x2:N(V+W/2),y2:N(K+Math.max(H,0.1)),stops:j};return{...Q,gradient:X}}var _Z=(Q,Z,$,q)=>{let J=Q*Math.PI/180,V=Math.cos(J)*Z,K=Math.sin(J)*Z,W=(H)=>Math.round(H*1e4)/1e4;return[W(V),W(-K),W(K),W(V),N($),N(q)]},EQ=(Q)=>Q.flat||Q.glow||Q.opacity<1?{flat:!0}:{},IZ=new WeakMap;function X0(Q,Z){if(Q.shape===\"group\"){let C=Number.isFinite(Q.scale)&&Q.scale>0?Math.min(Q.scale,64):1;return s([Q.x,Q.y])?[{type:\"group\",transform:_Z(Q.turn??0,C,Q.x,Q.y),children:kQ(Q.shapes??[],Z),...EQ(Q)}]:[]}let $=TQ[Q.shape]?.draw(Q);if(!$)return[];if($.type===\"image\")return[{...$,...EQ(Q)}];let q=lQ($),[J,V]=[q.x+q.w/2,q.y+q.h/2],K=[];if(Q.glow){let C=N(Math.max(4,Math.max(q.w,q.h)*0.7)),G=(U)=>fQ(Q.color,Z,U*wQ(Q.opacity??1,0,1));if(s([J-C,V-C,J+C,V+C]))K.push({type:\"circle\",x:N(J),y:N(V),radius:C,gradient:{type:\"radial\",x:N(J),y:N(V),radius:C,stops:[{offset:0,color:G(0.55)},{offset:1,color:G(0)}]},...EQ(Q)})}let W={...B0($,Q,Z),...EQ(Q)};if(W.gradient)IZ.set(W,fQ(Q.color,Z));if(K.push(W),!Q.turn)return K;let[H,j,z,X]=_Z(Q.turn,1,0,0);return[{type:\"group\",transform:[H,j,z,X,N(J-H*J-z*V),N(V-j*J-X*V)],children:K}]}var kQ=(Q,Z=TZ)=>Q.reduce(($,q)=>{let J=X0(q,Z),V=J.length===1?J[0]:null;if(V?.type!==\"text\")return $.push(...J),$;let K=V.color,W;{let{x:H,y:j}=V;for(let z of $){let{type:X,x:C,y:G,radius:U,width:F,height:Y,points:P,color:I}=z;if(X===\"circle\"?(H-C)**2+(j-G)**2<=U**2:X===\"polygon\"?j0(P,H,j):/^r/.test(X)&&H>=C&&H<=C+F&&j>=G&&j<=G+Y)W=I??IZ.get(z)}K=LQ.test(W)?QZ(W).reduce((z,X,C)=>z+[0,2126,7152,722][C]*(X/255)**2.2,0)>1800?\"#000000\":\"#ffffff\":W===\"muted\"||/@([1-4]?\\d|50)$/.test(W)?\"default\":W&&W!==\"surface\"&&!/\\+[23]/.test(W)?\"surface\":K===\"surface\"?\"default\":K}return $.push({...V,color:K}),$},[]),AZ=(Q,Z)=>[{shape:\"rect\",x:0,y:0,w:o.width,h:o.height,color:\"muted\",radius:o.height/2},{shape:\"circle\",x:o.width-o.height,y:o.height/2,r:10,color:Z},{shape:\"rect\",x:0,y:0,w:Math.round(o.width*Q),h:o.height,color:Z,radius:o.height/2}],BQ={width:320,height:240},DZ={type:\"rect\",x:0,y:0,...BQ,color:\"muted\"},vQ={graphite:\"#242424\",blue:\"#0056d0\",teal:\"#006b5f\",green:\"#006e1d\",amber:\"#7f5700\",orange:\"#b02e00\",red:\"#c00015\",pink:\"#bc004f\",purple:\"#9e00c3\",indigo:\"#1a41ff\",brown:\"#a83900\"},NZ={clean:\"blue\",soft:\"teal\",expressive:\"purple\",editorial:\"brown\",technical:\"indigo\"},SZ=(Q,Z)=>{let $=Q||(Object.hasOwn(NZ,Z)?NZ[Z]:\"orange\");return Object.hasOwn(vQ,$)?vQ[$]:vQ.graphite},P0=[-0.42,0.76,0.5],bQ=0.38,gQ=12,QZ=(Q,Z)=>{let $=Q===\"accent\"?Z:Object.hasOwn(HQ,Q)?HQ[Q]:LQ.test(Q)?Q:HQ.ink,q=$.length===7?\"ff\"+$.slice(1):$.slice(1);return[0,2,4,6].map((J)=>parseInt(q.slice(J,J+2),16))},hQ=(Q)=>Math.min(255,Math.max(0,Math.round(Q))).toString(16).padStart(2,\"0\"),MQ=(Q,Z)=>Q.map(($,q)=>$-Z[q]),C0=(Q,Z)=>[Q[1]*Z[2]-Q[2]*Z[1],Q[2]*Z[0]-Q[0]*Z[2],Q[0]*Z[1]-Q[1]*Z[0]],RZ=(Q,Z)=>Q[0]*Z[0]+Q[1]*Z[1]+Q[2]*Z[2];function L0({body:Q,x:Z,y:$,z:q,w:J,h:V,d:K,radius:W,length:H,axis:j}){let z=[Z,$,q];if(Q===\"box\"){let F=[J,V,K].map((P)=>Math.abs(P)/2),Y=[];for(let P of[0,1,2])for(let I of[-1,1]){let T=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([v,f])=>{let x=[0,0,0];return x[P]=I,x[(P+1)%3]=v,x[(P+2)%3]=f,z.map((n,QQ)=>n+x[QQ]*F[QQ])});Y.push(I>0?T:T.reverse())}return Y}let X=Math.max(0,\"xyz\".indexOf(j)),C=(F)=>Array.from({length:gQ},(Y,P)=>{let I=P/gQ*2*Math.PI,T=[...z];return T[X]+=F*Math.abs(H)/2,T[(X+1)%3]+=Math.cos(I)*Math.abs(W),T[(X+2)%3]+=Math.sin(I)*Math.abs(W),T}),[G,U]=[C(-1),C(1)];return[[...G].reverse(),U,...G.map((F,Y)=>[F,G[(Y+1)%gQ],U[(Y+1)%gQ],U[Y]])]}function OZ(Q,Z,$,q,J,V,K=vQ.graphite){let W=($?dQ(Q):Q).flatMap((F)=>L0(F).map((Y)=>({body:F,points:Y}))),H=W.flatMap((F)=>F.points),j=[0,1,2].map((F)=>(H.reduce((Y,P)=>Math.min(Y,P[F]),1/0)+H.reduce((Y,P)=>Math.max(Y,P[F]),-1/0))/2),z=H.reduce((F,Y)=>Math.max(F,Math.hypot(...MQ(Y,j))),0.000001),X=(Number.isFinite(Z)?Z:0)*Math.PI/180,C=Math.min(J,V)*0.44/z,G=[0,0,z*5],U=(F)=>{let[Y,P,I]=MQ(F,j),T=Y*Math.cos(X)+I*Math.sin(X),v=-Y*Math.sin(X)+I*Math.cos(X);return[T,P*Math.cos(bQ)-v*Math.sin(bQ),P*Math.sin(bQ)+v*Math.cos(bQ)]};return W.map(({body:F,points:Y})=>{let P=Y.map(U);return{body:F,seen:P,normal:C0(MQ(P[1],P[0]),MQ(P[2],P[0])),depth:P.reduce((I,T)=>I+T[2],0)/P.length}}).filter(({seen:F,normal:Y})=>RZ(Y,MQ(G,F[0]))>0).sort((F,Y)=>F.depth-Y.depth).flatMap(({body:F,seen:Y,normal:P})=>{let I=0.7+0.3*Math.abs(RZ(P,P0)/Math.hypot(...P)),[T,...v]=QZ(String(F.color),K),f=Y.map(([n,QQ,KQ])=>{let r=G[2]/(G[2]-KQ);return[N(J/2+n*C*r),N(V/2-QQ*C*r)]});if(!s(f.flat()))return[];let x=hQ(T*(q&&F.part!==q?0.4:1));return[{type:\"polygon\",points:f,color:`#${x===\"ff\"?\"\":x}${v.map((n)=>hQ(n*I)).join(\"\")}`}]})}var M0={move:1,line:1,quad:2,cubic:3,close:0},ZZ=(Q)=>Q.type===\"group\"?1+Q.children.reduce((Z,$)=>Z+ZZ($),0):(Q.points?.length??(Q.segments?Q.segments.reduce((Z,$)=>Z+M0[$.type],0):Q.type===\"line\"?2:1))+(Q.gradient?Q.gradient.type===\"linear\"?2:1:0),mQ=(Q)=>(Z)=>Z.type===\"group\"?Z.children.reduce(($,q)=>$+mQ(Q)(q),0):Q(Z),EZ=mQ((Q)=>Q.text?.length??0),$Z=(Q)=>Q.type===\"group\"?1+Q.children.reduce((Z,$)=>Z+$Z($),0):1,bZ=mQ((Q)=>Q.segments?.length??0),gZ=mQ((Q)=>Q.gradient?.stops.length??0),_0=(Q)=>{let Z=Q.flatMap(([,q])=>q),$=(q)=>Z.reduce((J,V)=>J+q(V),0);return{commands:$($Z),pairs:$(ZZ),chars:$(EZ),bytes:yQ(Object.fromEntries(Q.map(([q,J])=>[q,{commands:J}]))),segments:$(bZ),stops:$(gZ)}};function vZ(Q){let Z=_0(Q.map(([q])=>[q,[]])),$=!1;return Object.fromEntries(Q.map(([q,J])=>[q,{commands:J.filter((V,K)=>{let W={commands:$Z(V),pairs:ZZ(V),chars:EZ(V),bytes:yQ(V)+(K?1:0),segments:bZ(V),stops:gZ(V)};if($||=Object.keys(MZ).some((H)=>Z[H]+W[H]>MZ[H]),!$)for(let H of Object.keys(W))Z[H]+=W[H];return!$})}]))}var N0=0.6,zQ=Object.freeze({surface:\"\",pointer:0,x:0,y:0}),R0=(Q)=>N((Q%360+360)%360);function wZ(Q,Z,{surfaceId:$,x:q,y:J,phase:V,pointer:K}){let W=Z.find((U)=>U.id===$),H=W?.model,j=W?.taps,z=Q.state._drag??zQ;if(!H||!Number.isFinite(q)||!Number.isFinite(J))return!1;let X=(U,F)=>j?.findLast((Y)=>U>=Y.x&&U<=Y.x+Y.w&&F>=Y.y&&F<=Y.y+Y.h),C=X(q,J);if(V===\"down\"){if(z.surface&&z.pointer!==K||j&&(!C||C.value===H.props.value))return!1;return Q.state._drag={surface:$,pointer:K,x:q,y:J},\"\"}if(![\"move\",\"up\",\"cancel\"].includes(V)||z.surface!==$||z.pointer!==K)return!1;if(j){let U=C===X(z.x,z.y);if(V===\"move\"&&U)return!1;return Q.state._drag=zQ,V===\"up\"&&U?Q.change(H,C.value):\"\"}Q.state._drag=V===\"move\"?{...z,x:q,y:J}:zQ;let G=Number.isFinite(H.props.value)?H.props.value:0;return V===\"cancel\"?\"\":Q.change(H,R0(N(G+(q-z.x)*N0)))}var fZ=32,T0=512,I0=49152;var hZ=256,A0=8,D0={vibrationMs:600,toneMs:600};var yZ=1000,S0=86400000,O0=1000,E0=50,b0={from:0,to:0,start:0,end:0,at:0,loop:0};function g0(Q){let Z=Q.file.get(\"app\")?.tree,$=(q)=>q?Q.value(q,{}):void 0;return{title:$(Z?.args[0]),...Object.fromEntries(Object.entries(Z?.named??{}).map(([q,J])=>[q,$(J)]))}}var uZ=(Q)=>Q.value({k:\"call\",name:\"today\",args:[]},{}),xZ={eyebrow:{emphasis:\"label\",tone:\"accent\"},muted:{tone:\"muted\"},source:{emphasis:\"source\",tone:\"muted\"}},v0=new Set([\"List\",\"Dialog\",\"Chart\",\"Table\",\"Tabs\",\"Timer\",\"Drawing\",\"Model3d\"]);var qZ=(Q,Z)=>Number.isFinite(Q)&&Number.isFinite(Z)&&Z>0?Math.min(100,Math.max(0,Q/Z*100)):0,KZ=(Q)=>Q?.k===\"call\"?Q.name===\"append\"||Q.args.some(KZ):Q?.k===\"list\"&&Q.items.some(KZ),_Q=(Q,Z)=>Object.fromEntries(Z.filter(($)=>Q[$]!==void 0).map(($)=>[$,Q[$]])),XQ=(Q,Z,$)=>{let q={...$,..._Q(Q.props,Z)};return Object.keys(q).length?{style:q}:{}},kZ=(Q,Z=Q.props.align)=>XQ(Q,[\"gap\"],Z&&{crossAlign:Z}),e=(Q)=>Q.props.icon===void 0?{}:{icon:m(YZ,Q.props.icon)??Q.props.icon},w0=30,f0=100,cZ=(Q,Z,$)=>{let q=Array.isArray(Q.props.options)?Q.props.options:[],J=typeof($??q[0]),V=new Set,K=[];return q.forEach((W,H)=>{let j=Z.plain(Q.props.labels?.[H]??W),z=J+W;if(typeof W!==J||![\"string\",\"number\",\"boolean\"].includes(J)||J===\"number\"&&!Number.isFinite(W)?1:V.has(z)?2:!j.trim()?3:K.length===w0?4:0)return;V.add(z),K.push({text:j.slice(0,f0),value:W})}),K},mZ=(Q,Z)=>{let $=cZ(Q,Z,Q.props.value),q=$.length>6;if(!$.length)return null;Z.inside($);let J=Q.props.variant;return{type:J?\"singleChoice\":q?\"select\":\"segmented\",...Z.field(),...q&&!J&&e(Q),..._Q(Q.props,[\"variant\",\"signs\"]),options:$}},JZ=(Q,Z,$,q)=>(J,V)=>{let{min:K=Z,max:W=$,step:H,value:j}=J.props,z=(C)=>Number.isFinite(C)&&C>=K&&C<=W,X=q?(C)=>Array.isArray(C)&&C.length===2&&C.every(z)&&C[0]<=C[1]:z;if(!q&&!z(j))V.keep(Number.isFinite(j)?Math.min(W,Math.max(K,j)):K);return{type:Q,...V.field(q&&((C)=>X(C)?C:void 0)),min:K,max:W,..._Q(J.props,[\"step\"]),...e(J)}},h0={TextField:(Q)=>typeof Q===\"string\",Slider:Number.isFinite},y0={Column:(Q,Z)=>Z.form()??{type:\"column\",...XQ(Q,[\"gap\"]),children:Z.children(!0)},Row:(Q,Z)=>Z.form()??{...Q.children.some(($)=>$.props.weight!==void 0)?{type:\"row\",wrap:!1,...kZ(Q,Q.props.align??\"center\"),children:Z.children(!0)}:{type:\"flowRow\",...kZ(Q),children:Z.children()},...Q.props.max&&{layout:{maxWidth:Q.props.max}}},Grid:(Q,Z)=>({type:\"grid\",columns:Q.props.columns??2,children:Z.children()}),Card:(Q,Z)=>({type:\"card\",...Q.props.variant===\"hero\"&&{variant:\"hero\"},...e(Q),children:Z.children()}),Section:(Q,Z)=>{let $=Z.plain(Q.props.title);return{type:\"section\",...$&&{text:$},children:Z.children()}},Text:(Q,Z)=>({type:\"text\",...Z.text(\"text\"),...XQ(Q,[\"emphasis\",\"align\",\"tone\"],m(xZ,Q.props.variant))}),Heading:(Q,Z)=>({type:\"text\",...Z.text(\"text\"),style:{emphasis:\"title\"}}),Metric:(Q,Z)=>({type:\"metric\",text:Z.plain(Q.props.label),bind:Z.shown(\"value\"),...e(Q),...XQ(Q,[\"emphasis\",\"tone\"])}),Badge:(Q,Z)=>({type:\"badge\",...Z.text(\"value\"),...e(Q),...XQ(Q,[\"tone\"])}),Emoji:(Q,Z)=>({type:\"emoji\",text:Z.plain(Q.props.label)||Z.plain(Q.props.value)||Z.caption(),...Z.value(\"value\"),..._Q(Q.props,[\"size\"])}),Divider:()=>({type:\"divider\"}),Notice:(Q,Z)=>({type:\"banner\",...e(Q),...XQ(Q,[\"tone\"]),children:[{type:\"text\",...Z.text(\"text\")}]}),Button:(Q,Z)=>{let $=Q.props.variant??(Q.props.selected===void 0?void 0:Q.props.selected?\"filled\":\"tonal\"),q=Q.props.sound===void 0?{}:Z.value(\"sound\"),J=q.bind?{soundBind:q.bind}:q.sound?{sound:q.sound}:{};return{type:\"button\",text:Z.caption(Q.props.label),action:Z.action(),...$&&{variant:$},...e(Q),...J}},IconButton:(Q,Z)=>({type:\"icon\",name:e(Q).icon,text:Z.caption(Q.props.label),...Q.props.action&&{action:Z.action()}}),NumberField:JZ(\"numberInput\",0,1e6),Slider:JZ(\"slider\",0,100),RangeSlider:JZ(\"rangeSlider\",0,100,1),TextField:(Q,Z)=>({type:\"input\",...Z.field(),...e(Q)}),Toggle:(Q,Z)=>({type:\"toggle\",...Z.field()}),CheckBox:(Q,Z)=>({type:\"checkbox\",...Z.field(),..._Q(Q.props,[\"variant\"])}),Segmented:mZ,Select:mZ,DateField:(Q,Z)=>({type:\"dateInput\",...Z.field(),...e(Q)}),TimeField:(Q,Z)=>({type:\"timeInput\",...Z.field(SQ),...e(Q)}),Choices:(Q,Z)=>{let $=cZ(Q,Z,Array.isArray(Q.props.value)?Q.props.value[0]:void 0);if(!$.length)return null;return Z.inside($),{type:\"multiChoice\",...Z.field((q)=>Array.isArray(q)&&!(Q.props.max!==void 0&&q.length>Q.props.max)?q:void 0),options:$}},Dialog:(Q,Z)=>Z.modal(),List:(Q,Z)=>Z.list(),Progress:(Q,Z)=>{let{value:$,max:q}=Q.props,J=Q.props.variant===\"dots\"&&!Z.scope&&Number.isInteger(q)&&q>=1&&q<=XZ;return Z.drawn(qZ($,q)/100)??{type:\"progress\",text:Z.label(),variant:J?\"dots\":\"bar\",min:0,max:J?q:100,bind:Z.computed(\"value\",J?Number.isFinite($)?Math.min(q,Math.max(0,$)):0:qZ($,q))}},Timer:(Q,Z)=>{let $=Math.round(Number(Q.props.seconds)*1000);return{type:\"timer\",text:Z.label(),mode:\"countdown\",action:Z.action(()=>!1),foreground:{durationMs:Number.isFinite($)?Math.min(S0,Math.max(yZ,$)):yZ,...D0}}},Ring:(Q,Z)=>({type:\"progressRing\",text:Z.label(),size:\"large\",min:0,max:100,bind:Z.computed(\"value\",qZ(Q.props.value,Q.props.max)),...Q.props.text!==void 0&&{children:[{type:\"text\",...Z.text(\"text\"),style:{emphasis:\"display\"}}]}}),Chart:(Q,Z)=>Z.chart(),Table:(Q,Z)=>Z.table(),Tabs:(Q,Z)=>Z.tabs(),Drawing:(Q,Z)=>Z.canvas(kQ(Q.props.shapes),eQ(Q.props.width),eQ(Q.props.height),!1,Q.props.bind?Q:void 0,Q.props.taps??[],Q.props.style),Model3d:(Q,Z)=>Z.canvas([DZ,...OZ(Q.props.bodies??[],Q.props.value??30,!1,Q.props.selected,BQ.width,BQ.height,Z.accent)],BQ.width,BQ.height,!1,Q.props.bind?Q:void 0,void 0,\"flat\")},k0=(Q)=>Q?.k===\"path\"&&Q.abs?[Q,!1]:Q?.k===\"un\"&&Q.op===\"!\"&&Q.arg.k===\"path\"&&Q.arg.abs?[Q.arg,!0]:Q?.k===\"bin\"&&Q.op===\"!=\"&&Q.left.k===\"path\"&&Q.left.abs&&Q.right.k===\"lit\"?[Q.left,Q.right.v]:null;function VZ(Q,Z,$=!1){let q=nQ(Z.names,new Set([...Object.values(Z.names),...Z.fields.flatMap(([,B])=>B.split(\".\")),...Z.anim?[Z.anim.field]:[],...Z.drag?[Z.drag]:[]])),J=new Map(Z.fields),V=Z.kinds??{},K=Z.lists??{},W=uZ(Q),H=(B,O)=>$?Z.types[B]??=typeof O===\"number\"?\"number\":\"string\":Z.types[B]??\"string\",j=[],z=new Map,X=new Set,C=new Map,G=new Map,U=new Map,F=[],Y={},P={},I=[],T={d:new Map,v:new Map},v={},f=new Map(Q.file.of(\"need\").filter((B)=>B.tree.name===\"timer\"&&!rQ(B.tree)).map((B)=>[`${B.key}_bar`,B.key])),x=[],{kind:n,preset:QQ,palette:KQ}=g0(Q),r=(B,O,h,M,S)=>{let y=S.scope;if(y){let i=y.stored.get(OQ(h));if(i&&i[1]!==\"time\"&&(B===\"d\"||i[1]===\"boolean\"))return i[0];let JQ=y.name(`${B}:${O}`,O.replace(/\\W/g,\"_\")),YQ=B===\"v\"?\"boolean\":H(`${y.key}/${JQ}`,M);if(y.computed.set(JQ,YQ),y.out)y.out[JQ]=B===\"v\"?Boolean(M):t(YQ,M);return JQ}let c=h?.k===\"path\"&&h.abs?h.segs:null;if(c?.length===1&&J.has(c[0])&&V[c[0]]!==\"time\"&&(B===\"d\"||typeof M===\"boolean\"))return J.get(c[0]);let b=q(`${B}:${O}`,c?c.join(\"_\"):O.replace(/\\W/g,\"_\"));if(!T[B].has(b)){let i=B+(T[B].size<fZ?\"\":Math.floor(T[B].size/fZ)+1);T[B].set(b,`${i}.${b}`),(v[i]??={})[b]=B===\"v\"?Boolean(M):t(H(b,M),M)}return T[B].get(b)},WQ=(B,O,h)=>{if(!B)return z.set(O,h);if(B.id===null)return;let M=C.get(O);if(!M)C.set(O,M=new Map),z.set(O,(S)=>M.get(S?.key)?.(S.value)??!1);M.set(B.id,h)},a=(B,O,h,M)=>{h=B.name??h;let S=M.scope,y=m(y0,B.type),c=(L)=>j.push([h,L]);if(!y)return c(\"\"),null;if(S&&v0.has(B.type))return c(\"\"),null;let b=B.call?aQ(B.call):{},i=M.off||[\"visible\",\"enabled\"].some((L)=>b[L]&&!B.props[L]);if(S&&b.action?.k===\"call\"&&b.action.name===\"move\"&&b.action.args.length===1)return S.flags.moves=!0,null;let JQ={...M,off:i,...B.type===\"Section\"&&{title:B.props.title}},YQ=(L,_=!1)=>b[L]&&(_||b[L].k!==\"lit\")?r(\"d\",`${O}.${L}`,b[L],B.props[L],D):null,D={scope:S,fault:c,off:i,rowOptions:!1,blank:Boolean(S&&!S.out),children:(L=!1,_=JQ)=>B.children.map((A,E)=>a(A,A.name??`${O}:${E}`,h,{..._,weighted:L})).filter(Boolean),caption:(L)=>D.plain(L)||(B.name?B.name:`${h} ${B.props.icon??B.type}`).replace(/_/g,\" \"),label:()=>D.caption(D.plain(B.props.label)||M.title),text:(L)=>{let _=String(B.props[L]??\"\"),A=!S&&b[L]?.k===\"lit\"&&_.length>300,E=YQ(L,A);if(E)return{text:\"\",bind:E};return{text:D.plain(B.props[L])}},plain:(L)=>{if(L!==null&&typeof L===\"object\")return\"\";return String(L??\"\").slice(0,300)},value:(L)=>{let _=YQ(L);return _?{bind:_}:{[L]:B.props[L]}},shown:(L)=>YQ(L)??D.computed(L,B.props[L]),computed:(L,_)=>r(\"d\",`${O}.${L}`,null,_,D),keep:(L)=>{if(!D.blank)F.push([B,L])},inside:(L)=>{let _=B.props.value,A=L.map((w)=>w.value),E=B.type!==\"Choices\"?A.includes(_)?_:A[0]:(Array.isArray(_)?_:[]).filter((w,l,u)=>A.includes(w)&&u.indexOf(w)===l);if(JSON.stringify(E)===JSON.stringify(_))return;D.keep(E)},field:(L=(_)=>_)=>{let _;if(S)_=S.stored.get(OQ(b.bind))?.[0];else{let w=b.bind?.k===\"path\"&&b.bind.abs&&b.bind.segs.length===1?b.bind.segs[0]:null;_=J.get(w)}let A=m(h0,B.type),E=D.action((w)=>{if(A&&(i||!A(w)))return!1;let l=L(w);return l===void 0?!1:Q.change(B,l)});if(A)X.add(E);return{text:D.caption(B.props.label),bind:_,action:E,...A&&{inputMode:\"live\"}}},action:(L=()=>{let A=M.sheet?.add===B&&Q.nextId,E=Q.fire(B);if(E===\"\"&&A&&Q.nextId>A)Q.state[M.sheet.flag]=!1;return E},_=\"\")=>{let A=q(\"@\"+O+_,jQ(O+_));return WQ(S,A,L),A},form:()=>{let L=`${O}:open`;if(!J.has(L))return null;let _=B.children.find((w)=>w.type===\"Button\"&&KZ(w.props.action)),A=D.caption(_?.props.label),E=(w)=>()=>{return Q.state[L]=w,\"\"};return{type:\"column\",children:[{type:\"button\",text:A,action:D.action(E(!0),\"_open\"),variant:\"filled\",icon:\"Plus\"},{type:\"bottomSheet\",text:A,visibleBind:J.get(L),dismissAction:D.action(E(!1),\"_dismiss\"),children:D.children(!1,{...JQ,off:i||!Q.state[L],sheet:{flag:L,add:_}})}]}},modal:()=>{let L=k0(b.visible),_=(E)=>E.props.bind!==void 0||E.children.some(_),A=D.action(()=>{if(!L)return!1;return Q.write(L[0],L[1],{}),Q.recompute(),\"\"},\"_dismiss\");return{type:B.children.some(_)?\"bottomSheet\":\"dialog\",text:D.caption(B.props.title),dismissAction:A,children:D.children()}},list:()=>LZ(NQ,B,O,h,b,D,M.title),drawn:(L)=>{let _=!S&&f.get(B.name);return _?D.canvas(kQ(AZ(L,Q.state[_+\"_resting\"]?\"success\":\"accent\")),o.width,o.height,Boolean(Q.state[_+\"_on\"]),void 0,void 0,\"flat\"):null},canvas:(L,_,A,E=!1,w=void 0,l=void 0,u=void 0)=>{let p=q(\"surface:\"+O,jQ(O));return x.push({id:p,width:_,height:A,running:E,commands:L,line:h,model:w,taps:l,style:u}),{type:\"canvas\",text:D.label(),surfaces:[p]}},accent:SZ(KQ,QQ??\"clean\"),chart:()=>{let L=B.props.kind??\"bar\",_=D.label().slice(0,100),A=(Array.isArray(B.props.points)?B.props.points:[]).slice(-hZ),[E,w]=[[\"labels\",\"string\",\"label\"],[\"values\",\"number\",\"value\"]].map(([p,g,k])=>{let d=q(`chart:${O}:${p}`,jQ(`${O}_${p}`));return Y[d]=A.map((RQ)=>t(g,RQ[k])),P[d]={type:\"array\",maxItems:hZ,items:g},I.push(h),d}),l=A.map((p)=>t(\"string\",p.label)),u=B.props.bind&&D.field((p)=>p===\"\"||l.includes(p)?p:void 0);return{type:\"chart\",text:_,kind:L,categories:E,series:[{text:_,bind:w}],...u&&{action:u.action,selectedKeyBind:u.bind}}},table:()=>{let L=(Array.isArray(B.props.heads)?B.props.heads:[]).map((g)=>D.plain(g).slice(0,100)||\" \"),_=(Array.isArray(B.props.rows)?B.props.rows:[]).map((g)=>Array.isArray(g)?g:[g]),A=q(`table:${O}:rows`,jQ(`${O}_rows`)),E=(g)=>`c${g}`;Y[A]=_.map((g)=>({id:D.plain(g[0]).slice(0,128)||\" \",...Object.fromEntries(L.map((k,d)=>[E(d),D.plain(g[d]??\"\")]))})),P[A]={type:\"list\",maxItems:DQ,fields:{id:\"string\",...Object.fromEntries(L.map((g,k)=>[E(k),\"string\"]))}},I.push(h);let w=Y[A].map((g)=>g.id),l=B.props.bind&&D.field((g)=>g===\"\"||w.includes(g)?g:void 0),u=B.props.column,p=B.props.signs;return{type:\"table\",text:D.plain(B.props.label).slice(0,100)||D.caption(),bind:A,columns:L.map((g,k)=>({text:g,field:E(k)})),...Array.isArray(p)&&{variant:\"compare\",signs:p.map((g)=>D.plain(g).slice(0,16))},visibleRows:A0,...l&&{action:l.action,selectedKeyBind:l.bind},...l&&Number.isInteger(u)&&u>0&&u<L.length&&{markColumn:E(u)}}},tabs:()=>{let L=`${B.name}:tab`,_=B.children.slice(1),A=(Array.isArray(B.props.titles)?B.props.titles:[]).map((k)=>D.plain(k)),E=_.findIndex((k)=>!k.children.length),w=!B.name||!J.has(L)?\"a Tabs needs a line of its own, such as pages = Tabs(titles, groups), for the field of its open tab\":!_.length||_.length>30?`a Tabs has 1 to 30 groups, and this one has ${_.length}`:E>=0?`group ${E+1} of this Tabs is empty, and Alphy draws no empty group. Put a component into it`:null;if(w)return c(w),null;let u=A.length===_.length&&new Set(A).size===A.length&&A.every((k)=>k.trim()&&k.length<=100)?A:_.map((k,d)=>String(d+1));if(!u.includes(Q.state[L]))Q.state[L]=u[0];let p=Q.state[L],g=(k)=>{if(!u.includes(k))return!1;return Q.state[L]=k,\"\"};return{type:\"column\",children:[{type:\"tabs\",text:D.label(),bind:J.get(L),action:D.action(g),options:u.map((k)=>({text:k,value:k}))},..._.map((k,d)=>({type:\"column\",visibleBind:r(\"v\",`${O}.tab${d}`,null,u[d]===p,D),children:k.children.map((RQ,lZ)=>a(RQ,RQ.name??`${O}:tab${d}:${lZ}`,h,{...JQ,off:i||u[d]!==p,weighted:!0})).filter(Boolean)}))]}}},$Q=y(B,D);if(!$Q)return null;G.set($Q,h);for(let L of[\"visible\",\"enabled\"]){if(!b[L])continue;if(b[L].k!==\"lit\")$Q[L+\"Bind\"]=r(\"v\",`${O}.${L}`,b[L],B.props[L],D);else if(!B.props[L])$Q[L]=!1}if(B.props.weight!==void 0&&M.weighted)$Q.layout={...$Q.layout,weight:B.props.weight};if(B.props.fit)$Q.layout={...$Q.layout,fillWidth:!1};return $Q},NQ={kit:Q,name:q,walk:a,day:W,fields:J,lists:K,views:Y,viewSchemas:P,viewOwners:I,listRoots:U},UQ=Q.tree(),ZQ=a(UQ,\"root\",\"root\",{scope:null,weighted:!0}),uQ=[...n?[{type:\"text\",text:String(n),style:xZ.eyebrow}]:[],...UQ.type===\"Column\"?ZQ?.children??[]:[ZQ].filter(Boolean)];return{ui:{type:\"theme\",preset:QQ??\"clean\",...KQ&&{palette:KQ},cornerRadius:20,children:[{type:\"column\",style:{gap:\"medium\",...UQ.type===\"Column\"&&ZQ?.style,padding:\"medium\"},children:uQ}]},values:v,views:Y,viewSchemas:P,viewOwners:I,controls:z,liveIds:X,fixes:F,faults:j,owners:G,listRoots:U,drawn:x}}function m0(Q,Z,$,q){let J=Q.kinds?.[Z];if(J===\"list\")return Array.isArray($)?$.map((V)=>tQ(V,Q.lists[Z],q)):[];if(J===\"array\")return Array.isArray($)?$:[];return J===\"time\"||J===\"date\"?t(J,$,q):typeof $===\"number\"||typeof $===\"string\"?t(typeof $,$):$}function u0(Q,Z,$,q={}){let J={},V=uZ(Q);for(let[K,W]of Z.fields){let[H,j]=W.split(\".\"),z=m0(Z,K,Q.state[K],V);if(j)(J[H]??={})[j]=z;else J[H]=z}for(let K of Z.keep??[])J[K]=q[K];if(Z.anim)J[Z.anim.field]=Object.fromEntries(Z.anim.keys.map(([K,W])=>{let H=Q.state._run?.find((j)=>j.path===K);return[W,H?{from:H.from,to:H.to,start:H.start,end:H.end,at:H.at,loop:H.loop??0}:b0]}));if(Z.drag)J[Z.drag]=Q.state._drag??zQ;return{...J,...$.views,...$.values}}function x0(Q,Z,$){let q=Z.kinds??{},J=Q.nextId-1;for(let[K,W]of Z.fields){let[H,j]=W.split(\".\"),z=j?$[H]?.[j]:$[H];if(z===void 0)continue;if(q[K]===\"list\")Q.state[K]=(Array.isArray(z)?z:[]).map((X)=>{return J=Math.max(J,Number(/^r(\\d+)$/.exec(X.id)?.[1]??0)),{id:X.id,...Object.fromEntries(Z.lists[K].map(([C,G,U])=>[C,U===\"time\"?SQ(X[G]):X[G]]))}});else Q.state[K]=q[K]===\"time\"?SQ(z):q[K]===\"array\"&&Array.isArray(z)?[...z]:q[K]===\"record\"?{...z}:z}if(Z.drag)Q.state._drag={...zQ,...$[Z.drag]};Q.nextId=J+1;let V=Z.anim?Z.anim.keys.map(([K,W])=>({path:K,...$[Z.anim.field]?.[W]})).filter((K)=>K.end):[];if(V.length)Q.state._run=V;else delete Q.state._run;Q.recompute()}function c0(Q,Z){let $=new oQ(new pQ().feedText(Q.lines),!1);if($.nextId=Q.next,Q.shown)$.shown=Object.fromEntries(cQ(Q.shown).entries);return x0($,Q,Z),$}function pZ(Q,Z,$=Date.now()){let{state:q,event:J}=Q;if(J.type===\"preview\"||J.type===\"render\")return{state:q};let V=GQ.now;GQ.now=()=>$;let K;try{K=c0(Z,q);let W=Z.kinds??{},H=VZ(K,Z);if(Z.drag&&J.type===\"open\")K.state._drag=zQ;let j=J.type===\"open\"||J.type===\"timer\"&&(J.timerId===Z.anim?.field?Boolean(K.state._run):H.drawn.some((Y)=>Y.id===J.timerId&&Y.running)),X=J.type===(H.liveIds.has(J.actionId)?\"liveInput\":\"action\")?H.controls.get(J.actionId):j?()=>K.tick():J.type===\"pointer\"?()=>wZ(K,H.drawn,J):void 0;if(!X||X(J.value)===!1)return{state:q};for(let[Y,P]of Object.entries(W))if(P===\"list\"&&K.state[Y]?.length>(m(Z.caps,Y)??DQ)||P===\"array\"&&K.state[Y]?.length>T0)return{state:q};let C=!1;for(let[Y,P]of Z.fields){let[I,T]=P.split(\".\"),v=T?q[I]?.[T]:q[I],f=K.state[Y],x=typeof v;if(W[Y]||![\"string\",\"number\",\"boolean\"].includes(x)||(x===\"number\"?Number.isFinite(f):typeof f===x))continue;K.state[Y]=x===\"number\"?v:t(x,f),C=!0}if(C)K.recompute();let G=VZ(K,Z);if(G.fixes.length){for(let[Y,P]of G.fixes)K.write(Y.props.bind,P,{it:Y.row});K.recompute(),G=VZ(K,Z)}let U=u0(K,Z,G,q),F=JSON.stringify(G.ui)===JSON.stringify(H.ui)?{state:U}:{state:U,ui:G.ui};if(K.tripped||yQ(U)>I0)return{state:q};if(G.drawn.length){if(F.surfaces=vZ(G.drawn.map(({id:Y,commands:P})=>[Y,P])),J.type!==\"liveInput\")F.timers=[...G.drawn.filter((Y)=>Y.running).map(({id:Y})=>({id:Y,intervalMs:O0})),...K.state._run?[{id:Z.anim.field,intervalMs:E0}]:[]]}return F}catch(W){if(K?.tripped)return{state:q};throw W}finally{GQ.now=V}}__handle(pZ);})();";
+runtime.text = "let handle;const __handle=(f)=>{handle=f};\n(()=>{var WZ={\"||\":1,\"&&\":2,\"==\":3,\"!=\":3,\"<\":4,\"<=\":4,\">\":4,\">=\":4,\"+\":5,\"-\":5,\"*\":6,\"/\":6,\"%\":6};class R extends Error{}function iZ(Q){let Z=[],$=0,q=(J)=>{throw new R(\"\")};while($<Q.length){let J=Q[$];if(/\\s/.test(J)){$++;continue}if(J==='\"'){let H=$+1,j=\"\";while(H<Q.length&&Q[H]!=='\"'){if(Q[H]===\"\\\\\")H++,j+={n:`\n`,t:\"\\t\"}[Q[H]]??Q[H];else j+=Q[H];H++}if(H>=Q.length)q(\"\");Z.push({t:\"str\",v:j}),$=H+1;continue}if(J===\"$\"){let H=/^\\$(\\/?)([\\p{L}_][\\p{L}\\p{N}_]*(?:\\/[\\p{L}_][\\p{L}\\p{N}_]*)*)/u.exec(Q.slice($));if(!H)q(\"\");Z.push({t:\"path\",abs:H[1]===\"/\",segs:H[2].split(\"/\")}),$+=H[0].length;continue}let V=/^(\\d+\\.?\\d*|\\.\\d+)(e[+-]?\\d+)?/i.exec(Q.slice($));if(V){Z.push({t:\"num\",v:Number(V[0])}),$+=V[0].length;continue}let K=/^[\\p{L}_][\\p{L}\\p{N}_]*/u.exec(Q.slice($));if(K){Z.push({t:\"id\",v:K[0]}),$+=K[0].length;continue}let W=Q.slice($,$+2);if([\":=\",\"==\",\"!=\",\"<=\",\">=\",\"&&\",\"||\"].includes(W)){Z.push({t:\"op\",v:W}),$+=2;continue}if(\"()[]{},:=+-*/%<>!?.\".includes(J)){Z.push({t:\"op\",v:J}),$++;continue}q(\"\")}return Z}function dZ(Q,Z=0){let $=Z,q=0,J=(G)=>Q[$]&&Q[$].t===\"op\"&&Q[$].v===G,V=(G)=>{if(!J(G))throw new R(\"\");$++},K=(G)=>{if((q+=G)>100)throw new R(\"\")};function W(){return H()}function H(){let G=Q[$];if(!G)throw new R(\"\");if($++,G.t===\"num\")return{k:\"lit\",v:G.v};if(G.t===\"str\")return{k:\"lit\",v:G.v};if(G.t===\"path\")return{k:\"path\",abs:G.abs,segs:G.segs};if(G.t===\"id\"){if(G.v===\"true\"||G.v===\"false\")return{k:\"lit\",v:G.v===\"true\"};if(G.v===\"null\")return{k:\"lit\",v:null};if(!J(\"(\"))return{k:\"ref\",name:G.v};$++;let U=[],F={};while(!J(\")\")){if(Q[$]?.t===\"id\"&&Q[$+1]?.t===\"op\"&&Q[$+1].v===\"=\"){let Y=Q[$].v;$+=2,F[Y]=X()}else U.push(X());if(!J(\")\"))V(\",\")}return $++,{k:\"call\",name:G.v,args:U,named:F}}if(G.t===\"op\"&&G.v===\"(\"){let U=X();return V(\")\"),U}if(G.t===\"op\"&&G.v===\"[\"){let U=[];while(!J(\"]\"))if(U.push(X()),!J(\"]\"))V(\",\");return $++,{k:\"list\",items:U}}if(G.t===\"op\"&&G.v===\"{\"){let U=[];while(!J(\"}\")){let F=Q[$++];if(!F||F.t!==\"id\"&&F.t!==\"str\")throw new R(\"\");if(V(\":\"),U.push([F.v,X()]),!J(\"}\"))V(\",\")}return $++,{k:\"map\",entries:U}}if(G.t===\"op\"&&(G.v===\"-\"||G.v===\"!\"))return{k:\"un\",op:G.v,arg:j()};throw new R(\"\")}function j(){let G=W();for(;;){let U=Q[$+1];if(J(\".\")){$++;let F=Q[$++];if(!F||F.t!==\"id\")throw new R(\"\");G={k:\"field\",of:G,name:F.v}}else if(J(\"[\")){$++;let F=X();V(\"]\"),G={k:\"index\",of:G,at:F}}else if(J(\"/\")&&U?.t===\"id\"&&![\"true\",\"false\",\"null\"].includes(U.v)&&!(Q[$+2]?.t===\"op\"&&Q[$+2].v===\"(\"))G={k:\"field\",of:G,name:U.v},$+=2;else return G}}function z(G){let U=j(),F=0;while(Q[$]?.t===\"op\"&&WZ[Q[$].v]>=G){let Y=Q[$++].v;U={k:\"bin\",op:Y,left:U,right:z(WZ[Y]+1)}}return U}function X(){let G=z(1);if(!J(\"?\"))return G;$++;let U=X();V(\":\");let F=X();return{k:\"if\",test:G,yes:U,no:F}}return{tree:X(),used:$-Z}}function cQ(Q){let Z=iZ(Q),{tree:$,used:q}=dZ(Z);if(q!==Z.length)throw new R(\"\");return $}function sZ(Q){let Z=Q.trim();if(!Z||Z.startsWith(\"#\"))return null;let $=(J,V,K)=>{let W=cQ(K);if([\"need\",\"app\",\"check\"].includes(J)&&(W.k!==\"call\"||J!==\"need\"&&W.name!==J))throw new R(\"\");return{kind:J,key:V,tree:W,raw:Z}},q;if(q=/^delete\\s+check\\s*\\(\\s*\"(.*)\"\\s*\\)$/.exec(Z))return{kind:\"delete\",key:\"check:\"+q[1],tree:null,raw:Z};if(q=/^delete\\s+(?:need\\s+)?(\\S+)$/.exec(Z))return{kind:\"delete\",key:q[1],tree:null,raw:Z};if(q=/^need\\s+([\\p{L}_][\\p{L}\\p{N}_]*)\\s*=(?!=)(.*)$/u.exec(Z))return $(\"need\",q[1],q[2]);if(q=/^(\\$\\/[\\p{L}\\p{N}_/]+)\\s*:=(.*)$/u.exec(Z))return $(\"formula\",q[1],q[2]);if(q=/^(\\$\\/[\\p{L}\\p{N}_/]+)\\s*=(?!=)(.*)$/u.exec(Z))return $(\"state\",q[1],q[2]);if(/^app\\s*\\(/.test(Z))return $(\"app\",\"app\",Z);if(/^check\\s*\\(/.test(Z)){let J=$(\"check\",\"\",Z);return{...J,key:\"check:\"+(J.tree.args[0]?.v??\"\")}}if(q=/^([\\p{L}_][\\p{L}\\p{N}_]*)\\s*=(?!=)(.*)$/u.exec(Z))return $(\"component\",q[1],q[2]);throw new R(\"\")}class pQ{constructor(){this.entries=new Map,this.faults=[],this.partFaults=[],this.tops=new Map,this.removed=new Set}beginStep(){this.faults=[]}feed(Q,Z=null,$=\"author\"){let q;try{q=sZ(Q)}catch(V){if(!(V instanceof R))throw V;return this.faults.push({line:Z,text:Q.trim(),message:V.message}),null}if(!q)return null;if(q.kind===\"delete\"){let V=[...this.entries.keys()].find((K)=>K===q.key||K===\"need:\"+q.key);if(V)this.entries.delete(V),this.removed.add(V);else this.faults.push({line:Z,text:q.raw,message:\"\"});return q}let J=q.kind===\"need\"?\"need:\"+q.key:q.key;if(q.origin=$,$===\"author\")this.removed.delete(J);return this.entries.set(J,q),q}feedText(Q){return Q.split(`\n`).forEach((Z,$)=>this.feed(Z,$+1)),this}open(Q){return!this.removed.has(Q)&&(this.entries.get(Q)?.origin??\"part\")===\"part\"}of(Q){return[...this.entries.values()].filter((Z)=>Z.kind===Q)}get(Q){return this.entries.get(Q)}text(){return[...this.entries.values()].map((Q)=>Q.raw).join(`\n`)+`\n`}}var N=(Q)=>Math.round(Q*100)/100,s=(Q)=>Q.every((Z)=>Number.isFinite(Z)&&Math.abs(Z)<=8192),qQ=(Q,Z,$)=>Math.min($,Math.max(Z,Q)),GZ=(Q)=>({type:\"polyline\",points:[...Q,Q[0]],stroke:2}),HZ=(Q)=>{let Z=[];for(let $=0;$+1<Q.length;$+=2)Z.push([Q[$],Q[$+1]]);return Z},PQ=(Q)=>({x:N(Q[0]),y:N(Q[1])});function rZ(Q,Z,$){let q=Q.length,J=[{type:\"move\",...PQ(Q[0])}],V=(K)=>Q[$?(K+q)%q:qQ(K,0,q-1)];for(let K=1;K<q+($?1:0);K++){let[W,H,j,z]=[V(K-2),V(K-1),V(K),V(K+1)];if(!Z){J.push({type:\"line\",...PQ(j)});continue}J.push({type:\"cubic\",cx1:N(H[0]+(j[0]-W[0])/6),cy1:N(H[1]+(j[1]-W[1])/6),cx2:N(j[0]-(z[0]-H[0])/6),cy2:N(j[1]-(z[1]-H[1])/6),...PQ(j)})}if($)J.push({type:\"close\"});return J}function aZ(Q,Z){let $=Q.length,q=(V,K,W)=>{let H=Math.hypot(K[0]-V[0],K[1]-V[1]),j=Math.min(0.5,W/(H||1));return[V[0]+(K[0]-V[0])*j,V[1]+(K[1]-V[1])*j]},J=[];return Q.forEach((V,K)=>{let[W,H]=[q(V,Q[(K+$-1)%$],Z),q(V,Q[(K+1)%$],Z)];J.push({type:K?\"line\":\"move\",...PQ(W)},{type:\"quad\",cx:N(V[0]),cy:N(V[1]),...PQ(H)})}),[...J,{type:\"close\"}]}var TQ={circle:{args:[\"x\",\"y\",\"r\"],prompt:\"\",draw({x:Q,y:Z,r:$,stroke:q}){if(!($>=0&&$<=2048)||!s([Q-$,Z-$,Q+$,Z+$]))return null;let J=N(2*$);return q?{type:\"arc\",x:N(Q-$),y:N(Z-$),width:J,height:J,start:0,sweep:360,stroke:2}:{type:\"circle\",x:Q,y:Z,radius:$}}},rect:{args:[\"x\",\"y\",\"w\",\"h\"],last:\"radius\",prompt:\"\",draw({x:Q,y:Z,w:$,h:q,radius:J,stroke:V}){let K={x:Math.min(Q,N(Q+$)),y:Math.min(Z,N(Z+q)),width:Math.abs($),height:Math.abs(q)},W=N(K.x+K.width),H=N(K.y+K.height);if(!s([K.x,K.y,W,H])||K.width>8192||K.height>8192)return null;if(V)return GZ([[K.x,K.y],[W,K.y],[W,H],[K.x,H]]);return J?{type:\"roundRect\",...K,radius:qQ(J,0,1024)}:{type:\"rect\",...K}}},line:{args:[\"x1\",\"y1\",\"x2\",\"y2\"],last:\"width\",prompt:\"\",draw:({x1:Q,y1:Z,x2:$,y2:q,width:J})=>s([Q,Z,$,q])?{type:\"line\",x:Q,y:Z,x2:$,y2:q,stroke:qQ(J??2,0.1,128)}:null},text:{args:[\"x\",\"y\",\"text\"],last:\"size\",prompt:\"\",draw:({x:Q,y:Z,text:$,size:q,align:J})=>s([Q,Z])?{type:\"text\",x:Q,y:Z,size:qQ(q??14,1,128),text:$.slice(0,2048),align:J??\"center\",baseline:\"middle\"}:null},polygon:{args:[\"points\"],points:3,prompt:\"\",draw({points:Q,stroke:Z}){let $=HZ(Q);if(!s($.flat())||$.length<(Z?2:3)||$.length>(Z?2047:2048))return null;return Z?GZ($):{type:\"polygon\",points:$}}},path:{args:[\"points\"],last:\"width\",points:2,named:[\"smooth\",\"closed\"],prompt:\"\",draw({points:Q,width:Z,smooth:$,closed:q,stroke:J}){let V=HZ(Q);if(!s(V.flat())||V.length<2||V.length>200)return null;let K=rZ(V,Boolean($),Boolean(q));return q&&!J?{type:\"path\",segments:K}:{type:\"path\",segments:K,stroke:qQ(Z??2,0.1,128)}}},arrow:{args:[\"x1\",\"y1\",\"x2\",\"y2\"],last:\"width\",prompt:\"\",draw({x1:Q,y1:Z,x2:$,y2:q,width:J}){let V=Math.hypot($-Q,q-Z),K=qQ(J??4,1,24);if(!s([Q,Z,$,q])||V<1)return null;let[W,H]=[($-Q)/V,(q-Z)/V],j=Math.min(V*0.5,2.8*K+4),z=1.5*K,X=K/2,C=[$-W*j,q-H*j],G=(F,Y)=>[F[0]-H*Y,F[1]+W*Y],U=[G([Q,Z],X),G(C,X),G(C,z),[$,q],G(C,-z),G(C,-X),G([Q,Z],-X)];return{type:\"path\",segments:aZ(U,Math.max(1,K*0.4))}}},arc:{args:[\"x\",\"y\",\"r\",\"from\",\"sweep\"],last:\"width\",prompt:\"\",draw({x:Q,y:Z,r:$,from:q,sweep:J,width:V}){if(!($>0&&$<=2048)||!s([Q-$,Z-$,Q+$,Z+$]))return null;return{type:\"arc\",x:N(Q-$),y:N(Z-$),width:N(2*$),height:N(2*$),start:N(qQ(-q,-360,360)),sweep:N(qQ(-J,-360,360)),stroke:qQ(V??3,0.1,128)}}},group:{args:[\"x\",\"y\",\"scale\",\"shapes\"],prompt:null,draw:()=>null},image:{args:[\"x\",\"y\",\"w\",\"h\",\"image\"],color:!1,prompt:null,draw:({x:Q,y:Z,w:$,h:q,image:J})=>$>0&&q>0&&s([Q,Z,Q+$,Z+q])?{type:\"image\",id:J,x:Q,y:Z,width:$,height:q}:null},commands:{args:[\"text\"],color:!1,prompt:null,draw:({text:Q})=>JSON.parse(Q.replace(/'/g,'\"'),(Z,$)=>Z===\"segments\"?$.split(/ (?=[A-Z])/).map((q)=>Object.fromEntries({M:\"move x y\",L:\"line x y\",Q:\"quad cx cy x y\",C:\"cubic cx1 cy1 cx2 cy2 x y\",Z:\"close\"}[q[0]].split(\" \").map((J,V)=>V?[J,+q.split(\" \")[V]]:[\"type\",J]))):$)}},zZ={visible:{kind:\"test\",prompt:\"\"},stroke:{kind:\"boolean\",prompt:\"\"},smooth:{kind:\"boolean\",prompt:null},closed:{kind:\"boolean\",prompt:null},gradient:{kind:\"color\",prompt:\"\"},radial:{kind:\"number\",prompt:\"\"},glow:{kind:\"boolean\",prompt:\"\"},opacity:{kind:\"number\",prompt:\"\"},turn:{kind:\"number\",prompt:\"\"},align:{kind:\"text\",prompt:null},radius:{kind:\"number\",prompt:null},width:{kind:\"number\",prompt:null},size:{kind:\"number\",prompt:null},flat:{kind:\"boolean\",prompt:null}};function lQ(Q){let{type:Z,x:$,y:q,radius:J,width:V,height:K,x2:W,y2:H,points:j,segments:z}=Q;if(Z===\"circle\")return{x:$-J,y:q-J,w:2*J,h:2*J};if(Z===\"line\")return{x:Math.min($,W),y:Math.min(q,H),w:Math.abs(W-$),h:Math.abs(H-q)};let X=j??(z?z.flatMap((C)=>[[C.x,C.y],[C.cx1,C.cy1],[C.cx2,C.cy2]]).filter(([C])=>C!==void 0):null);if(X){let C=X.map(([Y])=>Y),G=X.map(([,Y])=>Y),U=Math.min(...C),F=Math.min(...G);return{x:U,y:F,w:Math.max(...C)-U,h:Math.max(...G)-F}}return{x:$,y:q,w:V??0,h:K??0}}var AQ={Column:[\"children\"],Row:[\"children\"],Card:[\"children\"],Section:[\"title\",\"children\"],Text:[\"text\"],Heading:[\"text\"],Metric:[\"label\",\"value\"],Emoji:[\"value\",\"label\"],Badge:[\"value\"],Grid:[\"children\"],Progress:[\"value\",\"max\",\"label\"],Ring:[\"value\",\"max\",\"text\",\"label\"],Divider:[],Notice:[\"text\"],Button:[\"label\",\"action\",\"sound\"],IconButton:[\"icon\",\"action\",\"label\"],TextField:[\"label\",\"bind\"],NumberField:[\"label\",\"bind\"],Slider:[\"label\",\"bind\"],RangeSlider:[\"label\",\"bind\"],Toggle:[\"label\",\"bind\"],CheckBox:[\"label\",\"bind\"],Segmented:[\"label\",\"bind\",\"options\",\"signs\"],Select:[\"label\",\"bind\",\"options\",\"signs\"],List:[\"items\",\"template\",\"group\"],Chart:[\"items\",\"point\",\"value\",\"label\",\"bind\"],Table:[\"label\",\"heads\",\"rows\",\"bind\",\"column\",\"signs\"],Tabs:[\"titles\",\"groups\",\"label\"],Dialog:[\"title\",\"children\"],DateField:[\"label\",\"bind\"],TimeField:[\"label\",\"bind\"],Picture:[\"text\",\"found\"],Choices:[\"label\",\"bind\",\"options\"],Timer:[\"label\",\"seconds\"],Drawing:[\"label\",\"width\",\"height\",\"shapes\",\"bind\",\"taps\",\"style\"],Model3d:[\"label\",\"bodies\",\"bind\",\"exploded\",\"selected\"],Link:[\"label\",\"url\",\"text\"]},YZ={ArrowUp:\"Arrow\",ArrowDown:\"Sort\",ArrowLeft:\"Back\",ArrowRight:\"Chevron\",Edit:\"Pencil\"},nZ=new Set([\"visible\",\"enabled\",\"variant\",\"tone\",\"emphasis\",\"weight\",\"min\",\"max\",\"step\",\"empty\",\"placeholder\",\"gap\",\"selected\",\"kind\",\"size\",\"align\",\"columns\",\"icon\",\"fit\"]),tZ=new Set([\"set\",\"toggle\",\"inc\",\"dec\",\"append\",\"remove\",\"clear\",\"when\",\"move\",\"flip\",\"animate\"]),eZ={box:{args:[\"part\",\"x\",\"y\",\"z\",\"w\",\"h\",\"d\"]},cylinder:{args:[\"part\",\"x\",\"y\",\"z\",\"radius\",\"length\",\"axis\"]}},Q0=new Set([\"text\",\"part\",\"axis\",\"image\"]),HQ={ink:\"#0f172a\",muted:\"#94a3b8\",accent:null,surface:\"#ffffff\",water:\"#38bdf8\",land:\"#65a30d\",sun:\"#facc15\",sand:\"#e7d3a8\",wood:\"#a16207\",success:\"#16a34a\",warning:\"#ea580c\",error:\"#dc2626\"},LQ=/^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/,FZ=new RegExp(`^(${Object.keys(HQ).join(\"|\")})([+-][123])?(?:@(\\\\d{1,2}|100))?$`);var jZ=200000,Z0=20000,$0=4096,FQ=(Q,Z=0)=>{let $=10**Z;return Math.round((Q+Number.EPSILON)*$)/$},CQ=(Q)=>Array.isArray(Q)?Q.map(CQ):Q&&typeof Q===\"object\"?Object.fromEntries(Object.entries(Q).map(([Z,$])=>[Z,CQ($)])):Q;function dQ(Q){let Z=[\"x\",\"y\",\"z\"].map(($)=>Q.reduce((q,J)=>q+J[$],0)/(Q.length||1));return Q.map(($)=>$.part?{...$,...Object.fromEntries([\"x\",\"y\",\"z\"].map((q,J)=>[q,FQ($[q]+($[q]-Z[J])/2,2)]))}:$)}var UZ={de:\".,\",es:\".,\",it:\".,\",pt:\".,\",tr:\".,\",ru:\" ,\",fr:\" ,\",pl:\" ,\",uk:\" ,\"};function IQ(Q,Z,$,q){let[J,V]=Object.hasOwn(UZ,Q)?UZ[Q]:\",.\",K=Number(Z).toFixed($),W=/^-?(\\d+)\\.?(\\d*)$/.exec(K);if(!W)return K;let[,H,j]=W,z=q?j.replace(/0+$/,\"\"):j;return(Number(K)<0?\"-\":\"\")+(H.length<5&&/^(es|pl|pt)$/.test(Q)?H:H.replace(/\\B(?=(\\d{3})+$)/g,J))+(z?V+z:\"\")}var q0={fixed:(Q,Z,$=2)=>IQ(Q,Z,$),money:(Q,Z,$=\"\")=>$+IQ(Q,Z,/^(ja|ko)$/.test(Q)?0:2),percent:(Q,Z,$=0)=>IQ(Q,Z,$)+\"%\",amount:(Q,Z,$=0)=>typeof Z==\"number\"?IQ(Q,FQ(Z,$),$,!0):Z},J0={round:FQ,floor:Math.floor,ceil:Math.ceil,abs:Math.abs,sin:(Q)=>FQ(Math.sin(Q*Math.PI/180),12)+0,cos:(Q)=>FQ(Math.cos(Q*Math.PI/180),12)+0,pow:Math.pow,sqrt:Math.sqrt,exp:Math.exp,ln:Math.log,log10:Math.log10,min:(...Q)=>Q.flat(3).length?Math.min(...Q.flat(3)):0,max:(...Q)=>Q.flat(3).length?Math.max(...Q.flat(3)):0,clamp:(Q,Z,$)=>Math.min($,Math.max(Z,Q)),len:(Q)=>Q==null?0:Q.length,text:(Q)=>String(Q??\"\"),number:(Q)=>Number(Q)||0,pad2:(Q)=>String(Math.floor(Q)).padStart(2,\"0\"),join:(Q,Z=\", \")=>{let $=Q||[];if($.length*String(Z).length>jZ)throw new R(\"\");return $.join(Z)},upper:(Q)=>String(Q).toUpperCase(),lower:(Q)=>String(Q).toLowerCase(),at:(Q,Z)=>Array.isArray(Q)?Q[Z]??null:null,streak:(Q)=>(Q??[]).reduce(([Z,$],q)=>q?[Math.max(Z,$+1),$+1]:[Z,0],[0,0])[0],near:(Q,Z)=>Math.abs(Q-Z)<=Math.max(0.01,Math.abs(Z)/1000),trim:(Q)=>String(Q).trim(),contains:(Q,Z)=>String(Q).toLowerCase().includes(String(Z).toLowerCase()),has:(Q,Z)=>Array.isArray(Q)&&Q.includes(Z),hours:(Q,Z)=>{let[$,q]=[Q,Z].map(sQ);return $===null||q===null?0:(q-$+1440)%1440/60},today:()=>{let Q=new Date(GQ.now());return`${Q.getFullYear()}-${String(Q.getMonth()+1).padStart(2,\"0\")}-${String(Q.getDate()).padStart(2,\"0\")}`},split:(Q,Z=\",\")=>String(Q??\"\").split(String(Z)||\",\").map(($)=>$.trim()).filter(Boolean),weekday:(Q)=>{let Z=VQ(Q);return Z===null?0:(new Date(Z*86400000).getUTCDay()+6)%7+1},month:(Q)=>VQ(Q)===null?0:Number(String(Q).trim().slice(5,7)),year:(Q)=>VQ(Q)===null?0:Number(String(Q).trim().slice(0,4)),days:(Q,Z)=>{let[$,q]=[VQ(Q),VQ(Z)];return $===null||q===null?0:q-$},addDays:(Q,Z)=>{let $=VQ(Q);return $===null?null:new Date(($+Math.round(Number(Z)||0))*86400000).toISOString().slice(0,10)}};function VQ(Q){let Z=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(Q??\"\").trim());if(!Z)return null;let $=Date.UTC(Number(Z[1]),Number(Z[2])-1,Number(Z[3])),q=new Date($);return q.getUTCMonth()===Number(Z[2])-1&&q.getUTCDate()===Number(Z[3])?$/86400000:null}function sQ(Q){let Z=/^(\\d{1,2}):(\\d{2})$/.exec(String(Q??\"\").trim());return Z&&Number(Z[1])<24&&Number(Z[2])<60?Number(Z[1])*60+Number(Z[2]):null}var BZ=(Q,Z)=>Array.isArray(Q)&&Array.isArray(Z)?Q.reduce(($,q,J)=>$||BZ(q,Z[J]),0):Q<Z?-1:Q>Z?1:0,V0={count:(Q,Z)=>Z?Q.filter(Z).length:Q.length,sum:(Q,Z)=>Q.reduce(($,q)=>$+Number(Z?Z(q):q),0),avg:(Q,Z)=>Q.length?Q.reduce(($,q)=>$+Number(Z?Z(q):q),0)/Q.length:0,filter:(Q,Z)=>Q.filter(Z),any:(Q,Z)=>Q.some(Z),all:(Q,Z)=>Q.every(Z),map:(Q,Z)=>Q.map(Z),find:(Q,Z)=>Q.find(Z)??null,sort:(Q,Z,$)=>[...Q].sort((q,J)=>BZ(Z(q),Z(J))*($===\"desc\"?-1:1)),groups:(Q,Z,$)=>{if(!Z)throw new R(\"\");let q=new Map;for(let J of Q)q.set(Z(J),(q.get(Z(J))??0)+Number($?$(J):1));return[...q].map(([J,V])=>({key:J,value:V}))}};function iQ(Q,Z){if(Q===Z)return!0;if(typeof Q!==\"object\"||typeof Z!==\"object\"||!Q||!Z||Array.isArray(Q)!==Array.isArray(Z))return!1;let $=(q)=>Object.keys(q).filter((J)=>J!==\"id\");return $(Q).length===$(Z).length&&$(Q).every((q)=>iQ(Q[q],Z[q]))}var K0=(Q)=>Q.rest&&Q.rest.v!==0||Q.rounds&&Q.rounds.v!==1,rQ=(Q)=>Q.named.alert?.v===!0&&!K0(Q.named),W0=(Q)=>Q.of(\"need\").filter((Z)=>Z.tree.name===\"entries\"&&Z.tree.named?.show?.k===\"map\").flatMap((Z)=>Z.tree.named.show.entries),m=(Q,Z)=>Object.hasOwn(Q,Z)?Q[Z]:void 0,XZ=12,aQ=(Q)=>({...Object.fromEntries((m(AQ,Q.name)??[]).map((Z,$)=>[Z,Q.args[$]])),...Q.named});class oQ{constructor(Q,Z=!0){if(this.file=Q,this.faults=[],this.nextId=1,this.state={},this.seen=new Map,this.steps=0,this.tripped=!1,Z)this.follow()}follow(){for(let Q of this.file.of(\"state\")){if(this.seen.get(Q.key)===Q.raw)continue;this.seen.set(Q.key,Q.raw),this.write(this.pathOf(Q.key),this.attempt(Q,()=>CQ(this.value(Q.tree,{}))),{})}this.tagRows(this.state),this.recompute()}fault(Q,Z){this.faults.push({where:Q,message:Z})}step(Q=1){if((this.steps+=Q)>jZ||this.tripped)this.stop(\"\")}stop(Q){throw this.tripped=!0,new R(Q)}charge(Q){if(typeof Q===\"string\")this.step(Q.length>>4);else if(Q&&typeof Q===\"object\"){this.step();for(let Z of Object.values(Q))this.charge(Z)}return Q}attempt(Q,Z){try{return Z()}catch($){return this.fault(Q.key,$.message),null}}pathOf(Q){return{k:\"path\",abs:!0,segs:Q.slice(2).split(\"/\")}}tagRows(Q){if(Array.isArray(Q))Q.forEach((Z)=>{if(Z&&typeof Z===\"object\"&&!Array.isArray(Z))Z.id??=\"r\"+this.nextId++,this.tagRows(Z)});else if(Q&&typeof Q===\"object\")Object.values(Q).forEach((Z)=>this.tagRows(Z))}read(Q,Z){let $=Q.abs?this.state:Z.it;for(let q of Q.segs)$=$==null?void 0:m($,q);return $}place(Q,Z){if(Q.k===\"path\"){let q=Q.abs?this.state:Z.it;if(q==null)throw new R(\"\");if(typeof q!==\"object\")throw new R(\"\");for(let J of Q.segs.slice(0,-1))q=m(q,J)??(q[J]={});return[q,Q.segs.at(-1)]}if(Q.k!==\"field\"&&Q.k!==\"index\")throw new R(\"\");let $=this.value(Q.of,Z);if($==null||typeof $!==\"object\")throw new R(\"\");return[$,Q.k===\"field\"?Q.name:this.value(Q.at,Z)]}write(Q,Z,$){let[q,J]=this.place(Q,$);q[J]=Z}value(Q,Z){switch(this.step(),Q.k){case\"lit\":return Q.v;case\"path\":if(!Q.abs&&Q.segs[0]===\"it\")return Q.segs.slice(1).reduce(($,q)=>$==null?void 0:m($,q),Z.it);if(!Q.abs&&Z.each!==void 0&&Q.segs.join()===\"index\"&&!(Z.it&&typeof Z.it===\"object\"&&Object.hasOwn(Z.it,\"index\")))return Z.each;if(!Q.abs&&Z.it===void 0)throw new R(\"\");if(!Q.abs&&Z.it!==void 0&&(Z.it===null||typeof Z.it!==\"object\"))throw new R(\"\");if(!Q.abs&&Z.it&&!Object.hasOwn(Z.it,Q.segs[0])){let $=Q.segs[0];if(this.shown??=Object.fromEntries(W0(this.file)),Q.segs.length===1&&m(this.shown,$)&&!Z.busy?.includes($))return this.value(this.shown[$],{...Z,busy:[...Z.busy??[],$]});throw new R(\"\")}return this.read(Q,Z);case\"list\":return this.charge(Q.items.map(($)=>this.value($,Z)));case\"map\":return this.charge(Object.fromEntries(Q.entries.map(([$,q])=>[$,this.value(q,Z)])));case\"field\":{let $=this.value(Q.of,Z);return $==null?void 0:m($,Q.name)}case\"index\":{let $=this.value(Q.of,Z);return Array.isArray($)?m($,this.value(Q.at,Z))??null:null}case\"un\":return Q.op===\"-\"?-this.value(Q.arg,Z):!this.value(Q.arg,Z);case\"if\":return this.value(Q.test,Z)?this.value(Q.yes,Z):this.value(Q.no,Z);case\"bin\":{if(Q.op===\"&&\")return this.value(Q.left,Z)&&this.value(Q.right,Z);if(Q.op===\"||\")return this.value(Q.left,Z)||this.value(Q.right,Z);let $=this.value(Q.left,Z),q=this.value(Q.right,Z);switch(Q.op){case\"+\":return this.charge(Array.isArray($)&&Array.isArray(q)?[...$,...q]:typeof $===\"string\"||typeof q===\"string\"?String($??\"\")+String(q??\"\"):$+q);case\"-\":return $-q;case\"*\":return $*q;case\"/\":return $/q;case\"%\":return $%q;case\"==\":return iQ($,q);case\"!=\":return!iQ($,q);case\"<\":return $<q;case\"<=\":return $<=q;case\">\":return $>q;case\">=\":return $>=q}break}case\"call\":{if(Q.name===\"if\")return this.value(Q.args[0],Z)?this.value(Q.args[1],Z):this.value(Q.args[2],Z);let $=m(V0,Q.name),q=m(J0,Q.name),J=m(q0,Q.name);if($){let V=this.value(Q.args[0],Z);if(!Array.isArray(V))throw new R(\"\");let K=(W)=>W&&((H)=>this.value(W,{...Z,it:H}));return this.charge($(V,K(Q.args[1]),Q.name===\"groups\"?K(Q.args[2]):Q.args[2]&&this.value(Q.args[2],Z)))}if(q)return this.charge(q(...Q.args.map((V)=>this.value(V,Z))));if(J)return this.charge(J(this.file.get(\"app\")?.tree.named.lang?.v,...Q.args.map((V)=>this.value(V,Z))));if(m(AQ,Q.name))throw new R(\"\");throw new R(\"\")}case\"ref\":throw new R(\"\")}throw new R(\"\")}drawn(Q,Z,$,q){if(this.step(),$.k===\"list\")return $.items.flatMap((U)=>this.drawn(Q,Z,U,q));let{name:J=\"\",args:V=[],named:K={}}=$.k===\"call\"?$:{};if(J===\"each\"&&V.length===2){let U=this.value(V[0],q),F=Array.isArray(U)?U:Number.isInteger(U)&&U>=0&&U<=500?Array.from({length:U},(Y,P)=>P):null;if(!F)throw new R(\"\");return F.flatMap((Y,P)=>this.drawn(Q,Z,V[1],{...q,it:Y,each:P}))}let W=Object.hasOwn(Q,J)?Q[J].args:null;if(!W)throw new R(\"\");let H=Q[J].last,j=W.at(-1)!==\"shapes\"&&Q[J].color!==!1,z=\"\";if(V.length<W.length||V.length>W.length+(H?2:j?1:0))throw new R(\"\");if(K.visible&&!this.value(K.visible,q))return[];let X=(U,F)=>{if(U===null||U===\"\"||typeof U===\"boolean\"||!Number.isFinite(Number(U)))throw new R(\"\");return FQ(Number(U),2)},C=(U,F)=>{return String(U??\"ink\")},G={[Z]:J};if(W.forEach((U,F)=>{if(U===\"shapes\"){G.shapes=this.drawn(Q,Z,V[F],q);return}let Y=this.value(V[F],q);G[U]=Q0.has(U)?String(Y??\"\"):U===\"points\"?[Y].flat().map((P)=>X(P,U)):X(Y,U)}),G.axis!==void 0&&![\"x\",\"y\",\"z\"].includes(G.axis))throw new R(\"\");if(j)G.color=C(V[W.length]?this.value(V[W.length],q):null,\"color\");if(V.length===W.length+2)G[H]=X(this.value(V[W.length+1],q),H);for(let[U,F]of Object.entries(K)){let Y=Z===\"shape\"||[\"radius\",\"width\",\"size\",\"stroke\"].includes(U)?zZ[U]:void 0;if(U===\"visible\")continue;if(!Y)throw new R(\"\");let P=this.value(F,q);if(Y.kind===\"boolean\"){if(P)G[U]=!0}else G[U]=Y.kind===\"color\"?C(P,U):Y.kind===\"text\"?String(P??\"\"):X(P,U)}if(++this.shapes>$0)this.stop(\"\");return[G]}recompute(){let Q=this.file.of(\"formula\");for(let Z=0;Z<=Q.length;Z++){let $=JSON.stringify(this.state);for(let q of Q){if(this.tripped)return;this.attempt(q,()=>this.write(this.pathOf(q.key),this.value(q.tree,{}),{}))}if(JSON.stringify(this.state)===$)return}}act(Q,Z={}){for(let $ of Q.k===\"list\"?Q.items:[Q]){if($.k!==\"call\"||!tZ.has($.name))throw new R(\"\");let[q,J]=$.args;if($!==(Q.k===\"list\"?Q.items[0]:Q))this.recompute();let V=()=>{if(![\"path\",\"field\",\"index\"].includes(q?.k))throw new R(\"\");return q},K=(W)=>{let H=this.value(W,Z);if(!Array.isArray(H))throw new R(\"\");return H};switch($.name){case\"set\":this.write(V(),CQ(this.charge(this.value(J,Z))),Z);break;case\"toggle\":this.write(V(),!this.value(V(),Z),Z);break;case\"inc\":this.write(V(),this.charge((this.value(V(),Z)||0)+(J?this.value(J,Z):1)),Z);break;case\"dec\":this.write(V(),(this.value(V(),Z)||0)-(J?this.value(J,Z):1),Z);break;case\"clear\":this.write(V(),[],Z);break;case\"flip\":{let W=K(V()),H=this.charge(this.value(J,Z));this.write(V(),W.includes(H)?W.filter((j)=>j!==H):[...W,H],Z);break}case\"move\":{let W=$.args.length===1;if(W&&!Z.list)throw new R(\"\");let H=W?this.read(Z.list,{}):K(V()),j=W?H.indexOf(Z.it):H.findIndex((X)=>this.value(J,{...Z,it:X})),z=j+this.value(W?q:$.args[2],Z);if(j>=0&&z>=0&&z<H.length)H.splice(z,0,H.splice(j,1)[0]);break}case\"when\":if(this.value(q,Z))this.act(J,Z);else this.recompute();break;case\"animate\":{if(q?.k!==\"path\"||!q.abs)throw new R(\"\");let W=q.segs.join(\"/\"),H=Number(this.value(q,Z))||0,j=J?Number(this.value(J,Z)):NaN,z=$.args[2]?Number(this.value($.args[2],Z)):0,X=$.args[3]?Number(this.value($.args[3],Z)):NaN;if(!Number.isFinite(j)||!Number.isFinite(z))throw new R(\"\");let C=(this.state._run??[]).filter((F)=>F.path!==W),G=GQ.now(),U=G-z*(H-X)/(j-X);if(z>0&&j!==X&&Number.isFinite(U))C.push({path:W,from:X,to:j,start:U,end:U+z,at:H,loop:1});else if(z>0&&j!==H)C.push({path:W,from:H,to:j,start:G,end:G+z,at:H});else this.write(q,j,Z);if(C.length)this.state._run=C;else delete this.state._run;break}case\"append\":{let W=CQ(this.charge(this.value(J,Z)));K(V()).push(W),this.tagRows([W]);break}case\"remove\":{if(!q){if(!Z.list)throw new R(\"\");this.write(Z.list,this.read(Z.list,{}).filter((W)=>W!==Z.it),{})}else this.write(V(),K(V()).filter((W)=>!this.value(J,{...Z,it:W})),Z);break}}}this.recompute()}tree(Q=!1){this.reached=new Set;let Z=0,$=0,q=(V,K,W,H,j)=>{if(this.step(),++$>Z0)this.stop(\"\");if(H>40)throw new R(\"\");if(V.k===\"ref\"){let G=this.file.get(V.name);if(this.reached.add(V.name),!G||G.kind!==\"component\")return{type:\"Missing\",name:V.name,props:{},children:[]};return q(G.tree,K,V.name,H+1,[...j,V.name])}if(V.k!==\"call\"||!m(AQ,V.name))return this.fault(W??\"?\",\"\"),{type:\"Missing\",name:W,props:{},children:[]};let z={type:V.name,name:W,props:{},children:[],row:K.it,rowIndex:K.index,list:K.list,call:V},X=aQ(V),C=[];for(let[G,U]of Object.entries(X)){if(U===void 0)continue;if(!AQ[V.name].includes(G)&&!nZ.has(G)&&!(G===\"action\"&&X.bind)){this.fault(W??V.name,\"\");continue}if(V.name===\"Chart\"&&(G===\"point\"||G===\"value\")||V.name===\"List\"&&G===\"group\"||G===\"shapes\"||G===\"bodies\")continue;try{if(G===\"children\")z.children=(U.k===\"list\"?U.items:[U]).map((Y)=>q(Y,K,void 0,H+1,j));else if(G===\"groups\")C=U.k===\"list\"?U.items:[U];else if(G===\"action\")z.props.action=U;else if(G===\"bind\"){if(![\"path\",\"field\",\"index\"].includes(U.k))throw new R(\"\");z.props.bind=U,z.props.value=U.k===\"path\"?this.read(U,K):this.value(U,K)}else if(G===\"template\")z.template=U;else z.props[G]=this.value(U,K);let F=z.props.options;if(G===\"options\"&&F&&typeof F===\"object\"&&!Array.isArray(F))[z.props.options,z.props.labels]=[Object.keys(F),Object.values(F)]}catch(F){this.fault(W??V.name,\"\")}}if(V.name===\"Chart\"){try{z.props.points=(Array.isArray(z.props.items)?z.props.items:[]).map((G)=>({label:X.point?this.value(X.point,{...K,it:G}):\"\",value:Number(X.value?this.value(X.value,{...K,it:G}):G)||0}))}catch(G){this.fault(W??V.name,\"\")}delete z.props.items}if(V.name===\"Drawing\"||V.name===\"Model3d\"){let G=V.name===\"Drawing\"?\"shapes\":\"bodies\",U=X[G]??{k:\"list\",items:[]};if(this.shapes=0,z.props[G]=(U.k===\"list\"?U.items:[U]).flatMap((F)=>{try{return this.drawn(G===\"shapes\"?TQ:eZ,G===\"shapes\"?\"shape\":\"body\",F,K)}catch(Y){return this.fault(W??V.name,\"\"),[]}}),G===\"bodies\"&&z.props.exploded)z.props.bodies=dQ(z.props.bodies)}if(V.name===\"Choices\"){let G=Array.isArray(z.props.value)?z.props.value:[],U=z.props.max!==void 0&&G.length>=z.props.max;z.children=(z.props.options??[]).map((F,Y)=>({type:\"Button\",name:W&&`${W}_opt${Y}`,children:[],props:{label:String(z.props.labels?.[Y]??F),selected:G.includes(F),enabled:G.includes(F)||!U,action:{k:\"call\",name:\"flip\",args:[X.bind,{k:\"lit\",v:F}],named:{}}}}))}if(V.name===\"Tabs\"){let G={k:\"path\",abs:!0,segs:[\"_ui\",W??\"tabs\"+Z++]},U=this.read(G,{})??0;z.props.value=U,z.children=[{type:\"Row\",props:{},children:(z.props.titles??[]).map((F,Y)=>({type:\"Button\",name:W&&`${W}_tab${Y}`,tab:!0,children:[],props:{label:F,selected:Y===U,action:{k:\"call\",name:\"set\",args:[G,{k:\"lit\",v:Y}],named:{}}}}))},...C.map((F,Y)=>({type:\"Column\",props:{visible:Y===U},children:(F.k===\"list\"?F.items:[F]).map((P)=>q(P,K,void 0,H+1,j))}))]}if(V.name===\"List\"&&z.template&&Array.isArray(z.props.items)){let G=(P,I=0)=>{if(!P||I>8)return null;if(P.k===\"call\"&&[\"sort\",\"filter\"].includes(P.name))return G(P.args[0],I+1);if(P.k===\"if\")return G(P.yes,I+1)??G(P.no,I+1);if(P.k!==\"path\")return null;let T=P.abs?this.file.get(\"$/\"+P.segs.join(\"/\")):null;return T?.kind===\"formula\"?G(T.tree,I+1):P},U=G(X.items),F=z.props.items,Y=[];if(X.group)try{let P=F.map((T)=>this.value(X.group,{...K,it:T})),I=[...new Set(P)].flatMap((T)=>F.map((v,f)=>[v,T,f]).filter((v)=>P[v[2]]===T));F=I.map((T)=>T[0]),Y=I.map((T,v)=>v===0||I[v-1][1]!==T[1]?[{type:\"Heading\",props:{text:String(T[1]??\"\")},children:[]}]:[])}catch(P){this.fault(W??V.name,\"\")}z.children=F.flatMap((P,I)=>[...Y[I]??[],q(z.template,{it:P,index:I,list:U},void 0,H+1,j)]),z.source=U,z.blank=(P)=>q(z.template,{it:P,index:0,list:U},void 0,H+1,j)}return z},J=this.file.get(\"root\");if(!J)return{type:\"Missing\",name:\"root\",props:{},children:[]};try{return q(J.tree,{},\"root\",0,[\"root\"])}catch(V){return this.fault(\"root\",V.message),{type:\"Missing\",name:\"root\",props:{},children:[]}}}find(Q,Z){let $=(q)=>q.name===Q&&(Z===void 0||q.rowIndex===Z)?q:q.children.reduce((J,V)=>J??$(V),null);return $(this.tree())}tick(){let Q=GQ.now(),Z=this.state;if(Z._run){if(Z._run=Z._run.filter(($)=>{let q=this.pathOf(\"$/\"+$.path);if(this.read(q,{})!==$.at)return!1;let J=$.end-$.start,V=Q-$.start;return $.at=$.loop?$.from+($.to-$.from)*((V%J+J)%J)/J:Q>=$.end?$.to:$.from+($.to-$.from)*Math.max(0,V)/J,this.write(q,$.at,{}),$.loop||Q<$.end}),!Z._run.length)delete Z._run;this.recompute()}for(let $ of this.file.of(\"need\")){if($.tree.name!==\"timer\"||rQ($.tree))continue;let q=$.key,J=(K,W)=>{try{return Number(K?this.value(K,{}):W)||0}catch{return 0}},V=()=>Number(Z[q+\"_phase\"])||0;if(!Z[q+\"_on\"]){Z[q+\"_end\"]=0;continue}if(!Z[q+\"_end\"])Z[q+\"_end\"]=Q+Math.max(0,V()-Z[q+\"_spent\"])*1000;for(let K=0;Z[q+\"_on\"]&&Q>=Z[q+\"_end\"]&&K<1000;K++){let W=$.tree.named,H=Z[q+\"_end\"],j=J(W.rounds,1),z=Z[q+\"_round\"]>=j;if(!Z[q+\"_resting\"])Z[q]+=1;if(!Z[q+\"_resting\"]&&(!z||j<=1||W.cycle?.v===!0)&&J(W.rest,0)>0)Z[q+\"_resting\"]=!0,Z[q+\"_spent\"]=0;else if(z)Z[q+\"_over\"]=!0,Z[q+\"_on\"]=!1,Z[q+\"_spent\"]=V(),Z[q+\"_end\"]=0;else Z[q+\"_round\"]+=1,Z[q+\"_resting\"]=!1,Z[q+\"_spent\"]=0;if(this.recompute(),Z[q+\"_on\"])Z[q+\"_end\"]=H+V()*1000}if(Z[q+\"_on\"])Z[q+\"_spent\"]=Math.max(0,V()-(Z[q+\"_end\"]-Q)/1000);this.recompute()}}change(Q,Z){this.tick();try{if(this.write(Q.props.bind,Z,{it:Q.row}),Q.props.action)this.act(Q.props.action,{it:Q.row,list:Q.list});else this.recompute()}catch($){return this.failed(Q,$)}return this.tick(),\"\"}fire(Q){if(Q.props.enabled===!1||Q.props.visible===!1)return`${Q.name??Q.type} is not active`;this.tick();try{this.act(Q.props.action,{it:Q.row,list:Q.list})}catch(Z){return this.failed(Q,Z)}return this.tick(),\"\"}failed(Q,Z){return`${Q.name??Q.type}: ${Z.message}`}input(Q,Z,$){this.steps=0;let q=this.find(Q,$);if(q?.props.bind)return this.change(q,Z);return(!q?`no field named ${Q}`:q.props.action?`${Q} is not a field: use tap(${Q})`:`${Q} only shows a value and cannot be set. A check sets a field, such as a NumberField`)+($===void 0?\"\":` in row ${$}`)}press(Q,Z){this.steps=0;let $=this.find(Q,Z);if($?.props.action)return this.fire($);return($?.props.bind?`${Q} is a field with no action: use set(${Q}, value)`:`no control named ${Q}`)+(Z===void 0?\"\":` in row ${Z}`)}}var GQ={gate:\"smoke\",now:()=>Date.now()};var G0=/^[A-Za-z][A-Za-z0-9_]{0,47}$/,H0=new Set([\"__proto__\",\"prototype\",\"constructor\"]);var DQ=100,z0={time:\"number\",date:\"string\"},U0=(Q)=>G0.test(Q)&&!H0.has(Q)&&!/^[dv]\\d*$/.test(Q);function nQ(Q={},Z=new Set(Object.values(Q))){let $=new Map,q=0;return(J,V=J)=>{if($.has(J))return $.get(J);let K=Object.hasOwn(Q,J)?Q[J]:V;if(!Object.hasOwn(Q,J)&&(!U0(K)||Z.has(K))){while(Z.has(\"f\"+q))q++;K=Q[J]=\"f\"+q}return $.set(J,K),Z.add(K),K}}var jQ=(Q)=>Q.replaceAll(\":\",\"_\"),PZ=(Q)=>String(Q).padStart(2,\"0\"),SQ=(Q)=>{let Z=Math.min(1439,Math.max(0,Math.round(Number(Q)||0)));return`${PZ(Math.floor(Z/60))}:${PZ(Z%60)}`},CZ=2048,t=(Q,Z,$)=>Q===\"time\"?sQ(Z)??0:Q===\"date\"?VQ(Z)===null?$:String(Z).trim():Q===\"number\"?Number.isFinite(Z)?Math.min(Number.MAX_SAFE_INTEGER,Math.max(-Number.MAX_SAFE_INTEGER,Z)):0:Q===\"boolean\"?Z===!0:(Z===null||Z===void 0||typeof Z===\"object\"?\"\":String(Z)).slice(0,CZ),tQ=(Q,Z,$)=>({id:String(Q?.id??\"\"),...Object.fromEntries(Z.map(([q,J,V])=>[J,t(V,Q?.[q],$)]))}),OQ=(Q)=>Q?.k===\"path\"&&!Q.abs&&Q.segs.length===1?Q.segs[0]:null;function LZ(Q,Z,$,q,J,V,K){let{kit:W,name:H,walk:j,day:z,fields:X,lists:C,views:G,viewSchemas:U,viewOwners:F,listRoots:Y}=Q,P=Z.source,I=P?.k===\"path\"&&P.abs&&P.segs.length===1&&C[P.segs[0]]?P.segs[0]:null;if(!I||!Z.blank)return V.fault(\"\"),null;let T=C[I],v=nQ();v(\"$id\",\"id\"),T.forEach(([M,S])=>v(\"$\"+M,S));let f={key:$,name:v,stored:new Map(T.map(([M,S,y])=>[M,[S,y]])),computed:new Map,flags:{moves:!1},out:null,id:null},x={id:\"\",...Object.fromEntries(T.map(([M,,S])=>[M,S===\"number\"?0:S===\"boolean\"?!1:\"\"]))},n=(M)=>M.name??`${$}:row`,QQ=Z.blank(x),KQ=j(QQ,n(QQ),q,{scope:f,weighted:!1}),r=J.group,WQ=f.stored.get(OQ(r)),a=r?WQ&&WQ[1]!==\"time\"?WQ[0]:v(\"~group\",\"group\"):null;if(r&&!(WQ&&WQ[1]!==\"time\"))f.computed.set(a,\"string\");let NQ=(M)=>M?.k===\"path\"?M.abs&&M.segs.length===1&&M.segs[0]===I:M?.k===\"call\"&&M.name===\"filter\"&&NQ(M.args[0]),UQ=f.flags.moves,ZQ=UQ?v(\"~label\",\"label\"):null;if(ZQ)f.computed.set(ZQ,\"string\");let uQ=Z.children.filter((M)=>M.row).map((M)=>{let S={};if(j(M,n(M),q,{scope:{...f,out:S,id:String(M.row.id??\"\")},weighted:!1,off:V.off}),f.computed.has(a))try{S[a]=t(\"string\",W.value(r,{it:M.row}))}catch{S[a]=\"\"}if(ZQ)S[ZQ]=(T.filter(([,,y])=>y===\"string\").map(([y])=>t(\"string\",M.row[y]).trim()).find(Boolean)??String(M.row.id)).slice(0,300);return{...tQ(M.row,T,z),...S}}),xQ=!(J.items?.k===\"path\"&&NQ(J.items))||f.computed.size>0,B=xQ?H(\"view:\"+$,jQ($)):X.get(I);if(xQ){let M={id:\"string\",...Object.fromEntries(T.map(([,y,c])=>[y,m(z0,c)??c])),...Object.fromEntries(f.computed)},S=Object.keys(M).length;G[B]=uQ,U[B]={type:\"list\",maxItems:DQ,fields:M},F.push(q)}let O=UQ&&V.action((M)=>{let S=W.read(P,{}),y=S.findIndex((b)=>b.id===M?.sourceKey),c=S.findIndex((b)=>b.id===M?.destinationKey);return y<0||c<0?!1:W.fire({props:{action:{k:\"call\",name:\"move\",args:[{k:\"lit\",v:c-y}],named:{}}},row:S[y],list:P})},\"_move\"),h={type:a?\"groupedList\":\"list\",text:V.caption(K),bind:B,...a&&{groupBy:a},...Z.props.empty&&{emptyText:V.plain(Z.props.empty).slice(0,300)},...O&&{reorder:{action:O,labelField:ZQ}},rowTemplate:KQ};return Y.set(h,I),h}var o={width:1024,height:64},eQ=(Q)=>Math.min(2048,Math.max(64,Math.round(Number(Q))||0)),MZ={commands:512,pairs:2048,chars:2048,bytes:32768,segments:512,stops:128},Y0={ink:\"default\",muted:\"muted\",accent:\"accent\",success:\"success\",warning:\"warning\",error:\"error\",surface:\"surface\"},TZ=Object.fromEntries(Object.keys(HQ).map((Q)=>[Q,Y0[Q]??HQ[Q]])),wQ=(Q,Z,$)=>Math.min($,Math.max(Z,Q));function fQ(Q,Z=TZ,$=1){let[,q,J=\"\",V=\"100\"]=FZ.exec(Q)??[],K=Math.round(wQ(Number(V)*$,0,100)),W=q?Z[q]:LQ.test(Q)?Q:\"default\";if(!LQ.test(W)||!J&&K===100)return J||K<100?`${W}${J}${K<100?`@${K}`:\"\"}`:W;let[H,...j]=QZ(W),z=Number(J)>0,X=z?0.3*Number(J):-0.25*Number(J),C=j.map((G)=>hQ(G+((z?255:0)-G)*X)).join(\"\");return H===255&&K===100?`#${C}`:`#${hQ(H*K/100)}${C}`}var F0=(Q)=>{let Z=0;for(let $ of Q){let q=$.codePointAt(0);Z+=q<128?1:q<2048?2:q<65536?3:4}return Z},yQ=(Q)=>F0(JSON.stringify(Q).replace(/\\//g,\"\\\\/\")),j0=(Q,Z,$)=>Q.reduce((q,[J,V],K)=>{let[W,H]=Q.at(K-1),j=(J-W)*($-H)-(Z-W)*(V-H);return q+(H<=$?+(V>$&&j>0):-(V<=$&&j<0))},0)!==0;function B0(Q,Z,$){let q=wQ(Z.opacity??1,0,1),J=fQ(Z.color,$,q);if(!Z.gradient||Q.type===\"text\"||Q.type===\"line\"||Q.type===\"arc\"||Q.stroke)return{...Q,color:J};let{x:V,y:K,w:W,h:H}=lQ(Q),j=[{offset:0,color:J},{offset:1,color:fQ(Z.gradient,$,q)}],z=wQ(Z.radial??0,0,1),X=Z.radial!==void 0?{type:\"radial\",x:N(V+W*(0.5-0.12*z)),y:N(K+H*(0.5-0.16*z)),radius:N(Math.max(0.1,Math.max(W,H)*(0.5+0.3*z))),stops:j}:{type:\"linear\",x:N(V+W/2),y:N(K),x2:N(V+W/2),y2:N(K+Math.max(H,0.1)),stops:j};return{...Q,gradient:X}}var _Z=(Q,Z,$,q)=>{let J=Q*Math.PI/180,V=Math.cos(J)*Z,K=Math.sin(J)*Z,W=(H)=>Math.round(H*1e4)/1e4;return[W(V),W(-K),W(K),W(V),N($),N(q)]},EQ=(Q)=>Q.flat||Q.glow||Q.opacity<1?{flat:!0}:{},IZ=new WeakMap;function X0(Q,Z){if(Q.shape===\"group\"){let C=Number.isFinite(Q.scale)&&Q.scale>0?Math.min(Q.scale,64):1;return s([Q.x,Q.y])?[{type:\"group\",transform:_Z(Q.turn??0,C,Q.x,Q.y),children:kQ(Q.shapes??[],Z),...EQ(Q)}]:[]}let $=TQ[Q.shape]?.draw(Q);if(!$)return[];if($.map)return $;if($.type===\"image\")return[{...$,...EQ(Q)}];let q=lQ($),[J,V]=[q.x+q.w/2,q.y+q.h/2],K=[];if(Q.glow){let C=N(Math.max(4,Math.max(q.w,q.h)*0.7)),G=(U)=>fQ(Q.color,Z,U*wQ(Q.opacity??1,0,1));if(s([J-C,V-C,J+C,V+C]))K.push({type:\"circle\",x:N(J),y:N(V),radius:C,gradient:{type:\"radial\",x:N(J),y:N(V),radius:C,stops:[{offset:0,color:G(0.55)},{offset:1,color:G(0)}]},...EQ(Q)})}let W={...B0($,Q,Z),...EQ(Q)};if(W.gradient)IZ.set(W,fQ(Q.color,Z));if(K.push(W),!Q.turn)return K;let[H,j,z,X]=_Z(Q.turn,1,0,0);return[{type:\"group\",transform:[H,j,z,X,N(J-H*J-z*V),N(V-j*J-X*V)],children:K}]}var kQ=(Q,Z=TZ)=>Q.reduce(($,q)=>{let J=X0(q,Z),V=J.length===1?J[0]:null;if(V?.type!==\"text\")return $.push(...J),$;let K=V.color,W;{let{x:H,y:j}=V;for(let z of $){let{type:X,x:C,y:G,radius:U,width:F,height:Y,points:P,color:I}=z;if(X===\"circle\"?(H-C)**2+(j-G)**2<=U**2:X===\"polygon\"?j0(P,H,j):/^r/.test(X)&&H>=C&&H<=C+F&&j>=G&&j<=G+Y)W=I??IZ.get(z)}K=LQ.test(W)?QZ(W).reduce((z,X,C)=>z+[0,2126,7152,722][C]*(X/255)**2.2,0)>1800?\"#000000\":\"#ffffff\":W===\"muted\"||/@([1-4]?\\d|50)$/.test(W)?\"default\":W&&W!==\"surface\"&&!/\\+[23]/.test(W)?\"surface\":K===\"surface\"?\"default\":K}return $.push({...V,color:K}),$},[]),AZ=(Q,Z)=>[{shape:\"rect\",x:0,y:0,w:o.width,h:o.height,color:\"muted\",radius:o.height/2},{shape:\"circle\",x:o.width-o.height,y:o.height/2,r:10,color:Z},{shape:\"rect\",x:0,y:0,w:Math.round(o.width*Q),h:o.height,color:Z,radius:o.height/2}],BQ={width:320,height:240},DZ={type:\"rect\",x:0,y:0,...BQ,color:\"muted\"},vQ={graphite:\"#242424\",blue:\"#0056d0\",teal:\"#006b5f\",green:\"#006e1d\",amber:\"#7f5700\",orange:\"#b02e00\",red:\"#c00015\",pink:\"#bc004f\",purple:\"#9e00c3\",indigo:\"#1a41ff\",brown:\"#a83900\"},NZ={clean:\"blue\",soft:\"teal\",expressive:\"purple\",editorial:\"brown\",technical:\"indigo\"},SZ=(Q,Z)=>{let $=Q||(Object.hasOwn(NZ,Z)?NZ[Z]:\"orange\");return Object.hasOwn(vQ,$)?vQ[$]:vQ.graphite},P0=[-0.42,0.76,0.5],bQ=0.38,gQ=12,QZ=(Q,Z)=>{let $=Q===\"accent\"?Z:Object.hasOwn(HQ,Q)?HQ[Q]:LQ.test(Q)?Q:HQ.ink,q=$.length===7?\"ff\"+$.slice(1):$.slice(1);return[0,2,4,6].map((J)=>parseInt(q.slice(J,J+2),16))},hQ=(Q)=>Math.min(255,Math.max(0,Math.round(Q))).toString(16).padStart(2,\"0\"),MQ=(Q,Z)=>Q.map(($,q)=>$-Z[q]),C0=(Q,Z)=>[Q[1]*Z[2]-Q[2]*Z[1],Q[2]*Z[0]-Q[0]*Z[2],Q[0]*Z[1]-Q[1]*Z[0]],RZ=(Q,Z)=>Q[0]*Z[0]+Q[1]*Z[1]+Q[2]*Z[2];function L0({body:Q,x:Z,y:$,z:q,w:J,h:V,d:K,radius:W,length:H,axis:j}){let z=[Z,$,q];if(Q===\"box\"){let F=[J,V,K].map((P)=>Math.abs(P)/2),Y=[];for(let P of[0,1,2])for(let I of[-1,1]){let T=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([v,f])=>{let x=[0,0,0];return x[P]=I,x[(P+1)%3]=v,x[(P+2)%3]=f,z.map((n,QQ)=>n+x[QQ]*F[QQ])});Y.push(I>0?T:T.reverse())}return Y}let X=Math.max(0,\"xyz\".indexOf(j)),C=(F)=>Array.from({length:gQ},(Y,P)=>{let I=P/gQ*2*Math.PI,T=[...z];return T[X]+=F*Math.abs(H)/2,T[(X+1)%3]+=Math.cos(I)*Math.abs(W),T[(X+2)%3]+=Math.sin(I)*Math.abs(W),T}),[G,U]=[C(-1),C(1)];return[[...G].reverse(),U,...G.map((F,Y)=>[F,G[(Y+1)%gQ],U[(Y+1)%gQ],U[Y]])]}function OZ(Q,Z,$,q,J,V,K=vQ.graphite){let W=($?dQ(Q):Q).flatMap((F)=>L0(F).map((Y)=>({body:F,points:Y}))),H=W.flatMap((F)=>F.points),j=[0,1,2].map((F)=>(H.reduce((Y,P)=>Math.min(Y,P[F]),1/0)+H.reduce((Y,P)=>Math.max(Y,P[F]),-1/0))/2),z=H.reduce((F,Y)=>Math.max(F,Math.hypot(...MQ(Y,j))),0.000001),X=(Number.isFinite(Z)?Z:0)*Math.PI/180,C=Math.min(J,V)*0.44/z,G=[0,0,z*5],U=(F)=>{let[Y,P,I]=MQ(F,j),T=Y*Math.cos(X)+I*Math.sin(X),v=-Y*Math.sin(X)+I*Math.cos(X);return[T,P*Math.cos(bQ)-v*Math.sin(bQ),P*Math.sin(bQ)+v*Math.cos(bQ)]};return W.map(({body:F,points:Y})=>{let P=Y.map(U);return{body:F,seen:P,normal:C0(MQ(P[1],P[0]),MQ(P[2],P[0])),depth:P.reduce((I,T)=>I+T[2],0)/P.length}}).filter(({seen:F,normal:Y})=>RZ(Y,MQ(G,F[0]))>0).sort((F,Y)=>F.depth-Y.depth).flatMap(({body:F,seen:Y,normal:P})=>{let I=0.7+0.3*Math.abs(RZ(P,P0)/Math.hypot(...P)),[T,...v]=QZ(String(F.color),K),f=Y.map(([n,QQ,KQ])=>{let r=G[2]/(G[2]-KQ);return[N(J/2+n*C*r),N(V/2-QQ*C*r)]});if(!s(f.flat()))return[];let x=hQ(T*(q&&F.part!==q?0.4:1));return[{type:\"polygon\",points:f,color:`#${x===\"ff\"?\"\":x}${v.map((n)=>hQ(n*I)).join(\"\")}`}]})}var M0={move:1,line:1,quad:2,cubic:3,close:0},ZZ=(Q)=>Q.type===\"group\"?1+Q.children.reduce((Z,$)=>Z+ZZ($),0):(Q.points?.length??(Q.segments?Q.segments.reduce((Z,$)=>Z+M0[$.type],0):Q.type===\"line\"?2:1))+(Q.gradient?Q.gradient.type===\"linear\"?2:1:0),mQ=(Q)=>(Z)=>Z.type===\"group\"?Z.children.reduce(($,q)=>$+mQ(Q)(q),0):Q(Z),EZ=mQ((Q)=>Q.text?.length??0),$Z=(Q)=>Q.type===\"group\"?1+Q.children.reduce((Z,$)=>Z+$Z($),0):1,bZ=mQ((Q)=>Q.segments?.length??0),gZ=mQ((Q)=>Q.gradient?.stops.length??0),_0=(Q)=>{let Z=Q.flatMap(([,q])=>q),$=(q)=>Z.reduce((J,V)=>J+q(V),0);return{commands:$($Z),pairs:$(ZZ),chars:$(EZ),bytes:yQ(Object.fromEntries(Q.map(([q,J])=>[q,{commands:J}]))),segments:$(bZ),stops:$(gZ)}};function vZ(Q){let Z=_0(Q.map(([q])=>[q,[]])),$=!1;return Object.fromEntries(Q.map(([q,J])=>[q,{commands:J.filter((V,K)=>{let W={commands:$Z(V),pairs:ZZ(V),chars:EZ(V),bytes:yQ(V)+(K?1:0),segments:bZ(V),stops:gZ(V)};if($||=Object.keys(MZ).some((H)=>Z[H]+W[H]>MZ[H]),!$)for(let H of Object.keys(W))Z[H]+=W[H];return!$})}]))}var N0=0.6,zQ=Object.freeze({surface:\"\",pointer:0,x:0,y:0}),R0=(Q)=>N((Q%360+360)%360);function wZ(Q,Z,{surfaceId:$,x:q,y:J,phase:V,pointer:K}){let W=Z.find((U)=>U.id===$),H=W?.model,j=W?.taps,z=Q.state._drag??zQ;if(!H||!Number.isFinite(q)||!Number.isFinite(J))return!1;let X=(U,F)=>j?.findLast((Y)=>U>=Y.x&&U<=Y.x+Y.w&&F>=Y.y&&F<=Y.y+Y.h),C=X(q,J);if(V===\"down\"){if(z.surface&&z.pointer!==K||j&&(!C||C.value===H.props.value))return!1;return Q.state._drag={surface:$,pointer:K,x:q,y:J},\"\"}if(![\"move\",\"up\",\"cancel\"].includes(V)||z.surface!==$||z.pointer!==K)return!1;if(j){let U=C===X(z.x,z.y);if(V===\"move\"&&U)return!1;return Q.state._drag=zQ,V===\"up\"&&U?Q.change(H,C.value):\"\"}Q.state._drag=V===\"move\"?{...z,x:q,y:J}:zQ;let G=Number.isFinite(H.props.value)?H.props.value:0;return V===\"cancel\"?\"\":Q.change(H,R0(N(G+(q-z.x)*N0)))}var fZ=32,T0=512,I0=49152;var hZ=256,A0=8,D0={vibrationMs:600,toneMs:600};var yZ=1000,S0=86400000,O0=1000,E0=50,b0={from:0,to:0,start:0,end:0,at:0,loop:0};function g0(Q){let Z=Q.file.get(\"app\")?.tree,$=(q)=>q?Q.value(q,{}):void 0;return{title:$(Z?.args[0]),...Object.fromEntries(Object.entries(Z?.named??{}).map(([q,J])=>[q,$(J)]))}}var uZ=(Q)=>Q.value({k:\"call\",name:\"today\",args:[]},{}),xZ={eyebrow:{emphasis:\"label\",tone:\"accent\"},muted:{tone:\"muted\"},source:{emphasis:\"source\",tone:\"muted\"}},v0=new Set([\"List\",\"Dialog\",\"Chart\",\"Table\",\"Tabs\",\"Timer\",\"Drawing\",\"Model3d\"]);var qZ=(Q,Z)=>Number.isFinite(Q)&&Number.isFinite(Z)&&Z>0?Math.min(100,Math.max(0,Q/Z*100)):0,KZ=(Q)=>Q?.k===\"call\"?Q.name===\"append\"||Q.args.some(KZ):Q?.k===\"list\"&&Q.items.some(KZ),_Q=(Q,Z)=>Object.fromEntries(Z.filter(($)=>Q[$]!==void 0).map(($)=>[$,Q[$]])),XQ=(Q,Z,$)=>{let q={...$,..._Q(Q.props,Z)};return Object.keys(q).length?{style:q}:{}},kZ=(Q,Z=Q.props.align)=>XQ(Q,[\"gap\"],Z&&{crossAlign:Z}),e=(Q)=>Q.props.icon===void 0?{}:{icon:m(YZ,Q.props.icon)??Q.props.icon},w0=30,f0=100,cZ=(Q,Z,$)=>{let q=Array.isArray(Q.props.options)?Q.props.options:[],J=typeof($??q[0]),V=new Set,K=[];return q.forEach((W,H)=>{let j=Z.plain(Q.props.labels?.[H]??W),z=J+W;if(typeof W!==J||![\"string\",\"number\",\"boolean\"].includes(J)||J===\"number\"&&!Number.isFinite(W)?1:V.has(z)?2:!j.trim()?3:K.length===w0?4:0)return;V.add(z),K.push({text:j.slice(0,f0),value:W})}),K},mZ=(Q,Z)=>{let $=cZ(Q,Z,Q.props.value),q=$.length>6;if(!$.length)return null;Z.inside($);let J=Q.props.variant;return{type:J?\"singleChoice\":q?\"select\":\"segmented\",...Z.field(),...q&&!J&&e(Q),..._Q(Q.props,[\"variant\",\"signs\"]),options:$}},JZ=(Q,Z,$,q)=>(J,V)=>{let{min:K=Z,max:W=$,step:H,value:j}=J.props,z=(C)=>Number.isFinite(C)&&C>=K&&C<=W,X=q?(C)=>Array.isArray(C)&&C.length===2&&C.every(z)&&C[0]<=C[1]:z;if(!q&&!z(j))V.keep(Number.isFinite(j)?Math.min(W,Math.max(K,j)):K);return{type:Q,...V.field(q&&((C)=>X(C)?C:void 0)),min:K,max:W,..._Q(J.props,[\"step\"]),...e(J)}},h0={TextField:(Q)=>typeof Q===\"string\",Slider:Number.isFinite},y0={Column:(Q,Z)=>Z.form()??{type:\"column\",...XQ(Q,[\"gap\"]),children:Z.children(!0)},Row:(Q,Z)=>Z.form()??{...Q.children.some(($)=>$.props.weight!==void 0)?{type:\"row\",wrap:!1,...kZ(Q,Q.props.align??\"center\"),children:Z.children(!0)}:{type:\"flowRow\",...kZ(Q),children:Z.children()},...Q.props.max&&{layout:{maxWidth:Q.props.max}}},Grid:(Q,Z)=>({type:\"grid\",columns:Q.props.columns??2,children:Z.children()}),Card:(Q,Z)=>({type:\"card\",...Q.props.variant===\"hero\"&&{variant:\"hero\"},...e(Q),children:Z.children()}),Section:(Q,Z)=>{let $=Z.plain(Q.props.title);return{type:\"section\",...$&&{text:$},children:Z.children()}},Text:(Q,Z)=>({type:\"text\",...Z.text(\"text\"),...XQ(Q,[\"emphasis\",\"align\",\"tone\"],m(xZ,Q.props.variant))}),Heading:(Q,Z)=>({type:\"text\",...Z.text(\"text\"),style:{emphasis:\"title\"}}),Metric:(Q,Z)=>({type:\"metric\",text:Z.plain(Q.props.label),bind:Z.shown(\"value\"),...e(Q),...XQ(Q,[\"emphasis\",\"tone\"])}),Badge:(Q,Z)=>({type:\"badge\",...Z.text(\"value\"),...e(Q),...XQ(Q,[\"tone\"])}),Emoji:(Q,Z)=>({type:\"emoji\",text:Z.plain(Q.props.label)||Z.plain(Q.props.value)||Z.caption(),...Z.value(\"value\"),..._Q(Q.props,[\"size\"])}),Divider:()=>({type:\"divider\"}),Notice:(Q,Z)=>({type:\"banner\",...e(Q),...XQ(Q,[\"tone\"]),children:[{type:\"text\",...Z.text(\"text\")}]}),Button:(Q,Z)=>{let $=Q.props.variant??(Q.props.selected===void 0?void 0:Q.props.selected?\"filled\":\"tonal\"),q=Q.props.sound===void 0?{}:Z.value(\"sound\"),J=q.bind?{soundBind:q.bind}:q.sound?{sound:q.sound}:{};return{type:\"button\",text:Z.caption(Q.props.label),action:Z.action(),...$&&{variant:$},...e(Q),...J}},IconButton:(Q,Z)=>({type:\"icon\",name:e(Q).icon,text:Z.caption(Q.props.label),...Q.props.action&&{action:Z.action()}}),NumberField:JZ(\"numberInput\",0,1e6),Slider:JZ(\"slider\",0,100),RangeSlider:JZ(\"rangeSlider\",0,100,1),TextField:(Q,Z)=>({type:\"input\",...Z.field(),...e(Q)}),Toggle:(Q,Z)=>({type:\"toggle\",...Z.field()}),CheckBox:(Q,Z)=>({type:\"checkbox\",...Z.field(),..._Q(Q.props,[\"variant\"])}),Segmented:mZ,Select:mZ,DateField:(Q,Z)=>({type:\"dateInput\",...Z.field(),...e(Q)}),TimeField:(Q,Z)=>({type:\"timeInput\",...Z.field(SQ),...e(Q)}),Choices:(Q,Z)=>{let $=cZ(Q,Z,Array.isArray(Q.props.value)?Q.props.value[0]:void 0);if(!$.length)return null;return Z.inside($),{type:\"multiChoice\",...Z.field((q)=>Array.isArray(q)&&!(Q.props.max!==void 0&&q.length>Q.props.max)?q:void 0),options:$}},Dialog:(Q,Z)=>Z.modal(),List:(Q,Z)=>Z.list(),Progress:(Q,Z)=>{let{value:$,max:q}=Q.props,J=Q.props.variant===\"dots\"&&!Z.scope&&Number.isInteger(q)&&q>=1&&q<=XZ;return Z.drawn(qZ($,q)/100)??{type:\"progress\",text:Z.label(),variant:J?\"dots\":\"bar\",min:0,max:J?q:100,bind:Z.computed(\"value\",J?Number.isFinite($)?Math.min(q,Math.max(0,$)):0:qZ($,q))}},Timer:(Q,Z)=>{let $=Math.round(Number(Q.props.seconds)*1000);return{type:\"timer\",text:Z.label(),mode:\"countdown\",action:Z.action(()=>!1),foreground:{durationMs:Number.isFinite($)?Math.min(S0,Math.max(yZ,$)):yZ,...D0}}},Ring:(Q,Z)=>({type:\"progressRing\",text:Z.label(),size:\"large\",min:0,max:100,bind:Z.computed(\"value\",qZ(Q.props.value,Q.props.max)),...Q.props.text!==void 0&&{children:[{type:\"text\",...Z.text(\"text\"),style:{emphasis:\"display\"}}]}}),Chart:(Q,Z)=>Z.chart(),Table:(Q,Z)=>Z.table(),Tabs:(Q,Z)=>Z.tabs(),Drawing:(Q,Z)=>Z.canvas(kQ(Q.props.shapes),eQ(Q.props.width),eQ(Q.props.height),!1,Q.props.bind?Q:void 0,Q.props.taps??[],Q.props.style),Model3d:(Q,Z)=>Z.canvas([DZ,...OZ(Q.props.bodies??[],Q.props.value??30,!1,Q.props.selected,BQ.width,BQ.height,Z.accent)],BQ.width,BQ.height,!1,Q.props.bind?Q:void 0,void 0,\"flat\")},k0=(Q)=>Q?.k===\"path\"&&Q.abs?[Q,!1]:Q?.k===\"un\"&&Q.op===\"!\"&&Q.arg.k===\"path\"&&Q.arg.abs?[Q.arg,!0]:Q?.k===\"bin\"&&Q.op===\"!=\"&&Q.left.k===\"path\"&&Q.left.abs&&Q.right.k===\"lit\"?[Q.left,Q.right.v]:null;function VZ(Q,Z,$=!1){let q=nQ(Z.names,new Set([...Object.values(Z.names),...Z.fields.flatMap(([,B])=>B.split(\".\")),...Z.anim?[Z.anim.field]:[],...Z.drag?[Z.drag]:[]])),J=new Map(Z.fields),V=Z.kinds??{},K=Z.lists??{},W=uZ(Q),H=(B,O)=>$?Z.types[B]??=typeof O===\"number\"?\"number\":\"string\":Z.types[B]??\"string\",j=[],z=new Map,X=new Set,C=new Map,G=new Map,U=new Map,F=[],Y={},P={},I=[],T={d:new Map,v:new Map},v={},f=new Map(Q.file.of(\"need\").filter((B)=>B.tree.name===\"timer\"&&!rQ(B.tree)).map((B)=>[`${B.key}_bar`,B.key])),x=[],{kind:n,preset:QQ,palette:KQ}=g0(Q),r=(B,O,h,M,S)=>{let y=S.scope;if(y){let i=y.stored.get(OQ(h));if(i&&i[1]!==\"time\"&&(B===\"d\"||i[1]===\"boolean\"))return i[0];let JQ=y.name(`${B}:${O}`,O.replace(/\\W/g,\"_\")),YQ=B===\"v\"?\"boolean\":H(`${y.key}/${JQ}`,M);if(y.computed.set(JQ,YQ),y.out)y.out[JQ]=B===\"v\"?Boolean(M):t(YQ,M);return JQ}let c=h?.k===\"path\"&&h.abs?h.segs:null;if(c?.length===1&&J.has(c[0])&&V[c[0]]!==\"time\"&&(B===\"d\"||typeof M===\"boolean\"))return J.get(c[0]);let b=q(`${B}:${O}`,c?c.join(\"_\"):O.replace(/\\W/g,\"_\"));if(!T[B].has(b)){let i=B+(T[B].size<fZ?\"\":Math.floor(T[B].size/fZ)+1);T[B].set(b,`${i}.${b}`),(v[i]??={})[b]=B===\"v\"?Boolean(M):t(H(b,M),M)}return T[B].get(b)},WQ=(B,O,h)=>{if(!B)return z.set(O,h);if(B.id===null)return;let M=C.get(O);if(!M)C.set(O,M=new Map),z.set(O,(S)=>M.get(S?.key)?.(S.value)??!1);M.set(B.id,h)},a=(B,O,h,M)=>{h=B.name??h;let S=M.scope,y=m(y0,B.type),c=(L)=>j.push([h,L]);if(!y)return c(\"\"),null;if(S&&v0.has(B.type))return c(\"\"),null;let b=B.call?aQ(B.call):{},i=M.off||[\"visible\",\"enabled\"].some((L)=>b[L]&&!B.props[L]);if(S&&b.action?.k===\"call\"&&b.action.name===\"move\"&&b.action.args.length===1)return S.flags.moves=!0,null;let JQ={...M,off:i,...B.type===\"Section\"&&{title:B.props.title}},YQ=(L,_=!1)=>b[L]&&(_||b[L].k!==\"lit\")?r(\"d\",`${O}.${L}`,b[L],B.props[L],D):null,D={scope:S,fault:c,off:i,rowOptions:!1,blank:Boolean(S&&!S.out),children:(L=!1,_=JQ)=>B.children.map((A,E)=>a(A,A.name??`${O}:${E}`,h,{..._,weighted:L})).filter(Boolean),caption:(L)=>D.plain(L)||(B.name?B.name:`${h} ${B.props.icon??B.type}`).replace(/_/g,\" \"),label:()=>D.caption(D.plain(B.props.label)||M.title),text:(L)=>{let _=String(B.props[L]??\"\"),A=!S&&b[L]?.k===\"lit\"&&_.length>300,E=YQ(L,A);if(E)return{text:\"\",bind:E};return{text:D.plain(B.props[L])}},plain:(L)=>{if(L!==null&&typeof L===\"object\")return\"\";return String(L??\"\").slice(0,300)},value:(L)=>{let _=YQ(L);return _?{bind:_}:{[L]:B.props[L]}},shown:(L)=>YQ(L)??D.computed(L,B.props[L]),computed:(L,_)=>r(\"d\",`${O}.${L}`,null,_,D),keep:(L)=>{if(!D.blank)F.push([B,L])},inside:(L)=>{let _=B.props.value,A=L.map((w)=>w.value),E=B.type!==\"Choices\"?A.includes(_)?_:A[0]:(Array.isArray(_)?_:[]).filter((w,l,u)=>A.includes(w)&&u.indexOf(w)===l);if(JSON.stringify(E)===JSON.stringify(_))return;D.keep(E)},field:(L=(_)=>_)=>{let _;if(S)_=S.stored.get(OQ(b.bind))?.[0];else{let w=b.bind?.k===\"path\"&&b.bind.abs&&b.bind.segs.length===1?b.bind.segs[0]:null;_=J.get(w)}let A=m(h0,B.type),E=D.action((w)=>{if(A&&(i||!A(w)))return!1;let l=L(w);return l===void 0?!1:Q.change(B,l)});if(A)X.add(E);return{text:D.caption(B.props.label),bind:_,action:E,...A&&{inputMode:\"live\"}}},action:(L=()=>{let A=M.sheet?.add===B&&Q.nextId,E=Q.fire(B);if(E===\"\"&&A&&Q.nextId>A)Q.state[M.sheet.flag]=!1;return E},_=\"\")=>{let A=q(\"@\"+O+_,jQ(O+_));return WQ(S,A,L),A},form:()=>{let L=`${O}:open`;if(!J.has(L))return null;let _=B.children.find((w)=>w.type===\"Button\"&&KZ(w.props.action)),A=D.caption(_?.props.label),E=(w)=>()=>{return Q.state[L]=w,\"\"};return{type:\"column\",children:[{type:\"button\",text:A,action:D.action(E(!0),\"_open\"),variant:\"filled\",icon:\"Plus\"},{type:\"bottomSheet\",text:A,visibleBind:J.get(L),dismissAction:D.action(E(!1),\"_dismiss\"),children:D.children(!1,{...JQ,off:i||!Q.state[L],sheet:{flag:L,add:_}})}]}},modal:()=>{let L=k0(b.visible),_=(E)=>E.props.bind!==void 0||E.children.some(_),A=D.action(()=>{if(!L)return!1;return Q.write(L[0],L[1],{}),Q.recompute(),\"\"},\"_dismiss\");return{type:B.children.some(_)?\"bottomSheet\":\"dialog\",text:D.caption(B.props.title),dismissAction:A,children:D.children()}},list:()=>LZ(NQ,B,O,h,b,D,M.title),drawn:(L)=>{let _=!S&&f.get(B.name);return _?D.canvas(kQ(AZ(L,Q.state[_+\"_resting\"]?\"success\":\"accent\")),o.width,o.height,Boolean(Q.state[_+\"_on\"]),void 0,void 0,\"flat\"):null},canvas:(L,_,A,E=!1,w=void 0,l=void 0,u=void 0)=>{let p=q(\"surface:\"+O,jQ(O));return x.push({id:p,width:_,height:A,running:E,commands:L,line:h,model:w,taps:l,style:u}),{type:\"canvas\",text:D.label(),surfaces:[p]}},accent:SZ(KQ,QQ??\"clean\"),chart:()=>{let L=B.props.kind??\"bar\",_=D.label().slice(0,100),A=(Array.isArray(B.props.points)?B.props.points:[]).slice(-hZ),[E,w]=[[\"labels\",\"string\",\"label\"],[\"values\",\"number\",\"value\"]].map(([p,g,k])=>{let d=q(`chart:${O}:${p}`,jQ(`${O}_${p}`));return Y[d]=A.map((RQ)=>t(g,RQ[k])),P[d]={type:\"array\",maxItems:hZ,items:g},I.push(h),d}),l=A.map((p)=>t(\"string\",p.label)),u=B.props.bind&&D.field((p)=>p===\"\"||l.includes(p)?p:void 0);return{type:\"chart\",text:_,kind:L,categories:E,series:[{text:_,bind:w}],...u&&{action:u.action,selectedKeyBind:u.bind}}},table:()=>{let L=(Array.isArray(B.props.heads)?B.props.heads:[]).map((g)=>D.plain(g).slice(0,100)||\" \"),_=(Array.isArray(B.props.rows)?B.props.rows:[]).map((g)=>Array.isArray(g)?g:[g]),A=q(`table:${O}:rows`,jQ(`${O}_rows`)),E=(g)=>`c${g}`;Y[A]=_.map((g)=>({id:D.plain(g[0]).slice(0,128)||\" \",...Object.fromEntries(L.map((k,d)=>[E(d),D.plain(g[d]??\"\")]))})),P[A]={type:\"list\",maxItems:DQ,fields:{id:\"string\",...Object.fromEntries(L.map((g,k)=>[E(k),\"string\"]))}},I.push(h);let w=Y[A].map((g)=>g.id),l=B.props.bind&&D.field((g)=>g===\"\"||w.includes(g)?g:void 0),u=B.props.column,p=B.props.signs;return{type:\"table\",text:D.plain(B.props.label).slice(0,100)||D.caption(),bind:A,columns:L.map((g,k)=>({text:g,field:E(k)})),...Array.isArray(p)&&{variant:\"compare\",signs:p.map((g)=>D.plain(g).slice(0,16))},visibleRows:A0,...l&&{action:l.action,selectedKeyBind:l.bind},...l&&Number.isInteger(u)&&u>0&&u<L.length&&{markColumn:E(u)}}},tabs:()=>{let L=`${B.name}:tab`,_=B.children.slice(1),A=(Array.isArray(B.props.titles)?B.props.titles:[]).map((k)=>D.plain(k)),E=_.findIndex((k)=>!k.children.length),w=!B.name||!J.has(L)?\"a Tabs needs a line of its own, such as pages = Tabs(titles, groups), for the field of its open tab\":!_.length||_.length>30?`a Tabs has 1 to 30 groups, and this one has ${_.length}`:E>=0?`group ${E+1} of this Tabs is empty, and Alphy draws no empty group. Put a component into it`:null;if(w)return c(w),null;let u=A.length===_.length&&new Set(A).size===A.length&&A.every((k)=>k.trim()&&k.length<=100)?A:_.map((k,d)=>String(d+1));if(!u.includes(Q.state[L]))Q.state[L]=u[0];let p=Q.state[L],g=(k)=>{if(!u.includes(k))return!1;return Q.state[L]=k,\"\"};return{type:\"column\",children:[{type:\"tabs\",text:D.label(),bind:J.get(L),action:D.action(g),options:u.map((k)=>({text:k,value:k}))},..._.map((k,d)=>({type:\"column\",visibleBind:r(\"v\",`${O}.tab${d}`,null,u[d]===p,D),children:k.children.map((RQ,lZ)=>a(RQ,RQ.name??`${O}:tab${d}:${lZ}`,h,{...JQ,off:i||u[d]!==p,weighted:!0})).filter(Boolean)}))]}}},$Q=y(B,D);if(!$Q)return null;G.set($Q,h);for(let L of[\"visible\",\"enabled\"]){if(!b[L])continue;if(b[L].k!==\"lit\")$Q[L+\"Bind\"]=r(\"v\",`${O}.${L}`,b[L],B.props[L],D);else if(!B.props[L])$Q[L]=!1}if(B.props.weight!==void 0&&M.weighted)$Q.layout={...$Q.layout,weight:B.props.weight};if(B.props.fit)$Q.layout={...$Q.layout,fillWidth:!1};return $Q},NQ={kit:Q,name:q,walk:a,day:W,fields:J,lists:K,views:Y,viewSchemas:P,viewOwners:I,listRoots:U},UQ=Q.tree(),ZQ=a(UQ,\"root\",\"root\",{scope:null,weighted:!0}),uQ=[...n?[{type:\"text\",text:String(n),style:xZ.eyebrow}]:[],...UQ.type===\"Column\"?ZQ?.children??[]:[ZQ].filter(Boolean)];return{ui:{type:\"theme\",preset:QQ??\"clean\",...KQ&&{palette:KQ},cornerRadius:20,children:[{type:\"column\",style:{gap:\"medium\",...UQ.type===\"Column\"&&ZQ?.style,padding:\"medium\"},children:uQ}]},values:v,views:Y,viewSchemas:P,viewOwners:I,controls:z,liveIds:X,fixes:F,faults:j,owners:G,listRoots:U,drawn:x}}function m0(Q,Z,$,q){let J=Q.kinds?.[Z];if(J===\"list\")return Array.isArray($)?$.map((V)=>tQ(V,Q.lists[Z],q)):[];if(J===\"array\")return Array.isArray($)?$:[];return J===\"time\"||J===\"date\"?t(J,$,q):typeof $===\"number\"||typeof $===\"string\"?t(typeof $,$):$}function u0(Q,Z,$,q={}){let J={},V=uZ(Q);for(let[K,W]of Z.fields){let[H,j]=W.split(\".\"),z=m0(Z,K,Q.state[K],V);if(j)(J[H]??={})[j]=z;else J[H]=z}for(let K of Z.keep??[])J[K]=q[K];if(Z.anim)J[Z.anim.field]=Object.fromEntries(Z.anim.keys.map(([K,W])=>{let H=Q.state._run?.find((j)=>j.path===K);return[W,H?{from:H.from,to:H.to,start:H.start,end:H.end,at:H.at,loop:H.loop??0}:b0]}));if(Z.drag)J[Z.drag]=Q.state._drag??zQ;return{...J,...$.views,...$.values}}function x0(Q,Z,$){let q=Z.kinds??{},J=Q.nextId-1;for(let[K,W]of Z.fields){let[H,j]=W.split(\".\"),z=j?$[H]?.[j]:$[H];if(z===void 0)continue;if(q[K]===\"list\")Q.state[K]=(Array.isArray(z)?z:[]).map((X)=>{return J=Math.max(J,Number(/^r(\\d+)$/.exec(X.id)?.[1]??0)),{id:X.id,...Object.fromEntries(Z.lists[K].map(([C,G,U])=>[C,U===\"time\"?SQ(X[G]):X[G]]))}});else Q.state[K]=q[K]===\"time\"?SQ(z):q[K]===\"array\"&&Array.isArray(z)?[...z]:q[K]===\"record\"?{...z}:z}if(Z.drag)Q.state._drag={...zQ,...$[Z.drag]};Q.nextId=J+1;let V=Z.anim?Z.anim.keys.map(([K,W])=>({path:K,...$[Z.anim.field]?.[W]})).filter((K)=>K.end):[];if(V.length)Q.state._run=V;else delete Q.state._run;Q.recompute()}function c0(Q,Z){let $=new oQ(new pQ().feedText(Q.lines),!1);if($.nextId=Q.next,Q.shown)$.shown=Object.fromEntries(cQ(Q.shown).entries);return x0($,Q,Z),$}function pZ(Q,Z,$=Date.now()){let{state:q,event:J}=Q;if(J.type===\"preview\"||J.type===\"render\")return{state:q};let V=GQ.now;GQ.now=()=>$;let K;try{K=c0(Z,q);let W=Z.kinds??{},H=VZ(K,Z);if(Z.drag&&J.type===\"open\")K.state._drag=zQ;let j=J.type===\"open\"||J.type===\"timer\"&&(J.timerId===Z.anim?.field?Boolean(K.state._run):H.drawn.some((Y)=>Y.id===J.timerId&&Y.running)),X=J.type===(H.liveIds.has(J.actionId)?\"liveInput\":\"action\")?H.controls.get(J.actionId):j?()=>K.tick():J.type===\"pointer\"?()=>wZ(K,H.drawn,J):void 0;if(!X||X(J.value)===!1)return{state:q};for(let[Y,P]of Object.entries(W))if(P===\"list\"&&K.state[Y]?.length>(m(Z.caps,Y)??DQ)||P===\"array\"&&K.state[Y]?.length>T0)return{state:q};let C=!1;for(let[Y,P]of Z.fields){let[I,T]=P.split(\".\"),v=T?q[I]?.[T]:q[I],f=K.state[Y],x=typeof v;if(W[Y]||![\"string\",\"number\",\"boolean\"].includes(x)||(x===\"number\"?Number.isFinite(f):typeof f===x))continue;K.state[Y]=x===\"number\"?v:t(x,f),C=!0}if(C)K.recompute();let G=VZ(K,Z);if(G.fixes.length){for(let[Y,P]of G.fixes)K.write(Y.props.bind,P,{it:Y.row});K.recompute(),G=VZ(K,Z)}let U=u0(K,Z,G,q),F=JSON.stringify(G.ui)===JSON.stringify(H.ui)?{state:U}:{state:U,ui:G.ui};if(K.tripped||yQ(U)>I0)return{state:q};if(G.drawn.length){if(F.surfaces=vZ(G.drawn.map(({id:Y,commands:P})=>[Y,P])),J.type!==\"liveInput\")F.timers=[...G.drawn.filter((Y)=>Y.running).map(({id:Y})=>({id:Y,intervalMs:O0})),...K.state._run?[{id:Z.anim.field,intervalMs:E0}]:[]]}return F}catch(W){if(K?.tripped)return{state:q};throw W}finally{GQ.now=V}}__handle(pZ);})();";
 globalThis.compileStep = compileStep;
 globalThis.previewStep = previewStep;
 })();

@@ -80,10 +80,27 @@ function placeOf(name) {
  * $/NAME = VALUE is the line of the entry that it stands for (held), such as $/v of the control.
  */
 function lineOf(raw) {
-  const line = raw.trim(), word = wordOf(line), gone = /^delete\s+(\S+)$/.exec(line)?.[1];
+  const line = raw.trim(), word = wordOf(line), gone = /^delete\s+(\S+)$/.exec(line)?.[1], block = blockOf(line.split("\n")[0]);
   const [, value, plain] = /^(?:\$\/([\p{L}_][\p{L}\p{N}_]*)|([\p{L}_][\p{L}\p{N}_]*))\s*=(?!=)/u.exec(line) ?? [];
   const name = plain ?? (value && Object.values(READY).map(heldOf).find((entry) => entry?.sets === value)?.name);
-  return word ? { name: word, head: true, raw: line } : gone ? { gone } : name ? { name, raw: line } : null;
+  return word ? { name: word, head: true, raw: line } : gone ? { gone } : name ? { name, raw: line } : block ? { name: block.name, raw: line } : null;
+}
+/** The entry of a line table whose block starts at this line, such as the SVG block of picture, else undefined. */
+const blockOf = (line) => Object.values(READY).flatMap((ready) => ready.lines).find((entry) => entry.block?.test(line.trim()));
+/**
+ * The rows of the lines of a text: each line, and each block (blockOf) as one row with its lines, from its first line to its end line, or to
+ * the next line with a name when the end does not come.
+ */
+function rowsOf(lines) {
+  const rows = [];
+  let open = null;
+  for (const line of lines) {
+    if (open && !lineOf(line)) { rows[rows.length - 1] += `\n${line}`; if (open.end.test(line.trim())) open = null; continue; }
+    open = blockOf(line) ?? null;
+    if (open?.end.test(line.trim())) open = null;
+    rows.push(line);
+  }
+  return rows;
 }
 /**
  * A narration line: its sentence with each run of space as one space, cut to BUDGET.say, as say = "<JSON string>", so the host reads it as JSON.
@@ -104,7 +121,7 @@ function narrationLine(name, raw) {
  * misses names each library name that a line places and the library does not have (library.js missOf): the miss log of spec 12.8.
  */
 export function readTemplate(text) {
-  const [first = "", ...rest] = text.split("\n").filter((line) => line.trim() && !line.trim().startsWith("#")), word = wordOf(first), ready = READY[word];
+  const [first = "", ...rest] = rowsOf(text.split("\n").filter((line) => line.trim() && !line.trim().startsWith("#"))), word = wordOf(first), ready = READY[word];
   const faults = [], lines = [], misses = [], fault = (name, message) => { faults.push(`${name}: ${message}`); return message; };
   // A line reads only the values of its template, and a value of a line only beside that line, such as $/t beside play.
   const values = ready.values.filter((value) => !value.line || rest.some((raw) => lineOf(raw)?.name === value.line));
@@ -127,6 +144,13 @@ export function readTemplate(text) {
     }
     if (!entry) { fault(name, `the template ${word} has no line ${name}. Its lines are ${ready.text}`); continue; }
     if (lines.some((line) => line.name === name)) { fault(name, `this is a second line ${name}. Each line has its own name`); continue; }
+    // A block, such as the SVG of picture, is read by its entry and has no tree of a plan line.
+    if (entry.block) {
+      const tree = entry.read(raw), message = entry.fault(tree);
+      if (message) fault(name, message);
+      lines.push({ name, raw: raw.trim(), tree: message ? null : tree });
+      continue;
+    }
     const parsed = read(raw, parseLine);
     let tree = parsed instanceof DslError ? null : parsed.tree, message = parsed instanceof DslError ? parsed.message : null, source = raw.trim();
     if (missOf(tree)) misses.push(missOf(tree));
@@ -175,9 +199,9 @@ export function readTemplate(text) {
  * line of its name, and a new first line replaces the first line. A line with no name, such as prose or a fence, goes.
  */
 export function mergeTemplate(stored, reply) {
-  let lines = stored.split("\n").map(lineOf).filter((line) => line && !line.gone);
+  let lines = rowsOf(stored.split("\n")).map(lineOf).filter((line) => line && !line.gone);
   const last = (test) => lines.reduce((found, line, index) => (test(line) ? index : found), -1), at = (place) => (line) => !line.head && placeOf(line.name) === place;
-  for (const line of reply.split("\n").map(lineOf).filter(Boolean)) {
+  for (const line of rowsOf(reply.split("\n")).map(lineOf).filter(Boolean)) {
     if (line.gone) { lines = lines.filter((one) => one.head || one.name !== line.gone); continue; }
     const same = lines.findIndex((one) => (line.head ? one.head : !one.head && one.name === line.name));
     if (same >= 0) { lines[same] = line; continue; }

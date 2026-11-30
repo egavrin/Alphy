@@ -1,0 +1,5 @@
+app({{title}}, lang={{lang}}, preset="clean", palette={{palette}})
+need picture = drawing({{title}}, 300, 300, [{{shapes}}], style={{style}})
+$/v = {{held}}
+need v = input("choice", {{label}}, {{start}}, options={{options}}, variant="inline")
+need caption = content({{caption}}, variant="caption")

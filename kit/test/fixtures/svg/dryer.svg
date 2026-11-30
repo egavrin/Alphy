@@ -1,0 +1,60 @@
+<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <desc>Фен: воздух проходит через вентилятор и нагреватель, затем выходит горячим потоком.</desc>
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A9CFFF"/>
+      <stop offset="1" stop-color="#3971C7"/>
+    </linearGradient>
+    <linearGradient id="handle" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#84B8FA"/>
+      <stop offset="1" stop-color="#315EAA"/>
+    </linearGradient>
+    <linearGradient id="nozzle" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A7D7C7"/>
+      <stop offset="1" stop-color="#0E6B5B"/>
+    </linearGradient>
+    <linearGradient id="window" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFDF8"/>
+      <stop offset="1" stop-color="#DCEEE7"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="148" cy="266" rx="85" ry="9" fill="#EBDFCC"/>
+
+  <path d="M105 170 L151 176 L139 251 Q138 258 130 259 L111 259 Q103 258 104 250 L116 192 Z" fill="url(#handle)"/>
+  <path d="M118 201 Q122 198 127 201 L125 218 Q121 221 116 218 Z" fill="#0E6B5B"/>
+
+  <path d="M207 118 L243 126 Q249 128 249 134 L249 160 Q249 166 243 168 L207 176 Z" fill="url(#nozzle)"/>
+  <path d="M64 112 Q51 113 48 127 L48 160 Q50 176 65 179 L197 179 Q213 178 217 166 L217 124 Q213 112 197 112 Z" fill="url(#body)"/>
+  <path d="M71 123 L190 123 Q202 123 204 132 L204 159 Q202 168 190 168 L71 168 Q61 167 60 157 L60 134 Q61 124 71 123 Z" fill="url(#window)"/>
+
+  <path d="M67 130 L67 160 M73 129 L73 161" fill="none" stroke="#0E6B5B" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="99" cy="145" r="16" fill="#DCEEE7"/>
+  <path d="M99 145 C92 139 91 132 96 130 C102 130 104 137 99 145 Z M99 145 C108 142 113 145 111 150 C108 155 102 152 99 145 Z M99 145 C98 154 93 158 89 154 C86 150 92 146 99 145 Z" fill="#0E6B5B"/>
+  <circle cx="99" cy="145" r="3" fill="#FFFDF8"/>
+  <path d="M127 133 L132 157 L137 133 L142 157 L147 133 L152 157 L157 133 L162 157 L167 133 L172 157 L177 133" fill="none" stroke="#E4572E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M183 145 L193 145 M189 141 L193 145 L189 149" fill="none" stroke="#0E6B5B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <path d="M254 132 C262 128 267 128 276 130 M254 145 C263 145 270 145 280 145 M254 158 C262 162 268 162 276 160" fill="none" stroke="#E4572E" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M273 127 L277 130 L273 133 M277 142 L281 145 L277 148 M273 157 L277 160 L273 163" fill="none" stroke="#E4572E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <path d="M99 126 L99 89 L53 89" fill="none" stroke="#1E2B28" stroke-width="1.2"/>
+  <circle cx="99" cy="126" r="2.5" fill="#1E2B28"/>
+  <text x="14" y="81" font-family="Nunito, sans-serif" font-size="14" font-weight="600" fill="#1E2B28">Вентилятор</text>
+
+  <path d="M151 132 L151 58 L172 58" fill="none" stroke="#1E2B28" stroke-width="1.2"/>
+  <circle cx="151" cy="132" r="2.5" fill="#1E2B28"/>
+  <text x="164" y="49" font-family="Nunito, sans-serif" font-size="14" font-weight="600" fill="#1E2B28">Нагреватель</text>
+
+  <path d="M267 145 L267 102 L244 102" fill="none" stroke="#1E2B28" stroke-width="1.2"/>
+  <circle cx="267" cy="145" r="2.5" fill="#1E2B28"/>
+  <text x="185" y="91" font-family="Nunito, sans-serif" font-size="14" font-weight="600" fill="#1E2B28">Горячий воздух</text>
+
+  <path d="M65 145 L33 145 L33 193" fill="none" stroke="#1E2B28" stroke-width="1.2"/>
+  <circle cx="65" cy="145" r="2.5" fill="#1E2B28"/>
+  <text x="14" y="210" font-family="Nunito, sans-serif" font-size="14" font-weight="600" fill="#1E2B28">Воздух</text>
+
+  <path d="M122 209 L157 209 L157 225" fill="none" stroke="#1E2B28" stroke-width="1.2"/>
+  <circle cx="122" cy="209" r="2.5" fill="#1E2B28"/>
+  <text x="163" y="231" font-family="Nunito, sans-serif" font-size="14" font-weight="600" fill="#1E2B28">Выключатель</text>
+</svg>

@@ -117,7 +117,7 @@ class ChatCardPreviewTest {
         assertTrue("$what: expected $expected, was $actual", abs(expected.toFloat() - actual.toFloat()) <= 2f)
 
     /** The chat with the card of the app of the test asset [plan], after [label] shows in it. */
-    private fun inChat(plan: String, label: String, block: (ActivityScenario<*>) -> Unit) = chatWithAppCard("chat-card-preview", plan, robot) { scenario ->
+    private fun inChat(plan: String, label: String, block: (ActivityScenario<*>) -> Unit) = chatWithAppCard("chat-card-preview", robot.testAsset(plan), robot) { scenario ->
         robot.waitUntil { robot.composedTextIn(scenario, CHAT_CARD_TAG, label) }
         robot.awaitFrames(10)
         block(scenario)

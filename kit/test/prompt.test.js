@@ -56,12 +56,20 @@ test("prompt (task 1): the section Change is one paragraph that names the change
   expect(changeText({ request: "Add a note", plan: "P\n\n" })).toBe(`Add a note\n\nYour app file:\nP\n\n${change}`);
 });
 
+test("svg pictures: the task text of a screen call carries the level of drawing of its mode, and prompt.json holds each level for the host", () => {
+  const { LEVELS, taskText } = prompts;
+  expect(Object.keys(LEVELS)).toEqual(["simple", "medium"]);
+  expect(taskText({ request: "Покажи фен", level: "simple" })).toBe(`User request: Покажи фен\n${LEVELS.simple}\n${taskText({ request: "Покажи фен" }).slice("User request: Покажи фен\n".length)}`);
+  expect([/10 to 14 elements/.test(LEVELS.simple), /18 to 26 elements/.test(LEVELS.medium)]).toEqual([true, true]);
+  expect(promptAsset().pictureLevels).toEqual(LEVELS);
+});
+
 test("prompt.json (task 1): it holds each section of prompt.md and the two templates, and a filled template is the text that the model check sends", () => {
   const asset = promptAsset();
-  expect(Object.keys(asset)).toEqual(["system", "repair", "dialogue", "change", "repairTask", "changeTask", "template", "templateLibrary", "templateRepairTask", "templateChangeTask", "templateRestTask", "templateHead", "templateData", "dataHead"]);
+  expect(Object.keys(asset)).toEqual(["system", "repair", "dialogue", "change", "repairTask", "changeTask", "template", "templateLibrary", "templateRepairTask", "templateChangeTask", "templateRestTask", "templateHead", "templateData", "dataHead", "pictureLevels"]);
   expect([asset.system, asset.repair, asset.dialogue, asset.change, asset.template]).toEqual([SECTIONS.System, SECTIONS.Repair, SECTIONS.Dialogue, SECTIONS.Change, SECTIONS.Template]);
-  // templateHead is the source of the pattern of a first line, not a text of the prompt, so it is short.
-  const { templateHead, dataHead, templateLibrary, ...texts } = asset;
+  // templateHead is the source of the pattern of a first line, not a text of the prompt, so it is short. pictureLevels holds a text for each level.
+  const { templateHead, dataHead, templateLibrary, pictureLevels, ...texts } = asset;
   expect(templateLibrary).toBe(SECTIONS["Template library"]);
   expect(templateHead).toBe(TEMPLATE_HEAD.source);
   expect(new RegExp(dataHead).test('chart("T", lang="en")') && !new RegExp(dataHead).test('scene("T", lang="en")')).toBe(true);
@@ -229,12 +237,12 @@ test("eachTemplateExampleCompilesClean", async () => {
     expect([request, step.result.faults, step.result.leftOut, step.result.definition === null]).toEqual([request, [], [], false]);
     words.push(step.result.template);
   }
-  expect([...new Set(words)].sort()).toEqual(["cells", "collect", "items", "predict", "scene", "show"]);
+  expect([...new Set(words)].sort()).toEqual(["cells", "collect", "items", "picture", "predict", "scene", "show"]);
   expect(outside.length).toBeGreaterThan(0);
 });
 
 test("each example of Template compiles clean with its narration", async () => {
-  // Plan "one scene", Task 26: each template example teaches the narration lines, and one of them is a steps scene with one say line for each step.
+  // Plan "one scene", Task 26: each template example teaches the narration lines, and a steps scene and a steps picture have one say line for each step.
   let stepped = 0;
   for (const [request, reply, step] of await exampleSteps()) {
     if (step.kind === "outside") continue;
@@ -243,7 +251,7 @@ test("each example of Template compiles clean with its narration", async () => {
     const steps = /^control = steps\("[^"]*", \[(.*?)\]/m.exec(reply);
     if (steps) { stepped++; expect([request, says.length]).toEqual([request, steps[1].split(",").length]); }
   }
-  expect(stepped).toBe(1);
+  expect(stepped).toBe(2);
 });
 
 test("theTemplateSectionStatesTheBudget", () => {
@@ -274,7 +282,7 @@ test("theBundleReadsATemplate", async () => {
 test("theRestSectionChangesNoHash", () => {
   // The hashes of the free records and of the records of gate 2b: the rest section came after them.
   const { PROMPT_HASH, TEMPLATE_HASH, hashOf } = prompts, rest = SECTIONS["Template rest"];
-  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "6e0d10e68e71"]);
+  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "49db5430614c"]);
   expect(rest?.length).toBeGreaterThan(100);
   const copy = { ...SECTIONS, "Template rest": `${rest} Write it.` };
   expect([hashOf(["System", "Repair", "Dialogue", "Change"], copy), hashOf(["Template", "Template repair", "Template change"], copy)]).toEqual([PROMPT_HASH, TEMPLATE_HASH]);
@@ -291,7 +299,7 @@ const DATA_EXAMPLES = [...DATA.matchAll(/^Request: (.*)\n((?:Source \[\d+\] exce
 
 test("the data family has its own section and hash, and the explain sections and hashes stay (block 2 plan, D1)", () => {
   const { PROMPT_HASH, TEMPLATE_HASH, DATA_HASH, hashOf } = prompts;
-  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "6e0d10e68e71"]);
+  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "49db5430614c"]);
   expect(DATA_HASH).toBe(hashOf(["Template data", "Template repair", "Template change"]));
   expect([DATA_HASH === TEMPLATE_HASH, DATA_HASH === PROMPT_HASH]).toEqual([false, false]);
   // The explain prompt does not grow: it names no data form.

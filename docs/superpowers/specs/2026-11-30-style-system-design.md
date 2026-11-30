@@ -144,7 +144,7 @@ Source: `github.com/DozenTwelve/Papermorph` (MIT), read on 2026-11-29 and 2026-1
 - Checks that a machine runs before a person looks: a text cut by an edge, a text under a second element, a collision of an arrow and a text. This is the neatness check of stage 2.
 - Not taken: a picture that an image model paints at request time. The owner: «дело не в цене, а в скорости. 12с превратятся в 60». Nothing on the path of a request may add such a wait. Painted pictures stay a work of the content base, made before a request.
 
-## 5c. Pictures through SVG (direction, not yet a stage)
+## 5c. Pictures through SVG (the experiment; the stage is in `2026-11-30-svg-pictures-design.md`, released with Alpha 32)
 
 The owner, on 2026-11-30: «может через svg будет лучше? и надежнее?», then «в будущем я смогу сделать модель, которая специализируется на генерации svg - и мы сможем унифицировать изображения и svg на лету. Все будет через svg». After the first pictures: «svg на голову-две лучше». On streaming: «это обязательно надо использовать».
 

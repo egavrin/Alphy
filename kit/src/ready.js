@@ -15,6 +15,7 @@ import { PREDICT } from "../templates/predict.js";
 import { SHOW } from "../templates/show.js";
 import { SET } from "../templates/set.js";
 import { READ } from "../templates/read.js";
+import { PICTURE } from "../templates/picture.js";
 
 /** The entry of each template by its word: its line table and its ready plan as plan. */
 export const READY = {};
@@ -24,7 +25,7 @@ export function register(table, plan) {
   return READY[table.word];
 }
 // The explain family first, then the data family, then the tasks (stage B), then show, set, and read (content base): placeOf takes the first table that names a line.
-for (const table of [SCENE, ITEMS, CELLS, COMPARE, TABLE, CHART, NODATA, COLLECT, PREDICT, SHOW, SET, READ]) register(table, PLANS[table.word]);
+for (const table of [SCENE, ITEMS, CELLS, COMPARE, TABLE, CHART, NODATA, COLLECT, PREDICT, SHOW, SET, READ, PICTURE]) register(table, PLANS[table.word]);
 
 /**
  * The surface style of the drawing of each form head of templateHead (app/src/main/assets/appfile/prompt.json), which the host reads
@@ -44,6 +45,7 @@ export const FORMS = {
   table: "flat", // rows and columns of values, with no drawing
   chart: "flat", // a chart of values
   nodata: "flat", // a text that no source holds the values, with no drawing
+  picture: "flat", // an SVG picture, drawn as its SVG says
 };
 /** The words of the data family. */
 export const DATA_WORDS = new Set(Object.values(READY).filter((entry) => entry.family === "data").map((entry) => entry.word));
