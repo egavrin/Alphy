@@ -44,6 +44,19 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
 
+/**
+ * The place of the text of a note beside its dot: at the right or the left of the dot, on its row or one or two rows above or below. The
+ * place lies inside the plot [area], crosses no [placed] note, and covers the fewest [traced] points of the series. Null when no place is free.
+ */
+internal fun noteSpot(dot: Offset, text: Size, area: Rect, gap: Float, placed: List<Rect>, traced: List<Offset>): Rect? =
+    listOf(0f, -1f, 1f, -2f, 2f).flatMap { shift ->
+        // A row that would leave the area moves to its edge, so the note of a point at the top or the bottom stays beside its dot.
+        val top = (dot.y - text.height / 2f + shift * (text.height + 2f)).coerceAtMost(area.bottom - text.height).coerceAtLeast(area.top)
+        listOf(dot.x + gap, dot.x - gap - text.width).map { x -> Rect(Offset(x, top), text) }
+    }.filter { rect ->
+        rect.left >= area.left && rect.right <= area.right && rect.top >= area.top && rect.bottom <= area.bottom && placed.none { it.inflate(2f).overlaps(rect) }
+    }.minByOrNull { rect -> traced.count { rect.inflate(2f).contains(it) } }
+
 /** The languages with a decimal comma, the words of 10^6, 10^9, and 10^12, and the digits of a power (kit/src/form-data.js dataNumber). */
 private val COMMA = setOf("de", "es", "it", "pt", "tr", "ru", "fr", "pl", "uk")
 private val WORDS = mapOf("ru" to listOf("млн", "млрд", "трлн"), "en" to listOf("million", "billion", "trillion"))
@@ -255,14 +268,11 @@ private fun axisOf(values: List<Double>, log: Boolean): PlotAxis {
                 notes.filter { xAxis.holds(it.x) && yAxis.holds(it.y) }.forEach { note ->
                     val dot = at(note.x, note.y)
                     val laid = measurer.measure(note.text, noteStyle)
-                    val (w, h) = laid.size.width.toFloat() to laid.size.height.toFloat()
-                    val spot = listOf(0f, -1f, 1f, -2f, 2f).flatMap { shift ->
-                        listOf(dot.x + gap, dot.x - gap - w).map { x -> Rect(Offset(x, dot.y - h / 2f + shift * (h + 2f)), Size(w, h)) }
-                    }.filter { rect ->
-                        rect.left >= area.left && rect.right <= area.right && rect.top >= area.top && rect.bottom <= area.bottom && placed.none { it.inflate(2f).overlaps(rect) }
-                    }.minByOrNull { rect -> traced.count { rect.inflate(2f).contains(it) } } ?: return@forEach
+                    val spot = noteSpot(dot, Size(laid.size.width.toFloat(), laid.size.height.toFloat()), area, gap, placed, traced) ?: return@forEach
                     placed += spot
-                    drawCircle(under, 6.dp.toPx(), dot); drawCircle(scheme.onSurface, 4.dp.toPx(), dot)
+                    // The dark dot marks a place on a line. A point of a dots series keeps its dot in the color of the series.
+                    val onDot = series.any { one -> one.kind == "dots" && one.points.any { it.first == note.x && it.second == note.y } }
+                    if (!onDot) { drawCircle(under, 6.dp.toPx(), dot); drawCircle(scheme.onSurface, 4.dp.toPx(), dot) }
                     drawRect(under, spot.topLeft, spot.size, alpha = .85f)
                     drawText(laid, topLeft = spot.topLeft)
                 }

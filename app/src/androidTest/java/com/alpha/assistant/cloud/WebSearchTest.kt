@@ -169,6 +169,27 @@ class WebSearchTest {
         assertEquals(listOf(prose, ""), search("Здания").map { it.summary })
     }
 
+    /**
+     * The live run of 2026-12-01: the provider cited a page of a report as file.pdf#page=16, the source list named file.pdf, and the request
+     * failed with "Search returned no usable sources". A listed source takes the excerpts of a cited address that differs only by its
+     * fragment.
+     */
+    @Test fun aListedSourceMatchesACitedPageOfIt() {
+        account = AiProvider.OPENAI
+        val file = "https://example.org/report.pdf"
+        val prose = "Solar cost fell to 43 dollars. "
+        val cite = "([example.org]($file#page=16))"
+        reply = openAiSearchReply(prose + cite + "\n| 2024 | 43 |\n" + entries(sourceEntry(file, "Report")), listOf("$file#page=15"),
+            citation("$file#page=16", prose.length, cite))
+        val sources = search("Cost")
+        assertEquals(listOf(file), sources.map { it.url })
+        assertEquals("Solar cost fell to 43 dollars.\n| 2024 | 43 |", sources.single().summary)
+        // An address that differs by more than the fragment is still no match.
+        reply = openAiSearchReply(prose + cite + "\n" + entries(sourceEntry("https://example.org/other.pdf", "Other")), emptyList(),
+            citation("$file#page=16", prose.length, cite))
+        assertEquals("search_no_usable_results", failure("Cost").code)
+    }
+
     /** F1: each call of a spoken request of the voice mode asks for the priority tier, and its search for the low reasoning level. The search call builds its own body. */
     @Test fun aSpokenOpenAiSearchAsksForThePriorityTier() {
         account = AiProvider.OPENAI

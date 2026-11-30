@@ -67,6 +67,14 @@ class PlotWorkflowTest {
         }
     }
 
+    /** The live screen of 2026-12-01: six of seven dots had a note, and the dark dot of each note hid the color of the series. */
+    @Test fun aNoteOnADotKeepsTheColorOfItsSeries() {
+        val points = listOf(2012.0 to 0.63, 2014.0 to 0.71, 2016.0 to 0.79)
+        val plot = plot("ImageNet", "Год", "Доля", "ru", series("dots", "Модели", points))
+            .put("notes", JSONArray(points.mapIndexed { index, (x, y) -> note(x, y, "M$index") }))
+        withSavedPlot(plot) { _ -> assertTrue(colorsIn(settled(plot)).getValue("primary") > 40) }
+    }
+
     /** The host refuses a wrong plot node: too many series, points, or notes, a point that is no pair of numbers, or a wrong kind or scale. */
     @Test fun aWrongPlotNodeIsRefused() {
         val line = series("line", "Ряд", (0 until 10).map { it.toDouble() to it * 2.0 })

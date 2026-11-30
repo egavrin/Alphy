@@ -12,6 +12,8 @@ import { dataNumber, numbersIn } from "../src/form-data.js";
 import { PLOT_BUDGET } from "../templates/plot.js";
 
 const nodeOf = (ui, type) => nodes(ui, (node) => node.type === type)[0];
+/** The value that the host check of a searched form refuses for these source excerpts, or null. */
+const refused = (text, excerpts) => checkData(text, { excerpts, site: "s.org", time: "t" }).rejected;
 const HEAD = 'plot("Рост и функции", lang="ru", palette="teal", x="Время, с", y="Путь, м")';
 const CARD = 'card = card("Главное", "Путь растёт быстрее времени.")';
 const file = (...lines) => [HEAD, ...lines, CARD].join("\n") + "\n";
@@ -80,9 +82,9 @@ test("the host check of a searched plot: each X and Y of a line, dots, and a not
   const text = 'plot("Модели", lang="ru", x="Год", y="Параметры", scale="log")\ns1 = line("Модели", [[2018, 110000000], [2019, 1500000000]])\n'
     + 's2 = curve("Тренд", pow(10, x - 2010), 2018, 2019)\nn1 = note(2019, 1500000000, "GPT-2")\ncard = card("Рост", "Модели выросли.")\n';
   const excerpts = "BERT-Base (2018) — 110 млн параметров. GPT-2 (2019) — 1,5 млрд параметров.";
-  expect(checkData(text, { excerpts, site: "s.org", time: "t" }).rejected).toBe(null);
-  expect(checkData(text, { excerpts: excerpts.replace("1,5 млрд", "1,6 млрд"), site: "s.org", time: "t" }).rejected).toBe("1500000000");
-  expect(checkData(text.replace("n1 = note(2019,", "n1 = note(2020,"), { excerpts, site: "s.org", time: "t" }).rejected).toBe("2020");
+  expect(refused(text, excerpts)).toBe(null);
+  expect(refused(text, excerpts.replace("1,5 млрд", "1,6 млрд"))).toBe("1500000000");
+  expect(refused(text.replace("n1 = note(2019,", "n1 = note(2020,"), excerpts)).toBe("2020");
   expect(numbersIn("1,5 млрд и 110 миллионов, 42 million", true)).toEqual(["1.5", "1500000000", "110", "110000000", "42", "42000000"]);
 });
 
@@ -104,7 +106,7 @@ test("a whole year on the X axis of a searched plot passes inside the span of th
   // The live reply of 2026-12-01: the source gives the first and the last year and the values in their order.
   const excerpts = 'Ряд годовых средних с 1959 по 2025 год. x-axis "Год" 1959 --> 2025, line [315.98, 316.91, 317.64, 427.35]';
   const plot = (points, note = "") => `plot("CO₂", lang="ru", x="Год", y="ppm")\ns1 = line("Мауна-Лоа", [${points}])\n${note}card = card("Рост", "Концентрация растёт.")\n`;
-  const check = (text) => checkData(text, { excerpts, site: "s.org", time: "t" }).rejected;
+  const check = (text) => refused(text, excerpts);
   expect(check(plot("[1959, 315.98], [1960, 316.91], [1961, 317.64], [2025, 427.35]"))).toBe(null);
   expect(check(plot("[1959, 315.98], [1960, 316.91]", 'n1 = note(1960, 316.91, "1960")\n'))).toBe(null);
   // A year outside the span, a value that no excerpt holds, and an X that is no year are still refused.
@@ -120,22 +122,25 @@ test("a scale letter straight after a number of an excerpt counts: 340M, 1.5B, 1
   expect(numbersIn("5 MB, 3 m, 2 Tesla, 7 Bq", true)).toEqual(["5", "3", "2", "7"]);
   expect(numbersIn("340M")).toEqual(["340"]);
   const text = 'plot("Модели", lang="ru", x="Год", y="Параметры", scale="log")\ns1 = line("Модели", [[2018, 340000000], [2019, 1500000000]])\ncard = card("Рост", "Модели выросли.")\n';
-  expect(checkData(text, { excerpts: "| 2018 | BERT-Large | 340M |\n| 2019 | GPT-2 | 1.5B |", site: "s.org", time: "t" }).rejected).toBe(null);
-  expect(checkData(text, { excerpts: "| 2018 | BERT-Large | 340M |\n| 2019 | GPT-2 | 1.6B |", site: "s.org", time: "t" }).rejected).toBe("1500000000");
+  expect(refused(text, "| 2018 | BERT-Large | 340M |\n| 2019 | GPT-2 | 1.5B |")).toBe(null);
+  expect(refused(text, "| 2018 | BERT-Large | 340M |\n| 2019 | GPT-2 | 1.6B |")).toBe("1500000000");
 });
 
 test("addendum 2: a searched date inside a year is X as a year with a fraction, and the host check reads its year", () => {
   const text = 'plot("Цена генома", lang="ru", x="Год", y="Доллары", scale="log")\ns1 = line("Геном", [[2001.67, 95263072], [2002.17, 70175437]])\n'
     + 'n1 = note(2001.67, 95263072, "Начало")\ncard = card("Цена", "Геном подешевел.")\n';
   const excerpts = "сентябрь 2001 — 95 263 072\nмарт 2002 — 70 175 437";
-  expect(checkData(text, { excerpts, site: "genome.gov", time: "t" }).rejected).toBe(null);
-  expect(checkData(text.replace("70175437", "70175438"), { excerpts, site: "genome.gov", time: "t" }).rejected).toBe("70175438");
-  expect(checkData(text.replace("2002.17", "2003.17"), { excerpts, site: "genome.gov", time: "t" }).rejected).toBe("2003");
+  expect(refused(text, excerpts)).toBe(null);
+  expect(refused(text.replace("70175437", "70175438"), excerpts)).toBe("70175438");
+  expect(refused(text.replace("2002.17", "2003.17"), excerpts)).toBe("2003");
+  // The live run of 2026-12-01: a source that writes the date itself as 2015.9 holds that X, so the check reads the year only for an X that no excerpt holds.
+  const read = 'plot("ImageNet", lang="ru", x="Год", y="%")\ns1 = line("По графику", [[2013, 63.5], [2015.9, 78.5]])\ncard = card("Рост", "Точность росла.")\n';
+  expect(refused(read, "| 2013 | 63.5% |\n| 2015.9 | 78.5% |")).toBe(null);
 });
 
 test("a source mark in a cell is no value of the host check (fault 6), and a number in the exponent form is one number", () => {
   const text = 'table("Электроэнергия", lang="ru")\nhead = head(["Кто", "ТВт·ч", "Источник"])\nr1 = row("Дата-центры", [415, "IEA [1]"])\nr2 = row("Франция", ["449,2 [1, 2]", "RTE [2]"])\ncard = card("Главное", "Дата-центры как страна.")\n';
-  expect(checkData(text, { excerpts: "Дата-центры — 415 ТВт·ч, Франция — 449,2 ТВт·ч.", site: "s", time: "t" }).rejected).toBe(null);
+  expect(refused(text, "Дата-центры — 415 ТВт·ч, Франция — 449,2 ТВт·ч.")).toBe(null);
   expect(numbersIn("1.8982e+27")).toEqual(["1.8982e+27"]);
 });
 

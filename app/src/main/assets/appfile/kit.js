@@ -5085,14 +5085,15 @@ const SOURCE_MARK = /\[\d+(?:\s*[,–-]\s*\d+)*\]/gu;
  * The values of the cells and points of a data form that the host check reads: no label, no head, and no column that only counts the rows.
  * A point of a plot series of the kind line or dots and a note give their X and Y. A curve has no value to check: a formula gives it.
  */
-function checkedValues(read, span) {
+function checkedValues(read, span, known) {
   // An X from 1000 to 3000 with a fraction is a date inside a year, such as 2001.67 for «сентябрь 2001»: the check reads its year (addendum 2).
+  // An X that an excerpt holds as written, such as 2015.9 of a source that read its points from a graph, stays as written.
   // A whole year inside the span of the years of the excerpts is a place on the axis, with no check: a source that writes "1959 to 2025" and
   // its values in their order writes no year between. Each Y stays checked.
   const year = (node) => {
     const x = numberOf(node), dated = x >= 1000 && x < 3000;
     if (dated && Number.isInteger(x) && span && x >= span[0] && x <= span[1]) return undefined;
-    return dated && !Number.isInteger(x) ? String(Math.floor(x)) : cellText(node);
+    return dated && !Number.isInteger(x) && !known.has(String(x)) ? String(Math.floor(x)) : cellText(node);
   };
   const rows = read.lines.filter((line) => line.tree?.k === "call" && line.tree.name === "row").map((line) => line.tree.args[1].items.map(cellText));
   const points = read.lines.filter((line) => line.tree?.k === "call" && line.tree.name === "point").map((line) => cellText(line.tree.args[1]));
@@ -5113,7 +5114,7 @@ function checkedValues(read, span) {
 function checkSource(read, { excerpts, site, time }) {
   const known = new Set(numbersIn(excerpts, true)), years = [...known].map(Number).filter((year) => Number.isInteger(year) && year >= 1000 && year < 3000);
   const span = years.length > 1 ? [Math.min(...years), Math.max(...years)] : null;
-  const rejected = checkedValues(read, span).find((value) => numbersIn(value.replace(SOURCE_MARK, "")).some((number) => !known.has(number)));
+  const rejected = checkedValues(read, span, known).find((value) => numbersIn(value.replace(SOURCE_MARK, "")).some((number) => !known.has(number)));
   if (rejected !== undefined) return { text: rejectFile(read.lines[0].tree, rejected), rejected };
   return { line: `source = source(${show({ k: "lit", v: site })}, ${show({ k: "lit", v: time })})` };
 }

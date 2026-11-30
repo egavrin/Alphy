@@ -99,8 +99,8 @@ internal class OpenAiSearch(private val endpoints: Endpoints, private val model:
         val sources = citedSources(answer.toString(), cited)
         // No line of the prose is lost: a line of a citation whose URL the source list does not name, and each line of a reply with no
         // citation mark, goes to the first source. A second search of 2026-11-30 gave its source an empty excerpt beside a reply with the list.
-        val kept = sources.map { it.url }.toSet()
-        val loose = lines.filter { (_, urls) -> urls.none(kept::contains) }.map { it.first }
+        val kept = sources.map { it.url.withoutFragment() }.toSet()
+        val loose = lines.filter { (_, urls) -> urls.none { it.withoutFragment() in kept } }.map { it.first }
         if (loose.isEmpty() || sources.isEmpty()) return sources
         val first = sources[0]
         return listOf(first.copy(summary = (first.summary.lines() + loose).filter { it.isNotEmpty() }.distinct().joinToString("\n").take(MAX_EXCERPT))) + sources.drop(1)
@@ -228,17 +228,24 @@ internal class DeepSeekSearch(private val endpoints: Endpoints, private val http
  */
 private fun citedSources(answer: String, cited: Map<String, List<String>>, dates: Map<String, String> = emptyMap()): List<Source> {
     val list = runCatching { JSONArray(answer.substring(sourceListStart(answer))) }.getOrNull()
+    // A provider cites a page of a file as file.pdf#page=16, and the list of the model names file.pdf: the two match without the fragment.
+    val pages = LinkedHashMap<String, MutableList<String>>()
+    for ((url, excerpts) in cited) pages.getOrPut(url.withoutFragment()) { mutableListOf() } += excerpts
+    val pageDates = dates.mapKeys { it.key.withoutFragment() }
     val results = list.objects().mapNotNull { entry ->
         val url = entry.opt("url") as? String ?: return@mapNotNull null
         val title = entry.opt("title") as? String ?: return@mapNotNull null
         val date = entry.opt("publishedAt").takeUnless { it == JSONObject.NULL }
-        val excerpts = cited[url]
+        val excerpts = pages[url.withoutFragment()]
         if (excerpts == null || date != null && date !is String) return@mapNotNull null
         // A date that the provider gave for the page wins over the date in the model JSON.
-        contractSource(url, title, excerpts, dates[url] ?: date)
+        contractSource(url, title, excerpts, pageDates[url.withoutFragment()] ?: date)
     }.distinctBy { it.url }
     return contractResults(cited.isNotEmpty(), results)
 }
+
+/** The address with no fragment, such as #page=16 of a file. */
+private fun String.withoutFragment() = substringBefore('#')
 
 /** One source under the output contract (spec 9.2), or null when its URL or title is not usable. */
 private fun contractSource(url: String, title: String, excerpts: List<String>, date: String?, siteName: String? = null,

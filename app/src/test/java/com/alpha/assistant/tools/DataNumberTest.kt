@@ -1,11 +1,14 @@
 package com.alpha.assistant.tools
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** The number format and the round ticks of the data parts (brief-plot A2 and B), against the case table of the kit. */
+/** The number format, the round ticks, and the place of a note of the data parts (brief-plot A2 and B), against the case table of the kit. */
 class DataNumberTest {
     /** The case table that kit/test/template-plot.test.js reads too. Gradle runs a unit test in the module directory. */
     private val cases = Regex("""\["([a-z]+)",\s*([-+.\deE]+),\s*"([^"]*)"]""")
@@ -42,5 +45,17 @@ class DataNumberTest {
             assertTrue("$low..$high: $ticks", ticks.size in 3..5 && ticks.first() <= low && ticks.last() >= high)
             assertTrue("$low..$high: $ticks", listOf(1.0, 2.0, 5.0).any { Math.abs(it - mantissa) < 1e-9 })
         }
+    }
+
+    /** The live screen of 2026-12-01: the note of the last point, at the top right, stood two rows down, under the dot of its neighbor. */
+    @Test fun aNoteOfAPointAtAnEdgeStaysOnTheRowOfItsDot() {
+        val area = Rect(100f, 50f, 900f, 450f)
+        val text = Size(116f, 40f)
+        val top = Rect(Offset(748f, 50f), text)
+        assertEquals(top, noteSpot(Offset(880f, 60f), text, area, 16f, emptyList(), listOf(Offset(748f, 105f))))
+        assertEquals(Rect(Offset(136f, 410f), text), noteSpot(Offset(120f, 445f), text, area, 16f, emptyList(), emptyList()))
+        // A place that a placed note holds is not free, and a text wider than the area has no place.
+        assertEquals(Rect(Offset(748f, 124f), text), noteSpot(Offset(880f, 60f), text, area, 16f, listOf(top), emptyList()))
+        assertEquals(null, noteSpot(Offset(500f, 200f), Size(900f, 40f), area, 16f, emptyList(), emptyList()))
     }
 }
