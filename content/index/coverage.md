@@ -12,6 +12,7 @@ Written by `bun content/build.js`. Do not edit.
 | arts.folk_toys_patterns | picture | 0 | 0 | 7 |
 | arts.great_artists | picture | 0 | 0 | 2 |
 | arts.music_from_the_world | picture | 0 | 0 | 5 |
+| arts.music_from_the_world | sound | 0 | 0 | 3 |
 | arts.music_genres_composers | picture | 0 | 0 | 3 |
 | arts.music_listening | picture | 0 | 0 | 4 |
 | arts.music_listening | sound | 0 | 0 | 4 |
@@ -250,6 +251,7 @@ Written by `bun content/build.js`. Do not edit.
 | world.seeds_pollination | screen | 0 | 0 | 1 |
 | world.sky_patterns | screen | 0 | 0 | 1 |
 | world.sound | picture | 0 | 0 | 2 |
+| world.sound | sound | 0 | 0 | 1 |
 | world.states_of_matter | picture | 0 | 0 | 3 |
 | world.states_of_matter | screen | 0 | 0 | 2 |
 | world.sunlight_warmth | picture | 0 | 0 | 1 |
@@ -265,4 +267,4 @@ Written by `bun content/build.js`. Do not edit.
 | world.wild_animals | sound | 0 | 0 | 2 |
 | world.young_and_parents | picture | 0 | 0 | 1 |
 | world.young_and_parents | screen | 0 | 0 | 1 |
-| All | | 4 | 0 | 928 |
+| All | | 4 | 0 | 932 |

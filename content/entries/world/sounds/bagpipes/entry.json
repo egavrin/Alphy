@@ -1,0 +1,42 @@
+{
+ "id": "world.sounds.bagpipes",
+ "kind": "sound",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "звук волынки"
+  ],
+  "en": [
+   "bagpipes drone"
+  ]
+ },
+ "line": {
+  "ru": "Звук волынки.",
+  "en": "Bagpipes drone."
+ },
+ "words": {
+  "ru": [
+   "волынка",
+   "звук"
+  ],
+  "en": [
+   "bagpipes",
+   "sound"
+  ]
+ },
+ "topics": [
+  "arts.music_from_the_world"
+ ],
+ "ages": [
+  7,
+  10
+ ],
+ "source": {
+  "made": "sound model",
+  "credit": "ElevenLabs",
+  "link": ""
+ },
+ "recipe": "One set of bagpipes plays a short chanter phrase over its steady drone. All sound comes from that single instrument. For a young child. Start the sound immediately and let it end naturally in four seconds. No speech, background or other source.",
+ "file": "sound.ogg",
+ "seconds": 4.0
+}
