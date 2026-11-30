@@ -6,7 +6,7 @@ import { parseExpression, show } from "../src/dsl.js";
 import { KINDS, PROPERTIES } from "../src/kinds.js";
 import { BUDGET, CAPTION, CONTROL_LINE, CONTROL_VALUE, CONTROL_LABEL, HEIGHT, INSIDE, NARRATION, WIDTH, colorFault, colored, isText, labelsFault, numberOf, textFault } from "../src/form-base.js";
 import { FREE, entryOf, freeMarks, partName, useFault, useShapes } from "../src/library.js";
-import { STYLE, softShapes } from "../src/soft.js";
+import { softShapes, styledForm } from "../src/soft.js";
 
 const CONTROL = "slider(LABEL, MIN, MAX, STEP, START) with numbers, choice(LABEL, [OPTION, …], START), steps(LABEL, [STEP, …], ANSWER), or parts(LABEL, [PART, …])";
 const PLAY = "play(LABEL, FROM, TO, SECONDS) with numbers: $/t runs from FROM to TO in SECONDS, again and again";
@@ -76,8 +76,8 @@ function shapesOf(parts, lang, marked = true, soft = false) {
   const used = parts.map((part) => (part.tree.k === "call" && part.tree.name === "use" ? useShapes(part.tree, lang, [WIDTH, HEIGHT], part.name) : { shapes: [show(part.tree)], lines: [], marks: [] }));
   return { shapes: [...(soft ? softShapes(parts, used) : used.flatMap((one) => one.shapes)), ...(marked ? used.flatMap((one) => one.marks) : [])], lines: used.flatMap((one) => one.lines) };
 }
-/** A scene(...) plan takes the one style (soft.js), unless its styled source passes the cap of an app (template.js plain). predict draws its shapes plain. */
-const styled = (context) => STYLE.on && context.read.word === "scene" && !context.plain;
+/** The shapes of the model take the one style in a styled form (soft.js FORMS), unless the styled source passes the cap of an app (template.js plain). */
+const styled = (context) => styledForm(context.read.word) && !context.plain;
 /**
  * Whether the marks of the parts can come: in a stream (preview), only after a line that comes after the shapes, such as the caption or a
  * narration line, so that each later shape still goes before the marks and the drawing only grows.
@@ -86,7 +86,8 @@ const marksCome = ({ read, preview }) => !preview || read.lines.some((one) => on
 const LATER = /^(?:caption|say(?:[1-9]\d*)?)$/;
 
 /** The shape lines s1 to s20: each one a shape with the kit's color for each color name, or a library line. predict of the tests uses them too. */
-export const SHAPES = { name: "s", count: BUDGET.shapes, part: true, fault: (tree) => partFault(tree), draw: colored, check: colorFault,
+// ownStyle: the line table styles these shapes itself, with the rules of a ground, a sky, and a picture on a ground (template.js softDrawn skips them).
+export const SHAPES = { name: "s", count: BUDGET.shapes, part: true, ownStyle: true, fault: (tree) => partFault(tree), draw: colored, check: colorFault,
   fill(parts, context) {
     const { shapes, lines } = shapesOf(parts, context.lang, marksCome(context), styled(context));
     return { shapes: shapes.join(", "), lines: lines.join("\n") };

@@ -200,7 +200,7 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
             } finally {canvas.restoreToCount(saved)}
             return@repeat
         }
-        val shadow=c.optJSONObject("shadow")?.let {surfaceShadow(it,linear)}
+        val shadow=c.optJSONObject("shadow")?.let {surfaceShadow(it,linear,BACKDROP_ROLE in roleColors)}
         fun f(key: String)=c.getDouble(key).toFloat()
         if(c.getString("type")=="bitmap") {
             val destination=RectF(f("x"),f("y"),f("x")+f("width"),f("y")+f("height"))
@@ -227,36 +227,47 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
             if(c.has("cap")) {strokeCap=Paint.Cap.ROUND;strokeJoin=Paint.Join.ROUND}
             shadow?.let {setShadowLayer(it.blur,it.dx,it.dy,it.color)}
         }
-        when(c.getString("type")) {
-            "rect" -> canvas.drawRect(f("x"),f("y"),f("x")+f("width"),f("y")+f("height"),paint)
-            "roundRect" -> canvas.drawRoundRect(f("x"),f("y"),f("x")+f("width"),f("y")+f("height"),f("radius"),f("radius"),paint)
-            "circle" -> canvas.drawCircle(f("x"),f("y"),f("radius"),paint)
-            "line" -> {paint.strokeWidth=f("stroke");canvas.drawLine(f("x"),f("y"),f("x2"),f("y2"),paint)}
-            "arc" -> {paint.style=Paint.Style.STROKE;paint.strokeWidth=f("stroke");canvas.drawArc(f("x"),f("y"),f("x")+f("width"),f("y")+f("height"),f("start"),f("sweep"),false,paint)}
-            "polyline","polygon" -> {
-                val points=c.getJSONArray("points");val path=Path()
-                repeat(points.length()) {val p=points.getJSONArray(it);if(it==0)path.moveTo(p.getDouble(0).toFloat(),p.getDouble(1).toFloat())else path.lineTo(p.getDouble(0).toFloat(),p.getDouble(1).toFloat())}
-                if(c.getString("type")=="polygon")path.close() else {paint.style=Paint.Style.STROKE;paint.strokeWidth=f("stroke")}
-                canvas.drawPath(path,paint)
-            }
-            "path" -> {
-                val path=Path();val segments=c.getJSONArray("segments")
-                repeat(segments.length()) {
-                    val s=segments.getJSONObject(it)
-                    fun p(k: String)=s.getDouble(k).toFloat()
-                    when(s.getString("type")) {
-                        "move" -> path.moveTo(p("x"),p("y"))
-                        "line" -> path.lineTo(p("x"),p("y"))
-                        "quad" -> path.quadTo(p("cx"),p("cy"),p("x"),p("y"))
-                        "cubic" -> path.cubicTo(p("cx1"),p("cy1"),p("cx2"),p("cy2"),p("x"),p("y"))
-                        "close" -> path.close()
-                    }
-                }
-                if(c.has("stroke")) {paint.style=Paint.Style.STROKE;paint.strokeWidth=f("stroke")}
-                canvas.drawPath(path,paint)
-            }
-            "text" -> {val place=surfaceTextPlace(c,paint);canvas.drawText(c.getString("text"),place.x,place.baseline,paint)}
+        // The shadow layer of a paint with a shader takes the colors of the shader, so a light shape cast a glow on a dark card (look sheets of
+        // 2026-11-30). A shaded shape casts its shadow from a solid copy in the shadow color under it.
+        if(shadow!=null && paint.shader!=null) {
+            drawShape(canvas,c,Paint(paint).apply {shader=null;color=shadow.color},::f)
+            paint.clearShadowLayer()
         }
+        drawShape(canvas,c,paint,::f)
+    }
+}
+
+/** One shape command [c] with [paint]: [f] reads a number of the command. */
+private fun drawShape(canvas: Canvas,c: JSONObject,paint: Paint,f: (String) -> Float) {
+    when(c.getString("type")) {
+        "rect" -> canvas.drawRect(f("x"),f("y"),f("x")+f("width"),f("y")+f("height"),paint)
+        "roundRect" -> canvas.drawRoundRect(f("x"),f("y"),f("x")+f("width"),f("y")+f("height"),f("radius"),f("radius"),paint)
+        "circle" -> canvas.drawCircle(f("x"),f("y"),f("radius"),paint)
+        "line" -> {paint.strokeWidth=f("stroke");canvas.drawLine(f("x"),f("y"),f("x2"),f("y2"),paint)}
+        "arc" -> {paint.style=Paint.Style.STROKE;paint.strokeWidth=f("stroke");canvas.drawArc(f("x"),f("y"),f("x")+f("width"),f("y")+f("height"),f("start"),f("sweep"),false,paint)}
+        "polyline","polygon" -> {
+            val points=c.getJSONArray("points");val path=Path()
+            repeat(points.length()) {val p=points.getJSONArray(it);if(it==0)path.moveTo(p.getDouble(0).toFloat(),p.getDouble(1).toFloat())else path.lineTo(p.getDouble(0).toFloat(),p.getDouble(1).toFloat())}
+            if(c.getString("type")=="polygon")path.close() else {paint.style=Paint.Style.STROKE;paint.strokeWidth=f("stroke")}
+            canvas.drawPath(path,paint)
+        }
+        "path" -> {
+            val path=Path();val segments=c.getJSONArray("segments")
+            repeat(segments.length()) {
+                val s=segments.getJSONObject(it)
+                fun p(k: String)=s.getDouble(k).toFloat()
+                when(s.getString("type")) {
+                    "move" -> path.moveTo(p("x"),p("y"))
+                    "line" -> path.lineTo(p("x"),p("y"))
+                    "quad" -> path.quadTo(p("cx"),p("cy"),p("x"),p("y"))
+                    "cubic" -> path.cubicTo(p("cx1"),p("cy1"),p("cx2"),p("cy2"),p("x"),p("y"))
+                    "close" -> path.close()
+                }
+            }
+            if(c.has("stroke")) {paint.style=Paint.Style.STROKE;paint.strokeWidth=f("stroke")}
+            canvas.drawPath(path,paint)
+        }
+        "text" -> {val place=surfaceTextPlace(c,paint);canvas.drawText(c.getString("text"),place.x,place.baseline,paint)}
     }
 }
 
@@ -298,11 +309,17 @@ internal fun backdropMix(color: Int,card: Int,keep: Float): Int {
 /** A soft shadow in the units of the drawing inside its groups: the offset and blur that the groups turn and scale to the shadow of the surface. */
 internal class SurfaceShadow(val dx: Float,val dy: Float,val blur: Float,val color: Int)
 
-/** The shadow of [s] under the turn and scale [linear] of its groups: its offset straight down by y and its blur go back through the groups. */
-internal fun surfaceShadow(s: JSONObject,linear: FloatArray): SurfaceShadow {
+/**
+ * The shadow of [s] under the turn and scale [linear] of its groups: its offset straight down by y and its blur go back through the groups.
+ * On a [dark] card the same alpha moved the card by 4 levels (dark look sheets of 2026-11-30), so there it takes [DARK_SHADOW] times its alpha.
+ */
+internal fun surfaceShadow(s: JSONObject,linear: FloatArray,dark: Boolean=false): SurfaceShadow {
     val (a,b,c,d)=linear.toList();val det=a*d-b*c;val y=s.getDouble("y").toFloat()
-    return SurfaceShadow(-c*y/det,a*y/det,s.getDouble("blur").toFloat()/Math.sqrt(Math.abs(det).toDouble()).toFloat(),Color.parseColor(s.getString("color")))
+    val color=Color.parseColor(s.getString("color")).let {if(dark) Color.argb(Math.round(Color.alpha(it)*DARK_SHADOW).coerceAtMost(255),Color.red(it),Color.green(it),Color.blue(it)) else it}
+    return SurfaceShadow(-c*y/det,a*y/det,s.getDouble("blur").toFloat()/Math.sqrt(Math.abs(det).toDouble()).toFloat(),color)
 }
+
+internal const val DARK_SHADOW = 2.5f
 
 /**
  * The shadow of a picture of the library: its alpha, blurred on the CPU at a small size, in the shadow color. On the hardware canvas a shadow

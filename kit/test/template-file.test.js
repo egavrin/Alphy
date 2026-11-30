@@ -105,7 +105,8 @@ test("colorNamesNeedNoCall", async () => {
   // The first shape of a scene is its sky (soft.js).
   const [light, ...shapes] = parseLine(picture).tree.args[3].items, at = { circle: 3, rect: 4, line: 4, text: 3, polygon: 1 };
   expect(light.named.soft.v).toBe(7);
-  expect(shapes.map((shape) => shape.args[at[shape.name]].v)).toEqual(["#ea580c", "#16a34a", "#64748b", "ink", "surface"]);
+  // A thing in a role tone keeps its color as the end of its shading (soft.js).
+  expect(shapes.map((shape) => (shape.named.gradient ?? shape.args[at[shape.name]]).v)).toEqual(["#ea580c", "#16a34a", "#64748b", "ink", "surface"]);
   // A color name is a color only as the color of a shape: the text of a text shape stays.
   expect(shapes[3].args[2].v).toBe("Orange");
   // Only a value of the color is a color: a text that a choice of colors compares stays.

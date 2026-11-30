@@ -335,7 +335,7 @@ test("T2: a new picture folder and one build make an entry that the candidates n
     // The host gives the new entry with the call, and the kit draws it.
     const show = `show("Kite", lang="en", palette="blue")\npicture = picture("test.things.kite")\ncaption = "A kite flies on the wind."\nsay = "Look."\n`;
     const shown = await compileStep({ text: show, plan: null, read: true, previous: null, cap: 65536, entries: [kite] });
-    expect([shown.result.faults, Object.values(shown.result.frame.drawing)[0].commands[0]]).toEqual([[], { type: "image", id: "test.things.kite", x: 0, y: 0, width: 225, height: 300 }]);
+    expect([shown.result.faults, Object.values(shown.result.frame.drawing)[0].commands[0]]).toEqual([[], { type: "image", id: "test.things.kite", x: 0, y: 0, width: 225, height: 300, shadow: { y: 4, blur: 8, color: "#291d2a40" } }]);
     const scene = `scene("Kite", lang="en", palette="blue")\ns1 = use("test.things.kite", 150, 150, 200)\ncaption = "A kite."\nsay = "Look."\n`;
     expect((await compileStep({ text: scene, plan: null, read: true, previous: null, cap: 65536, entries: [kite] })).result.faults).toEqual([]);
   } finally {

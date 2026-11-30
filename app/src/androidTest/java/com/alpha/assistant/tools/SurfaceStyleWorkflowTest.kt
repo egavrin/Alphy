@@ -72,6 +72,28 @@ class SurfaceStyleWorkflowTest {
         assertFalse("no shadow without the field", dark(plain.getPixel(100, 133)))
     }
 
+    @Test fun aLightShadedShapeCastsADarkShadowOnADarkCard() {
+        // A shadow layer with a shader took the light colors of the shader, so the shape cast a glow (look sheets of 2026-11-30, dark predict).
+        val card = 0xFF4A4466.toInt()
+        val ball = """{"type":"circle","x":100,"y":100,"radius":30,"shadow":{"y":6,"blur":4,"color":"#80000000"},
+            "gradient":{"type":"radial","x":95,"y":95,"radius":40,"stops":[{"offset":0,"color":"#ffffff"},{"offset":1,"color":"#e0e0f0"}]}}"""
+        val shot = drawn(ball, background = card)
+        val under = shot.getPixel(100, 134)
+        assertTrue("a shadow darker than the card: ${Integer.toHexString(under)}", Color.red(under) < Color.red(card) - 8 && Color.blue(under) < Color.blue(card) - 8)
+        assertTrue("the ball keeps its light shading: ${Integer.toHexString(shot.getPixel(95, 95))}", Color.red(shot.getPixel(95, 95)) > 240)
+    }
+
+    @Test fun theSoftShadowOfTheKitShowsOnADarkCard() {
+        // The soft shadow of a thing (kit draw.js SHADOWS) moved a dark card by 4 levels, which nobody sees (dark look sheets of 2026-11-30).
+        val card = 0xFF4A4466.toInt()
+        val box = """{"type":"rect","x":40,"y":40,"width":120,"height":80,"color":"#5060ff","shadow":{"y":3,"blur":5,"color":"#382b2410"}}"""
+        fun luma(pixel: Int) = 0.2126 * Color.red(pixel) + 0.7152 * Color.green(pixel) + 0.0722 * Color.blue(pixel)
+        val under = drawn(box, roles = AlphaDarkColors.drawingRoles(androidx.compose.ui.graphics.Color(card)), background = card).getPixel(100, 122)
+        assertTrue("a visible shadow on the dark card: ${Integer.toHexString(under)}", luma(card) - luma(under) > 10)
+        val light = drawn(box, roles = AlphaLightColors.drawingRoles(AlphaLightColors.surface)).getPixel(100, 122)
+        assertTrue("the light card keeps the shadow of the kit: ${Integer.toHexString(light)}", 255 - luma(light) in 10.0..60.0)
+    }
+
     @Test fun aPictureShadowDrawsOnTheHardwarePath() {
         val image = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).also { Canvas(it).drawCircle(50f, 50f, 30f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.RED }) }
         val images = mapOf(LibraryImages.key("world.plants.flower") to image)

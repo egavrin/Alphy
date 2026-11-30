@@ -1,0 +1,4 @@
+show("Корова", lang="ru", palette="amber")
+picture = picture("world.animals.cow")
+caption = "Корова даёт молоко. Она ест траву на лугу."
+say = "Посмотри на корову."

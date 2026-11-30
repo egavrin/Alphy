@@ -15,6 +15,7 @@ import { DslError, parseExpression, parseLine, show } from "./dsl.js";
 import { BUDGET, SENTENCE_END, cut, cutOf, formFault, formOf, headFault, isText, nodesIn, numberOf } from "./form-base.js";
 import { READY } from "./ready.js";
 import { missOf } from "./library.js";
+import { softDrawn, styledForm } from "./soft.js";
 
 export { BUDGET } from "./form-base.js";
 export { TEMPLATE_HEAD } from "./ready.js";
@@ -246,7 +247,10 @@ export function expandTemplate(read, leftOut, preview = false, plain = false) {
   const held = heldOf(ready), value = held && context.line(held.name)?.tree;
   if (held) slots.start = show(startOf(context));
   if (held && value?.k !== "call") slots.held = value ? show(value) : slots.start;
-  return filled(ready.plan, { ...slots, ...ready.fill?.(context) });
+  const all = { ...slots, ...ready.fill?.(context) };
+  // The kit drawing of a styled form takes the one style here (soft.js FORMS). A line table with ownStyle styles the shapes of the model itself.
+  if (all.shapes && !plain && styledForm(read.word) && !ready.lines.some((entry) => entry.ownStyle)) all.shapes = softDrawn(all.shapes);
+  return filled(ready.plan, all);
 }
 
 /** The text to store: each line with no fault that is not left out, and $/NAME = START in the place of a held line that is left out or has a fault. */
@@ -336,7 +340,7 @@ export function buildTemplate(text, stored, build, preview = false) {
   faults.push(...read.faults);
   read.lines.filter((line) => !line.tree).forEach((line) => out.add(line.name));
   settle();
-  // A scene in the one style (soft.js) whose source passes the cap of an app compiles with its plain shapes: the style never costs a line.
+  // A form in the one style (soft.js) whose source passes the cap of an app compiles with its plain shapes: the style never costs a line.
   const compile = () => {
     const styled = build(expanded = expandTemplate(readTemplate(kept), new Set(), preview));
     if (!styled.faults.some((fault) => CAPPED.test(fault))) return styled;

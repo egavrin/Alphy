@@ -31,8 +31,11 @@ export const COLLECT = {
   fill({ line, lang }) {
     const [count, start] = line("target")?.tree.args ?? [], check = line("check")?.tree.args ?? [], target = count ? show(count) : "0";
     // The rows of places and the count under them stand in the middle of the box (fix round 1, L5): one row at 125, two rows at 95 and 161.
-    const two = Number(target) > 5, top = two ? 95 : 125;
-    return { target, start: start ? show(start) : "0", top: String(top), count: String(top + (two ? 66 : 0) + 62), right: check[0] ? show(check[0]) : '""',
+    const two = Number(target) > 5, top = two ? 95 : 125, under = top + (two ? 66 : 0) + 62, at = `34 + $index % 5 * 58, ${top} + floor($index / 5) * 66`;
+    // The drawing is a slot, so it takes the one style of a styled form (template.js softDrawn).
+    const shapes = `each(${target}, circle(${at}, 25, "surface@60")), each(${target}, circle(${at}, 25, "accent+1", stroke=true)), `
+      + `each($/v, circle(${at}, 19, "accent+1", gradient="accent-2", radial=1)), text(150, ${under}, text($/v) + " / ${target}", "ink", 28, visible=${target} > 0)`;
+    return { target, start: start ? show(start) : "0", shapes, right: check[0] ? show(check[0]) : '""',
       wrong: check[1] ? show(check[1]) : '""', hint: narrationText(line("say")) ?? '""', button: JSON.stringify(wordOf(lang, "Check")) };
   },
 };

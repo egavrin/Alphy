@@ -7,7 +7,7 @@ import { Glob } from "bun";
 import { compileAppFile } from "../src/compile.js";
 import { LIMITS, budgetOf } from "../src/draw.js";
 import { handle } from "../src/run.js";
-import { STYLE } from "../src/soft.js";
+import { FORMS, STYLE } from "../src/soft.js";
 import { buildTemplate } from "../src/template.js";
 import { UNITS, entryOf, pictureBox } from "../src/library.js";
 import { clocked, every } from "./helpers.js";
@@ -67,11 +67,15 @@ test("thing: a thing is lighter at its upper left and has a soft shadow, an own 
   expect([line.stroke, line.cap, line.shadow.blur]).toEqual([3, "round", 5]);
 });
 
-test("diagram: a box of a diagram gets round corners and a light shadow, a line of a diagram is round, and a faint tone stays plain", async () => {
-  const [, box, line, faint] = await drawn(scene('s1 = rect(50, 50, 100, 60, "accent")', 's2 = line(20, 200, 280, 200, "ink", 2)', 's3 = circle(150, 250, 20, "muted")'));
-  expect([box.type, box.radius, box.shadow]).toEqual(["roundRect", 8, { y: 2, blur: 3.5, color: "#29000000" }]);
+test("diagram: a box of a diagram is a soft thing with round corners, a dot keeps a light shadow, a line is round, and a faint tone stays plain", async () => {
+  const [, box, line, faint, dot] = await drawn(scene('s1 = rect(50, 50, 100, 60, "accent")', 's2 = line(20, 200, 280, 200, "ink", 2)', 's3 = circle(150, 250, 20, "muted")',
+    's4 = circle(60, 250, 3, "accent")'));
+  // Each opaque filled shape of 8 units or more each way is a thing in any tone (fix round of 2026-11-30): lighter at its upper left, with a soft shadow.
+  expect([box.type, box.radius, box.gradient.type, box.gradient.stops.map((stop) => stop.color), box.shadow])
+    .toEqual(["roundRect", 8, "radial", ["accent+1", "accent-1"], { y: 3, blur: 5, color: "#382b2410" }]);
   expect([line.stroke, line.cap, line.shadow]).toEqual([3, "round", undefined]);
   expect([faint.shadow, faint.gradient, faint.cap]).toEqual([undefined, undefined, undefined]);
+  expect([dot.gradient, dot.shadow]).toEqual([undefined, { y: 2, blur: 3.5, color: "#29000000" }]);
 });
 
 test("picture: a picture on a ground stands on a soft contact shadow with its visible=, and a picture in the air has a lift shadow", async () => {
@@ -97,9 +101,17 @@ test("elements: an arrow of a diagram is wide and has a light shadow, and a cell
   expect(commands.filter((one) => one.type === "roundRect" && one.shadow?.blur === 5).length).toBe(3);
 });
 
-test("plain: a predict screen and the drawing of an app keep their plain look", async () => {
+test("predict: the cart of a predict screen has volume and shadows in role tones, and the drawing of an app keeps its plain look", async () => {
   const predict = readFileSync(new URL("../../app/src/androidTest/assets/style/predict.plan", import.meta.url), "utf8"), result = await compileAppFile(predict);
-  expect([result.faults, result.expanded.includes("soft=")]).toEqual([[], false]);
+  expect(result.faults).toEqual([]);
+  const commands = Object.values(result.frame.drawing).flatMap((surface) => surface.commands);
+  const wheels = commands.filter((one) => one.type === "circle"), body = commands.find((one) => one.gradient?.type === "linear" && one.width === 136);
+  // The ink wheels are shaded balls in the role default of the host (ink), and the accent body keeps its own gradient with the soft shadow of a thing.
+  expect(wheels.map((one) => [one.gradient.type, one.gradient.stops.map((stop) => stop.color), one.shadow.blur])).toEqual([["radial", ["default+1", "default-1"], 5], ["radial", ["default+1", "default-1"], 5]]);
+  expect(body.shadow).toEqual({ y: 3, blur: 5, color: "#382b2410" });
+  // The arrow is a diagram part (rule 5): flat, with a light shadow.
+  const arrow = commands.find((one) => one.color === "warning");
+  expect([arrow.gradient, arrow.shadow]).toEqual([undefined, { y: 2, blur: 3.5, color: "#29000000" }]);
   const app = await compileAppFile('app("Ball", "1")\nneed d = drawing("D", 300, 300, [circle(150, 150, 30, "sun")])\n');
   expect([app.faults, JSON.stringify(app.frame).includes("shadow")]).toEqual([[], false]);
 });
@@ -111,23 +123,44 @@ test("cap: a scene whose style passes the cap of the source compiles with its pl
   expect([seen, out.built.faults, out.expanded.includes("soft=")]).toEqual([[true, false], [], false]);
 });
 
-test("limits: each scene of the content base, the fixtures, and the look sheets stays inside the limits of one reply at each control value", async () => {
+test("forms: each head of templateHead has a class, styled or flat, so a new head fails here until it has one", () => {
+  const prompt = JSON.parse(readFileSync(new URL("../../app/src/main/assets/appfile/prompt.json", import.meta.url), "utf8"));
+  const heads = /\(([a-z|]+)\)/.exec(prompt.templateHead)[1].split("|");
+  expect([Object.keys(FORMS).sort(), [...new Set(Object.values(FORMS))].sort()]).toEqual([heads.sort(), ["flat", "styled"]]);
+});
+
+/** True for a filled command of 8 units or more each way in an opaque color that does not cover the box: a shape that the one style shades. */
+const qualifies = (one) => !one.stroke && typeof one.color === "string" && !one.color.includes("@") && !/^#(?!ff)[0-9a-f]{2}[0-9a-f]{6}$/i.test(one.color)
+  && (one.type === "circle" ? one.radius >= 4 : ["rect", "roundRect"].includes(one.type) && Math.min(one.width, one.height) >= 8 && Math.max(one.width, one.height) < 290);
+
+test("limits: each styled plan of the content base, the fixtures, and the look sheets is soft and stays inside the limits of one reply at each control value", async () => {
   const root = new URL("../../", import.meta.url).pathname, texts = [];
   for (const path of new Glob("content/entries/**/screen.plan").scanSync(root)) texts.push(...readFileSync(root + path, "utf8").split(/^-{3,}.*$/m));
   for (const glob of ["kit/test/fixtures/template/*.plan", "app/src/androidTest/assets/style/*.plan"]) for (const path of new Glob(glob).scanSync(root)) texts.push(readFileSync(root + path, "utf8"));
-  const worst = Object.fromEntries(Object.keys(LIMITS).map((key) => [key, 0]));
-  let scenes = 0;
-  for (const text of texts.map((one) => one.trim()).filter((one) => one.startsWith("scene("))) {
+  const worst = Object.fromEntries(Object.keys(LIMITS).map((key) => [key, 0])), flatOnes = [], heads = {};
+  for (const text of texts.map((one) => one.trim()).filter((one) => FORMS[/^(\w+)\(/.exec(one)?.[1]] === "styled")) {
     const result = await compileAppFile(text + "\n");
     if (!result.definition) continue;
-    scenes++;
+    heads[result.template] = (heads[result.template] ?? 0) + 1;
     const { app } = await clocked(result.expanded), control = every(result.definition.ui).find((node) => node.action === "v_field" && node.options);
     const states = [result.definition.initialState, ...(control?.options ?? []).map((option) => handle(request(result.definition.initialState, { type: "action", actionId: "v_field", value: option.value }), app).state)];
+    let soft = false;
     for (const state of states) {
-      const budget = budgetOf(Object.entries(handle(request(state, { type: "open" }), app).surfaces ?? {}).map(([id, one]) => [id, one.commands ?? []]));
+      const commands = Object.entries(handle(request(state, { type: "open" }), app).surfaces ?? {}).map(([id, one]) => [id, one.commands ?? []]), budget = budgetOf(commands);
       for (const key of Object.keys(LIMITS)) worst[key] = Math.max(worst[key], budget[key]);
+      soft ||= JSON.stringify(commands).includes('"shadow"');
+    }
+    // A styled plan with a shape that the style shades must not draw all flat: that is a fallback to the plain shapes over the cap (template.js).
+    if (!soft) {
+      STYLE.on = false;
+      try {
+        // A group is a drawn object or an element of the library, which keeps its own look (soft.js softShapes): only the plan's own shapes count.
+        const plain = await compileAppFile(text + "\n"), drawn = Object.values(plain.frame?.drawing ?? {}).flatMap((surface) => surface.commands);
+        if (drawn.some(qualifies)) flatOnes.push(`${text.split("\n")[0]} (${Buffer.byteLength(result.definition.source)} bytes)`);
+      } finally { STYLE.on = true; }
     }
   }
-  expect(scenes).toBeGreaterThan(20);
+  console.log("styled plans", JSON.stringify(heads), "fallbacks", flatOnes.length, "worst", JSON.stringify(worst));
+  expect([heads.scene > 20, heads.predict > 0, flatOnes]).toEqual([true, true, []]);
   expect(Object.entries(worst).filter(([key, value]) => value > LIMITS[key])).toEqual([]);
-}, 120000);
+}, 300000);

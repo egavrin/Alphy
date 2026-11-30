@@ -43,17 +43,33 @@ Implementation choice: (A). The plan text of the model and the prompt do not cha
 
 ## 5. Design
 
-The style pass sorts each drawn shape of a `scene(...)` plan by its kind and its color. Measured over 51 scene plans of 2026-11-30 (`.superpowers/sdd/pictures-live/classify.py`): 18 grounds (2 of water), 32 object fills, 9 object strokes, 24 pictures on a ground, 84 pictures in the air, 61 diagram fills, 54 diagram lines, 28 arrows, 23 texts, and 10 elements. Example, the tree plan: the `land-1` rect is the ground, the `wood` circle is the seed, the open `land-2` and `sand+2` paths are the stem and the roots, the closed `land` paths are the leaves, and the oak picture stands on the ground.
+The style pass sorts each drawn shape of a styled form by its kind, its color, and its size. Measured over 51 scene plans of 2026-11-30 (`.superpowers/sdd/pictures-live/classify.py`): 18 grounds (2 of water), 32 object fills, 9 object strokes, 24 pictures on a ground, 84 pictures in the air, 61 diagram fills, 54 diagram lines, 28 arrows, 23 texts, and 10 elements. Example, the tree plan: the `land-1` rect is the ground, the `wood` circle is the seed, the open `land-2` and `sand+2` paths are the stem and the roots, the closed `land` paths are the leaves, and the oak picture stands on the ground.
 
-Style of a template scene (kit):
+Which forms take the style (fix round of 2026-11-30, the owner: «Лучше системно исправить»): each form head is styled unless one table names it flat. The table is `FORMS` in `kit/src/soft.js`, and `kit/test/soft.test.js` pins its keys to `templateHead` of `app/src/main/assets/appfile/prompt.json`. So a new head, such as a game form of pull request 16, fails a test until it has a class.
+
+| Head | Class | Reason |
+| --- | --- | --- |
+| `scene` | styled | The free shapes, the elements, and the pictures of a scene. |
+| `predict` | styled | The free shapes of the experiment of a task. |
+| `items` | styled | A sign and a label: texts, which stay flat. |
+| `collect` | styled | The pieces to count and their places. |
+| `show` | styled | One picture of the base. |
+| `set` | styled | Pictures in tiles. |
+| `read` | styled | The tiles of the units of a word, and its picture. |
+| `cells` | flat | A count of cells with its share in percent: a number visual. |
+| `compare`, `table`, `chart`, `nodata` | flat | Data visuals with no drawing of things. |
+
+The shapes that the model writes (`scene`, `predict`: the line table entry with `ownStyle`) take every rule below. The drawing that the kit writes for a form (`collect`, `show`, `set`, `read`) takes the rules of a shape, also inside `each(...)`, and a picture gets the lift shadow. It gets no sky and no ground, because a card of tiles is not a scene. A styled source over the cap of an app compiles with its plain shapes. Over 1866 styled plans of 2026-11-30 this happened 0 times.
+
+Style of a styled form (kit):
 
 - A ground: a rect, a polygon, or a closed path in a world tone that reaches the left and right edges of the box, ends at its bottom, and starts below its upper part. It gets a vertical gradient from its own color, a light top edge, and a gentle hill. The hill stays within 3 scene units of the plan line at the center, so things on the ground still stand on it. A water ground gets no hill. When a scene has two grounds (a lake on the land), only the upper one gets the hill.
-- An object fill: a circle, a rect, a polygon, or a closed path in a world tone that is not a ground. It is filled (a closed path with a width today draws only its outline, and the outline of a leaf is not the style), and it gets a shading from the upper left (lighter) to the lower right (darker) from its own color, and a soft shadow. A shape with its own `gradient=` keeps its gradient and gets the shadow.
+- A thing: each opaque filled shape (a circle, a rect, a polygon, or a closed path) of 8 units or more each way that is not a ground, in any tone (fix round of 2026-11-30: the cart of a predict screen is an `accent` body on `ink` wheels). It is filled (a closed path with a width today draws only its outline, and the outline of a leaf is not the style), and it gets a shading from the upper left (lighter) to the lower right (darker) from its own color, and a soft shadow. A role tone writes the shading as a gradient of its own tone steps, so the host mixes it in the theme. The dark theme makes `ink`, `accent`, and the status tones light, so their gradient ends one step darker than the color (dark look sheets of 2026-11-30: the wheels were flat white disks). A shape with its own `gradient=` keeps its gradient and gets the shadow. A shape whose size is a formula is a thing.
 - An object stroke: an open path, a line, or an arc in a world tone (a stem, a root). It gets a minimum width, round ends, and a soft shadow.
 - A sky: the area of the card behind the scene gets a soft vertical gradient, lighter at the top, from the color that the card shows today.
 - A ready picture whose bottom is within 14 scene units of the top of a ground gets a soft contact shadow under it: a flat ellipse with a radial gradient, which the kit can already draw. A picture in the air (a cloud, a snowflake) gets a light lift shadow.
-- A diagram part: a shape in a role tone (`ink`, `muted`, `accent`, the status tones, `surface`). Lines and arrows get a minimum width and round ends. Filled diagram parts (cells, trays, bars, clouds of `surface` circles) get rounded corners and a light shadow. The elements `cell_block`, `flow`, `straight_arrow`, and `force_arrow` take the look of the target sheet (rounded tiles with a light gloss, thick round chevrons). Text stays flat.
-- Math figures stay flat: the style pass works only on `scene(...)` plans, not on the figure, chart, or number forms.
+- A diagram part: a line or an outline in a role tone (`ink`, `muted`, `accent`, the status tones, `surface`) gets a minimum width and round ends. A box of a role tone gets rounded corners and the shading of a thing, as the honey cells of the target. A solid arrow, a filled dot under 8 units, and a filled shape of a role tone with a part alpha get a light shadow only (a shading made a pale spot in the shaft of the predict arrow). Text, faint and see-through shapes, and a shape that covers the box (a sky of the plan) stay as they are. The elements `cell_block`, `flow`, `straight_arrow`, and `force_arrow` take the look of the target sheet (rounded tiles with a light gloss, thick round chevrons). Text stays flat.
+- Math figures stay flat: a drawn object of the library keeps its own look, and the chart, number, and table forms are flat in `FORMS`.
 - The style pass adds no color name to the prompt. `kit/prompt.js` builds the prompt color list from `TONES`, so `TONES` stays as it is, and the prompt hash does not change.
 
 Limits of one reply (`LIMITS` in `draw.js`, checked again by the host): 512 commands, 32768 bytes, 512 path segments, and 128 gradient stops. A plan with nine gloss tiles, a sky, a ground, and shaded objects can pass 128 stops. The job measures the worst stand plan. If a limit is too small, the job raises it in the kit and in the host together.
@@ -61,6 +77,7 @@ Limits of one reply (`LIMITS` in `draw.js`, checked again by the host): 512 comm
 Host:
 
 - A command gets an optional shadow property. `GraphicsContract` validates it, and `SurfaceDrawing` draws it. The first step of the job is a small device proof that the shadow of a picture (`setShadowLayer` on a bitmap, or a different method) draws on this path. If it does not, the picture shadow is a drawn shape of the kit.
+- A shadow layer on a paint with a gradient takes the colors of the gradient, so a light shaded shape cast a light glow on a dark card (look sheets of 2026-11-30). A shaded shape casts its shadow from a solid copy in the shadow color, under the shape. On a dark card a shadow takes 2.5 times its alpha (`DARK_SHADOW`), because the same alpha moved the card by only 4 levels.
 - The style pass marks the ground and the sky commands as backdrop. In the dark theme, the host mixes the colors of a backdrop command toward the dark color of the card. The mock values in `mock.py` are the target (`land` ground about `#3F6B2A`, sky about `#22302A`). Other commands and pictures do not change.
 
 Controls (rule 8), on template screens only (the screens that kit forms compile, also in the chat). The job finds the mark that the host already has for these screens, or adds one. The controls of other generated apps do not change in this stage:
@@ -73,7 +90,7 @@ Controls (rule 8), on template screens only (the screens that kit forms compile,
 ## 6. Non-goals
 
 - The chat shell (message field, voice bar, the graphite colors of the shell, a warm cream surface). His target pictures show a cream surface, but a change of the shell is a separate decision.
-- The canvases and the controls of generated apps and games outside the template forms (`kit/src/run.js`, `emit.js`). The owner asked for one style of generated visualizations, so these are a later stage, not a silent exclusion. The game templates of pull request 16 are kit forms: when they draw a `scene(...)`, they take the style.
+- The canvases and the controls of free `app(...)` files, games, artifacts, and courses (`kit/src/run.js`, `emit.js`). They draw through the same host renderer, so they are a later stage, not a silent exclusion. The game templates of pull request 16 are kit form heads: the `FORMS` test fails until each one is styled or flat.
 - Painted backgrounds (Codex stages 27 and 28) and new pictures.
 - A change of the prompt or of the plan format.
 

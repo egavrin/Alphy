@@ -1,15 +1,16 @@
-// The one style of a template scene (docs/superpowers/specs/2026-11-30-one-style-design.md, section 5): the drawing of a scene(...) plan takes
+// The one style of a template scene (docs/superpowers/specs/2026-11-30-one-style-design.md, section 5): the drawing of a scene(...) or a predict(...) plan takes
 // the style of the ready pictures of the content base, soft 3D with the light from the upper left, round forms, and no outline. The kit writes
 // the style into the shape lines of the expansion when it compiles the plan, so the lines that the model wrote (kept) and the prompt do not
 // change, and the run-time of each app only reads soft=N of a shape (draw.js SOFT). The run-time is in the source of each app, and the source
 // has a cap (emit.js MAX_SOURCE_BYTES), so the rules are here and not in the run-time.
 //
-// The pass reads each shape by its kind and its color: a world tone (water, land, sun, sand, wood, a color name, or a hex) is a thing of the
-// world, and a role tone (ink, muted, accent, a status, surface) a part of a diagram. A rule that needs the place or the size of a shape reads
-// only plain numbers: a shape whose box is a formula takes its style by its kind and its color only.
+// The pass reads each shape by its kind, its color, and its size. Each opaque filled shape of 8 units or more each way is a thing with a
+// shading and a soft shadow in any tone (fix round of 2026-11-30: the cart of predict is accent and ink). A smaller one, and a part of a role
+// tone at a part alpha, is a diagram part with a light shadow. A rule that needs the place or the size of a shape reads only plain numbers:
+// a shape whose size is a formula is a thing.
 
-import { show } from "./dsl.js";
-import { HEX, isColor } from "./core.js";
+import { parseExpression, show } from "./dsl.js";
+import { HEX, TONE, isColor } from "./core.js";
 import { KINDS, fixed } from "./kinds.js";
 import { colorOf } from "./draw.js";
 import { namedColor, numberOf, toneColor, isText } from "./form-base.js";
@@ -17,12 +18,38 @@ import { UNITS, ellipse, entryOf, pictureBox } from "./library.js";
 
 /** The side of the box of a scene (form-base.js WIDTH and HEIGHT), and how near an edge of it a ground or a sky reaches. */
 const SIDE = 300, NEAR = 5;
+/** The least size each way of a thing with a shading, in scene units: a smaller filled shape is a dot of a diagram. */
+const SMALL = 8;
 /** How far the bottom of a picture may be from the top of a ground for its contact shadow, in scene units (section 5, rule 4). */
 const STANDS = 14;
 /** The switch of the pass: the tests of the shape kinds and of the library read the plain drawing with it off (soft.test.js tests the style). */
 export const STYLE = { on: true };
+/**
+ * The style of each form head of templateHead (app/src/main/assets/appfile/prompt.json): a drawing of things is styled, and a data visual is
+ * flat. soft.test.js pins the keys to templateHead, so a new head fails a test until it has a class here.
+ */
+export const FORMS = {
+  scene: "styled", // the free shapes, the elements, and the pictures of a scene
+  predict: "styled", // the free shapes of the experiment of a task
+  items: "styled", // a sign and a label: texts, which stay flat
+  collect: "styled", // the pieces to count and their places
+  show: "styled", // one picture of the base
+  set: "styled", // pictures in tiles
+  read: "styled", // the tiles of the units of a word, and its picture
+  cells: "flat", // a count of cells with its share in percent: a number visual
+  compare: "flat", // rows of values: a data visual with no drawing
+  table: "flat", // rows and columns of values, with no drawing
+  chart: "flat", // a chart of values
+  nodata: "flat", // a text that no source holds the values, with no drawing
+};
+/** True when the drawing of a form head takes the one style. */
+export const styledForm = (word) => STYLE.on && FORMS[word] === "styled";
 /** The codes of soft=N (draw.js SOFT). */
 const THING = 1, THING_LINE = 2, PART = 3, PART_LINE = 4, AIR = 5, GROUND = 6, SKY = 7, EDGE = 8, CONTACT = 10;
+/** A shape with its own shading: the soft shadow of a thing alone (code 2 rounds only the ends of a stroke). */
+const SHADOWED = THING_LINE;
+/** The role tones that the dark theme makes light (TONES of core.js). */
+const LIGHT_IN_DARK = /^(ink|accent|success|warning|error)$/;
 /**
  * The sky: the card is lighter at its top, and the whitening fades out toward the ground. It reaches far past the box, because a tall stage
  * of a phone shows the scene past its box (a sky from y -40 showed its edge there), and in the dark theme the host mixes it toward the card
@@ -30,13 +57,14 @@ const THING = 1, THING_LINE = 2, PART = 3, PART_LINE = 4, AIR = 5, GROUND = 6, S
  */
 const SKY_LINE = `rect(-150, -300, 600, 660, "#b3ffffff", 0, gradient="#00ffffff", soft=${SKY})`;
 
-/** The color text of a shape (a plain text of the line, or the first text of a formula such as a ? "water" : "land"), as Alphy's color. */
+/** The color text of a shape (a plain text of the line, or the first color text of a formula such as a ? "water" : "land"), as Alphy's color. */
 function colorOfTree(tree) {
   const at = KINDS[tree.name]?.args.length, node = at === undefined ? undefined : tree.args[at];
   const texts = [];
   const visit = (one) => { if (isText(one)) texts.push(one.v); else if (one && typeof one === "object") Object.values(one).forEach(visit); };
   visit(node);
-  const text = node === undefined ? "ink" : texts[0];
+  // The first text of a formula that is a color: a formula can compare the value with a text first (area_model of the base).
+  const text = node === undefined ? "ink" : texts.find((one) => isColor(one) || namedColor(one));
   if (text === undefined) return null;
   return isColor(text) ? colorOf(text) : namedColor(text) ?? null;
 }
@@ -58,6 +86,14 @@ function boxOfTree(tree) {
     return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
   }
   return null;
+}
+/** The size of a shape each way as [width, height] from plain numbers, also at a place that is a formula, else null. */
+function sizeOfTree(tree) {
+  const { name, args } = tree;
+  if (name === "rect") return numbers(args.slice(2, 4))?.map(Math.abs) ?? null;
+  if (name === "circle") { const r = numberOf(args[2]); return r === undefined ? null : [2 * r, 2 * r]; }
+  const box = boxOfTree(tree);
+  return box && [box.right - box.left, box.bottom - box.top];
 }
 const flag = (tree, key) => tree.named[key]?.k === "lit" && tree.named[key].v === true;
 /** A shape that draws a filled area: a circle, a box, a polygon, a closed path, or a solid arrow, with no stroke=true. */
@@ -104,22 +140,33 @@ function groundLines(tree, box, hill, color) {
   return out;
 }
 
-/** One shape of the plan in its style (no ground, no sky): a thing, a line of a thing, a diagram part, or a diagram line. Others stay as they are. */
+/**
+ * One shape of the plan in its style (no ground, no sky): a thing of 8 units or more, a line of a thing, a small part, or a diagram line.
+ * Others stay as they are.
+ */
 function shapeLines(tree) {
+  // each(...) takes the style of its shape: a shadow costs no gradient stop, and a shading costs two for each copy (draw.js LIMITS).
+  if (tree.k === "call" && tree.name === "each" && tree.args[1]?.k === "call") return [show({ ...tree, args: [tree.args[0], parseExpression(shapeLines(tree.args[1])[0])] })];
   const color = tree.k === "call" && Object.hasOwn(KINDS, tree.name) && KINDS[tree.name].prompt !== null ? colorOfTree(tree) : null;
   if (!color || tree.name === "text" || flag(tree, "glow") || seeThrough(tree)) return [show(tree)];
-  if (HEX.test(color)) {
-    if (!opaque(color)) return [show(tree)];
-    if (lined(tree)) return [more(thick(tree), { soft: lit(THING_LINE) })];
-    return filled(tree) ? [more(tree, { soft: lit(THING) })] : [show(tree)];
-  }
-  if (faint(color)) return [show(tree)];
-  if (lined(tree)) return [more(thick(tree), { soft: lit(PART_LINE) })];
+  const hex = HEX.test(color);
+  if (hex ? !opaque(color) : faint(color)) return [show(tree)];
+  if (lined(tree)) return [more(thick(tree), { soft: lit(hex ? THING_LINE : PART_LINE) })];
   if (!filled(tree)) return [show(tree)];
+  // A solid arrow is a diagram part (rule 5): a shading made a pale spot in the shaft of the predict arrow (look sheets of 2026-11-30).
+  const size = sizeOfTree(tree), thing = tree.name !== "arrow" && (hex || !/@\d+$/.test(color)) && !(size && Math.min(...size) < SMALL);
   // A box of a diagram gets round corners: the argument after its color is its radius.
-  const box = boxOfTree(tree), round = tree.name === "rect" && box && !tree.args[5] && box.right - box.left >= 4 && box.bottom - box.top >= 4
-    ? { ...tree, args: [...tree.args.slice(0, 4), tree.args[4] ?? lit("ink"), lit(fixed(Math.min(8, (box.right - box.left) / 4, (box.bottom - box.top) / 4)))] } : tree;
-  return [more(round, { soft: lit(PART) })];
+  const round = !hex && tree.name === "rect" && size && !tree.args[5] && Math.min(...size) >= 4
+    ? { ...tree, args: [...tree.args.slice(0, 4), tree.args[4] ?? lit("ink"), lit(fixed(Math.min(8, size[0] / 4, size[1] / 4)))] } : tree;
+  if (!thing) return [more(round, { soft: lit(PART) })];
+  // A role tone writes its shading as a gradient of its own steps, which the host mixes in the theme: the run-time knows ink only as the role
+  // default, which has no tone steps in the kit. The dark theme makes ink, accent, and the status tones light, and a lighter step of a light
+  // color is almost the same, so their shading ends one step darker (dark look sheets of 2026-11-30: flat white wheels).
+  const at = KINDS[tree.name].args.length, raw = tree.args[at] ?? lit("ink"), [, name, step = 0] = (!hex && !tree.named.gradient && isText(raw) && TONE.exec(raw.v)) || [];
+  if (!name) return [more(round, { soft: lit(THING) })];
+  const tone = (n) => lit(`${name}${n > 0 ? "+" : ""}${n || ""}`), args = [...round.args];
+  args[at] = tone(Math.min(3, Number(step) + 1));
+  return [more({ ...round, args }, { gradient: tone(LIGHT_IN_DARK.test(name) ? Math.max(-3, Number(step) - 1) : Number(step)), radial: lit(1), soft: lit(SHADOWED) })];
 }
 
 /**
@@ -162,4 +209,13 @@ export function softShapes(parts, used) {
     else out.push(...shapeLines(tree));
   });
   return out;
+}
+
+/**
+ * The shapes of a drawing that the kit writes for a styled form (collect, show, set, read), in the one style: each shape, also the shape of an
+ * each(...), by the rules of a scene, and a picture with a lift shadow. A card of tiles is no scene, so it gets no sky and no ground.
+ */
+export function softDrawn(text) {
+  return parseExpression(`[${text}]`).items.map((tree) => (tree.k === "call" && (tree.name === "image" || tree.name === "group")
+    ? show(tree).replace(/\bimage\(([^()]*)\)/g, `image($1, soft=${AIR})`) : shapeLines(tree).join(", "))).join(", ");
 }
