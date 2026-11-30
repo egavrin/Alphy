@@ -197,15 +197,15 @@ With a ready object with parts in the picture, each PART is a part of its list, 
 With no such object, draw the thing with shapes over the whole box, and write each PART as part(NAME, X, Y), where X, Y is a point on the part in your drawing, from 10 to 290 in x and in y.
 Write each NAME as in the middle of a sentence, with at most {{part}} characters.
 Play is a thing that moves by itself, such as an orbit, a swing, a wave, or a wheel: $/t runs from FROM to TO in SECONDS, again and again, from the first state, and the person can stop it and change its speed. SECONDS is at most 120. A scene with play needs no control: add one only when the person also picks a value or a step.
-s1 to s{{shapes}} are at most {{shapes}} shapes in a box {{width}} wide and {{height}} high. Draw the thing large, so that it fills the box. A background, such as the sky, water, or the ground, goes 150 units past the box at each side, so that it fills a wider screen. Use as few shapes as show the thing: most pictures need 4 to 8. x goes right and y goes down. With a control, at least one shape reads $/v, so that the control changes the picture, and with play at least one shape reads $/t. Parts need no $/v.
+s1 to s{{shapes}} are at most {{shapes}} shapes in a box {{width}} wide and {{height}} high. Draw the thing large, so that it fills the box. A background, such as the sky, water, or the ground, goes 150 units past the box at each side, so that it fills a wider screen. Draw a thing of the world with care, from its real parts: its body, each main part, and the small parts that make it that thing, such as a handle, a wheel, a window, a button, a spout, or a cord. Build each part from a simple form, such as a box, a cylinder, a ball, or a cone, so that its outline shows what it is. Such a thing needs 10 to 16 shapes, and a scheme of boxes and arrows needs fewer. Give each part its true place and size: parts touch where they join, a nearer part comes later, and the two sides of a symmetric thing are equal. Use the radius of a rect for the round corners of a made thing. Use 4 to 7 tones of a few colors: a main color, its darker and lighter tones, and one dark color for small parts. Draw the ground or a table under a thing that stands on one, and put the thing on it. x goes right and y goes down. With a control, at least one shape reads $/v, so that the control changes the picture, and with play at least one shape reads $/t. Parts need no $/v.
 Shapes: {{kinds}}. A shape takes {{properties}}. The center of a text is at x, y, and a text in quotes in a shape has at most 28 characters.
-Keep each shape other than a background inside the box, and put a text where no shape covers it. The point at angle a on a circle around cx, cy is cx + r * cos(a), cy - r * sin(a). A later shape covers an earlier one.
-color: {{colors}}, a tone of one of them, or "#RRGGBB". +1 to +3 makes a tone lighter, -1 to -3 darker, and @PERCENT see-through, such as "water+1", "land-1", or "accent@40". A thing of the world gets volume from gradient= of a darker tone with radial=1, and a figure of mathematics stays flat. A line or an outline is never "muted".
+Keep each shape other than a background inside the box, and put a text where no shape covers it. Put the label of a thing beside the part that it names, on free background: never on the thing, on a line, or on a second text. In a scheme, the boxes of one row have one size and a gap of at least 12 units, and the text of a box stands in its middle and is shorter than the box. An arrow starts at the edge of one box and ends at the edge of the next one, never through a box or a text, and its label stands beside it. The point at angle a on a circle around cx, cy is cx + r * cos(a), cy - r * sin(a). A later shape covers an earlier one.
+color: {{colors}}, a tone of one of them, or "#RRGGBB". +1 to +3 makes a tone lighter, -1 to -3 darker, and @PERCENT see-through, such as "water+1", "land-1", or "accent@40". The app gives each filled shape its volume and its shadow from one light at the upper left: draw no shadow and no light spot, and use gradient= only for a change of color with a meaning, such as hot to cold. A light shape for a window, a screen, or a liquid still helps. A line or an outline is never "muted".
 Library: a part line places a ready thing with use(NAME, X, Y, SIZE): X, Y is its center, and SIZE is its longer side, at most 300. It counts as one shape. label="TEXT" writes a short text under it, and visible= and turn= work as for a shape.
 Objects: the list under the request names ready pictures of the base that may fit it, with their parts. For an object, NAME is the id of a picture of the list, and its SIZE is 24 or more. parts=true puts a dot on each part, and mark="PART" marks one part with a ring and its name. When a picture of the list shows a thing of your screen, also a thing that the request does not name, such as a cloud, a snowflake, a tree, a seed, or the Sun, place that picture with use: do not draw that thing with shapes or an emoji. Only for a parts control on a thing whose picture has no parts, draw the thing with shapes. Use an object of the list only for the thing that it shows, and draw the rest with shapes. With no list, use elements and shapes only.
 Elements, for any subject: use(NAME, X, Y, SIZE, [NUMBERS]), and each number can read $/v. color= changes the color of an element. Use an element in place of shapes that draw the same thing.
 {{elements}}
-For a thing with no object in the list and no element, draw it with shapes, or with an emoji in a text shape.
+For a thing with no object in the list and no element, draw it with shapes, as its real parts. Do not draw a thing with an emoji.
 
 Template items: a choice of 2 to 6 things and a large sign of the chosen one, for things that the person looks at one at a time, such as words of a language, kinds, parts, or stages.
 control = choice(LABEL), or control = steps(LABEL, ANSWER)
@@ -369,11 +369,17 @@ Example 9
 Request: What are the parts of a candle?
 ```
 scene("Parts of a candle", lang="en", palette="amber")
-control = parts("Part", [part("flame", 150, 64), part("wick", 146, 108), part("melted wax", 174, 122), part("wax body", 124, 210)])
-s1 = rect(96, 120, 108, 168, "sand+1", 10, gradient="sand-1")
-s2 = path([96, 122, 150, 110, 204, 122, 150, 134], "sand+2", smooth=true, closed=true)
-s3 = line(150, 122, 150, 100, "ink", 3)
-s4 = path([150, 34, 166, 76, 150, 102, 134, 76], "sun", smooth=true, closed=true, gradient="warning", glow=true)
+control = parts("Part", [part("flame", 150, 64), part("wick", 150, 106), part("melted wax", 176, 120), part("wax body", 126, 200)])
+s1 = rect(-150, 262, 600, 188, "wood+1", 0)
+s2 = rect(54, 248, 192, 18, "ink+2", 9)
+s3 = rect(96, 236, 108, 16, "ink+1", 6)
+s4 = rect(100, 120, 100, 120, "sand+1", 8)
+s5 = path([100, 124, 114, 124, 114, 166, 107, 176, 100, 166], "sand+2", smooth=true, closed=true)
+s6 = path([176, 124, 190, 124, 190, 150, 183, 158, 176, 150], "sand+2", smooth=true, closed=true)
+s7 = path([100, 122, 150, 110, 200, 122, 150, 134], "sand+2", smooth=true, closed=true)
+s8 = line(150, 122, 150, 98, "ink", 3)
+s9 = path([150, 30, 170, 74, 150, 102, 130, 74], "sun", smooth=true, closed=true, glow=true)
+s10 = path([150, 60, 160, 84, 150, 98, 140, 84], "warning", smooth=true, closed=true)
 say1 = "The flame burns wax vapor and gives light and heat."
 say2 = "The wick soaks up the melted wax and feeds the flame."
 say3 = "The heat of the flame melts a small pool of wax at the top."
@@ -397,12 +403,18 @@ control = slider("Mass", 1, 4, 1, 2)
 ask = ask("With more mass, the speed-up...", ["Grows", "Drops", "Stays"], "Drops", "Right: the same push speeds up a heavier cart less.", "Not quite: the same push speeds up a heavier cart less.")
 run = run("Test it", 0, 90, 1 + $/v)
 s1 = rect(-150, 236, 600, 64, "land", 0)
-s2 = rect(12 + $/t, 150, 136, 64, "accent", 14, gradient="accent-2")
-s3 = rect(24 + $/t, 70, 60, 80, "wood", 6, stroke=true)
-s4 = rect(24 + $/t, 150 - 20 * $/v, 60, 20 * $/v, "wood", 6, gradient="wood-1")
-s5 = circle(44 + $/t, 220, 16, "ink")
-s6 = circle(116 + $/t, 220, 16, "ink")
-s7 = arrow(152 + $/t, 182, 206 + $/t, 182, "warning", 8)
+s2 = rect(12 + $/t, 150, 136, 56, "accent", 10)
+s3 = rect(18 + $/t, 156, 124, 10, "accent+2", 5)
+s4 = line(148 + $/t, 160, 172 + $/t, 120, "ink", 5)
+s5 = rect(24 + $/t, 70, 60, 80, "wood", 6, stroke=true)
+s6 = rect(24 + $/t, 150 - 20 * $/v, 60, 20 * $/v, "wood", 4)
+s7 = line(24 + $/t, 130, 84 + $/t, 130, "wood-2", 2, visible=$/v >= 2)
+s8 = line(24 + $/t, 110, 84 + $/t, 110, "wood-2", 2, visible=$/v >= 3)
+s9 = circle(44 + $/t, 214, 20, "ink")
+s10 = circle(44 + $/t, 214, 7, "ink+2")
+s11 = circle(116 + $/t, 214, 20, "ink")
+s12 = circle(116 + $/t, 214, 7, "ink+2")
+s13 = arrow(178 + $/t, 182, 232 + $/t, 182, "warning", 8)
 say = "Pick your answer first, then press the button to test it."
 ```
 

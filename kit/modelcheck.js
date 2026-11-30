@@ -54,10 +54,11 @@ const EVIDENCE = ROOT + "evidence/modelcheck/";
  * The calls that the owner approved for the model checks: 491 before task P4 (A0, H1, P2, task 2b, and P3), P4 adds at most 32 (its decision 4), and task B1b adds at most 28.
  * The approval of the design of 2026-11-21 (docs/superpowers/specs/2026-11-21-stage-templates-stream-design.md, section 7) adds at most 150 calls of the template check.
  * The owner raised both caps by 2000 on 2026-11-22 (block 2 plan, stage 5), and the dispatch of stage 7 raised both by 200. The cap of each stage stays in its dispatch.
+ * Stage 2 of the style system (detailed and neat pictures, 2026-11-30) raised both caps by 300.
  */
-export const LIMIT = 2889;
-/** The calls of the template check, the labels that start with tpl-: at most 2350, whatever the calls of the other labels are. */
-export const TEMPLATE_LIMIT = 2350;
+export const LIMIT = 3189;
+/** The calls of the template check, the labels that start with tpl-: at most 2650, whatever the calls of the other labels are. */
+export const TEMPLATE_LIMIT = 2650;
 /** The saved reports of today's agent loop: final-30d43aa, and for the 11 cases that it lacks, the first showcase run of 2026-11-16. */
 const REPORTS = ["/Users/egavrin/Documents/alpha/alphy-agent-evidence-2026-11-17/final-30d43aa/", "/Users/egavrin/Documents/alpha/alphy-agent-evidence-2026-11-16/showcase1/"];
 /** The output limit of the agent call of the app (ToolEngine.kt 131072, capped by OpenAiProfile.maxOutputTokens). */
@@ -386,8 +387,9 @@ export async function firstPictureOf(text, lineS, plan, previous, data = null) {
  * The outcome is clean0 or clean1, partial1 (a line is left out or keeps its stored version after the repair), not (no screen after the repair),
  * outside, or the status of a first call that did not complete. firstCallMs runs from the send of the first call to the end of its reply.
  * replied is the first reply as the kit reads it: {kind: "outside", word}, or {kind: "lines", lines} with the count of its lines, and repeated
- * counts its lines that a line of plan already has. steps holds the faults of each compile, as faultTable reads them. say counts the kept
- * narration lines (plan "one scene", Task 34).
+ * counts its lines that a line of plan already has. steps holds the faults of each compile, as faultTable reads them, and the neat faults among
+ * them (neat.js). say counts the kept narration lines (plan "one scene", Task 34). A neat fault gets the repair call as each fault does, and a
+ * screen with only neat faults after the repair is clean, as the app shows it (style system, stage 2): neatLeft holds those faults.
  */
 async function templateRecord(item, { ask, model, effort }, input, plan, previous, { system = PROMPT.Template, hash = TEMPLATE_HASH, data = null, family = false } = {}) {
   runtime.text ||= await runtimeText();
@@ -400,7 +402,7 @@ async function templateRecord(item, { ask, model, effort }, input, plan, previou
   const stepOf = async (text, on) => {
     const step = await compile({ text, plan: on, read: true, previous, data });
     // A step of a searched data form keeps the value that the host check rejected, or null.
-    if (step.result) steps.push({ faults: step.result.faults, ...(data && { rejected: step.result.rejected ?? null }) });
+    if (step.result) steps.push({ faults: step.result.faults, ...(step.result.neat && { neat: step.result.neat }), ...(data && { rejected: step.result.rejected ?? null }) });
     return step;
   };
   let next = await stepOf(first.text, plan);
@@ -418,9 +420,10 @@ async function templateRecord(item, { ask, model, effort }, input, plan, previou
     else if (repaired) next = repaired;
   }
   const { result } = next;
-  const outcome = clean(next) ? `clean${calls.length - 1}` : result.template && result.definition ? "partial1" : "not";
+  const whole = Boolean(result.template) && result.faults.every((fault) => result.neat?.includes(fault));
+  const outcome = whole ? `clean${calls.length - 1}` : result.template && result.definition ? "partial1" : "not";
   return Object.assign(record, { outcome, screenS: ["clean0", "clean1", "partial1"].includes(outcome) ? calls.reduce((sum, call) => sum + (call.wallS ?? 0), 0) : null,
-    kept: result.kept ?? null, faults: result.faults, leftOut: result.leftOut ?? [], say: linesOf(result.kept ?? "").filter((one) => /^say\d* = /.test(one)).length,
+    kept: result.kept ?? null, faults: result.faults, neatLeft: result.neat ?? [], leftOut: result.leftOut ?? [], say: linesOf(result.kept ?? "").filter((one) => /^say\d* = /.test(one)).length,
     ...(family && { form: result.template ?? null }) });
 }
 
@@ -493,7 +496,7 @@ function count(label) {
 const masked = (text) => text.replace(/sk-[\w*-]+/g, "sk-…");
 
 /** One streamed call. Returns the reply text, the status (completed, incomplete, failed, or http N), the times in seconds, and the usage of the API. */
-async function openai(body, label, rawTo = null) {
+export async function openai(body, label, rawTo = null) {
   count(label);
   const started = performance.now(), now = () => Math.round(performance.now() - started) / 1000;
   const out = { status: "failed", text: "", wallS: null, firstTextS: null, lineS: [], usage: null };

@@ -43,7 +43,7 @@ export { fixed } from "./kinds.js";
  * True when the point X, Y is inside the [x, y] points by the non-zero rule, the fill rule of an Android Path (SurfaceDrawing.kt): each edge that
  * crosses the ray from the point toward a larger x adds 1 when it goes toward a larger y and -1 when it goes toward a smaller y, and the sum is not 0.
  */
-const wound = (points, X, Y) => points.reduce((turns, [x, y], index) => {
+export const wound = (points, X, Y) => points.reduce((turns, [x, y], index) => {
   const [a, b] = points.at(index - 1), side = (x - a) * (Y - b) - (X - a) * (y - b);
   return turns + (b <= Y ? +(y > Y && side > 0) : -(y <= Y && side < 0));
 }, 0) !== 0;
@@ -54,11 +54,15 @@ const wound = (points, X, Y) => points.reduce((turns, [x, y], index) => {
  * radial=1 from a point up and left of the center, which gives a body its volume.
  */
 function painted(command, shape, palette) {
-  const [shade, shadow, round, keep] = SOFT[shape.soft] ?? [], base = shade && !shape.gradient && command.stroke === undefined && colorOf(shape.color, palette);
+  const [shade, shadow, round, keep] = SOFT[shape.soft] ?? [], own = colorOf(shape.color, palette), base = shade && !shape.gradient && command.stroke === undefined && own;
   // A shaded shape is lighter at its upper left (a ball) or at its top (a ground), from its own color, and a text on it reads its plain color.
   // A ball ends in its own color: a darker step of a yellow is an olive (look sheets of 2026-11-30, the honey cells).
   const out = colored(command, base ? { ...shape, color: colorOf("ink+1", { ink: base }), gradient: shade < 2 ? base : colorOf("ink-1", { ink: base }), radial: shade < 2 ? 1 : undefined } : shape, palette);
-  if (base) BASE.set(out, base);
+  // A gradient also keeps the plain color for a text on it (the dark text on a dark box of the detail experiment, 2026-11-30). The soft pass
+  // draws a role tone one step lighter (soft.js), so the plain color is one step darker: "surface" on an "ink" box stays light (the press of
+  // the tuning set). A light tone (+2, +3) and the sky and the ground of a scene (keep) give none: a text on them keeps its own color, because
+  // the host mixes a lighter step with white in both themes (SurfaceDrawing.kt drawingColor), where no role reads in both.
+  if (base || (out.gradient && !keep && !/\+[23]/.test(own))) BASE.set(out, own.replace(/\+1/, ""));
   if (shadow) out.shadow = SHADOWS[shadow];
   if (round && command.stroke) out.cap = "round";
   if (keep) out.backdrop = keep;
@@ -141,7 +145,7 @@ export const commandsOf = (shapes, palette = PALETTE) => shapes.reduce((drawn, s
     }
     // The relative luminance of the shape, with weights times 10000.
     color = HEX.test(under) ? (argbOf(under).reduce((sum, channel, index) => sum + [0, 2126, 7152, 722][index] * (channel / 255) ** 2.2, 0) > 1800 ? "#000000" : "#ffffff")
-      : under === "muted" || Number(TONE.exec(under ?? "")?.[3] ?? 100) <= 50 ? "default" : under && under !== "surface" ? "surface" : color === "surface" ? "default" : color;
+      : under === "muted" || /@([1-4]?\d|50)$/.test(under) ? "default" : under && under !== "surface" ? "surface" : color === "surface" ? "default" : color;
   }
   drawn.push({ ...command, color });
   return drawn;

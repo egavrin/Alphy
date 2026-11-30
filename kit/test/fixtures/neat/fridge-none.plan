@@ -1,0 +1,21 @@
+scene("How a fridge cools", lang="en", palette="blue")
+control = steps("Cooling cycle", ["Absorb heat", "Compress", "Release heat", "Expand"], "Absorb heat")
+s1 = rect(15, 55, 125, 165, "water+2", 12)
+s2 = text(77, 75, "Inside fridge", "ink", 14)
+s3 = rect(35, 105, 85, 65, $/v == "Absorb heat" ? "accent" : "surface", 8)
+s4 = text(77, 137, "Cold coil", "ink", 13)
+s5 = rect(175, 105, 100, 65, $/v == "Release heat" ? "warning" : "surface", 8)
+s6 = text(225, 137, "Outside coil", "ink", 13)
+s7 = arrow(120, 115, 175, 115, "ink", 3)
+s8 = arrow(175, 160, 120, 160, "ink", 3)
+s9 = rect(145, 65, 125, 25, $/v == "Compress" ? "accent" : "surface", 5)
+s10 = text(207, 77, "Compressor", "ink", 12)
+s11 = rect(145, 195, 125, 25, $/v == "Expand" ? "accent" : "surface", 5)
+s12 = text(207, 207, "Expansion valve", "ink", 12)
+s13 = arrow(20, 185, 65, 165, "warning", 4, visible=$/v == "Absorb heat")
+s14 = arrow(225, 105, 225, 45, "warning", 4, visible=$/v == "Release heat")
+card = card("Heat moves out", $/v == "Absorb heat" ? "Refrigerant absorbs heat inside the fridge and evaporates." : $/v == "Compress" ? "The compressor squeezes the refrigerant gas, making it hot." : $/v == "Release heat" ? "The refrigerant releases heat into the room and condenses." : "The refrigerant expands and cools before returning to the inside coil.")
+say1 = "Refrigerant absorbs heat from inside the fridge and evaporates."
+say2 = "The compressor squeezes the gas, raising its temperature."
+say3 = "The hot refrigerant releases heat into the room and condenses."
+say4 = "The refrigerant expands and cools, ready to absorb heat again."

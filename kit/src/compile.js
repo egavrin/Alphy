@@ -11,6 +11,7 @@ import { dataOf, emit } from "./emit.js";
 import { nextState } from "./change.js";
 import { blocksOf, buildTemplate, checkData, expandTemplate, isTemplateFile, mergeTemplate, readTemplate } from "./template.js";
 import { LIBRARY, useEntries } from "./library.js";
+import { NEAT_FORMS, neatFaults } from "./neat.js";
 
 /** The compile of an app file, and with no fault the expanded file and what the emitter gives. */
 function build(text) {
@@ -54,12 +55,19 @@ function frameOf(definition, state, holds) {
  * A template file as previous.appFile is the app file of its expansion for the change rules.
  * A result with a definition has frame (frameOf) with holds "whole". preview is true only for previewStep: a template then keeps the lines so far
  * (template.js buildTemplate), and its frame holds what they draw.
+ * A new template screen of a form that draws shapes (neat.js NEAT_FORMS) gets the neatness check when check is true: neat holds its faults, and faults
+ * holds them too, after the other faults, so the one repair call gets them. A neat fault never takes the definition. Only compileStep gives the check,
+ * to a new screen of the model: a ready screen of the base (a take), a preview, a change, and the other callers (the content build) get none.
  */
-export async function compileAppFile(text, previous, preview = false) {
+export async function compileAppFile(text, previous, preview = false, check = false) {
   const storedTemplate = isTemplateFile(previous?.appFile), template = isTemplateFile(text) && buildTemplate(text, storedTemplate ? previous.appFile : null, build, preview);
   const stored = storedTemplate ? { ...previous, appFile: expandTemplate(readTemplate(previous.appFile), new Set()) } : previous;
   const { file, emitted, ...built } = template ? template.built : build(text), result = { ...built, blockedBySavedData: false, savedDataMismatch: false };
   if (template) Object.assign(result, { template: template.word, kept: template.kept, expanded: template.expanded, leftOut: template.leftOut, misses: template.misses });
+  if (template && check && !preview && !stored && result.definition && NEAT_FORMS.includes(template.word)) {
+    const neat = neatFaults(result.definition, readTemplate(template.kept));
+    Object.assign(result, { neat, faults: [...result.faults, ...neat] });
+  }
   const framed = (out) => (out.definition ? { ...out, frame: frameOf(out.definition, out.state ?? out.definition.initialState, preview && template ? template.holds : "whole") } : out);
   if (!stored || !result.definition) return framed({ ...result, state: null });
   try {
@@ -165,8 +173,14 @@ export async function compileStep({ text, plan, read, previous, cap, data = null
   if (taken.fault) return { kind: "plan", text: reply.text, result: { faults: [taken.fault], notes: [], definition: null, language: null, hole: false,
     blockedBySavedData: false, savedDataMismatch: false, state: null } };
   const { text: merged, rejected } = data ? checkData(taken.text, data) : { text: taken.text, rejected: null };
-  const result = merged.length > cap ? null : await compileAppFile(merged, taken.id ? null : storedOf(previous));
+  const result = merged.length > cap ? null : await compileAppFile(merged, taken.id ? null : storedOf(previous), false, !taken.id);
   if (result && taken.id) result.taken = taken.id;
+  // A repair of a new template screen whose only faults were neat faults never costs a line: when the reply breaks a line of the plan, the plan stays.
+  if (result && plan !== null && !previous && !taken.id && isTemplateFile(plan) && (!result.definition || result.leftOut?.length)) {
+    const before = await compileAppFile(plan, null, false, true), names = new Set(readTemplate(plan).lines.map((line) => line.name));
+    if (before.definition && !before.leftOut.length && before.neat?.length && before.faults.every((fault) => before.neat.includes(fault))
+      && (!result.definition || result.leftOut.some((name) => names.has(name)))) return { kind: "plan", text: plan, result: before };
+  }
   return { kind: "plan", text: merged, result: data && result ? { ...result, rejected } : result };
 }
 

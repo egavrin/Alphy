@@ -21,7 +21,7 @@ import { catalogText, checkBase, countryNames, indexEntries, outputs as contentO
  * ready plans are in kit/templates.
  */
 const MODULES = ["icons", "dsl", "kinds", "core", "words", "parts", "check", "rows", "draw", "drag", "run", "emit", "change", "form-base", "elements", "library", "soft", "form-data", "plans",
-  ...["scene", "items", "cells", "compare", "table", "chart", "nodata", "collect", "predict", "show", "set", "read"].map((word) => `../templates/${word}`), "ready", "template", "compile"];
+  ...["scene", "items", "cells", "compare", "table", "chart", "nodata", "collect", "predict", "show", "set", "read"].map((word) => `../templates/${word}`), "ready", "template", "neat", "compile"];
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 /** The host's sources of its icon names (ToolUiCatalog.icons): the shell glyphs and the domain icons. */
 const HOST_SOURCES = ["ToolUiCatalog", "ToolIcons"].map((name) => at(`../app/src/main/java/com/alpha/assistant/tools/${name}.kt`));

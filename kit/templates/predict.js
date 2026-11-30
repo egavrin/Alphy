@@ -5,7 +5,7 @@
 
 import { show } from "../src/dsl.js";
 import { BUDGET, CONTROL_LABEL, CONTROL_LINE, CONTROL_VALUE, NARRATION, isText, narrationText, nodesIn, numberOf, textFault } from "../src/form-base.js";
-import { SHAPES, controlStart } from "./scene.js";
+import { SHAPES, controlStart, tidyShapes } from "./scene.js";
 
 const CONTROL = "slider(LABEL, MIN, MAX, STEP, START) with numbers, or choice(LABEL, [OPTION, …], START)";
 const RUN = "run(LABEL, FROM, TO, SECONDS): the button LABEL runs $/t from FROM to TO in SECONDS, once. SECONDS is a number or a formula of $/v";
@@ -47,6 +47,7 @@ export const PREDICT = {
     NARRATION,
   ],
   start: controlStart,
+  tidy: tidyShapes,
   /**
    * The slots of the question, the run, and the hint from the lines so far. A missing question or run leaves out its part, which comes after
    * the parts before it, and the caption is in its place from the first line with empty texts (B5).

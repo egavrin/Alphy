@@ -151,6 +151,12 @@ export function readTemplate(text) {
     const line = lines.find((one) => one.name === name && one.tree);
     if (line) { fault(name, message); line.tree = null; }
   }
+  // The kit's own fixes of a picture, such as a text in the middle of its box (scene.js tidyShapes): the kept line has them, as a cut text.
+  for (const [name, edits] of ready.tidy?.(lines) ?? []) {
+    const line = lines.find((one) => one.name === name), edit = (tree) => ({ ...tree, args: tree.args.map((arg, index) => (index in edits ? { k: "lit", v: edits[index] } : arg)) });
+    line.tree = edit(line.tree);
+    line.raw = `${name} = ${show(edit(parseLine(line.raw).tree))}`;
+  }
   // The voice of a template with voice says a text of a line, such as the card of nodata (D5): a file with no narration line gets say with it.
   const narration = narrationOf(ready), [from, at] = ready.voice ?? [], said = lines.find((line) => line.name === from && line.tree)?.tree.args[at];
   if (ready.voice && !lines.some((line) => entryNamed(ready, line.name)?.narration) && isText(said)) {

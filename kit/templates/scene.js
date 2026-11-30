@@ -3,9 +3,9 @@
 // object (library.js). The shape kinds and their properties come from the registry of kinds.js, so a new kind needs no edit here.
 
 import { parseExpression, show } from "../src/dsl.js";
-import { KINDS, PROPERTIES } from "../src/kinds.js";
+import { KINDS, PROPERTIES, fixed } from "../src/kinds.js";
 import { BUDGET, CAPTION, CONTROL_LINE, CONTROL_VALUE, CONTROL_LABEL, HEIGHT, INSIDE, NARRATION, WIDTH, colorFault, colored, isText, labelsFault, numberOf, textFault } from "../src/form-base.js";
-import { FREE, entryOf, freeMarks, partName, useFault, useShapes } from "../src/library.js";
+import { FREE, charWidth, entryOf, freeMarks, partName, useFault, useShapes } from "../src/library.js";
 import { softShapes, styledForm } from "../src/soft.js";
 
 const CONTROL = "slider(LABEL, MIN, MAX, STEP, START) with numbers, choice(LABEL, [OPTION, …], START), steps(LABEL, [STEP, …], ANSWER), or parts(LABEL, [PART, …])";
@@ -136,6 +136,8 @@ export const SCENE = {
     NARRATION,
   ],
   start: controlStart,
+  // The kit centers a text in its box and ends an arrow at the edge of its box (tidyShapes): template.js readTemplate applies it.
+  tidy: tidyShapes,
   /** A parts control with names of a ready object of the scene names its parts, and one with no names needs such an object (diagramOf). */
   context(lines) {
     const control = lines.find((line) => line.name === "control" && line.tree?.name === "parts")?.tree, lang = lines[0].tree?.named?.lang?.v ?? "en";
@@ -161,6 +163,65 @@ export const SCENE = {
       caption: walkCaption(read, diagram.steps) };
   },
 };
+
+/** The gap between the end of an arrow and the edge of the box that it points at, in scene units (tidyShapes). */
+export const GAP = 3;
+const flagged = (tree, key) => tree.named[key]?.k === "lit" && tree.named[key].v === true;
+/** The plain numbers of the first count arguments of a part, else null. */
+const plain = (tree, count) => { const out = tree.args.slice(0, count).map(numberOf); return out.length === count && out.every((value) => value !== undefined) ? out : null; };
+/** The points of a part of plain numbers as [x, y] pairs, or null when a place of it is a formula. */
+function pointsOf(tree) {
+  const { name } = tree, list = tree.args[0]?.k === "list" ? tree.args[0].items.map(numberOf) : null;
+  if (name === "rect") { const n = plain(tree, 4); return n && [[n[0], n[1]], [n[0] + n[2], n[1]], [n[0], n[1] + n[3]], [n[0] + n[2], n[1] + n[3]]]; }
+  if (["line", "arrow"].includes(name)) { const n = plain(tree, 4); return n && [[n[0], n[1]], [n[2], n[3]]]; }
+  if (["polygon", "path"].includes(name)) return list?.every((value) => value !== undefined) ? list.flatMap((value, index) => (index % 2 ? [[list[index - 1], value]] : [])) : null;
+  const n = plain(tree, name === "use" ? 3 : 2);
+  return n && [name === "use" ? [n[1], n[2]] : [n[0], n[1]]];
+}
+const boxOf = (points) => ({ left: Math.min(...points.map(([x]) => x)), top: Math.min(...points.map(([, y]) => y)), right: Math.max(...points.map(([x]) => x)), bottom: Math.max(...points.map(([, y]) => y)) });
+/**
+ * The kit's own fixes of a picture with no risk to its meaning (style system spec, stage 2, from github.com/bybit-exchange/svg-diagram):
+ * an arrow whose end lies inside a plain box ends at the edge of that box with a gap of GAP, and the text of a label box stands in its middle.
+ * A plain box is a filled rect of plain numbers inside the picture, shown on each step. The box of a point is the last rect before the part that
+ * holds the point. An arrow keeps its end when a part other than one text lies in its box before it. A label box comes just before its text,
+ * is one line high (at most 2.5 times the size of the text), and is at most two heights wider than the text, so the title of a box with parts,
+ * a box with two lines, and a row with a text at its start keep their texts where the model put them.
+ * Only the lines before a part decide its fix, so each frame of a stream draws the fixes of the whole reply (stage templates design, gate 4).
+ * Gives [name, {index: number}] for each changed line.
+ */
+export function tidyShapes(lines) {
+  const parts = lines.filter((line) => line.tree?.k === "call" && SHAPE.test(line.name)), out = new Map();
+  const inside = (box, [x, y], margin = 0) => x > box.left + margin && x < box.right - margin && y > box.top + margin && y < box.bottom - margin;
+  // The plain box of a point: the last rect before the part at that holds the point, when it is plain. A rect whose place is a formula may hold it.
+  const boxAt = (point, at, margin = 0) => {
+    const found = parts.slice(0, at).findLast((one) => { const corners = one.tree.name === "rect" && pointsOf(one.tree); return corners === null || (corners && inside(boxOf(corners), point, margin)); });
+    const plainBox = found && !flagged(found.tree, "stroke") && !found.tree.named.turn && !found.tree.named.visible && plain(found.tree, 4);
+    const box = plainBox && { at: parts.indexOf(found), ...boxOf(pointsOf(found.tree)) };
+    return box && box.left >= 0 && box.top >= 0 && box.right <= WIDTH && box.bottom <= HEIGHT ? box : null;
+  };
+  // The parts between the box and the part at that put a point inside the box. A part whose place is a formula may be anywhere, so it counts.
+  const between = (box, at) => parts.slice(box.at + 1, at).filter((line) => pointsOf(line.tree)?.some((point) => inside(box, point, 1)) ?? true);
+  const set = (line, edits) => { out.set(line.name, { ...out.get(line.name), ...edits }); };
+  for (const [at, line] of parts.entries()) {
+    const n = plain(line.tree, line.tree.name === "arrow" ? 4 : 2);
+    if (!n || line.tree.named.turn) continue;
+    if (line.tree.name === "arrow") {
+      const [x1, y1, x2, y2] = n, box = boxAt([x2, y2], at, 0.5), held = box && between(box, at);
+      if (!box || inside(box, [x1, y1]) || held.length > 1 || held.some((one) => one.tree.name !== "text")) continue;
+      // The share of the arrow where it enters the box: the latest entry over the two axes.
+      const dx = x2 - x1, dy = y2 - y1, enter = Math.max(dx > 0 ? (box.left - x1) / dx : dx < 0 ? (box.right - x1) / dx : 0, dy > 0 ? (box.top - y1) / dy : dy < 0 ? (box.bottom - y1) / dy : 0);
+      const length = Math.hypot(dx, dy), end = enter * length - GAP;
+      if (end >= 8) set(line, { 2: fixed(x1 + (dx / length) * end), 3: fixed(y1 + (dy / length) * end) });
+    } else if (line.tree.name === "text") {
+      const box = boxAt(n, at), size = numberOf(line.tree.args[4]) ?? 14, text = line.tree.args[2]?.k === "lit" && line.tree.args[2].v;
+      const high = box && box.bottom - box.top, wide = typeof text === "string" && [...text].reduce((sum, char) => sum + charWidth(char), 0) * size;
+      if (!box || box.at !== at - 1 || high > 2.5 * size || !wide || box.right - box.left > wide + 2 * high) continue;
+      const [x, y] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+      if (Math.abs(x - n[0]) > 0.5 || Math.abs(y - n[1]) > 0.5) set(line, { 0: fixed(x), 1: fixed(y) });
+    }
+  }
+  return [...out];
+}
 
 /** The forms of a part of a parts control (stage 7b, R3). */
 const PART = "the name or the id of a part of the ready object in quotes, part(ID, NAME) with the name in the language of the request, or part(NAME, X, Y) with a point of a thing that you draw";
