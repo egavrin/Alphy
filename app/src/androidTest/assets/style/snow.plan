@@ -1,0 +1,9 @@
+scene("Откуда берётся снег", lang="ru", palette="blue")
+s1 = use("world.weather.cloud", 150, 80, 210)
+s2 = use("world.weather.snowflake", 90, 180, 42)
+s3 = use("world.weather.snowflake", 165, 205, 50)
+s4 = use("world.weather.snowflake", 225, 165, 36)
+s5 = use("world.weather.snowflake", 115, 265, 38)
+s6 = use("world.weather.snowflake", 210, 260, 44)
+caption = "В холодных облаках водяной пар превращается в кристаллики льда, которые растут и падают снежинками."
+say = "Посмотри, как снежинки падают из холодного облака."

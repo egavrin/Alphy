@@ -1,6 +1,7 @@
 package com.alpha.assistant.tools
 
 import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -23,6 +24,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.ByteBuffer
 import java.security.MessageDigest
+import java.util.WeakHashMap
 
 internal fun surfaceLabels(commands: JSONArray,availableImages: Set<String> = emptySet(),
     unavailableImage: (String)->String = {"$it · image unavailable"}): String=buildString {
@@ -178,19 +180,27 @@ internal fun observeSurfaceGeometry(surface: ToolSurface, commands: JSONArray, s
     }
 }
 
-private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<String,Int>,images: Map<String,Bitmap>,imagePaint: Paint) {
+/**
+ * [linear] is the turn and scale of the groups around the commands (a, b, c, d of GraphicsContract.frame). A shadow of the one style is in the
+ * units of the surface, so a shadow inside a group takes its offset and its blur back through the group (kit draw.js SHADOWS).
+ */
+private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<String,Int>,images: Map<String,Bitmap>,imagePaint: Paint,
+    linear: FloatArray=floatArrayOf(1f,0f,0f,1f)) {
     repeat(commands.length()) {index ->
         val c=commands.getJSONObject(index)
         if(c.getString("type")=="group") {
             val saved=canvas.save()
             try {
-                c.optJSONArray("transform")?.let {m ->
+                val next=c.optJSONArray("transform")?.let {m ->
                     canvas.concat(Matrix().apply {setValues(floatArrayOf(m.getDouble(0).toFloat(),m.getDouble(2).toFloat(),m.getDouble(4).toFloat(),m.getDouble(1).toFloat(),m.getDouble(3).toFloat(),m.getDouble(5).toFloat(),0f,0f,1f))})
-                }
-                drawSurface(canvas,c.getJSONArray("children"),roleColors,images,imagePaint)
+                    val (a,b,cc,d)=FloatArray(4) {m.getDouble(it).toFloat()}.toList()
+                    floatArrayOf(linear[0]*a+linear[2]*b,linear[1]*a+linear[3]*b,linear[0]*cc+linear[2]*d,linear[1]*cc+linear[3]*d)
+                } ?: linear
+                drawSurface(canvas,c.getJSONArray("children"),roleColors,images,imagePaint,next)
             } finally {canvas.restoreToCount(saved)}
             return@repeat
         }
+        val shadow=c.optJSONObject("shadow")?.let {surfaceShadow(it,linear)}
         fun f(key: String)=c.getDouble(key).toFloat()
         if(c.getString("type")=="bitmap") {
             val destination=RectF(f("x"),f("y"),f("x")+f("width"),f("y")+f("height"))
@@ -200,15 +210,22 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
         // A picture of the library keeps its own colors in both themes. Until it is decoded, it draws nothing (LibraryImages).
         if(c.getString("type")=="image") {
             images[LibraryImages.key(c.getString("id"))]?.takeUnless(Bitmap::isRecycled)?.let {
-                canvas.drawBitmap(it,null,RectF(f("x"),f("y"),f("x")+f("width"),f("y")+f("height")),imagePaint)
+                val destination=RectF(f("x"),f("y"),f("x")+f("width"),f("y")+f("height"))
+                if(shadow!=null) PictureShadows.draw(canvas,it,destination,shadow)
+                canvas.drawBitmap(it,null,destination,imagePaint)
             }
             return@repeat
         }
+        // On a dark card, the sky and the ground of a template scene keep only this share of their own colors (NativeToolUi.drawingRoles).
+        val card=roleColors[BACKDROP_ROLE]?.takeIf {c.has("backdrop")}
+        fun tint(value: String)=drawingColor(value,roleColors).let {if(card!=null && value.startsWith("#")) backdropMix(it,card,c.getDouble("backdrop").toFloat()) else it}
         val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style=Paint.Style.FILL
-            GraphicsContract.gradientOf(c)?.let {shader=gradient(it,roleColors)} ?: run {color=drawingColor(c.getString("color"),roleColors)}
+            GraphicsContract.gradientOf(c)?.let {shader=gradient(it,::tint)} ?: run {color=tint(c.getString("color"))}
             // Muted text keeps its readable ink. A muted shape is a light tint, so an empty track or a grid line stays in the background.
             if(c.optString("color")=="muted" && c.getString("type")!="text") alpha=MUTED_SHAPE_ALPHA
+            if(c.has("cap")) {strokeCap=Paint.Cap.ROUND;strokeJoin=Paint.Join.ROUND}
+            shadow?.let {setShadowLayer(it.blur,it.dx,it.dy,it.color)}
         }
         when(c.getString("type")) {
             "rect" -> canvas.drawRect(f("x"),f("y"),f("x")+f("width"),f("y")+f("height"),paint)
@@ -260,13 +277,61 @@ private fun drawBitmapCommand(canvas: Canvas,destination: RectF,image: Bitmap?,i
         } finally {canvas.restoreToCount(saved)}
     }
 }
-private fun gradient(g: JSONObject,roleColors: Map<String,Int>): Shader {
+private fun gradient(g: JSONObject,color: (String)->Int): Shader {
     val stops=g.getJSONArray("stops")
-    val colors=IntArray(stops.length()) {drawingColor(stops.getJSONObject(it).getString("color"),roleColors)}
+    val colors=IntArray(stops.length()) {color(stops.getJSONObject(it).getString("color"))}
     val positions=FloatArray(stops.length()) {stops.getJSONObject(it).getDouble("offset").toFloat()}
     fun f(key: String)=g.getDouble(key).toFloat()
     return if(g.getString("type")=="linear")LinearGradient(f("x"),f("y"),f("x2"),f("y2"),colors,positions,Shader.TileMode.CLAMP)
     else RadialGradient(f("x"),f("y"),f("radius"),colors,positions,Shader.TileMode.CLAMP)
+}
+
+/** The role of the dark card color, which NativeToolUi.drawingRoles gives only on a dark card. No command color names it (GraphicsContract.color). */
+internal const val BACKDROP_ROLE = "backdrop"
+
+/** [color] with [keep] of its own share and the rest of [card], and its own alpha. */
+internal fun backdropMix(color: Int,card: Int,keep: Float): Int {
+    fun mix(own: Int,under: Int)=Math.round(under+(own-under)*keep)
+    return Color.argb(Color.alpha(color),mix(Color.red(color),Color.red(card)),mix(Color.green(color),Color.green(card)),mix(Color.blue(color),Color.blue(card)))
+}
+
+/** A soft shadow in the units of the drawing inside its groups: the offset and blur that the groups turn and scale to the shadow of the surface. */
+internal class SurfaceShadow(val dx: Float,val dy: Float,val blur: Float,val color: Int)
+
+/** The shadow of [s] under the turn and scale [linear] of its groups: its offset straight down by y and its blur go back through the groups. */
+internal fun surfaceShadow(s: JSONObject,linear: FloatArray): SurfaceShadow {
+    val (a,b,c,d)=linear.toList();val det=a*d-b*c;val y=s.getDouble("y").toFloat()
+    return SurfaceShadow(-c*y/det,a*y/det,s.getDouble("blur").toFloat()/Math.sqrt(Math.abs(det).toDouble()).toFloat(),Color.parseColor(s.getString("color")))
+}
+
+/**
+ * The shadow of a picture of the library: its alpha, blurred on the CPU at a small size, in the shadow color. On the hardware canvas a shadow
+ * layer or a blur mask of a bitmap draws nothing (SurfaceStyleWorkflowTest). One blur stays for each picture until the picture goes.
+ */
+private object PictureShadows {
+    private const val SIDE=128
+    private class Shade(val blur: Float,val alpha: Bitmap,val left: Int,val top: Int,val width: Int,val height: Int)
+    // Two blurs for each picture: the same picture at two sizes on one screen does not blur again on each frame.
+    private val made=WeakHashMap<Bitmap,List<Shade>>()
+    private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    @Synchronized fun draw(canvas: Canvas,image: Bitmap,destination: RectF,shadow: SurfaceShadow) {
+        val scale=minOf(1f,SIDE.toFloat()/maxOf(image.width,image.height))
+        val width=maxOf(1,Math.round(image.width*scale));val height=maxOf(1,Math.round(image.height*scale))
+        // The blur in the pixels of the small alpha, rounded to a half pixel so a picture that does not change size blurs once.
+        val blur=Math.round(shadow.blur*width/destination.width()*2).coerceIn(1,128)/2f
+        val shades=made[image].orEmpty()
+        val shade=shades.firstOrNull {it.blur==blur} ?: run {
+            val small=Bitmap.createScaledBitmap(image,width,height,true)
+            val offset=IntArray(2)
+            val alpha=small.extractAlpha(Paint().apply {maskFilter=BlurMaskFilter(blur,BlurMaskFilter.Blur.NORMAL)},offset)
+            if(small!==image) small.recycle()
+            Shade(blur,alpha,offset[0],offset[1],width,height).also {made[image]=listOf(it)+shades.take(1)}
+        }
+        val kx=destination.width()/shade.width;val ky=destination.height()/shade.height
+        val left=destination.left+shadow.dx+shade.left*kx;val top=destination.top+shadow.dy+shade.top*ky
+        paint.color=shadow.color
+        canvas.drawBitmap(shade.alpha,null,RectF(left,top,left+shade.alpha.width*kx,top+shade.alpha.height*ky),paint)
+    }
 }
 
 /** At 64, the default ink on a muted shape fell to 4.36 on some dark cards. At 56 it keeps 4.5 on each canvas (L1 item 6). */

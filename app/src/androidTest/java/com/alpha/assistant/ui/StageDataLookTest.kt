@@ -2,7 +2,6 @@ package com.alpha.assistant.ui
 
 import android.content.res.Configuration
 import android.content.res.Resources
-import android.graphics.Bitmap
 import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.tools.AgentScriptProvider
 import com.alpha.assistant.ui.DataTalk.Companion.DATA_REQUEST
@@ -46,11 +45,7 @@ class StageDataLookTest {
                 socket.say(DATA_REQUEST, "d1", 100)
                 shell.finalFile(model, shell.shown(model).id)
                 robot.awaitFrames(30)
-                val picture = checkNotNull(robot.instrumentation.uiAutomation.takeScreenshot())
-                try {
-                    target.outputStream().use { check(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-                } finally { picture.recycle() }
-                println("look ${target.name}")
+                robot.saveScreen(target)
             }
         } finally { shell.remove() }
     }

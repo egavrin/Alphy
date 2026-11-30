@@ -181,7 +181,7 @@ const storedOf = (previous) => previous && { appFile: previous.appFile, stateSch
 
 /**
  * The preview step of the host (stage templates design, section 3): {kind: "preview", frame} for the complete lines so far of a reply, with
- * frame {definition, ui, state, drawing, holds}, or {kind: "none"}. text is read as readPlanReply reads it and merged into plan as compileStep merges it, and previous is the stored app of a change
+ * frame {definition, kept, ui, state, drawing, holds}, or {kind: "none"}. kept is the text that a template stores (a free plan has none). text is read as readPlanReply reads it and merged into plan as compileStep merges it, and previous is the stored app of a change
  * as compileStep takes it, so a value that the person moved stays. A resolved take previews with no stored app and uses its start state.
  * The compile runs with no check run (settings.gate off) and keeps the lines so far
  * of a template: a line with a fault is left out with no repair (a change keeps its stored version), and the first line alone gives the frame with
@@ -199,9 +199,9 @@ export async function previewStep({ text, plan = null, previous = null, data = n
     const merged = mergedOf(plan, reply.text);
     if (merged.fault) return { kind: "none" };
     const checked = data ? checkData(merged.text, data).text : merged.text;
-    const { definition, frame } = await compileAppFile(checked, merged.id ? null : storedOf(previous), true);
-    // A preview has no result beside its frame, so the frame holds the definition.
-    return frame ? { kind: "preview", frame: { definition, ...frame } } : { kind: "none" };
+    const { definition, frame, kept } = await compileAppFile(checked, merged.id ? null : storedOf(previous), true);
+    // A preview has no result beside its frame, so the frame holds the definition, and kept gives the host the look of a template form.
+    return frame ? { kind: "preview", frame: { definition, kept, ...frame } } : { kind: "none" };
   } catch {
     return { kind: "none" };
   } finally {

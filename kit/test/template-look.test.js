@@ -156,7 +156,8 @@ test("K3: a diagram over a ready object keeps its SIZE, names the part of the st
   for (const [value, name] of [[null, "полая вена"], ["правый желудочек", "правый желудочек"], ["аорта", "аорта"]]) {
     const commands = await drawn(result, value ? await pressed(result, value) : undefined);
     // The object is one group at its X and Y with the scale of its SIZE: no name column takes room from it.
-    expect([value, commands[0].type, commands[0].transform.map((one) => Math.round(one * 100) / 100 + 0)]).toEqual([value, "group", [2.2, 0, 0, 2.2, 150, 150]]);
+    const groups = commands.filter((one) => one.type === "group");
+    expect([value, groups.length, groups[0].transform.map((one) => Math.round(one * 100) / 100 + 0)]).toEqual([value, 1, [2.2, 0, 0, 2.2, 150, 150]]);
     const chips = chipsOf(commands);
     expect([value, chips.map((one) => one.text), Boolean(chips[0].box) && inside(chips[0].box)]).toEqual([value, [name], true]);
     expect([value, Math.abs(chips[0].box.w - (lineWidth(name) + 2 * LABEL.pad)) < 0.05]).toEqual([value, true]);
@@ -177,8 +178,9 @@ test("K3: a free diagram keeps the drawing where the model drew it, rings the pa
   const result = await compileAppFile(volcano(VOLCANO));
   expect(result.faults).toEqual([]);
   const first = await drawn(result);
-  // The shapes of the model come first and stay as they are: no group moves or scales them.
-  expect([first[0].type, first[0].x, first[0].width, first[1].type, first[1].points[0]]).toEqual(["rect", -150, 600, "polygon", [20, 290]]);
+  // The shapes of the model come first, after the sky of the style, and stay where the model drew them: no group moves or scales them.
+  const polygon = first.find((one) => one.type === "polygon");
+  expect([first[0].backdrop, first[1].type, first[1].segments[0].x, polygon.points[0], first.some((one) => one.type === "group")]).toEqual([0.1, "path", -150, [20, 290], false]);
   for (const [index, [name, x, y]] of VOLCANO.entries()) {
     const commands = index ? await drawn(result, await pressed(result, name)) : first, chips = chipsOf(commands);
     const rings = commands.filter((one) => one.type === "arc" && one.color === "accent"), halos = commands.filter((one) => one.type === "arc" && one.color === "surface");

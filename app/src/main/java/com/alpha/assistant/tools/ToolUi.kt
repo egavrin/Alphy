@@ -309,7 +309,7 @@ private data class DraftPreviewContent(val spec: ToolSpec, val ui: String, val s
     val context = LocalContext.current
     val assets = remember(context) { com.alpha.assistant.tools.three.ThreeSceneAssets(context) }
     val generated = spec.generatedImages.associateBy { "slot:" + it.slot }
-    CompositionLocalProvider(LocalToolCanvas provides canvas) {
+    CompositionLocalProvider(LocalToolCanvas provides canvas, LocalKitForm provides spec.kitForm) {
         ToolContent(ui, state, false, heading = spec.title, embedded = dialogueTitle == null, routeSystemBackEnabled = false,
             imageVersion = spec.generatedImages.map { it.asset.id },
             imageLoader = { handle -> generated[handle]?.let { image ->
@@ -1103,6 +1103,8 @@ private fun hasLiveControl(node: JSONObject): Boolean {
         }
     }
     Box(Modifier.fillMaxWidth().onGloballyPositioned { inWindow = !it.boundsInWindow().isEmpty }) {
+        // A kit form with no canvas has no NativeToolSurface around it, so its controls take rule 8 here (one style, section 5).
+        CompositionLocalProvider(LocalKitForm provides (spec?.kitForm == true)) {
         ToolContent(current.ui,current.state,enabled && !controller.settlingPhoto,
             heading=heading,calendarHost=calendarHost,embedded=embedded,
             background=if(embedded) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
@@ -1120,6 +1122,7 @@ private fun hasLiveControl(node: JSONObject): Boolean {
             },
             routeSystemBackEnabled = routeSystemBackEnabled, liveInput = liveInput, videoHost = videoHost, timerHost = timerHost,
             onLiveInputState = onLiveInputState, appLanguage = spec?.appLanguage, dialogueTitle = dialogueTitle, event = { id, value -> tap(id, value) })
+        }
         if (deviceHost != null && controller.tiltOwner == tool.id) {
             TextButton(onClick = controller::stopTilt, modifier = Modifier.align(Alignment.TopEnd)) {
                 Text(stringResource(R.string.tool_stop_tilt))

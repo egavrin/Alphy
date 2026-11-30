@@ -54,6 +54,33 @@ const wound = (points, X, Y) => points.reduce((turns, [x, y], index) => {
  * radial=1 from a point up and left of the center, which gives a body its volume.
  */
 function painted(command, shape, palette) {
+  const [shade, shadow, round, keep] = SOFT[shape.soft] ?? [], base = shade && !shape.gradient && command.stroke === undefined && colorOf(shape.color, palette);
+  // A shaded shape is lighter at its upper left (a ball) or at its top (a ground), from its own color, and a text on it reads its plain color.
+  // A ball ends in its own color: a darker step of a yellow is an olive (look sheets of 2026-11-30, the honey cells).
+  const out = colored(command, base ? { ...shape, color: colorOf("ink+1", { ink: base }), gradient: shade < 2 ? base : colorOf("ink-1", { ink: base }), radial: shade < 2 ? 1 : undefined } : shape, palette);
+  if (base) BASE.set(out, base);
+  if (shadow) out.shadow = SHADOWS[shadow];
+  if (round && command.stroke) out.cap = "round";
+  if (keep) out.backdrop = keep;
+  return out;
+}
+/**
+ * The one style of a template scene (docs/superpowers/specs/2026-11-30-one-style-design.md, section 5). soft=N of a shape, which the kit
+ * writes (soft.js, elements.js), gives [shade, shadow, round ends, backdrop]: shade 1 is a ball and 2 a ground, the shadow is a name of
+ * SHADOWS, and backdrop is the share of its color that the host keeps in the dark theme (SurfaceDrawing.kt). The codes: 1 a thing, 2 a line
+ * of a thing, 3 a diagram part, 4 a diagram line, 5 a picture in the air, 6 a ground, 7 a sky, 8 the edge of a ground, 9 a diagram line with a
+ * shadow, 10 the contact shadow of a picture on the ground.
+ */
+const SOFT = [, [1, "soft"], [0, "soft", 1], [0, "light"], [0, 0, 1], [0, "lift"], [2, 0, 0, 0.4], [0, 0, 0, 0.1], [0, 0, 1, 0.4], [0, "light", 1], [0, "contact"]];
+/**
+ * The soft shadows, straight down by y in the units of the scene: the host turns and scales them back inside a group (SurfaceDrawing.kt), and
+ * blur is the radius of Paint.setShadowLayer. The colors are those of the look target (evidence/style-target-2026-11-30/mock.py) with its opacity as their alpha.
+ */
+const SHADOWS = { soft: { y: 3, blur: 5, color: "#382b2410" }, light: { y: 2, blur: 3.5, color: "#29000000" }, lift: { y: 4, blur: 8, color: "#291d2a40" },
+  contact: { y: 1, blur: 6, color: "#4d221c0c" } };
+/** The plain color of each shaded command, for the color of a text on it. */
+const BASE = new WeakMap();
+function colored(command, shape, palette) {
   const opacity = clampOf(shape.opacity ?? 1, 0, 1), color = colorOf(shape.color, palette, opacity);
   if (!shape.gradient || command.type === "text" || command.type === "line" || command.type === "arc" || command.stroke) return { ...command, color };
   const { x, y, w, h } = boxOf(command), stops = [{ offset: 0, color }, { offset: 1, color: colorOf(shape.gradient, palette, opacity) }];
@@ -75,8 +102,8 @@ function commandsOfShape(shape, palette) {
   }
   const command = KINDS[shape.shape]?.draw(shape);
   if (!command) return [];
-  // A picture of the library keeps its own colors: no paint, no glow.
-  if (command.type === "image") return [command];
+  // A picture of the library keeps its own colors: no paint, no glow. In the air it has a lift shadow (SOFT).
+  if (command.type === "image") return [shape.soft ? { ...command, shadow: SHADOWS.lift } : command];
   const box = boxOf(command), [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2], out = [];
   if (shape.glow) {
     // A soft light around the shape: a disk of 1.4 times its size in its color that fades to nothing.
@@ -107,9 +134,10 @@ export const commandsOf = (shapes, palette = PALETTE) => shapes.reduce((drawn, s
   {
     const { x: X, y: Y } = command;
     // A box is a rect or a roundRect, the only types that start with r. An arc is the outline of a disk.
-    for (const { type, x, y, radius, width, height, points, color: fill } of drawn) {
+    for (const one of drawn) {
+      const { type, x, y, radius, width, height, points, color: fill } = one;
       if (type === "circle" ? (X - x) ** 2 + (Y - y) ** 2 <= radius ** 2 : type === "polygon" ? wound(points, X, Y)
-        : /^r/.test(type) && X >= x && X <= x + width && Y >= y && Y <= y + height) under = fill;
+        : /^r/.test(type) && X >= x && X <= x + width && Y >= y && Y <= y + height) under = fill ?? BASE.get(one);
     }
     // The relative luminance of the shape, with weights times 10000.
     color = HEX.test(under) ? (argbOf(under).reduce((sum, channel, index) => sum + [0, 2126, 7152, 722][index] * (channel / 255) ** 2.2, 0) > 1800 ? "#000000" : "#ffffff")

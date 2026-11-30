@@ -1,9 +1,10 @@
 // The graphics library of stage 6 (round 1): the registries of the shape kinds, the elements, and the ready objects, their lines in a scene,
 // the faults of a library line, the miss log, and the catalog checks of L7.
 
-import { expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import "./helpers.js";
+import { STYLE } from "../src/soft.js";
 import { compileAppFile, compileStep } from "../src/compile.js";
 import { KINDS, PROPERTIES } from "../src/kinds.js";
 import { TONES } from "../src/core.js";
@@ -32,6 +33,9 @@ async function withEntries(list, work) {
 /** A scene template with the shape lines, a slider that each shape reads, a caption, and a say line. */
 const scene = (...shapes) => [`scene("Probe", lang="en", palette="blue")`, `control = slider("Size", 1, 10, 1, 5)`,
   ...shapes.map((shape, index) => `s${index + 1} = ${shape.replace(/\)$/, ", visible=$/v > 0)")}`), `caption = "Shapes of the library."`, `say = "Look."`].join("\n") + "\n";
+// These tests read each kind and each object as the kit draws it plain: soft.test.js tests the one style of a scene.
+beforeAll(() => { STYLE.on = false; });
+afterAll(() => { STYLE.on = true; });
 const compiled = async (...shapes) => {
   const result = await compileAppFile(scene(...shapes), null);
   return { ...result, commands: Object.values(result.frame?.drawing ?? {})[0]?.commands ?? [] };

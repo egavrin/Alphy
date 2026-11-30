@@ -163,7 +163,8 @@ test("diagram (stage 7b, R3, stage A, K3): a free diagram keeps the shapes of th
   // The kept file is the reply: the kit writes the name, so no text and no label= of a part is in it.
   expect(result.kept).not.toContain("text(");
   const { commands, names } = await drawingOf(result, result.definition.initialState);
-  expect([names, commands[0].type, commands[0].points[0], commands.some((command) => command.type === "group")]).toEqual([["очаг магмы"], "polygon", [20, 290], false]);
+  // The style adds a sky before the shapes of the model.
+  expect([names, commands[0].backdrop, commands[1].type, commands[1].points[0], commands.some((command) => command.type === "group")]).toEqual([["очаг магмы"], 0.1, "polygon", [20, 290], false]);
 });
 
 test("diagram (stage 7b, R3): the ring, the name chip, and the caption of a free diagram follow the step", async () => {

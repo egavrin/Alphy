@@ -299,6 +299,15 @@ internal class ShellRobot(fixture: String) {
     val automation: UiAutomation = instrumentation.uiAutomation
     val diagnostics: UiFailureDiagnostics = UiFailureDiagnostics(fixture)
 
+    /** The screen as a PNG picture in [target], for the look sheets (StageDataLookTest, StageLibraryLookTest, StageStyleLookTest). */
+    fun saveScreen(target: java.io.File) {
+        val picture = checkNotNull(automation.takeScreenshot())
+        try {
+            target.outputStream().use { check(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        } finally { picture.recycle() }
+        println("look ${target.name}")
+    }
+
     // Without arguments, the text is not formatted, as stringResource(id) does.
     /** Gives app strings only. A test reads a library label from the activity resources. */
     fun text(@StringRes id: Int, vararg args: Any): String =

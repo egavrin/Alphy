@@ -123,6 +123,8 @@ export const PROPERTIES = {
   radius: { kind: "number", prompt: null },
   width: { kind: "number", prompt: null },
   size: { kind: "number", prompt: null },
+  // The one style of a scene: the kit writes soft=N into the shapes of a scene (soft.js) and of an element (elements.js), never the model (draw.js SOFT).
+  soft: { kind: "number", prompt: null },
 };
 
 /** The box of a command: {x, y, w, h}, for a gradient, a glow, and a turn. */

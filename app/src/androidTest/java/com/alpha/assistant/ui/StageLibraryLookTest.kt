@@ -2,7 +2,6 @@ package com.alpha.assistant.ui
 
 import android.content.res.Configuration
 import android.content.res.Resources
-import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.semantic.ContentBase
@@ -98,11 +97,5 @@ class StageLibraryLookTest {
     }
 
     /** The screen as a picture in [target]. */
-    private fun save(target: File) {
-        val picture = checkNotNull(robot.instrumentation.uiAutomation.takeScreenshot())
-        try {
-            target.outputStream().use { check(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-        } finally { picture.recycle() }
-        println("look ${target.name}")
-    }
+    private fun save(target: File) = robot.saveScreen(target)
 }

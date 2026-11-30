@@ -165,6 +165,21 @@ object GraphicsContract {
                 if (unexpectedStroke) "no stroke field on this drawing command" else "the documented command fields",
                 if (unexpectedStroke) "unsupported stroke field" else "missing or unsupported fields"))
         }
+        /**
+         * The one style of a template scene (kit draw.js SOFT; docs/superpowers/specs/2026-11-30-one-style-design.md, section 6): a soft
+         * shadow {y, blur, color} in the units of the surface, round ends of a stroke, and the share of its colors that a dark card keeps.
+         */
+        fun style(c: JSONObject,path: String,image: Boolean=false): Set<String> = buildSet {
+            if(c.has("shadow")) {
+                val s=c.getJSONObject("shadow");require(keys(s)==setOf("y","blur","color"))
+                number(s,"y",-64.0,64.0);number(s,"blur",0.1,64.0)
+                val color=s.get("color");require(color is String && color.matches(hexColor)) {"A shadow needs a #RRGGBB or #AARRGGBB color."}
+                add("shadow")
+            }
+            if(image) return@buildSet
+            if(c.has("cap")) {require(c.get("cap")=="round" && c.has("stroke")) {"Only a stroke has round ends."};add("cap")}
+            if(c.has("backdrop")) {number(c,"backdrop",0.0,1.0);add("backdrop")}
+        }
         fun visit(array: JSONArray,depth: Int,m: DoubleArray,path: String) {
             require(depth<=6 && array.length()<=512)
             repeat(array.length()) {i ->
@@ -195,7 +210,7 @@ object GraphicsContract {
                 // The picture of a ready object of the library (stage 6, I4): the id of its entry, and its box. It has no color: the host
                 // draws the image of its assets (LibraryImages).
                 if(type=="image") {
-                    fields(c,setOf("type","id","x","y","width","height"),commandPath)
+                    fields(c,setOf("type","id","x","y","width","height")+style(c,commandPath,image=true),commandPath)
                     val id=c.get("id")
                     require(id is String && id.matches(LibraryImages.ID)) {"An image of the library needs the id of its entry."}
                     budget.libraryImages.add(id)
@@ -250,7 +265,7 @@ object GraphicsContract {
                         setOf("type","x","y","size","text")+setOf("align","baseline").filter(c::has)}
                     else -> error("Unsupported drawing command")
                 }
-                fields(c,fields+paint(c,m,commandPath),commandPath)
+                fields(c,fields+paint(c,m,commandPath)+style(c,commandPath),commandPath)
             }
         }
         visit(o.getJSONArray("commands"),1,identity,"$surfacePath.commands")

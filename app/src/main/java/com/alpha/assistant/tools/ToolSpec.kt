@@ -46,6 +46,9 @@ internal fun validAppLanguageTag(tag: String) = tag.length in 2..3 && tag.all { 
 /** The first line of the app file of a kit template of the stage with a drawing that moves (ToolSpec.kitScene). */
 private val KIT_STAGE = Regex("^(?:scene|collect|predict|read)\\s*\\(")
 
+/** The first line of the app file of each kit template: templateHead of appfile/prompt.json (ToolSpec.kitForm, SurfaceStyleWorkflowTest). */
+internal val KIT_FORM = Regex("^\\s*(scene|items|cells|compare|table|chart|nodata|collect|predict|show|set|read)\\s*\\(")
+
 /** Generated data describes native controls. Generated code never runs in the host process. */
 @ConsistentCopyVisibility
 data class ToolSpec private constructor(val json: String, val title: String, val description: String, val source: String,
@@ -61,6 +64,8 @@ data class ToolSpec private constructor(val json: String, val title: String, val
      * reading screen (`read(`, content base): a template of the dialogue stage with a drawing that moves, whose stepper the voice can walk.
      */
     internal val kitScene: Boolean get() = appFile?.trimStart()?.let(KIT_STAGE::containsMatchIn) == true
+    /** True for the app file of each kit template, as AppFilePrompt.isTemplate tests it: its controls take the one style of rule 8 (NativeToolUi.LocalKitForm). */
+    internal val kitForm: Boolean get() = appFile?.lineSequence()?.firstOrNull { it.isNotBlank() }?.let(KIT_FORM::containsMatchIn) == true
     /** Typed device results, durable records, navigation, and owned calendar data stay local: the store marks such an app private for good. */
     internal val privateResults: Boolean get() = capabilityResults || collections.length() > 0 ||
         capabilities.any { it in NavigationContract.ids || it in OwnedCalendarContract.ids }

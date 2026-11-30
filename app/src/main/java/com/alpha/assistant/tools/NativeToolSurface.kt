@@ -514,7 +514,7 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
             }
         }
         val appControls: @Composable () -> Unit = {
-            CompositionLocalProvider(LocalToolCanvas provides stage, content = content)
+            CompositionLocalProvider(LocalToolCanvas provides stage, LocalKitForm provides spec.kitForm, content = content)
         }
         if (!inline && stageAvailableHeight != null) {
             ToolStageLayout(stageAvailableHeight,

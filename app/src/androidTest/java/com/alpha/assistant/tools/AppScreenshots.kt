@@ -34,7 +34,7 @@ import java.io.File
  * The screenshot also goes to files/[folder]/<test method>.png on the device.
  */
 internal fun ShellRobot.renderApps(folder: String, uis: List<String>, state: String, last: String, fontScale: Float = 1f,
-    heading: String? = null, event: (String, Any?) -> Unit = { _, _ -> }, check: (Bitmap) -> Unit) {
+    heading: String? = null, event: (String, Any?) -> Unit = { _, _ -> }, kitForm: Boolean = false, check: (Bitmap) -> Unit) {
     val test = Thread.currentThread().stackTrace.first { frame ->
         runCatching { Class.forName(frame.className).getMethod(frame.methodName).isAnnotationPresent(Test::class.java) }.getOrDefault(false)
     }.methodName
@@ -46,7 +46,7 @@ internal fun ShellRobot.renderApps(folder: String, uis: List<String>, state: Str
                 activity.setContent {
                     AlphaTheme {
                         val density = LocalDensity.current
-                        CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * fontScale)) {
+                        CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * fontScale), LocalKitForm provides kitForm) {
                             Column(Modifier.safeDrawingPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 uis.forEach { ui -> ToolContent(ui, state, enabled = true, heading = heading, appLanguage = "en", event = event) }
                             }

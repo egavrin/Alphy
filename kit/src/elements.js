@@ -42,7 +42,7 @@ const label = (x, y, value, color, size, u, more = "") => `text(${x}, ${y}, ${va
  */
 export const ELEMENTS = {
   straight_arrow: { group: "arrows", numbers: ["angle"], defaults: [0], color: "accent", turn: 0, prompt: "a solid arrow along angle",
-    draw: ({ c }) => [`arrow(-46, 0, 46, 0, ${c}, 9)`] },
+    draw: ({ c }) => [`arrow(-46, 0, 46, 0, ${c}, 10, soft=3)`] },
   curved_arrow: { group: "arrows", numbers: ["sweep"], defaults: [120], color: "accent", prompt: "an arrow along a part of a circle, sweep degrees clockwise",
     // The head is a solid arrow along the end of the arc, so the body is a third of the head (F4).
     draw: ({ n: [s], c }) => {
@@ -54,8 +54,8 @@ export const ELEMENTS = {
     // The two bodies overlap, so the rounded tails do not show in the middle.
     draw: ({ c }) => [`arrow(-12, 0, 50, 0, ${c}, 8)`, `arrow(12, 0, -50, 0, ${c}, 8)`] },
   flow: { group: "arrows", numbers: ["angle", "shift"], defaults: [0, 0], color: "accent", turn: 0, prompt: "marks that flow along a line; shift from 0 to 1 moves them",
-    draw: ({ n: [, s], c }) => [`line(-50, 0, 50, 0, ${T(c, 0, 35)}, 2)`,
-      ...[0, 1, 2, 3, 4].map((i) => `polygon([${-44 + 20 * i} + ${s} * 20 + 6, 0, ${-44 + 20 * i} + ${s} * 20 - 4, -7, ${-44 + 20 * i} + ${s} * 20 - 4, 7], ${c})`)] },
+    // Thick round chevrons with a light shadow (the look target of 2026-11-30).
+    draw: ({ n: [, s], c }) => [0, 1, 2, 3, 4].map((i) => `path([${-44 + 20 * i} + ${s} * 20 - 4, -8, ${-44 + 20 * i} + ${s} * 20 + 5, 0, ${-44 + 20 * i} + ${s} * 20 - 4, 8], ${c}, 7, soft=9)`) },
   link: { group: "arrows", numbers: [], defaults: [], color: "ink", label: [0, -10, "center"], prompt: "a line between two things, with label= over its middle",
     draw: ({ c }) => [`line(-46, 0, 46, 0, ${T(c, 0, 70)}, 2)`, `circle(-46, 0, 4, ${c})`, `circle(46, 0, 4, ${c})`] },
 
@@ -157,7 +157,7 @@ export const ELEMENTS = {
     draw: ({ n: [a, l], c }) => [`rect(-26, -50, 52, 6, "ink@70", 3)`,
       `group(0, -44, 1, [line(0, 0, 0, 74 * ${l}, "ink", 2), ${ball(0, `(76 * ${l})`, 13, c).join(", ")}], turn=${a})`] },
   force_arrow: { group: "motion", numbers: ["angle", "length"], defaults: [0, 1], color: "accent", turn: 0, label: [0, -22, "center"], prompt: "a solid force arrow along angle; length from 0 to 1; label= for its value",
-    draw: ({ n: [, l], c }) => [`arrow(-46, 0, -46 + 92 * max(0.2, ${l}), 0, ${c}, 11)`] },
+    draw: ({ n: [, l], c }) => [`arrow(-46, 0, -46 + 92 * max(0.2, ${l}), 0, ${c}, 12, soft=3)`] },
 
   box: { group: "containers", numbers: [], defaults: [], color: "wood", prompt: "a block with volume",
     draw: ({ c }) => [`path([-44, 40, -10, 47, 44, 40, -10, 33], "#000000", closed=true, smooth=true, opacity=0.12)`, `rect(-44, -20, 70, 58, ${T(c, 1)}, gradient=${T(c, -1)})`,
@@ -178,12 +178,15 @@ export const ELEMENTS = {
     draw: ({ n: [k], c }) => [...upTo(k, 6, (i, v) => `line(0, -32, -40 + 80 * ${i} / max(1, ${k} - 1), 32, "ink@55", 2${v})`),
       ...ball(0, -32, 12, c), ...upTo(k, 6, (i, v) => ball(`-40 + 80 * ${i} / max(1, ${k} - 1)`, 32, 9, T(c, 1), v)).flat()] },
   cell_block: { group: "structure", numbers: ["columns", "rows", "filled"], defaults: [4, 3, 5], caps: { columns: 6, rows: 6 }, color: "accent", prompt: "a block of columns × rows cells with filled cells in color, up to 6 × 6",
+    // Round tiles (the look target of 2026-11-30): a filled tile is a soft body with its shadow and, up to 16 cells, a light gloss at its upper left.
     draw: ({ n: [x, y, f], c }) => {
-      const [cols, rows] = [x, y].map((value) => Math.min(6, Math.max(1, Math.round(num(value) ?? 6))));
+      const [cols, rows] = [x, y].map((value) => Math.min(6, Math.max(1, Math.round(num(value) ?? 6)))), gloss = cols * rows <= 16;
       return Array.from({ length: cols * rows }, (_, i) => {
-        const [col, row] = [i % cols, Math.floor(i / cols)];
-        return `rect(${fixed(-48 + (96 * col) / cols + 1.5)}, ${fixed(-48 + (96 * row) / rows + 1.5)}, ${fixed(96 / cols - 3)}, ${fixed(96 / rows - 3)}, ${f} > ${i} ? ${T(c, 0)} : ${T(c, 2, 40)}, 3)`;
-      });
+        const [col, row] = [i % cols, Math.floor(i / cols)], on = `${f} > ${i}`;
+        const box = `${fixed(-48 + (96 * col) / cols + 2)}, ${fixed(-48 + (96 * row) / rows + 2)}, ${fixed(96 / cols - 4)}, ${fixed(96 / rows - 4)}`, r = fixed(Math.min(96 / cols, 96 / rows) * 0.18);
+        return [`rect(${box}, ${on} ? ${T(c, 0)} : ${T(c, 2, 40)}, ${r}, soft=${on} ? 1 : 0)`,
+          ...(gloss ? [`rect(${box}, "#59ffffff", ${r}, gradient="#00ffffff", radial=1, visible=${on})`] : [])];
+      }).flat();
     } },
   bubble: { group: "structure", numbers: [], defaults: [], color: "accent", text: true, prompt: "a speech bubble with the text of label=",
     draw: ({ c, u, text }) => [`rect(-48, -36, 96, 58, ${T(c, 0, 25)}, 14)`, `polygon([-22, 21, -32, 44, -6, 21], ${T(c, 0, 25)})`, ...(text ? [label(0, -7, text, '"ink"', 13, u)] : [])] },

@@ -1,7 +1,8 @@
 // The preview step (stage templates plan, Task 13): the frame of the complete lines so far, with no check run, and the frame of the compile.
 
-import { expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { STYLE } from "../src/soft.js";
 import { compileAppFile, compileStep, previewStep } from "../src/compile.js";
 import { settings } from "../src/core.js";
 import { runtime } from "../src/emit.js";
@@ -23,9 +24,15 @@ const frameOf = async (text, more) => {
 const commands = (frame) => Object.values(frame.drawing).flatMap((surface) => surface.commands);
 const nodes = (frame, type) => every(frame.ui).filter((node) => node.type === type);
 
+// These tests read the shapes of each line of a stream as the kit draws them plain: soft.test.js tests the one style of a scene.
+beforeAll(() => { STYLE.on = false; });
+afterAll(() => { STYLE.on = true; });
+
 test("theFirstLineAloneGivesAFrame", async () => {
   const frame = await frameOf(first(ship, 1));
   expect(frame.holds).toBe("frame");
+  // The frame holds the kept text of the template, so the host draws the template controls of the one style while the reply streams.
+  expect(frame.kept.split("\n")[0]).toBe(first(ship, 1).trim());
   expect(frame.definition.surfaces.map(({ id, width, height }) => [id, width, height])).toEqual([[Object.keys(frame.drawing)[0], 300, 300]]);
   expect(Object.keys(frame.drawing)).toHaveLength(1);
   expect(commands(frame)).toEqual([]);

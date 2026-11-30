@@ -118,7 +118,7 @@ const term = (node) => (numberOf(node) !== undefined ? String(numberOf(node)) : 
 /** The color of a layer: its role with its tone step, such as "error+1". */
 const tone = (role, step = 0, alpha) => `${role}${step > 0 ? `+${step}` : step < 0 ? step : ""}${alpha !== undefined ? `@${alpha}` : ""}`;
 /** The points of an ellipse as a smooth closed path: 8 points, turned deg degrees around its center (clockwise on the screen). */
-const ellipse = ([cx, cy, rx, ry, deg = 0]) => {
+export const ellipse = ([cx, cy, rx, ry, deg = 0]) => {
   const [c, s] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
   return Array.from({ length: 8 }, (_, index) => {
     const [ex, ey] = [rx * Math.cos((index * Math.PI) / 4), ry * Math.sin((index * Math.PI) / 4)];

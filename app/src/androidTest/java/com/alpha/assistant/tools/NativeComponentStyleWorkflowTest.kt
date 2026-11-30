@@ -1,6 +1,7 @@
 package com.alpha.assistant.tools
 
 import android.graphics.Bitmap
+import android.graphics.Rect
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,8 +36,8 @@ class NativeComponentStyleWorkflowTest {
     private fun app(vararg children: String) =
         """{"type":"theme","preset":"soft","palette":"purple","children":[{"type":"column","style":{"gap":"medium","padding":"medium"},"children":[${children.joinToString(",")}]}]}"""
 
-    private fun render(ui: String, state: String, last: String, check: (Bitmap) -> Unit) =
-        robot.renderApps("components", listOf(ui), state, last, check = check)
+    private fun render(ui: String, state: String, last: String, kitForm: Boolean = false, check: (Bitmap) -> Unit) =
+        robot.renderApps("components", listOf(ui), state, last, kitForm = kitForm, check = check)
 
     private fun dp(value: Int) = (robot.instrumentation.targetContext.resources.displayMetrics.density * value).toInt()
 
@@ -91,6 +92,43 @@ class NativeComponentStyleWorkflowTest {
                 assertTrue(robot.bounds("Scene").height() >= dp(600) * 55 / 100)
             }
         } finally { fixture.remove() }
+    }
+
+    @Test fun aKitTemplateChoiceIsATrayWithAFilledPillAndNoCheck() {
+        // Rule 8 of the one style (docs/superpowers/specs/2026-11-30-one-style-design.md): on a kit template screen a segmented row is a tray, the
+        // selected option a filled pill of the primary color, each option a radio button at least 48 dp high, and the row keeps its labels whole.
+        val options = listOf("Наблюдение", "График", "Формула").joinToString(",") { """{"text":"$it","value":"$it"}""" }
+        render(app("""{"type":"singleChoice","variant":"inline","text":"Вид","bind":"v","action":"v","options":[$options]}"""), """{"v":"График"}""", "Формула",
+            kitForm = true) { shot ->
+            val chosen = robot.bounds("График"); val open = robot.bounds("Формула"); val first = robot.bounds("Наблюдение")
+            assertTrue("one row: $first $open", open.top < first.bottom && first.top < open.bottom)
+            // Beside each label, inside its pill or its tray: the pill is a strong color, and the tray stays light.
+            val pill = shot.getPixel(chosen.left - dp(4), chosen.centerY())
+            val tray = shot.getPixel(open.left - dp(4), open.centerY())
+            assertTrue("the chosen option is a filled pill: ${Integer.toHexString(pill)}", colorSaturation(pill) > 0.3f && ColorUtils.calculateLuminance(pill) < 0.3)
+            assertTrue("an open option lies on the light tray: ${Integer.toHexString(tray)}", ColorUtils.calculateLuminance(tray) > 0.5)
+            // Each option is a checkable radio button: its accessible node is the checkable parent of its label.
+            val radios = listOf("Наблюдение", "График", "Формула").map { text ->
+                checkNotNull(generateSequence(robot.find(text)) { it.parent }.firstOrNull { it.isCheckable }) { "no radio button of $text" }
+            }
+            assertEquals(listOf(false, true, false), radios.map { it.isChecked })
+            val heights = radios.map { Rect().also(it::getBoundsInScreen).height() }
+            assertTrue("48 dp each: $heights", heights.all { it >= dp(48) - 1 })
+        }
+    }
+
+    @Test fun aKitTemplateAnswerKeepsTheOptionRowAfterAPick() {
+        // Rule 8: the answers of predict are option rows with a soft outline. After a pick the kit makes the chosen answer filled, and the row
+        // stays a set of option rows: the chosen one is a soft filled row, and an open one keeps the light surface inside its outline.
+        val answers = listOf("Увеличится" to "tonal", "Уменьшится" to "filled", "Не изменится" to "tonal")
+            .joinToString(",") { (text, variant) -> """{"type":"button","text":"$text","variant":"$variant","action":"pick"}""" }
+        render(app("""{"type":"flowRow","children":[$answers]}"""), "{}", "Не изменится", kitForm = true) { shot ->
+            val chosen = robot.bounds("Уменьшится"); val open = robot.bounds("Увеличится")
+            val fill = shot.getPixel(chosen.left - dp(6), chosen.centerY())
+            val inside = shot.getPixel(open.left - dp(6), open.centerY())
+            assertTrue("the chosen answer is filled: ${Integer.toHexString(fill)}", ColorUtils.calculateLuminance(fill) < ColorUtils.calculateLuminance(inside) - 0.03)
+            assertTrue("an open answer is light inside its outline: ${Integer.toHexString(inside)}", ColorUtils.calculateLuminance(inside) > 0.6)
+        }
     }
 
     @Test fun aRangeSliderShowsPlainNumbers() {

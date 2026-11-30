@@ -39,7 +39,7 @@ internal data class AppFileCompilation(val status: String,val faults: List<Strin
     /** The value of a searched data form that no source excerpt holds, which turned the form into nodata (kit checkData), or null. */
     val rejected: String?=null,val taken: String?=null) {
     /** The frame that the stage shows while the host check runs, read only when a caller needs it. Null with no definition. */
-    val frame: StagePreviewFrame? get()=frameJson?.let {stagePreviewFrame(JSONObject(it),definition)}
+    val frame: StagePreviewFrame? get()=frameJson?.let {stagePreviewFrame(JSONObject(it),definition,kept)}
     /** The text is longer than the compile step reads. A repair call cannot shorten it in a useful way. */
     val tooLong get()=faults.any {it.startsWith(TOO_LONG)}
     /** The saved data of the person stops the compile: one of the two flags of the kit. No reader tells the two apart. */
@@ -111,7 +111,7 @@ internal class AppFileCompiler(private val context: Context,private val sandbox:
         if(result.status!="OK") return null
         return try {
             val json=JSONObject(checkNotNull(result.json))
-            if(json.getString("kind")!="preview") null else json.getJSONObject("frame").let {stagePreviewFrame(it,it.get("definition").toString())}
+            if(json.getString("kind")!="preview") null else json.getJSONObject("frame").let {stagePreviewFrame(it,it.get("definition").toString(),if(it.isNull("kept")) null else it.getString("kept"))}
         } catch(_: JSONException) {null} catch(_: IllegalStateException) {null} catch(_: IllegalArgumentException) {null}
     }
 
@@ -167,10 +167,14 @@ internal class AppFileCompiler(private val context: Context,private val sandbox:
     }
 }
 
-/** The frame of a kit frame object with [definition], or null with no definition or with a definition that the host does not take. */
-private fun stagePreviewFrame(frame: JSONObject,definition: String?): StagePreviewFrame?=definition?.let {
+/**
+ * The frame of a kit frame object with [definition], or null with no definition or with a definition that the host does not take. [appFile] is
+ * the kept text of a template, so the preview has the template controls of the live app (ToolSpec.kitForm).
+ */
+private fun stagePreviewFrame(frame: JSONObject,definition: String?,appFile: String?): StagePreviewFrame?=definition?.let {
     try {
-        StagePreviewFrame(ToolSpec.parse(it),frame.get("ui").toString(),frame.get("state").toString(),frame.optJSONObject("drawing")?.toString(),frame.getString("holds"))
+        val spec=ToolSpec.parse(it)
+        StagePreviewFrame(appFile?.takeIf {text -> text.length in 1..APP_FILE_MAX_CHARS}?.let(spec::withAppFile) ?: spec,frame.get("ui").toString(),frame.get("state").toString(),frame.optJSONObject("drawing")?.toString(),frame.getString("holds"))
     } catch(_: JSONException) {null} catch(_: IllegalArgumentException) {null}
 }
 
