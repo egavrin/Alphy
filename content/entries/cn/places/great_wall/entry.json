@@ -1,0 +1,44 @@
+{
+ "id": "cn.places.great_wall",
+ "kind": "picture",
+ "status": "checked",
+ "country": "cn",
+ "names": {
+  "ru": [
+   "Великая Китайская стена"
+  ],
+  "en": [
+   "Great Wall of China"
+  ]
+ },
+ "line": {
+  "ru": "На фото участок Великой Китайской стены Мутяньюй.",
+  "en": "This picture shows the Mutianyu section of the Great Wall of China."
+ },
+ "words": {
+  "ru": [
+   "Китай"
+  ],
+  "en": [
+   "China"
+  ]
+ },
+ "topics": [
+  "people.home_place"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "photo",
+  "credit": "J. Samuel Burner · CC BY 2.0",
+  "link": "https://commons.wikimedia.org/wiki/File:Great_Wall_at_Mutianyu.jpg"
+ },
+ "recipe": "Licensed photo or faithful reproduction from the original Commons file. Fact checked against https://english.beijing.gov.cn/beijinginfo/culture/culturaltreasures/sevenculture/202401/t20240111_3532665.html.",
+ "file": "picture.webp",
+ "focus": [
+  0.5,
+  0.5
+ ]
+}

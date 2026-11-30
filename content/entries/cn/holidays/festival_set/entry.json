@@ -1,0 +1,40 @@
+{
+ "id": "cn.holidays.festival_set",
+ "kind": "screen",
+ "status": "checked",
+ "country": "cn",
+ "names": {
+  "ru": [
+   "Традиции праздников Китая"
+  ],
+  "en": [
+   "Festival traditions in China"
+  ]
+ },
+ "line": {
+  "ru": "Выбери угощение или украшение (в Китае).",
+  "en": "Choose a treat or a decoration (in China)."
+ },
+ "words": {
+  "ru": [
+   "Китай"
+  ],
+  "en": [
+   "China"
+  ]
+ },
+ "topics": [
+  "people.holidays_early"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://english.www.gov.cn/news/202501/28/content_WS6798c6bbc6d0868f4e8ef3f8.html"
+ },
+ "file": "screen.plan",
+ "recipe": "Select a picture and read its short caption."
+}

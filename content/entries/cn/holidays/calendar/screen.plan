@@ -1,0 +1,31 @@
+scene("Праздники Китая", lang="ru", palette="teal")
+control = steps("Выбор", ["Новый год", "Весна", "Лето", "Осень"], "Новый год")
+s1 = text(150, 36, "Китай", "ink", 18)
+s2 = rect(19, 61, 262, 49, "surface", 7, stroke=true, visible=at(["1 января", "Начало апреля", "1 июня", "15-й день 8-го лунного месяца"], ($/v == "Новый год" ? 0 : $/v == "Весна" ? 1 : $/v == "Лето" ? 2 : 3)) != "")
+s3 = text(150, 76, at(["1 января", "Начало апреля", "1 июня", "15-й день 8-го лунного месяца"], ($/v == "Новый год" ? 0 : $/v == "Весна" ? 1 : $/v == "Лето" ? 2 : 3)), "ink", 13)
+s4 = text(150, 96, at(["Новый год", "Праздник Цинмин", "День детей до 14 лет", "Праздник середины осени"], ($/v == "Новый год" ? 0 : $/v == "Весна" ? 1 : $/v == "Лето" ? 2 : 3)), "ink", 16)
+s5 = rect(19, 118, 262, 49, "surface", 7, stroke=true, visible=at(["Канун и 1–3-й дни", "1–2 мая", "5-й день 5-го лунного месяца", "1–3 октября"], ($/v == "Новый год" ? 0 : $/v == "Весна" ? 1 : $/v == "Лето" ? 2 : 3)) != "")
+s6 = text(150, 133, at(["Канун и 1–3-й дни", "1–2 мая", "5-й день 5-го лунного месяца", "1–3 октября"], ($/v == "Новый год" ? 0 : $/v == "Весна" ? 1 : $/v == "Лето" ? 2 : 3)), "ink", 13)
+s7 = text(150, 153, at(["Праздник весны", "День труда", "Праздник лодок-драконов", "Национальный день"], ($/v == "Новый год" ? 0 : $/v == "Весна" ? 1 : $/v == "Лето" ? 2 : 3)), "ink", 16)
+s8 = use("world.holidays.lantern", 150, 219, 75, visible=($/v == "Новый год" ? 0 : $/v == "Весна" ? 1 : $/v == "Лето" ? 2 : 3) == 0)
+s9 = use("cn.holidays.mooncake", 150, 219, 76, visible=($/v == "Новый год" ? 0 : $/v == "Весна" ? 1 : $/v == "Лето" ? 2 : 3) == 3)
+say1 = "На Праздник весны зажигают красные фонари."
+say2 = "Прочитай даты и названия."
+say3 = "Прочитай даты и названия."
+say4 = "На Праздник середины осени едят лунные пряники."
+
+scene("Holidays in China", lang="en", palette="teal")
+control = steps("Choose", ["New year", "Spring", "Summer", "Autumn"], "New year")
+s1 = text(150, 36, "China", "ink", 18)
+s2 = rect(19, 61, 262, 49, "surface", 7, stroke=true, visible=at(["Jan 1", "Early April", "Jun 1", "15th day of lunar month 8"], ($/v == "New year" ? 0 : $/v == "Spring" ? 1 : $/v == "Summer" ? 2 : 3)) != "")
+s3 = text(150, 76, at(["Jan 1", "Early April", "Jun 1", "15th day of lunar month 8"], ($/v == "New year" ? 0 : $/v == "Spring" ? 1 : $/v == "Summer" ? 2 : 3)), "ink", 13)
+s4 = text(150, 96, at(["New Year’s Day", "Qingming Festival", "Children’s Day, under 14", "Mid-Autumn Festival"], ($/v == "New year" ? 0 : $/v == "Spring" ? 1 : $/v == "Summer" ? 2 : 3)), "ink", 16)
+s5 = rect(19, 118, 262, 49, "surface", 7, stroke=true, visible=at(["Eve + lunar days 1–3", "May 1–2", "5th day of lunar month 5", "Oct 1–3"], ($/v == "New year" ? 0 : $/v == "Spring" ? 1 : $/v == "Summer" ? 2 : 3)) != "")
+s6 = text(150, 133, at(["Eve + lunar days 1–3", "May 1–2", "5th day of lunar month 5", "Oct 1–3"], ($/v == "New year" ? 0 : $/v == "Spring" ? 1 : $/v == "Summer" ? 2 : 3)), "ink", 13)
+s7 = text(150, 153, at(["Spring Festival", "Labour Day", "Dragon Boat Festival", "National Day"], ($/v == "New year" ? 0 : $/v == "Spring" ? 1 : $/v == "Summer" ? 2 : 3)), "ink", 16)
+s8 = use("world.holidays.lantern", 150, 219, 75, visible=($/v == "New year" ? 0 : $/v == "Spring" ? 1 : $/v == "Summer" ? 2 : 3) == 0)
+s9 = use("cn.holidays.mooncake", 150, 219, 76, visible=($/v == "New year" ? 0 : $/v == "Spring" ? 1 : $/v == "Summer" ? 2 : 3) == 3)
+say1 = "Red lanterns are hung at Spring Festival."
+say2 = "Read the dates and names."
+say3 = "Read the dates and names."
+say4 = "People eat mooncakes at the Mid-Autumn Festival."

@@ -1,0 +1,40 @@
+{
+ "id": "cn.symbols.flag_stars",
+ "kind": "screen",
+ "status": "checked",
+ "country": "cn",
+ "names": {
+  "ru": [
+   "Флаг Китая"
+  ],
+  "en": [
+   "Flag of China"
+  ]
+ },
+ "line": {
+  "ru": "На флаге видны его основные части (в Китае).",
+  "en": "Explore the parts of the flag (in China)."
+ },
+ "words": {
+  "ru": [
+   "Китай"
+  ],
+  "en": [
+   "China"
+  ]
+ },
+ "topics": [
+  "people.home_place"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "written",
+  "credit": "",
+  "link": "https://wb.flk.npc.gov.cn/flfg/PDF/d6a0883b1fb14728a6746a1c4181434e.pdf"
+ },
+ "file": "screen.plan",
+ "recipe": "Draw the flag and reveal its parts in order using kit shapes."
+}

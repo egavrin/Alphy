@@ -1,0 +1,15 @@
+set("Традиции праздников Китая", lang="ru", palette="teal")
+i1 = picture("cn.holidays.mooncake", "Пряник", "Лунные пряники едят в Праздник середины осени.")
+i2 = picture("world.holidays.lantern", "Фонарик", "Во время Праздника фонарей смотрят на яркие фонари.")
+i3 = picture("world.food.dumplings", "Цзяоцзы", "На китайский Новый год готовят пельмени цзяоцзы.")
+i4 = picture("world.holidays.gift", "Подарок", "На китайский Новый год детям дарят красные конверты с деньгами.")
+control = choice("Картинка")
+say = "Выбери картинку."
+
+set("Festival traditions in China", lang="en", palette="teal")
+i1 = picture("cn.holidays.mooncake", "Mooncake", "People eat mooncakes at the Mid-Autumn Festival.")
+i2 = picture("world.holidays.lantern", "Lantern", "People look at bright lanterns at the Lantern Festival.")
+i3 = picture("world.food.dumplings", "Dumplings", "Families make dumplings called jiaozi at Chinese New Year.")
+i4 = picture("world.holidays.gift", "Gift", "Children can get red envelopes with money at Chinese New Year.")
+control = choice("Picture")
+say = "Choose a picture."

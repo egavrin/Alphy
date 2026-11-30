@@ -1,0 +1,44 @@
+{
+ "id": "cn.art.qingming_scroll",
+ "kind": "picture",
+ "status": "checked",
+ "country": "cn",
+ "names": {
+  "ru": [
+   "По реке в праздник Цинмин (Китай)"
+  ],
+  "en": [
+   "Along the River During Qingming (China)"
+  ]
+ },
+ "line": {
+  "ru": "Это мост над рекой на свитке художника Чжан Цзэдуаня (в Китае).",
+  "en": "This detail shows a river bridge in a scroll by Zhang Zeduan (in China)."
+ },
+ "words": {
+  "ru": [
+   "Китай"
+  ],
+  "en": [
+   "China"
+  ]
+ },
+ "topics": [
+  "arts.artists_artworks"
+ ],
+ "ages": [
+  5,
+  10
+ ],
+ "source": {
+  "made": "photo",
+  "credit": "Zhang Zeduan · public domain · bridge detail",
+  "link": "https://commons.wikimedia.org/wiki/File:Alongtheriver_QingMing.jpg"
+ },
+ "recipe": "Licensed photo or faithful reproduction from the original Commons file. Fact checked against https://minghuaji.dpm.org.cn/paint/detail?id=592d80e225aac624977fee2e19452c1f&topicType=12.",
+ "file": "picture.webp",
+ "focus": [
+  0.5,
+  0.5
+ ]
+}

@@ -1,0 +1,21 @@
+scene("Экстренные номера Китая", lang="ru", palette="teal")
+control = steps("Ситуация", ["Пожар", "Скорая", "Потерялся", "ДТП"], "Пожар")
+s1 = rect(23, 56, 254, 182, "surface", 18)
+s2 = use("world.things.smartphone", 71, 146, 82)
+s3 = text(173, 112, at(["Пожар", "Скорая", "Потерялся", "ДТП"], ($/v == "Пожар" ? 0 : $/v == "Скорая" ? 1 : $/v == "Потерялся" ? 2 : 3)), "ink", 23)
+s4 = text(173, 183, at(["119", "120", "110", "122"], ($/v == "Пожар" ? 0 : $/v == "Скорая" ? 1 : $/v == "Потерялся" ? 2 : 3)), "ink", 53)
+say1 = "Позвони 119. Скажи, что случилось и где ты."
+say2 = "Позвони 120. Назови место и скажи, кому нужна помощь."
+say3 = "Если срочно нужна полиция, позвони 110. Скажи, как тебя зовут и где ты."
+say4 = "При аварии позвони 122 и назови место."
+
+scene("Emergency numbers in China", lang="en", palette="teal")
+control = steps("Emergency", ["Fire", "Medical", "Lost child", "Road crash"], "Fire")
+s1 = rect(23, 56, 254, 182, "surface", 18)
+s2 = use("world.things.smartphone", 71, 146, 82)
+s3 = text(173, 112, at(["Fire", "Medical", "Lost child", "Road crash"], ($/v == "Fire" ? 0 : $/v == "Medical" ? 1 : $/v == "Lost child" ? 2 : 3)), "ink", 23)
+s4 = text(173, 183, at(["119", "120", "110", "122"], ($/v == "Fire" ? 0 : $/v == "Medical" ? 1 : $/v == "Lost child" ? 2 : 3)), "ink", 53)
+say1 = "Call 119. Say what happened and where you are."
+say2 = "Call 120. Say where you are and who needs help."
+say3 = "For urgent police help, call 110. Say your name and where you are."
+say4 = "For a road crash, call 122 and give the location."
