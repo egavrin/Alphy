@@ -103,8 +103,9 @@ class NativePresentationWorkflowTest {
             val status = robot.bounds("Пауза")
             val empty = robot.bounds("Нет заметок")
             capture("status-empty-$dark") { image ->
-                // Warning keeps its amber in every palette. The reading app has its own palette background.
-                val (_, warning, onWarning) = checkNotNull(ToolPalettes.status("warning", dark))
+                // Warning keeps its amber of the style sheet.
+                val warning = com.alpha.assistant.ui.AlphaStyle.colors(dark).warning.soft
+                val onWarning = com.alpha.assistant.ui.AlphaStyle.colors(dark).warning.onSoft
                 val ink = onWarning.toArgb()
                 val background = warning.toArgb()
                 assertTrue("Visible status glyph", pixels(image, Rect(status.left - dp(33), status.top - dp(4), status.left - dp(3), status.bottom + dp(4)), ink) > 0)
@@ -112,8 +113,9 @@ class NativePresentationWorkflowTest {
                 assertTrue("Status text contrast", ColorUtils.calculateContrast(ink, background) >= 4.5)
                 assertEquals("Empty state is neutral", scheme.surface.toArgb(), image.getPixel(dp(20), empty.centerY()))
             }
-            assertEquals(FontFamily.Serif, textLayout(scenario, "План чтения").layoutInput.style.fontFamily)
-            assertNotEquals(FontFamily.Serif, textLayout(scenario, "Читать главу каждый день").layoutInput.style.fontFamily)
+            // The editorial preset changes no font: every text has the one font of the style sheet.
+            assertEquals(com.alpha.assistant.ui.AlphaStyle.font, textLayout(scenario, "План чтения").layoutInput.style.fontFamily)
+            assertEquals(com.alpha.assistant.ui.AlphaStyle.font, textLayout(scenario, "Читать главу каждый день").layoutInput.style.fontFamily)
             preview(scenario, PresentationFixtures.habit, dark)
             val number = textLayout(scenario, "7").layoutInput.style
             val label = textLayout(scenario, "Дней подряд").layoutInput.style
@@ -150,7 +152,6 @@ class NativePresentationWorkflowTest {
         }
     }
 
-    private fun appColors(preset: String, dark: Boolean) = checkNotNull(ToolPalettes.scheme(presetPalette(preset), dark))
 
     private fun dp(value: Int) = (robot.instrumentation.targetContext.resources.displayMetrics.density * value).toInt()
 

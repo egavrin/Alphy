@@ -1,8 +1,8 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.ui.AlphaStyle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -30,7 +30,7 @@ internal enum class AppBadge(val id: String, val glyph: Glyph) {
         AppBadge.Habits -> colors.primaryContainer to colors.primary
         else -> colors.surfaceContainerHighest to colors.primary
     }
-    Surface(Modifier.size(size), shape = RoundedCornerShape(12.dp), color = well) {
+    Surface(Modifier.size(size), shape = AlphaStyle.block, color = well) {
         Box(contentAlignment = Alignment.Center) {
             AlphaIcon(category?.glyph ?: if (draft) Glyph.Compose else Glyph.Grid,
                 Modifier.size(if (size > 44.dp) 32.dp else 28.dp), color = ink)

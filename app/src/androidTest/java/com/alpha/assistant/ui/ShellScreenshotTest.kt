@@ -101,9 +101,10 @@ class ShellScreenshotTest {
                         widthDp >= 400f, robot.composedText(scenario, "Евгений"))
                     val drawer = screen(directory, "drawer")
                     try {
-                        val expectedSurface = if (mode == "yes") 0xFF1D1D1D.toInt() else Color.WHITE
+                        // The drawer is a card of the style sheet.
+                        val expectedSurface = AlphaStyle.colors(mode == "yes").card.toArgb()
                         val inset = (4 * fixture.context.resources.displayMetrics.density).roundToInt()
-                        assertEquals("Graphite drawer surface", expectedSurface, drawer.getPixel(inset, drawer.height / 2))
+                        assertEquals("Card drawer surface", expectedSurface, drawer.getPixel(inset, drawer.height / 2))
                     } finally { drawer.recycle() }
                 }
             }

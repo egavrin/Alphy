@@ -38,7 +38,9 @@ class NativeLookWorkflowTest {
         assertEquals(null, validateNativeUi(ui, JSONObject("""{"a":"string","b":"string","c":"string"}"""), JSONObject(state)))
         render(ui, "End of metrics", state) {
             val heights = listOf("111", "222", "333").map { robot.bounds(it).height() }
-            assertTrue("value heights grow with emphasis: $heights", heights[0] < heights[1] && heights[1] < heights[2])
+            // The style sheet has five text styles (docs/superpowers/specs/2026-11-30-style-system-design.md, section 4): a plain metric is a
+            // heading, and the number and display emphases are both the title.
+            assertTrue("value heights grow with emphasis: $heights", heights[0] < heights[1] && heights[1] == heights[2])
         }
     }
 

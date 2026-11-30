@@ -199,7 +199,7 @@ internal class CourseComposerState(
                             BasicTextField(value = draft.text, enabled = editable, onValueChange = { text -> updateDraft { it.copy(text = text) } }, modifier = Modifier.weight(1f).focusRequester(searchFocus).heightIn(max = 120.dp).padding(horizontal = 6.dp).semantics { contentDescription = composerLabel }, textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), decorationBox = { inner ->
                                 Box(Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp), contentAlignment = Alignment.CenterStart) {
                                     if (draft.text.isEmpty()) Text(stringResource(placeholder), color = colors.onSurfaceVariant,
-                                        fontSize = 16.sp, maxLines = if (singleRow) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+                                        style = MaterialTheme.typography.bodyLarge, maxLines = if (singleRow) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
                                     inner()
                                 }
                             })

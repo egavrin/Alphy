@@ -82,7 +82,7 @@ import com.alpha.assistant.data.Source
     Box {
         Surface(
             modifier = Modifier.fillMaxWidth().then(actions),
-            shape = RoundedCornerShape(23.dp),
+            shape = AlphaStyle.card,
             color = if (user) colors.secondaryContainer else colors.surfaceContainerLow,
             contentColor = if (user) colors.onSecondaryContainer else colors.onSurface,
             border = if (user) null else BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.6f)),
@@ -105,7 +105,7 @@ import com.alpha.assistant.data.Source
                         MarkdownText(body, semantics, announce = !user && fragment == null,
                             sources = if (user) emptyList() else message.sources.distinctBy { it.url }, linkError = linkError)
                     } else {
-                        Text(body, semantics, fontSize = 15.sp, lineHeight = 23.sp)
+                        Text(body, semantics, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
                 message.screenContext?.let { screen ->
@@ -134,7 +134,7 @@ import com.alpha.assistant.data.Source
                 }
                 if (message.error.isNotBlank()) {
                     val canRecover = sourceProblem || emptyReply
-                    Surface(shape = RoundedCornerShape(12.dp), color = if (canRecover) colors.secondaryContainer else colors.errorContainer,
+                    Surface(shape = AlphaStyle.block, color = if (canRecover) colors.secondaryContainer else colors.errorContainer,
                         contentColor = if (canRecover) colors.onSecondaryContainer else colors.onErrorContainer) {
                         val error = when {
                             errorText != null -> errorText
@@ -201,7 +201,7 @@ import com.alpha.assistant.data.Source
             else linkError()
         },
         modifier = Modifier.semantics { contentDescription = description },
-        shape = RoundedCornerShape(16.dp),
+        shape = AlphaStyle.block,
         color = colors.secondaryContainer,
         contentColor = colors.onSecondaryContainer,
     ) {

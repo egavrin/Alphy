@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.ui.AlphaStyle
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -53,7 +54,7 @@ class NativeSegmentedWorkflowTest {
         assertEquals(listOf("Daily"), options.filter { it.selected }.map { it.text })
         assertTrue("the cells wrap: ${options.map { it.bounds }}", options.map { it.bounds.top }.distinct().size > 1)
         assertWholeAtNormalSize(scenario, long)
-        // The selected cell has the selected container role of the app palette, as a selected segment has, not the fixed blue of a course scene.
+        // The selected cell has the soft accent of the style sheet, not the fixed blue of a course scene of Alpha 31.
         val cell = options.first { it.selected }.bounds
         val pixel = robot.automation.takeScreenshot().getPixel(cell.left.toInt() + 8, cell.center.y.toInt())
         assertNotEquals(Color(0xFFC7DFFF).toArgb(), pixel)
@@ -105,11 +106,12 @@ class NativeSegmentedWorkflowTest {
 
     /**
      * Job C2, fix list 1, F2: four cells with room for three in a row stood as 3 + 1 (`frog_growth` in Russian, set-4 in English), and that
-     * looked broken. The rows get near-equal counts, so the four cells stand as 2 + 2, and each cell of a row has the same width.
+     * looked broken. The rows get near-equal counts, so the four cells stand as 2 + 2, and each cell of a row has the same width. A segmented
+     * row of four is a tray that shrinks its labels to the fit floor before it becomes cells, so the cells are those of a scene choice.
      */
     @Test fun fourCellsWithRoomForThreeStandAsTwoAndTwo() {
         val labels = listOf("Fish", "House", "Lighthouse", "Kite")
-        show(labels, width = null, cells = 3) { scenario, _, _ ->
+        show(labels, width = null, cells = 3, node = """"type":"singleChoice","variant":"scene"""") { scenario, _, _ ->
             val options = options(scenario)
             assertEquals(labels, options.map { it.text })
             val rows = options.groupBy { it.bounds.top }.values.map { row -> row.map { it.bounds.width } }
@@ -118,17 +120,19 @@ class NativeSegmentedWorkflowTest {
         }
     }
 
-    private fun assertSegmentedRow(scenario: ActivityScenario<CloudTestActivity>, labels: List<String>, minSize: Float = 14f) {
+    private fun assertSegmentedRow(scenario: ActivityScenario<CloudTestActivity>, labels: List<String>, minSize: Float = AlphaStyle.label.fontSize.value) {
         val options = options(scenario)
         assertEquals(labels, options.map { it.text })
         val bounds = options.map { it.bounds }
         assertEquals("one row of one height: $bounds", 1, bounds.map { it.top to it.height }.distinct().size)
-        // The segments touch: their borders overlap, while cells have a gap of 8 dp.
-        assertTrue("the segments touch: $bounds", bounds.zipWithNext().all { (left, right) -> right.left - left.right < 1f })
+        // The options of the tray of rule 8 have a gap of 2 dp, while cells have a gap of 8 dp.
+        val gap = 3 * robot.instrumentation.targetContext.resources.displayMetrics.density
+        assertTrue("one tray: $bounds", bounds.zipWithNext().all { (left, right) -> right.left - left.right < gap })
         assertWhole(scenario, labels, minSize)
     }
 
-    private fun assertWholeAtNormalSize(scenario: ActivityScenario<CloudTestActivity>, labels: List<String>) = assertWhole(scenario, labels, 14f)
+    private fun assertWholeAtNormalSize(scenario: ActivityScenario<CloudTestActivity>, labels: List<String>) =
+        assertWhole(scenario, labels, AlphaStyle.label.fontSize.value)
 
     /** Each label is one whole line at [minSize] sp or more. */
     private fun assertWhole(scenario: ActivityScenario<CloudTestActivity>, labels: List<String>, minSize: Float) {
@@ -158,21 +162,21 @@ class NativeSegmentedWorkflowTest {
      * With [cells], the column has the room for that count of cells of the widest label in a row, and 12 dp more: a cell is the label, 36 dp of
      * padding and check, and a gap of 8 dp.
      */
-    private fun show(labels: List<String>, width: Dp?, density: Float = 1f, selected: Int = 0, cells: Int? = null,
+    private fun show(labels: List<String>, width: Dp?, density: Float = 1f, selected: Int = 0, cells: Int? = null, node: String = """"type":"segmented"""",
                      check: (ActivityScenario<CloudTestActivity>, List<Pair<String, Any?>>, () -> Int) -> Unit) {
         val fixture = ShellFixture("segmented")
         try {
             fixture.install()
             fixture.launch().use { scenario ->
                 val options = labels.mapIndexed { index, label -> """{"text":"$label","value":$index}""" }.joinToString(",")
-                val ui = """{"type":"column","children":[{"type":"segmented","text":"Repeat","bind":"repeat","action":"repeat","options":[$options]}]}"""
+                val ui = """{"type":"column","children":[{$node,"text":"Repeat","bind":"repeat","action":"repeat","options":[$options]}]}"""
                 val events = CopyOnWriteArrayList<Pair<String, Any?>>()
                 var selectedColor = 0
                 var state by mutableStateOf(JSONObject().put("repeat", selected).toString())
                 scenario.onActivity { activity ->
                     activity.setContent {
                         AlphaTheme {
-                            selectedColor = MaterialTheme.colorScheme.secondaryContainer.toArgb()
+                            selectedColor = MaterialTheme.colorScheme.primaryContainer.toArgb()
                             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density * density, 1f)) {
                                 val measurer = rememberTextMeasurer()
                                 val room = cells?.let { count -> with(LocalDensity.current) {

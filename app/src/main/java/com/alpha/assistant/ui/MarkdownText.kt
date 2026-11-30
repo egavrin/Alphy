@@ -143,7 +143,7 @@ private fun Node.childNodes() = generateSequence(firstChild) { it.next }
             MarkdownBody(buildAnnotatedString { render(document, 0) }, tables)
         }
     }
-    val style = LocalTextStyle.current.copy(fontSize = 15.sp, lineHeight = 23.sp)
+    val style = LocalTextStyle.current.merge(MaterialTheme.typography.bodyLarge)
     val endOfText = body.text.text.trimEnd('\n').length
     if (body.tables.isEmpty()) {
         Text(body.text.subSequence(0, endOfText), modifier.then(if (announce) PoliteLiveRegion else Modifier), style = style)

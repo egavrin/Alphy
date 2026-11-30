@@ -813,7 +813,7 @@ private data class MiniAppOrigin(
             })?.asImageBitmap()
         }.getOrNull() }
     }
-    if (preview != null) Image(preview!!, contentDescription = stringResource(R.string.image_preview, attachment.name), modifier = modifier.clip(RoundedCornerShape(12.dp)))
+    if (preview != null) Image(preview!!, contentDescription = stringResource(R.string.image_preview, attachment.name), modifier = modifier.clip(AlphaStyle.block))
     else Text(stringResource(R.string.image_preview_unavailable, attachment.name), style = MaterialTheme.typography.bodySmall)
 }
 

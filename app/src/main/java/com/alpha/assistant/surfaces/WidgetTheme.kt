@@ -1,5 +1,6 @@
 package com.alpha.assistant.surfaces
 
+import com.alpha.assistant.ui.AlphaStyle
 import android.os.Build
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceModifier
@@ -34,8 +35,8 @@ internal fun widgetColors(): WidgetColors {
 }
 
 internal fun GlanceModifier.widgetBackground(colors: WidgetColors): GlanceModifier =
-    if (Build.VERSION.SDK_INT >= 31) background(colors.surface).cornerRadius(24.dp)
+    if (Build.VERSION.SDK_INT >= 31) background(colors.surface).cornerRadius(AlphaStyle.cardCorner)
     else background(ImageProvider(R.drawable.widget_background))
 
 internal fun GlanceModifier.widgetControlShape(): GlanceModifier =
-    if (Build.VERSION.SDK_INT >= 31) cornerRadius(20.dp) else this
+    if (Build.VERSION.SDK_INT >= 31) cornerRadius(AlphaStyle.blockCorner) else this

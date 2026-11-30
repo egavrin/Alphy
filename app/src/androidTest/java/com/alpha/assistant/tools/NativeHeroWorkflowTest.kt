@@ -121,7 +121,7 @@ class NativeHeroWorkflowTest {
             val x = tank.left + dp(12)
             val low = shot.getPixel(x, tank.top + tank.height() * 85 / 100)
             val high = shot.getPixel(x, tank.top + tank.height() * 15 / 100)
-            assertTrue("the bottom is filled and the top is empty", colorSaturation(low) > colorSaturation(high) + 0.15f)
+            assertTrue("the bottom is filled and the top is empty", colorChroma(low) > colorChroma(high) + 24)
             assertTrue("the amount is inside the tank", tank.contains(robot.bounds("1.25 L")))
         }
     }
@@ -133,7 +133,7 @@ class NativeHeroWorkflowTest {
         assertEquals(null, validateNativeUi(ui))
         robot.renderApps("hero", listOf(ui.toString()), "{}", "End of cards") { shot ->
             fun inside(label: String) = robot.bounds(label).let { shot.getPixel(it.left - dp(8), it.centerY()) }
-            assertTrue("the hero card is tinted", colorSaturation(inside("Hero body")) > colorSaturation(inside("Plain body")) + 0.1f)
+            assertTrue("the hero card is tinted", colorChroma(inside("Hero body")) > colorChroma(inside("Plain body")) + 10)
         }
     }
 
@@ -142,7 +142,7 @@ class NativeHeroWorkflowTest {
         val hero = JSONObject("""{"type":"card","text":"Hero card","variant":"hero","children":[{"type":"text","text":"Hero body"}]}""")
         val ui = themedColumn(hero, JSONObject("""{"type":"text","text":"End of cards"}"""), palette = "teal").put("dark", false)
         assertEquals(null, validateNativeUi(ui))
-        val scheme = checkNotNull(ToolPalettes.scheme("teal", false))
+        val scheme = com.alpha.assistant.ui.AlphaLightColors
         robot.renderApps("hero", listOf(ui.toString()), "{}", "End of cards") { shot ->
             val body = robot.bounds("Hero body")
             assertSameColor("the hero background", shot.getPixel(body.left - dp(8), body.centerY()), scheme.secondaryContainer.toArgb())

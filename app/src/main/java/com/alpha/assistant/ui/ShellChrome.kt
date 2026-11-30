@@ -89,26 +89,23 @@ import com.alpha.assistant.data.Conversation
     }
 }
 
-internal fun drawerSelectionMark(dark: Boolean): Color = if (dark) Color(0xFFFFAE77) else Color(0xFFA34418)
-
 @Composable internal fun ShellDrawerSheet(drawerState: DrawerState, conversations: List<Conversation>, selectedId: String?,
     destination: ShellDestination?, profileName: String, open: (ShellDestination) -> Unit, openChat: (String) -> Unit, newChat: () -> Unit) {
     BoxWithConstraints {
         // Leave room for the scrim's tap target and accessibility action.
         val sheetWidth = (maxWidth * 0.75f).coerceIn(360.dp, 560.dp)
             .coerceAtMost((maxWidth - 56.dp).coerceAtLeast(0.dp))
-        val dark = isSystemInDarkTheme()
         val colors = MaterialTheme.colorScheme
         val historyLabel = stringResource(R.string.chat_history)
         ModalDrawerSheet(drawerState, Modifier.width(sheetWidth),
-            drawerContainerColor = if (dark) Color(0xFF1D1D1D) else Color.White,
+            drawerContainerColor = colors.surfaceContainerLow,
             drawerContentColor = colors.onSurface,
         ) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 4.dp, bottom = 4.dp)
                 .heightIn(min = 52.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Image(painterResource(R.drawable.alphy_drawer_mark), contentDescription = null,
-                    modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)))
+                    modifier = Modifier.size(28.dp).clip(AlphaStyle.block))
                 Text(stringResource(R.string.app_name), Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.headlineSmall)
                 GlyphButton(Glyph.Search, stringResource(R.string.search)) { open(ShellDestination.Search) }
@@ -145,9 +142,9 @@ internal fun drawerSelectionMark(dark: Boolean): Color = if (dark) Color(0xFFFFA
                         onClick = { openChat(chat.id) },
                         modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
                         badge = if (selected) {
-                            { AlphaIcon(Glyph.Check, Modifier.size(18.dp), color = drawerSelectionMark(dark)) }
+                            { AlphaIcon(Glyph.Check, Modifier.size(18.dp), color = colors.primary) }
                         } else null,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = AlphaStyle.block,
                         colors = NavigationDrawerItemDefaults.colors(
                             selectedContainerColor = colors.primaryContainer, selectedTextColor = colors.onPrimaryContainer,
                         ),
@@ -161,7 +158,7 @@ internal fun drawerSelectionMark(dark: Boolean): Color = if (dark) Color(0xFFFFA
 }
 
 @Composable private fun DrawerFooter(profileName: String, newChat: () -> Unit, settings: () -> Unit) {
-    val shape = RoundedCornerShape(13.dp)
+    val shape = AlphaStyle.pill
     val padding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
     val settingsLabel = stringResource(R.string.settings)
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {

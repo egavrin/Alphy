@@ -1,5 +1,7 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.ui.AlphaStyle
+import com.alpha.assistant.ui.alphaColorScheme
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.res.Configuration
@@ -77,6 +79,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
@@ -360,18 +363,18 @@ private data class ToolRole(val ink: Color, val background: Color, val foregroun
 private fun ColorScheme.toolRole(name: String?) = when (name) {
     "muted" -> ToolRole(onSurfaceVariant, surfaceVariant, onSurfaceVariant)
     "accent" -> ToolRole(primary, primaryContainer, onPrimaryContainer)
-    // Success and warning keep green and amber in every palette, so a red palette does not turn success red.
-    "success", "warning" -> checkNotNull(ToolPalettes.status(name, background.luminance() < 0.5f)).let { (ink, back, fore) -> ToolRole(ink, back, fore) }
+    "success", "warning" -> AlphaStyle.colors(background.luminance() < 0.5f).let { if (name == "success") it.success else it.warning }
+        .let { ToolRole(it.ink, it.soft, it.onSoft) }
     "error" -> ToolRole(error, errorContainer, onErrorContainer)
     else -> ToolRole(onSurface, surfaceContainer, onSurface)
 }
 
-internal fun ColorScheme.toolInk(name: String, background: Color): Color {
+internal fun ColorScheme.toolInk(name: String, background: Color, floor: Float = 4.5f): Color {
     val role = toolRole(name)
     val base = background.luminance()
     fun readable(color: Color): Boolean {
         val luminance = color.luminance()
-        return (maxOf(luminance, base) + 0.05f) / (minOf(luminance, base) + 0.05f) >= 4.5f
+        return (maxOf(luminance, base) + 0.05f) / (minOf(luminance, base) + 0.05f) >= floor
     }
     return when {
         readable(role.ink) -> role.ink
@@ -386,8 +389,11 @@ internal fun ColorScheme.toolInk(name: String, background: Color): Color {
  * container of the theme. That is white in a light theme and near black in a dark one, so a shape in surface follows the theme, and a
  * text in surface reads on a shape in an ink (L1 item 6).
  */
+internal const val DRAWING_FLOOR = 3f
+
 internal fun ColorScheme.drawingRoles(background: Color): Map<String, Int> =
-    ToolUiCatalog.tones.associateWith { toolInk(it, background).toArgb() } + (GraphicsContract.SURFACE_ROLE to surfaceContainerLowest.toArgb()) +
+    // A shape and a large text of a drawing need 3 to 1, not the 4.5 to 1 of body text: the dark accent reads at 4.25 to 1 on the stage.
+    ToolUiCatalog.tones.associateWith { toolInk(it, background, DRAWING_FLOOR).toArgb() } + (GraphicsContract.SURFACE_ROLE to surfaceContainerLowest.toArgb()) +
         // A dark card takes the sky and the ground of a template scene toward its own color (SurfaceDrawing backdrop, one style section 6).
         (if (background.luminance() < 0.5f) mapOf(BACKDROP_ROLE to background.toArgb()) else emptyMap())
 
@@ -396,9 +402,9 @@ internal fun ColorScheme.drawingRoles(background: Color): Map<String, Int> =
     else -> MaterialTheme.colorScheme.toolInk(name, LocalToolBackground.current)
 }
 
-/** A progress track on a hero card uses the surface color, because the usual tracks are close to the hero container. */
+/** A progress track on a hero card uses the card color, because the usual tracks and the canvas are close to the hero container. */
 @Composable private fun progressTrack(usual: Color) =
-    MaterialTheme.colorScheme.let { if (LocalToolBackground.current == it.secondaryContainer) it.surface else usual }
+    MaterialTheme.colorScheme.let { if (LocalToolBackground.current == it.secondaryContainer) it.surfaceContainerLowest else usual }
 
 @Composable private fun ToolRoleSurface(modifier: Modifier, role: ToolRole, content: @Composable () -> Unit) {
     Surface(modifier, shape = MaterialTheme.shapes.medium, color = role.background, contentColor = role.foreground) {
@@ -597,7 +603,8 @@ private val miniAppOtherLanguage = mapOf(
         }
     }
 }
-private fun space(value: String?, default: Int = 0) = when(value) {"none" -> 0; "small" -> 6; "medium" -> 12; "large" -> 20; else -> default}.dp
+private fun space(value: String?, default: Int = 0) = when(value) {"none" -> 0.dp; "small" -> AlphaStyle.space1; "medium" -> AlphaStyle.space2
+    "large" -> AlphaStyle.space3; else -> default.dp}
 private fun alignment(style: JSONObject?) = when(style?.optString("align")) {"center" -> Alignment.CenterHorizontally; "end" -> Alignment.End; else -> Alignment.Start}
 private fun showsToolHeading(text: String, hostHeading: String?) =
     text.isNotBlank() && !text.trim().equals(hostHeading?.trim(), ignoreCase = true)
@@ -617,10 +624,10 @@ private fun heroEmojiSide(children: JSONArray): Int {
     "source" -> MaterialTheme.typography.labelSmall
     // The caption of a stage scene (Stage A, AH6): one muted text in the body size, at most captionLines() + 1 lines (NativeReadableText).
     "caption" -> MaterialTheme.typography.bodyLarge
-    "number" -> MaterialTheme.typography.displaySmall.copy(fontFamily = MaterialTheme.typography.bodyLarge.fontFamily)
-    "display" -> MaterialTheme.typography.displayMedium.copy(fontFamily = MaterialTheme.typography.bodyLarge.fontFamily)
-    // A plain metric is a secondary value, so the number and display emphases stand out above it.
-    else -> if(metric) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.bodyLarge
+    "number" -> MaterialTheme.typography.displaySmall
+    "display" -> MaterialTheme.typography.displayMedium
+    // A plain metric is a secondary value in the heading style, so the number and display emphases stand out above it in the title style.
+    else -> if(metric) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge
 }
 @Composable private fun metricStyle(style: JSONObject?): androidx.compose.ui.text.TextStyle {
     val value = textStyle(style, metric = true)
@@ -804,7 +811,7 @@ private fun verticalArrangement(style: JSONObject?,gap: Dp): Arrangement.Vertica
             minLines=if(caption && (LocalLargeStage.current || LocalTaskPanel.current)) captionLines() else 1,
             overflow=if(caption || node.optString("overflow") == "ellipsis") TextOverflow.Ellipsis else TextOverflow.Clip,
             lineHeight=if(node.has("lineHeight")) node.getDouble("lineHeight").sp else androidx.compose.ui.unit.TextUnit.Unspecified,
-            autoSize=if(display) WholeWordAutoSize(12.sp,base.fontSize,oneLineFirst=true) else if(short) WholeWordAutoSize(10.sp,base.fontSize) else null)
+            autoSize=if(display) WholeWordAutoSize(AlphaStyle.small.fontSize,base.fontSize,oneLineFirst=true) else if(short) WholeWordAutoSize(AlphaStyle.fitFloor,base.fontSize) else null)
     }
     if(selectable) SelectionContainer(modifier=modifier) {content()} else content()
 }
@@ -854,31 +861,25 @@ private val ANSWER_ROW_PADDING = PaddingValues(horizontal = ANSWER_SIDE, vertica
 /** True for an answer of a task in a row of answers: the button has [ANSWER_ROW_PADDING]. */
 private val LocalAnswerRow = staticCompositionLocalOf { false }
 
-/**
- * True on a screen of a kit template (AppFilePrompt.isTemplate), in the chat and on the stage: its controls take the one style of rule 8
- * (docs/superpowers/specs/2026-11-30-one-style-design.md, section 5). The controls of other generated apps keep their look.
- */
-internal val LocalKitForm = staticCompositionLocalOf { false }
-
-/** True for the buttons of a row of two or more buttons only on a kit template screen: the answers of a task, each an option row of rule 8. */
+/** True for the buttons of a row of two or more buttons that are the answers of a task, each an option row of rule 8. */
 private val LocalAnswerSet = staticCompositionLocalOf { false }
 
-/** Two or more buttons, each tonal or filled (the chosen answer of predict), and at least one tonal: the answers of a task. */
+/** The action of an answer of the answers and question parts of the kit (kit/src/parts.js): the part name, "_opt", and the answer index. */
+private val ANSWER_ACTION = Regex("(.+)_opt\\d+")
+
+/**
+ * Two or more buttons of one answers or question part of the kit, each tonal or filled (the chosen answer), and at least one tonal: the
+ * answers of a task. A row of a filled main button and a tonal second button of a free app has other action names, so it keeps its buttons.
+ */
 private fun answerSet(children: JSONArray): Boolean {
-    val variants = (0 until children.length()).map { children.getJSONObject(it).takeIf { child -> child.optString("type") == "button" }?.optString("variant") }
-    return variants.size >= 2 && variants.all { it == "tonal" || it == "filled" } && "tonal" in variants
+    val buttons = (0 until children.length()).map { children.getJSONObject(it) }
+    val variants = buttons.map { it.takeIf { child -> child.optString("type") == "button" }?.optString("variant") }
+    val parts = buttons.map { ANSWER_ACTION.matchEntire(it.optString("action"))?.groupValues?.get(1) }.toSet()
+    return variants.size >= 2 && variants.all { it == "tonal" || it == "filled" } && "tonal" in variants && parts.size == 1 && null !in parts
 }
 
 /** The corner of a choice cell and of an option row of rule 8. */
-private val OPTION_SHAPE = RoundedCornerShape(16.dp)
-
-/**
- * The fill and the ink of a chosen pill, a main button, and a stepper button of rule 8: the primary color, and in a dark theme the soft
- * secondary color, because the dark primary of a vibrant palette is neon (green #00E548) and the target pill is a soft green.
- */
-@Composable private fun kitAccent(): Pair<Color, Color> = MaterialTheme.colorScheme.let {
-    if (it.surface.luminance() < 0.5f) it.secondary to it.onSecondary else it.primary to it.onPrimary
-}
+private val OPTION_SHAPE = AlphaStyle.block
 
 /**
  * The lines of room of a caption (Stage A, F2): 3 on a compact width, 2 on a wide stage. A caption at the kit cap of 110 characters with wide
@@ -1067,7 +1068,7 @@ private fun mainVisual(node: JSONObject): Boolean {
                     }
                 }
             }
-            Surface(Modifier.testTag(STAGE_TASK_PANEL_TAG), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface,
+            Surface(Modifier.testTag(STAGE_TASK_PANEL_TAG), shape = AlphaStyle.card, color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
                     CompositionLocalProvider(LocalTaskPanel provides true) { split.main.drop(1).filter { it != split.panel }.forEach { renderChild(it, Modifier) } }
@@ -1251,8 +1252,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
         "pager" -> NativePager(node,state,enabled,modifier,event) {page ->
             NativeNode(checkNotNull(children).getJSONObject(page),state,enabled,imageVersion,imageLoader,imageAvailable,calendarHost,false,heading,event=event)
         }
-        "theme" -> NativePreset(node.getString("preset"), node.optInt("cornerRadius", -1).takeIf { it >= 0 }, node.optDouble("typeScale",1.0),
-            node.optString("palette").ifEmpty { null }, node.optBoolean("dark"), stage = dialogueTitle != null) {
+        "theme" -> NativePreset(node.getString("preset"), node.optBoolean("dark")) {
             Column(modifier,verticalArrangement=verticalArrangement(style,gap),horizontalAlignment=alignment(style)) {
                 // A split of the dialogue stage is the split of the single column of the theme.
                 if (dialogueSplit == null) content()
@@ -1305,7 +1305,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                 NativeNode(child,state,enabled,imageVersion,imageLoader,imageAvailable,calendarHost,true,heading,placement=slot,event=event)
             }
         }
-        "row","flowRow" -> CompositionLocalProvider(LocalAnswerSet provides (LocalKitForm.current && answerSet(checkNotNull(children)))) {
+        "row","flowRow" -> CompositionLocalProvider(LocalAnswerSet provides answerSet(checkNotNull(children))) {
             val items = checkNotNull(children)
             val secondary = secondaryButtons(items, state, enabled)
             if(type == "row" && !node.optBoolean("wrap",true)) {
@@ -1416,7 +1416,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
         "timelineItem" -> Row(modifier,verticalAlignment=Alignment.Top,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             Column(horizontalAlignment=Alignment.CenterHorizontally) {
                 Text(if(node.has("timeBind")) ToolUiCatalog.value(state,node.getString("timeBind")).toString() else node.optString("time"),style=MaterialTheme.typography.labelMedium)
-                Box(Modifier.padding(top=8.dp).size(10.dp).background(MaterialTheme.colorScheme.primary,RoundedCornerShape(50)))
+                Box(Modifier.padding(top=8.dp).size(10.dp).background(MaterialTheme.colorScheme.primary,AlphaStyle.pill))
                 Box(Modifier.width(2.dp).height(32.dp).background(MaterialTheme.colorScheme.outlineVariant))
             }
             val selection=if(action.isNotEmpty()) Modifier.clickable(enabled=enabled,role=Role.Button) {event(action,null)} else Modifier
@@ -1552,7 +1552,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                 val base=metricStyle(style)
                 val metric=if (compact && base.lineHeight.isSp && base.fontSize.isSp) base.copy(lineHeight = (base.lineHeight.value / base.fontSize.value).em) else base
                 Text(value,style=metric,color=toolInk(tone),textAlign=align,maxLines=if(compact) 2 else Int.MAX_VALUE,
-                    overflow=TextOverflow.Ellipsis,autoSize=if(compact) WholeWordAutoSize(12.sp,base.fontSize,oneLineFirst=true) else null)
+                    overflow=TextOverflow.Ellipsis,autoSize=if(compact) WholeWordAutoSize(AlphaStyle.small.fontSize,base.fontSize,oneLineFirst=true) else null)
             } else if(node.has("bind") || showsToolHeading(text, heading)) {
                 if(type == "text" && style?.optString("emphasis") == "source") Row(modifier,horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
                     ToolGlyph("Link",Modifier.size(14.dp),toolInk(style?.optString("tone")))
@@ -1594,7 +1594,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
             val label: @Composable () -> Unit = {
                 if(node.has("icon")) {ToolGlyph(node.getString("icon"));Spacer(Modifier.width(8.dp))}
                 // A narrow button shrinks its label, so a word such as "Down" does not break.
-                Text(text,textAlign=TextAlign.Center,autoSize=WholeWordAutoSize(10.sp,LocalTextStyle.current.fontSize))
+                Text(text,textAlign=TextAlign.Center,autoSize=WholeWordAutoSize(AlphaStyle.fitFloor,LocalTextStyle.current.fontSize))
             }
             val click={event(action,null)}
             val buttonModifier=modifier.heightIn(min=48.dp)
@@ -1602,16 +1602,14 @@ private fun courseSceneSlot(root: JSONObject): Int? {
             val padding = if (LocalAnswerRow.current) ANSWER_ROW_PADDING else ButtonDefaults.ContentPadding
             val variant = node.optString("variant", fallback)
             val scheme = MaterialTheme.colorScheme
-            // Rule 8 on a kit template screen: an answer is an option row with a soft outline, and the chosen answer is filled; the main button
-            // is filled with a soft shadow. Each stays fully rounded or 16 dp round, at least 48 dp high.
+            // Rule 8 on every generated screen: an answer is an option row with a soft outline, and the chosen answer is filled with the soft
+            // accent; the main button is filled with the accent and a soft shadow. Each stays fully rounded or a block, at least 48 dp high.
             if (LocalAnswerSet.current && variant == "tonal") OutlinedButton(click,buttonModifier,enabled=enabled,shape=OPTION_SHAPE,contentPadding=padding,
                 border=BorderStroke(1.5.dp,scheme.outlineVariant),colors=ButtonDefaults.outlinedButtonColors(contentColor=scheme.onSurface)) {label()}
             else if (LocalAnswerSet.current) Button(click,buttonModifier,enabled=enabled,shape=OPTION_SHAPE,contentPadding=padding,
-                colors=ButtonDefaults.buttonColors(scheme.secondaryContainer,scheme.onSecondaryContainer)) {label()}
-            else if (LocalKitForm.current && variant == "filled") kitAccent().let { (fill, ink) ->
-                Button(click,buttonModifier,enabled=enabled,contentPadding=padding,colors=ButtonDefaults.buttonColors(fill,ink),
-                    elevation=ButtonDefaults.buttonElevation(defaultElevation=2.dp,pressedElevation=1.dp)) {label()}
-            }
+                colors=ButtonDefaults.buttonColors(scheme.primaryContainer,scheme.onPrimaryContainer)) {label()}
+            else if (variant == "filled") Button(click,buttonModifier,enabled=enabled,contentPadding=padding,
+                elevation=ButtonDefaults.buttonElevation(defaultElevation=2.dp,pressedElevation=1.dp)) {label()}
             else when(variant) {
                 "outlined" -> OutlinedButton(click,buttonModifier,enabled=enabled,contentPadding=padding) {label()}
                 "text" -> TextButton(click,buttonModifier,enabled=enabled) {label()}
@@ -2193,7 +2191,7 @@ private data class NativeRecordEntry(val key: String,val group: String? = null,v
                 else if(row.first < rowsScroll.value) rowsScroll.scrollTo(row.first)
             }
             val scheme=MaterialTheme.colorScheme
-            val shape=RoundedCornerShape(16.dp)
+            val shape=AlphaStyle.block
             val cellStyle=MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings="tnum")
             val smallStyle=MaterialTheme.typography.bodySmall.copy(fontFeatureSettings="tnum")
             val headStyle=MaterialTheme.typography.labelMedium
@@ -2253,7 +2251,7 @@ private data class NativeRecordEntry(val key: String,val group: String? = null,v
                                             val lines=if(numeric[it]) 1 else 2
                                             val over=if(numeric[it]) TextOverflow.Visible else TextOverflow.Ellipsis
                                             // The marked cell is a pill in the accent color.
-                                            if(cellMarked) Text(text,Modifier.semantics {this.selected=true}.background(scheme.primary,RoundedCornerShape(10.dp)).padding(horizontal=8.dp,vertical=2.dp),
+                                            if(cellMarked) Text(text,Modifier.semantics {this.selected=true}.background(scheme.primary,AlphaStyle.pill).padding(horizontal=8.dp,vertical=2.dp),
                                                 style=fit.style,color=scheme.onPrimary,fontWeight=FontWeight.Medium,textAlign=align,maxLines=lines,softWrap=!numeric[it],overflow=over)
                                             else Text(text,style=fit.style,color=if(marked) scheme.onPrimaryContainer else Color.Unspecified,
                                                 fontWeight=if(it == 0 || marked) FontWeight.Medium else null,textAlign=align,maxLines=lines,softWrap=!numeric[it],overflow=over)
@@ -2432,18 +2430,18 @@ internal fun dataValue(text: String): String {
             val press=if(action.isNotEmpty()) Modifier.clickable(enabled=enabled,role=Role.Button) {event(action,key)} else Modifier
             val mark=if(node.has("selectedKeyBind")) Modifier.semantics {this.selected=marked} else Modifier
             val ink=if(marked) scheme.onPrimaryContainer else Color.Unspecified
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).then(if(marked) Modifier.background(scheme.primaryContainer) else Modifier)
+            Column(Modifier.fillMaxWidth().clip(AlphaStyle.block).then(if(marked) Modifier.background(scheme.primaryContainer) else Modifier)
                 .then(press).then(mark).padding(horizontal=12.dp,vertical=8.dp)) {
                 Text(ToolUiCatalog.value(record,columns.getJSONObject(0).getString("field")).toString(),style=MaterialTheme.typography.labelMedium,
                     color=if(marked) scheme.onPrimaryContainer else scheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     values.forEachIndexed {thing,value ->
                         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                            Text(value,style=valueStyle,color=ink,maxLines=1,autoSize=TextAutoSize.StepBased(11.sp,valueStyle.fontSize))
+                            Text(value,style=valueStyle,color=ink,maxLines=1,autoSize=TextAutoSize.StepBased(AlphaStyle.fitFloor,valueStyle.fontSize))
                             if(top != null) {
                                 val number=checkNotNull(numbers[thing])
                                 Box(Modifier.testTag(COMPARE_BAR_TAG).fillMaxWidth((number/top).coerceIn(0.0,1.0).toFloat()).height(4.dp)
-                                    .background(if(number == top) scheme.primary else scheme.outlineVariant,RoundedCornerShape(2.dp)))
+                                    .background(if(number == top) scheme.primary else scheme.outlineVariant,AlphaStyle.pill))
                             }
                         }
                     }
@@ -2498,7 +2496,7 @@ private const val LABELED_POINTS=8
                     start = end
                 }
             }
-        } else Surface(color=scheme.surfaceContainerLow,shape=RoundedCornerShape(20.dp)) {
+        } else Surface(color=scheme.surfaceContainerLow,shape=AlphaStyle.block) {
           // The chart sits in its own card (stage 5 look).
           Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             val range=ToolUiCatalog.chartRange(node,state)
@@ -2587,50 +2585,28 @@ private const val LABELED_POINTS=8
         }
     }
 }
-/** The palette of a preset without its own palette. */
-internal fun presetPalette(preset: String) = when (preset) {
-    "clean" -> "blue"; "soft" -> "teal"; "expressive" -> "purple"; "editorial" -> "brown"; "technical" -> "indigo"; else -> "orange"
-}
-
-private fun themeColors(preset: String, palette: String?, dark: Boolean, shellDark: Boolean): ColorScheme {
-    val darkColors = dark || shellDark
-    // Graphite has no scheme: it keeps the shell's gray colors.
-    return ToolPalettes.scheme(palette ?: presetPalette(preset), darkColors)
-        ?: if (darkColors) com.alpha.assistant.ui.AlphaDarkColors else com.alpha.assistant.ui.AlphaLightColors
-}
+/** The colors of a theme node: the style sheet, in its dark set for a dark app or a dark shell. A palette and a preset change no color. */
+private fun themeColors(dark: Boolean, shellDark: Boolean): ColorScheme = alphaColorScheme(dark || shellDark)
 
 /** The colors of an app whose root node is a theme, so the host around the app can use them. Null for other apps. */
 internal fun rootThemeColors(ui: String, shellDark: Boolean): ColorScheme? =
     runCatching { JSONObject(ui) }.getOrNull()?.takeIf { it.optString("type") == "theme" && it.has("preset") }?.let {
-        themeColors(it.getString("preset"), it.optString("palette").ifEmpty { null }, it.optBoolean("dark"), shellDark)
+        themeColors(it.optBoolean("dark"), shellDark)
     }
 
-@Composable private fun NativePreset(preset: String, cornerRadius: Int? = null, typeScale: Double = 1.0, palette: String? = null,
-    dark: Boolean = false, stage: Boolean = false, content: @Composable () -> Unit) {
-    val radius=(cornerRadius ?: when(preset) {"clean" -> 12; "soft" -> 24; "expressive" -> 28; "editorial" -> 4; "technical" -> 0; else -> 32}).dp
-    val typography=MaterialTheme.typography
+/**
+ * A theme node. The format keeps its preset, palette, corner radius, and type scale, because the prompt names them, but the screen takes the
+ * colors, the text styles, and the corners of the style sheet (docs/superpowers/specs/2026-11-30-style-system-design.md, R4). Only the
+ * technical preset keeps its digits in columns. A dark app in a light shell keeps the dark set for its light text.
+ */
+@Composable private fun NativePreset(preset: String, dark: Boolean, content: @Composable () -> Unit) {
     val shell = MaterialTheme.colorScheme
-    val shellDark = shell.background.luminance() < 0.5f
-    // On the dialogue stage the app, its canvas, and each part in the surface color take the shell surface, so they and the stage are one
-    // surface (plan "one scene", decision 22). Cards keep the palette containers. A dark app in a light shell keeps its dark surface for its light text.
-    val colors = themeColors(preset, palette, dark, shellDark)
-        .let { if (stage && (shellDark || !dark)) it.copy(background = shell.surface, surface = shell.surface) else it }
-    val scale=typeScale.toFloat()
-    fun scaled(style: androidx.compose.ui.text.TextStyle) = style.copy(fontSize=style.fontSize*scale,lineHeight=style.lineHeight*scale)
-    fun heading(style: androidx.compose.ui.text.TextStyle) =
-        scaled(style.copy(fontFamily = if (preset == "editorial") FontFamily.Serif else typography.bodyLarge.fontFamily))
-    MaterialTheme(colorScheme=colors,
-        shapes=Shapes(RoundedCornerShape(radius),RoundedCornerShape(radius),RoundedCornerShape(radius),RoundedCornerShape(radius),RoundedCornerShape(radius)),
-        typography=typography.copy(
-            displayLarge=heading(typography.displayLarge),displayMedium=heading(typography.displayMedium),displaySmall=heading(typography.displaySmall),
-            headlineLarge=heading(typography.headlineLarge),headlineMedium=heading(typography.headlineMedium),headlineSmall=heading(typography.headlineSmall),
-            titleLarge=heading(typography.titleLarge),titleMedium=heading(typography.titleMedium),titleSmall=heading(typography.titleSmall),
-            bodyLarge=scaled(typography.bodyLarge),bodyMedium=scaled(typography.bodyMedium),bodySmall=scaled(typography.bodySmall),
-            labelLarge=scaled(typography.labelLarge),labelMedium=scaled(typography.labelMedium),labelSmall=scaled(typography.labelSmall),
-        )) {
-        // The app draws its own background, so its palette shows, not the gray shell card around it.
-        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(radius), color = colors.background, contentColor = colors.onBackground) {
-            CompositionLocalProvider(LocalToolTabularDigits provides (preset == "technical"), LocalToolBackground provides colors.background, content = content)
+    val colors = themeColors(dark, shell.background.luminance() < 0.5f)
+    // The app lies on the surface of its host, so a card in the chat stays one block.
+    val background = if (colors == shell) LocalToolBackground.current.takeOrElse { colors.background } else colors.background
+    MaterialTheme(colorScheme = colors) {
+        Surface(Modifier.fillMaxWidth(), color = background, contentColor = colors.onBackground) {
+            CompositionLocalProvider(LocalToolTabularDigits provides (preset == "technical"), LocalToolBackground provides background, content = content)
         }
     }
 }
@@ -2669,13 +2645,6 @@ internal fun rootThemeColors(ui: String, shellDark: Boolean): ColorScheme? =
     return result
 }
 
-/** The side padding of a segment: 4 dp in place of the 12 dp of Material, so a short row stays a row. */
-private val SEGMENT_SIDE = 4.dp
-/** The content padding of a segment: [SEGMENT_SIDE] at each side, and the vertical 8 dp of Material. */
-private val SEGMENT_PADDING = PaddingValues(horizontal = SEGMENT_SIDE, vertical = 8.dp)
-/** The room of a selected segment beside its label: the check, its gap of 8 dp, and the side padding (job C3 fix list 1, F3.1). */
-private val SEGMENT_ROOM = SegmentedButtonDefaults.IconSize + 8.dp + SEGMENT_SIDE * 2
-
 @OptIn(ExperimentalMaterial3Api::class,ExperimentalLayoutApi::class)
 @Composable private fun NativeChoices(node:JSONObject,state:JSONObject,enabled:Boolean,modifier:Modifier,namedByTitle:Boolean,event:(String,Any?)->Unit) {
     val type=node.getString("type");val options=node.getJSONArray("options");val current=ToolUiCatalog.value(state,node.getString("bind"));val action=node.getString("action")
@@ -2703,7 +2672,7 @@ private val SEGMENT_ROOM = SegmentedButtonDefaults.IconSize + 8.dp + SEGMENT_SID
     // one row of 440 dp take the width of one row, up to the column, before they wrap (stage B, X3: 4 long options wrapped 3 and 1).
     if (inline && LocalLargeStage.current) {
         val row = with(LocalDensity.current) { (values.size * (widestLabel(values, MaterialTheme.typography.labelLarge) +
-            SEGMENT_ROOM.roundToPx())).toDp() }
+            TRAY_ROOM.roundToPx())).toDp() }
         Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             CompositionLocalProvider(LocalLargeStage provides false) { NativeChoices(node, state, enabled, Modifier.widthIn(max = maxOf(440.dp, row)), namedByTitle, event) }
         }
@@ -2714,36 +2683,13 @@ private val SEGMENT_ROOM = SegmentedButtonDefaults.IconSize + 8.dp + SEGMENT_SID
         when(if (inline) "segmented" else type) {
             // The options share the width. A scrolling row looked cut off at the screen edge.
             // All options take the height of the tallest one, so a two-line label does not stand out.
-            "segmented" -> if (LocalKitForm.current) BoxWithConstraints(Modifier.fillMaxWidth()) {
-                // Rule 8: a tray with a pill and no check, so the room of the check goes to the labels. Under 10 sp the options are cells.
+            "segmented" -> BoxWithConstraints(Modifier.fillMaxWidth()) {
+                // Rule 8: a tray with a pill and no check, so the room of the check goes to the labels. Under the fit floor the options are cells.
                 val (pad, gap) = with(LocalDensity.current) { TRAY_PAD.roundToPx() to TRAY_GAP.roundToPx() }
                 val font = segmentFont(values, MaterialTheme.typography.labelLarge, if (constraints.hasBoundedWidth)
-                    (constraints.maxWidth - 2 * pad - (values.size - 1) * gap) / values.size else Int.MAX_VALUE, PILL_SIDE * 2)
-                if (font == null) NativeSceneChoices(null, values, enabled, Modifier, ::selected, ::choose, MaterialTheme.colorScheme.secondaryContainer,
-                    MaterialTheme.colorScheme.onSecondaryContainer)
+                    (constraints.maxWidth - 2 * pad - (values.size - 1) * gap) / values.size else Int.MAX_VALUE)
+                if (font == null) NativeSceneChoices(null, values, enabled, Modifier, ::selected, ::choose)
                 else NativeTray(values, enabled, font, ::selected, ::choose)
-            } else {
-                val widest = widestLabel(values, MaterialTheme.typography.labelLarge)
-                val cellColors = SegmentedButtonDefaults.colors()
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    // The segments share the row, and their borders of 1 dp overlap. As in Alpha 26, the options are cells that wrap, each label whole,
-                    // when the widest label and the check with its gap of 8 dp do not fit a share (L1 item 4: "Dokumen te"). In a row, the selected
-                    // label lies on one line beside its check and inside its side padding ([SEGMENT_ROOM], job C3 F3.1): all labels of the row get one
-                    // smaller font size where the normal size does not fit, down to 10 sp, and under it the options are cells (job C2, R1).
-                    val (check, border) = with(LocalDensity.current) { (SegmentedButtonDefaults.IconSize + 8.dp).roundToPx() to 1.dp.roundToPx() }
-                    val bounded = constraints.hasBoundedWidth
-                    val font = segmentFont(values, MaterialTheme.typography.labelLarge,
-                        if (bounded) (constraints.maxWidth + (values.size - 1) * border) / values.size else Int.MAX_VALUE)
-                    if (font == null || bounded && values.size * (widest + check) > constraints.maxWidth + (values.size - 1) * border)
-                        NativeSceneChoices(null, values, enabled, Modifier, ::selected, ::choose, cellColors.activeContainerColor, cellColors.activeContentColor)
-                    else SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                        values.forEachIndexed {index,option -> SegmentedButton(selected(option.get("value")),{choose(option.get("value"))},
-                            SegmentedButtonDefaults.itemShape(index,values.size),modifier=Modifier.weight(1f).fillMaxHeight().sizeIn(minHeight=48.dp),
-                            enabled=enabled,contentPadding=SEGMENT_PADDING) {
-                                Text(option.getString("text"),maxLines=1,textAlign=TextAlign.Center,fontSize=font)
-                            } }
-                    }
-                }
             }
             "navigationBar" -> NavigationBar(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                 values.forEach {option -> NavigationBarItem(selected(option.get("value")),{choose(option.get("value"))},icon={AlphaIcon(Glyph.Grid, color = LocalContentColor.current)},label={Text(option.getString("text"))},enabled=enabled)}
@@ -2776,7 +2722,7 @@ private val SEGMENT_ROOM = SegmentedButtonDefaults.IconSize + 8.dp + SEGMENT_SID
                             contentColor = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(option.getString("text"), maxLines = 1, style = MaterialTheme.typography.labelLarge,
-                                    autoSize = WholeWordAutoSize(8.sp, MaterialTheme.typography.labelLarge.fontSize))
+                                    autoSize = WholeWordAutoSize(AlphaStyle.fitFloorCircle, MaterialTheme.typography.labelLarge.fontSize))
                             }
                         }
                     }
@@ -2804,14 +2750,14 @@ private fun androidx.compose.ui.text.TextMeasurer.widest(options: List<JSONObjec
 
 /**
  * The font size of a segmented row: the largest size from the size of [style] down to 10 sp, in steps of 1 sp, at which the widest label and
- * [SEGMENT_ROOM] fit [share] px, or null when no size fits (job C2, R1). It does not depend on the selection, so a tap moves no label.
+ * the pill sides fit [share] px, or null when no size fits (job C2, R1). It does not depend on the selection, so a tap moves no label.
  */
 @Composable
-private fun segmentFont(options: List<JSONObject>, style: androidx.compose.ui.text.TextStyle, share: Int, side: Dp = SEGMENT_ROOM): TextUnit? {
+private fun segmentFont(options: List<JSONObject>, style: androidx.compose.ui.text.TextStyle, share: Int, side: Dp = PILL_SIDE * 2): TextUnit? {
     val measurer = rememberTextMeasurer(cacheSize = options.size * 5)
     val room = with(LocalDensity.current) { side.roundToPx() }
     return remember(options, style, share, room, measurer) {
-        generateSequence(style.fontSize.value) { it - 1f }.takeWhile { it >= 10f }.map { it.sp }.firstOrNull { size ->
+        generateSequence(style.fontSize.value) { it - 1f }.takeWhile { it >= AlphaStyle.fitFloor.value }.map { it.sp }.firstOrNull { size ->
             measurer.widest(options, style.copy(fontSize = size)) + room <= share
         }
     }
@@ -2821,16 +2767,18 @@ private fun segmentFont(options: List<JSONObject>, style: androidx.compose.ui.te
 private val TRAY_PAD = 4.dp
 private val TRAY_GAP = 2.dp
 private val PILL_SIDE = 8.dp
+/** The room of one option of the tray beside its label: the pill sides, a gap, and a share of the tray padding. */
+private val TRAY_ROOM = PILL_SIDE * 2 + TRAY_GAP + TRAY_PAD * 2
 
 /**
- * The selector of rule 8 on a kit template screen: a fully rounded tray in a light container of the palette, and the selected option a
- * filled pill in the primary color with no check mark. Each option is a radio button 48 dp high, and its pill lies [TRAY_PAD] inside it.
+ * The selector of rule 8: a fully rounded tray in the stage color, and the selected option a filled pill in the accent with no check mark.
+ * Each option is a radio button 48 dp high, and its pill lies [TRAY_PAD] inside it.
  */
 @Composable
 private fun NativeTray(options: List<JSONObject>, enabled: Boolean, font: TextUnit, selected: (Any) -> Boolean, choose: (Any) -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val accent = kitAccent()
-    Row(Modifier.fillMaxWidth().clip(CircleShape).background(scheme.secondaryContainer.copy(alpha = 0.55f)).padding(horizontal = TRAY_PAD)
+    val accent = scheme.primary to scheme.onPrimary
+    Row(Modifier.fillMaxWidth().clip(CircleShape).background(scheme.surfaceVariant).padding(horizontal = TRAY_PAD)
         .selectableGroup().semantics { isTraversalGroup = true }, horizontalArrangement = Arrangement.spacedBy(TRAY_GAP)) {
         options.forEach { option ->
             val value = option.get("value")
@@ -2847,8 +2795,8 @@ private fun NativeTray(options: List<JSONObject>, enabled: Boolean, font: TextUn
 }
 
 /**
- * Cells of a single choice that wrap in rows of near-equal counts. A scene choice of a course keeps its fixed blue. A segmented control whose labels do not fit
- * passes the colors of its selected segment and no label, because its title stands over it.
+ * Cells of a single choice that wrap in rows of near-equal counts: the chosen cell is filled with the soft accent. A segmented control whose
+ * labels do not fit passes no label, because its title stands over it.
  */
 @Composable
 private fun NativeSceneChoices(
@@ -2858,14 +2806,11 @@ private fun NativeSceneChoices(
     modifier: Modifier,
     selected: (Any) -> Boolean,
     choose: (Any) -> Unit,
-    selectedContainer: Color = Color(0xFFC7DFFF),
-    selectedContent: Color = Color(0xFF17283E),
 ) {
     val style = MaterialTheme.typography.labelLarge
     val colors = MaterialTheme.colorScheme
-    // Rule 8 on a kit template screen: 16 dp corners and a soft outline.
-    val kit = LocalKitForm.current
-    val shape = if (kit) OPTION_SHAPE else RoundedCornerShape(12.dp)
+    // Rule 8: block corners and a soft outline.
+    val shape = OPTION_SHAPE
     val cellGap = 8.dp
     val horizontalPadding = 8.dp
     val checkSize = 16.dp
@@ -2892,10 +2837,10 @@ private fun NativeSceneChoices(
                     for (option in row) {
                         val value = option.get("value")
                         val active = selected(value)
-                        val foreground = if (active) selectedContent else colors.onSurface
+                        val foreground = if (active) colors.onPrimaryContainer else colors.onSurface
                         val textColor = if (enabled) foreground else foreground.copy(alpha = 0.38f)
-                        val decoration = if (active) Modifier.background(selectedContainer)
-                            else Modifier.border(if (kit) 1.5.dp else 1.dp, if (kit) colors.outlineVariant else colors.outline, shape)
+                        val decoration = if (active) Modifier.background(colors.primaryContainer)
+                            else Modifier.border(1.5.dp, colors.outlineVariant, shape)
                         Row(
                             Modifier.weight(1f).heightIn(min = 48.dp).clip(shape).then(decoration)
                                 .selectable(active, enabled = enabled, role = Role.RadioButton) { choose(value) }
@@ -2929,21 +2874,16 @@ private fun NativeStepper(label: String, options: List<JSONObject>, enabled: Boo
         else "${index + 1} / ${options.size}"
     val previous = miniAppString(R.string.tool_page_previous, label)
     val next = miniAppString(R.string.tool_page_next, label)
-    // Rule 8 on a kit template screen: the stepper is a tray, and its buttons are filled round buttons of the palette.
-    val kit = LocalKitForm.current
+    // Rule 8: the stepper is a tray, and its buttons are filled round buttons of the accent.
     val step: @Composable (Boolean, String, Int, Modifier) -> Unit = { open, name, to, look ->
         val icon: @Composable () -> Unit = { AlphaIcon(Glyph.Chevron, look.size(20.dp), color = LocalContentColor.current) }
         val click = { choose(options[to].get("value")) }
         val size = Modifier.size(48.dp).semantics { contentDescription = name }
-        if (kit) kitAccent().let { (fill, ink) ->
-            FilledIconButton(onClick = click, enabled = enabled && open, modifier = size,
-                colors = IconButtonDefaults.filledIconButtonColors(containerColor = fill, contentColor = ink)) { icon() }
-        }
-        else OutlinedIconButton(onClick = click, enabled = enabled && open, modifier = size) { icon() }
+        FilledIconButton(onClick = click, enabled = enabled && open, modifier = size) { icon() }
     }
     val before: @Composable () -> Unit = { step(index > 0, previous, index - 1, Modifier.graphicsLayer { scaleX = -1f }) }
     val after: @Composable () -> Unit = { step(index < options.lastIndex, next, index + 1, Modifier) }
-    val tray = if (kit) Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)) else Modifier
+    val tray = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)
     // On the stage: no label line and no count text, but one dot for each step between the buttons, at most 440 dp wide in the center
     // (Stage A, AH4). The label and the count stay as the accessible text.
     if (LocalLiveUi.current?.stage == true) {

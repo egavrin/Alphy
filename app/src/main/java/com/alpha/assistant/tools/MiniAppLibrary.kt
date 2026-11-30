@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.ui.AlphaStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -80,9 +81,7 @@ import com.alpha.assistant.ui.RussianHyphenation
     Surface(Modifier.fillMaxSize().testTag("mini-app-library").semantics { contentDescription = libraryLabel }) {
         Column(Modifier.fillMaxSize().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             BoxWithConstraints(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
-                val titleStyle = MaterialTheme.typography.titleLarge.let {
-                    if (maxWidth < 360.dp) it.copy(fontSize = 20.sp) else it
-                }
+                val titleStyle = if (maxWidth < 360.dp) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -190,7 +189,7 @@ import com.alpha.assistant.ui.RussianHyphenation
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(14.dp)
+    val shape = AlphaStyle.block
     val style = MaterialTheme.typography.bodyMedium
     BasicTextField(
         value = query, onValueChange = change, singleLine = true,
@@ -227,10 +226,10 @@ import com.alpha.assistant.ui.RussianHyphenation
     val colors = MaterialTheme.colorScheme
     Surface(
         color = if (selected) colors.primaryContainer else Color.Transparent,
-        shape = RoundedCornerShape(12.dp),
+        shape = AlphaStyle.block,
     ) {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            Modifier.fillMaxWidth().clip(AlphaStyle.block)
                 .selectable(selected, enabled = enabled, role = Role.Button, onClick = open)
                 .heightIn(min = if (draft) 64.dp else 76.dp).padding(horizontal = 6.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,

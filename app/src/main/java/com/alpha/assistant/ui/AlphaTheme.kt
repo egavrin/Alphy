@@ -1,80 +1,139 @@
 package com.alpha.assistant.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.alpha.assistant.R
 
-internal val AlphaLightColors: ColorScheme = lightColorScheme(
-    error = Color(0xFFBA1A1A), onError = Color.White,
-    errorContainer = Color(0xFFFFDAD6), onErrorContainer = Color(0xFF93000A),
-).withGraphiteColors(dark = false)
+/** A status tone: its ink on a page or a card, its soft fill, and the text on that fill. */
+internal data class AlphaTone(val ink: Color, val soft: Color, val onSoft: Color)
 
-internal val AlphaDarkColors: ColorScheme = darkColorScheme(
-    error = Color(0xFFFFB4AB), onError = Color(0xFF690005),
-    errorContainer = Color(0xFF93000A), onErrorContainer = Color(0xFFFFDAD6),
-).withGraphiteColors(dark = true)
+/** The colors of one mode of the style sheet. */
+internal data class AlphaColors(
+    val canvas: Color, val card: Color, val line: Color, val stage: Color, val bubble: Color,
+    val ink: Color, val muted: Color, val accent: Color, val onAccent: Color, val accentSoft: Color,
+    val error: Color, val onError: Color, val errorSoft: Color, val onErrorSoft: Color,
+    val success: AlphaTone, val warning: AlphaTone,
+) {
+    fun values(): List<Color> = listOf(canvas, card, line, stage, bubble, ink, muted, accent, onAccent, accentSoft, error, onError, errorSoft, onErrorSoft,
+        success.ink, success.soft, success.onSoft, warning.ink, warning.soft, warning.onSoft)
 
-private fun ColorScheme.withGraphiteColors(dark: Boolean): ColorScheme {
-    val canvas = if (dark) Color(0xFF171717) else Color(0xFFFAFAFA)
-    val card = if (dark) Color(0xFF232323) else Color(0xFFF1F1F1)
-    val bubble = if (dark) Color(0xFF2B2B2B) else Color(0xFFEDEDED)
-    val raised = if (dark) Color(0xFF333333) else Color(0xFFE6E6E6)
-    val text = if (dark) Color(0xFFF2F2F2) else Color(0xFF242424)
-    val muted = if (dark) Color(0xFFBDBDBD) else Color(0xFF575757)
-    val onAccent = if (dark) Color(0xFF1D1D1D) else Color.White
-    val selection = if (dark) Color(0xFF303030) else Color(0xFFEFEFEF)
-    return copy(
-        primary = text, onPrimary = onAccent,
-        primaryContainer = selection, onPrimaryContainer = text,
-        inversePrimary = if (dark) Color(0xFF242424) else Color(0xFFF2F2F2),
-        secondary = muted, onSecondary = onAccent,
-        secondaryContainer = bubble, onSecondaryContainer = text,
-        tertiary = muted, onTertiary = onAccent,
-        tertiaryContainer = bubble, onTertiaryContainer = text,
-        primaryFixed = Color(0xFFEFEFEF), primaryFixedDim = Color(0xFFD5D5D5),
-        onPrimaryFixed = Color(0xFF242424), onPrimaryFixedVariant = Color(0xFF575757),
-        secondaryFixed = Color(0xFFEFEFEF), secondaryFixedDim = Color(0xFFD5D5D5),
-        onSecondaryFixed = Color(0xFF242424), onSecondaryFixedVariant = Color(0xFF575757),
-        tertiaryFixed = Color(0xFFEFEFEF), tertiaryFixedDim = Color(0xFFD5D5D5),
-        onTertiaryFixed = Color(0xFF242424), onTertiaryFixedVariant = Color(0xFF575757),
-        background = canvas, onBackground = text,
-        surface = canvas, onSurface = text, surfaceTint = canvas,
-        surfaceContainerLow = card, surfaceContainer = card,
-        surfaceContainerHigh = bubble, surfaceContainerHighest = raised,
-        surfaceContainerLowest = if (dark) Color(0xFF111111) else Color.White,
-        surfaceDim = if (dark) canvas else raised,
-        surfaceBright = if (dark) raised else canvas,
-        surfaceVariant = raised, onSurfaceVariant = muted,
-        inverseSurface = if (dark) Color(0xFFEDEDED) else Color(0xFF2B2B2B),
-        inverseOnSurface = if (dark) Color(0xFF242424) else Color(0xFFF2F2F2),
-        outline = if (dark) Color(0xFF818181) else Color(0xFF767676),
-        outlineVariant = if (dark) Color(0xFF383838) else Color(0xFFE1E1E1),
+    /** The Material roles of the shell and of every generated screen: each role is one value above. */
+    fun scheme(): ColorScheme = ColorScheme(
+        primary = accent, onPrimary = onAccent, primaryContainer = accentSoft, onPrimaryContainer = ink, inversePrimary = accentSoft,
+        secondary = muted, onSecondary = canvas, secondaryContainer = bubble, onSecondaryContainer = ink,
+        tertiary = muted, onTertiary = canvas, tertiaryContainer = stage, onTertiaryContainer = ink,
+        background = canvas, onBackground = ink, surface = canvas, onSurface = ink, surfaceVariant = stage, onSurfaceVariant = muted,
+        // The tint is the surface itself, so an elevated part keeps its color.
+        surfaceTint = canvas, inverseSurface = ink, inverseOnSurface = canvas,
+        error = error, onError = onError, errorContainer = errorSoft, onErrorContainer = onErrorSoft,
+        // A line around a control must read at 3 to 1, and the soft line of a card does not, so an outline is muted.
+        // The scrim under a sheet is the darker of the ink and the canvas.
+        outline = muted, outlineVariant = line, scrim = if (ink.luminance() < canvas.luminance()) ink else canvas,
+        surfaceBright = card, surfaceContainer = card, surfaceContainerHigh = card, surfaceContainerHighest = stage,
+        surfaceContainerLow = card, surfaceContainerLowest = card, surfaceDim = stage,
+        primaryFixed = accentSoft, primaryFixedDim = accentSoft, onPrimaryFixed = ink, onPrimaryFixedVariant = ink,
+        secondaryFixed = bubble, secondaryFixedDim = bubble, onSecondaryFixed = ink, onSecondaryFixedVariant = muted,
+        tertiaryFixed = stage, tertiaryFixedDim = stage, onTertiaryFixed = ink, onTertiaryFixedVariant = muted,
     )
 }
 
+/**
+ * The one style sheet of the app (docs/superpowers/specs/2026-11-30-style-system-design.md, section 4): the shell and every generated screen
+ * read these values, and no other code sets a color, a text style, or a corner (StyleSheetTest). The owner chose the warm light look and the
+ * warm night of the dark variants from his target pictures.
+ */
+internal object AlphaStyle {
+    val light = AlphaColors(
+        canvas = Color(0xFFFBF5EC), card = Color(0xFFFFFDF8), line = Color(0xFFEBDFCC), stage = Color(0xFFF3EBDC), bubble = Color(0xFFF1E8D9),
+        ink = Color(0xFF1E2B28), muted = Color(0xFF5F6A65), accent = Color(0xFF0E6B5B), onAccent = Color(0xFFFFFFFF), accentSoft = Color(0xFFDCEEE7),
+        error = Color(0xFFBA1A1A), onError = Color(0xFFFFFFFF), errorSoft = Color(0xFFFFDAD6), onErrorSoft = Color(0xFF93000A),
+        success = AlphaTone(Color(0xFF19743C), Color(0xFFCFEFD8), Color(0xFF174E2D)),
+        warning = AlphaTone(Color(0xFF835400), Color(0xFFFFE9BF), Color(0xFF693B10)),
+    )
+    val dark = AlphaColors(
+        canvas = Color(0xFF1A1714), card = Color(0xFF24201C), line = Color(0xFF3A342C), stage = Color(0xFF2E2924), bubble = Color(0xFF2B2621),
+        ink = Color(0xFFF4ECDF), muted = Color(0xFFB7AC9C), accent = Color(0xFF2E9C84), onAccent = Color(0xFFFFFFFF), accentSoft = Color(0xFF1F3D36),
+        error = Color(0xFFFFB4AB), onError = Color(0xFF690005), errorSoft = Color(0xFF93000A), onErrorSoft = Color(0xFFFFDAD6),
+        success = AlphaTone(Color(0xFF8ADEA4), Color(0xFF1A462B), Color(0xFFCFEFD8)),
+        warning = AlphaTone(Color(0xFFFFB957), Color(0xFF4C3314), Color(0xFFFFE9BF)),
+    )
+
+    fun colors(dark: Boolean): AlphaColors = if (dark) this.dark else light
+
+    /** Nunito, a variable font with a weight axis (assets/licenses/OFL-Nunito.txt). A script outside it, such as Korean, takes the system font. */
+    val font = FontFamily((400..900 step 100).map {
+        Font(R.font.nunito, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it)))
+    })
+
+    private fun text(size: Int, line: Int, weight: Int) =
+        TextStyle(fontFamily = font, fontWeight = FontWeight(weight), fontSize = size.sp, lineHeight = line.sp, letterSpacing = 0.sp)
+
+    val title = text(22, 28, 800)
+    val heading = text(17, 22, 800)
+    val body = text(15, 22, 500)
+    val label = text(13, 18, 700)
+    val small = text(12, 16, 600)
+
+    /** The smallest size that a fitted text of a narrow control shrinks to when its style does not fit. It is not a text style. */
+    val fitFloor = 10.sp
+    /** The fit floor of a label in a circle of 40 dp, such as a weekday. */
+    val fitFloorCircle = 8.sp
+
+    val cardCorner = 24.dp
+    val blockCorner = 16.dp
+    /** A card. */
+    val card = RoundedCornerShape(cardCorner)
+    /** A block inside a card, such as a row, a stage, or a field. */
+    val block = RoundedCornerShape(blockCorner)
+    /** A pill, a chip, a button, and a dot. */
+    val pill = CircleShape
+
+    val space1 = 8.dp
+    val space2 = 12.dp
+    val space3 = 16.dp
+    val space4 = 24.dp
+}
+
+internal val AlphaLightColors: ColorScheme = AlphaStyle.light.scheme()
+internal val AlphaDarkColors: ColorScheme = AlphaStyle.dark.scheme()
+
 internal fun alphaColorScheme(dark: Boolean): ColorScheme = if (dark) AlphaDarkColors else AlphaLightColors
 
-private val AlphaShapes = Shapes(extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(32.dp))
+/** The three corner sizes: blocks below a card, cards from large up. */
+internal val AlphaShapes = Shapes(extraSmall = AlphaStyle.block, small = AlphaStyle.block, medium = AlphaStyle.block, large = AlphaStyle.card,
+    extraLarge = AlphaStyle.card, largeIncreased = AlphaStyle.card, extraLargeIncreased = AlphaStyle.card, extraExtraLarge = AlphaStyle.card)
 
-private val AlphaTypography = Typography().run {
-    fun semiBold(style: TextStyle) = style.copy(fontWeight = FontWeight.SemiBold)
-    copy(displayLarge = semiBold(displayLarge), displayMedium = semiBold(displayMedium), displaySmall = semiBold(displaySmall),
-        headlineLarge = semiBold(headlineLarge), headlineMedium = semiBold(headlineMedium), headlineSmall = semiBold(headlineSmall),
-        titleLarge = semiBold(titleLarge), titleMedium = semiBold(titleMedium), titleSmall = semiBold(titleSmall))
+/** The five text styles in every slot of Material: titles, headings, labels, the body, and small text. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+internal val AlphaTypography = AlphaStyle.run {
+    Typography(
+        displayLarge = title, displayMedium = title, displaySmall = title, headlineLarge = title, headlineMedium = title, headlineSmall = title,
+        titleLarge = title, titleMedium = heading, titleSmall = label, bodyLarge = body, bodyMedium = body, bodySmall = small,
+        labelLarge = label, labelMedium = label, labelSmall = small,
+        displayLargeEmphasized = title, displayMediumEmphasized = title, displaySmallEmphasized = title, headlineLargeEmphasized = title,
+        headlineMediumEmphasized = title, headlineSmallEmphasized = title, titleLargeEmphasized = title, titleMediumEmphasized = heading,
+        titleSmallEmphasized = label, bodyLargeEmphasized = body, bodyMediumEmphasized = body, bodySmallEmphasized = small,
+        labelLargeEmphasized = label, labelMediumEmphasized = label, labelSmallEmphasized = small,
+    )
 }
 
 // For a word that does not fit, as at a large font scale. Without hyphenation, Android breaks the word anywhere and adds

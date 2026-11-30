@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.ui.AlphaStyle
 import com.alpha.assistant.ui.seedOpenChat
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.animation.ValueAnimator
@@ -409,10 +410,10 @@ class MiniAppVisualWorkflowTest {
                             fun roleSurfaces(roles: androidx.compose.material3.ColorScheme) = mapOf("default" to roles.surfaceContainer,
                                 "muted" to roles.surfaceVariant, "accent" to roles.primaryContainer, "error" to roles.errorContainer)
                                 .mapValues { it.value.toArgb() } + listOf("success", "warning")
-                                .associateWith { checkNotNull(ToolPalettes.status(it, dark)).second.toArgb() }
+                                .associateWith { (if (it == "success") com.alpha.assistant.ui.AlphaStyle.colors(dark).success else com.alpha.assistant.ui.AlphaStyle.colors(dark).warning).soft.toArgb() }
                             val backgrounds = roleSurfaces(colors)
-                            // The swatches are inside a theme node, so they use the palette of its preset, not the shell scheme.
-                            val themed = roleSurfaces(checkNotNull(ToolPalettes.scheme(presetPalette("clean"), dark)))
+                            // The swatches are inside a theme node, so they take the one style sheet, not the scheme of the gallery.
+                            val themed = roleSurfaces(alphaColorScheme(dark))
                             val captures = JSONArray()
                             val row = JSONObject().put("scheme", scheme).put("dark", dark).put("expanded", expanded)
                                 .put("animations", "disabled for capture").put("captures", captures)
@@ -684,7 +685,7 @@ class MiniAppVisualWorkflowTest {
                 val pixels = textPixels(screenshot, bounds, controlText)
                 val inactive = label in check.disabled && label !in check.body
                 // Material intentionally dims inactive control labels. Body text in a disabled container remains readable.
-                val minimum = if (inactive || platform && !requirePlatformContrast) null else 4.5
+                val minimum = if (inactive || platform && !requirePlatformContrast) null else contrastFloor(pixels.foreground, pixels.background)
                 measurements.put(label, JSONObject().put("ratio", pixels.ratio).put("foregroundArgb", pixels.foreground)
                     .put("backgroundArgb", pixels.background).put("boundsPx", bounds.toShortString())
                     .put("classification", when {
@@ -731,10 +732,15 @@ class MiniAppVisualWorkflowTest {
             if (viewport != null) assertTrue("Visible date ink area $area inside $viewport", area.intersect(viewport))
             val background = bitmap.colorCounts(area).maxBy { it.value }.key
             // Material uses different ink colors for the floating label and the unfocused value.
-            val texts = listOf(Triple(field.text.toString(), ink.first, 16f)) +
-                listOfNotNull(floatingLabels.getOrNull(index)?.let { Triple(it, ink.second, 12f) })
-            for ((text, color, textSizeSp) in texts) {
-                val font = Paint().apply { textSize = with(density) { textSizeSp.sp.toPx() } }
+            // The value is in the body style and the floating label in the small style of the style sheet, both in its font.
+            val texts = listOf(Triple(field.text.toString(), ink.first, AlphaStyle.body)) +
+                listOfNotNull(floatingLabels.getOrNull(index)?.let { Triple(it, ink.second, AlphaStyle.small) })
+            for ((text, color, style) in texts) {
+                val font = Paint().apply {
+                    textSize = with(density) { style.fontSize.toPx() }
+                    typeface = androidx.core.content.res.ResourcesCompat.getFont(context, com.alpha.assistant.R.font.nunito)
+                    fontVariationSettings = "'wght' ${checkNotNull(style.fontWeight).weight}"
+                }
                 val expected = Rect().also { font.getTextBounds(text, 0, text.length, it) }
                 val painted = Rect()
                 for (y in area.top until area.bottom) for (x in area.left until area.right) {
@@ -750,7 +756,7 @@ class MiniAppVisualWorkflowTest {
                 assertTrue("Full text $text renders within ${area.toShortString()}: ${painted.toShortString()}, expected ink $expected",
                     painted.width() >= expected.width() * .94f && painted.height() >= expected.height() - 1)
                 val ratio = ColorUtils.calculateContrast(color, background)
-                assertTrue("$text contrast=$ratio", ratio >= 4.5)
+                assertTrue("$text contrast=$ratio", ratio >= contrastFloor(color, background))
                 report.put(JSONObject().put("text", text).put("boundsPx", painted.toShortString())
                     .put("expectedInkWidthPx", expected.width()).put("expectedInkHeightPx", expected.height())
                     .put("opaqueHeightPx", opaqueHeight).put("ratio", ratio))

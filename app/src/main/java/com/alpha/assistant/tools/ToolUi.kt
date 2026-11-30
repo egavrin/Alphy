@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.ui.AlphaStyle
 import com.alpha.assistant.tools.three.ThreeScenePane
 
 import android.content.BroadcastReceiver
@@ -225,7 +226,7 @@ internal class MiniAppActions {
     }
 }
 
-internal val InlineToolViewportCornerRadius = 16.dp
+internal val InlineToolViewportCornerRadius = AlphaStyle.blockCorner
 
 @Composable internal fun CoveredToolSurface(
     tool: ToolRecord, spec: ToolSpec, enabled: Boolean, maxCanvasHeight: Dp, host: ArtifactUiHost,
@@ -309,7 +310,7 @@ private data class DraftPreviewContent(val spec: ToolSpec, val ui: String, val s
     val context = LocalContext.current
     val assets = remember(context) { com.alpha.assistant.tools.three.ThreeSceneAssets(context) }
     val generated = spec.generatedImages.associateBy { "slot:" + it.slot }
-    CompositionLocalProvider(LocalToolCanvas provides canvas, LocalKitForm provides spec.kitForm) {
+    CompositionLocalProvider(LocalToolCanvas provides canvas) {
         ToolContent(ui, state, false, heading = spec.title, embedded = dialogueTitle == null, routeSystemBackEnabled = false,
             imageVersion = spec.generatedImages.map { it.asset.id },
             imageLoader = { handle -> generated[handle]?.let { image ->
@@ -388,7 +389,7 @@ private data class DraftPreviewContent(val spec: ToolSpec, val ui: String, val s
             .heightIn(min = 52.dp).padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(Modifier.size(40.dp), shape = RoundedCornerShape(12.dp), color = colors.primaryContainer) {
+        Surface(Modifier.size(40.dp), shape = AlphaStyle.block, color = colors.primaryContainer) {
             Box(contentAlignment = Alignment.Center) {
                 AlphaIcon(glyph, color = if (enabled && label != R.string.delete) colors.primary else color)
             }
@@ -775,7 +776,7 @@ catch (_: Exception) { null }
                 modifier = Modifier.size(48.dp).semantics { contentDescription = backLabel }) { AlphaIcon(Glyph.Back) }
             // Two lines keep most titles whole next to the edit action. A long word shrinks to 16 sp before it breaks.
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge,
-                maxLines = 2, overflow = TextOverflow.Ellipsis, autoSize = WholeWordAutoSize(16.sp, MaterialTheme.typography.titleLarge.fontSize))
+                maxLines = 2, overflow = TextOverflow.Ellipsis, autoSize = WholeWordAutoSize(MaterialTheme.typography.titleMedium.fontSize, MaterialTheme.typography.titleLarge.fontSize))
             if (tool != null && spec != null && tool.saved && !tool.archived && draft == null) {
                 TextButton(onClick = { refine(tool.id) }, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp)) {
@@ -856,7 +857,7 @@ catch (_: Exception) { null }
             else if(tool != null) {
                 if(tool.archived) {
                     Text(stringResource(R.string.tool_archived_detail), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick={controller.recover(tool)}, enabled=!controller.busy, shape = RoundedCornerShape(12.dp),
+                    Button(onClick={controller.recover(tool)}, enabled=!controller.busy, shape = AlphaStyle.pill,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         AlphaIcon(Glyph.History, Modifier.size(18.dp), color = LocalContentColor.current)
                         Spacer(Modifier.width(8.dp))
@@ -894,7 +895,7 @@ catch (_: Exception) { null }
                 .semantics {contentDescription=refinementLabel}.padding(horizontal=detailGutter,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 if(readyDraft != null) {
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        val shape = RoundedCornerShape(12.dp)
+                        val shape = AlphaStyle.block
                         val actionPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                         OutlinedButton(onClick = { controller.reject(readyDraft.id) }, enabled = !controller.busy,
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = shape, contentPadding = actionPadding) {
@@ -925,7 +926,7 @@ catch (_: Exception) { null }
                     }
                 } else if(canEditRequest) {
                     OutlinedTextField(prompt,edit,enabled=!controller.busy,label={Text(stringResource(if(tool == null) R.string.tool_request else R.string.tool_refine_request))},
-                        modifier=Modifier.fillMaxWidth().heightIn(max=140.dp),maxLines=4,shape=RoundedCornerShape(20.dp))
+                        modifier=Modifier.fillMaxWidth().heightIn(max=140.dp),maxLines=4,shape=AlphaStyle.block)
                     Text(stringResource(R.string.tool_changes_privacy_short),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                         if(draft != null && !controller.busy) TextButton(onClick={controller.reject(draft.id)}, modifier=Modifier.heightIn(min=48.dp)) {Text(stringResource(R.string.tool_discard_draft))}
@@ -1103,11 +1104,10 @@ private fun hasLiveControl(node: JSONObject): Boolean {
         }
     }
     Box(Modifier.fillMaxWidth().onGloballyPositioned { inWindow = !it.boundsInWindow().isEmpty }) {
-        // A kit form with no canvas has no NativeToolSurface around it, so its controls take rule 8 here (one style, section 5).
-        CompositionLocalProvider(LocalKitForm provides (spec?.kitForm == true)) {
         ToolContent(current.ui,current.state,enabled && !controller.settlingPhoto,
             heading=heading,calendarHost=calendarHost,embedded=embedded,
-            background=if(embedded) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+            // An app in a chat card takes the card color, so the card is one block, and a tray or a stage in it stands out.
+            background=if(embedded) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface,
             imageVersion=(tool.id to current.revision),
             imageLoader={ handle ->
                 if (handle.startsWith("slot:")) spec?.generatedImages?.firstOrNull { "slot:" + it.slot == handle }?.let {
@@ -1122,7 +1122,6 @@ private fun hasLiveControl(node: JSONObject): Boolean {
             },
             routeSystemBackEnabled = routeSystemBackEnabled, liveInput = liveInput, videoHost = videoHost, timerHost = timerHost,
             onLiveInputState = onLiveInputState, appLanguage = spec?.appLanguage, dialogueTitle = dialogueTitle, event = { id, value -> tap(id, value) })
-        }
         if (deviceHost != null && controller.tiltOwner == tool.id) {
             TextButton(onClick = controller::stopTilt, modifier = Modifier.align(Alignment.TopEnd)) {
                 Text(stringResource(R.string.tool_stop_tilt))

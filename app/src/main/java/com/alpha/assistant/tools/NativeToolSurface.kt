@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.ui.AlphaStyle
 import android.app.KeyguardManager
 import android.content.Context
 import android.os.PowerManager
@@ -514,7 +515,7 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
             }
         }
         val appControls: @Composable () -> Unit = {
-            CompositionLocalProvider(LocalToolCanvas provides stage, LocalKitForm provides spec.kitForm, content = content)
+            CompositionLocalProvider(LocalToolCanvas provides stage, content = content)
         }
         if (!inline && stageAvailableHeight != null) {
             ToolStageLayout(stageAvailableHeight,
@@ -551,7 +552,7 @@ internal fun ToolPlaybackControls(
                     else -> R.string.tool_game_pause
                 }
                 Button(onClick = { onControl(primary) }, modifier = target, enabled = enabled,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = AlphaStyle.block,
                     colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceContainerHighest, contentColor = colors.onSurface)) {
                     AlphaIcon(if (primary == "pause") Glyph.Pause else Glyph.Play, color = LocalContentColor.current)
                     Spacer(Modifier.width(8.dp))

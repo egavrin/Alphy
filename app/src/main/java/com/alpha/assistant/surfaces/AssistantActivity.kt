@@ -26,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -64,7 +63,7 @@ class AssistantActivity : AlphyActivity() {
         setContent {
             AlphaTheme {
                 Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.25f)).clickable { finish() })
+                    Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.25f)).clickable { finish() })
                     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
                         val density = LocalDensity.current
                         val keyboard = WindowInsets.ime.getBottom(density) > 0

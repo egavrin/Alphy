@@ -169,7 +169,7 @@ internal class AppFileCompiler(private val context: Context,private val sandbox:
 
 /**
  * The frame of a kit frame object with [definition], or null with no definition or with a definition that the host does not take. [appFile] is
- * the kept text of a template, so the preview has the template controls of the live app (ToolSpec.kitForm).
+ * the kept text of a template, so the preview spec is the spec of the live app.
  */
 private fun stagePreviewFrame(frame: JSONObject,definition: String?,appFile: String?): StagePreviewFrame?=definition?.let {
     try {

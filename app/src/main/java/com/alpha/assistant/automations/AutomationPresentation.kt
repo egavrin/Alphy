@@ -1,5 +1,6 @@
 package com.alpha.assistant.automations
 
+import com.alpha.assistant.ui.AlphaStyle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -188,13 +189,9 @@ private val automationTimeFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.R
 }
 
 @Composable internal fun AutomationStatus(enabled: Boolean) {
-    val dark = isSystemInDarkTheme()
-    val fill = if (enabled) {
-        if (dark) Color(0xFF1A462B) else Color(0xFFCFEFD8)
-    } else if (dark) Color(0xFF4C3314) else Color(0xFFFFE9BF)
-    val text = if (enabled) {
-        if (dark) Color(0xFFCFEFD8) else Color(0xFF174E2D)
-    } else if (dark) Color(0xFFFFE9BF) else Color(0xFF693B10)
+    val tone = AlphaStyle.colors(isSystemInDarkTheme()).let { if (enabled) it.success else it.warning }
+    val fill = tone.soft
+    val text = tone.onSoft
     Text(
         stringResource(if (enabled) R.string.automation_enabled else R.string.automation_paused),
         Modifier.background(fill, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
@@ -370,7 +367,7 @@ internal val AutomationEditorSection.glyph: Glyph
 @Composable private fun AutomationHistoryRow(run: AutomationRun, canContinue: Boolean, continueRun: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val (glyph, tint) = when (run.status) {
-        "succeeded", "launched" -> Glyph.Check to if (isSystemInDarkTheme()) Color(0xFF8ADEA4) else Color(0xFF19743C)
+        "succeeded", "launched" -> Glyph.Check to AlphaStyle.colors(isSystemInDarkTheme()).success.ink
         "dryRun" -> Glyph.Flask to colors.primary
         "cancelled", "skipped", "missed", "awaitingUser" -> Glyph.Clock to colors.onSurfaceVariant
         else -> Glyph.Close to colors.error

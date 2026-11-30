@@ -53,6 +53,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("com.google.mlkit:language-id:17.0.6")
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
+    testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.window:window-testing:1.5.1")

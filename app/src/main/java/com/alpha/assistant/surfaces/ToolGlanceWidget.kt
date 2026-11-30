@@ -10,7 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.alpha.assistant.ui.AlphaStyle
 import androidx.glance.Button
 import androidx.glance.ButtonDefaults
 import androidx.glance.GlanceId
@@ -180,8 +180,8 @@ private fun WidgetContent(input: WidgetInput, widgetId: Int?) {
     val hidden = (projection?.nodes?.size ?: 0) - selected.size
     val open = actionStartActivity(ToolWidgets.openIntent(context,input.tool?.id,input.generation))
     val clickableOpen = open.takeIf { widgetId != null }
-    val titleStyle = TextStyle(color = colors.onSurface,fontSize = 18.sp,fontWeight = FontWeight.Bold)
-    val textStyle = TextStyle(color = colors.onSurface,fontSize = 14.sp)
+    val titleStyle = TextStyle(color = colors.onSurface,fontSize = AlphaStyle.heading.fontSize,fontWeight = FontWeight.Bold)
+    val textStyle = TextStyle(color = colors.onSurface,fontSize = AlphaStyle.body.fontSize)
     Column(GlanceModifier.fillMaxSize().appWidgetBackground().widgetBackground(colors).padding(12.dp)) {
         if (showTitle) {
             Text(projection?.title ?: context.getString(R.string.app_name),style = titleStyle,maxLines = 1,
@@ -238,7 +238,7 @@ private fun WidgetNode(
 ) {
     val context = LocalContext.current
     val row = GlanceModifier.fillMaxWidth().height(rowHeight.dp)
-    val style = TextStyle(color = colors.onSurface,fontSize = 14.sp)
+    val style = TextStyle(color = colors.onSurface,fontSize = AlphaStyle.body.fontSize)
     val enabled = widgetId != null && node.widgetActionId() != null
     val label = widgetText(context,node.optString("text"))
     when (node.getString("type")) {

@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import androidx.compose.ui.graphics.toArgb
 import android.graphics.Bitmap
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +35,7 @@ import java.io.File
  * The screenshot also goes to files/[folder]/<test method>.png on the device.
  */
 internal fun ShellRobot.renderApps(folder: String, uis: List<String>, state: String, last: String, fontScale: Float = 1f,
-    heading: String? = null, event: (String, Any?) -> Unit = { _, _ -> }, kitForm: Boolean = false, check: (Bitmap) -> Unit) {
+    heading: String? = null, event: (String, Any?) -> Unit = { _, _ -> }, check: (Bitmap) -> Unit) {
     val test = Thread.currentThread().stackTrace.first { frame ->
         runCatching { Class.forName(frame.className).getMethod(frame.methodName).isAnnotationPresent(Test::class.java) }.getOrDefault(false)
     }.methodName
@@ -46,7 +47,7 @@ internal fun ShellRobot.renderApps(folder: String, uis: List<String>, state: Str
                 activity.setContent {
                     AlphaTheme {
                         val density = LocalDensity.current
-                        CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * fontScale), LocalKitForm provides kitForm) {
+                        CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * fontScale)) {
                             Column(Modifier.safeDrawingPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 uis.forEach { ui -> ToolContent(ui, state, enabled = true, heading = heading, appLanguage = "en", event = event) }
                             }
@@ -103,6 +104,12 @@ internal fun themedColumn(vararg children: JSONObject, preset: String = "soft", 
 /** The HSL saturation of a screenshot pixel. */
 internal fun colorSaturation(color: Int) = FloatArray(3).also { androidx.core.graphics.ColorUtils.colorToHSL(color, it) }[1]
 
+/**
+ * The tint of a color: its largest channel less its smallest one, 0 for a gray. The saturation of HSL is not a tint near white: the card
+ * #FFFDF8 of the style sheet has an HSL saturation of 1.
+ */
+internal fun colorChroma(color: Int) = listOf(16, 8, 0).map { color shr it and 0xFF }.let { it.max() - it.min() }
+
 /** The text layout of the composed text [label]. */
 internal fun textLayout(scenario: ActivityScenario<CloudTestActivity>, label: String): TextLayoutResult {
     lateinit var result: TextLayoutResult
@@ -125,4 +132,17 @@ internal fun wholeWords(layout: TextLayoutResult): Boolean {
         val end = layout.getLineEnd(line)
         text[end - 1].isWhitespace() || text[end - 1] == '-' || text[end].isWhitespace()
     }
+}
+
+/**
+ * The smallest contrast of a text pixel [foreground] on [background]: 4.5, and 3 for the text pairs of the style sheet that read below 4.5
+ * (StyleSheetTest, the named exceptions of R6, which the owner decides): muted on the stage in light, the accent on the stage and on the soft
+ * accent in dark, and white on the dark accent.
+ */
+internal fun contrastFloor(foreground: Int, background: Int): Double {
+    val light = com.alpha.assistant.ui.AlphaStyle.light
+    val dark = com.alpha.assistant.ui.AlphaStyle.dark
+    val named = listOf(light.muted to light.stage, dark.accent to dark.stage, dark.accent to dark.accentSoft, dark.onAccent to dark.accent)
+    fun near(a: Int, b: Int) = listOf(16, 8, 0).all { kotlin.math.abs((a shr it and 0xFF) - (b shr it and 0xFF)) <= 3 }
+    return if (named.any { (ink, back) -> near(ink.toArgb(), foreground) && near(back.toArgb(), background) }) 3.0 else 4.5
 }

@@ -5,15 +5,11 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Picture
+import androidx.compose.ui.graphics.toArgb
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import com.alpha.assistant.sandbox.SandboxClient
-import com.alpha.assistant.tools.appfile.AppFileCompiler
 import com.alpha.assistant.ui.AlphaDarkColors
 import com.alpha.assistant.ui.AlphaLightColors
-import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -94,6 +90,15 @@ class SurfaceStyleWorkflowTest {
         assertTrue("the light card keeps the shadow of the kit: ${Integer.toHexString(light)}", 255 - luma(light) in 10.0..60.0)
     }
 
+    @Test fun theAccentOfADrawingStaysTheAccentOnTheDarkStage() {
+        // A shape of a drawing needs 3 to 1, not the 4.5 to 1 of body text. The dark accent reads at 4.25 to 1 on the stage, and the rule of
+        // body text swapped it for the ink: the cart of a task screen was white in the dark theme (stage 1 look sheets of 2026-11-30).
+        val dark = com.alpha.assistant.ui.AlphaStyle.dark
+        assertEquals(dark.accent.toArgb(), AlphaDarkColors.drawingRoles(dark.stage)["accent"])
+        val light = com.alpha.assistant.ui.AlphaStyle.light
+        assertEquals(light.accent.toArgb(), AlphaLightColors.drawingRoles(light.stage)["accent"])
+    }
+
     @Test fun aPictureShadowDrawsOnTheHardwarePath() {
         val image = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).also { Canvas(it).drawCircle(50f, 50f, 30f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.RED }) }
         val images = mapOf(LibraryImages.key("world.plants.flower") to image)
@@ -128,26 +133,4 @@ class SurfaceStyleWorkflowTest {
         val tone = """{"type":"rect","x":0,"y":0,"width":200,"height":200,"color":"accent","backdrop":0.2}"""
         assertEquals(darkRoles.getValue("accent"), drawn(tone, roles = darkRoles, background = card).getPixel(100, 100))
     }
-
-    @Test fun theMarkOfAKitTemplateIsTheTemplateHeadOfThePrompt() {
-        val prompt = InstrumentationRegistry.getInstrumentation().targetContext.assets.open("appfile/prompt.json").use { JSONObject(it.readBytes().decodeToString()) }
-        assertEquals(prompt.getString("templateHead"), KIT_FORM.pattern)
-        assertTrue(KIT_FORM.containsMatchIn("compare(\"Planets\", lang=\"en\")") && !KIT_FORM.containsMatchIn("app(\"Planets\", \"1\")"))
-    }
-
-    @Test fun aStreamPreviewAndTheCompileFrameOfATemplateHaveTheMarkAndAFreePlanHasNot() {
-        // The preview has the template controls of the live app, so a choice does not change its look when the live app takes its place.
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val text = instrumentation.context.assets.open("style/predict.plan").bufferedReader().use { it.readText() }
-        val compiler = AppFileCompiler(instrumentation.targetContext, SandboxClient(instrumentation.targetContext))
-        val preview = checkNotNull(runBlocking { compiler.preview(text, null, null) })
-        val compiled = checkNotNull(runBlocking { compiler.compile(text) }.frame)
-        val free = checkNotNull(runBlocking { compiler.compile(FREE_PLAN) }.frame)
-        assertEquals(listOf(true, true, false), listOf(preview.spec.kitForm, compiled.spec.kitForm, free.spec.kitForm))
-    }
 }
-
-private const val FREE_PLAN = """app("T", lang="en")
-${'$'}/x = 1
-root = Column([Text(${'$'}/x)])
-"""

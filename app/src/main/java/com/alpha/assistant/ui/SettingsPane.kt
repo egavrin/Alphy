@@ -201,11 +201,11 @@ private fun SettingsMenu(model: ShellViewModel, selected: SettingsSection?, sele
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(title), Modifier.padding(start = 8.dp).semantics { heading() },
                     style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
-                Column(Modifier.clip(RoundedCornerShape(16.dp)).background(if (split) Color.Transparent else colors.surface)) {
+                Column(Modifier.clip(AlphaStyle.block).background(if (split) Color.Transparent else colors.surface)) {
                     for (section in sections) {
                         if (!split && section != sections.first()) HorizontalDivider(color = colors.outlineVariant)
                         val active = selected == section
-                        val shape = RoundedCornerShape(12.dp)
+                        val shape = AlphaStyle.block
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = if (split) 54.dp else 59.dp)
                                 .clip(shape).background(if (active) colors.primaryContainer else Color.Transparent)
@@ -293,7 +293,7 @@ internal fun SettingsPanel(content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         Modifier.fillMaxWidth(), color = colors.surface,
-        shape = RoundedCornerShape(17.dp), border = BorderStroke(1.dp, colors.outlineVariant),
+        shape = AlphaStyle.block, border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
