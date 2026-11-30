@@ -125,6 +125,9 @@ class WebSearchTest {
         val include = json.getJSONArray("include")
         assertTrue(include.toString(), (0 until include.length()).any { include.getString(it) == "web_search_call.action.sources" })
         assertEquals("Fact", json.getString("input"))
+        assertEquals("low", json.getJSONObject("reasoning").getString("effort"))
+        // A series by years, a ranking, or a list comes as a table of rows, so that a chart of the search has its points.
+        assertTrue(json.getString("instructions"), "as a table with one row for each item, at most 20 rows" in json.getString("instructions"))
     }
 
     /**
