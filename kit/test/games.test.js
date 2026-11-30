@@ -78,6 +78,18 @@ test("a game gives a repairable fault for a missing picture, answer, or destinat
   }
 });
 
+test("a board with more than eight different pictures gives a repairable fault", async () => {
+  const sort = read("game-sort-2-en").replace(/^(g3 = group\("Grain foods", ).*$/m, '$1"world.plants.wheat")');
+  const next = read("game-next-2-en").replace(/^r[1-5] = .*$/gm, (line) => {
+    const animals = ["cow", "duck", "cat", "chicken", "dog"];
+    return `r${line[1]} = picture("world.animals.${animals[Number(line[1]) - 1]}")`;
+  });
+  for (const plan of [sort, next]) {
+    const { faults } = await step(plan);
+    expect(faults.join("\n")).toContain("at most 8 different pictures");
+  }
+});
+
 test("a picture that arrives after the answer keeps the drawn tiles in place", async () => {
   const start = read("game-pick-1-en"), next = start + 'i3 = picture("world.food.pear", "Pear")\n';
   const [before, after] = await Promise.all([step(start), step(next)]);
@@ -160,9 +172,11 @@ test("deleting the selected piece disables each destination", async () => {
 test("an oversized game can report a fault when a destination is left out", async () => {
   const entries = indexEntries();
   const pictures = entries.filter(({kind, file}) => kind === "picture" && file).sort((a, b) => b.id.length - a.id.length);
+  const mapped = new Map();
   let i = 0;
   const text = read("game-sort-2-ru").replace(/(?:group\("[^"]+", |picture\()"([a-z.0-9_]+)"/g, (match, id) => {
-    return match.replace(JSON.stringify(id), JSON.stringify(pictures[i++].id));
+    if (!mapped.has(id)) mapped.set(id, pictures[mapped.size].id);
+    return match.replace(JSON.stringify(id), JSON.stringify(mapped.get(id)));
   }).replace(/^(i[1-8] = picture\("[^"]+", )"[^"]+"/gm, (_, head) => head + JSON.stringify("М".repeat(15) + String.fromCharCode(1040 + i++)))
     .replace(/^done = .*$/m, 'done = done("' + "М".repeat(109) + '", "' + "Н".repeat(109) + '", "' + "П".repeat(109) + '")');
   const result = await step(text, { entries });

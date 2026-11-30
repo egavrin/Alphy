@@ -295,6 +295,8 @@ say3 = "Ва."
 
 The board takes picture taps directly. Open **Your answer** to use the same choices with a screen reader or a spoken press. For a place game, choose a picture first. The panel then enables its destinations. The last correct choice closes the panel.
 
+Each drawing can use at most eight distinct picture IDs, including the tiles, sequence, and clues. A sort group can reuse one of its tiles as its clue.
+
 `quiz` asks for one tap from two to six picture tiles. Set `kind=` to `"pick"`, `"odd"`, `"compare"`, or `"next"`. Write `i1 = picture(ID, LABEL)` for each tile. A comparison can give each tile a count as its third argument. A next quiz uses `r1 = picture(ID)` and more row pictures before the gap. Finish the tiles with `answer = answer(RIGHT_LABEL, RIGHT_TEXT, WRONG_TEXT)`.
 
 `place` has a tile to take and a destination to tap. Set `kind=` to `"sort"`, `"order"`, or `"pairs"`. A sort takes four to eight tiles and two or three groups, such as `g1 = group(LABEL, ID)`. A pairs game takes two to four partners, such as `p1 = picture(ID, LABEL)`. An order has three to five numbered places. Write each tile as `i1 = picture(ID, LABEL, PLACE)`, where PLACE is a group key, partner key, or number in quotes. Finish with `done = done(DONE_TEXT, WRONG_TEXT, RIGHT_TEXT)`.

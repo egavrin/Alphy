@@ -414,7 +414,7 @@ outside("learn")
 
 ## Template game
 
-Write named lines in the request language. Quote IDs, text, and header values. Use listed pictures and fewer cards for younger children. Titles have at most 30 characters and distinct labels at most 16.
+Write named lines in the request language. Quote IDs, text, and header values. Use listed pictures and fewer cards for younger children. Titles have at most 30 characters and distinct labels at most 16. Use at most 8 different picture IDs. Reuse a card as its group clue when needed.
 
 quiz("QUESTION", lang="CODE", kind="KIND"): "pick", "odd", "compare", or "next".
 i1 to i6 = picture("ID", "LABEL"), at least two. For compare add COUNT as the third argument. For next add 2 to 5 row pictures r1 = picture("ID") before the choices.

@@ -1,7 +1,7 @@
 place("Разложи по группам", lang="ru", palette="teal", kind="sort")
 g1 = group("Фрукты", "world.food.apple")
 g2 = group("Овощи", "world.food.carrot")
-g3 = group("Из зерна", "world.plants.wheat")
+g3 = group("Из зерна", "world.food.bread")
 i1 = picture("world.food.carrot", "Морковь", "g2")
 i2 = picture("world.food.banana", "Банан", "g1")
 i3 = picture("world.food.cucumber", "Огурец", "g2")

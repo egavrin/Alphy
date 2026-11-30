@@ -30,6 +30,9 @@ const sameLabels = (lines, indexOf) => {
     return [];
   });
 };
+// Android validates the number of distinct library IDs with LibraryImages.MAX_IN_DRAWING.
+const tooManyPictures = (ids) => new Set(ids).size > 8;
+const pictureLimit = "use at most 8 different pictures on the board";
 
 const rect = (x, y, w, h, tone, radius = 12, extra = "") => `rect(${x}, ${y}, ${w}, ${h}, ${q(tone)}, ${radius}${extra})`;
 const image = (id, x, y, side, visible = "") => {
@@ -77,10 +80,12 @@ export const QUIZ = {
     if (kind !== "next") faults.push(...row.map(({ name }) => [name, "only a next quiz has a picture row"]));
     if (kind === "compare") faults.push(...tiles.filter((one) => value(one, 2) === undefined).map(({ name }) => [name, "write the count in each comparison tile"]));
     const valid = tiles.filter((one) => !faults.some(([name]) => name === one.name));
+    const validRow = row.filter((one) => !faults.some(([name]) => name === one.name));
     if (answer) {
       if (valid.length < 2) faults.push(["answer", "quiz needs at least 2 pictures"]);
       else if (!valid.some((one) => value(one, 1) === value(answer, 0))) faults.push(["answer", "RIGHT_LABEL must be one of the picture labels"]);
-      else if (kind === "next" && row.filter((one) => !faults.some(([name]) => name === one.name)).length < 2) faults.push(["answer", "a next quiz needs at least 2 pictures in its row"]);
+      else if (kind === "next" && validRow.length < 2) faults.push(["answer", "a next quiz needs at least 2 pictures in its row"]);
+      else if (tooManyPictures([...valid, ...validRow].map((one) => value(one, 0)))) faults.push(["answer", pictureLimit]);
     }
     return faults;
   },
@@ -171,9 +176,12 @@ export const PLACE = {
       else seen.add(to);
     }
     if (done) {
-      const count = tiles.filter(good).length;
-      if (count < min || count > max) faults.push(["done", `a ${kind} game needs ${min} to ${max} pictures with a place`]);
+      const accepted = tiles.filter(good);
+      if (accepted.length < min || accepted.length > max) faults.push(["done", `a ${kind} game needs ${min} to ${max} pictures with a place`]);
       else if (kind !== "order" && (places.length < 2 || seen.size !== places.length)) faults.push(["done", "use every group or partner, and give the game at least two"]);
+      else if (tooManyPictures([...accepted.map((one) => value(one, 0)), ...places.map(({ picture }) => picture).filter(Boolean)])) {
+        faults.push(["done", pictureLimit + "; a group clue can reuse a picture from its group"]);
+      }
     }
     return faults;
   },
