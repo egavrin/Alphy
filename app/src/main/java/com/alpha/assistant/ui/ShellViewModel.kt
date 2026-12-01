@@ -919,6 +919,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     internal val activeRequestMessageId: String? get() = active?.assistantId
     private data class Active(val conversationId: String, val assistantId: String, val originDraft: Draft, val session: CloudSession = CloudSession(), var job: Job? = null, var weatherDraft: Draft? = null, var cancelled: Boolean = false,
         var earlyPlan: EarlyPlan? = null,
+        /** The frame call during the search of a spoken data screen, and its data call beside the grounded decision (moves A and B). */
+        var frame: EarlyPlan? = null, var earlyData: EarlyPlan? = null,
         /** The search of the ready objects for a spoken screen (stage 6, S1): it starts with the request, and a template call waits for it at most 150 ms. */
         var library: LibraryQuery? = null)
     private var active: Active? = null
@@ -1900,6 +1902,23 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 suspend fun dialogue() = withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }.dialogue
                 // The level of drawing of a picture stands under the request of each template call. The session of a spoken request has the mark priority.
                 suspend fun level() = withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }.pictureLevel(request.session.priority)
+                /**
+                 * The early calls of a spoken data screen during its search (moves A and B): its frame starts with the search, and its data call
+                 * with the whole result, with the excerpts and with no brief and no words of the voice. The frame stays until the data call draws.
+                 */
+                suspend fun searchCalls(event: CloudEvent.Search) {
+                    fun task(host: String, excerpts: List<Source> = emptyList()) =
+                        try { ChatToolReply.generationPrompt(user.text, "", "", excerpts, host = host) } catch (_: CloudFailure) { null }
+                    if (event.status == "searching" && request.frame == null) request.frame = task(ChatToolReply.SEARCH_FRAME)
+                        ?.let { tools.startEarlyPlan(it, it, key, operationId, kind = AppFileNames.EARLY_FRAME) }
+                    if (!event.done || request.earlyData != null) return
+                    request.frame?.freeze()
+                    val sources = snapshot.conversations.find { it.id == conversationId }?.messages?.find { it.id == assistant.id }?.sources.orEmpty()
+                    val template = task("", sources) ?: return
+                    request.earlyData = task(dialogue(), sources)?.let { plan ->
+                        tools.startEarlyPlan(template, plan, key, operationId, kind = AppFileNames.EARLY_DATA, check = DataCheck.of(sources, System.currentTimeMillis()))
+                    }
+                }
                 // A screen does not wait for the routing call: its plan call starts now, with no brief yet (plan D, Db4, ruling OD-4).
                 if (voiceScreen && stageToolId == null && follow == null) {
                     // A request too long for a plan prompt gets no early plan, and its routing decides as before.
@@ -1960,8 +1979,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                                     is CloudEvent.Follow -> Unit
                                     is CloudEvent.Search -> {
                                         // A screen with found facts needs them in its plan input, so the early plan cannot serve it.
-                                        stopEarlyPlan(request)
+                                        stopPlanCall(request)
                                         updateMessage(request, assistant.id) { it.copy(searchStatus = if (event.status == "empty" && it.sources.isNotEmpty()) "found" else event.status, sources = (it.sources + event.sources).distinctBy { source -> source.url }) }
+                                        if (voiceScreen && event.decision?.isData == true) searchCalls(event)
                                     }
                                 }
                             }
@@ -2040,7 +2060,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 }
                 // The early plan has no brief and no found facts, so only an explain screen with no search uses it. A data screen stops it, so its
                 // frame goes and the work card shows until the data call draws (block 2 plan, decision 1 and D10).
-                if (!decoded.isScreen || decoded.isData || decoded.search != "none") stopEarlyPlan(request)
+                if (!decoded.isScreen || decoded.isData || decoded.search != "none") stopPlanCall(request)
+                // The frame and the data call of a search serve only a data screen. Each other decision drops them, and the frame leaves with the
+                // work card (moves A and B, the rule of the owner).
+                if (decoded.isData) request.frame?.use() else stopSearchCalls(request)
                 if(answerFragment.isNotEmpty() && decoded.kind != "answer")
                     throw CloudFailure("decision_changed","The assistant changed the requested operation after streaming an answer.")
                 val reported = completed.provenance ?: inputProvenance
@@ -2235,9 +2258,13 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                                 // The message keeps them too, so a later change of the new form is checked as well.
                                 if (checked.size > sources.size) updateMessage(request, assistant.id) { it.copy(sources = checked) }
                                 val check = DataCheck.of(checked, System.currentTimeMillis())
-                                return@logged generate(prompt(dialogue(), brief, checked), null, ScreenRun(null, prompt("", brief, checked), data = true, check = check))
+                                // The data call that started with the search result has the same excerpts, with no brief and no voice words (move B).
+                                val early = request.earlyData
+                                return@logged generate(prompt(dialogue(), brief, checked), null,
+                                    ScreenRun(early?.use(), prompt("", brief, checked), data = true, check = check, earlyKey = early?.key))
                             }
-                            val input = prompt(if (decoded.isScreen) dialogue() else "")
+                            // A prompt over the limit falls back to a build with no plan call, so the plan call of the request ends now.
+                            val input = try { prompt(if (decoded.isScreen) dialogue() else "") } catch (fallback: ScreenFallback) { stopPlanCall(request); throw fallback }
                             // Only a screen with no search keeps it. It stays on the request, so a stop or the end can still cancel it.
                             val early = request.earlyPlan?.use()
                             // A new screen sends its template task first: the request with no dialogue line, and the ready objects of the search (S3).
@@ -2320,9 +2347,21 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         }
     }
     /** Stops the plan call beside the routing call of [request] once. */
-    private fun stopEarlyPlan(request: Active) {
+    private fun stopPlanCall(request: Active) {
         request.earlyPlan?.stop()
         request.earlyPlan = null
+    }
+
+    /** Stops the frame and the data call of the search of [request] once (moves A and B). */
+    private fun stopSearchCalls(request: Active) {
+        request.frame?.stop(); request.frame = null
+        request.earlyData?.stop(); request.earlyData = null
+    }
+
+    /** Stops each early call of [request] once. */
+    private fun stopEarlyPlan(request: Active) {
+        stopPlanCall(request)
+        stopSearchCalls(request)
     }
     private fun updateMessage(request: Active, messageId: String, persist: Boolean = true, assetLease: Closeable? = null,
         transform: (Message) -> Message): Boolean {

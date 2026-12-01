@@ -357,7 +357,7 @@ internal class TemplateTalk(private val templates: ChatProvider = AgentScriptPro
         const val FRESH_TEXT = "Корабль вытесняет воду."
         val FRESH_SOURCE = Source("Плавучесть", "https://example.com/buoyancy", "Тело плавает, когда вытесняет воду своего веса")
         /** The plan call beside the routing call starts before a brief exists, so its prompt has an empty brief line. */
-        private const val EARLY_BRIEF = "\nWidget brief: \n"
+        const val EARLY_BRIEF = "\nWidget brief: \n"
     }
 }
 

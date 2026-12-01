@@ -1,6 +1,6 @@
 # A screen that starts with the question
 
-Date: 2026-12-01. Status: design. The build starts after the text check stage is on main.
+Date: 2026-12-01. Status: moves A and B are built and checked on an emulator. Moves C and D were built, measured, and removed.
 
 ## Intent
 
@@ -71,6 +71,34 @@ Four moves, each on its own measure:
 
 A dropped call costs money and no time. Each early call uses the fast tier of a spoken request.
 
+## Result
+
+Paired runs with a scripted voice and the real chat model, medians in seconds. The set of five searched questions on the final code:
+
+| Part of the wait | Before | After |
+|---|---|---|
+| The request to the start of the search | 3.0 | 2.8 |
+| The search | 12.8 | 9.7 |
+| The search result to the spoken answer | 2.9 | 2.8 |
+| The spoken answer to a visible screen | 3.3 | 0.4 |
+| The whole wait | 21.6 | 17.6 |
+| The whole wait with no search | 9.4 | 6.0 |
+| The question to the frame of the screen | none | 3.7 |
+
+- The search took 3.1 s less in the after run. Moves A and B do not touch the search, so that part is the noise of the web. The gain of
+  the change is the wait with no search: 3.4 s.
+- Move A: the frame is a table head for each form, because the kit draws no title and no axis of a plot with no value. The stage shows the
+  title and the names of the columns under the work card, and the data screen replaces it.
+- Move B: the data call with no brief gave the same forms as the call with a brief in the model check (20 calls each side: 2 "no data" and
+  no refused value on each side, 2.37 s and 2.46 s).
+- One talk with the real voice on the code with all four moves: five screens, no error, no line said twice.
+- Move C is removed. It gained 0.4 s inside the noise of a run, cost one paid call for each spoken question with no search, and
+  started a scope of its own.
+- Move D is removed. Its gate failed: a later question got its screen after 4.8 s, from 4.9 s. An explain screen came 1.4 s earlier, and
+  another screen waited 0.6 to 1.2 s longer, because the host check found the sandbox slot busy in 4 of 8 steps. The cause is open: a
+  second compile holds the slot, of the used early call or of a stopped one. It is the start of a later stage.
+- Paid: 323 model requests and one talk with the real voice.
+
 ## Rulings
 
 - D10 of the block 2 plan changes: during a search the stage shows the frame of the coming screen with the work card.
@@ -88,5 +116,7 @@ A dropped call costs money and no time. Each early call uses the fast tier of a 
 
 ## Open
 
-- The share of dropped early calls in real talks, and their cost. The paired run counts them.
-- Whether a frame that showed should stay when the decision says "no screen". The rule of the owner says no.
+- The title of the frame and the title of the data screen come from two calls, so the title can change when the data draws.
+- A searched explain screen gets no frame: the frame and the data call start only for a decision that names a data screen.
+- A frame that showed leaves the stage when the decision says "no screen". The rule of the owner says so.
+- The early start for a later question (move D) and the busy sandbox slot.

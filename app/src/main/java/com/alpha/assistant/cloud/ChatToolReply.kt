@@ -157,6 +157,14 @@ Choose answer with search none for a question about these turns.
      * so a text with «вы» makes it change words. The routing call, the answer step, and the grounded decision of a spoken request get it.
      */
     internal const val SPOKEN_ADDRESS = "A Russian text addresses the person with «ты», never with «вы»."
+    /**
+     * The host line of the frame task of a searched data screen (move A). The frame is a table head for each form, because the kit draws no
+     * title and no axis of a plot or a chart with no value.
+     */
+    internal const val SEARCH_FRAME = "The web search for the values of this request runs now, and the screen shows a frame until the values come. " +
+        "Reply with two lines only: table(TITLE, lang=CODE, palette=PALETTE) with the title of the coming screen, and " +
+        "head = head([NAME, ...]) with 2 to 4 names of its axes, columns, things, or series, each with its unit. " +
+        "Write no row, no point, no value, no control, no card, and no narration."
     /** The text of the answer step of a spoken request (ruling FX-2). Its yes rule repeats the one of the routing text. */
     internal const val SPOKEN_ANSWER = "Screens exist in this spoken talk, so never say that you cannot show or change a screen, and never claim that an action is done. " +
         "A yes to an offered phone action, automation, memory write, or app test starts nothing: say plainly that nothing was started, " +

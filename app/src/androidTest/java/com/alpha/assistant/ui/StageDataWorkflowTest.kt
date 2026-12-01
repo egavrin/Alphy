@@ -347,5 +347,7 @@ internal class DataTalk(private val templates: AgentScriptProvider) : ChatProvid
         val PLANETS = listOf("table(\"Планеты\", lang=\"ru\")", "control = mark(\"Марс\")", "head = head([\"Планета\", \"Год, дней\"])",
             "r1 = row(\"Земля\", [365])", "r2 = row(\"Марс\", [687])", "card = card(\"Год Марса длиннее\", \"Марс идёт вокруг Солнца почти два земных года.\")",
             "say = \"Смотри: год Марса почти вдвое длиннее земного.\"").joinToString("\n", postfix = "\n")
+        /** The frame of [PLANETS] during its search (move A): its title and its head, with no value. */
+        val PLANETS_FRAME = PLANETS.lines().filter { it.startsWith("table(") || it.startsWith("head =") }.joinToString("\n", postfix = "\n")
     }
 }

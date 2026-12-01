@@ -34,6 +34,7 @@ import com.alpha.assistant.tools.agent.ScreenRun
 import com.alpha.assistant.tools.appfile.AppFileCompilation
 import com.alpha.assistant.tools.appfile.AppFileCompiler
 import com.alpha.assistant.tools.appfile.AppFilePrevious
+import com.alpha.assistant.tools.appfile.DataCheck
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -191,10 +192,17 @@ class ToolGenerationService internal constructor(private val provider: ChatProvi
      * The template call with [template] goes first, and its reply outside sends [prompt] to the plan call (AppFileSteps.screen).
      * [preview] gets the frame of each complete line of the template call. [outlive]: the scope where the template call can go on after a
      * clean head, for its narration (AppFileSteps).
+     * [kind]: null for an explain screen, [AppFileNames.EARLY_DATA] for the data call of a searched form with its host [check], or
+     * [AppFileNames.EARLY_FRAME] for its frame during the search (AppFileSteps.frame), whose outcome is no app.
      */
     internal suspend fun earlyPlan(key: String, template: String, prompt: String, session: CloudSession, limits: AppFileLimits,
-        onPhase: ((String, String?, Long?) -> Unit)?, preview: ((StagePreviewFrame) -> Unit)? = null, outlive: CoroutineScope? = null): AppFileOutcome =
-        AppFileSteps(sandbox, planCall(key, session, onPhase), onPhase ?: { _, _, _ -> }, {}, outlive).screen(template, prompt, limits, preview)
+        onPhase: ((String, String?, Long?) -> Unit)?, preview: ((StagePreviewFrame) -> Unit)? = null, outlive: CoroutineScope? = null,
+        kind: String? = null, check: DataCheck? = null): AppFileOutcome {
+        val steps = AppFileSteps(sandbox, planCall(key, session, onPhase), onPhase ?: { _, _, _ -> }, {}, outlive.takeIf { kind != AppFileNames.EARLY_FRAME })
+        if (kind != AppFileNames.EARLY_FRAME) return steps.screen(template, prompt, limits, preview, kind == AppFileNames.EARLY_DATA, check)
+        steps.frame(template, limits, preview)
+        return AppFileOutcome.Fallback(AppFileNames.EMPTY)
+    }
 
     /** [onText] gets each text delta on the thread that reads the reply, after the size check. It must not block. */
     internal suspend fun response(key: String, turns: List<CloudTurn>, session: CloudSession, stage: CloudGenerationStage?,

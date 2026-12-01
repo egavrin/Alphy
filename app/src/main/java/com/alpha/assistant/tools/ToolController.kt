@@ -24,6 +24,7 @@ import com.alpha.assistant.tools.agent.AppFileNames
 import com.alpha.assistant.tools.agent.AppFileOutcome
 import com.alpha.assistant.tools.agent.GenerationSettings
 import com.alpha.assistant.tools.agent.ScreenRun
+import com.alpha.assistant.tools.appfile.DataCheck
 import com.alpha.assistant.data.Attachment
 import com.alpha.assistant.data.SecureKeyStore
 import com.alpha.assistant.network.ui.MiniAppNetworkAccessHost
@@ -320,7 +321,7 @@ class ToolController internal constructor(private val app: Application, private 
         val trace = traceFor(operationId)
         // The stage previews of a screen run have the key of its early plan, whose frames it goes on with, else a key of their own: the end of
         // a key drops each later frame of it, and a later run of this operation (the new screen after a change fallback) shows its own frames.
-        val previewKey = if (screen?.early != null) operationId else "$operationId:${previewRuns.incrementAndGet()}"
+        val previewKey = screen?.earlyKey ?: if (screen?.early != null) operationId else "$operationId:${previewRuns.incrementAndGet()}"
         val run = screen?.let { ScreenRun(it.early, it.template, previewSink(previewKey, target?.id, trace).takeIf { previewStream }, scope, it.data, it.check, it.library) }
         var stored: ToolRecord? = null
         try {
@@ -493,23 +494,29 @@ class ToolController internal constructor(private val app: Application, private 
      * Null when the plan step is off. It runs on the scope of the controller and marks its phases on the trace of [operationId].
      * The caller passes [EarlyPlan.use] to a screen run (ScreenRun), and calls [EarlyPlan.stop] when its request ends.
      * The template call with [template] goes first, and its reply outside sends [prompt] to the plan call.
+     * [kind] and [check]: as ToolEngine.earlyPlan takes them.
      */
-    internal fun startEarlyPlan(template: String, prompt: String, key: String, operationId: String, library: String? = null): EarlyPlan? {
+    internal fun startEarlyPlan(template: String, prompt: String, key: String, operationId: String, library: String? = null,
+        kind: String? = null, check: DataCheck? = null): EarlyPlan? {
         val limits = planStep() ?: return null
         // Only a spoken request starts an early plan, so its calls go on the fast tier (F1).
         val session = CloudSession(priority = true)
         // Only phases: the generation run of the request marks the end of the operation.
         val trace = traceFor(operationId)
         val run = trace?.Run()
-        run?.phase(AppFileNames.EARLY_PLAN_START)
+        run?.phase(AppFileNames.EARLY_PLAN_START, kind)
         // The candidates of its template call, which the early plan sends first (fix list 4, K4).
         library?.let { run?.phase(AppFileNames.LIBRARY_CANDIDATES, it) }
-        // Its frames have the key of the operation, which the screen run that uses the plan keeps (generateAutomatic).
-        val frames = EarlyFrames(!previewBeforeRouting, { showPreview(operationId, it, null, trace) }) { endPreview(operationId, trace) }
+        // Its frames have a key of the operation, which the screen run that uses the plan keeps (generateAutomatic). Each kind has its own
+        // key, because the end of a key drops each later frame of it.
+        val previewKey = kind?.let { "$operationId:$it" } ?: operationId
+        val frames = EarlyFrames(!previewBeforeRouting, { showPreview(previewKey, it, null, trace) }) { endPreview(previewKey, trace) }
         val sink = { frame: StagePreviewFrame -> scope.launch(Dispatchers.Main) { frames.offer(frame) }; Unit }.takeIf { previewStream }
         // The scope of the shell is a supervisor (viewModelScope), so a failed or cancelled plan does not end it.
-        val result = scope.async(Dispatchers.IO) { generationService.earlyPlan(key, template, prompt, session, limits, run?.let { it::phase }, sink, scope) }
-        return EarlyPlan(result, session, { name -> run?.phase(name) }, frames)
+        val result = scope.async(Dispatchers.IO) {
+            generationService.earlyPlan(key, template, prompt, session, limits, run?.let { it::phase }, sink, scope, kind, check)
+        }
+        return EarlyPlan(result, session, { name -> run?.phase(name, kind) }, frames, previewKey)
     }
 
     // The narration calls of stored scenes by operation, with the id of the tool (plan "one scene", decision 6). Main thread only.
@@ -1592,10 +1599,10 @@ private fun ToolDraftPreview.matchesDraft(draft: ToolDraft,allowPending: Boolean
 /**
  * The plan call of a spoken request that started beside its routing call (ToolController.startEarlyPlan). A cancel of [session] stops the call.
  * [phase] marks a phase on the trace of the request. The trace gets one end mark: used when a screen run takes the call, else canceled.
- * [frames]: its frames on the stage. Call [use] and [stop] on the main thread.
+ * [frames]: its frames on the stage, under the preview [key]. Call [use], [freeze], and [stop] on the main thread.
  */
 internal class EarlyPlan(val result: Deferred<AppFileOutcome>, val session: CloudSession, private val phase: (String) -> Unit,
-    private val frames: EarlyFrames? = null) {
+    private val frames: EarlyFrames? = null, val key: String = "") {
     private var ended = false
     private var used = false
 
@@ -1604,6 +1611,13 @@ internal class EarlyPlan(val result: Deferred<AppFileOutcome>, val session: Clou
         used = true
         end(AppFileNames.EARLY_PLAN_USED)
         frames?.use()
+    }
+
+    /** Stops the call, and its shown frame stays until a later frame replaces it or [stop] removes it. It marks no end. */
+    fun freeze() {
+        frames?.freeze()
+        session.cancel()
+        result.cancel()
     }
 
     /**
@@ -1647,9 +1661,14 @@ internal class EarlyFrames(private var held: Boolean, private val show: (StagePr
         newest = null
     }
 
-    fun stop() {
+    /** No later frame shows, and the shown frame stays. */
+    fun freeze() {
         stopped = true
         newest = null
+    }
+
+    fun stop() {
+        freeze()
         gone()
     }
 }

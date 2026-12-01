@@ -118,7 +118,12 @@ sealed interface CloudEvent {
         val devicePlanSteps: List<PhoneActionEvidence>? = null,
         val memoryFact: String? = null,
     ) : CloudEvent
-    data class Search(val status: String, val sources: List<Source> = emptyList()) : CloudEvent
+    /**
+     * [decision]: the first decision that asked for the search, so a spoken data screen can start its frame and its data call during the
+     * search (moves A and B). [done]: the result of the last query of the search.
+     */
+    data class Search(val status: String, val sources: List<Source> = emptyList(), val decision: ChatToolReply.Decision? = null,
+        val done: Boolean = false) : CloudEvent
     /** The decision of a follow call ([CloudRequest.follow]). [answered]: the voice gave an answer, not only a promise (requirement C5). */
     data class Follow(val kind: String, val brief: String, val target: String, val answered: Boolean = true, val family: String = "explain") : CloudEvent
 }
@@ -1099,10 +1104,10 @@ The user reviews and approves the plan before any device action.
             val queries = validateCalls(planned.calls)
             planned.calls.forEachIndexed { index,_ ->
                 session.checkActive(currentCoroutineContext())
-                emit(CloudEvent.Search("searching"))
+                emit(CloudEvent.Search("searching", decision = decision))
                 val results = search(key,queries[index].query,session)
                 sources.addAll(results)
-                emit(CloudEvent.Search(if(results.isEmpty()) "empty" else "found",results))
+                emit(CloudEvent.Search(if(results.isEmpty()) "empty" else "found",results, decision, done = index == planned.calls.lastIndex))
             }
             if(decision.search == "required" && sources.isEmpty())
                 throw CloudFailure("search_empty","Web search returned no sources. The requested facts could not be verified. Retry with a more specific request.")

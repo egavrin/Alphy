@@ -2370,7 +2370,8 @@ private data class NativeRecordEntry(val key: String,val group: String? = null,v
     // A list named by the title above it keeps its name for screen readers only.
     Column(if(namedByTitle) modifier.semantics {contentDescription=name} else modifier,verticalArrangement=Arrangement.spacedBy(8.dp)) {
         if(!namedByTitle && showsToolHeading(name, heading)) Text(name,style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics {heading()})
-        if(rows.length() == 0) Text(node.optString("emptyText",miniAppString(R.string.tool_records_empty)),
+        // A streamed frame gets its rows later, such as the frame of a searched form (move A), so it shows no empty-list text.
+        if(rows.length() == 0 && !LocalStageStream.current) Text(node.optString("emptyText",miniAppString(R.string.tool_records_empty)),
             Modifier.padding(vertical = 12.dp), color = toolInk("muted"))
         if(type == "table" && node.optString("variant") == "compare") NativeCompare(node,checkNotNull(columns),rows,selected,enabled,event)
         else if(type == "table") BoxWithConstraints {

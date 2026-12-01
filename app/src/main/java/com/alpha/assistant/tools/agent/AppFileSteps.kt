@@ -92,6 +92,9 @@ internal object AppFileNames {
     const val EARLY_PLAN_START = "early_plan_start"
     const val EARLY_PLAN_USED = "early_plan_used"
     const val EARLY_PLAN_CANCELED = "early_plan_canceled"
+    /** The detail of an early call of a searched data screen: its frame during the search (move A), or its data call (move B). */
+    const val EARLY_FRAME = "frame"
+    const val EARLY_DATA = "data"
     /** The start of the phase of the second try of a host check, such as host_check_retry:javascript_busy. */
     const val HOST_CHECK_RETRY = "host_check_retry:"
     /** The first condition that closed the plan step of a new app, in the order of [routeAppFile]: the phase plan_skipped:<condition>. */
@@ -167,7 +170,9 @@ internal class ScreenRun(val early: Deferred<AppFileOutcome>? = null, val templa
     val preview: ((StagePreviewFrame) -> Unit)? = null, val outlive: CoroutineScope? = null,
     val data: Boolean = false, val check: DataCheck? = null,
     /** The detail of the trace mark library_candidates of its template call or template change call, such as "24 vectors" (fix list 4, K4). */
-    val library: String? = null) {
+    val library: String? = null,
+    /** The preview key of the frames of [early] (EarlyPlan.key), which the run goes on with. */
+    val earlyKey: String? = null) {
     @Volatile var narration: Deferred<String?>? = null
 }
 
@@ -213,6 +218,20 @@ internal class AppFileSteps(
     constructor(sandbox: SandboxClient, call: AppFileCall, phase: (String, String?, Long?) -> Unit, progress: (ToolGenerationProgress) -> Unit,
         outlive: CoroutineScope? = null) :
         this(AppFileCompiler(sandbox.context, sandbox), AppFilePrompt.load(sandbox.context), call, phase, progress, outlive)
+
+    /**
+     * The frame of a data screen while its search runs (move A): one template data call with [task], whose complete lines go to [preview].
+     * Its reply holds no value, so it is never an app.
+     */
+    suspend fun frame(task: String, limits: AppFileLimits, preview: ((StagePreviewFrame) -> Unit)?) {
+        val streamed = streamed(task, limits, null, preview, prompt.templateData, null) { AppFileRead.Outside(AppFileNames.EARLY_FRAME) }
+        val text = ((streamed as? Streamed.Reply)?.reply as? AppFileReply.Text)?.text ?: return
+        // The end of a stream skips the preview of its last lines, and no app comes after a frame to draw them, so the whole reply shows.
+        // A busy slot, such as the compile of the stopped plan call, gets one more try.
+        val show = preview ?: return
+        val whole = text.trimEnd() + "\n"
+        (compiler.preview(whole, null, null) ?: run { delay(SANDBOX_RETRY_MS); compiler.preview(whole, null, null) })?.let(show)
+    }
 
     /** Sends [task] (the generation prompt of the request) to the plan call. */
     suspend fun plan(task: String, limits: AppFileLimits): AppFileOutcome {

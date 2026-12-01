@@ -279,6 +279,8 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
                 model.agent.plan?.takeIf { it.conversationId == chat.id && it.id != model.liveHiddenPlan }?.let { Box(STAGE_ITEM_INSET) { AgentPlanCard(model.agent, it) } }
             }
             val work = model.liveWorkCard
+            // The frame of a searched data form shows under the work card (move A).
+            if (preview != null && work != null) Box(STAGE_ITEM_INSET) { StageWorkCard(work) }
             when {
                 preview != null -> StagePreviewContent(preview.frame, canvasHeight)
                 work != null -> Box(STAGE_ITEM_INSET) { StageWorkCard(work) }

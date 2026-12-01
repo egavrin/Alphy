@@ -27,6 +27,7 @@ import com.alpha.assistant.tools.ToolRecord
 import com.alpha.assistant.tools.ToolSpec
 import com.alpha.assistant.tools.ToolUiCatalog
 import com.alpha.assistant.tools.VoicePress
+import com.alpha.assistant.tools.agent.AppFileNames
 import com.alpha.assistant.voice.ApprovalWindow
 import com.alpha.assistant.voice.LiveEvent
 import com.alpha.assistant.voice.LiveProtocol
@@ -226,9 +227,11 @@ internal class LiveVoiceBridge(
         val message = message(id)?.takeIf { it.status in unfinishedStatuses } ?: return null
         val words = message.replyTo?.let(::message)?.text?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val subject = if (words.length <= WORK_SUBJECT_MAX) words else words.take(WORK_SUBJECT_MAX + 1).substringBeforeLast(' ', words.take(WORK_SUBJECT_MAX)).trimEnd()
+        // The frame of a searched data form shows under the card until the data call draws (move A).
+        val frame = model.tools.stagePreviews.current?.operationId == "${message.toolOperationId ?: id}:${AppFileNames.EARLY_FRAME}"
         return when {
             message.searchStatus == "searching" -> string(R.string.stage_work_search, subject)
-            id in screens && model.tools.stagePreviews.current == null -> string(R.string.stage_work_build, subject)
+            frame || id in screens && model.tools.stagePreviews.current == null -> string(R.string.stage_work_build, subject)
             else -> null
         }
     }

@@ -131,9 +131,9 @@ private val libraryCandidates = Regex("[0-9]{1,2} (vectors|words|none)")
 private val outsideWord = Regex("[a-z0-9]{1,16}")
 
 /**
- * Only listed values leave the device: the status of a compile, the outcome of a template call and of a plan step, and the holds value of a
- * stage preview. The word of an outside reply is model text, so only a short plain word passes. Any other value becomes "other". The other
- * phases have no detail.
+ * Only listed values leave the device: the status of a compile, the outcome of a template call and of a plan step, the holds value of a
+ * stage preview, and the kind of an early call. The word of an outside reply is model text, so only a short plain word passes. Any other
+ * value becomes "other". The other phases have no detail.
  */
 internal fun safePhaseDetail(name: String, detail: String?): String? = when {
     detail == null -> null
@@ -142,6 +142,7 @@ internal fun safePhaseDetail(name: String, detail: String?): String? = when {
     name == AppFileNames.STAGE_PREVIEW -> detail.takeIf { it in AppFileNames.PREVIEW_HOLDS } ?: "other"
     name == AppFileNames.FOLLOW -> detail.takeIf { it in com.alpha.assistant.cloud.ChatToolReply.followKinds } ?: "other"
     name == AppFileNames.LIBRARY_CANDIDATES -> detail.takeIf { it.matches(libraryCandidates) } ?: "other"
+    name.startsWith("early_plan_") -> detail.takeIf { it == AppFileNames.EARLY_FRAME || it == AppFileNames.EARLY_DATA } ?: "other"
     name != AppFileNames.PLAN_OUTCOME -> null
     detail == "accepted" -> detail
     detail.startsWith("outside:") -> "outside:" + (detail.removePrefix("outside:").takeIf { it.matches(outsideWord) } ?: "other")

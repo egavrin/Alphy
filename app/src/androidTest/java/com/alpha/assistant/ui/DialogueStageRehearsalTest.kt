@@ -16,6 +16,7 @@ import com.alpha.assistant.cloud.CloudSession
 import com.alpha.assistant.cloud.Endpoints
 import com.alpha.assistant.data.Source
 import com.alpha.assistant.tools.Scripted
+import com.alpha.assistant.tools.agent.AppFileNames
 import com.alpha.assistant.tools.appfile.plan as appFilePlan
 import com.alpha.assistant.voice.LIVE_RATE
 import com.alpha.assistant.voice.ScriptedLiveServer
@@ -116,6 +117,38 @@ class DialogueStageRehearsalTest {
             assertTrue("«$text» showed before the delta that completes its line", shown!! >= complete!!)
         }
         streamed(row, "")
+    }
+
+    /**
+     * Moves A and B: in step 1 the frame shows during the search, the data call starts with the search result before the decision, and
+     * the data screen takes it. In step 2 the decision is an answer, so the frame and the data call of that search are dropped.
+     */
+    @Test fun aSearchedDataScreenTakesItsEarlyCalls() {
+        val words = listOf("Найди длину года планет и покажи таблицей.", "Найди длину года Венеры.")
+        // A searched answer takes the old scene off the stage (decision 21), so step 2 ends with no screen.
+        val (shown, answered) = words.map { ask("volcano-search", it, "search") }
+        val dialogue = Dialogue("searched-data", listOf(shown, DialogueStep(answered.speech, handOff = true, screen = false, goal = "search")), maxCalls = 30)
+        val data = JSONObject(screen("Год Марса почти вдвое длиннее земного.")).put("family", "data").put("search", "required").toString()
+        val calls = listOf(ScriptedChat.FRAME to Scripted.Text(DataTalk.PLANETS_FRAME), ScriptedChat.DATA to Scripted.Text(DataTalk.PLANETS))
+        fun step(decision: String) = StepReplies(decision, calls, listOf(DataTalk.PLANETS_SOURCE), SEARCH_DECISION_MS, data, SEARCH_MS)
+        val directory = File(files, "dialogue-rehearsal/${dialogue.name}").apply { deleteRecursively() }
+        val report = run(dialogue, mapOf(1 to step(data), 2 to step(chatDecision("answer", "Год Венеры длится 225 дней."))), directory)
+        assertEquals(report.toString(), "complete", report.getString("phase"))
+        // Each line of the events log is its time and its mark. A step starts at the end of its speech.
+        val events = File(directory, "events.log").readLines().map { it.substringAfter(" s  ") }
+        val starts = events.indices.filter { events[it] == "speech_end" }
+        val (first, second) = starts.mapIndexed { i, start -> events.subList(start, starts.getOrElse(i + 1) { events.size }) }
+        fun List<String>.at(mark: String) = indexOf(mark).also { assertTrue("no $mark in $this", it >= 0) }
+        val order = listOf("early_plan_start frame", AppFileNames.STAGE_PREVIEW, "early_plan_start data", "kind screen", "early_plan_used data",
+            "screen_visible new")
+        val times = order.map { mark -> first.indexOfFirst { it == mark || it.startsWith("$mark ") }.also { assertTrue("no $mark in $first", it >= 0) } }
+        assertEquals(first.toString(), times.sorted(), times)
+        first.at("early_plan_used frame")
+        // The data screen makes no data call of its own after the decision.
+        assertTrue(first.toString(), first.drop(first.at("kind screen")).none { it == "call_start APP_FILE_TEMPLATE" })
+        second.at("early_plan_canceled frame")
+        second.at("early_plan_canceled data")
+        assertTrue(second.toString(), second.indexOf("early_plan_start data") < second.indexOf("kind answer"))
     }
 
     /**
@@ -361,6 +394,9 @@ class DialogueStageRehearsalTest {
     private companion object {
         val LOOPBACK = Endpoints { "http://127.0.0.1:4000" }
         const val TEMPLATE = "APP_FILE_TEMPLATE"
+        /** The search of a searched step and the grounded decision after it, so the frame and the data call start inside the routing call. */
+        const val SEARCH_MS = 1_500L
+        const val SEARCH_DECISION_MS = 1_000L
         /** The text of the drawing of `lesson.plan`, the start of the label of its canvas. */
         const val LESSON_DRAWING = "Земля в центре, Луна на орбите и метка её стороны"
         /** A change by lines of `lesson.plan`: the lap button gets a new label and a slower lap. */

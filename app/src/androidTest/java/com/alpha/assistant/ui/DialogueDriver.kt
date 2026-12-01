@@ -23,6 +23,7 @@ import com.alpha.assistant.CloudTestActivity
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.ChatProvider
+import com.alpha.assistant.cloud.ChatToolReply
 import com.alpha.assistant.cloud.CloudEvent
 import com.alpha.assistant.cloud.CloudFailure
 import com.alpha.assistant.cloud.CloudGenerationStage
@@ -382,10 +383,12 @@ internal fun judge(rows: List<JSONObject>, goals: List<String>): JSONObject {
 
 /**
  * What the chat model answers in one step: the routing decision, and the reply of each generation call as (stage, reply) in order. The
- * routing call finds [sources] first, as a search does, and gives its decision after [decisionMs].
+ * routing call finds [sources] first, as a search does, and gives its decision after [decisionMs]. With a first decision [searched], the
+ * search starts with it and gives its result after [searchMs], so a data screen gets its frame and data calls (moves A and B). Their
+ * replies have the names [ScriptedChat.FRAME] and [ScriptedChat.DATA].
  */
 internal class StepReplies(val decision: String, val calls: List<Pair<String, Scripted>> = emptyList(), val sources: List<Source> = emptyList(),
-    val decisionMs: Long = 0)
+    val decisionMs: Long = 0, val searched: String? = null, val searchMs: Long = 0)
 
 /**
  * A chat model that answers by the step of the dialogue, not by the order of the calls, so a plan call beside the routing call and a
@@ -400,12 +403,21 @@ internal class ScriptedChat(private val steps: Map<Int, StepReplies>, private va
         val replies = steps[number]
         val generation = request.generationStage
         if (generation == null) {
-            replies?.sources?.takeIf { it.isNotEmpty() }?.let { emit(CloudEvent.Search("found", it)) }
+            val first = replies?.searched?.let { ChatToolReply.decode(it, allowScreen = true) }
+            if (first != null) { emit(CloudEvent.Search("searching", decision = first)); delay(replies?.searchMs ?: 0) }
+            replies?.sources?.takeIf { it.isNotEmpty() }?.let { emit(CloudEvent.Search("found", it, first, done = first != null)) }
             delay(replies?.decisionMs ?: 0)
             return emit(CloudEvent.RoundComplete(replies?.decision ?: chatDecision("answer", "Ответ без экрана."), false))
         }
-        val index = synchronized(used) { used.merge(number to generation.name, 1, Int::plus)!! - 1 }
-        val calls = replies?.calls.orEmpty().filter { it.first == generation.name }
+        // The frame call and the data call of a searched data screen (moves A and B) take the replies of their own names.
+        val input = request.turns.last().text
+        val name = when {
+            ChatToolReply.SEARCH_FRAME in input -> FRAME
+            TemplateTalk.EARLY_BRIEF in input && "\nSource [1] excerpt: " in input -> DATA
+            else -> generation.name
+        }
+        val index = synchronized(used) { used.merge(number to name, 1, Int::plus)!! - 1 }
+        val calls = replies?.calls.orEmpty().filter { it.first == name }
         val reply = calls.getOrNull(index)?.second
             ?: if (calls.isEmpty() && generation == CloudGenerationStage.APP_FILE_TEMPLATE) Scripted.Text(NO_TEMPLATE) else awaitCancellation()
         reply.send(emit)
@@ -413,6 +425,9 @@ internal class ScriptedChat(private val steps: Map<Int, StepReplies>, private va
 
     companion object {
         const val NO_TEMPLATE = """outside("other")"""
+        /** The names of the replies of the frame call and of the data call of a searched data screen. */
+        const val FRAME = "FRAME"
+        const val DATA = "DATA"
     }
 }
 
