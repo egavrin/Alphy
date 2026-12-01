@@ -1178,10 +1178,10 @@ private val CHAT_PREVIEW_HEIGHT = 320.dp
 }
 
 /**
- * The web photos of the screen of the dialogue stage (photo card plan, R2). [ready] is true once the first photo is decoded. [card] draws the
- * photo card with its dots at most [height] high, reaching [bleed] past its column at each side. Under the title it is [underTitle] high.
+ * The web photos of the screen of the dialogue stage (photo card plan, R2): a card that waits for its first photo, or shows the photos. [card]
+ * draws it with its dots at most [height] high, reaching [bleed] past its column at each side. Under the title it is [underTitle] high.
  */
-internal class StagePhotos(val ready: () -> Boolean, val underTitle: Dp, val card: @Composable (bleed: Dp, height: Dp) -> Unit)
+internal class StagePhotos(val underTitle: Dp, val card: @Composable (bleed: Dp, height: Dp) -> Unit)
 
 /** The web photos of the screen that the dialogue stage shows, or null. */
 internal val LocalStagePhotos = staticCompositionLocalOf<StagePhotos?> { null }
@@ -1227,11 +1227,11 @@ internal const val DIALOGUE_TITLE_TAG = "dialogue_title"
         // parts is in its place from the first frame of its stream (kit `first`, fix round 1, R6).
         val reserve = if (!large || !LocalStageStream.current || split.panel != null) 0.dp
             else 48.dp + gap * 2 + with(LocalDensity.current) { MaterialTheme.typography.bodyLarge.lineHeight.toDp() } * captionLines()
-        // Web photos take the place of a plain large picture once the first photo comes: a drawing of the same thing under the photos repeats
-        // it (the owner, 2026-12-01). A drawing with controls, a play row, or a task keeps its place, and the photos stand under the title.
+        // Web photos take the place of a plain large picture, and the stage waits for them there: a drawing of the same thing repeats them
+        // (the owner, 2026-12-01). The drawing shows only when the card goes with no photo. A drawing with controls, a play row, or a task
+        // keeps its place, and the photos stand under the title.
         val photos = LocalStagePhotos.current
         val inPlace = photos != null && large && split.plain
-        val swapped = inPlace && photos?.ready() == true
         // Under a photo card the drawing takes the height that is left, with no floor, so it shows whole (photo card fix list, item 1).
         val floor = if (photos != null && !inPlace) 0.dp else minOf(maxWidth, with(LocalDensity.current) { (space ?: 0).toDp() }) * 0.6f
         if (space != null) FittedColumn(space, gap, if (large) padding else 0.dp, reserve) {
@@ -1241,7 +1241,7 @@ internal const val DIALOGUE_TITLE_TAG = "dialogue_title"
             // The title of a task shows only as the title of the screen. Its controls row and its button share one row (fix round 1, L1).
             (split.main + split.side).sorted().filter { it != split.panel && (split.joined == null || it != split.joined + 1) }.forEach {
                 when {
-                    it == split.main.first() && swapped -> BoxWithConstraints(Modifier.layoutId(DRAWING)) {
+                    it == split.main.first() && inPlace -> BoxWithConstraints(Modifier.layoutId(DRAWING)) {
                         // The card already reaches the gutter: the column measures the drawing [padding] wider at each side.
                         checkNotNull(photos).card(0.dp, with(LocalDensity.current) { (fitSpace(constraints.maxHeight) ?: 0).toDp() })
                     }

@@ -267,7 +267,7 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
         val cardHeight = maxHeight * 0.45f
         val canvasHeight = stageCanvasHeight(if (photos == null) maxHeight else maxHeight - cardHeight - PHOTO_DOTS_HEIGHT - AlphaStyle.space3, fold)
         val photoSlot = remember(photos, uriHandler, cardHeight) {
-            photos?.let { card -> StagePhotos({ card.photos.isNotEmpty() }, cardHeight + PHOTO_DOTS_HEIGHT) { bleed, height ->
+            photos?.let { card -> StagePhotos(cardHeight + PHOTO_DOTS_HEIGHT) { bleed, height ->
                 PhotoCardContent(card, bleed, height - PHOTO_DOTS_HEIGHT) { url ->
                     if (validSourceUrl(url)) runCatching { uriHandler.openUri(url) }.onFailure { linkError = true } else linkError = true
                 }

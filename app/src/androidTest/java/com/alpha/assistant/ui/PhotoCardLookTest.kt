@@ -3,7 +3,6 @@ package com.alpha.assistant.ui
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.test.platform.app.InstrumentationRegistry
-import com.alpha.assistant.tools.STAGE_PICTURE_TAG
 import com.alpha.assistant.voice.FakeLiveTransport
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
@@ -37,9 +36,7 @@ class PhotoCardLookTest {
             try {
                 shell.live(PhotoTalk(screen) { release.await(); WOMBAT_PHOTOS }) { scenario, model, _ ->
                     socket.say(WOMBAT, "d1", 100)
-                    // The plain picture of a paid run shows alone until the photos come: they take its place (the owner, 2026-12-01).
-                    val waits = if (name == "photo") PHOTO_WAIT_TAG else STAGE_PICTURE_TAG
-                    robot.waitUntil(30_000) { robot.composedTextIn(scenario, "dialogue_stage", "Вомбат") && robot.composed(scenario, waits) }
+                    robot.waitUntil(30_000) { robot.composedTextIn(scenario, "dialogue_stage", "Вомбат") && robot.composed(scenario, PHOTO_WAIT_TAG) }
                     robot.awaitFrames(30)
                     robot.saveScreen(target("$name-wait"))
                     release.complete(Unit)

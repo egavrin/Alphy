@@ -136,8 +136,9 @@ class PhotoCardWorkflowTest {
     }
 
     /**
-     * The photos take the place of a plain picture (the owner, 2026-12-01): a drawing of the same thing under the photos repeats it. Until the
-     * first photo the drawing shows alone, with no «Ищу фото…» over it. Then the card stands in its place, and the caption stays under it.
+     * The photos take the place of a plain picture, and the stage waits for them there (the owner, 2026-12-01): a drawing of the same thing
+     * repeats them. Until the first photo the card shows «Ищу фото…» where the picture would be, and the drawing never shows. The caption stays
+     * under the card, and nothing stands under the title.
      */
     @Test fun photosTakeThePlaceOfAPlainPicture() {
         val release = CompletableDeferred<Unit>()
@@ -148,22 +149,37 @@ class PhotoCardWorkflowTest {
             socket.say(WOMBAT, "d1", 100)
             shell.waitForTheAnswer(model, before)
             shell.shown(model)
-            robot.waitUntil(30_000) { robot.composed(scenario, STAGE_PICTURE_TAG) && robot.composedTextIn(scenario, STAGE, PLAIN_CAPTION) }
+            robot.waitUntil(30_000) { robot.composed(scenario, PHOTO_WAIT_TAG) && robot.composedTextIn(scenario, STAGE, PLAIN_CAPTION) }
             robot.awaitFrames(10)
-            assertFalse(robot.composed(scenario, PHOTO_CARD_TAG))
+            assertFalse(robot.composed(scenario, STAGE_PICTURE_TAG))
             assertFalse(robot.composed(scenario, DIALOGUE_TITLE_TAG))
-            val picture = robot.composedBounds(scenario, STAGE_PICTURE_TAG).first
+            val waiting = cardBounds(scenario)
             release.complete(Unit)
             robot.waitUntil(15_000) { dots(scenario) == 5 }
             assertFalse(robot.composed(scenario, STAGE_PICTURE_TAG))
-            // Nothing stands under the title: the card is where the picture was, and the caption stays under it.
             assertFalse(robot.composed(scenario, DIALOGUE_TITLE_TAG))
+            // The photos fill the waiting card: it does not move, and the caption stays under it.
             val card = cardBounds(scenario)
-            // The card starts where the card of the picture started: the canvas sits at most a padding below it.
-            assertTrue("card $card, picture $picture", card.top <= picture.top && picture.top - card.top < 100)
-            assertTrue(robot.composedTextIn(scenario, STAGE, PLAIN_CAPTION))
+            assertEquals(waiting, card)
             assertTrue("the caption is under the card", checkNotNull(robot.composedBoundsIn(scenario, STAGE) { node ->
                 node.getOrNull(SemanticsProperties.Text)?.any { it.text == PLAIN_CAPTION } == true }).top >= card.bottom)
+        }
+    }
+
+    /** With no photo, the waiting card of a plain picture goes, and the drawing of the screen shows in its place. */
+    @Test fun aPlainPictureShowsWhenNoPhotoComes() {
+        val release = CompletableDeferred<Unit>()
+        val talk = PhotoTalk(plainPicture()) { release.await(); throw IOException("no network") }
+        serve()
+        shell.live(talk) { scenario, model, _ ->
+            socket.say(WOMBAT, "d1", 100)
+            shell.shown(model)
+            robot.waitUntil(30_000) { robot.composed(scenario, PHOTO_WAIT_TAG) && robot.composedTextIn(scenario, STAGE, PLAIN_CAPTION) }
+            assertFalse(robot.composed(scenario, STAGE_PICTURE_TAG))
+            release.complete(Unit)
+            robot.waitUntil(15_000) { !robot.composed(scenario, PHOTO_CARD_TAG) && robot.composed(scenario, STAGE_PICTURE_TAG) }
+            assertTrue(robot.composedTextIn(scenario, STAGE, PLAIN_CAPTION))
+            assertEquals(0, downloads.get())
         }
     }
 
