@@ -552,10 +552,23 @@ def suite_outcome(stdout, known, known_skipped=frozenset()):
             "failures": sorted(failures), "skipped": sorted(skipped)}
 
 
+# A test that needs a real camera, a network change, or a system picker carries this annotation. A full run leaves it out.
+SEPARATE_DEVICE_SET = "com.alpha.assistant.SeparateDeviceSet"
+# The device state of each suite run, so no test depends on what an earlier run or test left (plan 2026-12-01, S0).
+SUITE_PERMISSIONS = ("READ_CALENDAR", "WRITE_CALENDAR", "POST_NOTIFICATIONS", "RECORD_AUDIO")
+# The tests of the camera card assert that CAMERA is denied, as on a new test emulator; a test that needs the camera is in the separate set.
+SUITE_SETUP = (("settings", "put", "system", "font_scale", "1.0"), ("cmd", "uimode", "night", "no"),
+               ("wm", "size", "reset"), ("wm", "density", "reset"), ("svc", "wifi", "enable"), ("svc", "data", "enable"),
+               *(("pm", "grant", "com.alpha.assistant", "android.permission." + name) for name in SUITE_PERMISSIONS),
+               ("pm", "revoke", "com.alpha.assistant", "android.permission.CAMERA"))
+
+
 def suite_instrument_command(adb, targets, revision, *, serial="emulator-5556"):
     command = adb_command(adb, "shell", "am", "instrument", "-w", "-r", serial=serial)
     if targets:
         command += ["-e", "class", ",".join(targets)]
+    else:
+        command += ["-e", "notAnnotation", SEPARATE_DEVICE_SET]
     return command + ["-e", "testedRevision", revision, RUNNER]
 
 
@@ -651,9 +664,8 @@ def suite(args):
             prepared = [execute(device_command("install", "-r", path), log) for path in APKS]
             record["installedApkSha256"] = installed_apk_hash(args.adb, args.serial, "com.alpha.assistant", record["commands"], log)
             record["installedTestApkSha256"] = installed_apk_hash(args.adb, args.serial, "com.alpha.assistant.test", record["commands"], log)
-            # A crashed earlier test can leave a large font or night mode.
-            prepared += [execute(device_command("shell", "settings", "put", "system", "font_scale", "1.0"), log),
-                         execute(device_command("shell", "cmd", "uimode", "night", "no"), log)]
+            # A crashed earlier test or another run can leave a large font, night mode, a window size, or a missing grant.
+            prepared += [execute(device_command("shell", *step), log) for step in SUITE_SETUP]
         installed = [record["installedApkSha256"], record["installedTestApkSha256"]]
         if all(prepared) and installed == [record["apks"][path] for path in APKS]:
             with (directory / "stdout.log").open("w") as log:

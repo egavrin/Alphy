@@ -1,5 +1,6 @@
 package com.alpha.assistant.media
 
+import com.alpha.assistant.SeparateDeviceSet
 import com.alpha.assistant.ui.seedOpenChat
 import android.content.ContentValues
 import android.content.Intent
@@ -37,6 +38,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.security.MessageDigest
 
+@SeparateDeviceSet("the system video picker")
 @RunWith(AndroidJUnit4::class)
 class RealVideoPickerWorkflowTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()

@@ -34,7 +34,17 @@ class AgentWorkflowTest {
 
     @Test fun revokedNotificationPermissionBlocksBothCallers() = verifyNotificationCallers(false)
 
+    /**
+     * Each case sets its own permission state (plan 2026-12-01, S0): the allowed case grants the permission, and the revoked case reads a
+     * denial through a context wrapper, because a real revocation stops the test process.
+     */
     private fun verifyNotificationCallers(allowed: Boolean) = runBlocking {
+        val permission = android.Manifest.permission.POST_NOTIFICATIONS
+        if (allowed) InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(this@AgentWorkflowTest.context.packageName, permission)
+        val context = if (allowed) this@AgentWorkflowTest.context else object : android.content.ContextWrapper(this@AgentWorkflowTest.context) {
+            override fun checkSelfPermission(name: String) =
+                if (name == permission) android.content.pm.PackageManager.PERMISSION_DENIED else super.checkSelfPermission(name)
+        }
         val manager = context.getSystemService(android.app.NotificationManager::class.java)
         val titles = listOf("Alphy phone fixture ${UUID.randomUUID()}", "Alphy mini-app fixture ${UUID.randomUUID()}")
         fun posted() = manager.activeNotifications.filter {
@@ -43,7 +53,7 @@ class AgentWorkflowTest {
         fun request(title: String) = com.alpha.assistant.capabilities.CapabilityRequest("notify", "notification.post",
             org.json.JSONObject().put("title", title).put("text", "Android acceptance"))
         try {
-            withAgent { agent, _, tools ->
+            withAgent(context) { agent, _, tools ->
                 val adapter = com.alpha.assistant.capabilities.AndroidCapabilities(context)
                 assertEquals(if (allowed) "available" else "permissionRequired", adapter.availability("notification.post").getString("state"))
                 val plan = agent.prepare("chat", "Post the fixture notification", """
@@ -298,7 +308,7 @@ class AgentWorkflowTest {
     private fun eventStarts(id: Long): List<Long> = context.contentResolver.query(ContentUris.withAppendedId(Events.CONTENT_URI, id),
         arrayOf(Events.DTSTART), null, null, null)!!.use { rows -> buildList { while (rows.moveToNext()) add(rows.getLong(0)) } }
 
-    private suspend fun withAgent(test: suspend (AgentRuntime, MemoryStore, ToolStore) -> Unit) {
+    private suspend fun withAgent(context: android.content.Context = this.context, test: suspend (AgentRuntime, MemoryStore, ToolStore) -> Unit) {
         val prefix = "phone-agent-${UUID.randomUUID()}"
         try {
             MemoryStore(context, "$prefix-memory.db").use { memory ->

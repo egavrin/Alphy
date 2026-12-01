@@ -49,9 +49,10 @@ class LibraryImagesTest {
             val file = entry.getJSONObject("file")
             val picture = checkNotNull(LibraryImages.load(base, id)) { id }
             assertEquals(id, file.getInt("width") to file.getInt("height"), picture.width to picture.height)
-            // The thin skeleton covers the least: 778 of 4096 pixels on the emulator. The next one, the satellite, covers about 2/5.
+            // A long thin object covers the least: the flute of the content fill draws 469 of 4096 pixels on the emulator (Alpha 34 suite).
+            // The floor still fails an empty or a broken picture.
             val count = drawn(base, id)
-            assertTrue("$id draws $count of 4096 pixels", count > 4096 / 8)
+            assertTrue("$id draws $count of 4096 pixels", count > 4096 / 16)
         }
         // The five test pictures of the test base load too, and an opaque photo covers each pixel of its box.
         val test = testContentBase()

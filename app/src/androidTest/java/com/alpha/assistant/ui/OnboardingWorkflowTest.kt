@@ -120,6 +120,9 @@ class OnboardingWorkflowTest {
             robot.waitFor(robot.text(R.string.onboarding_step, 2, 3))
             assertTrue(robot.bounds(robot.text(R.string.legacy_deepseek)).bottom <= robot.bounds(robot.text(R.string.key_label)).top)
             robot.click(robot.text(R.string.legacy_deepseek_use))
+            // The page brings the save button into view, which can move the provider field off a phone screen and out of the tree.
+            robot.reveal(robot.text(R.string.consent_and_save))
+            robot.reveal(robot.text(R.string.key_label), forward = false)
             robot.selected("DeepSeek")
             robot.reveal(robot.text(R.string.consent_text, "DeepSeek"))
             robot.reveal(robot.text(R.string.consent_and_save))

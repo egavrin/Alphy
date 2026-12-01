@@ -1,5 +1,6 @@
 package com.alpha.assistant.agent
 
+import com.alpha.assistant.SeparateDeviceSet
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
@@ -74,6 +75,7 @@ class PhoneCameraWorkflowTest {
         }
     }
 
+    @SeparateDeviceSet("a camera app")
     @Test fun clockReturnsToOneExplicitContinueBeforeRearCapture() {
         val fixture = ShellFixture("phone-clock-camera")
         try {
@@ -115,6 +117,7 @@ class PhoneCameraWorkflowTest {
         }
     }
 
+    @SeparateDeviceSet("a camera app")
     @Test fun cancelAfterClockReturnEndsThePlanWithoutOpeningCamera() {
         val fixture = ShellFixture("phone-clock-cancel")
         try {

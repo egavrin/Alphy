@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.SeparateDeviceSet
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alpha.assistant.R
@@ -122,6 +123,7 @@ class DeviceCapabilityUiWorkflowTest {
             "ui":{"type":"button","text":"Take fixture photo","action":"capture"},
             "source":"const e=input.event;if(e.type==='action')return {state:input.state,effects:[{id:'capture',capability:'camera.capture',args:{}}]};if(e.type==='capabilityResults'){const photo=e.entries.find(r=>r.capability==='camera.capture'&&r.status==='succeeded');if(photo)return {state:{photo:photo.data.resourceId}};}return {state:input.state};"}
         """.trimIndent()
+    @SeparateDeviceSet("a camera")
     @Test fun nativePhotoDefaultsToRearAndCommitsOnlyAfterKeep() {
         withApp(photoSpec) { tools, record ->
             try {
@@ -151,6 +153,7 @@ class DeviceCapabilityUiWorkflowTest {
         }
     }
 
+    @SeparateDeviceSet("a camera")
     @Test fun nativePhotoCannotCommitAfterOwnerIsArchived() = withApp(photoSpec) { tools, record ->
         robot.click("Take fixture photo")
         robot.click("Сделать снимок")
@@ -170,6 +173,7 @@ class DeviceCapabilityUiWorkflowTest {
         assertNull(robot.find("Сделать снимок"))
     }
 
+    @SeparateDeviceSet("a camera")
     @Test fun androidCameraReturnsAPlayablePrivateCapture() {
         val spec = """
             {"formatVersion":3,"title":"Capture fixture","description":"","capabilities":["video.capture","video.play"],

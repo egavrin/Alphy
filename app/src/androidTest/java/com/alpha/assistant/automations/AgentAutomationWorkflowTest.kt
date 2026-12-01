@@ -1,5 +1,6 @@
 package com.alpha.assistant.automations
 
+import com.alpha.assistant.SeparateDeviceSet
 import com.alpha.assistant.cloud.AiProvider
 import android.Manifest
 import android.app.NotificationManager
@@ -39,8 +40,9 @@ class AgentAutomationWorkflowTest {
         val keys = SecureKeyStore(context)
         assertTrue("Use a fresh owned Android test device", keys.read().getOrThrow() == null)
         val permission = Manifest.permission.POST_NOTIFICATIONS
-        assertEquals("Grant notifications before running on the owned emulator",
-            android.content.pm.PackageManager.PERMISSION_GRANTED, context.checkSelfPermission(permission))
+        // The test sets the grant that it needs, so it does not depend on the device state (plan 2026-12-01, S0).
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, permission)
+        assertEquals(android.content.pm.PackageManager.PERMISSION_GRANTED, context.checkSelfPermission(permission))
         val target = ZonedDateTime.now(ZoneId.of("Europe/Moscow")).plusDays(1).with(LocalTime.of(7, 0)).toInstant().toEpochMilli()
         val lead = 15 * 60000L
         var now = target - 2 * lead
@@ -193,6 +195,7 @@ class AgentAutomationWorkflowTest {
             keys.clear()
         }
     }
+    @SeparateDeviceSet("the network off")
     @Test fun exactAlarmDeliversAReadyResultInTheAndroidReceiver(): Unit = runBlocking {
         val connectivity = context.getSystemService(android.net.ConnectivityManager::class.java)
         assertNull("Disable the owned emulator's network for this receiver test", connectivity.activeNetwork)

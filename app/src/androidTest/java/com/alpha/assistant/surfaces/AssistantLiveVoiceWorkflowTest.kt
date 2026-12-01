@@ -279,7 +279,8 @@ class AssistantLiveVoiceWorkflowTest {
     @Test fun assistIntentOfAnotherAppStartsNoSession() {
         install()
         ActivityScenario.launch<AssistantActivity>(assistIntent(app, null).setAction(Intent.ACTION_ASSIST)).use { scenario ->
-            robot.waitUntil { !model.loading && model.keyStatus != KeyStatus.Checking }
+            // The activity can start after the scenario returns, so the model can be absent at the first check (Alpha 34 suite).
+            robot.waitUntil { shared?.let { !it.loading && it.keyStatus != KeyStatus.Checking } == true }
             // The voice mode button stays available.
             robot.waitFor(robot.text(R.string.live_voice))
             robot.awaitFrames(5)

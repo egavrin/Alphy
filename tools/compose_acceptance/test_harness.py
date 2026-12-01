@@ -538,7 +538,11 @@ class HarnessBoundaries(unittest.TestCase):
         self.assertEqual(command[:3], ["adb", "-s", "emulator-5560"])
         self.assertEqual(command[command.index("class") + 1], "a.B#x,c.D")
         self.assertEqual(command[-1], "com.alpha.assistant.test/androidx.test.runner.AndroidJUnitRunner")
-        self.assertNotIn("class", harness.suite_instrument_command("adb", [], "abc123"))
+        full = harness.suite_instrument_command("adb", [], "abc123")
+        self.assertNotIn("class", full)
+        # A full run leaves out the tests of the separate device set; named targets run as named.
+        self.assertEqual(full[full.index("notAnnotation") + 1], harness.SEPARATE_DEVICE_SET)
+        self.assertNotIn("notAnnotation", command)
 
     def test_suite_build_failure_records_no_apk_hashes(self):
         with tempfile.TemporaryDirectory() as temporary:
