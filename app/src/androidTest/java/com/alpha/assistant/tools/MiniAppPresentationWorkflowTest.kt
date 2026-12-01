@@ -1729,7 +1729,7 @@ class MiniAppPresentationWorkflowTest {
             screenshot("cancel-preserves-app")
             click("Повторить предпросмотр")
             waitUntil {!model.tools.busy && model.tools.error != null}
-            shown("Offline refinement fixture"); shown(prompt)
+            shown(instrumentation.targetContext.getString(R.string.failure_general)); shown(prompt)
             assertEquals(original,store.tool("lake"))
             screenshot("refinement-error")
             click("Повторить предпросмотр")

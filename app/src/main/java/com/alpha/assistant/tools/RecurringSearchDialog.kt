@@ -7,7 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.alpha.assistant.ui.AlphaField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,7 +46,7 @@ internal fun RecurringSearchDialog(controller: ToolController, tool: ToolRecord,
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.recurring_search_consent))
                 if (active == null) {
-                    OutlinedTextField(input, { if (it.codePointCount(0, it.length) <= 128) input = it }, modifier = Modifier.fillMaxWidth(),
+                    AlphaField(input, { if (it.codePointCount(0, it.length) <= 128) input = it }, modifier = Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.recurring_search_query)) }, enabled = !working, maxLines = 3)
                 } else {
                     Text(active.query, style = MaterialTheme.typography.titleSmall)

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of failure codes (cloud/FailureText.kt). %1$s is the provider, «Поиск, <provider>» for a search, or failure_service. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="ru">
+    <string name="failure_general">Не получилось выполнить запрос. Повторите попытку.</string>
+    <string name="failure_service">Сервис ИИ</string>
+    <string name="failure_auth">%1$s: ключ отклонён. Замените API-ключ в настройках.</string>
+    <string name="failure_quota">%1$s: недостаточно средств. Проверьте баланс аккаунта.</string>
+    <string name="failure_rate_limit">%1$s: лимит запросов. Повторите позже.</string>
+    <string name="failure_unavailable">%1$s: временно недоступен. Повторите позже.</string>
+    <string name="failure_refused">%1$s: запрос отклонён. Проверьте запрос и повторите.</string>
+    <string name="failure_refusal">%1$s: отказ отвечать на этот запрос. Измените запрос.</string>
+    <string name="failure_network">%1$s: нет соединения. Проверьте сеть и повторите попытку.</string>
+    <string name="failure_timeout">%1$s: нет ответа. Повторите попытку.</string>
+    <string name="failure_broken">%1$s: ответ прерван или неполный. Повторите попытку.</string>
+    <string name="failure_stale_account">Ключ ИИ изменился во время запроса. Повторите запрос.</string>
+    <string name="failure_too_big">Запрос или ответ превышает лимит. Сократите запрос и повторите.</string>
+    <string name="failure_context_text">Выделенный текст должен быть одним вложением до 8000 символов.</string>
+    <string name="failure_search_empty">Поиск не нашёл подходящих источников. Уточните запрос или спросите без поиска.</string>
+    <string name="failure_search_unavailable">Поиск недоступен. Повторите попытку или продолжите без источников.</string>
+    <string name="failure_search_disabled">Для ответа нужен поиск в интернете, а он выключен. Включите поиск и повторите запрос.</string>
+    <string name="failure_search_query">Не удалось составить поисковый запрос. Уточните запрос и повторите.</string>
+    <string name="failure_search_context">Не удалось подтвердить, что запрос требует поиска. Уточните, что нужно найти.</string>
+    <string name="failure_weather_search">Для текущей погоды нужны веб-источники. Повторите запрос, указав город и период прогноза.</string>
+    <string name="failure_weather_location">Не удалось определить примерную геопозицию. Укажите город для прогноза.</string>
+    <string name="failure_image_access">Нет доступа к изображению. Выберите его ещё раз.</string>
+    <string name="failure_image_format">Не удалось прочитать изображение. Выберите файл JPEG, PNG, GIF или WebP.</string>
+    <string name="failure_image_size">Изображение превышает 5 МиБ.</string>
+    <string name="failure_image_dimensions">Изображение повреждено или превышает 8192 пикселя по стороне.</string>
+    <string name="failure_image_count">Можно отправить не более 4 изображений.</string>
+    <string name="failure_image_generation">Картинка не получилась. Проверьте картинки в настройках «Сервис ИИ» или спросите без картинки.</string>
+    <string name="failure_memory_changed">Память изменилась во время запроса. Повторите запрос.</string>
+    <string name="failure_memory_unavailable">Не удалось прочитать память. Повторите запрос.</string>
+    <string name="failure_storage">Не удалось сохранить данные. Повторите запрос.</string>
+    <string name="failure_tool_unavailable">Мини-приложение недоступно в этом чате.</string>
+    <string name="failure_tool_delete_cleanup">Мини-приложение удалено. Очистка завершится при повторном открытии.</string>
+    <string name="failure_tool_changed">Мини-приложение изменилось. Откройте текущую версию.</string>
+    <string name="failure_widget_busy">Мини-приложение занято другим действием. Повторите после его завершения.</string>
+    <string name="failure_open_app">Откройте мини-приложение, чтобы выполнить это действие.</string>
+    <string name="failure_automation_draft">Не удалось подготовить сценарий. Уточните запрос.</string>
+    <string name="failure_cancelled">Запрос остановлен.</string>
+    <string name="failure_app">Не получилось собрать мини-приложение. Уточните запрос и повторите.</string>
+</resources>

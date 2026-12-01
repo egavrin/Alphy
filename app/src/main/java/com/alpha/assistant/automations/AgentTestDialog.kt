@@ -10,11 +10,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.CloudFailure
 import com.alpha.assistant.cloud.CloudSession
+import com.alpha.assistant.cloud.text
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -26,6 +28,7 @@ import java.time.Instant
     close: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val session = remember(definition) { CloudSession() }
     val target = remember(definition) {
         val now = System.currentTimeMillis()
@@ -53,7 +56,7 @@ import java.time.Instant
                 scope.launch {
                     try { result = run(definition, target, session).getString("text") }
                     catch (cancel: CancellationException) { throw cancel }
-                    catch (failure: CloudFailure) { result = failure.message }
+                    catch (failure: CloudFailure) { result = failure.text(context) }
                     catch (_: Exception) { result = "Не удалось проверить задачу Alphy." }
                     finally { running = false }
                 }

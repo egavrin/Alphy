@@ -1323,7 +1323,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 throw cancel
             } catch(failure: Exception) {
                 if (stillCurrent()) {
-                    requestError = (failure as? CloudFailure)?.message ?: "Не удалось открыть чат мини-приложения."
+                    requestError = (failure as? CloudFailure)?.text(getApplication()) ?: "Не удалось открыть чат мини-приложения."
                 }
             } finally {
                 openingRefinement = false
@@ -1398,7 +1398,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Exception) {
-            requestError = (failure as? CloudFailure)?.message ?: application.getString(R.string.context_image_read_failed)
+            requestError = (failure as? CloudFailure)?.text(application) ?: application.getString(R.string.context_image_read_failed)
             return false
         } finally {
             if (!attached) copiedFile?.delete()
@@ -1508,7 +1508,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             if (!canAttach() || !acceptsComposerContext(origin, destination)) return false
             val failure = result.exceptionOrNull()
             if (failure != null) {
-                contextFailure((failure as? CloudFailure)?.message
+                contextFailure((failure as? CloudFailure)?.text(getApplication())
                     ?: getApplication<Application>().getString(R.string.context_image_read_failed), destination)
                 return false
             }
@@ -2335,7 +2335,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 // Only a transport failure is network. Any other exception is a fault of Alphy (ruling FX-10).
                 val transport = known == null && failure is IOException
                 updateMessage(request, user.id) { if (it.status == "pending") it.copy(status = "not_sent") else it }
-                updateMessage(request, assistant.id) { it.copy(status = "error", errorCode = known?.code ?: if (transport) "network" else "internal", error = known?.message ?: if (!transport) text(if (it.toolOperationId != null) R.string.chat_app_internal_error else R.string.chat_internal_error) else accountProvider?.let { provider -> text(R.string.chat_offline, provider.displayName) } ?: text(R.string.chat_offline_unknown), searchStatus = if (it.searchStatus == "searching") "error" else it.searchStatus) }
+                updateMessage(request, assistant.id) { it.copy(status = "error", errorCode = known?.code ?: if (transport) "network" else "internal", error = known?.text(getApplication()) ?: if (!transport) text(if (it.toolOperationId != null) R.string.chat_app_internal_error else R.string.chat_internal_error) else accountProvider?.let { provider -> text(R.string.chat_offline, provider.displayName) } ?: text(R.string.chat_offline_unknown), searchStatus = if (it.searchStatus == "searching") "error" else it.searchStatus) }
             } finally {
                 stopEarlyPlan(request)
                 if (followScreenId == next.assistantId) followScreenId = null

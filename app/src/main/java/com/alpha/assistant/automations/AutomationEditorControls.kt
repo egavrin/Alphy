@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.alpha.assistant.ui.AlphaField
 import com.alpha.assistant.R
 import com.alpha.assistant.ui.AlphaIcon
 import com.alpha.assistant.ui.Glyph
@@ -52,19 +53,13 @@ import java.util.Locale
 @Composable private fun AutomationInput(
     label: String, value: String, modifier: Modifier, placeholder: String? = null, change: (String) -> Unit,
 ) {
-    OutlinedTextField(
+    AlphaField(
         value = value,
         onValueChange = change,
         modifier = modifier.heightIn(min = 48.dp).semantics { contentDescription = label },
         placeholder = if (placeholder != null) ({ Text(placeholder) }) else null,
         singleLine = true,
         textStyle = MaterialTheme.typography.bodyMedium,
-        shape = MaterialTheme.shapes.small,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-        ),
     )
 }
 

@@ -16,6 +16,7 @@ import com.alpha.assistant.MainActivity
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.ChatProvider
 import com.alpha.assistant.cloud.CloudFailure
+import com.alpha.assistant.cloud.text
 import com.alpha.assistant.cloud.CloudSession
 import com.alpha.assistant.cloud.AiModels
 import com.alpha.assistant.cloud.CloudChatProvider
@@ -224,7 +225,7 @@ internal object AgentAutomationRuntime {
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (failure: CloudFailure) {
-            error = failure.message
+            error = failure.text(context)
             status = if (failure.code == "cancelled") "unknownOutcome" else "failed"
         } catch (_: Exception) {
             error = "Не удалось подготовить результат."

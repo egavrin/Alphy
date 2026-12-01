@@ -43,9 +43,13 @@ import kotlin.coroutines.CoroutineContext
 internal data class ResponseShape(val rule: String, val path: String, val observedType: String,
     val decisionFields: DecisionFieldShape? = null)
 internal data class DecisionRejection(val stage: String, val attempt: Int, val shape: ResponseShape, val correcting: Boolean)
-class CloudFailure internal constructor(val code: String, override val message: String, internal val shape: ResponseShape?) :
-    IOException(message) {
-    constructor(code: String, message: String) : this(code, message, null)
+/**
+ * A failure with a [code] that selects the text of the person (FailureText.kt), and a [message] for logs and the model only.
+ * [provider] is the safe name that a provider text starts with: the provider, or «Поиск, <provider>» for a search.
+ */
+class CloudFailure internal constructor(val code: String, override val message: String, internal val shape: ResponseShape?,
+    val provider: String = "") : IOException(message) {
+    constructor(code: String, message: String, provider: String = "") : this(code, message, null, provider)
 }
 data class CloudTurn(val role: String, val text: String, val images: List<String> = emptyList())
 enum class CloudGenerationStage { AGENT, APP_FILE, APP_FILE_CHANGE, APP_FILE_TEMPLATE }

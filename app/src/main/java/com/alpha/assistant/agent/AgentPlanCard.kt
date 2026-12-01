@@ -17,7 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.alpha.assistant.ui.AlphaField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -91,7 +91,7 @@ internal fun AgentPlanCard(agent: AgentConversation, plan: AgentPlan) {
                 }
                 plan.phase in AgentRuntime.editable -> {
                     if (edit) {
-                        OutlinedTextField(instruction, { if (it.length <= 2000) instruction = it },
+                        AlphaField(instruction, { if (it.length <= 2000) instruction = it },
                             label = { Text(stringResource(R.string.agent_edit_instruction)) }, modifier = Modifier.fillMaxWidth())
                         Button(onClick = { agent.revise(plan, instruction) }, enabled = instruction.isNotBlank() && !agent.busy) {
                             Text(stringResource(R.string.agent_revise))

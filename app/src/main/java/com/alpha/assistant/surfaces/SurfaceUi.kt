@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.alpha.assistant.ui.AlphaField
 import com.alpha.assistant.R
 import com.alpha.assistant.surfaces.widgetauthoring.WidgetAuthoringPreview
 import com.alpha.assistant.surfaces.widgetauthoring.WidgetAuthoringResult
@@ -143,7 +144,7 @@ internal enum class PinToolKind { Widget, Shortcut }
             }
         }, onCancel = onCancel)
     } else {
-        OutlinedTextField(instruction, { instruction = it.take(1_000) },
+        AlphaField(instruction, { instruction = it.take(1_000) },
             label = { Text(stringResource(R.string.widget_layout_instruction)) }, enabled = !working,
             modifier = Modifier.fillMaxWidth(), maxLines = 4)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

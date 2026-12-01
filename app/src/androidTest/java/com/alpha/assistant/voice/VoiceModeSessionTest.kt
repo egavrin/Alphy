@@ -8,6 +8,7 @@ import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.CloudFailure
 import com.alpha.assistant.cloud.Endpoints
 import com.alpha.assistant.cloud.providerFailure
+import com.alpha.assistant.cloud.text
 import com.alpha.assistant.data.Message
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -707,7 +708,7 @@ class VoiceModeSessionTest {
             Case("connection_lost", connection, closeSent = false) { it.socket.emit(closed("connection_lost")) },
             Case("socket failure", connection, closeSent = false) { it.socket.fail(null) },
             Case("socket closed", connection, closeSent = false) { it.socket.closeRemote() },
-            Case("refused key", providerFailure(AiProvider.OPENAI, 401, null, false).message, settingsRequired = true, closeSent = false) {
+            Case("refused key", providerFailure(AiProvider.OPENAI, 401, null, false).text(context), settingsRequired = true, closeSent = false) {
                 it.socket.fail(401)
             },
             Case("error event", text(R.string.live_voice_failed)) {
@@ -718,7 +719,7 @@ class VoiceModeSessionTest {
                 account = { null }, started = false),
             Case("other provider", openAiOnly, settingsRequired = true, closeSent = false, audioCloses = 0, socketCloses = 0,
                 account = { AiAccount(AiProvider.ANTHROPIC, "alpha-test-only") }, started = false),
-            Case("account read failure", "Ключ не прочитан.", settingsRequired = true, closeSent = false, audioCloses = 0, socketCloses = 0,
+            Case("account read failure", text(R.string.cloud_key_read), settingsRequired = true, closeSent = false, audioCloses = 0, socketCloses = 0,
                 account = { throw CloudFailure("key_read", "Ключ не прочитан.") }, started = false),
             Case("focus denied", text(R.string.live_voice_focus_lost), closeSent = false, socketCloses = 0, focusGranted = false, started = false),
             Case("start error", text(R.string.live_voice_failed), closeSent = false, audioCloses = 0, socketCloses = 0,

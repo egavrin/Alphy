@@ -47,6 +47,8 @@ A key from a different provider replaces the account in one commit. The model ch
 
 An error text names the active provider, for example «OpenRouter: недостаточно средств». `cloud/ProviderErrors.kt` maps the HTTP statuses of each provider to the codes `auth`, `quota`, `rate_limit`, `unavailable`, and `refusal`.
 
+A failure that reaches the person shows one text path (`cloud/FailureText.kt`). The code of a `CloudFailure` selects a string of `res/values/failure_strings.xml` in the app language. A code with no text of its own shows `failure_general`, a general text with a retry. The `message` of a `CloudFailure` goes to logs and the model only. One exception: a refused manual edit of a plan (`tools/ToolPortabilityDialog.kt`) shows the kit faults, which name the line to change. A provider text gets the safe `provider` name of the failure, never server text. The chat message, the voice line, the request error, the tool error, the voice input, and the automation result read this text. `FailureTextTest` fails on a `CloudFailure` code of the app that has no text and is not named for the general text.
+
 ## Provider contract
 
 `ProviderProfile` (`cloud/ProviderProfile.kt`) owns each provider fact that a request reads. A capability flag implies a request path for that function: `CLOUD_VOICE` is set exactly when `speechWire(provider)` is not null, and `IMAGES` exactly when `imageProviders` has an entry. `AiProviderTest.capabilityFlagsHaveRequestPaths` checks both.

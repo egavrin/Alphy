@@ -1,5 +1,7 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.ui.AlphaField
+import com.alpha.assistant.ui.alphaFieldColors
 import com.alpha.assistant.ui.AlphaStyle
 import com.alpha.assistant.ui.alphaColorScheme
 import com.alpha.assistant.semantic.ContentBase
@@ -2282,7 +2284,7 @@ private class NativeLiveEditor(private val ui: NativeLiveUi, val draft: NativeLi
         }
     }
     val field: @Composable (Modifier) -> Unit = { fieldModifier ->
-        OutlinedTextField(draft,{if(it.length <= if(numeric) 40 else node.optInt("maxLength",2048)) {
+        AlphaField(draft,{if(it.length <= if(numeric) 40 else node.optInt("maxLength",2048)) {
                 if (editor == null) ordinaryDraft = it else editor.change(it)
             }},
             enabled=editor?.canEdit ?: enabled,label={Text(label)},modifier=fieldModifier,
@@ -3307,6 +3309,8 @@ private fun NativeSpeedChip(label: String, options: List<JSONObject>, enabled: B
             val startDate = start.selectedDateMillis
             val endDate = end.selectedDateMillis
             val invalid = startDate != null && endDate != null && startDate > endDate
+            // The date input of the picker is a text field too, so it takes the look of AlphaField.
+            val fieldColors = DatePickerDefaults.colors(dateTextFieldColors = alphaFieldColors())
             val fields = remember { BringIntoViewRequester() }
             // In landscape the error line appears above the fields and pushes them down, under the keyboard. Show them again.
             LaunchedEffect(invalid) { if (invalid) { withFrameNanos {}; fields.bringIntoView() } }
@@ -3319,11 +3323,11 @@ private fun NativeSpeedChip(label: String, options: List<JSONObject>, enabled: B
                 }
                 val startInput: @Composable () -> Unit = {
                     Text(stringResource(R.string.tool_date_range_start), Modifier.padding(horizontal = 24.dp).semantics { heading() })
-                    DatePicker(start, title = null, headline = null, showModeToggle = false, focusRequester = null)
+                    DatePicker(start, title = null, headline = null, showModeToggle = false, focusRequester = null, colors = fieldColors)
                 }
                 val endInput: @Composable () -> Unit = {
                     Text(stringResource(R.string.tool_date_range_end), Modifier.padding(horizontal = 24.dp).semantics { heading() })
-                    DatePicker(end, title = null, headline = null, showModeToggle = false, focusRequester = null)
+                    DatePicker(end, title = null, headline = null, showModeToggle = false, focusRequester = null, colors = fieldColors)
                 }
                 if (narrowWindow || largeText && configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
                     startInput()

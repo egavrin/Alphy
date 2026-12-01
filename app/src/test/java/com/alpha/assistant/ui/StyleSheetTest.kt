@@ -68,6 +68,20 @@ class StyleSheetTest {
         assertEquals("each exception still names a line", exceptions.toSet(), used)
     }
 
+    /** Stage S2 of the plan of 2026-12-01: AlphaField draws every text input, so no other file calls a raw Material field. */
+    @Test fun onlyAlphaFieldCallsARawTextField() {
+        val root = File("src/main/java")
+        val raw = Regex("""\b(OutlinedTextField|TextField)\(""")
+        val found = root.walkTopDown().filter { it.isFile && it.extension == "kt" && it.relativeTo(root).invariantSeparatorsPath != "com/alpha/assistant/ui/AlphaField.kt" }
+            .flatMap { file -> file.readLines().withIndex().filter { raw.containsMatchIn(code(it.value)) }.map { "${file.name}:${it.index + 1} ${it.value.trim()}" } }
+            .toList()
+        assertEquals(emptyList<String>(), found)
+        // The focused line of AlphaField is the accent: it reads at 3 to 1 on the page and on a card.
+        for (dark in listOf(false, true)) alphaColorScheme(dark).run {
+            assertTrue("dark=$dark", contrast(primary, background) >= 3 && contrast(primary, surfaceContainer) >= 3)
+        }
+    }
+
     private fun luminance(color: Color): Double {
         fun channel(value: Float) = if (value <= 0.04045f) value / 12.92 else ((value + 0.055) / 1.055).pow(2.4)
         return 0.2126 * channel(color.red) + 0.7152 * channel(color.green) + 0.0722 * channel(color.blue)

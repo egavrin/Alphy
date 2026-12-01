@@ -7,6 +7,7 @@ import android.media.*
 import androidx.compose.runtime.*
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.CloudFailure
+import com.alpha.assistant.cloud.text
 import com.alpha.assistant.cloud.KEY_ERRORS
 import kotlinx.coroutines.*
 
@@ -101,7 +102,7 @@ class VoiceSession internal constructor(
     }
     private fun fail(error: Throwable) = when (error) {
         is SpeechUnavailable -> { stop(error.message.orEmpty()); download = error.download; hasAttempted = true }
-        is CloudFailure -> { stop(context.getString(R.string.voice_transcription_failed, error.message)); settingsRequired = error.code in KEY_ERRORS }
+        is CloudFailure -> { stop(context.getString(R.string.voice_transcription_failed, error.text(context))); settingsRequired = error.code in KEY_ERRORS }
         else -> stop(context.getString(R.string.voice_start_failed))
     }
     /**

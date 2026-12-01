@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.ui.AlphaField
 import com.alpha.assistant.ui.AlphaStyle
 import com.alpha.assistant.tools.three.ThreeScenePane
 
@@ -942,8 +943,8 @@ catch (_: Exception) { null }
                         }
                     }
                 } else if(canEditRequest) {
-                    OutlinedTextField(prompt,edit,enabled=!controller.busy,label={Text(stringResource(if(tool == null) R.string.tool_request else R.string.tool_refine_request))},
-                        modifier=Modifier.fillMaxWidth().heightIn(max=140.dp),maxLines=4,shape=AlphaStyle.block)
+                    AlphaField(prompt,edit,enabled=!controller.busy,label={Text(stringResource(if(tool == null) R.string.tool_request else R.string.tool_refine_request))},
+                        modifier=Modifier.fillMaxWidth().heightIn(max=140.dp),maxLines=4)
                     Text(stringResource(R.string.tool_changes_privacy_short),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                         if(draft != null && !controller.busy) TextButton(onClick={controller.reject(draft.id)}, modifier=Modifier.heightIn(min=48.dp)) {Text(stringResource(R.string.tool_discard_draft))}

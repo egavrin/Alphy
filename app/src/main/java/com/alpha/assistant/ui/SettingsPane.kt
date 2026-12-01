@@ -40,7 +40,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
@@ -328,7 +327,7 @@ internal fun SettingsDisclosure(label: String, initiallyOpen: Boolean = false, c
 @Composable
 internal fun NameSettings(model: ShellViewModel) {
     val label = stringResource(R.string.settings_name_label)
-    OutlinedTextField(value = model.snapshot.userName, onValueChange = model::setUserName, label = { Text(label) },
+    AlphaField(value = model.snapshot.userName, onValueChange = model::setUserName, label = { Text(label) },
         supportingText = { Text(stringResource(R.string.settings_name_hint)) }, singleLine = true,
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = label })
 }
@@ -477,7 +476,7 @@ internal fun AiKeyPanel(model: ShellViewModel, scroll: ScrollState) {
         model.keyNotice?.let { StatusLine(Glyph.Cloud, colors.onSurfaceVariant, it, PoliteLiveRegion) }
         if (entry) {
             val label = stringResource(R.string.key_label)
-            OutlinedTextField(value = key, onValueChange = { value ->
+            AlphaField(value = key, onValueChange = { value ->
                 // Only a changed guess replaces the provider, so a choice that the user made stays through edits (spec 6.4).
                 val guess = detectProvider(key)
                 val next = detectProvider(value)
@@ -571,7 +570,7 @@ private fun ProviderChoice(selected: AiProvider?, enabled: Boolean, select: (AiP
     var expanded by remember { mutableStateOf(false) }
     val label = stringResource(R.string.key_provider)
     ExposedDropdownMenuBox(expanded = expanded && enabled, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(value = selected?.displayName.orEmpty(), onValueChange = {}, readOnly = true, enabled = enabled, singleLine = true,
+        AlphaField(value = selected?.displayName.orEmpty(), onValueChange = {}, readOnly = true, enabled = enabled, singleLine = true,
             label = { Text(label) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded && enabled) },
             supportingText = if (selected == null) { { Text(stringResource(R.string.key_provider_choose)) } } else null,
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled).fillMaxWidth()

@@ -25,7 +25,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.alpha.assistant.ui.AlphaField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -194,13 +194,13 @@ private suspend fun <T> awaitHealth(operation: (OutcomeReceiver<T, HealthConnect
                 FilterChip(type == choice, { type = choice }, { Text(stringResource(choice.label)) }, enabled = !saving)
             }
         }
-        OutlinedTextField(date, { date = it.take(10) }, Modifier.fillMaxWidth(), enabled = !saving, singleLine = true,
+        AlphaField(date, { date = it.take(10) }, Modifier.fillMaxWidth(), enabled = !saving, singleLine = true,
             label = { Text(stringResource(R.string.health_date)) })
-        OutlinedTextField(time, { time = it.take(5) }, Modifier.fillMaxWidth(), enabled = !saving, singleLine = true,
+        AlphaField(time, { time = it.take(5) }, Modifier.fillMaxWidth(), enabled = !saving, singleLine = true,
             label = { Text(stringResource(R.string.health_time)) })
-        OutlinedTextField(minutes, { minutes = it.take(4) }, Modifier.fillMaxWidth(), enabled = !saving, singleLine = true,
+        AlphaField(minutes, { minutes = it.take(4) }, Modifier.fillMaxWidth(), enabled = !saving, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(stringResource(R.string.health_duration)) })
-        OutlinedTextField(title, { title = it.take(100) }, Modifier.fillMaxWidth(), enabled = !saving, singleLine = true,
+        AlphaField(title, { title = it.take(100) }, Modifier.fillMaxWidth(), enabled = !saving, singleLine = true,
             label = { Text(stringResource(R.string.health_workout_title)) })
         Button(enabled = !saving, onClick = {
             feedback = null

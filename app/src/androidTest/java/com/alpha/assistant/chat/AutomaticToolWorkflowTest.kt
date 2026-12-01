@@ -929,8 +929,8 @@ class AutomaticToolWorkflowTest {
             target=saved.id; repair=false; calls=0; requests.clear()
             f.send("Update the log"); f.idle()
             assertEquals(AppAgentGuide.MAX_STEPS,calls); assertEquals("error",f.last.status); assertEquals("widget_agent_incomplete",f.last.errorCode)
-            // The terminal error keeps the first 300 characters of the last problem, so it names the path but not the observed value.
-            assertTrue(f.last.error,f.last.error.contains("Path: stateSchema.observations.maxItems."))
+            // Stage S1: the terminal error shows the text of its code. The last problem stays for the model and the log.
+            assertEquals(app.getString(R.string.failure_app),f.last.error)
             assertEquals(saved,f.toolStore.tool(saved.id)); assertEquals(1,f.toolStore.revisions(saved.id).size)
             assertTrue(f.toolStore.drafts().isEmpty()); assertTrue(f.toolStore.effects(saved.id).isEmpty())
         }
@@ -967,8 +967,8 @@ class AutomaticToolWorkflowTest {
                     candidate=JSONObject(spec()).put("stateSchema",JSONObject().put("count",node)).toString()
                     f.send("Create a counter"); f.idle()
                     assertEquals(AppAgentGuide.MAX_STEPS,calls); assertEquals("error",f.last.status); assertEquals("widget_agent_incomplete",f.last.errorCode)
-                    // The terminal error keeps the first 300 characters of the last problem, so it names the path but not the observed type.
-                    assertTrue(f.last.error,f.last.error.contains("Path: stateSchema.count"))
+                    // Stage S1: the terminal error shows the text of its code, so no private number of the last problem reaches it.
+                    assertEquals(app.getString(R.string.failure_app),f.last.error)
                     assertFalse(f.last.error,f.last.error.contains(privateNumber))
                     val messageId=f.last.id
                     waitUntil {f.store.load().conversations.single { it.id == f.model.snapshot.selectedId }.messages.last().let {it.id == messageId && it.errorCode == "widget_agent_incomplete"}}

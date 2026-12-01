@@ -1549,7 +1549,7 @@ class ToolController internal constructor(private val app: Application, private 
                 if(failure is ToolLibraryUnavailable) storageUnavailable=true
                 error = when(failure) {
                     is ToolLibraryUnavailable -> app.getString(R.string.tool_library_unavailable)
-                    is CloudFailure -> failure.message
+                    is CloudFailure -> failure.text(app)
                     else -> failure.message?.takeIf { message -> message.any { it in 'А'..'я' || it == 'ё' || it == 'Ё' } }?.take(240) ?: "Не удалось выполнить действие инструмента. Сохранённые данные доступны."
                 }
                 errorCode = (failure as? CloudFailure)?.code

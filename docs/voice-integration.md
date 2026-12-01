@@ -30,7 +30,7 @@ OpenAI, OpenRouter, and DeepSeek recognize the speech. `voice/CloudSpeechInput.k
 Alphy records with `AudioRecord` at 16 kHz, mono, 16-bit PCM. It keeps the samples in memory, for at most 60 s.
 It sends one WAV file in one multipart request. The `file` part is `voice.wav` with type `audio/wav`.
 Alphy sends no `language` part, so the provider detects the language. The `text` field of the JSON response is the transcript.
-Alphy does not keep the recording. A failed request stops the session with «Не удалось распознать речь:» and the provider error text.
+Alphy does not keep the recording. A failed request stops the session with «Не удалось распознать речь:» and the text of its failure code (`cloud/FailureText.kt`).
 The microphone note says «Запись уходит в <provider> для распознавания · проверяйте текст перед отправкой».
 
 ### Phone recognizer
@@ -114,7 +114,7 @@ The session omits `delegation`, so GPT-Live runs in client mode. GPT-Live sends 
 - The request of a delegation is the last user turn of the input transcript. Words that the user says while GPT-Live speaks stay in the request, unless the user pauses for more than 1 s (spec 5.5.2). Alphy submits it as a normal chat message, with web search allowed.
 - When the reply is complete, Alphy sends the reply after the mark (section "Exact speech and host lines").
 - A mini-app request first sends the host line `MINI_APP_STARTED` («Это появится на экране через несколько секунд.»). The ready mini-app sends its reply after the mark.
-- A failed request sends the host line `FAILED` («Не получилось: ») and the error text of the message.
+- A failed request sends the host line `FAILED` («Не получилось: ») and the error text of the message. That text comes from the code of the failure (`cloud/FailureText.kt`), never from its English message.
 - A phone-action plan shows its plan card on the stage. Each end phase of the plan sends one more commentary: «Готово.», «Не получилось.», or «Действие отменено.».
 - A spoken request that a picture or a model makes clearer can get the routing kind `screen`. The voice gets the answer after the mark at once (`LiveVoiceBridge.screenStarted`), and the screen comes later on the stage. This opener is one short spoken sentence, the short answer, and it names no part, no step, and no control (`ChatToolReply`), because the scene says the rest (section "The narration of a scene"). When the person asked in words to see a thing and the fast path gives no screen, the voice gets the host line `FULL_WAIT` («Быстро не получилось. Экран соберётся заново, это займёт около минуты.»), and the full generation builds a new app. A screen that the person did not ask to see ends with no more call and no more line. The fast path of a new screen is the template call (section "Template screens and the stage preview") and the plan call. The plan call has the section "System" of `kit/prompt.md` as its instructions.
 - With an app on the stage, the routing call gets the shown screen (its title, its app file when the line fits 8,000 characters, its controls, and the present value of each control) as untrusted data (`docs/tool-integration.md`), and it can answer with the kind `press`. A press runs the named control as a tap, and then the voice says the answer. A label that names no control gives «На экране нет такой кнопки.». A tap that does not run in 2 s gives «Нажать не получилось.».

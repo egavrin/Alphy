@@ -233,7 +233,7 @@ import java.io.InputStreamReader
                     "paste", "file-text" -> {
                         val fromFile = page == "file-text"
                         val text = if (fromFile) pickedText else pasted
-                        OutlinedTextField(text, {
+                        AlphaField(text, {
                             if (it.length > TEXT_CONTEXT_LIMIT) error = R.string.context_text_paste_limit
                             else if (fromFile) pickedText = it else pasted = it
                         }, label = { Text(stringResource(R.string.context_text_label)) }, modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp))
@@ -303,8 +303,8 @@ private fun readTextContext(resolver: ContentResolver, uri: Uri): String {
                 Text(name)
             }
         }
-        OutlinedTextField(date, { if (it.length <= 10) { date = it; eventsJson = "[]"; selection = emptyList(); truncatedEvents = false } else error = R.string.context_calendar_invalid_date }, label = { Text(stringResource(R.string.context_calendar_start_label)) }, modifier = Modifier.fillMaxWidth(), enabled = !busy)
-        OutlinedTextField(days, { if (it.length <= 2) { days = it; eventsJson = "[]"; selection = emptyList(); truncatedEvents = false } else error = R.string.context_calendar_invalid_days }, label = { Text(stringResource(R.string.context_calendar_days_label)) }, modifier = Modifier.fillMaxWidth(), enabled = !busy)
+        AlphaField(date, { if (it.length <= 10) { date = it; eventsJson = "[]"; selection = emptyList(); truncatedEvents = false } else error = R.string.context_calendar_invalid_date }, label = { Text(stringResource(R.string.context_calendar_start_label)) }, modifier = Modifier.fillMaxWidth(), enabled = !busy)
+        AlphaField(days, { if (it.length <= 2) { days = it; eventsJson = "[]"; selection = emptyList(); truncatedEvents = false } else error = R.string.context_calendar_invalid_days }, label = { Text(stringResource(R.string.context_calendar_days_label)) }, modifier = Modifier.fillMaxWidth(), enabled = !busy)
         TextButton(onClick = {
             val from = runCatching { java.time.LocalDate.parse(date).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrNull()
             val count = days.toIntOrNull()
@@ -333,7 +333,7 @@ private fun readTextContext(resolver: ContentResolver, uri: Uri): String {
         }, enabled = selection.isNotEmpty() && !busy) { Text(stringResource(R.string.context_calendar_review)) }
     } else {
         if (truncatedText) Text(stringResource(R.string.context_calendar_text_limit))
-        OutlinedTextField(review.orEmpty(), { if (it.length <= 8000) review = it else error = R.string.context_calendar_text_edit_limit }, label = { Text(stringResource(R.string.context_calendar_text_label)) }, modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp), isError = review.orEmpty().length > 8000)
+        AlphaField(review.orEmpty(), { if (it.length <= 8000) review = it else error = R.string.context_calendar_text_edit_limit }, label = { Text(stringResource(R.string.context_calendar_text_label)) }, modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp), isError = review.orEmpty().length > 8000)
         Text(stringResource(R.string.context_text_count, review.orEmpty().length))
         Button(onClick = {
             if (!permitted()) error = R.string.context_calendar_review_permission_lost
@@ -353,7 +353,7 @@ private fun readTextContext(resolver: ContentResolver, uri: Uri): String {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Выделите нужный фрагмент или отредактируйте текст. В системном окне выберите установленное приложение заметок и сохраните текст в нём.")
             if (text.length > 8000) Text("Исходный текст сокращён до первых 8000 символов.")
-            OutlinedTextField(value, { if (it.text.length <= 8000) value = it else message = "Текст превышает 8000 символов. Предыдущий текст сохранён." }, modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp), label = { Text("Текст для заметки") })
+            AlphaField(value, { if (it.text.length <= 8000) value = it else message = "Текст превышает 8000 символов. Предыдущий текст сохранён." }, modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp), label = { Text("Текст для заметки") })
             Text("Открытие приложения не подтверждает сохранение заметки.", style = MaterialTheme.typography.bodySmall)
             message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }

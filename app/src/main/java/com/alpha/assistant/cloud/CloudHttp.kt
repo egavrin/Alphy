@@ -88,12 +88,12 @@ internal suspend fun <T> CloudHttp.streamLines(provider: AiProvider, url: String
         if (!headersReceived) {
             if (limits.stage != CompletionStage.GENERATION) throw failure
             if (failure is SocketTimeoutException)
-                throw CloudFailure("pre_headers_timeout", "${provider.displayName} did not return response headers in time. Retry the request.")
-            throw CloudFailure("pre_headers_io", "The ${provider.displayName} connection failed before response headers. Retry the request.")
+                throw CloudFailure("pre_headers_timeout", "${provider.displayName} did not return response headers in time. Retry the request.", provider.displayName)
+            throw CloudFailure("pre_headers_io", "The ${provider.displayName} connection failed before response headers. Retry the request.", provider.displayName)
         }
         if (failure is SocketTimeoutException)
-            throw CloudFailure("stream_timeout", "${provider.displayName} did not finish the response in time. Retry the request.")
-        throw CloudFailure("stream_io", "The ${provider.displayName} response stream was interrupted. Retry the request.")
+            throw CloudFailure("stream_timeout", "${provider.displayName} did not finish the response in time. Retry the request.", provider.displayName)
+        throw CloudFailure("stream_io", "The ${provider.displayName} response stream was interrupted. Retry the request.", provider.displayName)
     } finally { opened?.let(session::detach) }
 }
 
@@ -165,7 +165,7 @@ internal fun emptyResponse(provider: AiProvider, record: (String) -> Unit, stage
         else -> "blank"
     }
     record("empty_response stage=${stage.name} content=$content $details")
-    return CloudFailure("empty_response", "${provider.displayName} вернул пустой ответ. Повторите попытку.")
+    return CloudFailure("empty_response", "${provider.displayName} вернул пустой ответ. Повторите попытку.", provider.displayName)
 }
 
 /** The wire failures that every chat wire raises with the same code and text. */

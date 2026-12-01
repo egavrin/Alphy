@@ -969,7 +969,7 @@ class ToolEngine(private val store: ToolStore, private val generation: ToolGener
                 throw cancel
             } catch(failure: Exception) {
                 when(failure) {
-                    is CloudFailure -> ToolRestoreAvailability(failure.message,failure.code)
+                    is CloudFailure -> ToolRestoreAvailability(failure.text(store.context),failure.code)
                     else -> ToolRestoreAvailability("Эта версия не прошла проверку на текущих данных.")
                 }
             }

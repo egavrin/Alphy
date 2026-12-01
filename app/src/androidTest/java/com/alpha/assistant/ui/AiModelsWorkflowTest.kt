@@ -232,8 +232,7 @@ class AiModelsWorkflowTest {
     // Spec 7.5: the chosen chat model also runs the search.
     @Test fun searchUsesSelectedModel() {
         // The search finds no source, so the request ends with the error of an empty search.
-        val requests = requestsWithSecondOpenAiModel("Новости Казани",
-                "Web search returned no sources. The requested facts could not be verified. Retry with a more specific request.") { tool, output ->
+        val requests = requestsWithSecondOpenAiModel("Новости Казани", robot.text(R.string.failure_search_empty)) { tool, output ->
             when {
                 tool?.optString("type") == "web_search" -> output.jsonResponse(openAiSearchReply("[]", emptyList()))
                 tool?.optString("name") == "web_search" -> output.responsesCall("call_search", "web_search", "{\"query\":\"Новости Казани\"}")

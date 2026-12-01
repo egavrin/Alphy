@@ -1088,14 +1088,19 @@ class ShellLiveVoiceWorkflowTest {
         assertNull(model.stageToolId)
     }
 
+    /**
+     * Stage S1 (plan of 2026-12-01): in a Russian talk on Alpha 37 the voice said the English message of a failed search. The chat and
+     * the voice now say the Russian text of the failure code, and never the message.
+     */
     @Test fun failureIsSpoken() {
-        fixture.provider.failure = CloudFailure("x", "Сбой")
+        fixture.provider.failure = CloudFailure("search_no_usable_results", "Search returned no usable sources. Retry the search or ask without web sources.")
         install()
         live { _, model ->
-            socket.say("Какая погода", "d1", 100)
+            socket.say("Найди счёт вчерашнего матча", "d1", 100)
             robot.waitUntil { commentary().isNotEmpty() }
-            assertEquals(listOf("d1" to LiveVoiceBridge.FAILED + "Сбой"), commentary())
-            assertEquals("error", messages(model).last().status)
+            val text = robot.text(R.string.failure_search_empty)
+            assertEquals(listOf("d1" to LiveVoiceBridge.FAILED + text), commentary())
+            assertEquals(listOf("error", "search_no_usable_results", text), messages(model).last().let { listOf(it.status, it.errorCode, it.error) })
         }
     }
 

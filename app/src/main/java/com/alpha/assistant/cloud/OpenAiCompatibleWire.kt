@@ -78,7 +78,7 @@ internal class OpenAiCompatibleWire(
             if (data == "[DONE]") { done = true; break }
             if (data.isEmpty()) continue
             val json = try { JSONObject(data) } catch (_: Exception) { throw streamInvalid() }
-            if (json.has("error")) throw CloudFailure("provider", "${provider.displayName} прервал ответ. Повторите попытку.")
+            if (json.has("error")) throw CloudFailure("provider", "${provider.displayName} прервал ответ. Повторите попытку.", provider.displayName)
             val choices = json.optJSONArray("choices") ?: continue
             if (choices.length() == 0) continue
             val choice = choices.getJSONObject(0)

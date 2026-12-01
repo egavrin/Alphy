@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
+import com.alpha.assistant.ui.AlphaField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -117,7 +117,7 @@ private fun ContentResolver.contactNumbers(uri: Uri, limit: Int): List<ContactNu
             AndroidPermissionControl(stringResource(R.string.contact_search_open), listOf(Manifest.permission.READ_CONTACTS),
                 onChanged = { permissionResult++ }, divider = false)
         } else {
-            OutlinedTextField(query, { query = it; error = null }, Modifier.fillMaxWidth(), singleLine = true,
+            AlphaField(query, { query = it; error = null }, Modifier.fillMaxWidth(), singleLine = true,
                 label = { Text(stringResource(R.string.contact_search_hint)) })
             matches?.let { contacts ->
                 if (contacts.isEmpty()) Text(stringResource(R.string.contact_search_empty))

@@ -23,7 +23,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.alpha.assistant.ui.AlphaField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -178,7 +178,7 @@ private fun MemoryEditor(draft: MemoryDraft, state: MemoryPageState) {
     val issue = state.draftIssue
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsHeading(if (draft.original == null) R.string.memory_add else R.string.memory_edit_title, MaterialTheme.typography.titleLarge)
-        OutlinedTextField(
+        AlphaField(
             value = draft.text,
             onValueChange = state::changeDraft,
             modifier = Modifier.fillMaxWidth(),

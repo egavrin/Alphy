@@ -45,7 +45,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import com.alpha.assistant.ui.AlphaField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -954,7 +954,7 @@ private fun CourseSourcedPreparationDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(pending.step.slide.goal)
-                OutlinedTextField(
+                AlphaField(
                     value = query,
                     onValueChange = { query = it },
                     label = { Text(stringResource(R.string.course_sourced_query)) },
@@ -1260,7 +1260,7 @@ private fun CourseExerciseControls(
             return
         }
         CourseSlideKind.FILL_IN -> {
-            OutlinedTextField(value = text, onValueChange = { onText(it.take(4096)) }, enabled = enabled,
+            AlphaField(value = text, onValueChange = { onText(it.take(4096)) }, enabled = enabled,
                 label = { Text(stringResource(R.string.course_answer_label)) }, modifier = Modifier.fillMaxWidth(), maxLines = 4)
         }
         CourseSlideKind.ORDER -> {

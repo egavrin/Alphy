@@ -9,6 +9,7 @@ import com.alpha.assistant.R
 import com.alpha.assistant.cloud.AiAccount
 import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.CloudFailure
+import com.alpha.assistant.cloud.text
 import com.alpha.assistant.cloud.Endpoints
 import com.alpha.assistant.cloud.KEY_ERRORS
 import com.alpha.assistant.cloud.providerFailure
@@ -259,7 +260,7 @@ internal class LiveVoiceSession(
             } catch (error: CancellationException) { throw error }
             catch (error: Throwable) {
                 val failure = error as? CloudFailure
-                if (token == generation) end(failure?.message ?: string(R.string.live_voice_failed), failure?.code in KEY_ERRORS)
+                if (token == generation) end(failure?.text(context) ?: string(R.string.live_voice_failed), failure?.code in KEY_ERRORS)
             }
         }
     }

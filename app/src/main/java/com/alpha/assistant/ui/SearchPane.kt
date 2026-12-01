@@ -24,11 +24,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -169,7 +165,7 @@ import java.util.Date
             }
         }
         val searchLabel = stringResource(R.string.search_field)
-        TextField(
+        AlphaField(
             value = search,
             onValueChange = edit,
             placeholder = { Text(searchLabel) },
@@ -187,21 +183,14 @@ import java.util.Date
             },
             modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)
                 .focusRequester(focusRequester).semantics { contentDescription = searchLabel },
-            shape = CircleShape,
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = colors.surfaceContainerHigh,
-                unfocusedContainerColor = colors.surfaceContainerHigh,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-            ),
         )
     }
     val dismissRename = { renameId = null }
     if (renameId != null) AlertDialog(onDismissRequest = dismissRename, title = { Text(stringResource(R.string.rename_title)) }, text = {
         val renameLabel = stringResource(R.string.rename_label)
-        OutlinedTextField(value = renameText, onValueChange = { renameText = it }, label = { Text(renameLabel) }, singleLine = true,
+        AlphaField(value = renameText, onValueChange = { renameText = it }, label = { Text(renameLabel) }, singleLine = true,
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = renameLabel }, isError = renameText.isBlank(),
             supportingText = { if (renameText.isBlank()) Text(stringResource(R.string.rename_placeholder)) })
     }, confirmButton = {

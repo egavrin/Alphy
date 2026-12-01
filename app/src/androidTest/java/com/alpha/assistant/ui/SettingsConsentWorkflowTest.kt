@@ -209,10 +209,11 @@ class SettingsConsentWorkflowTest {
 
     @Test fun rejectedKeyOpensSettings() {
         fixture.install()
-        fixture.provider.failure = CloudFailure("auth", "Fixture rejected key")
+        fixture.provider.failure = CloudFailure("auth", "Fixture rejected key", "OpenAI")
         fixture.launch().use { scenario ->
             send("Rejected key")
-            robot.waitFor("Fixture rejected key")
+            // The text of the code names the provider (spec 13.1), never the message of the failure.
+            robot.waitFor(robot.text(R.string.failure_auth, "OpenAI"))
             robot.click(robot.text(R.string.open_settings))
             robot.waitUntil { robot.composed(scenario, "settings-pane") }
             robot.waitFor(robot.text(R.string.key_ready))
@@ -226,6 +227,18 @@ class SettingsConsentWorkflowTest {
             send("Offline question")
             robot.waitFor(robot.text(R.string.chat_offline, "OpenAI"))
             assertTrue(robot.texts().none { "DeepSeek" in it })
+        }
+    }
+
+    /** Stage S1 (plan of 2026-12-01): a failed search in a Russian chat shows the Russian text of its code, not the English message. */
+    @Test fun failedSearchShowsTheTextOfItsCode() {
+        fixture.install()
+        fixture.provider.failure = CloudFailure("search_no_usable_results", "Search returned no usable sources. Retry the search or ask without web sources.")
+        fixture.launch().use { scenario ->
+            send("Найди счёт вчерашнего матча")
+            robot.waitFor(robot.text(R.string.failure_search_empty))
+            assertTrue(robot.composedText(scenario, robot.text(R.string.failure_search_empty)))
+            assertTrue(robot.texts().none { "Search returned" in it })
         }
     }
 

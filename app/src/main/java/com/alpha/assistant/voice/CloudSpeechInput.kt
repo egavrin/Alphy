@@ -48,13 +48,13 @@ internal class CloudSpeechInput(private val account: AiAccount, private val endp
                 "multipart/form-data; boundary=$boundary", body, MAX_TRANSCRIPT_RESPONSE, session) { bytes, _ -> bytes }
         } catch (failure: IOException) {
             if (failure is CloudFailure) throw failure
-            if (failure is SocketTimeoutException) throw CloudFailure("timeout", "${provider.displayName}: нет ответа. Повторите запись.")
-            throw CloudFailure("network", "${provider.displayName}: нет соединения. Проверьте интернет и повторите запись.")
+            if (failure is SocketTimeoutException) throw CloudFailure("timeout", "${provider.displayName}: нет ответа. Повторите запись.", provider.displayName)
+            throw CloudFailure("network", "${provider.displayName}: нет соединения. Проверьте интернет и повторите запись.", provider.displayName)
         } finally { upload = null }
         val bytes = reply ?: throw CloudFailure("response_size", "${provider.displayName}: слишком большой ответ. Повторите запись.")
         // A null or missing text is an invalid reply, not the text "null" (org.json getString would give it).
         val text = try { JSONObject(String(bytes, Charsets.UTF_8)).opt("text") as? String } catch (_: JSONException) { null }
-            ?: throw CloudFailure("invalid_response", "${provider.displayName}: неверный ответ. Повторите запись.")
+            ?: throw CloudFailure("invalid_response", "${provider.displayName}: неверный ответ. Повторите запись.", provider.displayName)
         return text.trim().ifEmpty { null }
     }
 }

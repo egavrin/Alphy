@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.alpha.assistant.ui.AlphaField
 import com.alpha.assistant.R
 import com.alpha.assistant.ui.*
 
@@ -392,7 +393,7 @@ private fun CompactAssistant(
                     }
                     AssistantMenu.History -> {
                         Text(stringResource(R.string.assistant_history), style = MaterialTheme.typography.titleLarge)
-                        OutlinedTextField(historySearch, { historySearch = it }, label = { Text(stringResource(R.string.assistant_history_search)) }, modifier = Modifier.fillMaxWidth())
+                        AlphaField(historySearch, { historySearch = it }, label = { Text(stringResource(R.string.assistant_history_search)) }, modifier = Modifier.fillMaxWidth())
                         TextButton(onClick = { model.select(null); menu = null }) { Text(stringResource(R.string.new_chat)) }
                         model.snapshot.conversations.filter { it.title.contains(historySearch, ignoreCase = true) }.forEach { chat ->
                             TextButton(onClick = { model.select(chat.id); menu = null }) { Text(chat.title) }

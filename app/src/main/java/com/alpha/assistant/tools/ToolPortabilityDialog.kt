@@ -14,7 +14,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.alpha.assistant.ui.AlphaField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,7 +66,7 @@ internal fun ToolPortabilityDialog(controller: ToolController, tool: ToolRecord,
                     if (hasCollections) Text(stringResource(R.string.tool_export_collections))
                 } else {
                     Text(stringResource(R.string.tool_manual_edit_notice))
-                    OutlinedTextField(definition, {
+                    AlphaField(definition, {
                         val limit = ToolSpec.MAX_DEFINITION_BYTES
                         oversized = it.length > limit || it.toByteArray(Charsets.UTF_8).size > limit
                         if (!oversized) definition = it

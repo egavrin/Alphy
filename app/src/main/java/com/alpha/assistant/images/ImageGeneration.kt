@@ -9,6 +9,7 @@ import com.alpha.assistant.R
 import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.Capability
 import com.alpha.assistant.cloud.CloudFailure
+import com.alpha.assistant.cloud.text
 import com.alpha.assistant.cloud.CloudHttp
 import com.alpha.assistant.cloud.CloudSession
 import com.alpha.assistant.cloud.Endpoints
@@ -241,7 +242,7 @@ internal class ImageGeneration(
                         catch (failure: CloudFailure) {
                             // The provider answered with an error, so the outcome is known.
                             currentCoroutineContext().ensureActive()
-                            throw ImageFailure(failure.message)
+                            throw ImageFailure(failure.text(context))
                         } catch (failure: IOException) {
                             currentCoroutineContext().ensureActive()
                             throw unknownOutcome()

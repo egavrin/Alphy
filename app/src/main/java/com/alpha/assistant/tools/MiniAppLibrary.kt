@@ -1,14 +1,10 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.ui.AlphaField
 import com.alpha.assistant.ui.AlphaStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -186,32 +181,9 @@ import com.alpha.assistant.ui.RussianHyphenation
 
 @Composable private fun LibrarySearch(query: String, change: (String) -> Unit) {
     val label = stringResource(R.string.tool_search)
-    val colors = MaterialTheme.colorScheme
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val shape = AlphaStyle.block
-    val style = MaterialTheme.typography.bodyMedium
-    BasicTextField(
-        value = query, onValueChange = change, singleLine = true,
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
-        textStyle = style.copy(color = colors.onSurface), cursorBrush = SolidColor(colors.primary),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), interactionSource = interaction,
-        decorationBox = { input ->
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).background(colors.surfaceContainerLow, shape)
-                    .border(1.dp, if (focused) colors.primary else colors.surfaceVariant, shape)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AlphaIcon(Glyph.Search, Modifier.size(20.dp))
-                Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) Text(label, style = style, color = colors.onSurfaceVariant,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    input()
-                }
-            }
-        },
-    )
+    AlphaField(query, change, Modifier.fillMaxWidth().semantics { contentDescription = label }, singleLine = true,
+        textStyle = MaterialTheme.typography.bodyMedium, placeholder = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = { AlphaIcon(Glyph.Search, Modifier.size(20.dp)) }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search))
 }
 
 @Composable private fun LibraryRow(

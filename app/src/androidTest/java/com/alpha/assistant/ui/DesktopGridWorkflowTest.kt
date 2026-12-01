@@ -128,7 +128,7 @@ class DesktopGridWorkflowTest {
             val before = record(id)
             reveal("Effect total: 0")
             click("Try alert")
-            reveal("Откройте мини-приложение, чтобы выполнить это системное действие.")
+            reveal(fixture.context.getString(R.string.failure_open_app))
             assertEquals(before, record(id))
             ToolStore(fixture.context, toolsName).use { assertTrue(it.effects(id).isEmpty()) }
             click(R.string.desktop_open_tile, "Effect counter")

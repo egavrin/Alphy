@@ -3570,7 +3570,8 @@ class CloudWorkflowTest {
             fixture.submit("Update my planner",true)
             fixture.idle()
             assertEquals("widget_request",fixture.last.errorCode)
-            assertTrue(fixture.last.error.contains("invalid decision"))
+            // Stage S1: the person sees the text of the code, not the English message.
+            assertEquals(app.getString(R.string.failure_general),fixture.last.error)
             assertTrue(fixture.last.sources.isEmpty())
             assertEquals(2,server.requests.size)
             assertTrue(server.failures.toString(),server.failures.isEmpty())
