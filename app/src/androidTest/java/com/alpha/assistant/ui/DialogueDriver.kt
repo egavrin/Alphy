@@ -474,7 +474,9 @@ internal fun storedReplies(stored: JSONObject): Map<Int, StepReplies> = stored.g
  * after each step it writes the app file of the stage to `step-N.appfile.txt`.
  */
 internal class DialogueRun(private val dialogue: Dialogue, private val directory: File, private val mode: String,
-    private val reportName: String = "report.json", private val count: Int = dialogue.steps.size, private val stored: JSONObject? = null) {
+    private val reportName: String = "report.json", private val count: Int = dialogue.steps.size, private val stored: JSONObject? = null,
+    /** A chat that the talk goes on in, such as earlier searched turns (LiveExaProbeTest). Null: a new chat. */
+    private val history: com.alpha.assistant.data.Conversation? = null) {
     /** The step that runs now, from 1. The scripted chat and the store read it. */
     @Volatile var step = 0; private set
     private val robot = ShellRobot("dialogue-${dialogue.name}")
@@ -524,6 +526,7 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
         // The record must be on before the stage composes its first part.
         TextRecord.on = true
         fixture.install(chat = recorder.chat(keep(chat)), liveVoice = fixture.liveVoice(recorder.transport(listen(transport)), audio, endpoints))
+        history?.let { fixture.store.saveConversation(it); fixture.store.seedOpenChat(it.id) }
         try {
             withPlanStep(fixture.context, AiProvider.OPENAI, true) { fixture.launch().use(::steps) }
         } finally {

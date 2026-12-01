@@ -48,10 +48,17 @@ class LiveExaProbeTest {
     @Test fun typedSearchAgain() = typed("typedSearchAgain", HIS_CHAT.take(4), chatCap = 25, exaCap = 10)
 
     /**
-     * Exa review, fix list item 3: his steps 3 and 4 after his first two turns, which the store holds as the live check of 2026-12-01 gave them
-     * (typedSearchAgain, live-2711c954e515). Each step must search with a query that is not in EARLIER_QUERIES.
+     * Exa review, owner direction: after his first two turns, which the store holds as the live check of 2026-12-01 gave them (typedSearchAgain,
+     * live-2711c954e515), four requests for another search. The routing call decides with EARLIER_QUERIES, and each request must search with
+     * a query that is not in that list.
      */
-    @Test fun searchAgainReplay() = typed("searchAgainReplay", HIS_CHAT.subList(2, 4), chatCap = 12, exaCap = 10, history = HIS_TURNS)
+    @Test fun searchAgainReplay() = typed("searchAgainReplay", SEARCH_AGAIN, chatCap = 13, exaCap = 8, history = HIS_TURNS)
+
+    /** After the same two turns, two follow-ups that need no search. */
+    @Test fun searchAgainNegatives() = typed("searchAgainNegatives", listOf("Спасибо", "Объясни подробнее"), chatCap = 5, exaCap = 2, history = HIS_TURNS)
+
+    /** A spoken «Поищи ещё» after the same two turns, through the scripted voice path. */
+    @Test fun spokenSearchAgain() = spoken("spokenSearchAgain", listOf("Поищи ещё"), chatCap = 8, exaCap = 2, history = HIS_TURNS)
 
     private fun typed(method: String, lines: List<String>, chatCap: Int, exaCap: Int, history: List<Message> = emptyList()) =
         paid(method, chatCap, exaCap) { account, model ->
@@ -60,7 +67,7 @@ class LiveExaProbeTest {
         try {
             fixture.install(chat = chat)
             if (history.isNotEmpty()) {
-                fixture.store.saveConversation(Conversation("his-chat", "Подписки", 1, history.size.toLong(), messages = history))
+                fixture.store.saveConversation(hisChat(history))
                 fixture.store.seedOpenChat("his-chat")
             }
             fixture.launch().use {
@@ -114,10 +121,11 @@ class LiveExaProbeTest {
         "${result.optJSONArray("sources")?.length() ?: 0} dated sources"
     }
 
-    private fun spoken(method: String, lines: List<String>, chatCap: Int, exaCap: Int) = paid(method, chatCap, exaCap) { account, model ->
+    private fun spoken(method: String, lines: List<String>, chatCap: Int, exaCap: Int, history: List<Message> = emptyList()) =
+        paid(method, chatCap, exaCap) { account, model ->
         check(directory.isDirectory || directory.mkdirs())
         val dialogue = Dialogue("exa-voice", lines.mapIndexed { i, words -> probe("ux-data-${i % 5 + 1}", words) }, maxCalls = chatCap, adaptive = false)
-        val report = DialogueRun(dialogue, directory, "probe", "dialogue.json")
+        val report = DialogueRun(dialogue, directory, "probe", "dialogue.json", history = history.takeIf { it.isNotEmpty() }?.let(::hisChat))
             .run(com.alpha.assistant.voice.ScriptedLiveServer(lines), logged(account, model, chatCap, exaCap), Endpoints { "http://127.0.0.1:4000" })
         "${report.getJSONArray("steps").length()} steps"
     }
@@ -133,6 +141,8 @@ class LiveExaProbeTest {
         onHttpCall = { if (chatCalls.incrementAndGet() > chatCap) throw CloudFailure("probe_cap", "The probe used its chat calls.") },
         onExaCall = { if (exaCalls.incrementAndGet() > exaCap) throw CloudFailure("probe_cap", "The probe used its Exa calls.") },
         exaKey = { exaKey })
+
+    private fun hisChat(history: List<Message>) = Conversation("his-chat", "Подписки", 1, history.size.toLong(), messages = history)
 
     private fun note(line: String) = synchronized(this) { check(directory.isDirectory || directory.mkdirs()); File(directory, "probe.log").appendText(line + "\n") }
     private fun clean(text: String, account: AiAccount) = text.replace(account.key, "<key>").let { value -> exaKey?.let { value.replace(it, "<exa key>") } ?: value }
@@ -207,6 +217,8 @@ class LiveExaProbeTest {
             "Show the annual mean CO2 at Mauna Loa from 1959 to 2025",
             "Как пчёлы делают мёд?",
             "Почему луна меняет форму?")
+        /** Requests for another search after a searched turn (Exa review, owner direction). */
+        val SEARCH_AGAIN = listOf("Поищи ещё", "Попробуй ещё раз", "А другие сайты есть?", "Найди ещё источники")
         /** His first two turns with their answers, sources, and queries, as the live check of 2026-12-01 gave them (typedSearchAgain). */
         val HIS_TURNS = listOf(
             Message("h1", "user", HIS_CHAT[0], 1, "sent", search = true, provenance = MessageProvenance.CLEAN),
