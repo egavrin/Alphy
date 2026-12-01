@@ -98,6 +98,12 @@ Requirements:
 - After a model screen draws, the host moves each model label that sits on a text, a line, or an arrow, or that is faint, by the same rules as its own texts: shift, flip side, or a leader line.
 - A label past its limit is cut after a whole word, never inside a word.
 - The text check counts a label over a line or an arrow.
+- Spacing limits, from the house style of github.com/bybit-exchange/svg-diagram (MIT; his choice on 2026-12-01: «Yes, add to S4»). The values are for a 12-unit label font and scale with the font size of the label:
+  - A label keeps 10 units from a straight line and 15 units from a curve. On a curve that goes down, the label goes above it; on a curve that goes up, below it.
+  - An arrow starts 5 units clear of its source and ends 11 units short of its target.
+  - A box that holds text is at least the font size × 3 high for one line, plus the font size × 1.5 for each next line.
+  - The host checks the width of a label against a width table before it places the label. The table has a Cyrillic column (the source has only Latin and CJK).
+  - If the stored screens show that a limit does not fit the phone sizes, the builder changes it and states the reason in the report.
 
 Tests: the 1902 stored drawn screens as a fixture set: the count of faults falls from 57 to 0, or each one left has a named reason; pictures of 10 screens that had faults, light and dark.
 
