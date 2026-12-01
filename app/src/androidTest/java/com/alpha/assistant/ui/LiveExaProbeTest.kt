@@ -114,6 +114,9 @@ class LiveExaProbeTest {
      */
     @Test fun spokenPhotos() = spoken("spokenPhotos", PHOTO_QUESTIONS, chatCap = 30, exaCap = 30)
 
+    /** The release check of Alpha 38: spoken why and how questions, whose drawings explain, with the photo card on. Each picture is looked at. */
+    @Test fun spokenWhyHow() = spoken("spokenWhyHow", WHY_HOW_QUESTIONS, chatCap = 30, exaCap = 12)
+
     /** The dated query of the scheduled agent with the real Exa: the count of dated results. */
     @Test fun datedAgent() = paid("datedAgent", chatCap = 6, exaCap = 3) { account, model ->
         val provider = cloud(account, model, 6, 3)
@@ -224,6 +227,9 @@ class LiveExaProbeTest {
             "Как пчёлы делают мёд?",
             "Почему луна меняет форму?")
         /** The questions of the paid check of the photo card. The base has a volcano picture, so that screen gets no card. */
+        /** Why and how questions: the screen should explain with a drawing, and the photo card must not hide it. */
+        val WHY_HOW_QUESTIONS = listOf("Почему корабль не тонет?", "Как устроен велосипед?", "Почему бывает радуга?", "Как устроен атом углерода?",
+            "Как работает лифт?", "Почему небо голубое?")
         val PHOTO_QUESTIONS = listOf("Как выглядит вомбат?", "Как выглядит Эйфелева башня?", "Как выглядит гепард?", "Как выглядит коала?",
             "Как выглядит маяк?", "Как выглядит вулкан?")
         /** Requests for another search after a searched turn (Exa review, owner direction). */
