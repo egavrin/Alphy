@@ -198,8 +198,13 @@ class WebSearchTest {
         assertEquals(listOf("Fact."), search("Fact", CloudSession(priority = true)).map { it.summary })
         assertEquals("priority", JSONObject(checkNotNull(request).body).getString("service_tier"))
         assertEquals("low", JSONObject(checkNotNull(request).body).getJSONObject("reasoning").getString("effort"))
+        // A spoken search makes one web search, and one more only for the years that the first one did not cover.
+        val spoken = JSONObject(checkNotNull(request).body).getString("instructions")
+        assertTrue(spoken, "Use one web search." in spoken && "search one more time for the missing years" in spoken)
+        assertTrue(spoken, "not in a scaled unit of a data file" in spoken)
         search("Fact")
         assertFalse(JSONObject(checkNotNull(request).body).has("service_tier"))
+        assertFalse("a typed search keeps its number of searches", "Use one web search." in JSONObject(checkNotNull(request).body).getString("instructions"))
     }
 
     @Test fun dropsUrlsThatProviderDidNotCite() {
