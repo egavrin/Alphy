@@ -53,6 +53,7 @@ import com.alpha.assistant.tools.VoicePress
 import com.alpha.assistant.tools.ShownScreen
 import com.alpha.assistant.tools.TestFixStatus
 import com.alpha.assistant.tools.appfile.AppFilePrompt
+import com.alpha.assistant.semantic.LIBRARY_WAIT_MS
 import com.alpha.assistant.semantic.LibraryFound
 import com.alpha.assistant.semantic.LibraryQuery
 import com.alpha.assistant.semantic.LibrarySearch
@@ -83,6 +84,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -327,12 +330,16 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
 
     /**
      * The host line of the template call of a spoken screen or change, and the detail of its trace mark: the ready objects that its search found
-     * within 150 ms, else its word match (stage 6, S3 and S4, and fix list 4, K1 and K4).
+     * within 150 ms, else its word match (stage 6, S3 and S4, and fix list 4, K1 and K4). With the grant of its photo card, the line also offers
+     * the template photos (photo skip, R1 and R2). The grant is ready beside the search, so the call waits for it no longer than for the search.
      */
-    private suspend fun candidates(request: Active): Pair<String, String> {
+    private suspend fun candidates(request: Active): Pair<String, String> = coroutineScope {
+        val granted = async { request.photos?.granted?.let { withTimeoutOrNull(LIBRARY_WAIT_MS) { it.await() } } == true }
         val found = LibrarySearch.within(request.library)
-        val line = if (found.entries.isEmpty()) "" else withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }.candidatesText(found.entries)
-        return line to found.mark
+        val prompt = withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }
+        val photos = granted.await()
+        AppFilePrompt.hostLines(if (found.entries.isEmpty()) "" else prompt.candidatesText(found.entries), if (photos) prompt.templatePhotos else "") to
+            found.mark + if (photos) " photos" else ""
     }
 
     /** The photo card of the latest spoken screen request (photo card plan, R2). The stage shows it on a preview of that request. */
@@ -341,32 +348,36 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     internal var screenPhotos by mutableStateOf<PhotoCard?>(null); private set
 
     /**
-     * The photo card of a spoken screen whose request names no picture of the base (spec 7.6, photo card plan R1 and R2): one Exa search of the
-     * request text and the download of each photo, beside the routing call. No call of the screen waits for it. The card shows «Ищу фото…» and
-     * fills as the photos arrive. With no Exa key, a failure, or no photo within [PHOTO_WAIT_MS] of the call, the card goes.
+     * The photo card of a spoken screen (spec 7.6, photo card plan R1, photo skip R1): with a saved Exa key and a request that names no picture of
+     * the base, the card has the grant, and one Exa search of the request text and the download of each photo run beside the routing call. No
+     * call of the screen waits for the photos. Only a screen of the template photos shows them (photo skip, R3): «Ищу фото…» first, then the
+     * photos as they arrive. With no grant, a failure, or no photo within [PHOTO_WAIT_MS] of the call, the card goes.
      */
     private fun startPhotos(request: Active, text: String, key: String, operationId: String) {
         val search = provider as? CloudSearchProvider ?: return
         val card = PhotoCard(operationId)
         request.photos = card
         card.job = viewModelScope.launch {
-            // A screen with a base picture gets no card (photo card plan, intent).
-            if (withContext(Dispatchers.IO) { LibrarySearch.get(getApplication()).hasPicture(text) }) { card.gone = true; return@launch }
-            requestPhotos = card
-            val run = launch {
-                try {
-                    photoStore.downloads(withContext(Dispatchers.IO) { search.pictures(key, text, request.session) }).collect { photo ->
-                        card.photos += photo
-                        keepPhotos(card, request.conversationId, request.assistantId)
-                    }
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Exception) { }
-            }
-            val timer = launch { delay(PHOTO_WAIT_MS); if (card.photos.isEmpty()) run.cancel() }
-            run.join()
-            timer.cancel()
-            if (card.photos.isEmpty()) card.gone = true
+            try {
+                val granted = withContext(Dispatchers.IO) { search.canSearchPictures() && !LibrarySearch.get(getApplication()).hasPicture(text) }
+                card.granted.complete(granted)
+                if (!granted) { card.gone = true; return@launch }
+                requestPhotos = card
+                val run = launch {
+                    try {
+                        photoStore.downloads(withContext(Dispatchers.IO) { search.pictures(key, text, request.session) }).collect { photo ->
+                            card.photos += photo
+                            keepPhotos(card, request.conversationId, request.assistantId)
+                        }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) { }
+                }
+                val timer = launch { delay(PHOTO_WAIT_MS); if (card.photos.isEmpty()) run.cancel() }
+                run.join()
+                timer.cancel()
+                if (card.photos.isEmpty()) card.gone = true
+            } finally { card.granted.complete(false) }
         }
     }
 
@@ -378,10 +389,14 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         if (requestPhotos === card) requestPhotos = null
     }
 
-    /** The photo card of [request] stays with its new screen [toolId]: the stage keeps it, and the store keeps its photos (R2, R3). */
-    private fun bindPhotos(request: Active, toolId: String) {
+    /**
+     * The photo card of [request] stays with its new screen [tool] when it is a screen of the template photos: the stage keeps it, and the store
+     * keeps its photos (R2, R3). Each other screen drops it, so its photos give no stored set and no chip (photo skip, R3).
+     */
+    private fun bindPhotos(request: Active, tool: ToolRecord) {
         val card = request.photos ?: return
-        card.toolId = toolId
+        if (!AppFilePrompt.isPhotos(ToolSpec.availablePersisted(tool)?.appFile)) return dropPhotos(request)
+        card.toolId = tool.id
         screenPhotos = card
         keepPhotos(card, request.conversationId, request.assistantId)
     }
@@ -409,7 +424,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     internal suspend fun showPhotosOf(toolId: String) {
         if (screenPhotos?.toolId == toolId) return
         val stored = photoStore.load(toolId) ?: return
-        if (screenPhotos?.toolId != toolId) screenPhotos = PhotoCard("").apply { this.toolId = toolId; photos += stored }
+        if (screenPhotos?.toolId != toolId) screenPhotos = storedCard(toolId, stored)
     }
 
     internal fun endLiveVoice(status: String = "") = liveVoice.stop(status)
@@ -2349,7 +2364,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                             committed = { tool -> updateMessage(request,assistant.id) {
                                 it.copy(text = if (follow != null) it.text else decoded.text,status = "complete",toolId = tool.id,toolRevision = tool.revision,
                                     provenance = replyProvenance)
-                            }; bindPhotos(request, tool.id) }, screen = screen)
+                            }; bindPhotos(request, tool) }, screen = screen)
                     // One release log line for each build that falls back or fails (ruling FX-9). A stop is no failure.
                     suspend fun <T> logged(step: String, build: suspend () -> T): T = try { build() } catch (failure: Exception) {
                         if (isActive(request) && failure !is CancellationException && (failure as? CloudFailure)?.code != "cancelled")

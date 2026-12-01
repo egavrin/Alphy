@@ -18,6 +18,8 @@ internal class AppFilePrompt(val system: String,
     /** The section Template data: the instructions of a template call of the data family (block 2 plan, D1). */ val templateData: String,
     dataHead: String,
     /** The section Template library with its placeholder {{candidates}} (stage 6, S3). */ private val templateLibrary: String,
+    /** The section Template photos: the host line that offers the template photos when the screen can show web photos (photo skip, R2). */
+    val templatePhotos: String,
     /** The level text of a picture for each mode: simple and medium (kit/prompt.js LEVELS). */ private val pictureLevels: Map<String,String>) {
     /** TEMPLATE_HEAD of kit/src/ready.js. */
     private val head=Regex(templateHead)
@@ -59,9 +61,13 @@ internal class AppFilePrompt(val system: String,
         fun load(context: Context): AppFilePrompt=loaded ?: JSONObject(context.assets.open(PROMPT_ASSET).use {it.readBytes().decodeToString()}).let {
             AppFilePrompt(it.getString("system"),it.getString("dialogue"),it.getString("repairTask"),it.getString("changeTask"),it.getString("template"),
                 it.getString("templateRepairTask"),it.getString("templateChangeTask"),it.getString("templateRestTask"),it.getString("templateHead"),
-                it.getString("templateData"),it.getString("dataHead"),it.getString("templateLibrary"),
+                it.getString("templateData"),it.getString("dataHead"),it.getString("templateLibrary"),it.getString("templatePhotos"),
                 it.getJSONObject("pictureLevels").let {levels -> levels.keys().asSequence().associateWith(levels::getString)})
         }.also {loaded=it}
+        /** The first line of a screen of web photos (kit/templates/photos.js): the host shows its photos in the place of the picture (photo skip, R3). */
+        private val PHOTOS_HEAD=Regex("""^\s*photos\s*\(""")
+        /** True for a screen of web photos: [appFile] is a template file of the template photos. */
+        fun isPhotos(appFile: String?)=appFile?.lineSequence()?.firstOrNull {it.isNotBlank()}?.let(PHOTOS_HEAD::containsMatchIn)==true
         /** The host lines of a task text, one on each line, with no empty line. */
         fun hostLines(vararg lines: String)=lines.filter {it.isNotEmpty()}.joinToString("\n")
         // One pass, so a placeholder text inside a request or a plan is not filled again. The text of the lambda is no replacement pattern, so $/x stays.

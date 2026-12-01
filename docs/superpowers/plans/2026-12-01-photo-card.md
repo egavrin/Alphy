@@ -19,6 +19,7 @@ Implementation choices that the owner saw with the target:
 - A screen whose large picture the model drew gets the photo card above that picture. The drawn picture stays.
   - Changed by the owner on 2026-12-01 («Зачем нам под фотографией из интернета сгенерированное изображение? Кажется, это дубликация»): the photos take the place of a plain drawn picture. A drawing with controls, a play row, or a task keeps its place, with the card under the title.
   - Then («зачем рисовать? Просто подождем, пока картинка придет»): the card waits with «Ищу фото…» in the place of the plain picture, and the drawing shows only when no photo comes.
+  - Then (photo skip, «Рисованные изображения нужно пропускать, когда мы картинку ожидаем. Бэкап в виде картинки не нужен»): photos show only on a screen about how a thing looks. With the grant of the host (search on, a saved Exa key, and no base picture in the request), the template call offers the template `photos`, which draws nothing. The model chooses it for a request about appearance, and a drawn template for each other request. Only a screen of the template `photos` shows the card, in the place of the picture. A drawn screen shows no card, and its photos give no stored set and no chip. With no photo, the screen of photos shows its title and its caption. The chat card and the app pane show the stored set of a screen of photos.
 
 Base: commit 28ca4145 (Exa search, `webPicturesOn = false`, `WebPictures`, `ExaSearch.pictures`, `smallerPicture`).
 

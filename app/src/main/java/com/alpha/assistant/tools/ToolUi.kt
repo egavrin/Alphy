@@ -2,6 +2,13 @@ package com.alpha.assistant.tools
 
 import com.alpha.assistant.ui.AlphaField
 import com.alpha.assistant.ui.AlphaStyle
+import com.alpha.assistant.ui.PHOTO_DOTS_HEIGHT
+import com.alpha.assistant.ui.PhotoCard
+import com.alpha.assistant.ui.PhotoCardContent
+import com.alpha.assistant.ui.storedCard
+import com.alpha.assistant.cloud.validSourceUrl
+import com.alpha.assistant.tools.appfile.AppFilePrompt
+import androidx.compose.ui.platform.LocalUriHandler
 import com.alpha.assistant.tools.three.ThreeScenePane
 
 import android.content.BroadcastReceiver
@@ -1121,32 +1128,48 @@ private fun hasLiveControl(node: JSONObject): Boolean {
             press.ran.complete(ran)
         }
     }
+    // A screen of photos shows its stored photos in a chat card and in the app pane. The stage gives the card of its own (photo skip, R5).
+    val photos = if (dialogueTitle == null && AppFilePrompt.isPhotos(spec?.appFile)) storedPhotos(controller, tool.id) else null
     Box(Modifier.fillMaxWidth().onGloballyPositioned { inWindow = !it.boundsInWindow().isEmpty }) {
-        ToolContent(current.ui,current.state,enabled && !controller.settlingPhoto,
-            heading=heading,calendarHost=calendarHost,embedded=embedded,
-            // An app in a chat card takes the card color, so the card is one block, and a tray or a stage in it stands out.
-            background=if(embedded) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface,
-            imageVersion=(tool.id to current.revision),
-            imageLoader={ handle ->
-                if (handle.startsWith("slot:")) spec?.generatedImages?.firstOrNull { "slot:" + it.slot == handle }?.let {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        com.alpha.assistant.tools.three.ThreeSceneAssets(navigationContext).generatedBitmap(it.asset)
-                    }
-                } else controller.nativeImage(tool.id, handle)
-            },
-            imageAvailable={ handle ->
-                if (handle.startsWith("slot:")) spec?.generatedImages?.any { "slot:" + it.slot == handle } == true
-                else controller.nativeImageAvailable(tool.id, handle)
-            },
-            routeSystemBackEnabled = routeSystemBackEnabled, liveInput = liveInput, videoHost = videoHost, timerHost = timerHost,
-            onLiveInputState = onLiveInputState, appLanguage = spec?.appLanguage, dialogueTitle = dialogueTitle, chatPreview = chatPreview,
-            event = { id, value -> tap(id, value) })
+        val content: @Composable () -> Unit = { CompositionLocalProvider(LocalStagePhotos provides (photos ?: LocalStagePhotos.current)) {
+            ToolContent(current.ui,current.state,enabled && !controller.settlingPhoto,
+                heading=heading,calendarHost=calendarHost,embedded=embedded,
+                // An app in a chat card takes the card color, so the card is one block, and a tray or a stage in it stands out.
+                background=if(embedded) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface,
+                imageVersion=(tool.id to current.revision),
+                imageLoader={ handle ->
+                    if (handle.startsWith("slot:")) spec?.generatedImages?.firstOrNull { "slot:" + it.slot == handle }?.let {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            com.alpha.assistant.tools.three.ThreeSceneAssets(navigationContext).generatedBitmap(it.asset)
+                        }
+                    } else controller.nativeImage(tool.id, handle)
+                },
+                imageAvailable={ handle ->
+                    if (handle.startsWith("slot:")) spec?.generatedImages?.any { "slot:" + it.slot == handle } == true
+                    else controller.nativeImageAvailable(tool.id, handle)
+                },
+                routeSystemBackEnabled = routeSystemBackEnabled, liveInput = liveInput, videoHost = videoHost, timerHost = timerHost,
+                onLiveInputState = onLiveInputState, appLanguage = spec?.appLanguage, dialogueTitle = dialogueTitle, chatPreview = chatPreview,
+                event = { id, value -> tap(id, value) })
+        } }
+        // The app pane has no stage: the photos stand over the caption there. A chat card places them itself (ChatPreviewColumn).
+        if (photos != null && !chatPreview) Column(verticalArrangement = Arrangement.spacedBy(AlphaStyle.space2)) { photos(Dp.Infinity); content() }
+        else content()
         if (deviceHost != null && controller.tiltOwner == tool.id) {
             TextButton(onClick = controller::stopTilt, modifier = Modifier.align(Alignment.TopEnd)) {
                 Text(stringResource(R.string.tool_stop_tilt))
             }
         }
     }
+}
+
+/** The card of the stored photos of the screen [toolId], or null while they load or with none (photo skip, R5). It reads no network. */
+@Composable private fun storedPhotos(controller: ToolController, toolId: String): (@Composable (Dp) -> Unit)? {
+    val card by produceState<PhotoCard?>(null, controller, toolId) { value = controller.storedPhotos(toolId)?.let { storedCard(toolId, it) } }
+    val uriHandler = LocalUriHandler.current
+    return remember(card, uriHandler) { card?.let { stored -> { height -> PhotoCardContent(stored, height - PHOTO_DOTS_HEIGHT) { url ->
+        if (validSourceUrl(url)) runCatching { uriHandler.openUri(url) }
+    } } } }
 }
 
 @Composable internal fun ImmersiveSystemBars(enabled: Boolean) {

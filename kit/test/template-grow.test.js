@@ -48,10 +48,10 @@ test("eachLongerPrefixKeepsTheUiAndTheDrawingOfTheShorter", async () => {
       expect([name, k, step.kind]).toEqual([name, k, k < start ? "none" : "preview"]);
       if (step.kind === "preview") frames.push(step.frame);
     }
-    // The picture card has its size from the first line. A data form and items (cards, C4) have no picture, show has the ratio of its picture
-    // file (show.test.js), set has the grid of its count of pictures (set.test.js), and read has its own drawing (read.test.js).
+    // The picture card has its size from the first line. A data form, items (cards, C4), and photos (the host shows web photos) have no picture,
+    // show has the ratio of its picture file (show.test.js), set has the grid of its count of pictures (set.test.js), and read has its own drawing (read.test.js).
     const word = /^\s*(\w+)/.exec(lines[0])[1], data = DATA_WORDS.has(word);
-    if (!["show", "set", "read"].includes(word)) expect([name, (frames[0].definition.surfaces ?? []).map(({ width, height }) => [width, height])]).toEqual([name, data || word === "items" ? [] : [[300, 300]]]);
+    if (!["show", "set", "read"].includes(word)) expect([name, (frames[0].definition.surfaces ?? []).map(({ width, height }) => [width, height])]).toEqual([name, data || word === "items" || word === "photos" ? [] : [[300, 300]]]);
     frames.forEach((frame, k) => expect([name, k + 1, frame.definition.surfaces]).toEqual([name, k + 1, frames[0].definition.surfaces]));
     for (let k = 1; k < frames.length; k++) {
       const [shorter, longer] = [frames[k - 1], frames[k]], at = `${name}, lines ${k} to ${k + 1}`;

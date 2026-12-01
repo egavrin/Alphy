@@ -1,0 +1,2 @@
+app({{title}}, lang={{lang}}, preset="clean", palette={{palette}})
+need caption = content({{caption}}, variant="caption")

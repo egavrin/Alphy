@@ -70,7 +70,7 @@ import com.alpha.assistant.tools.DIALOGUE_WIDE_DP
 import com.alpha.assistant.tools.DialogueTitle
 import com.alpha.assistant.tools.LocalNodeMark
 import com.alpha.assistant.tools.LocalStagePhotos
-import com.alpha.assistant.tools.StagePhotos
+import com.alpha.assistant.tools.appfile.AppFilePrompt
 import com.alpha.assistant.tools.MiniAppActions
 import com.alpha.assistant.tools.LocalSoundGate
 import com.alpha.assistant.tools.MiniAppContent
@@ -244,7 +244,6 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
     // A committed preview whose app never reached the stage, such as at the end of the mode, seeds no later stage.
     DisposableEffect(previews) { onDispose { previews.current?.toolId?.let(previews::drawn) } }
     val fold = LocalConfiguration.current.smallestScreenWidthDp >= DIALOGUE_WIDE_DP
-    val photos = stagePhotos(model, preview, tool)?.takeUnless { it.gone }
     val uriHandler = LocalUriHandler.current
     BoxWithConstraints(modifier.fillMaxWidth().testTag("dialogue_stage").pointerInput(model) { reportTouches(model::liveStageTouch) }) {
         // A drawing takes the height that the other parts of the stage leave, in one layout pass: the stage gives its column the height of the
@@ -252,10 +251,13 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
         // gives its drawing what is left. A drawing with no side part is the large picture at each width (Stage A, AH1 and AH2). On a phone a
         // square picture with a side part fits too (stage 6, F1). Other apps, 3D scenes, and two columns keep canvasHeight and an unbounded column.
         val shown = preview?.frame?.spec ?: tool?.let { remember(it.spec, it.ui, it.state) { ToolSpec.availablePersisted(it) } }
+        // Only a screen of the template photos shows the photo card, in the place of its picture (photo skip, R3 and R4). With no photo, the
+        // card goes, and the screen shows its title and caption.
+        val photos = if (AppFilePrompt.isPhotos(shown?.appFile)) stagePhotos(model, preview, tool)?.takeUnless { it.gone } else null
         val split = shown?.let { remember(it.ui) { dialogueSplit(it.ui) } }
-        val large = split?.drawing == true && split.side.isEmpty()
-        val fit = shown != null && split?.drawing == true && !shown.threeScene &&
-            (large || !fold && shown.surfaces.values.singleOrNull()?.let { it.width == it.height } == true)
+        val large = split?.drawing == true && split.side.isEmpty() || photos != null
+        val fit = shown != null && (photos != null || split?.drawing == true && !shown.threeScene &&
+            (large || !fold && shown.surfaces.values.singleOrNull()?.let { it.width == it.height } == true))
         val stageHeight = constraints.maxHeight
         // The large picture card has a side padding of 8 dp, or 16 dp on a wide stage (AH2): each stage app has that gutter, and the card reaches
         // past the padding of its app column, which stays around the other parts. So a title or a control keeps its place when a side part comes (F1).
@@ -263,15 +265,11 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
         // In a short space, such as landscape with the keyboard, the decorative character goes.
         val character = minOf(160.dp, maxHeight / 4).takeIf { it >= 48.dp }
         // The canvas height of an open mini-app (FocusedToolPane), less at the fold size so the first control fits above the strip (Da2 ruling 1).
-        // The photo card takes at most 45% of the stage, so the drawing and its caption show whole under it (photo card fix list, item 1).
-        val cardHeight = maxHeight * 0.45f
-        val canvasHeight = stageCanvasHeight(if (photos == null) maxHeight else maxHeight - cardHeight - PHOTO_DOTS_HEIGHT - AlphaStyle.space3, fold)
-        val photoSlot = remember(photos, uriHandler, cardHeight) {
-            photos?.let { card -> StagePhotos(cardHeight + PHOTO_DOTS_HEIGHT) { bleed, height ->
-                PhotoCardContent(card, bleed, height - PHOTO_DOTS_HEIGHT) { url ->
-                    if (validSourceUrl(url)) runCatching { uriHandler.openUri(url) }.onFailure { linkError = true } else linkError = true
-                }
-            } }
+        val canvasHeight = stageCanvasHeight(maxHeight, fold)
+        val photoSlot: (@Composable (Dp) -> Unit)? = remember(photos, uriHandler) {
+            photos?.let { card -> { height -> PhotoCardContent(card, height - PHOTO_DOTS_HEIGHT) { url ->
+                if (validSourceUrl(url)) runCatching { uriHandler.openUri(url) }.onFailure { linkError = true } else linkError = true
+            } } }
         }
         // Under the last part of the large picture less space stays (AH2).
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
@@ -296,7 +294,7 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
             val work = model.liveWorkCard
             // The frame of a searched data form shows under the work card (move A).
             if (preview != null && work != null) Box(STAGE_ITEM_INSET) { StageWorkCard(work) }
-            // The photo card of the screen stands under its title, or in the place of a plain picture (photo card plan, R2).
+            // The photo card of a screen of photos stands in the place of its picture (photo skip, R4).
             CompositionLocalProvider(LocalStagePhotos provides photoSlot) { when {
                 preview != null -> StagePreviewContent(preview.frame, canvasHeight)
                 work != null -> Box(STAGE_ITEM_INSET) { StageWorkCard(work) }

@@ -509,6 +509,7 @@ class ShellCourseHostWorkflowTest {
         var searchBlock: BlockingTransport? = null
         override val sourceIds = listOf("s1")
 
+        override fun canSearchPictures() = false
         override suspend fun search(key: String, query: String, session: CloudSession): List<Source> {
             check(key == credential)
             searches += SearchCall(query, session)

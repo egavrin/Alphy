@@ -195,6 +195,7 @@ class StageTemplateWorkflowTest {
                 if (request.generationStage == null && request.decisionContext?.originalUserTurn?.text == WOMBAT) delay(3_000)
                 inner.respond(key, request, session, emit)
             }
+            override fun canSearchPictures() = true
             override suspend fun search(key: String, query: String, session: CloudSession): List<Source> = emptyList()
             override suspend fun pictures(key: String, request: String, session: CloudSession): List<WebPicture> {
                 asked += request

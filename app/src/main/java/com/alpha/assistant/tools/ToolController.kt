@@ -1337,6 +1337,8 @@ class ToolController internal constructor(private val app: Application, private 
     suspend fun prepareDeletion(tool: ToolRecord): ToolDeletionSnapshot = withContext(Dispatchers.IO) {
         AutomationStore(app,automationDatabase).use { AutomationRuntime.deletionSnapshot(store,it,tool) }
     }
+    /** The stored web photos of the screen [toolId], or null with none (photo skip, R5): no network. */
+    internal suspend fun storedPhotos(toolId: String) = WebPictures(photoDir(app, store.logicalDatabase)).load(toolId)
     fun delete(snapshot: ToolDeletionSnapshot) { stopNarrations(snapshot.tool.id); run {
         val complete=AutomationStore(app,automationDatabase).use { AutomationRuntime.deleteTool(store,it,snapshot) }
         WebPictures(photoDir(app,store.logicalDatabase)).delete(snapshot.tool.id)

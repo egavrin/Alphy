@@ -5156,6 +5156,7 @@ const PLANS = {
  "compare": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n$/v = {{mark}}\ndata_view = {{main}}\nneed card = card({{cardTitle}}, {{cardText}})\ndata_source = Text({{source}}, variant=\"source\")\ndata_wait = Divider({{wait}})\nroot = Column([{{top}}])\n",
  "items": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n$/items := [{{items}}]\n$/now := find($/items, $label == $/v)\n$/v = {{held}}\nneed v = input(\"choice\", {{label}}, {{start}}, options={{options}}, variant=\"items\", signs={{signs}})\nneed caption = content({{caption}}, variant=\"caption\")\n",
  "nodata": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\nneed card = card({{cardTitle}}, {{cardText}}, icon=\"Search\")\ndata_source = Text({{source}}, variant=\"source\")\ndata_wait = Divider({{wait}})\nroot = Column([{{top}}])\n",
+ "photos": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\nneed caption = content({{caption}}, variant=\"caption\")\n",
  "picture": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\nneed picture = drawing({{title}}, 300, 300, [{{shapes}}], style={{style}})\n$/v = {{held}}\nneed v = input(\"choice\", {{label}}, {{start}}, options={{options}}, variant=\"inline\")\nneed caption = content({{caption}}, variant=\"caption\")\n",
  "plot": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\ndata_view = {{main}}\nneed card = card({{cardTitle}}, {{cardText}})\ndata_source = Text({{source}}, variant=\"source\")\ndata_wait = Divider({{wait}})\nroot = Column([{{top}}])\n",
  "predict": "app({{title}}, lang={{lang}}, preset=\"clean\", palette={{palette}})\n$/t = {{from}}\n$/pick = \"\"\n$/ran = \"\"\n{{lines}}\nneed picture = drawing({{title}}, 300, 300, [{{shapes}}], style={{style}})\nneed task = content({{title}}, variant=\"task\")\nneed caption = content($/ran != \"\" && $/ran == $/pick && {{ended}} ? ($/pick == {{right}} ? {{rightText}} : {{wrongText}}) : {{hint}}, variant=\"caption\")\n$/v = {{held}}\nneed v = input(\"slider\", {{label}}, {{start}}, min={{min}}, max={{max}}, step={{step}})\nneed v = input(\"choice\", {{label}}, {{start}}, options={{options}})\nneed pick = answers({{question}}, {{answers}})\nneed go = button({{button}}, [set($/ran, $/pick), set($/t, {{from}}), animate($/t, {{to}}, max(0.5, min(120, {{seconds}})) * 1000)], icon=\"Flask\", enabled={{ready}})\n",
@@ -7299,11 +7300,37 @@ const PICTURE = {
 
 return { packed, PICTURE };
 })();
+// ../templates/photos.js
+const { PHOTOS } = (() => {
+// The line table of the ready plan photos.plan (docs/superpowers/plans/2026-12-01-photo-card.md, photo skip): a screen of web photos for a
+// request about how a thing looks. The host finds the photos and shows them in the place of the picture, so the file draws nothing: the
+// first line, a caption under the photos, and a say. The host offers this template only when it can search photos (its host line).
+//
+//   photos("Вомбат", lang="ru", palette="brown")
+//   caption = "…"
+//   say = "…"
+
+
+
+const PHOTOS = {
+  word: "photos",
+  text: "caption and say",
+  values: [],
+  // The host draws the photos, so the file needs no drawn line. The caption is a text, not a call, so the count is 0.
+  whole: { line: "caption", count: 0 },
+  // The first frame waits for the caption: a frame of the title alone has nothing in the place of the photos yet.
+  first: "caption",
+  lines: [CAPTION, NARRATION],
+};
+
+return { PHOTOS };
+})();
 // ready.js
 const { READY, register, FORMS, DATA_WORDS, TEMPLATE_HEAD, DATA_HEAD } = (() => {
 // The registry of the ready plans (kit/README.md, section "Ready plans"): each template is a ready plan (kit/templates/WORD.plan, in the module
 // plans.js that kit/build.js writes) and its line table (kit/templates/WORD.js). template.js reads, merges, fills, and builds a template file
 // with the entry of its word. A test can add a ready plan with register.
+
 
 
 
@@ -7328,8 +7355,9 @@ function register(table, plan) {
   READY[table.word] = { ...table, plan };
   return READY[table.word];
 }
-// The explain family first, then the data family, then the tasks (stage B), then show, set, and read (content base): placeOf takes the first table that names a line.
-for (const table of [SCENE, ITEMS, CELLS, COMPARE, TABLE, CHART, PLOT, NODATA, COLLECT, PREDICT, SHOW, SET, READ, PICTURE]) register(table, PLANS[table.word]);
+// The explain family first, then the data family, then the tasks (stage B), then show, set, and read (content base), then the pictures: placeOf
+// takes the first table that names a line.
+for (const table of [SCENE, ITEMS, CELLS, COMPARE, TABLE, CHART, PLOT, NODATA, COLLECT, PREDICT, SHOW, SET, READ, PICTURE, PHOTOS]) register(table, PLANS[table.word]);
 
 /**
  * The surface style of the drawing of each form head of templateHead (app/src/main/assets/appfile/prompt.json), which the host reads
@@ -7351,6 +7379,7 @@ const FORMS = {
   plot: "flat", // values on two number axes
   nodata: "flat", // a text that no source holds the values, with no drawing
   picture: "flat", // an SVG picture, drawn as its SVG says
+  photos: "flat", // no drawing: the host shows web photos in the place of the picture
 };
 /** The words of the data family. */
 const DATA_WORDS = new Set(Object.values(READY).filter((entry) => entry.family === "data").map((entry) => entry.word));

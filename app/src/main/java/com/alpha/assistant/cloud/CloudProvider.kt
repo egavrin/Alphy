@@ -199,6 +199,8 @@ internal interface CloudSearchProvider {
     /** [key] is the chat key of the request: a change of the chat account stops the search too. */
     suspend fun search(key: String, query: String, session: CloudSession): List<Source>
     suspend fun pictures(key: String, request: String, session: CloudSession): List<WebPicture>
+    /** True when a saved Exa key lets [pictures] run. It reads no network (photo skip, R1). */
+    fun canSearchPictures(): Boolean
 }
 
 /** The query of a direct search, cut at [MAX_WEB_QUERY] characters on a word boundary (spec 7.2). Only a blank query fails. */
@@ -335,6 +337,8 @@ class CloudChatProvider internal constructor(
     }
 
     /** The photos of [request] for the photo card of a screen with no base picture (spec 7.6). */
+    override fun canSearchPictures() = runCatching { exaKey() != null }.getOrDefault(false)
+
     override suspend fun pictures(key: String, request: String, session: CloudSession): List<WebPicture> {
         account(key)
         val used = exaKeyOrFail()

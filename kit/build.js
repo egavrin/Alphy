@@ -21,7 +21,7 @@ import { catalogText, checkBase, countryNames, indexEntries, outputs as contentO
  * ready plans are in kit/templates.
  */
 const MODULES = ["icons", "dsl", "kinds", "core", "words", "parts", "check", "rows", "draw", "drag", "run", "emit", "change", "form-base", "elements", "library", "form-data", "plans", "neat", "svg",
-  ...["scene", "items", "cells", "compare", "table", "chart", "plot", "nodata", "collect", "predict", "show", "set", "read", "picture"].map((word) => `../templates/${word}`), "ready", "template", "compile"];
+  ...["scene", "items", "cells", "compare", "table", "chart", "plot", "nodata", "collect", "predict", "show", "set", "read", "picture", "photos"].map((word) => `../templates/${word}`), "ready", "template", "compile"];
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 /** The host's sources of its icon names (ToolUiCatalog.icons): the shell glyphs and the domain icons. */
 const HOST_SOURCES = ["ToolUiCatalog", "ToolIcons"].map((name) => at(`../app/src/main/java/com/alpha/assistant/tools/${name}.kt`));
@@ -148,10 +148,11 @@ export async function bundle() {
  * templateRestTask is the task text of the call for the missing lines of a template call that stopped early, with {{task}} and {{plan}}.
  * templateData is the section of the template call of the data family (block 2 plan, D1): it shares the repair, change, and rest task texts.
  * dataHead is the source of the pattern of the first line of a data form (src/ready.js DATA_HEAD). pictureLevels is the level text of each mode (prompt.js LEVELS).
+ * templatePhotos is the host line of a spoken screen that may show web photos: it offers the template photos (templates/photos.js).
  */
 export const promptAsset = () => ({ system: PROMPT.System, repair: PROMPT.Repair, dialogue: PROMPT.Dialogue, change: PROMPT.Change,
   repairTask: repairText({ task: "{{task}}", plan: "{{plan}}", faults: ["{{faults}}"] }), changeTask: changeText({ request: "{{request}}", plan: "{{plan}}" }),
-  template: PROMPT.Template, templateLibrary: PROMPT["Template library"], templateRepairTask: templateRepairText({ task: "{{task}}", plan: "{{plan}}", faults: ["{{faults}}"] }),
+  template: PROMPT.Template, templateLibrary: PROMPT["Template library"], templatePhotos: PROMPT["Template photos"], templateRepairTask: templateRepairText({ task: "{{task}}", plan: "{{plan}}", faults: ["{{faults}}"] }),
   templateChangeTask: templateChangeText({ request: "{{request}}", plan: "{{plan}}" }), templateRestTask: templateRestText({ task: "{{task}}", plan: "{{plan}}" }),
   templateHead: TEMPLATE_HEAD.source, templateData: PROMPT["Template data"], dataHead: DATA_HEAD.source, pictureLevels: LEVELS });
 

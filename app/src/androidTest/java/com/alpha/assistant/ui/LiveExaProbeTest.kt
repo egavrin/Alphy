@@ -109,12 +109,13 @@ class LiveExaProbeTest {
     @Test fun spokenQuestionsTail() = spoken("spokenQuestionsTail", QUESTIONS.drop(11), chatCap = 20, exaCap = 15)
 
     /**
-     * The paid check of the photo card (docs/superpowers/plans/2026-12-01-photo-card.md): six spoken «Как выглядит …?» questions. The report
-     * of each step has the time from the screen to its first photo (firstPhotoMs) and the most photos of its card (photos).
+     * The paid check of the photo card (docs/superpowers/plans/2026-12-01-photo-card.md): six spoken «Как выглядит …?» questions, each a screen
+     * of the template photos (photo skip, R2). The report of each step has the time from the screen to its first photo (firstPhotoMs) and the
+     * most photos of its card (photos). The Exa cap holds this check and spokenWhyHow at 30 Exa calls in all.
      */
-    @Test fun spokenPhotos() = spoken("spokenPhotos", PHOTO_QUESTIONS, chatCap = 30, exaCap = 30)
+    @Test fun spokenPhotos() = spoken("spokenPhotos", PHOTO_QUESTIONS, chatCap = 30, exaCap = 18)
 
-    /** The release check of Alpha 38: spoken why and how questions, whose drawings explain, with the photo card on. Each picture is looked at. */
+    /** The release check of Alpha 38: spoken why and how questions, whose drawings explain and show no photo card (photo skip, R3). Each picture is looked at. */
     @Test fun spokenWhyHow() = spoken("spokenWhyHow", WHY_HOW_QUESTIONS, chatCap = 30, exaCap = 12)
 
     /** The dated query of the scheduled agent with the real Exa: the count of dated results. */
@@ -189,6 +190,7 @@ class LiveExaProbeTest {
                     throw failure
                 }
             }
+            override fun canSearchPictures() = cloud.canSearchPictures()
             override suspend fun search(key: String, query: String, session: CloudSession): List<Source> = cloud.search(account.key, query, session)
             override suspend fun pictures(key: String, request: String, session: CloudSession): List<WebPicture> {
                 val started = System.nanoTime()

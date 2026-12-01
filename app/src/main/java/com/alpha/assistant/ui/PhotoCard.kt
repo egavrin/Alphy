@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
 import com.alpha.assistant.tools.DIALOGUE_WIDE_DP
 import com.alpha.assistant.tools.WebPhoto
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 
 /**
@@ -66,10 +67,15 @@ internal class PhotoCard(val operationId: String) {
     var page by mutableIntStateOf(0)
     var toolId: String? = null
     var job: Job? = null
+    /** True when the screen may show photos: a saved Exa key and no picture of the base in the request (photo skip, R1). The template call reads it. */
+    val granted = CompletableDeferred<Boolean>()
 
     /** True for a preview of the request of this card: its key is the operation id, or the operation id and a suffix (ToolController). */
     fun owns(previewKey: String) = previewKey == operationId || previewKey.startsWith("$operationId:")
 }
+
+/** The card of the stored set [photos] of the screen [toolId], which no request fills (photo card plan, R3). */
+internal fun storedCard(toolId: String, photos: List<WebPhoto>) = PhotoCard("").apply { this.toolId = toolId; this.photos += photos }
 
 internal const val PHOTO_CARD_TAG = "photo_card"
 internal const val PHOTO_WAIT_TAG = "photo_wait"
@@ -80,18 +86,16 @@ internal val PHOTO_DOTS_HEIGHT = 32.dp
 internal fun photoDotTag(index: Int) = "photo_dot_$index"
 
 /**
- * The photo card under the title of a stage screen (target evidence/carousel-target-2026-12-01): «Ищу фото…» on the stage color until the first
- * photo, then a pager of the photos with the site pill on each photo and the dots under it. It is square on a phone, and 4:3 and at most 500 dp
- * wide on a wide stage, at most [cardHeight] high, in the center. It reaches [bleed] past its column at each side, as the large picture does.
- * A failed card draws nothing.
+ * The photo card in the place of the picture of a screen of photos (target evidence/carousel-target-2026-12-01, photo skip R4): «Ищу фото…» on
+ * the stage color until the first photo, then a pager of the photos with the site pill on each photo and the dots under it. It is square on a
+ * phone, and 4:3 and at most 500 dp wide on a wide stage, at most [cardHeight] high, in the center. A failed card draws nothing.
  * A tap on a pill opens the page of its photo with [openPage]; a tap on a photo does nothing.
  */
-@Composable internal fun PhotoCardContent(card: PhotoCard, bleed: Dp, cardHeight: Dp, openPage: (String) -> Unit) {
+@Composable internal fun PhotoCardContent(card: PhotoCard, cardHeight: Dp, openPage: (String) -> Unit) {
     if (card.gone) return
     // The card takes its size from its width only: the height bound of a fitted stage column holds the stage mark (STAGE_FIT_MARK).
     BoxWithConstraints(Modifier.fillMaxWidth().layout { measurable, constraints ->
-        val extra = bleed.roundToPx()
-        val placeable = measurable.measure(Constraints(maxWidth = constraints.maxWidth + 2 * extra))
+        val placeable = measurable.measure(Constraints(maxWidth = constraints.maxWidth))
         layout(constraints.maxWidth, placeable.height) { placeable.place((constraints.maxWidth - placeable.width) / 2, 0) }
     }.testTag(PHOTO_CARD_TAG), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth >= DIALOGUE_WIDE_DP.dp

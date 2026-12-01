@@ -6,7 +6,7 @@ import { READY } from "../src/ready.js";
 import { script } from "../build.js";
 
 test("each template has its ready plan and its line table", () => {
-  expect(Object.keys(READY)).toEqual(["scene", "items", "cells", "compare", "table", "chart", "plot", "nodata", "collect", "predict", "show", "set", "read", "picture"]);
+  expect(Object.keys(READY)).toEqual(["scene", "items", "cells", "compare", "table", "chart", "plot", "nodata", "collect", "predict", "show", "set", "read", "picture", "photos"]);
   for (const entry of Object.values(READY)) expect([entry.word, typeof entry.plan, Array.isArray(entry.lines)]).toEqual([entry.word, "string", true]);
   expect(READY.scene.lines.some((entry) => entry.name === "s" && entry.count >= 12)).toBe(true);
   expect(READY.cells.lines.some((entry) => entry.name === "s")).toBe(false);

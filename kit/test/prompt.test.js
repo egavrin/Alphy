@@ -24,8 +24,8 @@ const optionsIn = (text) => [...new Set([...text.matchAll(/\b([A-Za-z]+)=/g)].ma
 /** A task text of prompt.json with each placeholder filled one time, as the host fills it. */
 const fill = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (_, key) => values[key]);
 
-test("prompt: the file has the sections System, Repair, Dialogue, Change, Template, Template repair, Template change, Template rest, and Template data", () => {
-  expect(Object.keys(SECTIONS)).toEqual(["System", "Repair", "Dialogue", "Change", "Template", "Template library", "Template repair", "Template change", "Template rest", "Template data"]);
+test("prompt: the file has the sections System, Repair, Dialogue, Change, Template, Template library, Template photos, Template repair, Template change, Template rest, and Template data", () => {
+  expect(Object.keys(SECTIONS)).toEqual(["System", "Repair", "Dialogue", "Change", "Template", "Template library", "Template photos", "Template repair", "Template change", "Template rest", "Template data"]);
   // The section Template library is one line over the candidates that the host puts in (stage 6, S3), so it is short.
   for (const [name, text] of Object.entries(SECTIONS)) expect([name, text.length > (name === "Template library" ? 40 : 100)]).toEqual([name, true]);
   expect(SECTIONS["Template library"]).toContain("{{candidates}}");
@@ -66,7 +66,7 @@ test("svg pictures: the task text of a screen call carries the level of drawing 
 
 test("prompt.json (task 1): it holds each section of prompt.md and the two templates, and a filled template is the text that the model check sends", () => {
   const asset = promptAsset();
-  expect(Object.keys(asset)).toEqual(["system", "repair", "dialogue", "change", "repairTask", "changeTask", "template", "templateLibrary", "templateRepairTask", "templateChangeTask", "templateRestTask", "templateHead", "templateData", "dataHead", "pictureLevels"]);
+  expect(Object.keys(asset)).toEqual(["system", "repair", "dialogue", "change", "repairTask", "changeTask", "template", "templateLibrary", "templatePhotos", "templateRepairTask", "templateChangeTask", "templateRestTask", "templateHead", "templateData", "dataHead", "pictureLevels"]);
   expect([asset.system, asset.repair, asset.dialogue, asset.change, asset.template]).toEqual([SECTIONS.System, SECTIONS.Repair, SECTIONS.Dialogue, SECTIONS.Change, SECTIONS.Template]);
   // templateHead is the source of the pattern of a first line, not a text of the prompt, so it is short. pictureLevels holds a text for each level.
   const { templateHead, dataHead, templateLibrary, pictureLevels, ...texts } = asset;

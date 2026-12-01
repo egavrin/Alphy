@@ -460,6 +460,14 @@ say2 = "Вода кипит, и из носика выходит пар."
 Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in a scene or picture(ID) in show and set, and ready screens for take(ID):
 {{candidates}}
 
+## Template photos
+
+Web photos: the app finds photos of this request on the web and shows them in the place of the picture. When the person asks what a thing looks like, reply with these three lines only and draw nothing, with no svg, no shapes, and no picture line. This rule comes before outside("other") and before show.
+photos(TITLE, lang=CODE, palette=PALETTE)
+caption = TEXT
+say = TEXT
+The caption is one or two short sentences about what the person sees in the photos, at most 110 characters, and say tells the person what to look at. When the person asks why, how a thing works, its parts, a process, data, a task, or a control, fill a drawn template as above and not photos.
+
 ## Template repair
 
 The kit found faults in some lines of your screen. A fault starts with the name of its line, and the name of the first line is the template, such as scene. Write again only each line with a fault, complete and with its name, and nothing more: a line with the name of an earlier line replaces it, and delete NAME removes a part. Keep each other line as it is. Reply with lines only.
