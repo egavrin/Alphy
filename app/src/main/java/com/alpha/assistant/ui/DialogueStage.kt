@@ -69,7 +69,8 @@ import com.alpha.assistant.tools.CoveredToolSurface
 import com.alpha.assistant.tools.DIALOGUE_WIDE_DP
 import com.alpha.assistant.tools.DialogueTitle
 import com.alpha.assistant.tools.LocalNodeMark
-import com.alpha.assistant.tools.LocalUnderTitle
+import com.alpha.assistant.tools.LocalStagePhotos
+import com.alpha.assistant.tools.StagePhotos
 import com.alpha.assistant.tools.MiniAppActions
 import com.alpha.assistant.tools.LocalSoundGate
 import com.alpha.assistant.tools.MiniAppContent
@@ -265,10 +266,12 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
         // The photo card takes at most 45% of the stage, so the drawing and its caption show whole under it (photo card fix list, item 1).
         val cardHeight = maxHeight * 0.45f
         val canvasHeight = stageCanvasHeight(if (photos == null) maxHeight else maxHeight - cardHeight - PHOTO_DOTS_HEIGHT - AlphaStyle.space3, fold)
-        val photoSlot: (@Composable (Dp) -> Unit)? = remember(photos, uriHandler, cardHeight) {
-            photos?.let { card -> { bleed -> PhotoCardContent(card, bleed, cardHeight) { url ->
-                if (validSourceUrl(url)) runCatching { uriHandler.openUri(url) }.onFailure { linkError = true } else linkError = true
-            } } }
+        val photoSlot = remember(photos, uriHandler, cardHeight) {
+            photos?.let { card -> StagePhotos({ card.photos.isNotEmpty() }, cardHeight + PHOTO_DOTS_HEIGHT) { bleed, height ->
+                PhotoCardContent(card, bleed, height - PHOTO_DOTS_HEIGHT) { url ->
+                    if (validSourceUrl(url)) runCatching { uriHandler.openUri(url) }.onFailure { linkError = true } else linkError = true
+                }
+            } }
         }
         // Under the last part of the large picture less space stays (AH2).
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
@@ -293,8 +296,8 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
             val work = model.liveWorkCard
             // The frame of a searched data form shows under the work card (move A).
             if (preview != null && work != null) Box(STAGE_ITEM_INSET) { StageWorkCard(work) }
-            // The photo card of the screen stands under its title (photo card plan, R2).
-            CompositionLocalProvider(LocalUnderTitle provides photoSlot) { when {
+            // The photo card of the screen stands under its title, or in the place of a plain picture (photo card plan, R2).
+            CompositionLocalProvider(LocalStagePhotos provides photoSlot) { when {
                 preview != null -> StagePreviewContent(preview.frame, canvasHeight)
                 work != null -> Box(STAGE_ITEM_INSET) { StageWorkCard(work) }
                 // One layer that stays while the change runs, so the app keeps its frames and timers (ToolEngine.acceptDraft).

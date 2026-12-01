@@ -867,9 +867,10 @@ internal const val DIALOGUE_WIDE_DP = 600
  * other parts leave (stage 6, F1). [play] is the index of the play row of a moving scene in [main] (playRow), or null. [panel] is the index
  * in [main] of the title of a task screen (a text with the emphasis task, stage B, B5): each part after it forms the task panel. [joined] is
  * the index of the row of controls of a task screen that shares one row with the button after it on a compact width (fix round 1, L1).
+ * [plain]: the drawing has only text under it in [main], so web photos may take its place (photo card, the owner, 2026-12-01).
  */
 internal data class DialogueSplit(val leading: List<Int>, val main: List<Int>, val side: List<Int>, val drawing: Boolean = false,
-    val play: Int? = null, val panel: Int? = null, val joined: Int? = null)
+    val play: Int? = null, val panel: Int? = null, val joined: Int? = null, val plain: Boolean = false)
 
 /**
  * The mark of the stage height in a bound (stage 6, F1): the phone stage measures its column with a maximum height of its own height plus
@@ -1023,8 +1024,10 @@ internal fun dialogueSplit(root: JSONObject): DialogueSplit? {
         ?.takeIf { drawing }
     val joined = panel?.let { main.zipWithNext().lastOrNull() }
         ?.takeIf { (row, button) -> items[row].optString("type") == "row" && items[button].optString("type") == "button" }?.first
+    // A plain picture: a drawing with only text under it, so no control, play row, or task acts on it.
+    val plain = drawing && panel == null && main.drop(1).all { items[it].optString("type") == "text" }
     return DialogueSplit(leading, main, (leading.size until items.size).filter { it !in main }, drawing, main.drop(1).firstOrNull { playRow(items[it]) },
-        panel, joined)
+        panel, joined, plain)
 }
 
 /**
@@ -1175,20 +1178,23 @@ private val CHAT_PREVIEW_HEIGHT = 320.dp
 }
 
 /**
- * What the dialogue stage draws under the title of its screen, or null: the photo card of web photos (photo card plan, R2). It gets the side
- * padding of the column of the title, which it may reach past.
+ * The web photos of the screen of the dialogue stage (photo card plan, R2). [ready] is true once the first photo is decoded. [card] draws the
+ * photo card with its dots at most [height] high, reaching [bleed] past its column at each side. Under the title it is [underTitle] high.
  */
-internal val LocalUnderTitle = staticCompositionLocalOf<(@Composable (bleed: Dp) -> Unit)?> { null }
+internal class StagePhotos(val ready: () -> Boolean, val underTitle: Dp, val card: @Composable (bleed: Dp, height: Dp) -> Unit)
+
+/** The web photos of the screen that the dialogue stage shows, or null. */
+internal val LocalStagePhotos = staticCompositionLocalOf<StagePhotos?> { null }
 
 /**
  * The title of an app on the dialogue stage, on one line (Stage A, AH7): a designed cut. The stage draws no title of its own. Under it stands
- * what the stage gives in [LocalUnderTitle], with [bleed], the side padding of the column of the title.
+ * the photo card of [LocalStagePhotos] when [photos], with [bleed], the side padding of the column of the title.
  */
-@Composable internal fun DialogueTitle(text: String, modifier: Modifier = Modifier, bleed: Dp = 0.dp) {
-    val under = LocalUnderTitle.current
+@Composable internal fun DialogueTitle(text: String, modifier: Modifier = Modifier, bleed: Dp = 0.dp, photos: Boolean = true) {
+    val under = LocalStagePhotos.current?.takeIf { photos }
     if (under == null) TitleLine(text, modifier)
     else Column(modifier.fillMaxWidth().testTag(DIALOGUE_TITLE_TAG), verticalArrangement = Arrangement.spacedBy(AlphaStyle.space3)) {
-        TitleLine(text, Modifier); under(bleed)
+        TitleLine(text, Modifier); under.card(bleed, under.underTitle)
     }
 }
 
@@ -1221,15 +1227,24 @@ internal const val DIALOGUE_TITLE_TAG = "dialogue_title"
         // parts is in its place from the first frame of its stream (kit `first`, fix round 1, R6).
         val reserve = if (!large || !LocalStageStream.current || split.panel != null) 0.dp
             else 48.dp + gap * 2 + with(LocalDensity.current) { MaterialTheme.typography.bodyLarge.lineHeight.toDp() } * captionLines()
+        // Web photos take the place of a plain large picture once the first photo comes: a drawing of the same thing under the photos repeats
+        // it (the owner, 2026-12-01). A drawing with controls, a play row, or a task keeps its place, and the photos stand under the title.
+        val photos = LocalStagePhotos.current
+        val inPlace = photos != null && large && split.plain
+        val swapped = inPlace && photos?.ready() == true
         // Under a photo card the drawing takes the height that is left, with no floor, so it shows whole (photo card fix list, item 1).
-        val floor = if (LocalUnderTitle.current != null) 0.dp else minOf(maxWidth, with(LocalDensity.current) { (space ?: 0).toDp() }) * 0.6f
+        val floor = if (photos != null && !inPlace) 0.dp else minOf(maxWidth, with(LocalDensity.current) { (space ?: 0).toDp() }) * 0.6f
         if (space != null) FittedColumn(space, gap, if (large) padding else 0.dp, reserve) {
             CompositionLocalProvider(LocalLargeStage provides large, LocalTaskScreen provides (split.panel != null)) {
             split.leading.forEach { renderChild(it, Modifier) }
-            title?.let { DialogueTitle(it, bleed = padding) }
+            title?.let { DialogueTitle(it, bleed = padding, photos = !inPlace) }
             // The title of a task shows only as the title of the screen. Its controls row and its button share one row (fix round 1, L1).
             (split.main + split.side).sorted().filter { it != split.panel && (split.joined == null || it != split.joined + 1) }.forEach {
                 when {
+                    it == split.main.first() && swapped -> BoxWithConstraints(Modifier.layoutId(DRAWING)) {
+                        // The card already reaches the gutter: the column measures the drawing [padding] wider at each side.
+                        checkNotNull(photos).card(0.dp, with(LocalDensity.current) { (fitSpace(constraints.maxHeight) ?: 0).toDp() })
+                    }
                     it == split.main.first() -> CompositionLocalProvider(LocalPictureFloor provides floor, LocalStagePicture provides large) {
                         renderChild(it, Modifier.layoutId(DRAWING))
                     }

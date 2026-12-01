@@ -17,6 +17,7 @@ Implementation choices that the owner saw with the target:
 - Before the photos arrive, the card shows «Ищу фото…» on the stage color.
 - A screen with a large picture of the base gets no card, as before (`LibrarySearch.hasPicture`).
 - A screen whose large picture the model drew gets the photo card above that picture. The drawn picture stays.
+  - Changed by the owner on 2026-12-01 («Зачем нам под фотографией из интернета сгенерированное изображение? Кажется, это дубликация»): the photos take the place of a plain drawn picture when the first photo arrives. A drawing with controls, a play row, or a task keeps its place, with the card under the title.
 
 Base: commit 28ca4145 (Exa search, `webPicturesOn = false`, `WebPictures`, `ExaSearch.pictures`, `smallerPicture`).
 

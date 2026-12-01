@@ -20,6 +20,7 @@ import com.alpha.assistant.cloud.WebPicture
 import com.alpha.assistant.data.Source
 import com.alpha.assistant.tools.AgentScriptProvider
 import com.alpha.assistant.tools.DIALOGUE_TITLE_TAG
+import com.alpha.assistant.tools.STAGE_PICTURE_TAG
 import com.alpha.assistant.tools.photoDir
 import com.alpha.assistant.voice.FakeLiveTransport
 import com.alpha.assistant.voice.LIVE_STARTED
@@ -132,6 +133,38 @@ class PhotoCardWorkflowTest {
             assertEquals(5, times.getInt("photos"))
             assertTrue(times.toString(), times.getLong("firstPhotoMs") > 0)
         } }
+    }
+
+    /**
+     * The photos take the place of a plain picture (the owner, 2026-12-01): a drawing of the same thing under the photos repeats it. Until the
+     * first photo the drawing shows alone, with no «Ищу фото…» over it. Then the card stands in its place, and the caption stays under it.
+     */
+    @Test fun photosTakeThePlaceOfAPlainPicture() {
+        val release = CompletableDeferred<Unit>()
+        val talk = PhotoTalk(plainPicture()) { release.await(); WOMBAT_PHOTOS }
+        serve()
+        shell.live(talk) { scenario, model, _ ->
+            val before = shell.messages(model).size
+            socket.say(WOMBAT, "d1", 100)
+            shell.waitForTheAnswer(model, before)
+            shell.shown(model)
+            robot.waitUntil(30_000) { robot.composed(scenario, STAGE_PICTURE_TAG) && robot.composedTextIn(scenario, STAGE, PLAIN_CAPTION) }
+            robot.awaitFrames(10)
+            assertFalse(robot.composed(scenario, PHOTO_CARD_TAG))
+            assertFalse(robot.composed(scenario, DIALOGUE_TITLE_TAG))
+            val picture = robot.composedBounds(scenario, STAGE_PICTURE_TAG).first
+            release.complete(Unit)
+            robot.waitUntil(15_000) { dots(scenario) == 5 }
+            assertFalse(robot.composed(scenario, STAGE_PICTURE_TAG))
+            // Nothing stands under the title: the card is where the picture was, and the caption stays under it.
+            assertFalse(robot.composed(scenario, DIALOGUE_TITLE_TAG))
+            val card = cardBounds(scenario)
+            // The card starts where the card of the picture started: the canvas sits at most a padding below it.
+            assertTrue("card $card, picture $picture", card.top <= picture.top && picture.top - card.top < 100)
+            assertTrue(robot.composedTextIn(scenario, STAGE, PLAIN_CAPTION))
+            assertTrue("the caption is under the card", checkNotNull(robot.composedBoundsIn(scenario, STAGE) { node ->
+                node.getOrNull(SemanticsProperties.Text)?.any { it.text == PLAIN_CAPTION } == true }).top >= card.bottom)
+        }
     }
 
     @Test fun noPhotoWithin8SecondsTakesTheCardAway() {
@@ -304,6 +337,12 @@ class PhotoCardWorkflowTest {
 
 /** A spoken request whose thing has no picture in the base. */
 internal const val WOMBAT = "Как выглядит вомбат?"
+/** The ship template with no choice: a plain picture with its caption, whose place the photos take. */
+private fun plainPicture() = shipTemplate().lines().filterNot { it.startsWith("control = ") }
+    .joinToString("\n") { it.replace(""", visible=${'$'}/v == "Корабль"""", "") }
+/** The caption of the ship template. */
+private const val PLAIN_CAPTION = "Полый корабль вытесняет достаточно воды, чтобы удержаться на плаву."
+
 /** A spoken request that names a picture of the base (body.human.heart). */
 private const val HEART = "Покажи сердце человека"
 
