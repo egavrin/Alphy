@@ -9,6 +9,7 @@ import com.alpha.assistant.semantic.ContentBase
 import com.alpha.assistant.semantic.testContentBase
 import com.alpha.assistant.tools.AgentScriptProvider
 import com.alpha.assistant.tools.Scripted
+import com.alpha.assistant.tools.SurfaceLabels
 import com.alpha.assistant.tools.TextRecord
 import com.alpha.assistant.tools.send
 import com.alpha.assistant.tools.appfile.plan as appFilePlan
@@ -34,11 +35,12 @@ class TextCheckTest {
     private val arguments = InstrumentationRegistry.getArguments()
     private val out by lazy { File(robot.instrumentation.targetContext.getExternalFilesDir(null), "text-check").apply { mkdirs() } }
 
-    @After fun off() { TextRecord.on = false; TextRecord.clear() }
+    @After fun off() { TextRecord.on = false; TextRecord.clear(); SurfaceLabels.on = true }
 
     /**
      * The four known faults of the design, each a tracked fixture: the labels of the eight-bar chart over each other, the legend that cut a
-     * series name, a light label on a pale ellipse of a picture in the dark theme, and a text on a text in a scene.
+     * series name, a light label on a pale ellipse of a picture in the dark theme, and a text on a text in a scene. Since S4 the host also
+     * places the labels of a model, so the last two have no fault either.
      */
     @Test fun theRedCasesOfTheDesign() {
         val failures = ArrayList<String>()
@@ -46,17 +48,35 @@ class TextCheckTest {
             val faults = result.faults
             when (plan.name) {
                 "eight-bars", "cut-legend" -> if (result.host.isNotEmpty()) failures += "${plan.name} $theme: ${result.host}"
-                // A scene of a model keeps its fault: the check names it, and the host does not move it.
-                "text-on-text" -> if (faults.none { it.kind == TextCheck.ON_A_TEXT && it.part == TextCheck.DRAWING && "Ответ" in it.text && it.other == "Модель" })
-                    failures += "text-on-text $theme: no fault «on a text»: $faults"
-                // The label in the ink of the style sheet reads on the pale ellipse in both themes (SurfaceDrawing readableOn). The light hex label
-                // has no guard: hex on hex is the choice of the model, so the check names it.
-                "pale-ellipse" -> {
-                    if (faults.any { it.text == "Подставка" }) failures += "pale-ellipse $theme: $faults"
-                    if (faults.none { it.kind == TextCheck.FAINT && it.text == "Светлая подпись" }) failures += "pale-ellipse $theme: no fault «faint»: $faults"
-                }
+                // S4: the later text of a scene of a model moves off the earlier one, and the light hex label on the pale ellipse gets an edge.
+                "text-on-text", "pale-ellipse" -> if (faults.isNotEmpty()) failures += "${plan.name} $theme: $faults"
             }
         }
+        assertEquals(failures.joinToString("\n"), emptyList<String>(), failures)
+    }
+
+    /**
+     * S4 (docs/superpowers/plans/2026-12-01-system-fixes.md): the stored model screens of the survey with a label on a text (a chip of a part
+     * and a label of a picture), on a line, on an arrow (the axis title of a survey screen put on its axis), past the edge, and faint in the light
+     * and the dark theme. With the placement off each one has its fault, and with it on no screen has a fault of a drawing.
+     */
+    @Test fun theHostPlacesTheLabelsOfAModel() {
+        val cases = mapOf("s4-chip-on-text" to (TextCheck.ON_A_TEXT to "изменение во времени"), "s4-label-on-text" to (TextCheck.ON_A_TEXT to "Тройная точка"),
+            "s4-label-on-line" to (TextCheck.ON_A_LINE to "1-я оболочка"), "s4-label-on-arrow" to (TextCheck.ON_AN_ARROW to "Температура"),
+            "s4-label-past-edge" to (TextCheck.CUT to "Критическая точка"), "s4-faint-label" to (TextCheck.FAINT to "Солнце"), "s4-faint-dark" to (TextCheck.FAINT to "≈ 68%"))
+        val plans = cases.keys.map(::fixture)
+        val before = HashSet<String>()
+        val failures = ArrayList<String>()
+        for (on in listOf(false, true)) {
+            SurfaceLabels.on = on
+            screens(plans, widths = listOf(PHONE)) { plan, theme, _, result ->
+                val drawings = result.faults.filterNot { it.host }
+                if (on) { if (drawings.isNotEmpty()) failures += "${plan.name} $theme: $drawings" }
+                else { val (kind, text) = cases.getValue(plan.name); if (drawings.any { it.kind == kind && it.text == text }) before += plan.name }
+            }
+        }
+        // Each red case is red with the placement off, in one theme at least.
+        cases.keys.filterNot(before::contains).forEach { failures += "$it: no fault ${cases.getValue(it)} with the placement off" }
         assertEquals(failures.joinToString("\n"), emptyList<String>(), failures)
     }
 
@@ -98,6 +118,8 @@ class TextCheckTest {
         assumeTrue("no files in text-plans", plans.isNotEmpty())
         val widths = arguments.getString("textWidths")?.split(',')?.map { name -> WIDTHS.single { it.name == name } } ?: WIDTHS
         val pictures = arguments.getString("textPictures") != null
+        // `-e labelsOff true` draws the screens with no placement of model labels (S4), for the count and the pictures before.
+        SurfaceLabels.on = arguments.getString("labelsOff") == null
         val survey = File(out, "survey-$tag.jsonl").apply { delete() }
         // A plan whose screen does not come gives a line with its error, and the survey goes on.
         val missed = { plan: Plan, theme: String, width: String, error: String ->

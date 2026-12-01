@@ -1,0 +1,19 @@
+picture("Фазовая диаграмма воды", lang="ru", palette="blue")
+<svg viewBox="0 0 300 300">
+<desc>Схематичная фазовая диаграмма воды: три области, границы фаз и две особые точки.</desc>
+<path d="M42 24 V260 H286" fill="none" stroke="#1E2B28" stroke-width="2"/>
+<path d="M42 243 Q72 235 105 190 M105 190 L78 45 M105 190 Q162 137 226 111" fill="none" stroke="#0E6B5B" stroke-width="3"/>
+<circle cx="105" cy="190" r="4" fill="#E4572E"/>
+<circle cx="226" cy="111" r="4" fill="#E4572E"/>
+<text x="48" y="77" font-size="14" fill="#1E2B28">Лёд</text>
+<text x="132" y="70" font-size="14" fill="#1E2B28">Жидкая вода</text>
+<text x="184" y="225" font-size="14" fill="#1E2B28">Пар</text>
+<path d="M108 193 L129 212" fill="none" stroke="#1E2B28" stroke-width="1"/>
+<text x="130" y="217" font-size="12" fill="#1E2B28">Тройная точка</text>
+<path d="M229 108 L240 92" fill="none" stroke="#1E2B28" stroke-width="1"/>
+<text x="164" y="86" font-size="12" fill="#1E2B28">Критическая точка</text>
+<text x="18" y="160" font-size="14" fill="#1E2B28" transform="rotate(-90 18 160)">Давление</text>
+<text x="120" y="284" font-size="14" fill="#1E2B28">Температура</text>
+</svg>
+caption = "Линии разделяют фазы; в тройной точке сосуществуют все три, а в критической граница жидкости и пара кончается."
+say = "Посмотри, как области фаз воды зависят от температуры и давления."

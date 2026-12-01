@@ -37,6 +37,7 @@ class StyleSheetTest {
         Triple("tools/SurfaceDrawing.kt", "Color.GRAY", "a drawing: the gray of a bitmap that has no muted role yet"),
         Triple("tools/SurfaceDrawing.kt", "Color.parseColor(", "a drawing: a hex color of a plan"),
         Triple("tools/SurfaceDrawing.kt", "Color.argb(", "a drawing: a step or a shadow mixed from a role color"),
+        Triple("tools/SurfaceLabels.kt", "listOf(Color.WHITE, Color.BLACK)", "a drawing: a faint label of a model mixes toward white or black until it reads (S4)"),
         Triple("cloud/CloudProvider.kt", "drawColor(Color.WHITE)", "a picture: a photo with alpha lies on white before it goes to the model"),
         Triple("tools/NativeUiMotion.kt", "Color.Black.copy", "a drawing: the shade of a turned 3D layer"),
         Triple("tools/NativeVideoSurface.kt", "background(Color.Black)", "a picture: the black around a video"),

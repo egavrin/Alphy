@@ -29,7 +29,7 @@ each case: «Давай сделаем 2ю, она проще».
 ## Non-goals
 
 - A change of the labels that a model draws in a scene or a picture. This stage counts their faults by kind, and the count decides
-  the next stage.
+  the next stage. Stage S4 of `docs/superpowers/plans/2026-12-01-system-fixes.md` moves them (section "S4: the host places model labels").
 - A new look of a chart or a plot beyond the placement of its texts.
 - A check of the shell (the drawer, the chat list, the settings).
 
@@ -88,7 +88,8 @@ the ground under most of its letters. In the whole of a shape it keeps the surfa
 - The fixed gate draws 444 screens: no fault of a text that the app places.
 - Designed cuts, each a name in the code: the title of an app on the stage, a chart label shortened at a word, and a label that the kit cut
   at its cap.
-- A label past its cap is cut after a whole word when the words keep half of the cap, else inside its word.
+- A label past its cap is cut after a whole word when the words keep half of the cap, else inside its word. S4 changed this rule: a label is
+  never cut inside a word.
 - A point label of a chart and a series name of a plot keep 32 characters. The prompt still asks the model for the shorter caps.
 
 ## Checks
@@ -99,7 +100,49 @@ the ground under most of its letters. In the whole of a shape it keeps the surfa
   of the science probe, by fault kind and by who placed the text.
 - The same count after the change, and pictures of ten plans before and after.
 
+## S4: the host places model labels
+
+Stage S4 of `docs/superpowers/plans/2026-12-01-system-fixes.md` moves the labels that a model draws, by the rules of the texts of the host.
+
+- One pass (`SurfaceLabels.kt`) runs on each frame of a drawing, after the one style, at the one call in `drawSurfaceLayers`. It reads the
+  texts, the lines, and the arrows of the frame, and a cache on the identity of the commands makes a still screen pay one time.
+- A text of the top level moves when its ink lies on an earlier text, when a line or an arrow crosses it, or when it leaves the drawing.
+  The later text of two moves. A text of a ready thing (a group) and a text in a box of a scheme stay. A chip of a kit mark moves with
+  its text.
+- A move takes the nearest free place: shifts of half a row up to three rows, and of a quarter of its width up to the other side. A
+  free place meets no earlier text, no line by any part of its width, and no mark in part: an opaque dot, disk, box, polygon, or run of a
+  free form (the chip of the label is no mark). It keeps the spacing limits of S4 from each line: 10 units from a straight line and 15 from
+  a curve, for a 12-unit label, scaled by its size. On a curve that goes down, the label goes above it, and on a curve that goes up, below
+  it. With no free place, the label keeps the place of the model.
+- Texts of the top with one anchor, alignment, and size, each at most three rows below the one before, are a column, such as the values
+  of a chart. When one of them has a fault, the whole column moves by one near offset at which each of them is free, or it stays.
+- When no place near has the limits, the nearest place off the line wins, closer than the limits. A place further away gets a leader line
+  from the anchor of the label. A thin model line of the top that leads to a label that moves, or that underlines it and bends away to its
+  thing, goes with the old place, and the host draws a leader from its thing to the new place. A straight line along a label, such as a
+  grid line, is no underline. A leader of a ready thing or an arrow stays: it gets a line from its end, and it never runs into its label at
+  the new place. A thin model line that stops short of a label within its size stays, and the line to a far place goes on from its end.
+- The width table of the kit (`kit/src/neat.js` WIDTHS, with its Cyrillic letters) gives the room of a label. A character of another script
+  takes the width of the font itself. A label wider than the drawing is cut after a whole word.
+- A label that the check calls faint takes a color that reads on the ground under most of its letters: a gray label takes the ink of the
+  theme, a colored label keeps its hue, and the color mixes toward white or black to 4.5 to 1. S4 adds no edge and no halo. Hex on hex
+  is no longer the choice of the model. The dark captions of template-scene-caps4 and template-steps-caps4 take the ink of the theme on their blue band.
+- The kit cuts a label past its cap after a whole word only. A first word longer than the cap stays whole.
+- The check counts a text that a line or an arrow crosses ("on a line", "on an arrow"). A line that ends at the text and stops there is its
+  leader. A grid line that ends at a label after it runs through it is no leader. A ready thing holds its own pairs. An opaque box or
+  disk drawn after a line hides it under a text that it holds whole, such as a chip of a part name, as kit/src/neat.js reads it. A label
+  inside the spacing limits with no crossing is no fault.
+- The pass places each frame by itself. A frame of a game with no label at the top costs nothing, and the cache never keeps a frame alive.
+- Result on the 131 stored plans with a drawing, two themes: 70 faults of drawings at 411dp with the pass off (8 on a text, 52 on a line, 2
+  cut, 8 faint), and 4 with it on at each of 360dp, 411dp, and the fold (411dp measured again after the marks, the columns, and the
+  underlines). The 4 are «6 протонов» and «6 нейтронов» of sci-z-s8-step-5: the
+  labels are wider than the nucleus that holds them, and its outline and two rings leave no free place near.
+
 ## Open
 
 - What a chart shows when its labels fit in no arrangement: the owner sees the choice as a picture.
-- The faults of model-drawn labels: counted here, and their fix is the next stage.
+- The arrow limits of S4 (5 units clear of the source, 11 short of the target) and the least height of a box with text (font × 3, and
+  font × 1.5 for each next line) shape the drawing, not the labels: S4 builds no change of shapes.
+- A label beside a line that moves (a play, a run, or a glide between steps) can jump between frames: the pass reads one frame. The animated
+  plans of the survey have no such label.
+- A mark is its bounds: a free form or a turned box blocks its whole bounds, and a polygon or a free form hides no line under a text.
+- A column with no common free offset near stays whole, with its fault.

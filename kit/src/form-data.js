@@ -20,16 +20,16 @@ const CARD_TEXT = { slot: "cardText", type: "text", what: "the card text", cap: 
 export const cardLine = (word) => ({ name: "card", holds: "card", owner: "card", form: `the card of ${word} is card(TITLE, TEXT)`, forms: { card: [CARD_TITLE, CARD_TEXT] } });
 
 /**
- * A label past cap cut after its last whole word inside cap - 1 characters, with "…" (the text check of the host). When the whole words keep
- * less than half of those characters, the label says too little («Средняя…» for «Средняя температура»), so it is cut inside its word. A first
- * word longer than the cap is cut inside itself too.
+ * A label past cap cut after its last whole word inside cap - 1 characters, with "…" (the text check of the host). A label is never cut
+ * inside a word (stage S4 of docs/superpowers/plans/2026-12-01-system-fixes.md): a first word longer than the cap stays whole, past the cap.
  */
 export function cutLabel(text, cap = DATA_BUDGET.label) {
   const chars = [...text];
   if (chars.length <= cap) return text;
   const head = chars.slice(0, cap - 1).join(""), end = chars[cap - 1] === " " ? head.length : head.lastIndexOf(" ");
-  const words = end > 0 ? head.slice(0, end).trimEnd() : "";
-  return ([...words].length * 2 >= cap - 1 ? words : head.trimEnd()) + "…";
+  if (end > 0) return head.slice(0, end).trimEnd() + "…";
+  const first = text.trimStart().split(/\s+/u)[0];
+  return first === text.trim() ? first : first + "…";
 }
 /** The node of a label cut to cap, or the node itself. */
 const cutNode = (node, cap) => (isText(node) ? { ...node, v: cutLabel(node.v, cap) } : node);

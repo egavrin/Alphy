@@ -15,6 +15,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.graphics.ColorUtils
 import com.alpha.assistant.tools.DesignedCutKey
+import com.alpha.assistant.tools.INK_DOWN
+import com.alpha.assistant.tools.INK_UP
+import com.alpha.assistant.tools.LEADER_REACH
 import com.alpha.assistant.tools.TEXT_CONTRAST
 import com.alpha.assistant.tools.TEXT_MARGIN
 import com.alpha.assistant.tools.TextPartKey
@@ -22,6 +25,8 @@ import com.alpha.assistant.tools.TextRecord
 import com.alpha.assistant.tools.breaksInWord
 import com.alpha.assistant.tools.inkLines
 import com.alpha.assistant.tools.inkOverlap
+import com.alpha.assistant.tools.leads
+import com.alpha.assistant.tools.overLine
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -52,6 +57,9 @@ internal object TextCheck {
     const val CUT = "cut"
     const val BROKEN = "broken"
     const val FAINT = "faint"
+    /** A line or an arrow of a drawing crosses the text (S4). A line that ends at the text is its leader, and a ready thing holds its own pairs. */
+    const val ON_A_LINE = "on a line"
+    const val ON_AN_ARROW = "on an arrow"
     const val DRAWING = "drawing"
     /** A Compose text with no part of a node around it, such as the source line of the stage. */
     const val HOST = "host"
@@ -83,6 +91,7 @@ internal object TextCheck {
         }
         visit(top, HOST, null, null)
         val area = top.boundsInWindow
+        val lined = ArrayList<TextFault>()
         for (canvas in TextRecord.canvases()) {
             val coordinates = canvas.coordinates ?: continue
             val box = coordinates.boundsInWindow()
@@ -100,11 +109,21 @@ internal object TextCheck {
                     val edged = drawn.edge?.let(reads) == true
                     if (!edged && !drawn.under.all(reads)) add(FAINT)
                 }
+                // The ink of a text of a drawing is one line: its em is its height over the ink of a line. A cover hides the line, or holds the text
+                // with it in one ready thing; the slack of a pixel takes the rounding of the two boxes.
+                if (canvas.lines.isNotEmpty()) drawn.ink.firstOrNull()?.let { ink ->
+                    val em = ink.height / (INK_UP + INK_DOWN)
+                    for (line in canvas.lines) {
+                        if (!line.shows(ink, 1f) || leads(ink, line.points, line.half, LEADER_REACH * em) || !overLine(ink, line.points, line.half, margin)) continue
+                        lined += TextFault(if (line.arrow) ON_AN_ARROW else ON_A_LINE, drawn.text, canvas.part)
+                    }
+                }
                 seen += Seen(drawn.text, canvas.part, drawn.ink.map { it.translate(at) }, faults)
             }
         }
         val faults = LinkedHashSet<TextFault>()
         for (one in seen) for (kind in one.own) faults += TextFault(kind, one.text, one.part)
+        faults += lined
         for ((index, b) in seen.withIndex()) for (a in seen.subList(0, index)) {
             if ((a.field != null && a.field == b.field) || a.ink.none { one -> b.ink.any { inkOverlap(one, it, margin) } }) continue
             // A text of a drawing stands inside its canvas: the host cannot move it, so a pair with one is a fault of the drawing.

@@ -69,7 +69,11 @@ internal class TextCanvas(val part: String) {
     @Volatile var coordinates: LayoutCoordinates? = null
     @Volatile var texts: List<DrawnText> = emptyList()
         private set
+    /** The lines and the arrows of a drawing in its last draw pass, in pixels of the canvas (S4). */
+    @Volatile var lines: List<LabelLine> = emptyList()
+        private set
     private var pass = ArrayList<DrawnText>()
+    private var passLines = ArrayList<LabelLine>()
     private val origin = Matrix()
     private val now = Matrix()
     private val box = RectF()
@@ -77,10 +81,11 @@ internal class TextCanvas(val part: String) {
     /** Starts a draw pass. On a native [canvas], its matrix now is the corner of the composable. */
     fun begin(canvas: android.graphics.Canvas? = null) {
         pass = ArrayList()
+        passLines = ArrayList()
         @Suppress("DEPRECATION") canvas?.getMatrix(origin)
         origin.invert(origin)
     }
-    fun end() { texts = pass }
+    fun end() { texts = pass; lines = passLines }
 
     /** A text that Compose laid out and drew at [at], on the color [under]. [designed] names its cut when the text ends in "…". */
     fun add(layout: TextLayoutResult, at: Offset, under: Color, designed: String? = null) {
@@ -95,6 +100,17 @@ internal class TextCanvas(val part: String) {
         box.set(ink)
         now.mapRect(box)
         pass += DrawnText(text, listOf(Rect(box.left, box.top, box.right, box.bottom)), color, under, edge)
+    }
+
+    /** A line of a drawing in the space of [canvas] now: its points are in the units of the drawing (SurfaceLabels). */
+    @Suppress("DEPRECATION")
+    fun addLine(canvas: android.graphics.Canvas, line: LabelLine) {
+        canvas.getMatrix(now)
+        now.postConcat(origin)
+        val points = FloatArray(line.points.size * 2) { if (it % 2 == 0) line.points[it / 2].x else line.points[it / 2].y }
+        now.mapPoints(points)
+        val covers = line.covers.map { box.set(it.box.left, it.box.top, it.box.right, it.box.bottom); now.mapRect(box); Cover(Rect(box.left, box.top, box.right, box.bottom), it.round) }
+        passLines += LabelLine(List(line.points.size) { Offset(points[2 * it], points[2 * it + 1]) }, now.mapRadius(line.half), line.curve, line.arrow, covers)
     }
 }
 

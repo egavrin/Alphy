@@ -60,10 +60,10 @@ test("a long row label is cut after a whole word inside its cap, and the kept li
   expect(named(result.faults, "r1")).toEqual([]);
   expect(result.kept).toContain(`r1 = row("${cut}", ["1", "2", "3"])`);
   expect([...cut].length).toBeLessThanOrEqual(DATA_BUDGET.label);
-  // A first word longer than the cap is cut inside itself: no whole word is left.
-  expect(cutLabel("Электрокардиография сердца")).toBe("Электрокардиогр…");
-  // A cut after a whole word that keeps less than half of the cap says too little: such a label is cut inside its word, as before the text check.
-  expect([cutLabel("Средняя температура"), cutLabel("Очень длинная подпись")]).toEqual(["Средняя темпера…", "Очень длинная…"]);
+  // A label is never cut inside a word (S4): a first word longer than the cap stays whole, and a short first word is all that is left.
+  expect(cutLabel("Электрокардиография сердца")).toBe("Электрокардиография…");
+  expect(cutLabel("Электрокардиография")).toBe("Электрокардиография");
+  expect([cutLabel("Средняя температура"), cutLabel("Очень длинная подпись")]).toEqual(["Средняя…", "Очень длинная…"]);
 });
 
 test("a chart keeps a point label to its own cap, because the host places it, and the mark and the chart hold the same label", async () => {

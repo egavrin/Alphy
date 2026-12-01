@@ -97,7 +97,8 @@ internal fun drawSurfaceLayers(canvas: Canvas,surface: ToolSurface,layers: List<
         // A picture with its own cover is lit by it, not by the card: no lift on the dark card (SurfaceStyle.ownCover).
         val lit=layers.any {SurfaceStyle.ownCover(surface,it.commands)}
         val fills=SurfaceFills(ground ?: background.takeIf {Color.alpha(it)==255})
-        for(layer in layers) {
+        // S4: the host places the labels of the model first, and [record] takes the lines of an opaque layer (SurfaceLabels).
+        for(layer in layers.map {GlideLayer(SurfaceLabels.placed(surface,it.commands,canvas,record.takeIf {_ -> it.alpha>=1f}),it.alpha,it.opaque)}) {
             // [record] takes the texts of an opaque layer only: a layer that fades in or out is not what the frame shows.
             if(layer.alpha>=1f) {drawSurface(canvas,layer.commands,roleColors,images,imagePaint,top=surface,lit=lit,fills=fills,record=record);continue}
             val alpha=Math.round(layer.alpha.coerceIn(0f,1f)*255)
@@ -273,6 +274,8 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
                     edge=listOfNotNull(roleColors["default"],roleColors[GraphicsContract.SURFACE_ROLE]).maxByOrNull {ColorUtils.calculateContrast(it,ink)}
                 }
             }
+            // S4: a label that the text check would call faint, hex on hex too, takes a color that reads, and no edge (SurfaceLabels.readable).
+            if(paint.shader==null && SurfaceLabels.on) SurfaceLabels.readable(c,paint,edge,roleColors,fills.ground,{fills.grounds(it,at,fills.ground).map {g -> g.first}}) {fills.most(it,at)}
         } else if(!c.has("stroke") && c.getString("type") in SurfaceFills.TYPES) {
             val own=GraphicsContract.gradientOf(c)?.getJSONArray("stops")
             if(own==null) fills.add(c,at,!c.getString("color").startsWith("#"),paint.color,null)

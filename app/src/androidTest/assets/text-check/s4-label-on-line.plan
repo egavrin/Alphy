@@ -1,0 +1,17 @@
+picture("Атом углерода-12", lang="ru", palette="teal")
+<svg viewBox="0 0 300 300">
+<desc>Модель атома углерода-12: ядро и шесть электронов на двух оболочках.</desc>
+<circle cx="150" cy="157" r="56" fill="none" stroke="#EBDFCC" stroke-width="2"/>
+<circle cx="150" cy="157" r="106" fill="none" stroke="#EBDFCC" stroke-width="2"/>
+<circle cx="150" cy="157" r="34" fill="#F0A14A"/>
+<text x="150" y="153" font-size="13" text-anchor="middle" fill="#1E2B28">6 протонов</text>
+<text x="150" y="170" font-size="13" text-anchor="middle" fill="#1E2B28">6 нейтронов</text>
+<path d="M144 101 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 M144 213 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 M144 51 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 M144 263 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 M38 157 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 M250 157 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0" fill="#4C8DF6"/>
+<path d="M113 125 L78 106 M187 125 L222 106 M176 179 L218 212" fill="none" stroke="#1E2B28" stroke-width="1"/>
+<text x="26" y="103" font-size="12" fill="#1E2B28">1-я оболочка</text>
+<text x="199" y="103" font-size="12" fill="#1E2B28">2-я оболочка</text>
+<text x="220" y="216" font-size="12" fill="#1E2B28">ядро</text>
+<text x="94" y="23" font-size="13" fill="#1E2B28">синие точки — электроны</text>
+</svg>
+caption = "Углерод-12: 6 протонов, 6 нейтронов и 6 электронов; на оболочках — 2 и 4."
+say = "Посмотри: вокруг ядра расположены два электрона на первой оболочке и четыре на второй."
