@@ -153,9 +153,10 @@ internal class CourseComposerState(
             if (model.attachmentBusy) ProvideTextStyle(MaterialTheme.typography.labelSmall) { StatusLine(Glyph.File, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.composer_image_check)) }
         }
         val colors = MaterialTheme.colorScheme
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = colors.surfaceContainerLow,
-            border = BorderStroke(1.dp, colors.outline)) {
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(3.dp)) {
+        // The bar is a card of the style sheet (target `.send`): the card color, the soft line of a card, and room around the round buttons.
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = colors.surfaceContainer,
+            border = BorderStroke(1.dp, colors.outlineVariant)) {
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(4.dp)) {
                 val singleRow = compact || maxWidth >= 270.dp && LocalDensity.current.fontScale < 1.4f
                 Column {
                     if (ownsVoice && model.voice.active && model.voice.oneShot) InlineVoiceRecorder(model)
@@ -219,7 +220,8 @@ internal class CourseComposerState(
 
 @Composable internal fun RoundAction(glyph: Glyph, label: String, action: () -> Unit, primary: Boolean = false, enabled: Boolean = true) {
     val colors = MaterialTheme.colorScheme
-    FilledIconButton(onClick = action, enabled = enabled, modifier = Modifier.size(48.dp).semantics { contentDescription = label },
+    // A circle of 40 dp in a touch target of 48 dp (target `.round`): the node of the label keeps the 48 dp.
+    FilledIconButton(onClick = action, enabled = enabled, modifier = Modifier.size(48.dp).semantics { contentDescription = label }.padding(4.dp),
         colors = IconButtonDefaults.filledIconButtonColors(containerColor = if (primary) colors.primary else colors.secondaryContainer,
             contentColor = if (primary) colors.onPrimary else colors.onSecondaryContainer)) {
         AlphaIcon(glyph, color = LocalContentColor.current)
