@@ -68,6 +68,15 @@
     <string name="consent_voice_input">Записи голоса для распознавания речи</string>
     <string name="consent_and_save">Согласиться и сохранить</string>
     <string name="key_delete">Удалить ключ</string>
+    <string name="exa_key_title">Поиск в интернете: ключ Exa</string>
+    <string name="exa_key_ready">Ключ Exa сохранён на устройстве. Поиск и чтение ссылок работают.</string>
+    <string name="exa_key_missing">Ключ Exa не добавлен. Без него поиск в интернете и чтение ссылок выключены.</string>
+    <string name="exa_key_label">Ключ Exa</string>
+    <string name="exa_key_consent">Поисковые запросы и ссылки, которые вы отправляете, уходят в Exa.</string>
+    <string name="exa_key_rejected">Exa отклонил ключ. Проверьте ключ и повторите.</string>
+    <string name="exa_key_no_credit">Ключ Exa сохранён, но на счёте Exa нет средств. Поиск заработает после пополнения.</string>
+    <string name="exa_key_delete">Удалить ключ Exa</string>
+    <string name="exa_key_save">Согласиться и сохранить ключ Exa</string>
     <string name="key_delete_title">Удалить API-ключ?</string>
     <string name="key_delete_text">Облачные функции перестанут работать. Разговоры и черновики сохранятся.</string>
     <string name="delete">Удалить</string>

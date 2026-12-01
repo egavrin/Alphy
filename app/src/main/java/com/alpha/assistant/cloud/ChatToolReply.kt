@@ -280,6 +280,19 @@ Words that begin the answer count as the answer, also when they stop in the midd
     }
 
     /**
+     * A grounded decision without its field missing, and the asked facts that no source states (spec 7.4): 1 to 3 names of at most 120
+     * characters each, or none when the field is absent. A wrong field is a decision fault, so the one correction can fix it.
+     */
+    internal fun groundedMissing(raw: String): Pair<JsonObject, List<String>> {
+        val json = decisionObject(raw)
+        val value = json["missing"] ?: return json to emptyList()
+        val facts = (value as? JsonArray)?.map { item -> (item as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim().orEmpty() }
+            ?.takeIf { list -> list.size in 1..3 && list.all { it.isNotEmpty() && it.length <= 120 } }
+            ?: invalidDecision("decision.missing", "$.missing", jsonType(value))
+        return JsonObject(json - "missing") to facts
+    }
+
+    /**
      * Only the decision of a spoken request with [allowScreen] can have the kind screen, and only one with [allowPress] (a shown screen)
      * the kind press.
      */

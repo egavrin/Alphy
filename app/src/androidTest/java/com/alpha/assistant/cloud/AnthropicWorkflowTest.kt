@@ -95,7 +95,7 @@ class AnthropicWorkflowTest {
         val calls = AtomicInteger()
         val events = CopyOnWriteArrayList<CloudEvent>()
         return LoopbackServer { raw, output -> reply(calls.getAndIncrement(), JSONObject(raw.body), output) }.use { server ->
-            val provider = CloudChatProvider({ AiAccount(AiProvider.ANTHROPIC, key) }, Endpoints { server.url }, recordEmptyCompletion = {})
+            val provider = CloudChatProvider({ AiAccount(AiProvider.ANTHROPIC, key) }, Endpoints { server.url }, exaKey = { EXA_TEST_KEY }, recordEmptyCompletion = {})
             val failure = try {
                 runBlocking { provider.respond(key, request, CloudSession()) { events += it } }
                 null
@@ -184,7 +184,7 @@ class AnthropicWorkflowTest {
     /** The canonical tool descriptions of [request]. The OpenAI wire sends each tool function unchanged. */
     private fun canonicalDescriptions(request: CloudRequest): Map<String, String> =
         LoopbackServer { _, output -> output.responsesHeaders() }.use { server ->
-            runCatching { runBlocking { CloudChatProvider({ AiAccount(AiProvider.OPENAI, key) }, Endpoints { server.url }).respond(key, request, CloudSession()) {} } }
+            runCatching { runBlocking { CloudChatProvider({ AiAccount(AiProvider.OPENAI, key) }, Endpoints { server.url }, exaKey = { EXA_TEST_KEY }).respond(key, request, CloudSession()) {} } }
             val tools = JSONObject(server.requests.first().body).getJSONArray("tools")
             List(tools.length(), tools::getJSONObject).associate { it.getString("name") to it.getString("description") }
         }
@@ -457,14 +457,12 @@ class AnthropicWorkflowTest {
         for (name in listOf("temperature", "top_p", "top_k")) assertFalse(name, request.json.has(name))
     }
 
-    private val searchTool = "web_search_20260209"
+    /** The search of an Anthropic chat goes to Exa (spec 7.1), with the Exa key and no Anthropic key. */
+    private val Request.isSearch get() = path == "/search" && headers["x-api-key"] == EXA_TEST_KEY
 
-    private val Request.isSearch get() = json.optJSONArray("tools")?.getJSONObject(0)?.optString("type") == searchTool
+    private fun searchReply(url: String) = exaReply(exaResult(url))
 
-    private fun searchReply(url: String) = anthropicSearchReply(listOf(anthropicResult(url, "Page")), listOf(anthropicCited("Fact.", url to "Cited")),
-        JSONArray().put(sourceEntry(url, "Page")).toString())
-
-    @Test fun searchRoundsReplayThinkingAroundAnthropicSearch() {
+    @Test fun searchRoundsReplayThinkingAroundExaSearch() {
         val thinking = JSONObject().put("type", "thinking").put("thinking", "").put("signature", "sig-search")
         val url = "https://example.com/page"
         val request = CloudRequest(listOf(CloudTurn("user", "Find the fact.")), true, "Reply in one line.")
@@ -480,7 +478,6 @@ class AnthropicWorkflowTest {
         assertEquals(3, exchange.requests.size)
         val (first, search, second) = exchange.requests
         assertTrue(search.isSearch)
-        assertFalse(search.json.getBoolean("stream"))
         assertReplayPrefix(first, second)
         val assistant = second.messages[first.messages.size]
         assertEquals(thinking.toString(), assistant.getJSONArray("content").getJSONObject(0).toString())
@@ -489,14 +486,14 @@ class AnthropicWorkflowTest {
         assertEquals(listOf(url), found.sources.map { it.url })
     }
 
-    @Test fun searchPlanOfTwoCallsRunsTwoAnthropicSearches() {
+    @Test fun searchPlanOfTwoCallsRunsTwoExaSearches() {
         val request = decisionRequest().copy(search = true, weatherLocation = { error("No location in this test.") })
         val urls = listOf("https://example.com/paris", "https://example.org/rome")
         var searches = 0
         val exchange = exchange(request) { index, body, output ->
             val format = body.optJSONObject("output_config")?.optJSONObject("format")?.toString().orEmpty()
             when {
-                body.optJSONArray("tools")?.getJSONObject(0)?.optString("type") == searchTool -> output.jsonResponse(searchReply(urls[searches++]))
+                body.optString("type") == "auto" && body.has("numResults") -> output.jsonResponse(searchReply(urls[if (body.getString("query") == "Paris weather") 0 else 1].also { searches++ }))
                 index == 0 -> output.anthropicText(structuredCalls("submit_chat_decision" to decision("Hello").put("search", "required")))
                 format.contains("\"web_search\"") -> output.anthropicText(structuredCalls("web_search" to JSONObject().put("query", "Paris weather"),
                     "web_search" to JSONObject().put("query", "Rome weather")))
@@ -505,6 +502,8 @@ class AnthropicWorkflowTest {
         }
         assertEquals(2, exchange.requests.count { it.isSearch })
         assertEquals(2, searches)
-        assertEquals(listOf("searching", "found", "searching", "found"), exchange.events.filterIsInstance<CloudEvent.Search>().map { it.status })
+        // Both queries start at once, and their results show in the order of the queries.
+        assertEquals(listOf("searching", "searching", "found", "found"), exchange.events.filterIsInstance<CloudEvent.Search>().map { it.status })
+        assertEquals(urls, exchange.events.filterIsInstance<CloudEvent.Search>().flatMap { it.sources }.map { it.url })
     }
 }

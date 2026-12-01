@@ -49,7 +49,7 @@ internal class OkHttpLiveTransport : LiveTransport {
                     // Only the status and fixed texts leave here: a throwable message could echo the request.
                     val status = response?.code
                     listener.onFailure(status,
-                        if (status != null) providerFailure(AiProvider.OPENAI, status, null, false).message
+                        if (status != null) providerFailure(AiProvider.OPENAI, status, null).message
                         else "Нет соединения с голосовым режимом.")
                 }
             })

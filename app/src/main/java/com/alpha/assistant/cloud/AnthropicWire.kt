@@ -240,7 +240,7 @@ internal class AnthropicWire(
                 "message_delta" -> (event.getJSONObject("delta").opt("stop_reason") as? String)?.let { stopReason = it }
                 "message_stop" -> done = true
                 // Decision 8: a stream error maps as the HTTP error of its type would. The partial text is dropped.
-                "error" -> throw providerFailure(provider, ERROR_STATUS[event.optJSONObject("error")?.optString("type").orEmpty()] ?: 500, data, false)
+                "error" -> throw providerFailure(provider, ERROR_STATUS[event.optJSONObject("error")?.optString("type").orEmpty()] ?: 500, data)
             }
         }
         session.checkActive(currentCoroutineContext())

@@ -50,7 +50,7 @@ def adb_command(adb, *args, serial="emulator-5556"):
 
 
 def child_environment():
-    return {key: value for key, value in os.environ.items() if key not in PROVIDER_KEYS.values()}
+    return {key: value for key, value in os.environ.items() if key not in PROVIDER_KEYS.values() and key != "EXA_API_KEY"}
 
 
 def semantic_chunk_count(dump):
@@ -142,10 +142,21 @@ def transfer_key(adb, run_id, account, *, serial="emulator-5556"):
     provider, key = account
     if provider not in PROVIDER_KEYS or not re.fullmatch(r"[!-~]+", key) or len(provider) + 1 + len(key) > 8192:
         raise RuntimeError("The AI account has an invalid credential envelope.")
-    payload = bytearray(f"{provider}\n{key}".encode("ascii"))
+    send_envelope(adb, "compose-credential-" + run_id, bytearray(f"{provider}\n{key}".encode("ascii")), serial)
+
+
+def transfer_exa_key(adb, run_id, key, *, serial="emulator-5556"):
+    """Sends the Exa key as `exa\\n<key>` through a second one-use ADB peer, after the device reports exaReady."""
+    if not re.fullmatch(r"[!-~]+", key) or len(key) > 8188:
+        raise RuntimeError("The Exa key has an invalid credential envelope.")
+    send_envelope(adb, "compose-credential-" + run_id + "-exa", bytearray(f"exa\n{key}".encode("ascii")), serial)
+
+
+def send_envelope(adb, name, payload, serial):
+    """Writes [payload] once to the abstract socket [name] of the device, then zeroes it and removes the forward."""
     port = None
     try:
-        result = subprocess.run(adb_command(adb, "forward", "tcp:0", "localabstract:compose-credential-" + run_id, serial=serial),
+        result = subprocess.run(adb_command(adb, "forward", "tcp:0", "localabstract:" + name, serial=serial),
                                 check=True, capture_output=True, text=True, env=child_environment())
         port = int(result.stdout.strip())
         with socket.create_connection(("127.0.0.1", port), timeout=5) as connection:
@@ -248,14 +259,27 @@ def live_instrumentation(args, run_id, evidence, manifest, extras):
         with (directory / "instrumentation.log").open("w") as log:
             process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=child_environment())
             deadline = time.monotonic() + 1500
+            # A test that searches the web asks for the Exa key after the account (phase exaReady). Other tests go on to "running".
+            exa = "pending"
             while process.poll() is None and time.monotonic() < deadline:
-                if account is not None:
+                if account is not None or exa == "pending":
                     probe = subprocess.run(device("shell", "cat", remote + "/report.json"), capture_output=True,
                                            text=True, timeout=20, env=child_environment())
-                    if probe.returncode == 0 and json.loads(probe.stdout).get("phase") == "credentialReady":
+                    phase = json.loads(probe.stdout).get("phase") if probe.returncode == 0 else None
+                    if account is not None and phase == "credentialReady":
                         transfer_key(args.adb, run_id, account, serial=args.serial)
                         account = None
-                time.sleep(0.25 if account is not None else 1)
+                    elif account is None and phase == "exaReady":
+                        key = dotenv_value("EXA_API_KEY")
+                        if key is None:
+                            raise RuntimeError("EXA_API_KEY is absent from the process environment and ~/.env.")
+                        transfer_exa_key(args.adb, run_id, key, serial=args.serial)
+                        key = None
+                        exa = "sent"
+                        manifest["exa"] = True
+                    elif account is None and phase not in (None, "credentialReady"):
+                        exa = "unused"
+                time.sleep(0.25 if account is not None or exa == "pending" else 1)
             if process.poll() is None:
                 raise RuntimeError("The live workflow timed out.")
         read_device("pull", remote + "/.", str(directory))

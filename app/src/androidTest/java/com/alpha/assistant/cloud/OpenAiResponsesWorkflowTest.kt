@@ -99,7 +99,7 @@ internal fun assertCancelClosesStream(provider: AiProvider, cancelMillis: Long, 
         try { repeat(40) { output.write(": keep-alive\n\n".toByteArray()); output.flush(); Thread.sleep(50) } }
         catch (_: IOException) { closed.countDown() }
     }.use { server ->
-        val chat = CloudChatProvider({ AiAccount(provider, key) }, Endpoints { server.url })
+        val chat = CloudChatProvider({ AiAccount(provider, key) }, Endpoints { server.url }, exaKey = { EXA_TEST_KEY })
         val request = CloudRequest(listOf(CloudTurn("user", "Hi")), false, "Reply in one line.")
         val failure = try {
             runBlocking {
@@ -136,10 +136,12 @@ class OpenAiResponsesWorkflowTest {
         val calls = AtomicInteger()
         val events = CopyOnWriteArrayList<CloudEvent>()
         return LoopbackServer { raw, output ->
-            assertEquals("Bearer $key", raw.headers["authorization"])
+            // Exa gets only its own key, and the chat provider gets only the account key.
+            if (raw.path == "/search") { assertEquals(EXA_TEST_KEY, raw.headers["x-api-key"]); assertNull(raw.headers["authorization"]) }
+            else { assertEquals("Bearer $key", raw.headers["authorization"]); assertNull(raw.headers["x-api-key"]) }
             reply(calls.getAndIncrement(), JSONObject(raw.body), output)
         }.use { server ->
-            val provider = CloudChatProvider({ AiAccount(AiProvider.OPENAI, key) }, Endpoints { server.url }, recordEmptyCompletion = {})
+            val provider = CloudChatProvider({ AiAccount(AiProvider.OPENAI, key) }, Endpoints { server.url }, exaKey = { EXA_TEST_KEY }, recordEmptyCompletion = {})
             val failure = try {
                 runBlocking { provider.respond(key, request, session) { events += it } }
                 null
@@ -274,13 +276,13 @@ class OpenAiResponsesWorkflowTest {
         val exchange = exchange(request) { index, _, output ->
             when (index) {
                 0 -> output.responsesCall("call_search", "web_search", "{\"query\":\"news\"}", reasoning)
-                1 -> output.jsonResponse(openAiSearchReply(JSONArray().put(sourceEntry(source, "News")).toString(), listOf(source)))
+                1 -> output.jsonResponse(exaReply(exaResult(source, "News")))
                 else -> output.responsesText("News [1]")
             }
         }
         assertNull(exchange.failure)
         assertEquals(3, exchange.requests.size)
-        assertEquals("web_search", exchange.requests[1].json.getJSONArray("tools").getJSONObject(0).getString("type"))
+        assertEquals("auto", exchange.requests[1].json.getString("type"))
         val input = exchange.requests[2].input
         val replayed = input.indexOfFirst { it.optString("type") == "reasoning" }
         assertTrue("The round after the search has no reasoning item.", replayed >= 0)
@@ -396,7 +398,7 @@ class OpenAiResponsesWorkflowTest {
         val streaming = CountDownLatch(1)
         val release = CountDownLatch(1)
         stallingResponses(release, "Done") { responsesStart("Hel") }.use { server ->
-            val provider = CloudChatProvider({ AiAccount(AiProvider.OPENAI, key) }, Endpoints { server.url }, recordEmptyCompletion = {})
+            val provider = CloudChatProvider({ AiAccount(AiProvider.OPENAI, key) }, Endpoints { server.url }, exaKey = { EXA_TEST_KEY }, recordEmptyCompletion = {})
             val session = CloudSession()
             val request = appFileRequest(CloudGenerationStage.APP_FILE)
             try {

@@ -127,6 +127,15 @@ internal class LibrarySearch(
         return capped(permitted.filter { match[it] > 0f }.sortedByDescending { match[it] }.map(entries::get), count)
     }
 
+    /**
+     * True when the base has a picture of [request] (spec 7.6): all words of a name of a picture stand in the request, as «покажи флейту» names
+     * the flute. Then the screen gets no web photos. The ranked list of the vectors is no test of this: it always has candidates.
+     */
+    fun hasPicture(request: String): Boolean {
+        val stems = stems(request)
+        return entries.any { it.kind == "picture" && it.nameStems.any(stems::matchesPhrase) }
+    }
+
     /** Starts the search of [request] in [scope] and its word match beside it: the caller waits for them with [within]. */
     fun query(request: String, scope: CoroutineScope): LibraryQuery =
         LibraryQuery(scope.async { found(request) }, scope.async { LibraryFound(words(request), LibraryFound.WORDS) })

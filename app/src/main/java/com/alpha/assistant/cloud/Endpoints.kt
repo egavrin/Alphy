@@ -2,20 +2,36 @@ package com.alpha.assistant.cloud
 
 import java.net.URI
 
+/** The production base of Exa, the one search service of every chat provider (docs/superpowers/specs/2026-12-01-exa-search-design.md, 7.1). */
+internal const val EXA_BASE = "https://api.exa.ai"
+
 /** Base URL of each provider. Tests replace it with a loopback server. */
 internal fun interface Endpoints {
     fun base(provider: AiProvider): String
+
+    /**
+     * The Exa base: the loopback base of a test endpoint, so one loopback server answers the chat and the search, else production. No test
+     * endpoint sends its Exa request to production by omission.
+     */
+    fun exa(): String = AiProvider.entries.firstNotNullOfOrNull { provider -> runCatching { base(provider) }.getOrNull()?.takeIf(::loopback) } ?: EXA_BASE
 
     companion object {
         val PRODUCTION = Endpoints { it.profile.baseUrl }
     }
 }
 
+private fun loopback(base: String): Boolean =
+    runCatching { URI(base) }.getOrNull()?.let { it.scheme == "http" && it.host in listOf("127.0.0.1", "localhost") } == true
+
 /** Returns the base URL only when it is the provider production URL or plain HTTP on loopback. */
-internal fun Endpoints.checked(provider: AiProvider): String {
-    val base = base(provider)
+internal fun Endpoints.checked(provider: AiProvider): String = checkedBase(base(provider), provider.profile.baseUrl)
+
+/** The Exa base, only when it is the Exa production URL or plain HTTP on loopback: the Exa key goes to no other host. */
+internal fun Endpoints.checkedExa(): String = checkedBase(exa(), EXA_BASE)
+
+private fun checkedBase(base: String, production: String): String {
     val uri = URI(base)
     require(uri.userInfo == null && uri.query == null && uri.fragment == null)
-    require(base == provider.profile.baseUrl || (uri.scheme == "http" && uri.host in listOf("127.0.0.1", "localhost")))
+    require(base == production || loopback(base))
     return base
 }

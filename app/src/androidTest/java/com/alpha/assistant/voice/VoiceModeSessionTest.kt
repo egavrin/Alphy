@@ -708,7 +708,7 @@ class VoiceModeSessionTest {
             Case("connection_lost", connection, closeSent = false) { it.socket.emit(closed("connection_lost")) },
             Case("socket failure", connection, closeSent = false) { it.socket.fail(null) },
             Case("socket closed", connection, closeSent = false) { it.socket.closeRemote() },
-            Case("refused key", providerFailure(AiProvider.OPENAI, 401, null, false).text(context), settingsRequired = true, closeSent = false) {
+            Case("refused key", providerFailure(AiProvider.OPENAI, 401, null).text(context), settingsRequired = true, closeSent = false) {
                 it.socket.fail(401)
             },
             Case("error event", text(R.string.live_voice_failed)) {

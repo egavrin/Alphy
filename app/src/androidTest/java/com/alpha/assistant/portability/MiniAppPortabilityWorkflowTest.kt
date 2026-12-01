@@ -62,11 +62,11 @@ class MiniAppPortabilityWorkflowTest {
             ToolStore(app, databases[0]).use { original ->
                 original.saveTool(saved, revision = true)
                 original.setNetworkGrant(saved.id, true)
-                val source = ToolEngine(original, ToolGenerationService(CloudChatProvider(SecureKeyStore(app), AiModels(app)), SandboxClient(app)))
+                val source = ToolEngine(original, ToolGenerationService(CloudChatProvider(SecureKeyStore(app), AiModels(app), SecureKeyStore.exa(app)), SandboxClient(app)))
                 for ((index, includeState) in listOf(false, true).withIndex()) {
                     val archive = ByteArrayOutputStream().also { source.exportPortable(saved, includeState, it) }.toByteArray()
                     ToolStore(app, databases[index + 1]).use { destination ->
-                        val engine = ToolEngine(destination, ToolGenerationService(CloudChatProvider(SecureKeyStore(app), AiModels(app)), SandboxClient(app)))
+                        val engine = ToolEngine(destination, ToolGenerationService(CloudChatProvider(SecureKeyStore(app), AiModels(app), SecureKeyStore.exa(app)), SandboxClient(app)))
                         assertTrue(runCatching { engine.importPortable(malformed.inputStream()) }.isFailure)
                         assertTrue(destination.tools().isEmpty())
                         val imported = engine.importPortable(archive.inputStream())

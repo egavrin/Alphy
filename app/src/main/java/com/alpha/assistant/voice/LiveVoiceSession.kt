@@ -461,7 +461,7 @@ internal class LiveVoiceSession(
         override fun onText(text: String) { val event = LiveProtocol.parse(text); onMain(token) { handle(event) } }
         override fun onFailure(status: Int?, message: String) = onMain(token) {
             if (status == null) { if (!retryWithoutTriggers(socketOpen = false)) end(string(R.string.live_voice_connection), socketOpen = false) }
-            else end(message, providerFailure(AiProvider.OPENAI, status, null, false).code in KEY_ERRORS, socketOpen = false)
+            else end(message, providerFailure(AiProvider.OPENAI, status, null).code in KEY_ERRORS, socketOpen = false)
         }
         override fun onClosed() = onMain(token) { if (!retryWithoutTriggers(socketOpen = false)) end(string(R.string.live_voice_connection), socketOpen = false) }
     }

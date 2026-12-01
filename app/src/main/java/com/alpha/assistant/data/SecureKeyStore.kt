@@ -16,14 +16,21 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** Errors preserve ciphertext. A failed read must never create a replacement key. The consent record is written and removed with the key. */
 class SecureKeyStore(context: Context, name: String = "alpha_ai_credentials", private val alias: String = "alpha.ai.v1") {
+    companion object {
+        /** The store of the Exa key (spec 7.7): independent of the AI key, so a clear of one keeps the other. */
+        fun exa(context: Context) = SecureKeyStore(context, "alpha_exa", "alpha.exa.v1")
+    }
     private val preferences = context.getSharedPreferences(name, Context.MODE_PRIVATE)
     // The user saves a key with «Согласиться и сохранить», so one commit stores the key and the consent.
-    @Synchronized internal fun save(value: String, provider: AiProvider): Result<Unit> = runCatching {
+    @Synchronized internal fun save(value: String, provider: AiProvider): Result<Unit> = write(value, provider.id)
+    /** Saves the key of a search service, such as Exa, with its consent (spec 7.7). It has no AI provider, so [account] of this store fails. */
+    @Synchronized internal fun saveSearchKey(value: String): Result<Unit> = write(value, null)
+    private fun write(value: String, provider: String?): Result<Unit> = runCatching {
         require(value.isNotBlank()) { "API key cannot be blank" }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key(create = true)) }
         val ciphertext = cipher.doFinal(value.trim().toByteArray(Charsets.UTF_8))
         check(preferences.edit().putString("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
-            .putString("iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP)).putString("provider", provider.id).putString("consent", "1").commit()) { "Credential write failed" }
+            .putString("iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP)).putString("provider", provider).putString("consent", "1").commit()) { "Credential write failed" }
     }
     @Synchronized fun consented(): Boolean = preferences.getString("consent", null) == "1"
     // The IV changes with each credential write and contains no key material.

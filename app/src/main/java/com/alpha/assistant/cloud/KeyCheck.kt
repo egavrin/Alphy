@@ -6,7 +6,9 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Request
 import okhttp3.Response
 import org.json.JSONObject
@@ -48,15 +50,30 @@ private fun Response.hasBalance(): Boolean = runCatching {
 }.getOrDefault(true)
 
 /** Asks the selected provider whether the key works. It sends one request and never logs the key. */
-internal suspend fun checkKey(account: AiAccount, endpoints: Endpoints = Endpoints.PRODUCTION): KeyCheck {
-    val request = account.request(endpoints.checked(account.provider))
-    return suspendCancellableCoroutine { continuation ->
+internal suspend fun checkKey(account: AiAccount, endpoints: Endpoints = Endpoints.PRODUCTION): KeyCheck =
+    send(account.request(endpoints.checked(account.provider))) { it.result(account.provider) }
+
+/** Asks Exa whether [key] works with one search of 1 result, about $0.005 (spec 7.7): 401 is rejected and 402 is no credit. */
+internal suspend fun checkExaKey(key: String, endpoints: Endpoints = Endpoints.PRODUCTION): KeyCheck {
+    val body = JSONObject().put("query", "Exa").put("type", "auto").put("numResults", 1).toString()
+        .toRequestBody("application/json".toMediaType())
+    val request = Request.Builder().url(endpoints.checkedExa() + "/search").header("x-api-key", key).post(body).build()
+    return send(request) { response ->
+        when (response.code) {
+            401, 403 -> KeyCheck.REJECTED
+            402 -> KeyCheck.NO_CREDIT
+            200 -> KeyCheck.ACCEPTED
+            else -> KeyCheck.UNREACHABLE
+        }
+    }
+}
+
+private suspend fun send(request: Request, result: (Response) -> KeyCheck): KeyCheck =
+    suspendCancellableCoroutine { continuation ->
         val call = client.newCall(request)
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) = continuation.resume(KeyCheck.UNREACHABLE)
-            override fun onResponse(call: Call, response: Response) =
-                continuation.resume(response.use { it.result(account.provider) })
+            override fun onResponse(call: Call, response: Response) = continuation.resume(response.use(result))
         })
     }
-}

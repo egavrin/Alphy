@@ -225,6 +225,24 @@ class HarnessBoundaries(unittest.TestCase):
             harness.transfer_key("adb", "synthetic-run", ("openai", longest))
         self.assertEqual(4 + 8192, len(payloads[0]))
 
+    def test_exa_transfer_uses_its_own_socket_and_never_places_the_key_in_commands(self):
+        sentinel = "synthetic-exa-transfer"
+        payloads = []
+        with patch.dict(harness.os.environ, {"EXA_API_KEY": sentinel}), \
+                patch.object(harness.subprocess, "run", return_value=Mock(stdout="12345\n", returncode=0)) as execute, \
+                patch.object(harness.socket, "create_connection", return_value=self.connection(payloads)):
+            harness.transfer_exa_key("adb", "synthetic-run", sentinel)
+        self.assertEqual("localabstract:compose-credential-synthetic-run-exa", execute.call_args_list[0].args[0][-1])
+        self.assertNotIn(sentinel, repr([call.args for call in execute.call_args_list]))
+        self.assertTrue(all("EXA_API_KEY" not in call.kwargs["env"] for call in execute.call_args_list))
+        envelope = b"exa\n" + sentinel.encode()
+        self.assertEqual(harness.struct.pack("!I", len(envelope)) + envelope, payloads[0])
+        for key in ("", "two words", "ключ"):
+            with self.subTest(key=key), patch.object(harness.subprocess, "run") as execute:
+                with self.assertRaises(RuntimeError):
+                    harness.transfer_exa_key("adb", "synthetic-run", key)
+                execute.assert_not_called()
+
     def test_transfer_failure_is_sanitized_and_cleans_forward(self):
         sentinel = "synthetic-credential-failure"
         with patch.object(harness.subprocess, "run", return_value=Mock(stdout="12345\n", returncode=0)) as execute:

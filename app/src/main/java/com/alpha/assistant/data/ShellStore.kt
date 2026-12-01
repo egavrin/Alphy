@@ -28,7 +28,9 @@ data class Message(val id: String, val role: String, val text: String, val creat
     val automationResult: Boolean = false,
     val screenContext: ScreenContext? = null,
     /** A turn that the voice answered alone, saved as a spoken pair (plan "one scene", decision 20). */
-    val spoken: Boolean = false)
+    val spoken: Boolean = false,
+    /** The web search queries of this reply: a later search of the chat does not repeat them (Exa search spec, 7.2). */
+    val searchQueries: List<String> = emptyList())
 data class Conversation(val id: String, val title: String, val createdAt: Long, val updatedAt: Long, val draft: Draft = Draft(), val messages: List<Message> = emptyList(),
     val refinementTargetId: String? = null, val refinementDraft: Draft? = null) {
     val cardIds: List<String> get() = messages.mapNotNull { it.toolId }.distinct()
@@ -230,7 +232,8 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
             .put("queueOrder",m.queueOrder).put("hostTargetId",m.hostTargetId).put("requiresRefinement",m.requiresRefinement)
             .put("refinementChoices",JSONArray().apply { m.refinementChoices.forEach { choice ->
                 put(JSONObject().put("toolId",choice.toolId).put("title",choice.title))
-            } }).put("searchStatus", m.searchStatus).put("error", m.error).put("errorCode", m.errorCode).put("sources", encodeSources(m.sources))) } })
+            } }).put("searchStatus", m.searchStatus).put("error", m.error).put("errorCode", m.errorCode).put("sources", encodeSources(m.sources))
+            .put("searchQueries", JSONArray(m.searchQueries))) } })
     private fun decodeConversation(j: JSONObject) = Conversation(j.getString("id"), j.getString("title"), j.getLong("createdAt"), j.getLong("updatedAt"), decodeDraft(j.getJSONObject("draft")),
         j.getJSONArray("messages").let { a -> List(a.length()) { i -> a.getJSONObject(i).let { Message(it.getString("id"), it.getString("role"), it.getString("text"), it.getLong("createdAt"), it.getString("status"), decodeAttachments(it.getJSONArray("attachments")),
             it.optString("replyTo").takeIf { value -> value.isNotEmpty() && value != "null" }, it.optBoolean("search"), it.optString("searchStatus"),
@@ -245,7 +248,9 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
             provenance = (it.opt("provenance") as? String)?.let { name ->
                 MessageProvenance.entries.firstOrNull { value -> value.name == name }
             } ?: MessageProvenance.UNKNOWN,
-            screenContext = it.optJSONObject("screenContext")?.let(ScreenContext::fromJson), spoken = it.optBoolean("spoken")) } } }, j.opt("refinementTargetId") as? String, j.optJSONObject("refinementDraft")?.let(::decodeDraft))
+            screenContext = it.optJSONObject("screenContext")?.let(ScreenContext::fromJson), spoken = it.optBoolean("spoken"),
+            searchQueries = it.optJSONArray("searchQueries")?.let { queries -> List(queries.length()) { index -> queries.optString(index) }.filter(String::isNotEmpty) }.orEmpty()) } } },
+            j.opt("refinementTargetId") as? String, j.optJSONObject("refinementDraft")?.let(::decodeDraft))
 }
 
 internal fun Conversation.withAutomationMessages(messages: List<Message>): Conversation {

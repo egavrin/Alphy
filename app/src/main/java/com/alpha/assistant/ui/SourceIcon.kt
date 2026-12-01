@@ -15,6 +15,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.Dispatcher
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -42,18 +43,9 @@ private val iconClient = OkHttpClient.Builder()
     val image by produceState<ImageBitmap?>(null, value) {
         this.value = null
         val url = value?.takeIf(::validSourceUrl)?.toHttpUrlOrNull() ?: return@produceState
-        // Restrict fetches to HTTPS DNS names. OkHttp can bypass custom DNS for numeric addresses.
-        val host = url.host.trimEnd('.')
-        if (!url.isHttps || url.port != 443 || '.' !in host || host.lastOrNull()?.isLetter() != true ||
-            host.endsWith(".local") || host.endsWith(".localhost") || host.endsWith(".home.arpa")) return@produceState
         this.value = try {
             withTimeoutOrNull(ICON_TIMEOUT_MS) {
-                val addresses = resolveIconHost(host).filter(::isPublicIconAddress)
-                if (addresses.isEmpty()) return@withTimeoutOrNull null
-                // Connect to the checked addresses and verify TLS against the original host.
-                val client = iconClient.newBuilder().dns { name ->
-                    if (name == url.host) addresses else throw UnknownHostException(name)
-                }.build()
+                val client = publicHttpsClient(url, iconClient) ?: return@withTimeoutOrNull null
                 val request = Request.Builder().url(url).header("Accept-Encoding", "identity").build()
                 fetchIcon(client.newCall(request))
             }
@@ -64,6 +56,20 @@ private val iconClient = OkHttpClient.Builder()
         }
     }
     return image
+}
+
+/**
+ * A client of [base] that connects only to the checked public addresses of the host of [url], or null: the URL must be HTTPS on port 443 with
+ * a DNS name, and the host must resolve to a public address. TLS is checked against the original host. A source icon and a web photo use it.
+ */
+internal suspend fun publicHttpsClient(url: HttpUrl, base: OkHttpClient, resolve: suspend (String) -> List<InetAddress> = ::resolveIconHost): OkHttpClient? {
+    // OkHttp can bypass custom DNS for numeric addresses, so only DNS names pass.
+    val host = url.host.trimEnd('.')
+    if (!url.isHttps || url.port != 443 || '.' !in host || host.lastOrNull()?.isLetter() != true ||
+        host.endsWith(".local") || host.endsWith(".localhost") || host.endsWith(".home.arpa")) return null
+    val addresses = resolve(host).filter(::isPublicIconAddress)
+    if (addresses.isEmpty()) return null
+    return base.newBuilder().dns { name -> if (name == url.host) addresses else throw UnknownHostException(name) }.build()
 }
 
 private suspend fun resolveIconHost(host: String): List<InetAddress> = suspendCancellableCoroutine { continuation ->

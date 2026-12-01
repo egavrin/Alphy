@@ -46,7 +46,7 @@ object AssistantChat : ViewModelStoreOwner {
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     // One store for «Модели» and the requests (spec 7.5).
                     val models = AiModels(application)
-                    return ShellViewModel(application, CloudChatProvider(SecureKeyStore(application), models), offerOnboarding = true,
+                    return ShellViewModel(application, CloudChatProvider(SecureKeyStore(application), models, SecureKeyStore.exa(application)), offerOnboarding = true,
                         legacy = LegacyKeys(application), models = models, imageStore = ImageSettings.STORE,
                         voiceStore = com.alpha.assistant.voice.VoiceSettings.STORE) as T
                 }

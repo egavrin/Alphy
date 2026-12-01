@@ -95,7 +95,7 @@ internal class DialogueRecorder(private val clock: () -> Long = SystemClock::ela
         }
     }
 
-    fun chat(inner: ChatProvider): ChatProvider = object : ChatProvider {
+    fun chat(inner: ChatProvider): ChatProvider = searchable(inner, object : ChatProvider {
         override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
             val stage = request.generationStage?.name ?: if (request.chatDecision) "routing" else "chat"
             mark("call_start", stage)
@@ -108,7 +108,7 @@ internal class DialogueRecorder(private val clock: () -> Long = SystemClock::ela
                 mark("call_end", stage)
             }
         }
-    }
+    })
 
     fun watch(model: ShellViewModel) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

@@ -115,6 +115,13 @@ class LibrarySearchTest {
         assertTrue(base.countries.isEmpty())
     }
 
+    /** A request that names a base picture keeps it, and only a request with no base picture gets web photos (spec 7.6). */
+    @Test fun basePictureWinsOverWebPhotos() {
+        val search = LibrarySearch(catalog, null, null)
+        for (request in listOf("покажи флейту", "пчела", "сердце человека")) assertTrue(request, search.hasPicture(request))
+        for (request in listOf("покажи вомбата", "как выглядит Эйфелева башня", "покажи гепарда в прыжке")) assertFalse(request, search.hasPicture(request))
+    }
+
     @Test fun aNameInRussianOrEnglishFindsItsEntryFirst() = runBlocking {
         val search = LibrarySearch(all, appModel(), store())
         for ((request, id) in listOf("Покажи сердце и его камеры" to "body.human.heart", "How is the heart built?" to "body.human.heart",

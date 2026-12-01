@@ -217,6 +217,10 @@ internal class ShellFixture(prefix: String) {
     val name: String = "$prefix-${UUID.randomUUID()}"
     val store: ShellStore = ShellStore(context, "$name.db")
     val keys: SecureKeyStore = SecureKeyStore(context, name, name)
+    /** The Exa key store of the test (spec 7.7). It starts empty, so no screen of a test searches the web for photos. */
+    val exa: SecureKeyStore = SecureKeyStore(context, "$name-exa", "$name-exa")
+    /** The Exa key check of the settings. A device test never calls the real Exa. */
+    @Volatile var exaCheck: suspend (String) -> KeyCheck = { KeyCheck.ACCEPTED }
     // The old stores get their own names and aliases, so no test touches the production stores or the account store.
     private val legacyDeepSeek = "$name-legacy-deepseek"
     private val legacyImages = "$name-legacy-images"
@@ -249,7 +253,7 @@ internal class ShellFixture(prefix: String) {
         if (saveKey) check(keys.save("alpha-test-only", AiProvider.OPENAI).isSuccess)
         CloudTestActivity.factory = { app ->
             ShellViewModel(app, chat, store, keys, voiceFactory = voice, liveVoiceFactory = liveVoice, offerOnboarding = onboarding, keyCheck = { keyCheck(it) }, legacy = legacy, models = models, imageStore = imageStore, voiceStore = voiceStore,
-                imageProviders = imageProviders)
+                imageProviders = imageProviders, exaKeys = exa, exaCheck = { exaCheck(it) })
                 .openSeededChat(store).also { model = it }
         }
     }
@@ -275,8 +279,9 @@ internal class ShellFixture(prefix: String) {
             { store.close() },
             { context.deleteDatabase("$name.db"); context.deleteDatabase("$name.db-tools.db"); context.deleteDatabase("$name.db-tools.db-automations.db") },
             { keys.clear() },
+            { exa.clear(); context.deleteSharedPreferences("$name-exa") },
             { context.deleteSharedPreferences(name); context.deleteSharedPreferences("$name-models"); context.deleteSharedPreferences(imageStore); context.deleteSharedPreferences(voiceStore) },
-            { java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(name) } },
+            { java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(name); deleteEntry("$name-exa") } },
             // The clear methods also delete the Keystore aliases.
             { legacy.clear(AiProvider.DEEPSEEK); legacy.clear(AiProvider.OPENROUTER) },
             { context.deleteSharedPreferences(legacyDeepSeek); context.deleteSharedPreferences(legacyImages) },
@@ -312,6 +317,16 @@ internal class ShellRobot(fixture: String) {
                 block(theme)
             }
         } finally { shell("cmd uimode night $night") }
+    }
+
+    /**
+     * Saves the screen in dark theme to [target] (a live probe). The activity recreates on each theme change, so the call waits for the frames
+     * of the dark screen, and then for the theme of before again.
+     */
+    fun saveDarkScreen(target: java.io.File) {
+        inEachTheme(listOf("dark")) { awaitFrames(40); saveScreen(target) }
+        waitUntil { (android.content.res.Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES }
+        awaitFrames(40)
     }
 
     /** The text of the test asset [path]. */

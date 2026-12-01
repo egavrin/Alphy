@@ -18,41 +18,39 @@ class ProviderErrorsTest {
     private val lowCredit = """{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."}}"""
 
     @Test fun mapsQuotaForEachProvider() {
-        assertEquals("quota", providerFailure(AiProvider.OPENROUTER, 402, null, false).code)
-        assertEquals("quota", providerFailure(AiProvider.OPENAI, 429, """{"error":{"code":"insufficient_quota"}}""", false).code)
-        assertEquals("rate_limit", providerFailure(AiProvider.OPENAI, 429, """{"error":{"code":"rate_limit_exceeded"}}""", false).code)
-        assertEquals("unavailable", providerFailure(AiProvider.ANTHROPIC, 529, null, false).code)
-        assertEquals("quota", providerFailure(AiProvider.DEEPSEEK, 402, null, false).code)
-        assertTrue(providerFailure(AiProvider.OPENROUTER, 402, null, false).message.startsWith("OpenRouter"))
+        assertEquals("quota", providerFailure(AiProvider.OPENROUTER, 402, null).code)
+        assertEquals("quota", providerFailure(AiProvider.OPENAI, 429, """{"error":{"code":"insufficient_quota"}}""").code)
+        assertEquals("rate_limit", providerFailure(AiProvider.OPENAI, 429, """{"error":{"code":"rate_limit_exceeded"}}""").code)
+        assertEquals("unavailable", providerFailure(AiProvider.ANTHROPIC, 529, null).code)
+        assertEquals("quota", providerFailure(AiProvider.DEEPSEEK, 402, null).code)
+        assertTrue(providerFailure(AiProvider.OPENROUTER, 402, null).message.startsWith("OpenRouter"))
     }
 
     @Test fun openRouterModerationIsRefusalAndOthersKeepAuth() {
-        val moderation = providerFailure(AiProvider.OPENROUTER, 403, null, false)
+        val moderation = providerFailure(AiProvider.OPENROUTER, 403, null)
         assertEquals("refusal", moderation.code)
         assertTrue(moderation.message, moderation.message.startsWith("OpenRouter: "))
-        assertTrue(providerFailure(AiProvider.OPENROUTER, 403, null, true).message.startsWith("Поиск, OpenRouter: "))
-        assertEquals("auth", providerFailure(AiProvider.OPENROUTER, 401, null, false).code)
+        assertEquals("auth", providerFailure(AiProvider.OPENROUTER, 401, null).code)
         for (provider in listOf(AiProvider.OPENAI, AiProvider.ANTHROPIC, AiProvider.DEEPSEEK))
-            assertEquals(provider.name, "auth", providerFailure(provider, 403, null, false).code)
+            assertEquals(provider.name, "auth", providerFailure(provider, 403, null).code)
     }
 
     @Test fun anthropicLowCreditIsQuota() {
-        assertEquals("quota", providerFailure(AiProvider.ANTHROPIC, 400, lowCredit, false).code)
-        assertEquals("quota", providerFailure(AiProvider.ANTHROPIC, 400, lowCredit.replace("too low to access", "TOO LOW for"), false).code)
-        assertEquals("http_400", providerFailure(AiProvider.ANTHROPIC, 400, """{"error":{"message":"max_tokens is required"}}""", false).code)
-        assertEquals("http_400", providerFailure(AiProvider.ANTHROPIC, 400, null, false).code)
+        assertEquals("quota", providerFailure(AiProvider.ANTHROPIC, 400, lowCredit).code)
+        assertEquals("quota", providerFailure(AiProvider.ANTHROPIC, 400, lowCredit.replace("too low to access", "TOO LOW for")).code)
+        assertEquals("http_400", providerFailure(AiProvider.ANTHROPIC, 400, """{"error":{"message":"max_tokens is required"}}""").code)
+        assertEquals("http_400", providerFailure(AiProvider.ANTHROPIC, 400, null).code)
     }
 
     @Test fun authErrorsOpenSettings() {
-        for (status in listOf(401, 403)) assertTrue(providerFailure(AiProvider.OPENAI, status, null, false).code in KEY_ERRORS)
+        for (status in listOf(401, 403)) assertTrue(providerFailure(AiProvider.OPENAI, status, null).code in KEY_ERRORS)
     }
 
-    @Test fun everyMessageNamesTheProviderAndSearchAddsItsPrefix() {
+    @Test fun everyMessageNamesTheProvider() {
         for (provider in AiProvider.entries) for (status in listOf(401, 402, 429, 503, 418)) {
-            assertTrue(providerFailure(provider, status, null, false).message.startsWith("${provider.displayName}: "))
-            assertTrue(providerFailure(provider, status, null, true).message.startsWith("Поиск, ${provider.displayName}: "))
+            assertTrue(providerFailure(provider, status, null).message.startsWith("${provider.displayName}: "))
         }
-        assertEquals("http_418", providerFailure(AiProvider.OPENAI, 418, null, false).code)
+        assertEquals("http_418", providerFailure(AiProvider.OPENAI, 418, null).code)
     }
 
     @Test fun httpErrorBodyIsReadFromTheWire() {

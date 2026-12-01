@@ -51,13 +51,13 @@ internal fun anthropicHeaders(key: String) = mapOf("x-api-key" to key, "anthropi
 private const val ERROR_BODY_LIMIT = 16 * 1024
 
 /** Returns on a 2xx status. Otherwise it reads at most 16 KiB of the error body, never logs it, and throws [providerFailure]. */
-internal fun HttpURLConnection.requireSuccess(provider: AiProvider, search: Boolean) {
+internal fun HttpURLConnection.requireSuccess(provider: AiProvider) {
     val status = responseCode
     if (status in 200..299) return
     val body = try {
         errorStream?.use { String(it.readNBytes(ERROR_BODY_LIMIT), Charsets.UTF_8) }
     } catch (_: IOException) { null }
-    throw providerFailure(provider, status, body, search)
+    throw providerFailure(provider, status, body)
 }
 
 /**
@@ -71,7 +71,7 @@ internal suspend fun <T> CloudHttp.streamLines(provider: AiProvider, url: String
     var headersReceived = false
     try {
         val connection = open(url, headers, "application/json", body, session).also { opened = it }
-        connection.requireSuccess(provider, false)
+        connection.requireSuccess(provider)
         headersReceived = true
         var received = 0
         return connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
@@ -110,7 +110,7 @@ internal suspend fun <T> CloudHttp.reply(provider: AiProvider, url: String, head
     var connection: HttpURLConnection? = null
     try {
         connection = open(url, headers, contentType, body, session)
-        connection.requireSuccess(provider, false)
+        connection.requireSuccess(provider)
         val bytes = connection.inputStream.use { readBounded(it, limit + 1) }
         session.checkActive(currentCoroutineContext())
         // [read] runs before the detach, so the response headers are still readable.

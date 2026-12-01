@@ -117,7 +117,7 @@ class VoiceModeScreenWorkflowTest {
             start(model)
             socket.fail(401)
             robot.waitUntil { !robot.composed(scenario, LAYER) }
-            val failure = providerFailure(AiProvider.OPENAI, 401, null, false).message
+            val failure = providerFailure(AiProvider.OPENAI, 401, null).message
             robot.waitFor(failure)
             robot.click(robot.text(R.string.open_settings))
             robot.waitUntil { robot.composed(scenario, "settings-pane") }

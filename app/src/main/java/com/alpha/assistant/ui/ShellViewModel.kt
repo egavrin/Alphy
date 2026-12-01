@@ -47,10 +47,13 @@ import com.alpha.assistant.memory.MemoryPageState
 import com.alpha.assistant.memory.MemoryStore
 import com.alpha.assistant.sandbox.SandboxClient
 import com.alpha.assistant.tools.EarlyPlan
+import com.alpha.assistant.tools.WebPictures
 import com.alpha.assistant.tools.VoicePress
 import com.alpha.assistant.tools.ShownScreen
 import com.alpha.assistant.tools.TestFixStatus
 import com.alpha.assistant.tools.appfile.AppFilePrompt
+import com.alpha.assistant.semantic.ContentBase
+import com.alpha.assistant.semantic.LibraryEntry
 import com.alpha.assistant.semantic.LibraryFound
 import com.alpha.assistant.semantic.LibraryQuery
 import com.alpha.assistant.semantic.LibrarySearch
@@ -79,6 +82,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -123,6 +128,12 @@ internal typealias LiveVoiceFactory = (Application, CoroutineScope) -> LiveVoice
 
 /** One socket client for every voice mode of the process. It is built at the first connect. */
 private val okHttpLive by lazy { OkHttpLiveTransport() }
+/**
+ * The web photos of a spoken screen (spec 7.6). The template call never waits for them (Exa review, fix list item 1), and the live check of
+ * 2026-12-01 had no photo before that call starts, so they are off: no request goes to Exa. Only tests turn them on.
+ */
+// shortcut: web photos are off in Alpha 38; turn them on with a path that draws a photo into the shown screen when it arrives.
+@androidx.annotation.VisibleForTesting internal var webPicturesOn = false
 
 /** The first assistant hand-off waits this long for a screen capture in progress (spec 5.11.2). */
 private const val ASSIST_CAPTURE_WAIT_MS = 2_000L
@@ -150,6 +161,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     // A live device test that keeps the key out of the shell maps its marker to the key here.
     imageProviders: Map<String, com.alpha.assistant.images.ImageProvider> =
         com.alpha.assistant.images.imageProviders(com.alpha.assistant.cloud.Endpoints.PRODUCTION),
+    // The Exa key of the search (spec 7.7). A test passes its own store and a check with no network.
+    private val exaKeys: SecureKeyStore = SecureKeyStore.exa(application),
+    private val exaCheck: suspend (String) -> KeyCheck = { checkExaKey(it) },
 ) : AndroidViewModel(application) {
     internal val imageGeneration = com.alpha.assistant.images.ImageGeneration(application,
         com.alpha.assistant.images.ImageSettings(application, keys, imageStore), imageProviders)
@@ -318,8 +332,30 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      */
     private suspend fun candidates(request: Active): Pair<String, String> {
         val found = LibrarySearch.within(request.library)
-        val line = if (found.entries.isEmpty()) "" else withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }.candidatesText(found.entries)
-        return line to found.mark
+        // A template call never waits for the web photos (Exa review, fix list item 1): only the photos that are stored already join it.
+        val web = request.pictures?.takeIf { it.isCompleted && !it.isCancelled }?.await().orEmpty()
+        request.webShown = web
+        val entries = found.entries + web.map { LibraryEntry(it.id, "picture", listOf(it.alt), emptyList(), "${it.alt.ifBlank { "a photo" }} (a photo of ${it.site})", emptyList()) }
+        val line = if (entries.isEmpty()) "" else withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }.candidatesText(entries)
+        return line to (found.mark + if (web.isEmpty()) "" else " web ${web.size}")
+    }
+
+    /**
+     * The web photos of a spoken screen whose request names no picture of the base (spec 7.6): one Exa search of the request text and the
+     * download of each photo. With no Exa key, or after a failure, the screen draws with no web photo.
+     */
+    private fun webPictures(text: String, key: String, session: CloudSession): Deferred<List<WebPicture>>? {
+        val search = provider as? CloudSearchProvider ?: return null
+        return viewModelScope.async(Dispatchers.IO) {
+            try {
+                if (LibrarySearch.get(getApplication()).hasPicture(text)) emptyList()
+                else webPictureStore.keep(search.pictures(key, text, session))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
     }
 
     internal fun endLiveVoice(status: String = "") = liveVoice.stop(status)
@@ -905,6 +941,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     /** A limit of a key that the check accepted, such as an empty balance. */
     var keyNotice by mutableStateOf<String?>(null); private set
     var keyBusy by mutableStateOf(false); private set
+    /** The Exa key is stored (spec 7.7), or null before the first read. An unreadable key counts as stored, so «Удалить ключ Exa» shows. */
+    internal var exaKeySaved by mutableStateOf<Boolean?>(null); private set
+    /** The failure or the notice of the last Exa key action. */
+    internal var exaKeyMessage by mutableStateOf<String?>(null); private set
+    internal var exaKeyBusy by mutableStateOf(false); private set
     /** The old key stores that hold a key. It comes from presence, so a store that does not decrypt keeps its card (spec 14.6). */
     internal var legacyKeys by mutableStateOf<Set<AiProvider>>(emptySet()); private set
     /** The old key that «Использовать» read, until the key panel puts it in its field. */
@@ -922,8 +963,12 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         /** The frame call during the search of a spoken data screen, and its data call beside the grounded decision (moves A and B). */
         var frame: EarlyPlan? = null, var earlyData: EarlyPlan? = null,
         /** The search of the ready objects for a spoken screen (stage 6, S1): it starts with the request, and a template call waits for it at most 150 ms. */
-        var library: LibraryQuery? = null)
+        var library: LibraryQuery? = null,
+        /** The web photos of a spoken screen with no base picture (spec 7.6), and the photos that its template call got. */
+        var pictures: Deferred<List<WebPicture>>? = null, var webShown: List<WebPicture> = emptyList())
     private var active: Active? = null
+    // shortcut: stored web photos are never removed (about 1 MB for each spoken screen with photos); prune them when a stored screen can lose its photos.
+    private val webPictureStore by lazy { WebPictures(ContentBase.webDir(getApplication())) }
     /** [voice]: a spoken request of the voice mode. A retry is not spoken. [voiceTarget]: the stage app when the person spoke (plan D, Dc1). */
     private data class QueuedRequest(val conversationId: String, val assistantId: String, val originDraft: Draft,
         val saved: CompletableDeferred<Boolean>, val voice: Boolean = false, val voiceTarget: String? = null,
@@ -1145,6 +1190,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             }
             refreshAutomationMessages()
             refreshKey()
+            refreshExaKey()
         }
     }
     fun retrySave() {
@@ -1753,7 +1799,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         if (loading || loadFailed || !queueHasRoom()) return
         if (user.text.length > MAX_CHAT_INPUT) { requestError = "Сообщение превышает 16 000 символов. Сократите текст."; return }
         requestError = null
-        val assistant = message.copy(text = "", status = "queued", searchStatus = "", sources = emptyList(),
+        val assistant = message.copy(text = "", status = "queued", searchStatus = "", sources = emptyList(), searchQueries = emptyList(),
             error = "", errorCode = "", queueOrder = ++queueOrder, refinementChoices = emptyList(),
             hostTargetId = message.hostTargetId ?: cachedTarget(conversation), provenance = MessageProvenance.UNKNOWN)
         val updated = conversation.copy(messages = conversation.messages.map {
@@ -1843,6 +1889,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 if(!persist { store.updateConversation(pending) }.await())
                     throw CloudFailure("storage", "Запрос не отправлен: не удалось сохранить историю. Повторите сохранение.")
                 val key = withContext(Dispatchers.IO) { keys.cloudKey(getApplication()) }
+                // A message with search off sends nothing to Exa (Exa review, fix list item 2).
+                if (voiceScreen && webPicturesOn && assistant.search) request.pictures = webPictures(user.text, key, request.session)
                 val (sceneAttachments, ordinaryAttachments) = user.attachments.partition { it.mime == ThreeSceneAssets.ATTACHMENT_MIME }
                 val (images, screenImages) = withContext(Dispatchers.IO) {
                     if (user.attachments.size > ImageInput.MAX_IMAGES) throw CloudFailure("image_count", "Можно отправить не более 4 изображений")
@@ -1925,13 +1973,15 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     val prompt = try { ChatToolReply.generationPrompt(user.text, "", "", emptyList(), host = dialogue()) } catch (_: CloudFailure) { null }
                     // Its template call goes first, with no dialogue line: that task is shorter than the plan prompt. Its host line holds the ready
                     // objects that the search found within 150 ms, else nothing (stage 6, S3 and S4).
-                    val (library, mark) = candidates(request)
+                    // The wait for the objects runs beside the routing call.
                     val level = level()
                     request.earlyPlan = prompt?.let {
-                        val (template, sent) = try { ChatToolReply.generationPrompt(user.text, "", "", emptyList(), host = AppFilePrompt.hostLines(library, level)) to mark } catch (_: CloudFailure) {
-                            ChatToolReply.generationPrompt(user.text, "", "", emptyList(), host = level) to LibraryFound.EMPTY.mark
-                        }
-                        tools.startEarlyPlan(template, it, key, operationId, sent)
+                        tools.startEarlyPlan({
+                            val (library, mark) = candidates(request)
+                            try { ChatToolReply.generationPrompt(user.text, "", "", emptyList(), host = AppFilePrompt.hostLines(library, level)) to mark } catch (_: CloudFailure) {
+                                ChatToolReply.generationPrompt(user.text, "", "", emptyList(), host = level) to LibraryFound.EMPTY.mark
+                            }
+                        }, it, key, operationId)
                     }
                 }
                 // A follow screen has its decision already, so it makes no routing call.
@@ -1942,7 +1992,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         voiceScreen = voiceScreen, shownScreen = shownScreen,
                         spokenContext = if (next.voice) ChatToolReply.spokenContext(before) else null,
                         allowChatImage = !assistant.requiresRefinement, chatImageEnabled = chatImageSelection != null,
-                        decisionContext = ChatDecisionContext(originalTurn, turns(cleanHistory), toolInstructions, inputProvenance, memoryStore),
+                        decisionContext = ChatDecisionContext(originalTurn, turns(cleanHistory), toolInstructions, inputProvenance, memoryStore,
+                            earlierQueries = before.filter { it.searchQueries.isNotEmpty() }.takeLast(2).flatMap { it.searchQueries },
+                            shownUrls = before.flatMap { it.sources }.mapTo(HashSet()) { it.url.withoutFragment() }),
                         automationDraftChatId = draftChat, screenContext = user.screenContext, screenImages = screenImages,
                         allowDevicePlan = !assistant.requiresRefinement, allowMemoryFact = !assistant.requiresRefinement,
                         allowTestFix = !assistant.requiresRefinement && choices.isNotEmpty(),
@@ -1980,7 +2032,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                                     is CloudEvent.Search -> {
                                         // A screen with found facts needs them in its plan input, so the early plan cannot serve it.
                                         stopPlanCall(request)
-                                        updateMessage(request, assistant.id) { it.copy(searchStatus = if (event.status == "empty" && it.sources.isNotEmpty()) "found" else event.status, sources = (it.sources + event.sources).distinctBy { source -> source.url }) }
+                                        updateMessage(request, assistant.id) { it.copy(searchStatus = if (event.status == "empty" && it.sources.isNotEmpty()) "found" else event.status,
+                                            sources = (it.sources + event.sources).distinctBy { source -> source.url },
+                                            searchQueries = (it.searchQueries + listOf(event.query).filter(String::isNotEmpty)).distinct()) }
                                         if (voiceScreen && event.decision?.isData == true) searchCalls(event)
                                     }
                                 }
@@ -2238,8 +2292,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                             onPublicUpdate = { note -> if (canCommit()) publicGenerationUpdate = note },
                             canCommit = canCommit,
                             committed = { tool -> updateMessage(request,assistant.id) {
+                                // The source chips link the page of each web photo that the screen draws (spec 7.6).
+                                val photos = request.webShown.filter { photo -> photo.id in tool.spec || photo.id in tool.ui }
+                                    .map { photo -> Source(photo.alt.ifBlank { photo.site }, photo.page, siteName = photo.site) }
                                 it.copy(text = if (follow != null) it.text else decoded.text,status = "complete",toolId = tool.id,toolRevision = tool.revision,
-                                    provenance = replyProvenance)
+                                    provenance = replyProvenance, sources = (it.sources + photos).distinctBy(Source::url))
                             } }, screen = screen)
                     // One release log line for each build that falls back or fails (ruling FX-9). A stop is no failure.
                     suspend fun <T> logged(step: String, build: suspend () -> T): T = try { build() } catch (failure: Exception) {
@@ -2551,6 +2608,50 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         // A continuous voice session holds the old account, so it ends before the key goes (spec 6.8).
         voice.stop()
         keyAction(R.string.key_delete_failed, keys::clear)
+    }
+    /**
+     * Checks the Exa key with one search of 1 result, then saves it with its consent (spec 7.7). A rejected or unchecked key is not saved, and
+     * a key with no credit is saved with a notice, as the AI key is. The provider key stays as it is.
+     */
+    internal fun saveExaKey(value: String, done: (Boolean) -> Unit) {
+        if (exaKeyBusy) return
+        val key = value.trim()
+        if (key.isEmpty() || key.any { it.isWhitespace() || it.isISOControl() }) { exaKeyMessage = text(R.string.failure_exa_key_format); done(false); return }
+        exaKeyBusy = true
+        exaKeyMessage = null
+        viewModelScope.launch {
+            var saved = false
+            try {
+                // An exception text can hold the key, so it is not logged or shown.
+                val check = try { exaCheck(key) } catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { KeyCheck.UNREACHABLE }
+                exaKeyMessage = when (check) {
+                    KeyCheck.REJECTED -> text(R.string.exa_key_rejected)
+                    KeyCheck.UNREACHABLE, KeyCheck.LIMITED -> text(R.string.key_unreachable)
+                    else -> {
+                        saved = withContext(Dispatchers.IO) { exaKeys.saveSearchKey(key) }.isSuccess
+                        if (!saved) text(R.string.key_save_failed) else if (check == KeyCheck.NO_CREDIT) text(R.string.exa_key_no_credit) else null
+                    }
+                }
+            } finally {
+                refreshExaKey()
+                exaKeyBusy = false
+            }
+            done(saved)
+        }
+    }
+    /** Deletes the Exa key only. A running search stops with the key text when its Exa call ends (Review Focus 3). */
+    internal fun clearExaKey() {
+        if (exaKeyBusy) return
+        exaKeyBusy = true
+        exaKeyMessage = null
+        viewModelScope.launch {
+            if (withContext(Dispatchers.IO) { exaKeys.clear() }.isFailure) exaKeyMessage = text(R.string.key_delete_failed)
+            refreshExaKey()
+            exaKeyBusy = false
+        }
+    }
+    private suspend fun refreshExaKey() {
+        exaKeySaved = withContext(Dispatchers.IO) { exaKeys.read().let { it.isFailure || it.getOrNull() != null } }
     }
     private fun keyAction(@StringRes failure: Int, action: () -> Result<Unit>) {
         if (keyBusy) return

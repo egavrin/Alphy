@@ -137,7 +137,7 @@ class SourceRefreshJobService : JobService() {
                         if (!search.authorized(run)) return@coroutineScope
                         task.ensureActive()
                         session.check()
-                        results = CloudChatProvider(keys, AiModels(this@SourceRefreshJobService)).search(key, run.query, session)
+                        results = CloudChatProvider(keys, AiModels(this@SourceRefreshJobService), SecureKeyStore.exa(this@SourceRefreshJobService)).search(key, run.query, session)
                         session.check()
                         if (SystemClock.elapsedRealtime() >= deadlineAt) results = null
                         finished = true

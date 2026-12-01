@@ -99,7 +99,7 @@ class LiveSharedImageWorkflowTest {
             check(context.getSystemService(ConnectivityManager::class.java).activeNetwork == null)
         }
         var model: ShellViewModel? = null
-        val live = CloudChatProvider(keys, AiModels(context))
+        val live = CloudChatProvider(keys, AiModels(context), com.alpha.assistant.data.SecureKeyStore.exa(context))
         val provider = object : ChatProvider by live {
             override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
                 check(!reopen)

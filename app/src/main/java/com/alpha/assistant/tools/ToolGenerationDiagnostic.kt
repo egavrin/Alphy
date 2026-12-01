@@ -124,8 +124,8 @@ private val phaseNames = setOf("draft_start", "draft_end", "capability_guidance_
 /** "ok", "faults", or a sandbox status such as TIMEOUT or BUSY (AppFileCompiler). */
 private val compileStatus = Regex("ok|faults|[A-Z_]{1,32}")
 
-/** The detail of library_candidates: a count and its source, such as "24 vectors" (LibraryFound.mark). */
-private val libraryCandidates = Regex("[0-9]{1,2} (vectors|words|none)")
+/** The detail of library_candidates: a count and its source, such as "24 vectors" (LibraryFound.mark), and the count of web photos, such as " web 8". */
+private val libraryCandidates = Regex("[0-9]{1,2} (vectors|words|none)( web [1-8])?")
 
 /** The word of outside("word"). The prompt has words such as 3d. */
 private val outsideWord = Regex("[a-z0-9]{1,16}")

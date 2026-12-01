@@ -15,9 +15,14 @@ import java.io.File
 
 /** Test-only channel. ADB authenticates the host; SO_PEERCRED rejects other Android application UIDs. */
 internal object OneUseCredential {
-    fun receive(runId: String,timeoutMs: Int=30000,onReady: () -> Unit): AiAccount {
+    fun receive(runId: String,timeoutMs: Int=30000,onReady: () -> Unit): AiAccount = envelope("compose-credential-$runId",runId,timeoutMs,onReady,::account)
+
+    /** The Exa key of a live check (spec 7.7): `exa\n<key>` on its own one-use socket, after the account. */
+    fun receiveExa(runId: String,timeoutMs: Int=30000,onReady: () -> Unit): String = envelope("compose-credential-$runId-exa",runId,timeoutMs,onReady,::exaKey)
+
+    private fun <T> envelope(name: String,runId: String,timeoutMs: Int,onReady: () -> Unit,parse: (ByteArray) -> T): T {
         require(runId.matches(Regex("[A-Za-z0-9-]{1,80}")))
-        val server=LocalServerSocket("compose-credential-$runId")
+        val server=LocalServerSocket(name)
         try {
             onReady()
             val poll=StructPollfd().apply {fd=server.fileDescriptor;events=OsConstants.POLLIN.toShort()}
@@ -32,10 +37,10 @@ internal object OneUseCredential {
                 val bytes=ByteArray(length)
                 try {
                     input.readFully(bytes)
-                    val account=account(bytes)
+                    val value=parse(bytes)
                     socket.outputStream.write(1)
                     socket.outputStream.flush()
-                    return account
+                    return value
                 } finally {bytes.fill(0)}
             }
         } finally {server.close()}
@@ -49,6 +54,14 @@ internal object OneUseCredential {
         val provider=checkNotNull(AiProvider.entries.firstOrNull {it.id==id}) {"Unknown credential provider."}
         check((split+1..bytes.lastIndex).all {bytes[it].toInt() in 33..126}) {"Invalid credential payload."}
         return AiAccount(provider,String(bytes,split+1,bytes.size-split-1,Charsets.US_ASCII))
+    }
+
+    /** `exa\n<key>`, with the same constant texts as [account]. */
+    fun exaKey(bytes: ByteArray): String {
+        val head="exa\n".toByteArray(Charsets.US_ASCII)
+        check(bytes.size>head.size && head.indices.all {bytes[it]==head[it]}) {"Invalid credential envelope."}
+        check((head.size..bytes.lastIndex).all {bytes[it].toInt() in 33..126}) {"Invalid credential payload."}
+        return String(bytes,head.size,bytes.size-head.size,Charsets.US_ASCII)
     }
 }
 
@@ -66,7 +79,9 @@ internal fun AiAccount.liveChatModel(requested: String?=InstrumentationRegistry.
  * and the result or the failure, never the key. When [missing] gives a reason, the provider lacks the function: the check
  * records `skipped` and skips before any provider call. [run] gets the account and the [model] that it uses, and returns the result.
  */
-internal fun liveCheck(test: String, missing: (AiAccount) -> String?, model: (AiAccount) -> String?, run: (AiAccount, String?) -> String) {
+/** [exa]: a check that searches the web gets the Exa key after the account (phase exaReady of run.py live-check), and stores it. */
+internal fun liveCheck(test: String, missing: (AiAccount) -> String?, model: (AiAccount) -> String?, exa: ((String) -> Unit)? = null,
+    run: (AiAccount, String?) -> String) {
     val runId = InstrumentationRegistry.getArguments().getString("liveRunId")
     assumeTrue("Only run.py live-check starts this paid check.", runId != null)
     require(runId!!.matches(Regex("live-[a-f0-9]{12}")))
@@ -82,6 +97,7 @@ internal fun liveCheck(test: String, missing: (AiAccount) -> String?, model: (Ai
     report.put("provider", account.provider.id).put("model", JSONObject.NULL)
     if (reason != null) save("skipped")
     assumeTrue(reason, reason == null)
+    exa?.invoke(OneUseCredential.receiveExa(runId) { save("exaReady") })
     try {
         val chosen = model(account)
         report.put("model", chosen ?: JSONObject.NULL)

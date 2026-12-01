@@ -497,6 +497,13 @@ class ToolController internal constructor(private val app: Application, private 
      * [kind] and [check]: as ToolEngine.earlyPlan takes them.
      */
     internal fun startEarlyPlan(template: String, prompt: String, key: String, operationId: String, library: String? = null,
+        kind: String? = null, check: DataCheck? = null): EarlyPlan? = startEarlyPlan({ template to library }, prompt, key, operationId, kind, check)
+
+    /**
+     * An early plan whose template task and trace detail [template] makes on its own coroutine, so a wait for the ready objects of a spoken
+     * screen does not delay the routing call.
+     */
+    internal fun startEarlyPlan(template: suspend () -> Pair<String, String?>, prompt: String, key: String, operationId: String,
         kind: String? = null, check: DataCheck? = null): EarlyPlan? {
         val limits = planStep() ?: return null
         // Only a spoken request starts an early plan, so its calls go on the fast tier (F1).
@@ -505,8 +512,6 @@ class ToolController internal constructor(private val app: Application, private 
         val trace = traceFor(operationId)
         val run = trace?.Run()
         run?.phase(AppFileNames.EARLY_PLAN_START, kind)
-        // The candidates of its template call, which the early plan sends first (fix list 4, K4).
-        library?.let { run?.phase(AppFileNames.LIBRARY_CANDIDATES, it) }
         // Its frames have a key of the operation, which the screen run that uses the plan keeps (generateAutomatic). Each kind has its own
         // key, because the end of a key drops each later frame of it.
         val previewKey = kind?.let { "$operationId:$it" } ?: operationId
@@ -514,7 +519,10 @@ class ToolController internal constructor(private val app: Application, private 
         val sink = { frame: StagePreviewFrame -> scope.launch(Dispatchers.Main) { frames.offer(frame) }; Unit }.takeIf { previewStream }
         // The scope of the shell is a supervisor (viewModelScope), so a failed or cancelled plan does not end it.
         val result = scope.async(Dispatchers.IO) {
-            generationService.earlyPlan(key, template, prompt, session, limits, run?.let { it::phase }, sink, scope, kind, check)
+            val (task, library) = template()
+            // The candidates of its template call, which the early plan sends first (fix list 4, K4).
+            library?.let { run?.phase(AppFileNames.LIBRARY_CANDIDATES, it) }
+            generationService.earlyPlan(key, task, prompt, session, limits, run?.let { it::phase }, sink, scope, kind, check)
         }
         return EarlyPlan(result, session, { name -> run?.phase(name, kind) }, frames, previewKey)
     }

@@ -194,7 +194,7 @@ internal object AgentAutomationRuntime {
     /** A stopped job can reattach only before the persisted outbound claim. */
     suspend fun prepare(
         context: Context, store: AutomationStore, id: String, session: CloudSession,
-        provider: ChatProvider = CloudChatProvider(SecureKeyStore(context), AiModels(context)), clock: () -> Long = System::currentTimeMillis,
+        provider: ChatProvider = CloudChatProvider(SecureKeyStore(context), AiModels(context), SecureKeyStore.exa(context)), clock: () -> Long = System::currentTimeMillis,
     ): Boolean {
         val occurrence = store.agentRun(id) ?: return true
         val now = clock()

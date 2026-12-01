@@ -79,7 +79,7 @@ internal class FakeLiveTransport : LiveTransport {
     fun emit(json: String) = checkNotNull(listener).onText(json)
     /** As the real transport: a refused upgrade gives the provider text, a socket failure a fixed text. */
     fun fail(status: Int?) = checkNotNull(listener).onFailure(status,
-        if (status != null) providerFailure(AiProvider.OPENAI, status, null, false).message else "Нет соединения с голосовым режимом.")
+        if (status != null) providerFailure(AiProvider.OPENAI, status, null).message else "Нет соединения с голосовым режимом.")
     fun closeRemote() = checkNotNull(listener).onClosed()
     /** The user says [text] at [atMs] of the session timeline, and GPT-Live hands it to Alphy as [id]. */
     fun say(text: String, id: String, atMs: Long) {

@@ -9,7 +9,8 @@ import com.alpha.assistant.cloud.CloudChatProvider
 import com.alpha.assistant.cloud.Endpoints
 import com.alpha.assistant.cloud.LoopbackServer
 import com.alpha.assistant.cloud.jsonResponse
-import com.alpha.assistant.cloud.openAiSearchReply
+import com.alpha.assistant.cloud.EXA_TEST_KEY
+import com.alpha.assistant.cloud.exaReply
 import com.alpha.assistant.cloud.responsesCall
 import com.alpha.assistant.cloud.responsesText
 import com.alpha.assistant.images.ImageModel
@@ -104,7 +105,7 @@ class AiModelsWorkflowTest {
     private fun requestsWithSecondOpenAiModel(text: String, result: String, reply: (JSONObject?, OutputStream) -> Unit): List<JSONObject> =
         LoopbackServer { raw, output -> reply(JSONObject(raw.body).firstTool, output) }.use { server ->
             // The production wiring of the provider and the model store, with the loopback endpoints.
-            fixture.install(chat = CloudChatProvider(fixture.keys, fixture.models, Endpoints { server.url }))
+            fixture.install(chat = CloudChatProvider(fixture.keys, fixture.models, fixture.exa, Endpoints { server.url }))
             fixture.launch().use { scenario ->
                 openSettings(scenario)
                 openModels()
@@ -113,7 +114,8 @@ class AiModelsWorkflowTest {
                 send(text)
                 robot.waitFor(result)
                 assertTrue(server.failures.toString(), server.failures.isEmpty())
-                server.requests.map { JSONObject(it.body) }.onEach { assertEquals(SECOND_OPENAI, it.getString("model")) }
+                // Each chat call names the chosen model. The Exa search has no model (spec 7.1).
+                server.requests.map { JSONObject(it.body) }.onEach { if (!it.has("numResults")) assertEquals(SECOND_OPENAI, it.getString("model")) }
             }
         }
 
@@ -229,18 +231,19 @@ class AiModelsWorkflowTest {
         assertEquals(2, requests.size)
     }
 
-    // Spec 7.5: the chosen chat model also runs the search.
-    @Test fun searchUsesSelectedModel() {
+    // The chosen chat model writes the search plan, and Exa runs the search (spec 7.1 of the Exa design).
+    @Test fun searchPlanUsesSelectedModel() {
+        check(fixture.exa.saveSearchKey(EXA_TEST_KEY).isSuccess)
         // The search finds no source, so the request ends with the error of an empty search.
         val requests = requestsWithSecondOpenAiModel("Новости Казани", robot.text(R.string.failure_search_empty)) { tool, output ->
             when {
-                tool?.optString("type") == "web_search" -> output.jsonResponse(openAiSearchReply("[]", emptyList()))
-                tool?.optString("name") == "web_search" -> output.responsesCall("call_search", "web_search", "{\"query\":\"Новости Казани\"}")
+                tool == null -> output.jsonResponse(exaReply())
+                tool.optString("name") == "web_search" -> output.responsesCall("call_search", "web_search", "{\"query\":\"Новости Казани\"}")
                 else -> output.responsesCall("call_decision", "submit_chat_decision", decision("required"))
             }
         }
         assertEquals(3, requests.size)
-        assertEquals(1, requests.count { it.firstTool?.optString("type") == "web_search" })
+        assertEquals(1, requests.count { it.has("numResults") })
     }
 
     private companion object {

@@ -17,7 +17,7 @@ class AccountRoutingTest {
     private val key = "alpha-test-only"
 
     private fun provider(account: () -> AiAccount?, server: LoopbackServer) =
-        CloudChatProvider(account, Endpoints { server.url }, recordEmptyCompletion = {})
+        CloudChatProvider(account, Endpoints { server.url }, exaKey = { EXA_TEST_KEY }, recordEmptyCompletion = {})
 
     private fun respond(provider: ChatProvider, request: CloudRequest = decisionRequest()) =
         runBlocking { provider.respond(key, request, CloudSession()) {} }

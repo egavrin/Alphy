@@ -7,6 +7,7 @@ import com.alpha.assistant.CloudTestActivity
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.ChatProvider
 import com.alpha.assistant.cloud.CloudFailure
+import com.alpha.assistant.cloud.WebPicture
 import com.alpha.assistant.cloud.CloudEvent
 import com.alpha.assistant.cloud.CloudGenerationStage
 import com.alpha.assistant.cloud.CloudRequest
@@ -236,7 +237,8 @@ class ShellCourseHostWorkflowTest {
             withShell(provider) { _, model, store, saved -> runBlocking {
                 val request = CourseSlideGenerationRequest(saved.id, saved.revision, "current")
                 suspend fun failure(query: String) = runCatching { model.generateSourcedCourseSlide(request, query) }.exceptionOrNull()
-                assertEquals("search_query", (failure("a".repeat(129)) as CloudFailure).code)
+                // A long query is cut at a word, so only a blank query fails (Exa search plan, R2).
+                assertEquals("search_query", (failure("   ") as CloudFailure).code)
                 if (provider === capable) {
                     assertTrue(capable.searches.isEmpty())
                     capable.results = emptyList()
@@ -513,6 +515,7 @@ class ShellCourseHostWorkflowTest {
             searchBlock?.waitForRelease(session)
             return results
         }
+        override suspend fun pictures(key: String, request: String, session: CloudSession): List<WebPicture> = emptyList()
     }
 
     /** The fake transport stays blocked after disconnect until the test releases it. */

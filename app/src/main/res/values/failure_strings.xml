@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The texts of failure codes (cloud/FailureText.kt). %1$s is the provider, «Поиск, <provider>» for a search, or failure_service. -->
+<!-- The texts of failure codes (cloud/FailureText.kt). %1$s is the provider, «Поиск Exa» for a search, or failure_service. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="ru">
     <string name="failure_general">Не получилось выполнить запрос. Повторите попытку.</string>
     <string name="failure_service">Сервис ИИ</string>
@@ -19,6 +19,11 @@
     <string name="failure_search_unavailable">Поиск недоступен. Повторите попытку или продолжите без источников.</string>
     <string name="failure_search_disabled">Для ответа нужен поиск в интернете, а он выключен. Включите поиск и повторите запрос.</string>
     <string name="failure_search_query">Не удалось составить поисковый запрос. Уточните запрос и повторите.</string>
+    <string name="failure_exa_key_missing">Для поиска нужен ключ Exa. Добавьте его в настройках.</string>
+    <string name="failure_exa_key_link">Чтобы прочитать ссылку, нужен ключ Exa. Добавьте его в настройках.</string>
+    <string name="failure_exa_key_read">Ключ Exa недоступен. Введите новый ключ в настройках. Сохранённые данные не удалены.</string>
+    <string name="failure_exa_key_format">Ключ Exa содержит пробелы или переносы строк. Замените ключ в настройках.</string>
+    <string name="failure_exa_key_changed">Ключ Exa изменился во время запроса. Повторите запрос.</string>
     <string name="failure_search_context">Не удалось подтвердить, что запрос требует поиска. Уточните, что нужно найти.</string>
     <string name="failure_weather_search">Для текущей погоды нужны веб-источники. Повторите запрос, указав город и период прогноза.</string>
     <string name="failure_weather_location">Не удалось определить примерную геопозицию. Укажите город для прогноза.</string>

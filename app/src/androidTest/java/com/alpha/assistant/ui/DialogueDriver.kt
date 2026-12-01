@@ -917,7 +917,7 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
     private fun messages(model: ShellViewModel) = model.snapshot.selected?.messages.orEmpty()
 
     /** Keeps the routing decision and the generation replies of each step. A replay gives them back. Refuses each call over the cap. */
-    private fun keep(inner: ChatProvider) = object : ChatProvider {
+    private fun keep(inner: ChatProvider) = searchable(inner, object : ChatProvider {
         override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
             if (made.incrementAndGet() > dialogue.maxCalls) { capped = true; throw CloudFailure("call_cap", "The dialogue used its chat calls.") }
             val number = step
@@ -933,7 +933,7 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
             if (stage == null) decisions[number] = reply
             else synchronized(replies) { replies.getOrPut(number) { ArrayList() } += stage to reply }
         }
-    }
+    })
 
     /** Keeps the transcript of the person and of the voice, each commentary of Alphy, and the voice seconds of the session. */
     private fun listen(inner: LiveTransport) = LiveTransport { url, key, listener ->
@@ -1113,3 +1113,7 @@ private fun scaled(file: File, width: Int): Bitmap? {
     val decoded = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
     return Bitmap.createScaledBitmap(decoded, width, decoded.height * width / decoded.width, true).also { if (it !== decoded) decoded.recycle() }
 }
+
+/** [chat], which keeps the web search and the web photos of [inner] when it has them (spec 7.6), so a wrapped real provider finds web photos. */
+internal fun searchable(inner: ChatProvider, chat: ChatProvider): ChatProvider =
+    if (inner !is com.alpha.assistant.cloud.CloudSearchProvider) chat else object : ChatProvider by chat, com.alpha.assistant.cloud.CloudSearchProvider by inner {}

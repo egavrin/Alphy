@@ -1,6 +1,6 @@
 # Cloud integration
 
-Alphy connects to one AI service. The user enters one API key from OpenAI, Anthropic, OpenRouter, or DeepSeek, and Alphy does not ask for a second key. That key runs chat, web search, image input, image generation, voice input, and voice output. The spec is `docs/superpowers/specs/2026-11-16-unified-ai-provider-design.md`.
+Alphy connects to one AI service. The user enters one API key from OpenAI, Anthropic, OpenRouter, or DeepSeek. That key runs chat, image input, image generation, voice input, and voice output. The spec is `docs/superpowers/specs/2026-11-16-unified-ai-provider-design.md`. Web search uses a second key, for Exa (`docs/superpowers/specs/2026-12-01-exa-search-design.md`).
 
 ## Account and key
 
@@ -39,7 +39,7 @@ A key from a different provider replaces the account in one commit. The model ch
 | --- | --- | --- | --- | --- |
 | Wire format | Chat Completions | Responses API | Messages API | Chat Completions |
 | Chat models | `openai/gpt-6.1-terra` | `gpt-6.1-terra`, `gpt-6.1-sol` | `claude-sonnet-5-5`, `claude-opus-5-5` | `deepseek-flash` |
-| Web search | yes | yes | yes | yes |
+| Web search | Exa | Exa | Exa | Exa |
 | Image input | yes | yes | yes | yes |
 | Image generation | yes | yes | no | no |
 | Cloud voice | yes | no | no | no |
@@ -57,7 +57,7 @@ A failure that reaches the person shows one text path (`cloud/FailureText.kt`). 
 
 Alphy logic is separate from the wire format. The Alphy logic covers rounds, the decision step, search rounds, grounding, citation checks, correction retries, memory injection, and events. A wire format interface covers the request body, the streaming parser, tool call accumulation, JSON output, reasoning control and replay, token limits, and error mapping. The production `ChatProvider` routes by the stored account.
 
-- OpenRouter and DeepSeek use `cloud/OpenAiCompatibleWire.kt`. DeepSeek uses `/beta/chat/completions` for strict tools and replays `reasoning_content`. OpenRouter replays `reasoning_details` and sends `provider: {"require_parameters": true, "data_collection": "deny"}` with every chat and search request.
+- OpenRouter and DeepSeek use `cloud/OpenAiCompatibleWire.kt`. DeepSeek uses `/beta/chat/completions` for strict tools and replays `reasoning_content`. OpenRouter replays `reasoning_details` and sends `provider: {"require_parameters": true, "data_collection": "deny"}` with every chat request.
 - OpenAI uses `cloud/OpenAiResponsesWire.kt`: `POST /v1/responses` with `stream: true` and `store: false`, so OpenAI keeps no copy of the conversation.
 - Anthropic uses `cloud/AnthropicWire.kt`: `POST /v1/messages` with streamed events. Thinking is adaptive, and effort is the only control.
 
@@ -82,16 +82,31 @@ Reference contracts of each provider:
 
 ## Search permission and results
 
-`ShellViewModel.send()` permits web search by default. The consent at key entry covers search queries. The provider first validates a complete typed decision. If the decision permits search, a separate round requests typed `web_search` calls. The provider validates each call's name, ID, argument shape, and query length before it runs either search. A request permits at most two searches. The latest user request and approved weather context supply search terms. The last four earlier user requests of the clean conversation history supply only the topic that a follow-up leaves out, such as the subject of "А для OpenAI?". Assistant replies, selected text, images, and pairs with an unclassified or memory-derived answer stay out of the search round. When no source states the requested facts, the grounded decision is a clarification, so no app or screen of another topic is built.
+`ShellViewModel.send()` permits web search by default. The provider first validates a complete typed decision. If the decision permits search, a separate plan call requests typed `web_search` calls. Each call has a query of at most 300 characters, an optional `kind` (`facts` or `series`), and an optional `fresh` flag. The provider cuts a longer query at the last word boundary, and only a blank query fails. A round permits at most two queries, and they run at the same time. The latest user request and approved weather context supply search terms. The last four earlier user requests of the clean conversation history supply only the topic that a follow-up leaves out, such as the subject of "А для OpenAI?". The plan call also gets the queries of the last two searched turns as host data (`Message.searchQueries`). For «Поищи ещё», it writes a query with other words, another angle, or English for a global topic. Assistant replies, selected text, images, and pairs with an unclassified or memory-derived answer stay out of the search round. When no source states the requested facts, the grounded decision is a clarification, so no app or screen of another topic is built.
 
-Each provider runs a search as follows (`cloud/WebSearch.kt`):
+### Exa
 
-- OpenRouter: Chat Completions with the `openrouter:web_search` tool (engine `exa`, five results). The excerpt comes from the annotation content.
-- OpenAI: the Responses API with the `web_search` tool and `include: ["web_search_call.action.sources"]`. The excerpt comes from the answer text that cites the URL.
-- Anthropic: Messages with the `web_search_20260209` tool and `max_uses: 1`. The excerpt comes from the `cited_text` values of the URL. The date comes from `page_age` when Alphy can parse it.
-- DeepSeek: `POST /v1/tools/search` with `count = 5` and `need_content = true`, without a model call. The date comes from `date`.
+`cloud/ExaSearch.kt` is the one search wire of the four chat providers. It serves the chat search round, the scheduled agent, the course slide search, and the source refresh job. It sends `POST https://api.exa.ai/search` with the Exa key in `x-api-key`. The Exa key never goes to the chat provider, and the chat key never goes to Exa. Each request has `type: "auto"` and a read timeout of 10 seconds:
 
-A search returns at most five sources, each with a valid URL and a title, and an excerpt of at most 6,000 characters. Only HTTP or HTTPS result URLs with a host and no embedded credentials pass. Site names and icons appear only when the provider supplies them. A scheduled agent search needs a publication date, so a source without one does not pass a dated query. The model of the other three providers returns an ISO date for each source. The last round receives bounded source excerpts in search order. The UI reports search progress, empty results, and errors separately. The provider keeps HTTP and network errors distinct from empty search results.
+- A `facts` query asks for 10 results with highlights of 800 characters and keeps 6.
+- A `series` query (values over time, a ranking, or a table) asks for 6 results with page text of 6,000 characters and keeps 4.
+- A `fresh` query adds `maxAgeHours: 24`. A dated query of the scheduled agent adds `startPublishedDate` and `endPublishedDate`, and drops a result with no date.
+- A result URL that the chat already showed comes after the new ones.
+- A 429 reply with `Retry-After` of 2 seconds or less gets one retry. Other failures map to the failure codes of `cloud/FailureText.kt` with the name «Поиск Exa».
+
+A source has a valid HTTP or HTTPS URL with no embedded credentials, a title, and an excerpt of at most 6,000 characters. Its site name is the URL host, and its icon is the HTTPS `favicon` of the result. One failed or empty query of two keeps the sources of the other query. A required search with no source fails with the "no sources" text. The UI reports search progress, empty results, and errors separately.
+
+The grounded decision can return `missing`, a list of 1 to 3 facts that no source states, with a clarification. The host then runs one more plan call and search round, with the same inputs as the first one and a rule to search again with other words. The `missing` text never reaches the plan call or Exa, because the grounded call saw selected text and replies. A second `missing` in the same turn stays the clarification.
+
+Up to 3 HTTP or HTTPS links of the current user request go to `POST /contents` (`text.maxCharacters` 8000, `livecrawlTimeout` 5000) beside the decision call. Links of assistant replies are never read. A read page becomes a source. A page that Exa cannot read goes to the grounded call as `unreadLinks`, and the reply says so. A failed read never fails the turn. Links need search permission and an Exa key.
+
+### Exa key
+
+A second `SecureKeyStore` (`alpha_exa`, `alpha.exa.v1`) holds the Exa key. The AI settings, also on the first start, show its field with the consent line «Поисковые запросы и ссылки, которые вы отправляете, уходят в Exa.». The check makes one `/search` call with 1 result: 401 is rejected, and 402 saves the key with a no-credit notice. A clear of one key keeps the other. With no Exa key, a required search shows «Для поиска нужен ключ Exa. Добавьте его в настройках.», and an optional search answers with no search. A removed Exa key stops a running search with its key text.
+
+### Web photos
+
+A spoken screen whose request names no picture of the content base (`LibrarySearch.hasPicture`) gets web photos. The host sends the request text to Exa `/search` with an `images` output schema and `includeDomains` of commons.wikimedia.org, pexels.com, pixabay.com, and unsplash.com. These sites give free licenses. `tools/WebPictures.kt` downloads each photo only from a public HTTPS address on port 443, with no redirect and an image content type. It drops an SVG file, a file over 2 MiB, a picture under 200 pixels on a side, and a repeated URL. It decodes at most 1024 pixels on the long side and draws the site name in a strip under the photo. The photos are stored in the `web-pictures` folder of the app as content base entries `web.TAG.p1` to `web.TAG.p8`, so a reopened screen draws them. The template call waits for them at most 2.5 seconds, beside the routing call. The source chips link the page of each photo that the screen draws.
 
 The chat shows source chips in citation order. Each chip opens the result in the browser. The app requests a provider icon only from a public HTTPS address on port 443. It sends no credentials and follows no redirects. Each request has a four-second limit, and the app cancels the request when its chip leaves the composition. It uses a local icon when the response is absent, invalid, larger than 64 KiB, or more than 256 pixels on either side.
 

@@ -155,7 +155,7 @@ internal class OpenAiResponsesWire(
                 // A stream error maps as the HTTP error would (spec 13.2). The `error` event has a top-level `code`. `response.failed` has `response.error.code`.
                 "response.failed", "error" -> {
                     val code = if (event.optString("type") == "error") event.optString("code") else event.optJSONObject("response")?.optJSONObject("error")?.optString("code")
-                    throw providerFailure(provider, if (code == "rate_limit_exceeded") 429 else 500, data, false)
+                    throw providerFailure(provider, if (code == "rate_limit_exceeded") 429 else 500, data)
                 }
             }
         }
