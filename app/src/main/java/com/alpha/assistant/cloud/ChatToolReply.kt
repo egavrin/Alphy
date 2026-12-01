@@ -408,7 +408,10 @@ Words that begin the answer count as the answer, also when they stop in the midd
             if (decision.family != "explain") put("family", decision.family)
         }.toString()
 
-    /** The source notes that [grounded] puts before a searched reply. The voice does not read them (spec 12.3). */
+    /**
+     * The source notes that [grounded] puts after the brief of a searched app or screen. A reply has none: its source chips show the sources,
+     * and the note at the start of each reply hid the answer (stage SF, phone of 2026-12-01). The voice does not read them (spec 12.3).
+     */
     internal const val SOURCE_LIMITATION = "Источники не заменяют независимую проверку."
     internal const val NO_SOURCES = "Источники не найдены. Независимая проверка не выполнена."
     private fun sourceLimitation(sources: List<Source>) = if (sources.isEmpty()) NO_SOURCES else SOURCE_LIMITATION
@@ -420,8 +423,7 @@ Words that begin the answer count as the answer, also when they stop in the midd
         validateSourceMarkdown(decision.text, "$.text", links.size, allowed)
         if (decision.brief.isNotEmpty()) validateSourceMarkdown(decision.brief, "$.brief", links.size, allowed)
         val limitation = sourceLimitation(links)
-        val result = decision.copy(text = limitation + "\n\n" + decision.text,
-            brief = if(decision.brief.isEmpty()) "" else decision.brief + "\n" + limitation)
+        val result = decision.copy(brief = if(decision.brief.isEmpty()) "" else decision.brief + "\n" + limitation)
         if(result.text.length > MAX_TEXT || encode(result).length > MAX_REPLY)
             throw CloudFailure("response_size","The sourced decision and its verification limit exceed the reply size limit.")
         return result

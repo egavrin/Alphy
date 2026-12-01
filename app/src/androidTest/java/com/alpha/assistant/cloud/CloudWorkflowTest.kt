@@ -1147,6 +1147,11 @@ class CloudWorkflowTest {
                     assertFalse(body.contains("AUTHORIZED_SELECTION"))
                     val messages = request.json.getJSONArray("messages")
                     assertEquals(prompt, messages.getJSONObject(messages.length() - 1).getString("content"))
+                    // Stage SF: the earlier clean request supplies the topic of a follow-up. Its answer, the unclassified pair, and the pair
+                    // with a memory answer stay out.
+                    assertEquals(listOf("system", "user", "user"), (0 until messages.length()).map { messages.getJSONObject(it).getString("role") })
+                    assertEquals("Clean question", messages.getJSONObject(1).getString("content"))
+                    assertFalse(listOf("CLEAN_CONTINUITY", "Old question", "Private question").any { it in body })
                     output.calls(call(0, arguments = """{"query":"Public planner source"}"""))
                 }
                 request.grounded -> {
@@ -1894,7 +1899,7 @@ class CloudWorkflowTest {
             assertEquals(listOf("searching", "found"), events.dropLast(1).map { (it as CloudEvent.Search).status })
             assertEquals(listOf("https://example.com/gold"), events.filterIsInstance<CloudEvent.Search>().flatMap { it.sources }.map { it.url })
             val result = ChatToolReply.decode((events.last() as CloudEvent.RoundComplete).text, allowScreen = true)
-            assertEquals(ChatToolReply.Decision("screen", ChatToolReply.SOURCE_LIMITATION + "\n\nGold costs more this week [1].",
+            assertEquals(ChatToolReply.Decision("screen", "Gold costs more this week [1].",
                 "A chart of the gold price [1].\n" + ChatToolReply.SOURCE_LIMITATION, "required", show = show), result)
         }
         // The routing text asks for the search only for a screen of current facts.
@@ -1915,7 +1920,7 @@ class CloudWorkflowTest {
             JSONObject(decision(text, "screen", "required", brief)).put("show", true).toString())
         // A grounded screen with two spoken sentences and a source passes with no correction call.
         assertEquals(listOf("routing", "search_plan", "search", "grounded"), spoken.map { it.stage })
-        assertEquals(ChatToolReply.Decision("screen", ChatToolReply.SOURCE_LIMITATION + "\n\n" + text, brief + "\n" + ChatToolReply.SOURCE_LIMITATION,
+        assertEquals(ChatToolReply.Decision("screen", text, brief + "\n" + ChatToolReply.SOURCE_LIMITATION,
             "required", show = true), ChatToolReply.decode((events.last() as CloudEvent.RoundComplete).text, allowScreen = true))
         val voice = system(spoken.last())
         val start = voice.indexOf(ChatToolReply.voiceScreenInstructions)
@@ -2513,7 +2518,7 @@ class CloudWorkflowTest {
         }.use { server ->
             val result = com.alpha.assistant.automations.prepareAgentResult(CloudChatProvider(deepSeek, Endpoints { server.url }), "alpha-test-only",
                 com.alpha.assistant.automations.AgentAutomation("Summarize yesterday's news.", "PRIVATE_CHAT_ID"), target, zone, CloudSession())
-            assertEquals("Источники не заменяют независимую проверку.\n\nVerified tally: 17 world events [1]", result.getString("text"))
+            assertEquals("Verified tally: 17 world events [1]", result.getString("text"))
             assertEquals(allowed, result.getJSONArray("sources").getJSONObject(0).getString("url"))
             assertEquals(3, server.requests.size)
             assertTrue(server.failures.toString(), server.failures.isEmpty())
@@ -2847,9 +2852,8 @@ class CloudWorkflowTest {
                     assertNull(failure)
                     val final = ChatToolReply.decode(events.filterIsInstance<CloudEvent.RoundComplete>().single().text)
                     assertTrue(final.text.contains("https://example.com/real") || final.text.contains("[1]"))
-                    val limitation = "Источники не заменяют независимую проверку."
-                    assertTrue(final.text.startsWith("$limitation\n\n"))
-                    assertEquals(1, final.text.split(limitation).size - 1)
+                    // Stage SF: the source chips show the sources, so a searched reply has no general note about them.
+                    assertFalse(ChatToolReply.SOURCE_LIMITATION in final.text)
                 } else { assertEquals(code,(failure as? CloudFailure)?.code); assertTrue(events.filterIsInstance<CloudEvent.RoundComplete>().isEmpty()) }
                 assertEquals(listOf("https://example.com/real"),events.filterIsInstance<CloudEvent.Search>().flatMap { it.sources }.map { it.url })
             }

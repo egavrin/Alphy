@@ -80,7 +80,7 @@ Reference contracts of each provider:
 
 ## Search permission and results
 
-`ShellViewModel.send()` permits web search by default. The consent at key entry covers search queries. The provider first validates a complete typed decision. If the decision permits search, a separate round requests typed `web_search` calls. The provider validates each call's name, ID, argument shape, and query length before it runs either search. A request permits at most two searches. Only the latest user request and approved weather context supply search terms.
+`ShellViewModel.send()` permits web search by default. The consent at key entry covers search queries. The provider first validates a complete typed decision. If the decision permits search, a separate round requests typed `web_search` calls. The provider validates each call's name, ID, argument shape, and query length before it runs either search. A request permits at most two searches. The latest user request and approved weather context supply search terms. The last four earlier user requests of the clean conversation history supply only the topic that a follow-up leaves out, such as the subject of "А для OpenAI?". Assistant replies, selected text, images, and pairs with an unclassified or memory-derived answer stay out of the search round. When no source states the requested facts, the grounded decision is a clarification, so no app or screen of another topic is built.
 
 Each provider runs a search as follows (`cloud/WebSearch.kt`):
 
@@ -93,7 +93,7 @@ A search returns at most five sources, each with a valid URL and a title, and an
 
 The chat shows source chips in citation order. Each chip opens the result in the browser. The app requests a provider icon only from a public HTTPS address on port 443. It sends no credentials and follows no redirects. Each request has a four-second limit, and the app cancels the request when its chip leaves the composition. It uses a local icon when the response is absent, invalid, larger than 64 KiB, or more than 256 pixels on either side.
 
-An answer uses a tool-free text completion, including when it needs no search. The text can appear in parts. The original decision fixes the operation and search policy. Before the provider accepts a searched reply, it checks cited URLs against the allowed sources and checks that citation numbers refer to supplied results. The reply includes the source limitation notice. App creation, app refinement, and clarification decisions stay buffered.
+An answer uses a tool-free text completion, including when it needs no search. The text can appear in parts. The original decision fixes the operation and search policy. Before the provider accepts a searched reply, it checks cited URLs against the allowed sources and checks that citation numbers refer to supplied results. The reply has no source limitation notice: its source chips show the sources. The brief of a searched app or screen ends with the notice. App creation, app refinement, and clarification decisions stay buffered.
 
 ## Image scope and validation
 
