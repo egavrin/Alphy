@@ -91,6 +91,8 @@ internal fun galleryCaptureChecks(context: Context): Map<String, GalleryCaptureC
         "records/chart" to GalleryCaptureCheck(listOf("Расходы по дням"),
             graphics = listOf("Расходы по дням. Дневные расходы: Пн 2; Вт 4; Ср 3; "),
             next = GalleryCaptureStep("legend", GalleryCaptureCheck(listOf("Дневные расходы")), reveal = "Дневные расходы")),
+        "records/plot" to GalleryCaptureCheck(listOf("Расходы и лимит по дням", "Лимит"),
+            graphics = listOf("Расходы и лимит по дням. День, Рубли. Расходы: 5, 1; 420 – 5; 460. Лимит: 3, 1; 450 – 5; 450.")),
         "records/progress" to GalleryCaptureCheck(listOf("Недельный лимит: 40%", "Оплачено: 40%"), graphics = listOf("Недельный лимит", "Оплачено")),
         "records/list" to GalleryCaptureCheck(listOf("Заметки", "Заметка из поездки")),
         "records/grouped" to GalleryCaptureCheck(listOf("По месяцам", "Июнь", rows)),

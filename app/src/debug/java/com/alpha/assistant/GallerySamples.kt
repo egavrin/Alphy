@@ -161,6 +161,9 @@ internal val GallerySamples = listOf(
     GallerySample("records", "Записи", listOf(
         section("table", recordList("table", "Бюджет поездки", ""","action":"record","columns":[{"text":"Статья","field":"title"}]""")),
         section("chart", """{"type":"chart","text":"Расходы по дням","kind":"bar","categories":"days","series":[{"text":"Дневные расходы","bind":"values"}]}"""),
+        section("plot", """{"type":"plot","text":"Расходы и лимит по дням","xTitle":"День","yTitle":"Рубли","lang":"ru",
+            "series":[{"kind":"line","text":"Расходы","points":[[1,420],[2,380],[3,510],[4,300],[5,460]]},{"kind":"dots","text":"Лимит","points":[[1,450],[3,450],[5,450]]}],
+            "notes":[{"x":3,"y":510,"text":"Пик"}]}"""),
         section("progress", """
             {"type":"progress","text":"Недельный лимит","bind":"count","min":0,"max":5},
             {"type":"progressRing","text":"Оплачено","bind":"count","min":0,"max":5},

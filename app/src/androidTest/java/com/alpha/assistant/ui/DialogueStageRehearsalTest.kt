@@ -264,6 +264,9 @@ class DialogueStageRehearsalTest {
         assertTrue(File(directory, "sheet.png").isFile)
         val stored = JSONObject(File(directory, "replay.json").readText()).getJSONArray("steps")
         assertEquals(REHEARSALS.getValue(name)[2]?.decision, stored.getJSONObject(1).optString("decision"))
+        // The text check of each step (R8 of the text check design): the faults of its stage in the replay, and their sum in the report.
+        val textFaults = (0 until stored.length()).map { stored.getJSONObject(it).getJSONArray("textFaults") }
+        assertEquals(report.toString(), textFaults.sumOf { it.length() }, report.getInt("textFaults"))
         return directory
     }
 

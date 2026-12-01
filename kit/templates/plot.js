@@ -14,7 +14,8 @@ import { BUDGET, NARRATION, isText, nodesIn, numberOf } from "../src/form-base.j
 import { DATA_BUDGET, SOURCE_LINE, cardLine, checkSource, cutLabel, dataFill } from "../src/form-data.js";
 
 /** The caps of a plot: series, points of a line or dots, samples of a curve, notes, and the characters of an axis title. */
-export const PLOT_BUDGET = { series: 3, points: 40, samples: 48, notes: 6, axis: 24 };
+// A series name has its own cap: the legend wraps, so a name of two words stays whole (the cut legend of the text check).
+export const PLOT_BUDGET = { series: 3, points: 40, samples: 48, notes: 6, axis: 24, legend: 32 };
 /** The functions of the plan language that a curve takes: sin and cos take degrees, as everywhere in the plan language. */
 const CURVE_FUNCTIONS = ["pow", "sqrt", "exp", "ln", "log10", "sin", "cos", "abs", "min", "max", "round", "floor", "ceil", "clamp"];
 const CURVE_FORM = `the formula of a curve uses x, pi, numbers, + - * /, and ${CURVE_FUNCTIONS.join(", ")}, such as pow(x, 2) or 2 * pi * sqrt(x / 9.81)`;
@@ -97,7 +98,7 @@ export const PLOT = {
   text: `s1 to s${PLOT_BUDGET.series} (1 to ${PLOT_BUDGET.series} series), n1 to n${PLOT_BUDGET.notes} (at most ${PLOT_BUDGET.notes} notes), and card`,
   values: [],
   whole: { line: "s", count: 1, fault: "plot: the form needs 1 series with no fault" },
-  lines: [{ name: "s", count: PLOT_BUDGET.series, part: true, fault: seriesFault, cut: (tree) => cutAt(tree, 0, DATA_BUDGET.label) },
+  lines: [{ name: "s", count: PLOT_BUDGET.series, part: true, fault: seriesFault, cut: (tree) => cutAt(tree, 0, PLOT_BUDGET.legend) },
     { name: "n", count: PLOT_BUDGET.notes, part: true, fault: noteFault, cut: (tree) => cutAt(tree, 2, DATA_BUDGET.label) },
     cardLine("plot"), SOURCE_LINE, NARRATION],
   check: checkSource,

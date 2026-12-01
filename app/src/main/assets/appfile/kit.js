@@ -4912,21 +4912,32 @@ const { DATA_BUDGET, cardLine, cutLabel, cutLabels, cellText, dataNumber, rowFau
  * its cap is cut after its last whole sentence inside the cap (form-base.js cut).
  */
 const DATA_BUDGET = { things: 3, compareRows: 6, columns: 4, tableRows: 12, visibleRows: 8, points: 8, label: 16, value: 12, sign: 4, nodataSentences: 2,
-  cardTitle: 32, cardText: 140 };
+  cardTitle: 32, cardText: 140, pointLabel: 32 };
+// A point label has its own larger cap: the host places it and shortens it at a word only when a narrow screen has no room (DataTextPlace.kt).
 const CARD_TITLE = { slot: "cardTitle", type: "text", what: "the card title", cap: DATA_BUDGET.cardTitle, formula: true };
 /** The card text: the kit cuts a long one after its last whole sentence inside the cap. */
 const CARD_TEXT = { slot: "cardText", type: "text", what: "the card text", cap: DATA_BUDGET.cardText, formula: true, long: true };
 /** The card line card(TITLE, TEXT) of the data form word: it holds the card of a frame, and it owns the faults of need card. */
 const cardLine = (word) => ({ name: "card", holds: "card", owner: "card", form: `the card of ${word} is card(TITLE, TEXT)`, forms: { card: [CARD_TITLE, CARD_TEXT] } });
 
-/** A label past cap: its first cap - 1 characters and "…". */
-const cutLabel = (text, cap = DATA_BUDGET.label) => ([...text].length > cap ? [...text].slice(0, cap - 1).join("") + "…" : text);
-/** The node of a label cut to its cap, or the node itself. */
-const cutNode = (node) => (isText(node) && [...node.v].length > DATA_BUDGET.label ? { ...node, v: cutLabel(node.v) } : node);
-/** The tree of a call with the labels at the indexes of at cut to their cap, and each text of the list at index list cut too (a head). */
-function cutLabels(tree, at, list) {
+/**
+ * A label past cap cut after its last whole word inside cap - 1 characters, with "…" (the text check of the host). When the whole words keep
+ * less than half of those characters, the label says too little («Средняя…» for «Средняя температура»), so it is cut inside its word. A first
+ * word longer than the cap is cut inside itself too.
+ */
+function cutLabel(text, cap = DATA_BUDGET.label) {
+  const chars = [...text];
+  if (chars.length <= cap) return text;
+  const head = chars.slice(0, cap - 1).join(""), end = chars[cap - 1] === " " ? head.length : head.lastIndexOf(" ");
+  const words = end > 0 ? head.slice(0, end).trimEnd() : "";
+  return ([...words].length * 2 >= cap - 1 ? words : head.trimEnd()) + "…";
+}
+/** The node of a label cut to cap, or the node itself. */
+const cutNode = (node, cap) => (isText(node) ? { ...node, v: cutLabel(node.v, cap) } : node);
+/** The tree of a call with the labels at the indexes of at cut to cap, and each text of the list at index list cut too (a head). */
+function cutLabels(tree, at, list, cap = DATA_BUDGET.label) {
   if (tree.k !== "call") return tree;
-  return { ...tree, args: tree.args.map((arg, index) => (at.includes(index) ? cutNode(arg) : index === list && arg?.k === "list" ? { ...arg, items: arg.items.map(cutNode) } : arg)) };
+  return { ...tree, args: tree.args.map((arg, index) => (at.includes(index) ? cutNode(arg, cap) : index === list && arg?.k === "list" ? { ...arg, items: arg.items.map((item) => cutNode(item, cap)) } : arg)) };
 }
 
 /** The text of a value of a cell: a text in quotes as it is, or a number. Undefined for each other node. */
@@ -4987,7 +4998,7 @@ function markFault(tree, column = false) {
  * needs one value for each column. labels are the labels that the mark can name, count is the count of values of each row, and columns are the
  * heads that a cell mark can name (the heads after the first one).
  */
-function contextFaults(lines, labels, count, columns = []) {
+function contextFaults(lines, labels, count, columns = [], cap = DATA_BUDGET.label) {
   const out = [], mark = lines.find((line) => line.name === "control" && line.tree?.k === "call"), labelled = lines.filter((one) => one.tree && ["row", "point"].includes(one.tree.name));
   for (const line of labelled.filter((one) => one.tree.name === "row" && count !== undefined && one.tree.args[1].items.length !== count)) {
     out.push([line.name, `this row has ${line.tree.args[1].items.length} values, and the form has ${count} columns of values. Give each row one value for each column`]);
@@ -4998,7 +5009,7 @@ function contextFaults(lines, labels, count, columns = []) {
     if (twin) out.push([line.name, `the label ${show(line.tree.args[0])} is the label of ${twin.name} too. Each label is different`]);
   });
   const [row, column] = mark?.tree.args ?? [];
-  if (row && !labels.includes(cutLabel(row.v))) out.push(["control", `the mark ${show(row)} names no row. Name the label of one row, such as ${show({ k: "lit", v: labels[0] ?? "" })}`]);
+  if (row && !labels.includes(cutLabel(row.v, cap))) out.push(["control", `the mark ${show(row)} names no row. Name the label of one row, such as ${show({ k: "lit", v: labels[0] ?? "" })}`]);
   else if (column && !columns.includes(cutLabel(column.v))) out.push(["control", `the column ${show(column)} names no column of values. Name one of ${columns.map((text) => JSON.stringify(text)).join(", ")}`]);
   return out;
 }
@@ -5014,11 +5025,11 @@ const SOURCE_LINE = { name: "source", form: "the source is source(SITE, TIME), a
  * null with no row or point yet. The ready plan shows the mark $/v and main only with main, the source only with a source line, and the
  * divider data_wait only when the screen shows nothing else.
  */
-const dataFill = (mainOf) => ({ head, parts, call, line }) => {
+const dataFill = (mainOf, cap = DATA_BUDGET.label) => ({ head, parts, call, line }) => {
   const main = mainOf?.(head, parts, call) ?? null, source = line("source")?.tree;
   const top = [main && "data_view", line("card") && "card_view", source && "data_source"].filter(Boolean);
   // The source line is one small muted line with a link icon (stage 5 look).
-  return { main: main ?? undefined, mark: main ? show(markStart(call)) : undefined, source: source && show({ k: "lit", v: `${source.args[0].v} · ${source.args[1].v}` }),
+  return { main: main ?? undefined, mark: main ? show(markStart(call, cap)) : undefined, source: source && show({ k: "lit", v: `${source.args[0].v} · ${source.args[1].v}` }),
     top: (top.length ? top : ["data_wait"]).join(", "), wait: top.length ? undefined : "" };
 };
 
@@ -5039,7 +5050,7 @@ function tableLine(head, columns, rows, column, signs) {
 }
 
 /** The value that $/v keeps: the label of the marked row, or "" for no mark. */
-const markStart = (control) => (control?.k === "call" && isText(control.args[0]) ? { k: "lit", v: cutLabel(control.args[0].v) } : { k: "lit", v: "" });
+const markStart = (control, cap = DATA_BUDGET.label) => (control?.k === "call" && isText(control.args[0]) ? { k: "lit", v: cutLabel(control.args[0].v, cap) } : { k: "lit", v: "" });
 
 /** The text cut to its first count sentences, or the text itself. */
 function sentences(text, count) {
@@ -6524,6 +6535,9 @@ function partFault(tree) {
   return !Number.isFinite(numberOf(tree.args[1])) ? "the value of a point is a number with no quotes and no unit, such as 88" : null;
 }
 
+/** The cap of a point label: the mark and the label of the point are cut the same way, so the mark names the point. */
+const LABEL = DATA_BUDGET.pointLabel;
+
 const CHART = {
   word: "chart",
   family: "data",
@@ -6531,10 +6545,10 @@ const CHART = {
   text: "control, p1 to p8 (at most 8 points), and card",
   values: [CONTROL_VALUE],
   whole: { line: "p", count: 2, fault: "chart: the form needs 2 points with no fault" },
-  lines: [markLine(), { name: "p", count: DATA_BUDGET.points, part: true, fault: partFault, cut: (tree) => cutLabels(tree, tree.name === "point" ? [0] : []) },
+  lines: [markLine(), { name: "p", count: DATA_BUDGET.points, part: true, fault: partFault, cut: (tree) => cutLabels(tree, tree.name === "point" ? [0] : [], -1, LABEL) },
     cardLine("chart"), SOURCE_LINE, NARRATION],
-  context: (lines) => contextFaults(lines, lines.filter((line) => line.tree?.name === "point").map((line) => line.tree.args[0].v)),
-  start: ({ call }) => markStart(call),
+  context: (lines) => contextFaults(lines, lines.filter((line) => line.tree?.name === "point").map((line) => line.tree.args[0].v), undefined, [], LABEL),
+  start: ({ call }) => markStart(call, LABEL),
   check: checkSource,
   fill: dataFill((head, parts) => {
     // The host draws the values of data= (run.js chart). The state field of the values holds them within 2^53 (rows.js cast).
@@ -6542,7 +6556,7 @@ const CHART = {
     const scale = head.named.scale ? `, scale: ${show(head.named.scale)}` : "";
     return labels.length ? `Chart([${labels.join(", ")}], $label, $value, label=${show(head.args[0])}, kind=${show(head.named.kind ?? { k: "lit", v: "bar" })}, bind=$/v, `
       + `data={lang: ${show(head.named.lang)}${scale}, series: [{text: ${show(head.args[0])}, values: [${values.join(", ")}]}]})` : null;
-  }),
+  }, LABEL),
 };
 
 return { CHART };
@@ -6565,7 +6579,8 @@ const { PLOT_BUDGET, curvePoints, PLOT } = (() => {
 
 
 /** The caps of a plot: series, points of a line or dots, samples of a curve, notes, and the characters of an axis title. */
-const PLOT_BUDGET = { series: 3, points: 40, samples: 48, notes: 6, axis: 24 };
+// A series name has its own cap: the legend wraps, so a name of two words stays whole (the cut legend of the text check).
+const PLOT_BUDGET = { series: 3, points: 40, samples: 48, notes: 6, axis: 24, legend: 32 };
 /** The functions of the plan language that a curve takes: sin and cos take degrees, as everywhere in the plan language. */
 const CURVE_FUNCTIONS = ["pow", "sqrt", "exp", "ln", "log10", "sin", "cos", "abs", "min", "max", "round", "floor", "ceil", "clamp"];
 const CURVE_FORM = `the formula of a curve uses x, pi, numbers, + - * /, and ${CURVE_FUNCTIONS.join(", ")}, such as pow(x, 2) or 2 * pi * sqrt(x / 9.81)`;
@@ -6648,7 +6663,7 @@ const PLOT = {
   text: `s1 to s${PLOT_BUDGET.series} (1 to ${PLOT_BUDGET.series} series), n1 to n${PLOT_BUDGET.notes} (at most ${PLOT_BUDGET.notes} notes), and card`,
   values: [],
   whole: { line: "s", count: 1, fault: "plot: the form needs 1 series with no fault" },
-  lines: [{ name: "s", count: PLOT_BUDGET.series, part: true, fault: seriesFault, cut: (tree) => cutAt(tree, 0, DATA_BUDGET.label) },
+  lines: [{ name: "s", count: PLOT_BUDGET.series, part: true, fault: seriesFault, cut: (tree) => cutAt(tree, 0, PLOT_BUDGET.legend) },
     { name: "n", count: PLOT_BUDGET.notes, part: true, fault: noteFault, cut: (tree) => cutAt(tree, 2, DATA_BUDGET.label) },
     cardLine("plot"), SOURCE_LINE, NARRATION],
   check: checkSource,

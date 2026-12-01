@@ -77,16 +77,17 @@ internal fun surfaceTextBoxes(commands: JSONArray): List<RectF> = buildList {
 
 /** Each surface and group restores the native canvas. Each leaf shape owns its paint, and the images of one pass share one paint. */
 internal fun drawSurfaceFrame(canvas: Canvas,surface: ToolSurface,commands: JSONArray,width: Float,height: Float,roleColors: Map<String,Int>,
-    images: Map<String,Bitmap> = emptyMap(),clip: Boolean = true) =
-    drawSurfaceLayers(canvas,surface,listOf(GlideLayer(commands,1f)),width,height,roleColors,images,Color.TRANSPARENT,clip)
+    images: Map<String,Bitmap> = emptyMap(),clip: Boolean = true,record: TextCanvas? = null,ground: Int? = null) =
+    drawSurfaceLayers(canvas,surface,listOf(GlideLayer(commands,1f)),width,height,roleColors,images,Color.TRANSPARENT,clip,record,ground)
 
 /**
  * The layers of a glide frame (SurfaceGlide) in their order. A layer below alpha 1 draws in a layer of its alpha, and an opaque layer first
  * fills the surface with [background], so a cross-fade of a whole picture does not show the old picture through the new one.
  * With [clip] false a shape past the surface box shows too, and the view around the canvas clips it (the large stage picture, Stage A, AH3).
+ * [ground] is the color of the canvas under the drawing when the caller knows it and [background] is clear: a text on no shape stands on it.
  */
 internal fun drawSurfaceLayers(canvas: Canvas,surface: ToolSurface,layers: List<GlideLayer>,width: Float,height: Float,roleColors: Map<String,Int>,
-    images: Map<String,Bitmap>,background: Int,clip: Boolean = true) {
+    images: Map<String,Bitmap>,background: Int,clip: Boolean = true,record: TextCanvas? = null,ground: Int? = null) {
     val saved=canvas.save()
     // The review of stage 7: one paint for each image draw pass, not one for each image.
     val imagePaint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -95,9 +96,10 @@ internal fun drawSurfaceLayers(canvas: Canvas,surface: ToolSurface,layers: List<
         if(clip) canvas.clipRect(0f,0f,surface.width.toFloat(),surface.height.toFloat())
         // A picture with its own cover is lit by it, not by the card: no lift on the dark card (SurfaceStyle.ownCover).
         val lit=layers.any {SurfaceStyle.ownCover(surface,it.commands)}
-        val fills=SurfaceFills()
+        val fills=SurfaceFills(ground ?: background.takeIf {Color.alpha(it)==255})
         for(layer in layers) {
-            if(layer.alpha>=1f) {drawSurface(canvas,layer.commands,roleColors,images,imagePaint,top=surface,lit=lit,fills=fills);continue}
+            // [record] takes the texts of an opaque layer only: a layer that fades in or out is not what the frame shows.
+            if(layer.alpha>=1f) {drawSurface(canvas,layer.commands,roleColors,images,imagePaint,top=surface,lit=lit,fills=fills,record=record);continue}
             val alpha=Math.round(layer.alpha.coerceIn(0f,1f)*255)
             val layerSaved=if(clip) canvas.saveLayerAlpha(0f,0f,surface.width.toFloat(),surface.height.toFloat(),alpha) else canvas.saveLayerAlpha(null,alpha)
             try {
@@ -193,7 +195,7 @@ internal fun observeSurfaceGeometry(surface: ToolSurface, commands: JSONArray, s
  * [fills] takes the filled shapes of the frame, and [at] is the whole transform of the groups around the commands, or null for none.
  */
 private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<String,Int>,images: Map<String,Bitmap>,imagePaint: Paint,
-    linear: FloatArray=floatArrayOf(1f,0f,0f,1f),top: ToolSurface?=null,lit: Boolean=false,fills: SurfaceFills,at: Matrix?=null) {
+    linear: FloatArray=floatArrayOf(1f,0f,0f,1f),top: ToolSurface?=null,lit: Boolean=false,fills: SurfaceFills,at: Matrix?=null,record: TextCanvas?=null) {
     repeat(commands.length()) {index ->
         val c=commands.getJSONObject(index)
         if(c.getString("type")=="group") {
@@ -207,7 +209,7 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
                     val (a,b,cc,d)=FloatArray(4) {m.getDouble(it).toFloat()}.toList()
                     floatArrayOf(linear[0]*a+linear[2]*b,linear[1]*a+linear[3]*b,linear[0]*cc+linear[2]*d,linear[1]*cc+linear[3]*d)
                 } ?: linear
-                drawSurface(canvas,c.getJSONArray("children"),roleColors,images,imagePaint,next,lit=lit,fills=fills,at=inside)
+                drawSurface(canvas,c.getJSONArray("children"),roleColors,images,imagePaint,next,lit=lit,fills=fills,at=inside,record=record)
             } finally {canvas.restoreToCount(saved)}
             return@repeat
         }
@@ -260,6 +262,10 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
                 val box=surfaceTextPlace(c,paint).box
                 val whole=fills.under(box,at)
                 if(whole!=null && (whole.second || own)) paint.color=readableOn(paint.color,whole.first,roleColors)
+                // The kit gives a text the surface role for the shape under its anchor alone, so a small shape under the middle of a line made
+                // the whole line light on the pale stage (the owner's picture of 2026-12-01). Such a text on no one shape takes the color that
+                // reads on the ground under most of its letters.
+                else if(whole==null && c.getString("color")==GraphicsContract.SURFACE_ROLE) fills.most(box,at)?.let {paint.color=readableOn(paint.color,it,roleColors)}
                 // A text that also stands on another shape in part cannot take one color for both grounds: it gets an edge in the color of the
                 // theme that differs most from its own (the owner's report of 2026-11-30: a light label on a pale part in the dark theme).
                 if(fills.grounds(box,at).any {(ground,role) -> ground!=whole?.first && (role || own) && ColorUtils.calculateContrast(paint.color,ground)<LEAST_TEXT_CONTRAST}) {
@@ -285,6 +291,12 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
         edge?.let {color ->
             drawShape(canvas,c,Paint(paint).apply {style=Paint.Style.STROKE;strokeJoin=Paint.Join.ROUND;strokeWidth=c.getDouble("size").toFloat()*TEXT_EDGE;this.color=color;clearShadowLayer()},::f)
         }
+        // The text check reads the color that the text takes and each color under its letters. A shaded text has no one color.
+        if(text && record!=null && paint.shader==null) {
+            val place=surfaceTextPlace(c,paint);val size=c.getDouble("size").toFloat()
+            val ink=RectF(place.box.left,place.baseline-INK_UP*size,place.box.right,place.baseline+INK_DOWN*size)
+            record.add(canvas,c.getString("text"),ink,paint.color,fills.grounds(ink,at,fills.ground).mapTo(HashSet()) {it.first},edge)
+        }
         drawShape(canvas,c,paint,::f)
     }
 }
@@ -297,7 +309,7 @@ private const val TEXT_EDGE=0.24f
  * reads there in both themes. The kit gives a text on a shape one role for both themes (draw.js commandsOf), and a role changes its lightness
  * with the theme: the light label of a darker accent box was dark on dark (the dark scheme sheets of 2026-11-30).
  */
-private class SurfaceFills {
+private class SurfaceFills(val ground: Int?=null) {
     /** One shape: its color is [solid], or what [shaded] gives for a gradient. [bounds] are its left, top, right, and bottom, read at the first search. */
     private class Fill(val c: JSONObject,val at: Matrix?,val role: Boolean,val solid: Int,val shaded: (() -> Int)?) {
         var bounds: FloatArray?=null
@@ -334,21 +346,33 @@ private class SurfaceFills {
     /**
      * The colors that show under a text of [box]: the opaque shape on top at each point of a grid of three rows and of columns half the
      * height of the box apart, each with true for a color of a role. A narrow part under the middle of a word, such as a wall of a
-     * cylinder, stands between the corners. A point on no shape adds nothing: there the text stands on the surface.
+     * cylinder, stands between the corners. A point on no shape adds nothing: there the text stands on the surface. With [bare], such a
+     * point adds [bare], the color of that surface, for the text check (TextRecord).
      */
-    fun grounds(box: RectF,at: Matrix?): Set<Pair<Int,Boolean>> {
+    fun grounds(box: RectF,at: Matrix?,bare: Int?=null): Set<Pair<Int,Boolean>> = tops(box,at).mapNotNullTo(LinkedHashSet()) {it ?: bare?.let {color -> color to false}}
+
+    /**
+     * The color under most of a text of [box]: the opaque shape on top, or the [ground] of the canvas, at the most points of the grid of
+     * [grounds]. Null when most points stand on no shape and the ground is not known.
+     */
+    fun most(box: RectF,at: Matrix?): Int? = tops(box,at).groupingBy {it?.first ?: ground}.eachCount().maxByOrNull {it.value}?.key
+
+    /** The opaque shape on top at each point of the grid of [grounds], with true for a color of a role, or null at a point on no shape. */
+    private fun tops(box: RectF,at: Matrix?): List<Pair<Int,Boolean>?> {
         val columns=(box.width()/(box.height()/2)).toInt().coerceIn(2,GROUND_COLUMNS-1)
         val points=FloatArray(2*3*(columns+1)) {
             val point=it/2
             if(it%2==0) box.left+box.width()*(point%(columns+1))/columns else box.top+box.height()*(point/(columns+1))/2
         }
         at?.mapPoints(points)
-        val out=LinkedHashSet<Pair<Int,Boolean>>()
-        for(point in 0 until points.size/2) for(index in fills.indices.reversed()) {
-            val fill=fills[index]
-            if(holds(fill,points[2*point],points[2*point+1])) {fill.seen?.let {out+=it to fill.role} ?: continue;break}
+        return List(points.size/2) {point ->
+            var top: Pair<Int,Boolean>?=null
+            for(index in fills.indices.reversed()) {
+                val fill=fills[index]
+                if(holds(fill,points[2*point],points[2*point+1])) {top=fill.seen?.let {it to fill.role} ?: continue;break}
+            }
+            top
         }
-        return out
     }
 
     /** True when the shape of [fill] holds the point ([frameX], [frameY]) of the frame: its bounds first, then the disk, the polygon, or the free form itself. */

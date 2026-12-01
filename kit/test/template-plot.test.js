@@ -66,14 +66,16 @@ test("each fault of a series line and a note names the line and the rule, and a 
   expect(named((await compileAppFile(file(`s1 = line("З", ${many})`))).faults, "s1")[0]).toContain("Keep every second point");
 });
 
-test("a plot at its caps compiles clean, and a long title, series name, axis title, and note are cut with an ellipsis", async () => {
+test("a plot at its caps compiles clean, a series name of two words stays whole in the legend, and a longer title, series name, axis title, and note are cut with an ellipsis after a whole word", async () => {
   const notes = Array.from({ length: PLOT_BUDGET.notes }, (_, index) => `n${index + 1} = note(${index}, ${index}, "Очень длинная подпись ${index}")`);
   const points = `[${Array.from({ length: PLOT_BUDGET.points }, (_, index) => `[${index}, ${index * index}]`).join(", ")}]`;
   const text = 'plot("Очень длинное название графика данных", lang="ru", x="Очень длинная подпись оси икс", y="Ось")\n'
-    + `s1 = line("Очень длинное имя ряда", ${points})\ns2 = dots("Б", ${points})\ns3 = curve("В", x, 0, 39)\n${notes.join("\n")}\n${CARD}\n`;
+    + `s1 = line("Очень длинное имя ряда данных за год", ${points})\ns2 = dots("Наземная ветровая", ${points})\ns3 = curve("В", x, 0, 39)\n${notes.join("\n")}\n${CARD}\n`;
   const { definition, faults } = await compileAppFile(text), plot = nodeOf(definition.ui, "plot");
   expect(faults).toEqual([]);
-  expect([plot.text, plot.xTitle, plot.series[0].text, plot.notes[0].text]).toEqual(["Очень длинное название график…", "Очень длинная подпись о…", "Очень длинное и…", "Очень длинная п…"]);
+  expect([plot.text, plot.xTitle, plot.series[0].text, plot.notes[0].text]).toEqual(["Очень длинное название…", "Очень длинная подпись…", "Очень длинное имя ряда данных…", "Очень длинная…"]);
+  // The cut legend of the text check (sci-u-s11 step 5): the legend wraps, so a name of 17 letters was cut for no reason.
+  expect(plot.series[1].text).toBe("Наземная ветровая");
   expect([plot.series.length, plot.notes.length, plot.series[0].points.length]).toEqual([3, 6, PLOT_BUDGET.points]);
   expect(named((await compileAppFile(text.replace(CARD, 'n7 = note(1, 1, "Лишняя")\n' + CARD))).faults, "n7")[0]).toContain("has no line n7");
 });

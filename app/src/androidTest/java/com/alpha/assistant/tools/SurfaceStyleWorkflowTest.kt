@@ -26,7 +26,7 @@ internal fun drawnSurface(surface: ToolSurface, commands: JSONArray, roles: Map<
     val picture = Picture()
     picture.beginRecording(200, 200).let { canvas ->
         canvas.drawColor(background)
-        drawSurfaceFrame(canvas, surface, commands, 200f, 200f, roles, images)
+        drawSurfaceFrame(canvas, surface, commands, 200f, 200f, roles, images, ground = background)
     }
     picture.endRecording()
     return Bitmap.createBitmap(picture).let { it.copy(Bitmap.Config.ARGB_8888, false).also { _ -> it.recycle() } }
@@ -41,6 +41,10 @@ class SurfaceStyleWorkflowTest {
     private fun drawn(vararg commands: String, roles: Map<String, Int> = emptyMap(), images: Map<String, Bitmap> = emptyMap(), background: Int = Color.WHITE) =
         drawnSurface(surface, JSONArray("[${commands.joinToString(",")}]"), roles, images, background)
     private fun dark(pixel: Int) = Color.red(pixel) < 235
+    /** The pixels of [shot] in the columns [xs] and the rows [ys]. */
+    private fun region(shot: Bitmap, xs: IntRange, ys: IntRange = 60 until 140) = xs.flatMap { x -> ys.map { y -> shot.getPixel(x, y) } }
+    /** The best contrast of a pixel of [pixels] with [ground]. */
+    private fun reads(pixels: List<Int>, ground: Int) = pixels.maxOf { androidx.core.graphics.ColorUtils.calculateContrast(it, ground) }
 
     @Test fun theContractTakesTheStyleFieldsAndRefusesEachOtherForm() {
         frame("""{"type":"circle","x":50,"y":50,"radius":20,"color":"#ff8800","shadow":{"y":3,"blur":5,"color":"#382b2410"}}""",
@@ -154,8 +158,6 @@ class SurfaceStyleWorkflowTest {
         fun form(from: Int, to: Int, color: String) = """{"type":"path","segments":[{"type":"move","x":$from,"y":40},{"type":"line","x":$to,"y":40},""" +
             """{"type":"line","x":$to,"y":160},{"type":"line","x":$from,"y":160},{"type":"close"}],"color":"$color"}"""
         fun word(x: Int, size: Int = 60) = """{"type":"text","x":$x,"y":100,"size":$size,"text":"ЖЖЖ","align":"center","baseline":"middle","color":"default"}"""
-        fun region(shot: Bitmap, xs: IntRange) = xs.flatMap { x -> (60 until 140).map { y -> shot.getPixel(x, y) } }
-        fun reads(pixels: List<Int>, ground: Int) = pixels.maxOf { androidx.core.graphics.ColorUtils.calculateContrast(it, ground) }
         // Dark: the light word stands with its left half on a pale form. The letters on the form have a dark edge there.
         val pale = 0xFFEBDFCC.toInt()
         val half = drawn(form(20, 100, "#EBDFCC"), word(100), roles = dark, background = night.toArgb())
@@ -171,6 +173,22 @@ class SurfaceStyleWorkflowTest {
         val beside = drawn(form(10, 40, "#EBDFCC"), word(130, 30), roles = dark, background = night.toArgb())
         val alone = drawn(word(130, 30), roles = dark, background = night.toArgb())
         assertEquals("a word beside a form stays as it is", region(alone, 80..190), region(beside, 80..190))
+    }
+
+    /**
+     * The owner's picture of 2026-12-01: a planet stood under the middle of a line of text. The kit colors a text by the shape under its
+     * anchor, so the whole line came in the surface color, light on the pale stage. A text in the surface role on no one shape takes the
+     * color that reads on the ground under most of its letters. In the whole of a shape it keeps the surface color.
+     */
+    @Test fun aLineWiderThanTheShapeUnderItsMiddleReadsOnTheStage() {
+        val stage = com.alpha.assistant.ui.AlphaStyle.light.stage
+        val light = AlphaLightColors.drawingRoles(stage)
+        val line = """{"type":"text","x":100,"y":100,"size":16,"text":"ЖЖЖЖЖЖЖЖЖЖ","align":"center","baseline":"middle","color":"surface"}"""
+        val planet = drawn("""{"type":"circle","x":100,"y":104,"radius":14,"color":"accent"}""", line, roles = light, background = stage.toArgb())
+        val beside = reads(region(planet, 30..70, 90 until 110), stage.toArgb())
+        assertTrue("the letters beside the planet read on the stage: $beside", beside >= 4.5)
+        val boxed = drawn("""{"type":"rect","x":0,"y":60,"width":200,"height":80,"color":"accent"}""", line, roles = light, background = stage.toArgb())
+        assertTrue("a line in the whole of a box keeps the surface color", region(boxed, 30..170, 90 until 110).any { it == light.getValue("surface") })
     }
 
     @Test fun aPictureShadowDrawsOnTheHardwarePath() {

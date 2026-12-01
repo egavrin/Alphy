@@ -308,7 +308,7 @@ internal fun shipCaptionChanged(expanded: String) =
  * request that gets no screen waits for its cancel and goes to no list. The call of [plans] with the index of [hold] waits for its gate.
  * [calls] holds each other generation call in its order: a held call after its gate.
  */
-internal class TemplateTalk(private val templates: AgentScriptProvider = AgentScriptProvider(NO_TEMPLATE),
+internal class TemplateTalk(private val templates: ChatProvider = AgentScriptProvider(NO_TEMPLATE),
     private val plans: AgentScriptProvider = AgentScriptProvider(appFilePlan("calc")), private val show: Boolean = false,
     private val hold: Pair<Int, CompletableDeferred<Unit>>? = null) : ChatProvider {
     val calls = CopyOnWriteArrayList<CloudRequest>()

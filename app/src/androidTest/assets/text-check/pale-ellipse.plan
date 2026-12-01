@@ -1,0 +1,10 @@
+picture("Подписи на светлых овалах", lang="ru")
+<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <desc>Два светлых овала с подписями: в цвете текста и в светлом цвете.</desc>
+  <rect x="40" y="150" width="220" height="10" rx="5" fill="#0E6B5B"/>
+  <ellipse cx="150" cy="100" rx="120" ry="40" fill="#EBDFCC"/>
+  <text x="150" y="106" font-family="Nunito, sans-serif" font-size="18" font-weight="600" text-anchor="middle" fill="#1E2B28">Подставка</text>
+  <ellipse cx="150" cy="210" rx="120" ry="40" fill="#EBDFCC"/>
+  <text x="150" y="216" font-family="Nunito, sans-serif" font-size="18" font-weight="600" text-anchor="middle" fill="#F4F1EA">Светлая подпись</text>
+</svg>
+say = "На светлых овалах две подписи."

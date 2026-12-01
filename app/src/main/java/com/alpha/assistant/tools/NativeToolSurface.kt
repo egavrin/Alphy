@@ -335,6 +335,7 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
         val roleColors = remember(colors, canvasBackground) { colors.drawingRoles(canvasBackground) }
         val selected = effectiveSurfaces.filter { it.id in ids }
         val placements = remember(selected) { surfacePlacements(selected) }
+        val record = rememberTextCanvas("drawing")
         if(placements.isNotEmpty()) {
             val stageWidth=placements.maxOf {it.x+it.surface.width}
             val stageHeight=placements.maxOf {it.y+it.surface.height}
@@ -396,7 +397,7 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
                         requestedViewport = surfaceViewport(viewportSurface,it.width,it.height,density)
                     }
                 }.then(if (immersive) Modifier.onGloballyPositioned {stageBounds=it.boundsInRoot()} else if (open) Modifier else Modifier.clip(MaterialTheme.shapes.medium))
-                    .background(canvasBackground)
+                    .textCanvas(record).background(canvasBackground)
                     .semantics {contentDescription="$description. $labels"}
                     .pointerInput(ids,measuredSize,interactive,enabled,input,snapshot?.playback in setOf("ready","playing"),error==null,attempt,acceptedViewport,requestedViewport,covered) {
                         if(!interactive || !enabled || !input || covered || snapshot?.playback !in setOf("ready","playing") || error!=null || viewportSurface!=null && acceptedViewport!=requestedViewport)return@pointerInput
@@ -419,6 +420,7 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
                     val now=System.nanoTime()
                     val metrics=trace
                     var newPicture=false
+                    record?.begin(canvas)
                     try {
                         canvas.scale(size.width/stageWidth,size.height/stageHeight)
                         for(placement in placements) {
@@ -429,16 +431,16 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
                                 canvas.translate(placement.x.toFloat(),placement.y.toFloat())
                                 val glide=glides[surface.id]?.takeIf {gliding && it.target!=null}
                                 val budget=budgets.getOrPut(surface.id) {SurfaceStyle.Budget()}
-                                if(glide==null) drawSurfaceFrame(canvas,surface,SurfaceStyle.styled(surface,commands,budget),surface.width.toFloat(),surface.height.toFloat(),roleColors,images,clipBox)
+                                if(glide==null) drawSurfaceFrame(canvas,surface,SurfaceStyle.styled(surface,commands,budget),surface.width.toFloat(),surface.height.toFloat(),roleColors,images,clipBox,record,canvasBackground.toArgb())
                                 else {
                                     if(glide.running(now))newPicture=true
                                     // The one style comes after the glide mixes the two drawings, so each frame has the style of its own numbers.
-                                    drawSurfaceLayers(canvas,surface,SurfaceStyle.layers(surface,glide.frame(now),glide.shown(now),budget),surface.width.toFloat(),surface.height.toFloat(),roleColors,images,canvasBackground.toArgb(),clipBox)
+                                    drawSurfaceLayers(canvas,surface,SurfaceStyle.layers(surface,glide.frame(now),glide.shown(now),budget),surface.width.toFloat(),surface.height.toFloat(),roleColors,images,canvasBackground.toArgb(),clipBox,record)
                                     if(glide.pressEnded(now))metrics?.glideEnded()
                                 }
                             } finally {canvas.restoreToCount(surfaceSaved)}
                         }
-                    } finally {canvas.restoreToCount(saved)}
+                    } finally {canvas.restoreToCount(saved);record?.end()}
                     // C1 counts each picture that differs from the one before it: a frame of a glide, or a new drawing.
                     if(current!=null && current.sequence!=pictured.get()) {pictured.set(current.sequence);newPicture=true}
                     if(newPicture)metrics?.pictured()

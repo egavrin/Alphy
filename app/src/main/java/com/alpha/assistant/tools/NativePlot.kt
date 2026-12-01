@@ -44,26 +44,6 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
 
-/**
- * The place of the text of a note beside its dot: at the right or the left of the dot, on its row or one or two rows above or below. The
- * place lies inside the plot [area], crosses no [placed] note, and covers the fewest [traced] points of the series. Null when no place is free.
- */
-internal fun noteSpot(dot: Offset, text: Size, area: Rect, gap: Float, placed: List<Rect>, traced: List<Offset>): Rect? =
-    listOf(0f, -1f, 1f, -2f, 2f).flatMap { shift ->
-        // A row that would leave the area moves to its edge, so the note of a point at the top or the bottom stays beside its dot.
-        val top = (dot.y - text.height / 2f + shift * (text.height + 2f)).coerceAtMost(area.bottom - text.height).coerceAtLeast(area.top)
-        listOf(dot.x + gap, dot.x - gap - text.width).map { x -> Rect(Offset(x, top), text) }
-    }.filter { rect ->
-        rect.left >= area.left && rect.right <= area.right && rect.top >= area.top && rect.bottom <= area.bottom && placed.none { it.inflate(2f).overlaps(rect) }
-    }.minByOrNull { rect -> traced.count { rect.inflate(2f).contains(it) } }
-
-/**
- * The end of the thin line from a dot to its note: the corner of the text place nearest to the dot. A note that a line or the note of a
- * neighbor pushed one or two rows away reads as the note of that neighbor without this line. Null when the text stands on the row of its dot.
- */
-internal fun noteLeader(dot: Offset, spot: Rect): Offset? =
-    if (dot.y in spot.top..spot.bottom) null else Offset(dot.x.coerceIn(spot.left, spot.right), if (dot.y < spot.top) spot.top else spot.bottom)
-
 /** The languages with a decimal comma, the words of 10^6, 10^9, and 10^12, and the digits of a power (kit/src/form-data.js dataNumber). */
 private val COMMA = setOf("de", "es", "it", "pt", "tr", "ru", "fr", "pl", "uk")
 private val WORDS = mapOf("ru" to listOf("млн", "млрд", "трлн"), "en" to listOf("million", "billion", "trillion"))
@@ -219,13 +199,15 @@ private fun axisOf(values: List<Double>, log: Boolean): PlotAxis {
     val grid = scheme.outlineVariant
     // A note text stands on the color under the plot, so a line under it does not cross its letters.
     val under = LocalToolBackground.current.takeOrElse { scheme.surfaceVariant }
+    val record = rememberTextCanvas("plot")
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (showsToolHeading(title, heading)) Text(title, style = MaterialTheme.typography.titleMedium)
         if (xAxis.log || yAxis.log) LogScaleLine(lang)
         DataPanel {
           Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (yTitle.isNotBlank()) Text(yTitle, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
-            Canvas(Modifier.fillMaxWidth().height(CHART_HEIGHT).semantics { contentDescription = description }) {
+            if (yTitle.isNotBlank()) Text(yTitle, Modifier.kitCut(yTitle), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+            Canvas(Modifier.fillMaxWidth().height(CHART_HEIGHT).textCanvas(record).semantics { contentDescription = description }) {
+                record?.begin()
                 val gap = 6.dp.toPx()
                 val yLabels = yAxis.ticks.map { measurer.measure(dataNumber(it, lang), tickStyle) }
                 val xLabels = xAxis.ticks.map { measurer.measure(dataNumber(it, lang), tickStyle) }
@@ -242,7 +224,9 @@ private fun axisOf(values: List<Double>, log: Boolean): PlotAxis {
                     val y = at(xAxis.low, tick).y
                     drawLine(grid, Offset(area.left, y), Offset(area.right, y), strokeWidth = 1.dp.toPx(), alpha = .5f)
                     val label = yLabels[index]
-                    drawText(label, topLeft = Offset(left - gap - label.size.width, (y - label.size.height / 2f).coerceIn(0f, size.height - label.size.height)))
+                    val at = Offset(left - gap - label.size.width, (y - label.size.height / 2f).coerceIn(0f, size.height - label.size.height))
+                    drawText(label, topLeft = at)
+                    record?.add(label, at, under)
                 }
                 var labelEnd = Float.NEGATIVE_INFINITY
                 xAxis.ticks.forEachIndexed { index, tick ->
@@ -251,7 +235,10 @@ private fun axisOf(values: List<Double>, log: Boolean): PlotAxis {
                     val label = xLabels[index]
                     val start = (x - label.size.width / 2f).coerceIn(0f, size.width - label.size.width)
                     // A tick label that would stand on the one before it is left out.
-                    if (start >= labelEnd + gap) { drawText(label, topLeft = Offset(start, area.bottom + gap)); labelEnd = start + label.size.width }
+                    if (start >= labelEnd + gap) {
+                        drawText(label, topLeft = Offset(start, area.bottom + gap)); labelEnd = start + label.size.width
+                        record?.add(label, Offset(start, area.bottom + gap), under)
+                    }
                 }
                 clipRect(area.left - 6.dp.toPx(), area.top - 6.dp.toPx(), area.right + 6.dp.toPx(), area.bottom + 6.dp.toPx()) {
                     series.forEachIndexed { index, one ->
@@ -287,10 +274,12 @@ private fun axisOf(values: List<Double>, log: Boolean): PlotAxis {
                     if (!onDot) { drawCircle(under, 6.dp.toPx(), dot); drawCircle(scheme.onSurface, 4.dp.toPx(), dot) }
                     drawRect(under, spot.topLeft, spot.size, alpha = .85f)
                     drawText(laid, topLeft = spot.topLeft)
+                    record?.add(laid, spot.topLeft, under, KIT_LABEL_CUT)
                 }
+                record?.end()
             }
-            if (xTitle.isNotBlank()) Text(xTitle, Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.End)
-            if (series.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(AlphaStyle.space2), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (xTitle.isNotBlank()) Text(xTitle, Modifier.fillMaxWidth().kitCut(xTitle), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.End)
+            if (series.size > 1) FlowRow(Modifier.textPart("legend"), horizontalArrangement = Arrangement.spacedBy(AlphaStyle.space2), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 series.forEachIndexed { index, one ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.size(10.dp).background(colors[index % colors.size], AlphaStyle.pill))

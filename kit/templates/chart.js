@@ -11,6 +11,9 @@ function partFault(tree) {
   return !Number.isFinite(numberOf(tree.args[1])) ? "the value of a point is a number with no quotes and no unit, such as 88" : null;
 }
 
+/** The cap of a point label: the mark and the label of the point are cut the same way, so the mark names the point. */
+const LABEL = DATA_BUDGET.pointLabel;
+
 export const CHART = {
   word: "chart",
   family: "data",
@@ -18,10 +21,10 @@ export const CHART = {
   text: "control, p1 to p8 (at most 8 points), and card",
   values: [CONTROL_VALUE],
   whole: { line: "p", count: 2, fault: "chart: the form needs 2 points with no fault" },
-  lines: [markLine(), { name: "p", count: DATA_BUDGET.points, part: true, fault: partFault, cut: (tree) => cutLabels(tree, tree.name === "point" ? [0] : []) },
+  lines: [markLine(), { name: "p", count: DATA_BUDGET.points, part: true, fault: partFault, cut: (tree) => cutLabels(tree, tree.name === "point" ? [0] : [], -1, LABEL) },
     cardLine("chart"), SOURCE_LINE, NARRATION],
-  context: (lines) => contextFaults(lines, lines.filter((line) => line.tree?.name === "point").map((line) => line.tree.args[0].v)),
-  start: ({ call }) => markStart(call),
+  context: (lines) => contextFaults(lines, lines.filter((line) => line.tree?.name === "point").map((line) => line.tree.args[0].v), undefined, [], LABEL),
+  start: ({ call }) => markStart(call, LABEL),
   check: checkSource,
   fill: dataFill((head, parts) => {
     // The host draws the values of data= (run.js chart). The state field of the values holds them within 2^53 (rows.js cast).
@@ -29,5 +32,5 @@ export const CHART = {
     const scale = head.named.scale ? `, scale: ${show(head.named.scale)}` : "";
     return labels.length ? `Chart([${labels.join(", ")}], $label, $value, label=${show(head.args[0])}, kind=${show(head.named.kind ?? { k: "lit", v: "bar" })}, bind=$/v, `
       + `data={lang: ${show(head.named.lang)}${scale}, series: [{text: ${show(head.args[0])}, values: [${values.join(", ")}]}]})` : null;
-  }),
+  }, LABEL),
 };

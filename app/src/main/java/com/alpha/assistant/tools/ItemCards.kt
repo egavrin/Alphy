@@ -133,12 +133,14 @@ private val SIGN_CHIP = 24.dp
                             Column(Modifier.padding(PaddingValues(horizontal = if (options.size > 4) 2.dp else 6.dp, vertical = 10.dp)),
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 if (picture != null) ThingPicture(picture, ITEM_PICTURE)
-                                else Box(Modifier.height(signRoom), contentAlignment = Alignment.Center) {
+                                else Box(Modifier.heightIn(min = signRoom), contentAlignment = Alignment.Center) {
                                     Box(Modifier.heightIn(min = SIGN_CHIP).widthIn(min = SIGN_CHIP)
                                         .background(if (on) scheme.onPrimary.copy(alpha = 0.22f) else scheme.surfaceVariant, AlphaStyle.pill)
                                         .padding(horizontal = AlphaStyle.space1).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-                                        Text(sign, style = MaterialTheme.typography.labelSmall, color = if (on) ink else scheme.onSurfaceVariant, maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis)
+                                        // A long sign gets smaller down to the floor, then takes a second line at a space: no cut (the text check at 360 dp).
+                                        Text(sign, style = MaterialTheme.typography.labelSmall, color = if (on) ink else scheme.onSurfaceVariant, maxLines = 2,
+                                            textAlign = TextAlign.Center,
+                                            overflow = TextOverflow.Ellipsis, autoSize = WholeWordAutoSize(AlphaStyle.fitFloor, MaterialTheme.typography.labelSmall.fontSize, oneLineFirst = true))
                                     }
                                 }
                                 Text(option.getString("text"), style = labelStyle.merge(RussianHyphenation), color = ink, textAlign = TextAlign.Center)

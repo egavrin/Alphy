@@ -457,12 +457,13 @@ private const val COMPACT_METRIC_LENGTH = 24
  * Shrinks a label until it fits without a line break inside a word. StepBased accepts a break inside a word.
  * With [oneLineFirst], the label first shrinks to fit one line. It breaks between words only when one line cannot fit at [min].
  */
-internal data class WholeWordAutoSize(val min: TextUnit, val max: TextUnit, val oneLineFirst: Boolean = false) : TextAutoSize {
+internal data class WholeWordAutoSize(val min: TextUnit, val max: TextUnit, val oneLineFirst: Boolean = false, val wordsOnly: Boolean = false) : TextAutoSize {
     override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
         val sizes = generateSequence(if (max.isSpecified) max.value else 14f) { it - 1f }.takeWhile { it >= min.value }.map { it.sp }
         fun fits(size: TextUnit, oneLine: Boolean): Boolean {
             val layout = performLayout(constraints, text, size)
-            if (layout.hasVisualOverflow) return false
+            // [wordsOnly]: a text with its own line cap, such as a caption, gets smaller only for a word that no line holds.
+            if (layout.hasVisualOverflow && !wordsOnly) return false
             return if (oneLine) layout.lineCount == 1 else (0 until layout.lineCount - 1).all { line ->
                 val end = layout.getLineEnd(line)
                 end >= text.length || text[end - 1].isWhitespace() || text[end - 1] == '-' || text[end].isWhitespace()
@@ -849,7 +850,9 @@ private fun verticalArrangement(style: JSONObject?,gap: Dp): Arrangement.Vertica
             minLines=if(caption && (LocalLargeStage.current || LocalTaskPanel.current)) captionLines() else 1,
             overflow=if(caption || node.optString("overflow") == "ellipsis") TextOverflow.Ellipsis else TextOverflow.Clip,
             lineHeight=if(node.has("lineHeight")) node.getDouble("lineHeight").sp else androidx.compose.ui.unit.TextUnit.Unspecified,
-            autoSize=if(display) WholeWordAutoSize(AlphaStyle.small.fontSize,base.fontSize,oneLineFirst=true) else if(short) WholeWordAutoSize(AlphaStyle.fitFloor,base.fontSize) else null)
+            // A caption with a word longer than its line gets smaller until the word fits (the text check): never a break inside a word.
+            autoSize=if(display) WholeWordAutoSize(AlphaStyle.small.fontSize,base.fontSize,oneLineFirst=true) else if(short) WholeWordAutoSize(AlphaStyle.fitFloor,base.fontSize)
+                else if(caption) WholeWordAutoSize(AlphaStyle.fitFloor,base.fontSize,wordsOnly=true) else null)
     }
     if(selectable) SelectionContainer(modifier=modifier) {content()} else content()
 }
@@ -1169,9 +1172,9 @@ private val CHAT_PREVIEW_HEIGHT = 320.dp
     }
 }
 
-/** The title of an app on the dialogue stage, on one line (Stage A, AH7). The stage draws no title of its own. */
+/** The title of an app on the dialogue stage, on one line (Stage A, AH7): a designed cut. The stage draws no title of its own. */
 @Composable internal fun DialogueTitle(text: String, modifier: Modifier = Modifier) =
-    Text(text, modifier.fillMaxWidth().semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1,
+    Text(text, modifier.fillMaxWidth().semantics { heading() }.designedCut(STAGE_TITLE_CUT), style = MaterialTheme.typography.titleLarge, maxLines = 1,
         overflow = TextOverflow.Ellipsis)
 
 /**
@@ -1375,7 +1378,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
     // A card draws a background, so its padding is inside it. For other nodes, padding is outside.
     val outerPadding=if(type == "card") 0.dp else space(style?.optString("padding"))
     val modifier=nativeInteractions(node,enabled,event,nativeLayout(node,placement,compact || type in setOf("spacer","icon","emoji")).padding(outerPadding))
-        .then(LocalNodeMark.current?.let { mark -> mark(node) } ?: Modifier)
+        .then(LocalNodeMark.current?.let { mark -> mark(node) } ?: Modifier).textPart(type)
     val gap=space(style?.optString("gap"),12)
     val action=node.optString("action")
     val children=node.optJSONArray("children")
@@ -2412,9 +2415,11 @@ private data class NativeRecordEntry(val key: String,val group: String? = null,v
                 // The least width and the full width of each column: the full width holds each cell on one line.
                 fun needs(style: TextStyle,pad: Dp)=(0 until count).map {index ->
                     val head=columns.getJSONObject(index).getString("text").split(' ').maxOf {wide(it,headStyle)}
-                    val cell=(measured.maxOfOrNull {wide(ToolUiCatalog.value(it,fields[index]).toString(),style.copy(fontWeight=FontWeight.Medium))} ?: 0.dp)+
-                        if(fields[index] == markColumn) 16.dp else 0.dp
-                    maxOf(head,if(numeric[index]) cell else minOf(cell,TABLE_TEXT_DP.dp))+pad*2 to maxOf(head,cell)+pad*2
+                    val texts=measured.map {ToolUiCatalog.value(it,fields[index]).toString()}
+                    val cell=(texts.maxOfOrNull {wide(it,style.copy(fontWeight=FontWeight.Medium))} ?: 0.dp)+if(fields[index] == markColumn) 16.dp else 0.dp
+                    // A text column is never narrower than its longest word, so no word of a cell breaks (the text check).
+                    val word=texts.maxOfOrNull {text -> text.split(' ').maxOf {wide(it,style.copy(fontWeight=FontWeight.Medium))}} ?: 0.dp
+                    maxOf(head,if(numeric[index]) cell else minOf(cell,maxOf(TABLE_TEXT_DP.dp,word)))+pad*2 to maxOf(head,cell)+pad*2
                 }
                 fun least(columns: List<Pair<Dp,Dp>>)=columns.fold(0.dp) {sum,it -> sum+it.first}
                 val normal=needs(cellStyle,12.dp)
@@ -2434,7 +2439,8 @@ private data class NativeRecordEntry(val key: String,val group: String? = null,v
             Box(Modifier.clip(shape).background(panel)) {
                 Column(Modifier.horizontalScroll(rememberScrollState())) {
                     Row {
-                        repeat(count) {Text(columns.getJSONObject(it).getString("text"),Modifier.width(width(it)).padding(horizontal=fit.pad,vertical=10.dp),
+                        repeat(count) {val head=columns.getJSONObject(it).getString("text")
+                            Text(head,Modifier.width(width(it)).kitCut(head).padding(horizontal=fit.pad,vertical=10.dp),
                             style=MaterialTheme.typography.labelMedium,color=scheme.onSurfaceVariant,textAlign=if(numeric[it]) TextAlign.End else TextAlign.Start,
                             maxLines=2,overflow=TextOverflow.Ellipsis)}
                     }
@@ -2451,7 +2457,7 @@ private data class NativeRecordEntry(val key: String,val group: String? = null,v
                                     repeat(count) {
                                         val cellMarked=marked && fields[it] == markColumn
                                         val text=ToolUiCatalog.value(record,fields[it]).toString()
-                                        Box(Modifier.width(width(it)).padding(horizontal=fit.pad,vertical=6.dp),contentAlignment=if(numeric[it]) Alignment.CenterEnd else Alignment.CenterStart) {
+                                        Box(Modifier.width(width(it)).then(if(it == 0) Modifier.kitCut(text) else Modifier).padding(horizontal=fit.pad,vertical=6.dp),contentAlignment=if(numeric[it]) Alignment.CenterEnd else Alignment.CenterStart) {
                                             // A number stays on one line and loses no character: a cut number reads as a wrong number. A text takes a second line.
                                             val align=if(numeric[it]) TextAlign.End else TextAlign.Start
                                             val lines=if(numeric[it]) 1 else 2
@@ -2642,7 +2648,7 @@ internal fun dataValue(text: String): String {
                             name.split(' ').all {word -> measurer.measure(word,nameStyle.copy(fontSize=size.sp),softWrap=false).size.width <= room}
                         } ?: AlphaStyle.fitFloor.value
                     }
-                    Text(name,style=nameStyle.copy(fontSize=fit.sp,lineHeight=(fit*1.4f).sp),maxLines=2,overflow=TextOverflow.Ellipsis)
+                    Text(name,Modifier.kitCut(name),style=nameStyle.copy(fontSize=fit.sp,lineHeight=(fit*1.4f).sp),maxLines=2,overflow=TextOverflow.Ellipsis)
                 } }
                 if(beside) Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(AlphaStyle.space1)) {
                     mark(); label(Modifier.weight(1f))
@@ -2661,8 +2667,8 @@ internal fun dataValue(text: String): String {
             val mark=if(node.has("selectedKeyBind")) Modifier.semantics {this.selected=marked} else Modifier
             Column(Modifier.fillMaxWidth().clip(AlphaStyle.block).then(if(marked) Modifier.background(scheme.primaryContainer) else Modifier)
                 .then(press).then(mark).padding(start=AlphaStyle.space2,end=AlphaStyle.space2,top=rowTop,bottom=rowBottom)) {
-                Text(ToolUiCatalog.value(record,columns.getJSONObject(0).getString("field")).toString(),style=MaterialTheme.typography.bodySmall,
-                    color=scheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
+                val label=ToolUiCatalog.value(record,columns.getJSONObject(0).getString("field")).toString()
+                Text(label,Modifier.kitCut(label),style=MaterialTheme.typography.bodySmall,color=scheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
                 Row(horizontalArrangement=Arrangement.spacedBy(AlphaStyle.space2)) {
                     values.forEachIndexed {thing,value ->
                         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -2795,7 +2801,9 @@ private const val LABELED_POINTS=8
             val ink=scheme.onSurface
             // One series of bars is soft accent, and its marked bar is accent (target `.chart`). A chart with no mark keeps the accent.
             val soft=series.length() == 1 && markedIndex >= 0
-            Canvas(Modifier.fillMaxWidth().height(CHART_HEIGHT).then(tap).semantics {contentDescription=description}) {
+            val record=rememberTextCanvas("chart")
+            Canvas(Modifier.fillMaxWidth().height(CHART_HEIGHT).then(tap).textCanvas(record).semantics {contentDescription=description}) {
+                record?.begin()
                 // The top keeps room for the value over the highest point.
                 val top=if(labeled && series.length() == 1) (valueStyle.lineHeight.toPx()+4.dp.toPx()) else 0f
                 // A line keeps the same room at the bottom for the value under a low point.
@@ -2819,6 +2827,7 @@ private const val LABELED_POINTS=8
                     if(drawn.any {it.inflate(1.dp.toPx()).overlaps(box)}) return
                     drawn+=box
                     drawText(laid,topLeft=at)
+                    record?.add(laid,at,ring)
                 }
                 values.forEachIndexed { s, points ->
                     // A labeled point sits over the middle of its label.
@@ -2851,42 +2860,52 @@ private const val LABELED_POINTS=8
                         }
                     }
                 }
+                record?.end()
             }
             if(labeled) BoxWithConstraints(Modifier.fillMaxWidth()) {
-              // A4: a label wraps at a space, else its text gets smaller down to the floor, else it is cut with "…": never a break inside a word.
+              // A4: a label wraps at a space, else its text gets smaller down to the floor: never a break inside a word.
               // All labels take one size: the largest at which each word fits its cell. When a word fits at no size, the labels stand in two
-              // staggered rows, so each one has the width of two points. A word that still fits at no size is cut.
+              // staggered rows, so each one has the width of two points, and a label takes one line before it takes two.
+              // The room of each label comes from DataTextPlace: a label whose words fit no room is shortened after a whole word or left out,
+              // and the description of the chart keeps it.
               val count=categories.length()
               val gap=with(LocalDensity.current) {4.dp.roundToPx()}
               val base=MaterialTheme.typography.bodySmall
               fun style(index: Int,size: TextUnit)=base.copy(fontSize=size,fontWeight=if(index == markedIndex) FontWeight.ExtraBold else base.fontWeight)
-              val words=List(count) {categories.get(it).toString().split(' ')}
+              val labels=List(count) {categories.get(it).toString()}
+              val words=labels.map {it.split(' ')}
               fun fits(index: Int,size: TextUnit,cell: Int)=words[index].all {measurer.measure(it,style(index,size)).size.width <= cell}
               val staggered=count > 1 && words.indices.any {!fits(it,AlphaStyle.fitFloor,constraints.maxWidth/count-gap)}
               val cell=constraints.maxWidth/count*(if(staggered) 2 else 1)-gap
-              val cut=words.indices.map {!fits(it,AlphaStyle.fitFloor,cell)}
               val size=generateSequence(base.fontSize.value) {it-1f}.takeWhile {it >= AlphaStyle.fitFloor.value}.map {it.sp}
-                  .firstOrNull {size -> words.indices.all {cut[it] || fits(it,size,cell)}} ?: AlphaStyle.fitFloor
+                  .firstOrNull {size -> words.indices.all {!fits(it,AlphaStyle.fitFloor,cell) || fits(it,size,cell)}} ?: AlphaStyle.fitFloor
+              val rooms=chartLabelRooms(labels.indices.map {minOf(measurer.measure(labels[it],style(it,size),softWrap=false,maxLines=1).size.width,cell).toFloat()},
+                  constraints.maxWidth.toFloat(),gap.toFloat(),staggered)
+              // A room is at most a cell wide, as the cell of before: the fractions of a pixel change no label.
+              val widths=rooms.map {(it.endInclusive-it.start).toInt().coerceIn(0,cell)}
+              val shown=labels.indices.map {index ->
+                  labelAtWords(labels[index]) {text -> text.split(' ').all {measurer.measure(it,style(index,AlphaStyle.fitFloor)).size.width <= widths[index]} &&
+                      !measurer.measure(text,style(index,AlphaStyle.fitFloor),maxLines=2,constraints=Constraints(maxWidth=widths[index])).hasVisualOverflow}
+              }
               Layout({
                 repeat(count) {index ->
-                    val label=categories.get(index).toString()
+                    val label=labels[index]
+                    val text=shown[index]
                     val press=if(action.isNotEmpty()) Modifier.clickable(enabled=enabled,role=Role.Button) {event(action,label)} else Modifier
                     val mark=if(node.has("selectedKeyBind")) Modifier.semantics {selected=index == markedIndex} else Modifier
-                    val shown=style(index,if(cut[index]) AlphaStyle.fitFloor else size)
-                    val oneLine=cut[index] || staggered
-                    Text(label,press.then(mark),style=shown,textAlign=TextAlign.Center,
-                        color=if(index == markedIndex) scheme.onSurface else scheme.onSurfaceVariant,
-                        maxLines=if(oneLine) 1 else 2,softWrap=!oneLine,overflow=TextOverflow.Ellipsis,autoSize=if(cut[index]) null else WholeWordAutoSize(AlphaStyle.fitFloor,shown.fontSize))
+                    // A label left out keeps its place in the order of the labels, with no size.
+                    if(text == null) Spacer(Modifier)
+                    else Text(text,press.then(mark).then(if(text != label) Modifier.designedCut(CHART_LABEL_CUT) else Modifier),style=style(index,size),
+                        textAlign=TextAlign.Center,color=if(index == markedIndex) scheme.onSurface else scheme.onSurfaceVariant,maxLines=2,
+                        overflow=TextOverflow.Ellipsis,autoSize=WholeWordAutoSize(AlphaStyle.fitFloor,size,oneLineFirst=staggered))
                 }
               },Modifier.fillMaxWidth()) {measurables,outer ->
-                // Each label stands centered under its point: in one row, or the second, fourth, and so on in a second row.
+                // Each label stands centered under its point inside its room: in one row, or the second, fourth, and so on in a second row.
                 val each=outer.maxWidth.toFloat()/count
-                val placed=measurables.map {it.measure(Constraints(maxWidth=cell))}
+                val placed=measurables.mapIndexed {index,it -> it.measure(Constraints(maxWidth=widths[index]))}
                 val line=placed.maxOf {it.height}
                 layout(outer.maxWidth,line*(if(staggered) 2 else 1)) {
-                    placed.forEachIndexed {index,label ->
-                        label.place(((index+.5f)*each-label.width/2f).roundToInt().coerceIn(0,maxOf(0,outer.maxWidth-label.width)),if(staggered) index%2*line else 0)
-                    }
+                    placed.forEachIndexed {index,label -> label.place(rooms[index].place((index+.5f)*each,label.width.toFloat()).roundToInt(),if(staggered) index%2*line else 0)}
                 }
               }
             } else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {Text(categories.get(0).toString(),Modifier.weight(1f),style=MaterialTheme.typography.labelSmall); if(categories.length()>1) Text(categories.get(categories.length()-1).toString(),Modifier.weight(1f),style=MaterialTheme.typography.labelSmall,textAlign=TextAlign.End)}

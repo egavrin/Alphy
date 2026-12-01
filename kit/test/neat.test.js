@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { compileAppFile, compileStep, previewStep } from "../src/compile.js";
 import { readTemplate } from "../src/template.js";
 import { GAP } from "../templates/scene.js";
-import { NEAT_SHEET } from "../src/neat.js";
+import { NEAT, NEAT_SHEET } from "../src/neat.js";
 import { flat } from "./helpers.js";
 
 const neat = (name) => readFileSync(new URL(`./fixtures/neat/${name}.plan`, import.meta.url), "utf8");
@@ -29,6 +29,11 @@ test("the colors of the check are the light colors of the style sheet of the app
   const hex = (name) => "#" + new RegExp(`\\b${name} = (?:AlphaTone\\()?Color\\(0xFF([0-9A-F]{6})\\)`).exec(light)[1].toLowerCase();
   expect(NEAT_SHEET.LIGHT).toEqual({ default: hex("ink"), muted: hex("muted"), accent: hex("accent"), surface: hex("card"), success: hex("success"), warning: hex("warning"), error: hex("error") });
   expect("#" + NEAT_SHEET.STAGE.map((value) => value.toString(16).padStart(2, "0")).join("")).toBe(hex("stage"));
+});
+
+test("the margin and the contrast of the check are those of the text check of the host (TextRecord.kt), through one shared table", () => {
+  const shared = JSON.parse(readFileSync(new URL("./fixtures/text-check.json", import.meta.url), "utf8"));
+  expect({ margin: NEAT.margin, contrast: NEAT.contrast }).toEqual(shared);
 });
 
 test("fix: the text of a label box stands in its middle, and a box with two texts, a box with parts, and a row keep their texts", async () => {

@@ -261,6 +261,9 @@ def live_instrumentation(args, run_id, evidence, manifest, extras):
         read_device("pull", remote + "/.", str(directory))
         report = json.loads((directory / "report.json").read_text())
         manifest.update(provider=report.get("provider"), model=report.get("model"))
+        # The text faults of the screens of a talk (DialogueRun) are reported only: a talk does not fail on one.
+        if "textFaults" in report:
+            manifest["textFaults"] = report["textFaults"]
         instrumentation = (directory / "instrumentation.log").read_text()
         if (process.returncode == 0 and report["phase"] == "complete" and report.get("provider") == provider
                 and "OK (1 test)" in instrumentation):
@@ -277,8 +280,14 @@ def live_instrumentation(args, run_id, evidence, manifest, extras):
             except (OSError, subprocess.SubprocessError):
                 manifest["cleanup"] = "Device cleanup or evidence pull failed."
         (directory / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
-    print(f"{manifest['status']}: {directory}", flush=True)
+    print(result_line(manifest, directory), flush=True)
     return 0 if manifest["status"] == "passed" else 1
+
+
+def result_line(manifest, directory):
+    """The result line of a live run: its status, its evidence directory, and the text faults of its screens when the test counted them."""
+    faults = manifest.get("textFaults")
+    return f"{manifest['status']}: {directory}" + ("" if faults is None else f", text faults: {faults}")
 
 
 def validate_results(case, rows):

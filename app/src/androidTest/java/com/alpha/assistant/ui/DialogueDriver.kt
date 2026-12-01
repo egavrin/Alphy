@@ -32,6 +32,7 @@ import com.alpha.assistant.cloud.Endpoints
 import com.alpha.assistant.data.Source
 import com.alpha.assistant.tools.Scripted
 import com.alpha.assistant.tools.ShownScreen
+import com.alpha.assistant.tools.TextRecord
 import com.alpha.assistant.tools.ToolSpec
 import com.alpha.assistant.tools.liveCheck
 import com.alpha.assistant.tools.send
@@ -474,6 +475,8 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
     private val decisions = ConcurrentHashMap<Int, String>()
     private val replies = ConcurrentHashMap<Int, MutableList<Pair<String, String>>>()
     private val appFiles = ConcurrentHashMap<Int, String>()
+    /** The text faults of the stage after each step (TextCheck): reported under the picture and in the files, never a failure. */
+    private val textFaults = ConcurrentHashMap<Int, TextCheckResult>()
     private val rows = ArrayList<JSONObject>()
     private val checks = JSONArray()
     private val report = JSONObject().put("dialogue", dialogue.name).put("mode", mode).put("phase", "running")
@@ -503,6 +506,8 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
     /** Runs the steps on [transport] and [chat]. Returns the report. A failed hard assertion throws after the files are written. */
     fun run(transport: LiveTransport, chat: ChatProvider, endpoints: Endpoints): JSONObject {
         check(directory.isDirectory || directory.mkdirs())
+        // The record must be on before the stage composes its first part.
+        TextRecord.on = true
         fixture.install(chat = recorder.chat(keep(chat)), liveVoice = fixture.liveVoice(recorder.transport(listen(transport)), audio, endpoints))
         try {
             withPlanStep(fixture.context, AiProvider.OPENAI, true) { fixture.launch().use(::steps) }
@@ -511,6 +516,8 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
             recorder.close()
             write()
             sheet()
+            TextRecord.on = false
+            TextRecord.clear()
             fixture.remove()
             fixture.context.deleteDatabase("${fixture.store.databaseName}-memory.db")
             fixture.context.deleteDatabase("${fixture.store.databaseName}-agent.db")
@@ -562,6 +569,8 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
                         settle(scenario, model, end, current.untilStep))
                 } finally { frames?.close() }
                 picture(model)
+                // A fault of the check itself must not fail a paid talk: the step then has no text faults.
+                scenario.onActivity { activity -> runCatching { TextCheck.read(robot, activity) }.onSuccess { textFaults[step] = it } }
                 val after = main { stage(model) }
                 val times = end?.let { recorder.report().getJSONArray("requests").getJSONObject(spoken++) } ?: JSONObject()
                 val request = main { messages(model).firstOrNull { it.role == "user" && it.id !in users } }
@@ -584,6 +593,7 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
                     .put("soundAtMs", soundAt)
                     // The walk fix: the thinking texts of the step. `thinkingMs` and `stepMoves` give the times from the end of speech.
                     .put("thinking", JSONArray(heard.filter { it.who == THINKING && it.atNanos >= began }.map { it.text }))
+                    .put("textFaults", textFaults[step]?.json() ?: JSONArray())
                 var next: DialogueStep? = null
                 if (dialogue.adaptive) {
                     val reply = request?.let { asked -> main { messages(model).dropWhile { it.id != asked.id }.firstOrNull { it.role == "assistant" } } }
@@ -949,7 +959,7 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
         report.put("steps", JSONArray(rows)).put("checks", checks).put("calls", clock.getJSONObject("calls"))
             .put("chatCalls", clock.getInt("chatCalls")).put("voiceSeconds", voiceSeconds)
             // The largest delay of a speech block behind its time: the frames must not slow the speech of the person.
-            .put("feederMaxLagMs", feeder.maxLagMs)
+            .put("feederMaxLagMs", feeder.maxLagMs).put("textFaults", rows.sumOf { it.optJSONArray("textFaults")?.length() ?: 0 })
         stored?.let { report.put("wordsFrom", it.optString("source")) }
         atomic(reportName, report.toString(2))
         val first = recorder.marks().firstOrNull()?.atNanos ?: 0L
@@ -961,7 +971,7 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
         atomic("replay.json", JSONObject().put("dialogue", dialogue.name).put("source", directory.name).put("steps", JSONArray(rows.map { row ->
             val number = row.getInt("step")
             JSONObject().put("step", number).put("said", row.optString("said")).put("spoke", row.optString("spoke"))
-                .put("decision", decisions[number]).put("appFile", appFiles[number])
+                .put("decision", decisions[number]).put("appFile", appFiles[number]).put("textFaults", row.optJSONArray("textFaults") ?: JSONArray())
                 .put("calls", JSONArray(synchronized(replies) { replies[number].orEmpty().toList() }.map { (stage, reply) ->
                     JSONObject().put("stage", stage).put("reply", reply)
                 }))
@@ -983,7 +993,8 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
             val result = rows.firstOrNull { it.getInt("step") == number }?.takeIf { it.has("outcome") }
             listOfNotNull("Человек: " + (row?.optString("said")?.ifBlank { null }?.let { "«$it»" } ?: "—"),
                 "Голос: " + (row?.optString("spoke")?.ifBlank { null }?.let { "«${it.take(SPOKEN_CHARS)}${if (it.length > SPOKEN_CHARS) "…" else ""}»" } ?: "—"),
-                result?.let { "Итог: ${it.getString("outcome")}, ${it.optString("verdict")}" })
+                result?.let { "Итог: ${it.getString("outcome")}, ${it.optString("verdict")}" },
+                textFaults[number]?.faults?.let { faults -> "Текст: " + if (faults.isEmpty()) "без ошибок" else "${faults.size}: ${faults.take(3).joinToString("; ")}" })
         }
         val wide = (report.optJSONObject("display")?.optInt("smallestWidthDp") ?: 0) >= 600
         drawSheet((1..total).map { File(directory, "step-$it.png").takeIf(File::isFile) }, captions, if (wide) 2 else 4,

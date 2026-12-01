@@ -242,8 +242,12 @@ class ChartWorkflowTest {
         val spec = ToolSpec.parse(definition(chart("bar"), state(labels, values)).toString())
         withSavedChart(spec) { _, _ ->
             robot.waitFor(description(labels, values))
-            val heights = labels.associateWith { label -> Rect().also(robot.reveal(label)::getBoundsInScreen).height() }
-            for (label in labels) assertTrue("$label: $heights", heights.getValue(label) <= heights.getValue("Fe") + 2)
+            // A word that fits no room at the floor size is left out of the labels (R6 of the text check): the description keeps it, and no
+            // text shows a piece of it.
+            val long = "Электрокардиограф"
+            if (robot.find(long) == null) assertTrue(robot.texts().toString(), robot.texts().none { it.startsWith(long.take(6)) && it != long && !it.startsWith("$title.") })
+            val heights = (labels.filter { it != long || robot.find(long) != null }).associateWith { label -> Rect().also(robot.reveal(label)::getBoundsInScreen).height() }
+            for (label in heights.keys) assertTrue("$label: $heights", heights.getValue(label) <= heights.getValue("Fe") + 2)
         }
     }
 

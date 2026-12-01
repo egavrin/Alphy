@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { compileAppFile, compileStep, previewStep } from "../src/compile.js";
 import { checkData, mergeTemplate } from "../src/template.js";
 import { BUDGET } from "../src/form-base.js";
-import { DATA_BUDGET, numbersIn } from "../src/form-data.js";
+import { DATA_BUDGET, cutLabel, numbersIn } from "../src/form-data.js";
 import { built, nodes, press, valueAt } from "./helpers.js";
 
 const template = (name) => readFileSync(new URL(`./fixtures/template/${name}.plan`, import.meta.url), "utf8");
@@ -54,12 +54,27 @@ test("a line over a cap is a fault with its name", async () => {
   }
 });
 
-test("a long row label is cut at its cap, and the kept line holds the cut label", async () => {
+test("a long row label is cut after a whole word inside its cap, and the kept line holds the cut label", async () => {
   const long = "Расстояние до Солнца", text = put(template("table-caps"), "r1", `r1 = row("${long}", ["1", "2", "3"])`), result = await compileAppFile(text);
-  const cut = [...long].slice(0, DATA_BUDGET.label - 1).join("") + "…";
+  const cut = "Расстояние до…";
   expect(named(result.faults, "r1")).toEqual([]);
   expect(result.kept).toContain(`r1 = row("${cut}", ["1", "2", "3"])`);
-  expect([...cut]).toHaveLength(DATA_BUDGET.label);
+  expect([...cut].length).toBeLessThanOrEqual(DATA_BUDGET.label);
+  // A first word longer than the cap is cut inside itself: no whole word is left.
+  expect(cutLabel("Электрокардиография сердца")).toBe("Электрокардиогр…");
+  // A cut after a whole word that keeps less than half of the cap says too little: such a label is cut inside its word, as before the text check.
+  expect([cutLabel("Средняя температура"), cutLabel("Очень длинная подпись")]).toEqual(["Средняя темпера…", "Очень длинная…"]);
+});
+
+test("a chart keeps a point label to its own cap, because the host places it, and the mark and the chart hold the same label", async () => {
+  const long = "Электрокардиография сердца", longer = `${long} в покое у взрослого`;
+  const text = put(put(template("chart-caps"), "p4", `p4 = point("${longer}", 687)`), "control", `control = mark("${longer}")`);
+  const result = await compileAppFile(text), chart = main(result.definition.ui), cut = cutLabel(longer, DATA_BUDGET.pointLabel);
+  expect(result.faults).toEqual([]);
+  expect([...cut].length).toBeLessThanOrEqual(DATA_BUDGET.pointLabel);
+  expect(cut.startsWith(long)).toBe(true);
+  expect(result.kept).toContain(`p4 = point("${cut}", 687)`);
+  expect(valueAt(result.definition.initialState, chart.selectedKeyBind ?? chart.bind)).toBe(cut);
 });
 
 test("the mark names a row of the form, each label is different, and a cell mark names a column of values", async () => {

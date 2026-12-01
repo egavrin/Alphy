@@ -1,6 +1,6 @@
 # Science questions and data from the web: the data form plot
 
-Date: 2026-11-30. Status: prototype, built and checked on an emulator. No release.
+Date: 2026-11-30. Status: released as Alpha 33.
 
 ## Intent
 

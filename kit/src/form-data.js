@@ -11,21 +11,32 @@ import { CONTROL_LINE, SENTENCE_END, isText, labelsFault, numberOf } from "./for
  * its cap is cut after its last whole sentence inside the cap (form-base.js cut).
  */
 export const DATA_BUDGET = { things: 3, compareRows: 6, columns: 4, tableRows: 12, visibleRows: 8, points: 8, label: 16, value: 12, sign: 4, nodataSentences: 2,
-  cardTitle: 32, cardText: 140 };
+  cardTitle: 32, cardText: 140, pointLabel: 32 };
+// A point label has its own larger cap: the host places it and shortens it at a word only when a narrow screen has no room (DataTextPlace.kt).
 const CARD_TITLE = { slot: "cardTitle", type: "text", what: "the card title", cap: DATA_BUDGET.cardTitle, formula: true };
 /** The card text: the kit cuts a long one after its last whole sentence inside the cap. */
 const CARD_TEXT = { slot: "cardText", type: "text", what: "the card text", cap: DATA_BUDGET.cardText, formula: true, long: true };
 /** The card line card(TITLE, TEXT) of the data form word: it holds the card of a frame, and it owns the faults of need card. */
 export const cardLine = (word) => ({ name: "card", holds: "card", owner: "card", form: `the card of ${word} is card(TITLE, TEXT)`, forms: { card: [CARD_TITLE, CARD_TEXT] } });
 
-/** A label past cap: its first cap - 1 characters and "…". */
-export const cutLabel = (text, cap = DATA_BUDGET.label) => ([...text].length > cap ? [...text].slice(0, cap - 1).join("") + "…" : text);
-/** The node of a label cut to its cap, or the node itself. */
-const cutNode = (node) => (isText(node) && [...node.v].length > DATA_BUDGET.label ? { ...node, v: cutLabel(node.v) } : node);
-/** The tree of a call with the labels at the indexes of at cut to their cap, and each text of the list at index list cut too (a head). */
-export function cutLabels(tree, at, list) {
+/**
+ * A label past cap cut after its last whole word inside cap - 1 characters, with "…" (the text check of the host). When the whole words keep
+ * less than half of those characters, the label says too little («Средняя…» for «Средняя температура»), so it is cut inside its word. A first
+ * word longer than the cap is cut inside itself too.
+ */
+export function cutLabel(text, cap = DATA_BUDGET.label) {
+  const chars = [...text];
+  if (chars.length <= cap) return text;
+  const head = chars.slice(0, cap - 1).join(""), end = chars[cap - 1] === " " ? head.length : head.lastIndexOf(" ");
+  const words = end > 0 ? head.slice(0, end).trimEnd() : "";
+  return ([...words].length * 2 >= cap - 1 ? words : head.trimEnd()) + "…";
+}
+/** The node of a label cut to cap, or the node itself. */
+const cutNode = (node, cap) => (isText(node) ? { ...node, v: cutLabel(node.v, cap) } : node);
+/** The tree of a call with the labels at the indexes of at cut to cap, and each text of the list at index list cut too (a head). */
+export function cutLabels(tree, at, list, cap = DATA_BUDGET.label) {
   if (tree.k !== "call") return tree;
-  return { ...tree, args: tree.args.map((arg, index) => (at.includes(index) ? cutNode(arg) : index === list && arg?.k === "list" ? { ...arg, items: arg.items.map(cutNode) } : arg)) };
+  return { ...tree, args: tree.args.map((arg, index) => (at.includes(index) ? cutNode(arg, cap) : index === list && arg?.k === "list" ? { ...arg, items: arg.items.map((item) => cutNode(item, cap)) } : arg)) };
 }
 
 /** The text of a value of a cell: a text in quotes as it is, or a number. Undefined for each other node. */
@@ -86,7 +97,7 @@ export function markFault(tree, column = false) {
  * needs one value for each column. labels are the labels that the mark can name, count is the count of values of each row, and columns are the
  * heads that a cell mark can name (the heads after the first one).
  */
-export function contextFaults(lines, labels, count, columns = []) {
+export function contextFaults(lines, labels, count, columns = [], cap = DATA_BUDGET.label) {
   const out = [], mark = lines.find((line) => line.name === "control" && line.tree?.k === "call"), labelled = lines.filter((one) => one.tree && ["row", "point"].includes(one.tree.name));
   for (const line of labelled.filter((one) => one.tree.name === "row" && count !== undefined && one.tree.args[1].items.length !== count)) {
     out.push([line.name, `this row has ${line.tree.args[1].items.length} values, and the form has ${count} columns of values. Give each row one value for each column`]);
@@ -97,7 +108,7 @@ export function contextFaults(lines, labels, count, columns = []) {
     if (twin) out.push([line.name, `the label ${show(line.tree.args[0])} is the label of ${twin.name} too. Each label is different`]);
   });
   const [row, column] = mark?.tree.args ?? [];
-  if (row && !labels.includes(cutLabel(row.v))) out.push(["control", `the mark ${show(row)} names no row. Name the label of one row, such as ${show({ k: "lit", v: labels[0] ?? "" })}`]);
+  if (row && !labels.includes(cutLabel(row.v, cap))) out.push(["control", `the mark ${show(row)} names no row. Name the label of one row, such as ${show({ k: "lit", v: labels[0] ?? "" })}`]);
   else if (column && !columns.includes(cutLabel(column.v))) out.push(["control", `the column ${show(column)} names no column of values. Name one of ${columns.map((text) => JSON.stringify(text)).join(", ")}`]);
   return out;
 }
@@ -113,11 +124,11 @@ export const SOURCE_LINE = { name: "source", form: "the source is source(SITE, T
  * null with no row or point yet. The ready plan shows the mark $/v and main only with main, the source only with a source line, and the
  * divider data_wait only when the screen shows nothing else.
  */
-export const dataFill = (mainOf) => ({ head, parts, call, line }) => {
+export const dataFill = (mainOf, cap = DATA_BUDGET.label) => ({ head, parts, call, line }) => {
   const main = mainOf?.(head, parts, call) ?? null, source = line("source")?.tree;
   const top = [main && "data_view", line("card") && "card_view", source && "data_source"].filter(Boolean);
   // The source line is one small muted line with a link icon (stage 5 look).
-  return { main: main ?? undefined, mark: main ? show(markStart(call)) : undefined, source: source && show({ k: "lit", v: `${source.args[0].v} · ${source.args[1].v}` }),
+  return { main: main ?? undefined, mark: main ? show(markStart(call, cap)) : undefined, source: source && show({ k: "lit", v: `${source.args[0].v} · ${source.args[1].v}` }),
     top: (top.length ? top : ["data_wait"]).join(", "), wait: top.length ? undefined : "" };
 };
 
@@ -138,7 +149,7 @@ export function tableLine(head, columns, rows, column, signs) {
 }
 
 /** The value that $/v keeps: the label of the marked row, or "" for no mark. */
-export const markStart = (control) => (control?.k === "call" && isText(control.args[0]) ? { k: "lit", v: cutLabel(control.args[0].v) } : { k: "lit", v: "" });
+export const markStart = (control, cap = DATA_BUDGET.label) => (control?.k === "call" && isText(control.args[0]) ? { k: "lit", v: cutLabel(control.args[0].v, cap) } : { k: "lit", v: "" });
 
 /** The text cut to its first count sentences, or the text itself. */
 export function sentences(text, count) {

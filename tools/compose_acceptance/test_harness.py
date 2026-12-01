@@ -375,6 +375,17 @@ class HarnessBoundaries(unittest.TestCase):
         self.assertNotIn(sentinel, json.dumps([command for command, _ in calls]))
         self.assertTrue(all(name not in options["env"] for _, options in calls for name in self.KEY_NAMES))
 
+    def test_live_check_records_the_text_faults_of_the_talk_and_prints_them_in_its_result_line(self):
+        report = {"phase": "complete", "provider": "openai", "model": "gpt-transcribe", "textFaults": 3}
+        with tempfile.TemporaryDirectory() as temporary:
+            code, _, _, directory = self.fake_live_check(
+                temporary, report, {"ALPHY_AI_PROVIDER": "openai", "OPENAI_API_KEY": "synthetic-credential-key"})
+            manifest = json.loads((directory / "manifest.json").read_text())
+        # A text fault does not fail a talk.
+        self.assertEqual((0, "passed", 3), (code, manifest["status"], manifest["textFaults"]))
+        self.assertEqual(f"passed: {directory}, text faults: 3", harness.result_line(manifest, directory))
+        self.assertEqual(f"failed: {directory}", harness.result_line({"status": "failed"}, directory))
+
     def test_live_check_fails_a_skipped_test_and_another_provider(self):
         for report in ({"phase": "skipped", "provider": "anthropic", "model": None},
                        {"phase": "complete", "provider": "deepseek", "model": None}):

@@ -1,0 +1,12 @@
+chart("ImageNet-1K: top-1, %", lang="ru", palette="blue", kind="bar")
+p1 = point("AlexNet 2012", 56.522)
+p2 = point("VGG-16 2014", 71.592)
+p3 = point("ResNet-152 2015", 78.312)
+p4 = point("DenseNet 2016", 76.896)
+p5 = point("EffNet-B7 2019", 84.122)
+p6 = point("ViT-B/16 2020", 81.072)
+p7 = point("Swin-T 2021", 81.474)
+p8 = point("ConvNeXt-T 2022", 82.52)
+card = card("Первый прогноз", "Top-1: доля совпадений первого прогноза с меткой. Single-crop; годы архитектур, не рекорды. Обучение и размеры различаются. Torchvision.")
+source = source("docs.pytorch.org, arxiv.org", "01.12.2026 01:19")
+say = "Точность в целом выросла, но новая архитектура не всегда точнее предыдущей."
