@@ -36,9 +36,11 @@ internal data class AlphaColors(
     val ink: Color, val muted: Color, val accent: Color, val onAccent: Color, val accentSoft: Color,
     val error: Color, val onError: Color, val errorSoft: Color, val onErrorSoft: Color,
     val success: AlphaTone, val warning: AlphaTone,
+    /** A dot of a photo card that is not the shown photo (the target `.dot`, evidence/carousel-target-2026-12-01). */
+    val dot: Color,
 ) {
     fun values(): List<Color> = listOf(canvas, card, line, stage, bubble, ink, muted, accent, onAccent, accentSoft, error, onError, errorSoft, onErrorSoft,
-        success.ink, success.soft, success.onSoft, warning.ink, warning.soft, warning.onSoft)
+        success.ink, success.soft, success.onSoft, warning.ink, warning.soft, warning.onSoft, dot)
 
     /** The Material roles of the shell and of every generated screen: each role is one value above. */
     fun scheme(): ColorScheme = ColorScheme(
@@ -72,6 +74,7 @@ internal object AlphaStyle {
         error = Color(0xFFBA1A1A), onError = Color(0xFFFFFFFF), errorSoft = Color(0xFFFFDAD6), onErrorSoft = Color(0xFF93000A),
         success = AlphaTone(Color(0xFF19743C), Color(0xFFCFEFD8), Color(0xFF174E2D)),
         warning = AlphaTone(Color(0xFF835400), Color(0xFFFFE9BF), Color(0xFF693B10)),
+        dot = Color(0xFFD9CCB6),
     )
     val dark = AlphaColors(
         canvas = Color(0xFF1A1714), card = Color(0xFF24201C), line = Color(0xFF3A342C), stage = Color(0xFF2E2924), bubble = Color(0xFF2B2621),
@@ -79,6 +82,7 @@ internal object AlphaStyle {
         error = Color(0xFFFFB4AB), onError = Color(0xFF690005), errorSoft = Color(0xFF93000A), onErrorSoft = Color(0xFFFFDAD6),
         success = AlphaTone(Color(0xFF8ADEA4), Color(0xFF1A462B), Color(0xFFCFEFD8)),
         warning = AlphaTone(Color(0xFFFFB957), Color(0xFF4C3314), Color(0xFFFFE9BF)),
+        dot = Color(0xFF6A6052),
     )
 
     fun colors(dark: Boolean): AlphaColors = if (dark) this.dark else light
@@ -125,6 +129,11 @@ internal object AlphaStyle {
     val block = RoundedCornerShape(blockCorner)
     /** A pill, a chip, a button, and a dot. */
     val pill = CircleShape
+    /** The photo card of web photos (the target `.photo`, evidence/carousel-target-2026-12-01): the owner approved its 22 dp corner. */
+    val photo = RoundedCornerShape(22.dp)
+    /** The site pill on a web photo, the same in both themes because it lies on the photo: dark at 58 %, and its white text and glyph. */
+    val photoPill = Color(0x94141414)
+    val onPhoto = Color(0xFFFFFFFF)
 
     val space1 = 8.dp
     val space2 = 12.dp

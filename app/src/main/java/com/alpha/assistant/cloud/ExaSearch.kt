@@ -31,8 +31,8 @@ internal data class WebQuery(val query: String, val from: Instant? = null, val u
     }
 }
 
-/** A photo of the web for a screen (spec 7.6): its id in the screen (WebPictures), its file, its page, the host of the page, and its alt text. */
-data class WebPicture internal constructor(val id: String, val url: String, val page: String, val site: String, val alt: String)
+/** A photo of the web for the photo card of a screen (spec 7.6): its file, its page, the host of the page, and its alt text. */
+data class WebPicture internal constructor(val url: String, val page: String, val site: String, val alt: String)
 
 /** The sites of web photos: they give free licenses, and the page of each photo names its author (spec 7.6). */
 internal val PICTURE_SITES = listOf("commons.wikimedia.org", "pexels.com", "pixabay.com", "unsplash.com")
@@ -40,15 +40,22 @@ internal val PICTURE_SITES = listOf("commons.wikimedia.org", "pexels.com", "pixa
 /** The width of a web photo that the host asks for (Exa review, fix list item 1): 1280 px files often missed the download timeout. */
 private const val PICTURE_WIDTH = 640
 private val WIKIMEDIA_THUMB = Regex("""(/thumb/.+/)(\d+)px-([^/]+)$""")
+/** The thumbnail widths that Wikimedia serves, largest first: it refuses another width with HTTP 400 (live check of 2026-12-01). */
+private val WIKIMEDIA_WIDTHS = listOf(960, 500, 330, 250, 120)
 private val PIXABAY_SIZE = Regex("""_(?:1280|1920|960_720)(\.(?:jpe?g|png))$""")
 
-/** [url] of a smaller file of the same photo, 640 px wide, where the URL form of its site has a width. A smaller thumb stays as it is. */
+/**
+ * [url] of a smaller file of the same photo, 640 px wide, where the URL form of its site has a width. A smaller thumb stays as it is. A Wikimedia
+ * thumb gets the largest width of [WIKIMEDIA_WIDTHS] that is not over its own.
+ */
 internal fun smallerPicture(url: String): String {
     val parsed = url.toHttpUrlOrNull() ?: return url
     val path = parsed.encodedPath
     return when (parsed.host) {
         "upload.wikimedia.org", "thumb.wikimedia.org" -> parsed.newBuilder().encodedPath(path.replace(WIKIMEDIA_THUMB) { match ->
-            if ((match.groupValues[2].toLongOrNull() ?: Long.MAX_VALUE) > PICTURE_WIDTH) match.groupValues[1] + "${PICTURE_WIDTH}px-" + match.groupValues[3] else match.value
+            // The largest served width that is not over the given one, so the thumbnail is never larger than its original.
+            val given = match.groupValues[2].toLongOrNull() ?: Long.MAX_VALUE
+            WIKIMEDIA_WIDTHS.firstOrNull { it <= given }?.let { match.groupValues[1] + "${it}px-" + match.groupValues[3] } ?: match.value
         }).build().toString()
         "images.pexels.com" -> parsed.newBuilder().query(null).addQueryParameter("auto", "compress").addQueryParameter("cs", "tinysrgb")
             .addQueryParameter("w", "$PICTURE_WIDTH").build().toString()
@@ -121,7 +128,6 @@ internal class ExaSearch(private val endpoints: Endpoints, onHttpCall: (() -> Un
 
     /**
      * Up to 8 photos for [query] from the free-license sites (spec 7.6): the structured `images` output, then the image links of the results.
-     * The ids are empty: the host gives each kept photo its id.
      */
     suspend fun pictures(key: String, query: String, session: CloudSession): List<WebPicture> {
         val images = JSONObject().put("type", "array").put("x-exa-image-references", true)
@@ -147,7 +153,7 @@ internal class ExaSearch(private val endpoints: Endpoints, onHttpCall: (() -> Un
         if (url !is String || page !is String || !url.startsWith("https://") || !validSourceUrl(url) || !validSourceUrl(page)) return null
         val site = URI(page).host?.removePrefix("www.") ?: return null
         if (PICTURE_SITES.none { site == it || site.endsWith(".$it") }) return null
-        return WebPicture("", smallerPicture(url), page, site, (alt as? String)?.trim()?.take(160).orEmpty())
+        return WebPicture(smallerPicture(url), page, site, (alt as? String)?.trim()?.take(160).orEmpty())
     }
 
     /** One result as a source (spec 7.1), or null when its URL is not usable. */

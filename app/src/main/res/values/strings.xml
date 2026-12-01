@@ -77,6 +77,9 @@
     <string name="exa_key_no_credit">Ключ Exa сохранён, но на счёте Exa нет средств. Поиск заработает после пополнения.</string>
     <string name="exa_key_delete">Удалить ключ Exa</string>
     <string name="exa_key_save">Согласиться и сохранить ключ Exa</string>
+    <string name="photo_card_wait">Ищу фото…</string>
+    <string name="photo_card_photo">Фото %1$d из %2$d, %3$s</string>
+    <string name="photo_card_open">Открыть страницу фото: %1$s</string>
     <string name="key_delete_title">Удалить API-ключ?</string>
     <string name="key_delete_text">Облачные функции перестанут работать. Разговоры и черновики сохранятся.</string>
     <string name="delete">Удалить</string>

@@ -334,7 +334,7 @@ class CloudChatProvider internal constructor(
         if (exaKey() != used) throw CloudFailure("exa_key_changed", "The Exa key changed during the request. Retry the request.")
     }
 
-    /** The photos of [request] for a screen with no base picture (spec 7.6), with no id yet. */
+    /** The photos of [request] for the photo card of a screen with no base picture (spec 7.6). */
     override suspend fun pictures(key: String, request: String, session: CloudSession): List<WebPicture> {
         account(key)
         val used = exaKeyOrFail()

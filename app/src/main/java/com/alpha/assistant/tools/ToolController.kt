@@ -1339,6 +1339,7 @@ class ToolController internal constructor(private val app: Application, private 
     }
     fun delete(snapshot: ToolDeletionSnapshot) { stopNarrations(snapshot.tool.id); run {
         val complete=AutomationStore(app,automationDatabase).use { AutomationRuntime.deleteTool(store,it,snapshot) }
+        WebPictures(photoDir(app,store.logicalDatabase)).delete(snapshot.tool.id)
         withContext(Dispatchers.Main) {
             if(selectedId==snapshot.tool.id) {selectedId=null;selectedDraftId=null}
         }

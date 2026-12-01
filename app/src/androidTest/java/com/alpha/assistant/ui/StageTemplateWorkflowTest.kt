@@ -184,8 +184,7 @@ class StageTemplateWorkflowTest {
 
     /**
      * Exa review, fix list items 1 and 2: the photo call of a spoken screen never delays its template call, and a message with search off makes
-     * no photo call. The photos are on for this test, and the fake photo source answers after 5 s, so a wait for it would start the template
-     * call late. Alpha 37 started the template task after the library wait of at most 150 ms, and it still does: the test allows 150 ms more.
+     * no photo call (photo card plan, R4). The fake photo source answers after 5 s, so a wait for it would start the template call late. Alpha 37 started the template task after the library wait of at most 150 ms, and it still does: the test allows 150 ms more.
      */
     @Test fun webPhotosNeverDelayTheTemplateCall() {
         val asked = CopyOnWriteArrayList<String>()
@@ -204,23 +203,19 @@ class StageTemplateWorkflowTest {
             }
         }
         val times = java.util.concurrent.ConcurrentHashMap<String, Long>()
-        val was = webPicturesOn
-        webPicturesOn = true
-        try {
-            shell.live(talk, observe = { phase -> times.putIfAbsent(phase.substringBefore(':'), SystemClock.elapsedRealtime()) }) { _, model, _ ->
-                // The base has no picture of a wombat, so the request gets a photo call.
-                val before = shell.messages(model).size
-                socket.say(WOMBAT, "d1", 100)
-                shell.waitForTheAnswer(model, before)
-                assertEquals(listOf(WOMBAT), asked)
-                val waited = times.getValue("library_candidates") - times.getValue("early_plan_start")
-                assertTrue("the template task waited $waited ms", waited < 300)
-                // Search off: no request goes to Exa, also with the photos on.
-                robot.instrumentation.runOnMainSync { model.submitDraft(Draft(CHEETAH), search = false, spoken = true) }
-                shell.waitForTheAnswer(model, before + 2)
-                assertEquals(listOf(WOMBAT), asked)
-            }
-        } finally { webPicturesOn = was }
+        shell.live(talk, observe = { phase -> times.putIfAbsent(phase.substringBefore(':'), SystemClock.elapsedRealtime()) }) { _, model, _ ->
+            // The base has no picture of a wombat, so the request gets a photo call.
+            val before = shell.messages(model).size
+            socket.say(WOMBAT, "d1", 100)
+            shell.waitForTheAnswer(model, before)
+            assertEquals(listOf(WOMBAT), asked)
+            val waited = times.getValue("library_candidates") - times.getValue("early_plan_start")
+            assertTrue("the template task waited $waited ms", waited < 300)
+            // Search off: no request goes to Exa.
+            robot.instrumentation.runOnMainSync { model.submitDraft(Draft(CHEETAH), search = false, spoken = true) }
+            shell.waitForTheAnswer(model, before + 2)
+            assertEquals(listOf(WOMBAT), asked)
+        }
     }
 
     @Test fun theTemplateInputHoldsTheBriefAndTheExcerpts() {
@@ -478,5 +473,4 @@ internal class TemplateShell(private val fixture: ShellFixture, private val robo
         robot.waitUntil(60_000) { messages(model).size == before + 2 && messages(model).last().status !in unfinishedStatuses }
 }
 
-private const val WOMBAT = "Как выглядит вомбат?"
 private const val CHEETAH = "Как выглядит гепард?"

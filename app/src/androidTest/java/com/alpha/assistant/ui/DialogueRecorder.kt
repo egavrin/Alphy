@@ -125,6 +125,8 @@ internal class DialogueRecorder(private val clock: () -> Long = SystemClock::ela
         // The shown screen of the stage app, read again only when the app, its revision, or its state changed.
         var read: Triple<String, Int, Int>? = null
         var screen: ShownScreen? = null
+        // The photo card of the latest request: its photo count, or gone (photo card plan, paid check).
+        var photos: Pair<Any, String>? = null
         poll = Executors.newSingleThreadScheduledExecutor { Thread(it, "dialogue-clock").apply { isDaemon = true } }.apply {
             scheduleWithFixedDelay({
                 var now: Triple<String, Int, Int>? = null
@@ -136,6 +138,10 @@ internal class DialogueRecorder(private val clock: () -> Long = SystemClock::ela
                     if (now != read) { read = now; screen = record?.let { ShownScreen.of(it) } }
                     voice = model.liveVoice.phase.name
                     actions = model.liveActions
+                    val card = model.requestPhotos
+                    val count = card?.let { it to if (it.gone) "gone" else it.photos.size.toString() }
+                    if (card != null && count != photos) mark(PHOTOS, count?.second)
+                    photos = count
                 }
                 if (voice != phase) { phase = voice; mark(VOICE_PHASE, voice) }
                 screen.let { stage(it?.toolId, it?.step, it?.stepControl, actions) }
@@ -240,6 +246,12 @@ internal class DialogueRecorder(private val clock: () -> Long = SystemClock::ela
                     JSONObject().put("ms", ms(move)).put("step", step).put("who", who)
                         .put("cause", window.firstOrNull { it.name == STEP_CAUSE && it.atNanos == move.atNanos }?.detail)
                 }))
+                // The photo card: the time from the first frame of the screen to its first photo, the most photos, and a card that went.
+                .put("firstPhotoMs", window.firstOrNull { it.name == PHOTOS && it.detail != "0" && it.detail != "gone" }?.let { photo ->
+                    (previews.firstOrNull() ?: window.firstOrNull { it.name == "screen_visible" })?.let { (photo.atNanos - it.atNanos) / 1_000_000 }
+                } ?: JSONObject.NULL)
+                .put("photos", window.filter { it.name == PHOTOS }.mapNotNull { it.detail?.toIntOrNull() }.maxOrNull() ?: 0)
+                .put("photoCardGone", window.any { it.name == PHOTOS && it.detail == "gone" })
                 // Plan "one scene", K9: each classifier answer with its time.
                 .put("classifier", JSONArray(window.filter { it.name == CLASSIFIER }.map { JSONObject().put("ms", ms(it)).put("answer", it.detail) }))
         }
@@ -256,6 +268,8 @@ internal class DialogueRecorder(private val clock: () -> Long = SystemClock::ela
     internal companion object {
         /** The trace phases of a stage preview that the production code writes (plan of 2026-11-21, decision 11). */
         const val STAGE_PREVIEW = "stage_preview"
+        /** The photo count of the photo card of the latest request, or gone. */
+        const val PHOTOS = "photos"
         const val STAGE_PREVIEW_GONE = "stage_preview_gone"
         const val CONTROLS_ON = "controls_on"
         const val VOICE_PHASE = "voice_phase"

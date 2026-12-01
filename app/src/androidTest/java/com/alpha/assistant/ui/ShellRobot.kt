@@ -221,6 +221,8 @@ internal class ShellFixture(prefix: String) {
     val exa: SecureKeyStore = SecureKeyStore(context, "$name-exa", "$name-exa")
     /** The Exa key check of the settings. A device test never calls the real Exa. */
     @Volatile var exaCheck: suspend (String) -> KeyCheck = { KeyCheck.ACCEPTED }
+    /** The download of one web photo of the photo card, read when the activity starts. Null keeps the network download of a paid check. */
+    @Volatile var photoOpen: (suspend (String) -> okhttp3.Response?)? = null
     // The old stores get their own names and aliases, so no test touches the production stores or the account store.
     private val legacyDeepSeek = "$name-legacy-deepseek"
     private val legacyImages = "$name-legacy-images"
@@ -253,7 +255,7 @@ internal class ShellFixture(prefix: String) {
         if (saveKey) check(keys.save("alpha-test-only", AiProvider.OPENAI).isSuccess)
         CloudTestActivity.factory = { app ->
             ShellViewModel(app, chat, store, keys, voiceFactory = voice, liveVoiceFactory = liveVoice, offerOnboarding = onboarding, keyCheck = { keyCheck(it) }, legacy = legacy, models = models, imageStore = imageStore, voiceStore = voiceStore,
-                imageProviders = imageProviders, exaKeys = exa, exaCheck = { exaCheck(it) })
+                imageProviders = imageProviders, exaKeys = exa, exaCheck = { exaCheck(it) }, photoOpen = photoOpen)
                 .openSeededChat(store).also { model = it }
         }
     }
@@ -286,6 +288,7 @@ internal class ShellFixture(prefix: String) {
             { legacy.clear(AiProvider.DEEPSEEK); legacy.clear(AiProvider.OPENROUTER) },
             { context.deleteSharedPreferences(legacyDeepSeek); context.deleteSharedPreferences(legacyImages) },
             { removeShellIndexes(context, "$name.db") },
+            { com.alpha.assistant.tools.photoDir(context, "$name.db-tools.db").deleteRecursively() },
         )
         steps.mapNotNull { step -> runCatching(step).exceptionOrNull() }.firstOrNull()?.let { throw it }
     }

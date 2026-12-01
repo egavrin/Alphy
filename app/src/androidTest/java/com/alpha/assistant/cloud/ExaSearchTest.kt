@@ -230,10 +230,14 @@ class ExaSearchTest {
         }
     }
 
-    /** Exa review, fix list item 1: the host asks for 640 px files where the URL form of the site has a width, and keeps a smaller thumb. */
+    /**
+     * Exa review, fix list item 1: the host asks for 640 px files where the URL form of the site has a width, and keeps a smaller thumb. Wikimedia
+     * serves only its own widths, so a Wikimedia thumb gets the largest of them that is not over its width.
+     */
     @Test fun picturesAskForSmallerFiles() {
         val wiki = "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Common_wombat_4.jpg"
-        assertEquals("$wiki/640px-Common_wombat_4.jpg?utm_source=commons", smallerPicture("$wiki/1280px-Common_wombat_4.jpg?utm_source=commons"))
+        assertEquals("$wiki/960px-Common_wombat_4.jpg?utm_source=commons", smallerPicture("$wiki/1280px-Common_wombat_4.jpg?utm_source=commons"))
+        assertEquals("$wiki/500px-Common_wombat_4.jpg", smallerPicture("$wiki/640px-Common_wombat_4.jpg"))
         assertEquals("$wiki/250px-Common_wombat_4.jpg", smallerPicture("$wiki/250px-Common_wombat_4.jpg"))
         assertEquals("https://upload.wikimedia.org/wikipedia/commons/d/d2/A.jpg", smallerPicture("https://upload.wikimedia.org/wikipedia/commons/d/d2/A.jpg"))
         assertEquals("https://images.pexels.com/photos/1/p.jpeg?auto=compress&cs=tinysrgb&w=640",

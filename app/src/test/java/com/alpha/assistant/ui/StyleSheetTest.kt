@@ -40,8 +40,6 @@ class StyleSheetTest {
         Triple("cloud/CloudProvider.kt", "drawColor(Color.WHITE)", "a picture: a photo with alpha lies on white before it goes to the model"),
         Triple("tools/NativeUiMotion.kt", "Color.Black.copy", "a drawing: the shade of a turned 3D layer"),
         Triple("tools/NativeVideoSurface.kt", "background(Color.Black)", "a picture: the black around a video"),
-        Triple("tools/WebPictures.kt", "drawColor(Color.rgb(", "a picture: the dark strip under a web photo, which is part of the stored photo"),
-        Triple("tools/WebPictures.kt", "color = Color.WHITE", "a picture: the site name on that strip"),
     )
 
     private fun code(line: String): String {

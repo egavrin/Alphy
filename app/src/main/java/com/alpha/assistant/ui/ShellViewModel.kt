@@ -48,12 +48,11 @@ import com.alpha.assistant.memory.MemoryStore
 import com.alpha.assistant.sandbox.SandboxClient
 import com.alpha.assistant.tools.EarlyPlan
 import com.alpha.assistant.tools.WebPictures
+import com.alpha.assistant.tools.photoDir
 import com.alpha.assistant.tools.VoicePress
 import com.alpha.assistant.tools.ShownScreen
 import com.alpha.assistant.tools.TestFixStatus
 import com.alpha.assistant.tools.appfile.AppFilePrompt
-import com.alpha.assistant.semantic.ContentBase
-import com.alpha.assistant.semantic.LibraryEntry
 import com.alpha.assistant.semantic.LibraryFound
 import com.alpha.assistant.semantic.LibraryQuery
 import com.alpha.assistant.semantic.LibrarySearch
@@ -82,8 +81,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -93,6 +90,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -128,12 +126,8 @@ internal typealias LiveVoiceFactory = (Application, CoroutineScope) -> LiveVoice
 
 /** One socket client for every voice mode of the process. It is built at the first connect. */
 private val okHttpLive by lazy { OkHttpLiveTransport() }
-/**
- * The web photos of a spoken screen (spec 7.6). The template call never waits for them (Exa review, fix list item 1), and the live check of
- * 2026-12-01 had no photo before that call starts, so they are off: no request goes to Exa. Only tests turn them on.
- */
-// shortcut: web photos are off in Alpha 38; turn them on with a path that draws a photo into the shown screen when it arrives.
-@androidx.annotation.VisibleForTesting internal var webPicturesOn = false
+/** The photo card goes when no photo came within this time of the start of its call (photo card plan, R2). */
+private const val PHOTO_WAIT_MS = 8_000L
 
 /** The first assistant hand-off waits this long for a screen capture in progress (spec 5.11.2). */
 private const val ASSIST_CAPTURE_WAIT_MS = 2_000L
@@ -164,6 +158,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     // The Exa key of the search (spec 7.7). A test passes its own store and a check with no network.
     private val exaKeys: SecureKeyStore = SecureKeyStore.exa(application),
     private val exaCheck: suspend (String) -> KeyCheck = { checkExaKey(it) },
+    // The download of one web photo (WebPictures). A device test serves its photos with no network.
+    private val photoOpen: (suspend (String) -> okhttp3.Response?)? = null,
 ) : AndroidViewModel(application) {
     internal val imageGeneration = com.alpha.assistant.images.ImageGeneration(application,
         com.alpha.assistant.images.ImageSettings(application, keys, imageStore), imageProviders)
@@ -321,6 +317,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         liveVoiceOwner = owner
         if (voice.running) voice.stop()
         voice.clearGrantedPermission()
+        // The photos of an earlier voice mode leave memory: a stored screen loads its set again (photo card plan, R3).
+        if (screenPhotos?.job?.isActive != true) screenPhotos = null
+        if (requestPhotos?.job?.isActive != true) requestPhotos = null
         liveBridge = LiveVoiceBridge(this, liveVoice, assistantInvocation, capture, voiceApproval).also { it.start(firstSpeech) }
         // The search of the library loads the embedding model and the vectors of the catalog now, so a spoken screen does not wait for them (stage 6, S5).
         LibrarySearch.warm(getApplication())
@@ -332,30 +331,85 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      */
     private suspend fun candidates(request: Active): Pair<String, String> {
         val found = LibrarySearch.within(request.library)
-        // A template call never waits for the web photos (Exa review, fix list item 1): only the photos that are stored already join it.
-        val web = request.pictures?.takeIf { it.isCompleted && !it.isCancelled }?.await().orEmpty()
-        request.webShown = web
-        val entries = found.entries + web.map { LibraryEntry(it.id, "picture", listOf(it.alt), emptyList(), "${it.alt.ifBlank { "a photo" }} (a photo of ${it.site})", emptyList()) }
-        val line = if (entries.isEmpty()) "" else withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }.candidatesText(entries)
-        return line to (found.mark + if (web.isEmpty()) "" else " web ${web.size}")
+        val line = if (found.entries.isEmpty()) "" else withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }.candidatesText(found.entries)
+        return line to found.mark
+    }
+
+    /** The photo card of the latest spoken screen request (photo card plan, R2). The stage shows it on a preview of that request. */
+    internal var requestPhotos by mutableStateOf<PhotoCard?>(null); private set
+    /** The photo card of the stored screen of the stage, or of the last one: the card of its request, or its stored set (R3). */
+    internal var screenPhotos by mutableStateOf<PhotoCard?>(null); private set
+
+    /**
+     * The photo card of a spoken screen whose request names no picture of the base (spec 7.6, photo card plan R1 and R2): one Exa search of the
+     * request text and the download of each photo, beside the routing call. No call of the screen waits for it. The card shows «Ищу фото…» and
+     * fills as the photos arrive. With no Exa key, a failure, or no photo within [PHOTO_WAIT_MS] of the call, the card goes.
+     */
+    private fun startPhotos(request: Active, text: String, key: String, operationId: String) {
+        val search = provider as? CloudSearchProvider ?: return
+        val card = PhotoCard(operationId)
+        request.photos = card
+        card.job = viewModelScope.launch {
+            // A screen with a base picture gets no card (photo card plan, intent).
+            if (withContext(Dispatchers.IO) { LibrarySearch.get(getApplication()).hasPicture(text) }) { card.gone = true; return@launch }
+            requestPhotos = card
+            val run = launch {
+                try {
+                    photoStore.downloads(withContext(Dispatchers.IO) { search.pictures(key, text, request.session) }).collect { photo ->
+                        card.photos += photo
+                        keepPhotos(card, request.conversationId, request.assistantId)
+                    }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) { }
+            }
+            val timer = launch { delay(PHOTO_WAIT_MS); if (card.photos.isEmpty()) run.cancel() }
+            run.join()
+            timer.cancel()
+            if (card.photos.isEmpty()) card.gone = true
+        }
+    }
+
+    /** Stops the photo card of [request]: its screen does not come, or the request stopped. */
+    private fun dropPhotos(request: Active) {
+        val card = request.photos ?: return
+        request.photos = null
+        card.job?.cancel()
+        if (requestPhotos === card) requestPhotos = null
+    }
+
+    /** The photo card of [request] stays with its new screen [toolId]: the stage keeps it, and the store keeps its photos (R2, R3). */
+    private fun bindPhotos(request: Active, toolId: String) {
+        val card = request.photos ?: return
+        card.toolId = toolId
+        screenPhotos = card
+        keepPhotos(card, request.conversationId, request.assistantId)
     }
 
     /**
-     * The web photos of a spoken screen whose request names no picture of the base (spec 7.6): one Exa search of the request text and the
-     * download of each photo. With no Exa key, or after a failure, the screen draws with no web photo.
+     * Stores the photos of [card] as the set of its screen, and gives the reply [messageId] a source chip with the page of each photo (R3). A
+     * photo can arrive after the request ended, so the reply changes here, not through the request.
      */
-    private fun webPictures(text: String, key: String, session: CloudSession): Deferred<List<WebPicture>>? {
-        val search = provider as? CloudSearchProvider ?: return null
-        return viewModelScope.async(Dispatchers.IO) {
-            try {
-                if (LibrarySearch.get(getApplication()).hasPicture(text)) emptyList()
-                else webPictureStore.keep(search.pictures(key, text, session))
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                emptyList()
-            }
-        }
+    private fun keepPhotos(card: PhotoCard, conversationId: String, messageId: String) {
+        val toolId = card.toolId ?: return
+        val photos = card.photos.toList()
+        if (photos.isEmpty()) return
+        viewModelScope.launch { photoStore.save(toolId, photos) }
+        val conversation = snapshot.conversations.find { it.id == conversationId } ?: return
+        val chips = photos.map { Source(it.picture.alt.ifBlank { it.picture.site }, it.picture.page, siteName = it.picture.site) }
+        val updated = conversation.copy(messages = conversation.messages.map { message ->
+            if (message.id == messageId) message.copy(sources = (message.sources + chips).distinctBy(Source::url)) else message
+        })
+        if (updated == conversation) return
+        replace(updated)
+        if (writes.trySend { store.updateConversation(updated) }.isFailure) saveFailed = true
+    }
+
+    /** Gives [screenPhotos] the stored set of the screen [toolId] when the model holds no card of it (R3): no network. */
+    internal suspend fun showPhotosOf(toolId: String) {
+        if (screenPhotos?.toolId == toolId) return
+        val stored = photoStore.load(toolId) ?: return
+        if (screenPhotos?.toolId != toolId) screenPhotos = PhotoCard("").apply { this.toolId = toolId; photos += stored }
     }
 
     internal fun endLiveVoice(status: String = "") = liveVoice.stop(status)
@@ -506,6 +560,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     }
     private val toolsDatabase = if(store.databaseName=="alpha.db") ToolLibraryStorage.DEFAULT else "${store.databaseName}-tools.db"
     val tools = ToolController(getApplication(), viewModelScope, provider, keys, ToolStore(getApplication(), toolsDatabase), models::chat)
+    private val photoStore = photoDir(application, toolsDatabase).let { dir -> photoOpen?.let { WebPictures(dir, it) } ?: WebPictures(dir) }
     internal val courseStore = CourseStore(
         application,
         if (store.databaseName == "alpha.db") "alpha-courses.db" else "${store.databaseName}-courses.db",
@@ -964,11 +1019,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         var frame: EarlyPlan? = null, var earlyData: EarlyPlan? = null,
         /** The search of the ready objects for a spoken screen (stage 6, S1): it starts with the request, and a template call waits for it at most 150 ms. */
         var library: LibraryQuery? = null,
-        /** The web photos of a spoken screen with no base picture (spec 7.6), and the photos that its template call got. */
-        var pictures: Deferred<List<WebPicture>>? = null, var webShown: List<WebPicture> = emptyList())
+        /** The photo card of a spoken screen with no base picture (photo card plan, R2). */
+        var photos: PhotoCard? = null)
     private var active: Active? = null
-    // shortcut: stored web photos are never removed (about 1 MB for each spoken screen with photos); prune them when a stored screen can lose its photos.
-    private val webPictureStore by lazy { WebPictures(ContentBase.webDir(getApplication())) }
     /** [voice]: a spoken request of the voice mode. A retry is not spoken. [voiceTarget]: the stage app when the person spoke (plan D, Dc1). */
     private data class QueuedRequest(val conversationId: String, val assistantId: String, val originDraft: Draft,
         val saved: CompletableDeferred<Boolean>, val voice: Boolean = false, val voiceTarget: String? = null,
@@ -1889,8 +1942,6 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 if(!persist { store.updateConversation(pending) }.await())
                     throw CloudFailure("storage", "Запрос не отправлен: не удалось сохранить историю. Повторите сохранение.")
                 val key = withContext(Dispatchers.IO) { keys.cloudKey(getApplication()) }
-                // A message with search off sends nothing to Exa (Exa review, fix list item 2).
-                if (voiceScreen && webPicturesOn && assistant.search) request.pictures = webPictures(user.text, key, request.session)
                 val (sceneAttachments, ordinaryAttachments) = user.attachments.partition { it.mime == ThreeSceneAssets.ATTACHMENT_MIME }
                 val (images, screenImages) = withContext(Dispatchers.IO) {
                     if (user.attachments.size > ImageInput.MAX_IMAGES) throw CloudFailure("image_count", "Можно отправить не более 4 изображений")
@@ -1947,6 +1998,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         selectedText.isEmpty() && knownTools != null
                 }
                 val operationId = assistant.toolOperationId ?: assistant.id
+                // A message with search off sends nothing to Exa (Exa review, fix list item 2).
+                if (voiceScreen && assistant.search) startPhotos(request, user.text, key, operationId)
                 suspend fun dialogue() = withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }.dialogue
                 // The level of drawing of a picture stands under the request of each template call. The session of a spoken request has the mark priority.
                 suspend fun level() = withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }.pictureLevel(request.session.priority)
@@ -2118,6 +2171,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 // The frame and the data call of a search serve only a data screen. Each other decision drops them, and the frame leaves with the
                 // work card (moves A and B, the rule of the owner).
                 if (decoded.isData) request.frame?.use() else stopSearchCalls(request)
+                // Only a new screen gets the photo card, and a data screen gets none (photo card fix list, item 2). A change keeps the card of its screen (R2).
+                if (!decoded.isScreen || decoded.isData) dropPhotos(request)
                 if(answerFragment.isNotEmpty() && decoded.kind != "answer")
                     throw CloudFailure("decision_changed","The assistant changed the requested operation after streaming an answer.")
                 val reported = completed.provenance ?: inputProvenance
@@ -2292,12 +2347,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                             onPublicUpdate = { note -> if (canCommit()) publicGenerationUpdate = note },
                             canCommit = canCommit,
                             committed = { tool -> updateMessage(request,assistant.id) {
-                                // The source chips link the page of each web photo that the screen draws (spec 7.6).
-                                val photos = request.webShown.filter { photo -> photo.id in tool.spec || photo.id in tool.ui }
-                                    .map { photo -> Source(photo.alt.ifBlank { photo.site }, photo.page, siteName = photo.site) }
                                 it.copy(text = if (follow != null) it.text else decoded.text,status = "complete",toolId = tool.id,toolRevision = tool.revision,
-                                    provenance = replyProvenance, sources = (it.sources + photos).distinctBy(Source::url))
-                            } }, screen = screen)
+                                    provenance = replyProvenance)
+                            }; bindPhotos(request, tool.id) }, screen = screen)
                     // One release log line for each build that falls back or fails (ruling FX-9). A stop is no failure.
                     suspend fun <T> logged(step: String, build: suspend () -> T): T = try { build() } catch (failure: Exception) {
                         if (isActive(request) && failure !is CancellationException && (failure as? CloudFailure)?.code != "cancelled")
@@ -2450,6 +2502,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         request.cancelled = true
         request.job?.cancel()
         stopEarlyPlan(request)
+        dropPhotos(request)
     }
     fun cancelRequest(messageId: String) {
         // The stored scene of a complete message can still wait on its narration call (plan "one scene", decision 6).

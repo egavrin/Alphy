@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
+import com.alpha.assistant.cloud.validSourceUrl
 import com.alpha.assistant.agent.AgentPlanCard
 import com.alpha.assistant.data.Conversation
 import com.alpha.assistant.data.Message
@@ -67,6 +69,7 @@ import com.alpha.assistant.tools.CoveredToolSurface
 import com.alpha.assistant.tools.DIALOGUE_WIDE_DP
 import com.alpha.assistant.tools.DialogueTitle
 import com.alpha.assistant.tools.LocalNodeMark
+import com.alpha.assistant.tools.LocalUnderTitle
 import com.alpha.assistant.tools.MiniAppActions
 import com.alpha.assistant.tools.LocalSoundGate
 import com.alpha.assistant.tools.MiniAppContent
@@ -240,6 +243,8 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
     // A committed preview whose app never reached the stage, such as at the end of the mode, seeds no later stage.
     DisposableEffect(previews) { onDispose { previews.current?.toolId?.let(previews::drawn) } }
     val fold = LocalConfiguration.current.smallestScreenWidthDp >= DIALOGUE_WIDE_DP
+    val photos = stagePhotos(model, preview, tool)?.takeUnless { it.gone }
+    val uriHandler = LocalUriHandler.current
     BoxWithConstraints(modifier.fillMaxWidth().testTag("dialogue_stage").pointerInput(model) { reportTouches(model::liveStageTouch) }) {
         // A drawing takes the height that the other parts of the stage leave, in one layout pass: the stage gives its column the height of the
         // stage plus STAGE_FIT_MARK, each part above the app and each padding takes its part of it, and the column of the app (DialogueColumns)
@@ -257,7 +262,14 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
         // In a short space, such as landscape with the keyboard, the decorative character goes.
         val character = minOf(160.dp, maxHeight / 4).takeIf { it >= 48.dp }
         // The canvas height of an open mini-app (FocusedToolPane), less at the fold size so the first control fits above the strip (Da2 ruling 1).
-        val canvasHeight = stageCanvasHeight(maxHeight, fold)
+        // The photo card takes at most 45% of the stage, so the drawing and its caption show whole under it (photo card fix list, item 1).
+        val cardHeight = maxHeight * 0.45f
+        val canvasHeight = stageCanvasHeight(if (photos == null) maxHeight else maxHeight - cardHeight - PHOTO_DOTS_HEIGHT - AlphaStyle.space3, fold)
+        val photoSlot: (@Composable (Dp) -> Unit)? = remember(photos, uriHandler, cardHeight) {
+            photos?.let { card -> { bleed -> PhotoCardContent(card, bleed, cardHeight) { url ->
+                if (validSourceUrl(url)) runCatching { uriHandler.openUri(url) }.onFailure { linkError = true } else linkError = true
+            } } }
+        }
         // Under the last part of the large picture less space stays (AH2).
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             .layout { measurable, outer ->
@@ -281,7 +293,8 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
             val work = model.liveWorkCard
             // The frame of a searched data form shows under the work card (move A).
             if (preview != null && work != null) Box(STAGE_ITEM_INSET) { StageWorkCard(work) }
-            when {
+            // The photo card of the screen stands under its title (photo card plan, R2).
+            CompositionLocalProvider(LocalUnderTitle provides photoSlot) { when {
                 preview != null -> StagePreviewContent(preview.frame, canvasHeight)
                 work != null -> Box(STAGE_ITEM_INSET) { StageWorkCard(work) }
                 // One layer that stays while the change runs, so the app keeps its frames and timers (ToolEngine.acceptDraft).
@@ -296,11 +309,24 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
                     }
                 }
                 else -> character?.let { AlphyCharacter(model.liveVoice, it, Modifier.testTag("live_voice_character")) }
-            }
+            } }
         }
     }
     shareText?.let { ShareTextToNotes(it) { shareText = null } }
     if (linkError) ChatLinkErrorDialog { linkError = false }
+}
+
+/**
+ * The photo card of the screen that the stage shows (photo card plan, R2 and R3): the card of the request of a preview, else the card of the
+ * stored screen. A stored screen whose card the model does not hold gets its stored set from the model.
+ */
+@Composable private fun stagePhotos(model: ShellViewModel, preview: StagePreview?, tool: ToolRecord?): PhotoCard? {
+    val own = model.requestPhotos?.takeIf { card -> preview != null && card.owns(preview.operationId) }
+    // A preview of a new screen has no tool yet, so it shows no card of the screen under it.
+    val id = (if (preview != null) preview.toolId else tool?.id).takeIf { own == null }
+    // A new voice mode empties the card while the stage can keep the same screen, so the empty card loads the set again.
+    LaunchedEffect(id, model.screenPhotos) { if (id != null) model.showPhotosOf(id) }
+    return own ?: model.screenPhotos?.takeIf { id != null && it.toolId == id }
 }
 
 /**

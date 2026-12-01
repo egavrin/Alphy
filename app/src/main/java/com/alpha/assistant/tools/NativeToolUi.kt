@@ -1174,8 +1174,28 @@ private val CHAT_PREVIEW_HEIGHT = 320.dp
     }
 }
 
-/** The title of an app on the dialogue stage, on one line (Stage A, AH7): a designed cut. The stage draws no title of its own. */
-@Composable internal fun DialogueTitle(text: String, modifier: Modifier = Modifier) =
+/**
+ * What the dialogue stage draws under the title of its screen, or null: the photo card of web photos (photo card plan, R2). It gets the side
+ * padding of the column of the title, which it may reach past.
+ */
+internal val LocalUnderTitle = staticCompositionLocalOf<(@Composable (bleed: Dp) -> Unit)?> { null }
+
+/**
+ * The title of an app on the dialogue stage, on one line (Stage A, AH7): a designed cut. The stage draws no title of its own. Under it stands
+ * what the stage gives in [LocalUnderTitle], with [bleed], the side padding of the column of the title.
+ */
+@Composable internal fun DialogueTitle(text: String, modifier: Modifier = Modifier, bleed: Dp = 0.dp) {
+    val under = LocalUnderTitle.current
+    if (under == null) TitleLine(text, modifier)
+    else Column(modifier.fillMaxWidth().testTag(DIALOGUE_TITLE_TAG), verticalArrangement = Arrangement.spacedBy(AlphaStyle.space3)) {
+        TitleLine(text, Modifier); under(bleed)
+    }
+}
+
+/** The tag of the title with the part under it. With nothing under the title, it has the height of the title (photo card plan, R2). */
+internal const val DIALOGUE_TITLE_TAG = "dialogue_title"
+
+@Composable private fun TitleLine(text: String, modifier: Modifier) =
     Text(text, modifier.fillMaxWidth().semantics { heading() }.designedCut(STAGE_TITLE_CUT), style = MaterialTheme.typography.titleLarge, maxLines = 1,
         overflow = TextOverflow.Ellipsis)
 
@@ -1201,11 +1221,12 @@ private val CHAT_PREVIEW_HEIGHT = 320.dp
         // parts is in its place from the first frame of its stream (kit `first`, fix round 1, R6).
         val reserve = if (!large || !LocalStageStream.current || split.panel != null) 0.dp
             else 48.dp + gap * 2 + with(LocalDensity.current) { MaterialTheme.typography.bodyLarge.lineHeight.toDp() } * captionLines()
-        val floor = minOf(maxWidth, with(LocalDensity.current) { (space ?: 0).toDp() }) * 0.6f
+        // Under a photo card the drawing takes the height that is left, with no floor, so it shows whole (photo card fix list, item 1).
+        val floor = if (LocalUnderTitle.current != null) 0.dp else minOf(maxWidth, with(LocalDensity.current) { (space ?: 0).toDp() }) * 0.6f
         if (space != null) FittedColumn(space, gap, if (large) padding else 0.dp, reserve) {
             CompositionLocalProvider(LocalLargeStage provides large, LocalTaskScreen provides (split.panel != null)) {
             split.leading.forEach { renderChild(it, Modifier) }
-            title?.let { DialogueTitle(it) }
+            title?.let { DialogueTitle(it, bleed = padding) }
             // The title of a task shows only as the title of the screen. Its controls row and its button share one row (fix round 1, L1).
             (split.main + split.side).sorted().filter { it != split.panel && (split.joined == null || it != split.joined + 1) }.forEach {
                 when {
@@ -1222,7 +1243,7 @@ private val CHAT_PREVIEW_HEIGHT = 320.dp
             }
         } } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
             split.leading.forEach { renderChild(it, Modifier) }
-            title?.let { DialogueTitle(it) }
+            title?.let { DialogueTitle(it, bleed = padding) }
             if (pair) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 Column(Modifier.weight(3f), verticalArrangement = Arrangement.spacedBy(gap)) { split.main.forEach { renderChild(it, Modifier) } }
                 Column(Modifier.weight(2f), verticalArrangement = Arrangement.spacedBy(gap)) { split.side.forEach { renderChild(it, Modifier) } }
@@ -1241,7 +1262,7 @@ private val CHAT_PREVIEW_HEIGHT = 320.dp
 @Composable private fun TaskColumns(split: DialogueSplit, title: String?, gap: Dp, padding: Dp, space: Int, renderChild: @Composable (Int, Modifier) -> Unit) =
     FittedColumn(space, gap, padding, 0.dp) {
         split.leading.forEach { renderChild(it, Modifier) }
-        title?.let { DialogueTitle(it) }
+        title?.let { DialogueTitle(it, bleed = padding) }
         Layout({
             BoxWithConstraints {
                 val left = fitSpace(constraints.maxHeight) ?: 0

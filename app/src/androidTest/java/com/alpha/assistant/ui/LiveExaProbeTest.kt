@@ -108,6 +108,12 @@ class LiveExaProbeTest {
     /** Questions 12 to 15: a talk stops at a failed step, and the run of all 15 stopped at step 11. */
     @Test fun spokenQuestionsTail() = spoken("spokenQuestionsTail", QUESTIONS.drop(11), chatCap = 20, exaCap = 15)
 
+    /**
+     * The paid check of the photo card (docs/superpowers/plans/2026-12-01-photo-card.md): six spoken «Как выглядит …?» questions. The report
+     * of each step has the time from the screen to its first photo (firstPhotoMs) and the most photos of its card (photos).
+     */
+    @Test fun spokenPhotos() = spoken("spokenPhotos", PHOTO_QUESTIONS, chatCap = 30, exaCap = 30)
+
     /** The dated query of the scheduled agent with the real Exa: the count of dated results. */
     @Test fun datedAgent() = paid("datedAgent", chatCap = 6, exaCap = 3) { account, model ->
         val provider = cloud(account, model, 6, 3)
@@ -217,6 +223,9 @@ class LiveExaProbeTest {
             "Show the annual mean CO2 at Mauna Loa from 1959 to 2025",
             "Как пчёлы делают мёд?",
             "Почему луна меняет форму?")
+        /** The questions of the paid check of the photo card. The base has a volcano picture, so that screen gets no card. */
+        val PHOTO_QUESTIONS = listOf("Как выглядит вомбат?", "Как выглядит Эйфелева башня?", "Как выглядит гепард?", "Как выглядит коала?",
+            "Как выглядит маяк?", "Как выглядит вулкан?")
         /** Requests for another search after a searched turn (Exa review, owner direction). */
         val SEARCH_AGAIN = listOf("Поищи ещё", "Попробуй ещё раз", "А другие сайты есть?", "Найди ещё источники")
         /** His first two turns with their answers, sources, and queries, as the live check of 2026-12-01 gave them (typedSearchAgain). */
