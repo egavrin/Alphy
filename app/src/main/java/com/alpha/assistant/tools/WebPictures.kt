@@ -3,11 +3,13 @@ package com.alpha.assistant.tools
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.Log
 import com.alpha.assistant.cloud.WebPicture
 import com.alpha.assistant.ui.publicHttpsClient
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Call
@@ -33,6 +36,8 @@ private const val MAX_PICTURE_SIDE = 1024
 private const val MIN_PICTURE_SIDE = 200
 /** The most photo sets that the folder keeps (photo card plan, R3). */
 internal const val MAX_PHOTO_SETS = 200
+/** The photos of one card. */
+private const val MAX_PHOTOS = 8
 private const val INDEX = "index.json"
 // No call of a screen waits for a photo, so a slow download only adds its photo later.
 private val pictureClient = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
@@ -54,10 +59,23 @@ internal class WebPictures(private val dir: File, private val open: suspend (Str
 
     /**
      * The photos of [found] that download as an image of at most 2 MiB, not SVG, at least 200 px on each side, and with a new URL, at most 8, in
-     * the order in which they decode. Each one is decoded to at most 1024 px on its long side. A cancel of the collector stops each download.
+     * the order in which they decode. Each one is decoded to at most 1024 px on its long side. The downloads run and the good photos are at most
+     * 8 together, in the order of [found]: a failed download gives its place to the next candidate, and no download starts after 8 photos are
+     * good. A cancel of the collector stops each download.
      */
     fun downloads(found: List<WebPicture>): Flow<WebPhoto> = channelFlow {
-        found.distinctBy { it.url }.take(8).forEach { picture -> launch { download(picture)?.let { send(it) } } }
+        // A good photo keeps its place, and only a failed download gives its place back. The eighth good photo gives one place back too, so
+        // the loop wakes and ends.
+        val places = Semaphore(MAX_PHOTOS)
+        val good = AtomicInteger()
+        for (picture in found.distinctBy { it.url }) {
+            places.acquire()
+            if (good.get() >= MAX_PHOTOS) break
+            launch {
+                val photo = try { download(picture) } catch (cancel: kotlinx.coroutines.CancellationException) { places.release(); throw cancel }
+                if (photo == null) places.release() else { if (good.incrementAndGet() == MAX_PHOTOS) places.release(); send(photo) }
+            }
+        }
     }.flowOn(Dispatchers.IO)
 
     /** Stores [photos] as the set of the screen [toolId], and keeps at most [MAX_PHOTO_SETS] sets: the oldest set goes first. */
@@ -97,23 +115,31 @@ internal class WebPictures(private val dir: File, private val open: suspend (Str
     // A tool id is one name of the folder, never a path.
     private fun folder(toolId: String) = File(dir, toolId).takeIf { toolId.isNotEmpty() && toolId.all { it.isLetterOrDigit() || it == '-' || it == '_' } }
 
-    /** The photo of [picture], or null when it breaks a rule of [downloads]. */
-    private suspend fun download(picture: WebPicture): WebPhoto? = try {
-        open(picture.url)?.use { response ->
-            val body = response.body
-            val type = body.contentType()
-            if (!response.isSuccessful || type?.type != "image" || type.subtype.startsWith("svg") || body.contentLength() > MAX_PICTURE_BYTES) return@use null
-            val source = body.source()
-            if (source.request(MAX_PICTURE_BYTES + 1)) return@use null
-            decoded(source.readByteArray())?.let { bitmap ->
-                WebPhoto(picture, bitmap, ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray())
-            }
+    /** The photo of [picture], or null when it breaks a rule of [downloads]. The log names the cause of each failed download. */
+    private suspend fun download(picture: WebPicture): WebPhoto? {
+        val failure = try {
+            open(picture.url)?.use { response ->
+                val body = response.body
+                val type = body.contentType()
+                when {
+                    !response.isSuccessful -> "HTTP ${response.code}"
+                    type?.type != "image" || type.subtype.startsWith("svg") -> "type $type"
+                    body.contentLength() > MAX_PICTURE_BYTES || body.source().request(MAX_PICTURE_BYTES + 1) -> "over 2 MiB"
+                    else -> return decoded(body.source().readByteArray())?.let { bitmap ->
+                        WebPhoto(picture, bitmap, ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray())
+                    } ?: logFailure(picture, "under 200 px or no decode")
+                }
+            } ?: "no public HTTPS address, or no reply"
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (error: Exception) {
+            error.javaClass.simpleName
         }
-    } catch (cancel: kotlinx.coroutines.CancellationException) {
-        throw cancel
-    } catch (_: Exception) {
-        null
+        return logFailure(picture, failure)
     }
+
+    // The host of the photo only: the URL of a photo holds no data of the person, but the log needs no more.
+    private fun logFailure(picture: WebPicture, cause: String): WebPhoto? = null.also { Log.i("AlphyPhotos", "photo failed: $cause, ${picture.site}") }
 }
 
 /** The bitmap of [bytes] with its long side at most 1024 px, or null for a picture under 200 px on a side or one that does not decode. */

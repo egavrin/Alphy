@@ -353,7 +353,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * The photo card of a spoken screen (spec 7.6, photo card plan R1, photo skip R1): with a saved Exa key and a request that names no picture of
      * the base, the card has the grant. One Exa search of the request text and the download of each photo start when the screen is a screen of
      * the template photos: the first line of its template call on the stage, or its stored screen (Alpha 39). A drawn screen drops the card first,
-     * so it asks Exa nothing. No call of the screen waits for the photos. The screen shows «Ищу фото…» first, then the photos as they arrive.
+     * so it asks Exa nothing. An early template call that starts a screen of photos before the routing call ends can make one search for a
+     * request that then gets no screen of photos: the card goes. No call of the screen waits for the photos. The screen shows «Ищу фото…» first, then the photos as they arrive.
      * With no grant, no screen of photos within [PHOTO_SCREEN_WAIT_MS], a failure, or no photo within [PHOTO_WAIT_MS] of the search, the card goes.
      */
     private fun startPhotos(request: Active, text: String, key: String, operationId: String) {

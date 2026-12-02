@@ -19,6 +19,8 @@ const FOLDERS = ["template", "template-bases"].map((name) => fileURLToPath(new U
 function moved(before, after, path = "ui", gains = false) {
   // The divider of a data form holds the place of its table or chart until a line of rows or points comes (form-data.js dataFill).
   if (gains && before.type === "divider") return [];
+  // The caption «…» of a frame of photos holds the place of its caption until the caption line comes (templates/photos.js).
+  if (before.type === "text" && before.text === "…" && before.style?.emphasis === "caption" && after?.type === "text") return [];
   if (after?.type !== before.type) return [`${path}: ${before.type} is ${after?.type ?? "gone"}`];
   // The sign of each card of items comes with its option (C4), so the signs grow as the options do.
   const { children = [], options = [], signs = [], ...own } = before, { children: more = [], options: moreOptions = [], signs: moreSigns = [], ...ownAfter } = after;

@@ -7318,9 +7318,11 @@ const PHOTOS = {
   values: [],
   // The host draws the photos, so the file needs no drawn line. The caption is a text, not a call, so the count is 0.
   whole: { line: "caption", count: 0 },
-  // The first frame waits for the caption: a frame of the title alone has nothing in the place of the photos yet.
-  first: "caption",
+  // No first line: the frame of the first line alone shows the card «Ищу фото…» in the place of the photos, and the host starts the photo
+  // search at that frame, at the first line of the call (the owner's phone, Alpha 39: the frame of the caption came at the end of the call).
   lines: [CAPTION, NARRATION],
+  // A preview frame of the first line alone has the caption «…» until its line comes, so the frame compiles: the stage shows the card there.
+  fill: ({ preview, line }) => (preview && !line("caption") ? { caption: '"…"' } : {}),
 };
 
 return { PHOTOS };

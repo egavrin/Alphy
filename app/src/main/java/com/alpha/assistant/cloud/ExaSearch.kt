@@ -43,6 +43,23 @@ private val WIKIMEDIA_THUMB = Regex("""(/thumb/.+/)(\d+)px-([^/]+)$""")
 /** The thumbnail widths that Wikimedia serves, largest first: it refuses another width with HTTP 400 (live check of 2026-12-01). */
 private val WIKIMEDIA_WIDTHS = listOf(960, 500, 330, 250, 120)
 private val PIXABAY_SIZE = Regex("""_(?:1280|1920|960_720)(\.(?:jpe?g|png))$""")
+/** The candidates of one photo search: 8 photos download from at most this many, so a failed or small one gives its place to the next one. */
+internal const val PHOTO_CANDIDATES = 16
+
+/**
+ * [found] with one URL for each photo, at most [PHOTO_CANDIDATES], in their order: a Wikimedia thumb under 200 px wide goes, because it is
+ * under the smallest side of a photo (WebPictures), and of one Wikimedia file at two widths the widest thumb stays (the owner's phone, Alpha 39).
+ * The original file of a thumb stays only with no thumb: it can be over the 2 MiB of a download.
+ */
+internal fun photoCandidates(found: List<WebPicture>): List<WebPicture> = found
+    .filter { (wikimediaWidth(it.url) ?: Int.MAX_VALUE) >= 200 }
+    .groupBy { photoKey(it.url) }.values.map { same -> same.maxBy { wikimediaWidth(it.url) ?: 0 } }
+    .take(PHOTO_CANDIDATES)
+
+private fun isWikimedia(url: String) = url.toHttpUrlOrNull()?.host.let { it == "upload.wikimedia.org" || it == "thumb.wikimedia.org" }
+private fun wikimediaWidth(url: String) = if (isWikimedia(url)) url.toHttpUrlOrNull()?.encodedPath?.let(WIKIMEDIA_THUMB::find)?.groupValues?.get(2)?.toIntOrNull() else null
+/** The file of a Wikimedia URL with no host, query, and thumb width, else the URL. */
+private fun photoKey(url: String) = if (!isWikimedia(url)) url else url.toHttpUrlOrNull()!!.encodedPath.replace("/thumb/", "/").replace(Regex("""/\d+px-[^/]+$"""), "")
 
 /**
  * [url] of a smaller file of the same photo, 640 px wide, where the URL form of its site has a width. A smaller thumb stays as it is. A Wikimedia
@@ -148,7 +165,7 @@ internal class ExaSearch(private val endpoints: Endpoints, onHttpCall: (() -> Un
             }
             links.mapNotNull { picture(it, result.opt("url"), result.opt("title")) }
         }
-        return (structured + linked).distinctBy { it.url }.take(8)
+        return photoCandidates((structured + linked).distinctBy { it.url })
     }
 
     private fun picture(url: Any?, page: Any?, alt: Any?): WebPicture? {

@@ -127,6 +127,17 @@ class LiveExaProbeTest {
     /** The first request of [spokenShowRequests] alone: its spoken sentence was Bulgarian, because the request was read as Bulgarian. */
     @Test fun spokenShowWombat() = spoken("spokenShowWombat", SHOW_QUESTIONS.take(1), chatCap = 3, exaCap = 1)
 
+    /**
+     * The owner's phone faults of Alpha 39 (2026-12-02): one photo only, a slow first photo, a card that went before its photo, and photos over
+     * the weather chart before them. Each «Покажи …» step reports its photo count and the time to its first photo, and probe.log has each
+     * Exa photo call. A why question makes no photo call.
+     */
+    @Test fun spokenPhoneFaults() = spoken("spokenPhoneFaults", PHONE_FAULT_QUESTIONS, chatCap = 30, exaCap = 8)
+
+    /** The owner's fault D of Alpha 39: a request for photos while a weather chart is on the stage. Each frame shows the chart or the photos, never both. */
+    @Test fun spokenChartThenPhotos() = spoken("spokenChartThenPhotos", listOf("Покажи график температуры в Москве на эту неделю", "Покажи вомбата"),
+        chatCap = 12, exaCap = 4)
+
     /** The dated query of the scheduled agent with the real Exa: the count of dated results. */
     @Test fun datedAgent() = paid("datedAgent", chatCap = 6, exaCap = 3) { account, model ->
         val provider = cloud(account, model, 6, 3)
@@ -246,6 +257,9 @@ class LiveExaProbeTest {
         /** Alpha 39: three requests to see a real thing, two why and how questions, and a request to draw, last. */
         val SHOW_QUESTIONS = listOf("Покажи вомбата", "Покажи гепарда в прыжке", "Покажи Эйфелеву башню", "Почему корабль не тонет?",
             "Как устроен велосипед?", "Нарисуй вомбата")
+        /** The owner's phone faults of Alpha 39: three requests to see a real thing, a weather chart and a photo request after it, and a why question. */
+        val PHONE_FAULT_QUESTIONS = listOf("Покажи вомбата", "Покажи гепарда в прыжке", "Покажи Эйфелеву башню",
+            "Какая погода будет в Москве на этой неделе? Покажи графиком", "Покажи коалу", "Почему небо голубое?")
         /** Requests for another search after a searched turn (Exa review, owner direction). */
         val SEARCH_AGAIN = listOf("Поищи ещё", "Попробуй ещё раз", "А другие сайты есть?", "Найди ещё источники")
         /** His first two turns with their answers, sources, and queries, as the live check of 2026-12-01 gave them (typedSearchAgain). */

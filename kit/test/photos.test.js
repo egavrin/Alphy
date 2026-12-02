@@ -41,6 +41,15 @@ test("photos: the preview of the first line and the caption shows the caption wi
   expect(every(frame.frame.definition.ui).filter((node) => node.type === "text").map((node) => node.text)).toEqual([CAPTION]);
 });
 
+// The owner's phone (Alpha 39): the photos came late, because the host starts the photo search at the first preview frame, and the frame
+// waited for the caption at the end of the call. The first line alone gives the frame, and the card shows «Ищу фото…» there.
+test("photos: the first line alone gives a preview frame with no drawing", async () => {
+  const frame = await previewStep({ text: `${HEAD}\n`, plan: null, previous: null });
+  expect(frame.kind).toBe("preview");
+  expect(frame.frame.definition.surfaces ?? []).toEqual([]);
+  expect(every(frame.frame.definition.ui).filter((node) => node.type === "text").map((node) => node.text)).not.toContain(CAPTION);
+});
+
 test("photos: only the host line offers the template, and it asks for no drawing", () => {
   // Without the host line the template call has no word of photos, so the model draws as before (photo skip, R2 and R6).
   expect(SECTIONS.Template).not.toMatch(/\bphotos\b/);

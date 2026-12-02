@@ -79,6 +79,27 @@ class WebPicturesTest {
         }
     }
 
+    /**
+     * The owner's phone (Alpha 39): a failed download takes no place of the card, so the next candidate downloads until 8 photos are good, and
+     * no candidate downloads after that.
+     */
+    @Test fun aFailedDownloadGivesItsPlaceToTheNextCandidate() = inDir("web-pictures-next") { dir ->
+        val good = reply(200, "image/jpeg", image(800, 600))
+        val missing = reply(404, "text/html", "<p>gone</p>".toByteArray())
+        LoopbackServer { request, output -> output.write(if (request.path.startsWith("/bad")) missing else good); output.flush() }.use { server ->
+            val client = OkHttpClient()
+            val store = WebPictures(dir) { url -> client.newCall(Request.Builder().url(server.url + url.toHttpUrl().encodedPath).build()).execute() }
+            val found = (1..4).map { photo("bad-$it.jpg") } + (1..10).map { photo("good-$it.jpg") }
+            val photos = runBlocking { store.downloads(found).toList() }
+            assertEquals(8, photos.size)
+            assertTrue(photos.all { it.picture.url.contains("/good-") })
+            assertEquals("the 4 failed downloads and 8 good ones", 12, server.requests.size)
+            // With 8 good candidates first, the ninth and later ones never download.
+            assertEquals(8, runBlocking { store.downloads((11..22).map { photo("good-$it.jpg") }).toList() }.size)
+            assertEquals(20, server.requests.size)
+        }
+    }
+
     @Test fun aSetIsStoredLoadedAndDeleted() = inDir("web-pictures-set") { dir ->
         val store = WebPictures(dir) { error("No download") }
         runBlocking {

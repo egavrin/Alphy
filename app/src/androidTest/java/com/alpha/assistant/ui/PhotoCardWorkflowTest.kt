@@ -23,6 +23,8 @@ import com.alpha.assistant.data.Source
 import com.alpha.assistant.tools.AgentScriptProvider
 import com.alpha.assistant.tools.CHAT_CARD_TAG
 import com.alpha.assistant.tools.STAGE_PICTURE_TAG
+import com.alpha.assistant.tools.Scripted
+import com.alpha.assistant.tools.ToolSpec
 import com.alpha.assistant.tools.appfile.AppFilePrompt
 import com.alpha.assistant.tools.photoDir
 import com.alpha.assistant.voice.FakeLiveTransport
@@ -153,6 +155,94 @@ class PhotoCardWorkflowTest {
             assertEquals(5, times.getInt("photos"))
             assertTrue(times.toString(), times.getLong("firstPhotoMs") > 0)
         } }
+    }
+
+    /**
+     * The owner's phone (Alpha 39): the photos came 2 to 5 s after the screen, because the search started at the frame of the caption, at the
+     * end of the template call. The first line of the call gives the frame, so the search starts and «Ищу фото…» shows before the caption comes.
+     */
+    @Test fun thePhotoSearchStartsAtTheFirstLineOfTheCall() {
+        val talk = PhotoTalk(templateReply = firstLineFirst()) { WOMBAT_PHOTOS }
+        serve()
+        shell.live(talk) { scenario, model, _ ->
+            socket.say(WOMBAT, "d1", 100)
+            robot.waitUntil(30_000) { talk.asked.isNotEmpty() && robot.composed(scenario, PHOTO_CARD_TAG) }
+            assertFalse("the caption has not come", robot.composedTextIn(scenario, STAGE, WOMBAT_CAPTION))
+            assertTrue(robot.composedTextIn(scenario, STAGE, WOMBAT_TITLE))
+            robot.waitUntil(30_000) { robot.composedTextIn(scenario, STAGE, WOMBAT_CAPTION) && dots(scenario) == 5 }
+            assertEquals(listOf(WOMBAT), talk.asked)
+            shell.shown(model)
+        }
+    }
+
+    /**
+     * The owner's phone (Alpha 39): «Ищу фото…» went away, the stage showed no card for some seconds, and then the photos came. From its first
+     * frame to its first photo the card stays on the stage, also while the preview ends and the screen is stored. The stage is read each 50 ms.
+     */
+    @Test fun theCardStaysFromItsFirstFrameToItsFirstPhoto() {
+        val release = CompletableDeferred<Unit>()
+        val talk = PhotoTalk { release.await(); WOMBAT_PHOTOS }
+        serve()
+        shell.live(talk) { scenario, model, _ ->
+            val before = shell.messages(model).size
+            socket.say(WOMBAT, "d1", 100)
+            robot.waitUntil(30_000) { robot.composed(scenario, PHOTO_CARD_TAG) }
+            val missing = ArrayList<Long>()
+            val start = SystemClock.elapsedRealtime()
+            fun sample() { if (!robot.composed(scenario, PHOTO_CARD_TAG)) missing += SystemClock.elapsedRealtime() - start; Thread.sleep(50) }
+            // The answer, the stored screen, and its final file come while the card waits.
+            while (shell.messages(model).size <= before || shell.messages(model).last().status != "complete") sample()
+            val app = shell.shown(model)
+            while (shell.finalFile(model, app.id) == null) sample()
+            repeat(20) { sample() }
+            release.complete(Unit)
+            while (dots(scenario) != 5) { sample(); check(SystemClock.elapsedRealtime() - start < 30_000) { "no photos" } }
+            assertEquals("the stage had no card at these ms: $missing", emptyList<Long>(), missing)
+        }
+    }
+
+    /** The owner's phone (Alpha 39): the photos of a new screen drew over the chart before it. The card never stands over the table before it. */
+    @Test fun aNewPhotoScreenAfterATableShowsNoRowOfTheTable() {
+        val talk = TableThenPhotosTalk()
+        serve()
+        shell.live(talk) { scenario, model, phases ->
+            socket.say(DataTalk.DATA_REQUEST, "d1", 100)
+            val table = shell.shown(model)
+            robot.waitUntil(30_000) { model.stageToolId == table.id && robot.composedTextIn(scenario, STAGE, ROW) }
+            socket.say(WOMBAT, "d2", 2_000)
+            val over = ArrayList<Long>()
+            val start = SystemClock.elapsedRealtime()
+            while (dots(scenario) != 5 && SystemClock.elapsedRealtime() - start < 20_000) {
+                if (robot.composed(scenario, PHOTO_CARD_TAG) && robot.composedTextIn(scenario, STAGE, ROW)) over += SystemClock.elapsedRealtime() - start
+                Thread.sleep(50)
+            }
+            val file = model.stageToolId?.let { shell.stored(model, it) }?.let { ToolSpec.availablePersisted(it)?.appFile }
+            val state = "the stage file: $file; the replies: ${shell.messages(model).map { "${it.role} ${it.status} ${it.text.take(40)} ${it.error}" }}; " +
+                "the calls: ${talk.calls}; the phases: ${phases.takeLast(30)}"
+            assertEquals("the card stood over the table at these ms; $state", emptyList<Long>(), over)
+            assertEquals(state, 5, dots(scenario))
+            robot.waitUntil { AppFilePrompt.isPhotos(model.stageToolId?.let { shell.stored(model, it) }?.let { ToolSpec.availablePersisted(it)?.appFile }) }
+        }
+    }
+
+
+    /** The search can start at the frame of an early plan before the routing call ends: a decision with no screen drops the card. */
+    @Test fun aDecisionWithNoScreenDropsACardOfAnEarlyFrame() {
+        val route = CompletableDeferred<Unit>()
+        val talk = PhotoTalk(templateReply = firstLineFirst(), routeGate = route) { WOMBAT_PHOTOS }
+        serve()
+        shell.live(talk) { scenario, model, phases ->
+            val before = shell.messages(model).size
+            socket.say(NO_SCREEN, "d1", 100)
+            try { robot.waitUntil(30_000) { talk.asked.isNotEmpty() } } catch (error: AssertionError) {
+                throw AssertionError("no photo search; the calls: ${talk.calls}; the phases: ${phases.takeLast(20)}", error)
+            }
+            route.complete(Unit)
+            shell.waitForTheAnswer(model, before)
+            robot.waitUntil { model.requestPhotos == null && !robot.composed(scenario, PHOTO_CARD_TAG) }
+            assertNull(model.screenPhotos)
+            assertEquals(listOf(NO_SCREEN), talk.asked)
+        }
     }
 
     /** R4: with no photo, a screen of photos shows its title and its caption only, with no empty box and no gap between them. */
@@ -410,6 +500,39 @@ internal const val WOMBAT_CAPTION = "У вомбата коренастое те
 /** A screen of the template photos (photo skip, R2): its title, its caption, and a say, with no drawing. */
 internal fun photosFile() = "photos(\"$WOMBAT_TITLE\", lang=\"ru\", palette=\"brown\")\ncaption = \"$WOMBAT_CAPTION\"\nsay = \"Посмотри на его лапы и уши.\""
 
+/** A row of [DataTalk.PLANETS]. */
+private const val ROW = "Земля"
+
+/**
+ * A table of [DataTalk], then [WOMBAT] as a new screen of photos (the owner's phone, Alpha 39). Each template call of [WOMBAT] streams
+ * [photosFile] as a model does, and its Exa source gives [WOMBAT_PHOTOS].
+ */
+private class TableThenPhotosTalk : ChatProvider, CloudSearchProvider {
+    private val data = DataTalk(AgentScriptProvider(DataTalk.PLANETS))
+    private val photos = AgentScriptProvider(listOf(firstLineFirst()))
+    /** Each call: follow, its stage, and the start of its last turn. */
+    val calls = CopyOnWriteArrayList<String>()
+    override fun canSearchPictures() = true
+    override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
+        val wombat = !request.follow && (request.decisionContext?.originalUserTurn?.text == WOMBAT || request.turns.lastOrNull()?.text?.contains(WOMBAT) == true)
+        calls += "${request.follow} ${request.generationStage} $wombat ${request.turns.lastOrNull()?.text?.take(60)?.replace("\n", " ")}"
+        if (!wombat) return data.respond(key, request, session, emit)
+        if (request.generationStage != null) return photos.respond(key, request, session, emit)
+        emit(CloudEvent.RoundComplete(JSONObject(chatDecision("screen", "У вомбата коренастое тело.", "What a wombat looks like")).put("show", false).toString(), false))
+    }
+    override suspend fun search(key: String, query: String, session: CloudSession): List<Source> = emptyList()
+    override suspend fun pictures(key: String, request: String, session: CloudSession): List<WebPicture> = WOMBAT_PHOTOS
+}
+
+/** The template photos with its first line alone first, as a model streams it, so the frame of that line shows. */
+private fun firstLineFirst(): Scripted {
+    val head = photosFile().lineSequence().first()
+    return Scripted.Deltas(listOf(0L to "$head\n", 4_000L to photosFile().removePrefix(head)))
+}
+
+/** A spoken request that the routing call answers with no screen. It names no picture of the base, so it gets the grant of a photo search. */
+private const val NO_SCREEN = "Сколько лет живут вомбаты?"
+
 /** A spoken request that names a picture of the base (body.human.heart). */
 private const val HEART = "Покажи сердце человека"
 
@@ -440,10 +563,13 @@ private class DataPhotoTalk(talk: DataTalk = DataTalk(AgentScriptProvider(DataTa
  * The template call gives [template], a later template call adds [SHIP_S4], and another generation call gets the ship with [SHIP_S4]. [photos]
  * gives the Exa photos of each request.
  */
-internal class PhotoTalk(private val template: String = photosFile(), private val photos: suspend (String) -> List<WebPicture>) : ChatProvider, CloudSearchProvider {
+internal class PhotoTalk(private val template: String = photosFile(), private val templateReply: Scripted = Scripted.Text(template),
+    private val routeGate: CompletableDeferred<Unit>? = null, private val photos: suspend (String) -> List<WebPicture>) : ChatProvider, CloudSearchProvider {
     val asked = CopyOnWriteArrayList<String>()
     val askedAt = AtomicLong()
-    private val templates by lazy { AgentScriptProvider(template, SHIP_S4) }
+    /** Each call: its stage and whether it is the routing call. */
+    val calls = CopyOnWriteArrayList<String>()
+    private val templates by lazy { AgentScriptProvider(listOf(templateReply, Scripted.Text(SHIP_S4))) }
     private val plans by lazy { AgentScriptProvider(shipWithS4()) }
 
     /** The input of each template call, in its order. */
@@ -451,8 +577,10 @@ internal class PhotoTalk(private val template: String = photosFile(), private va
     override fun canSearchPictures() = true
 
     override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
+        calls += "${request.generationStage} ${request.follow} ${request.decisionContext != null}"
         if (request.generationStage == APP_FILE_TEMPLATE) return templates.respond(key, request, session, emit)
         if (request.generationStage != null) return plans.respond(key, request, session, emit)
+        if (request.decisionContext != null) routeGate?.await()
         emit(CloudEvent.RoundComplete(when (request.decisionContext?.originalUserTurn?.text) {
             WOMBAT, HEART -> JSONObject(chatDecision("screen", "У вомбата коренастое тело.", "What a wombat looks like")).put("show", false).toString()
             TemplateTalk.CHANGE_REQUEST -> chatDecision("refine", "Готово.", TemplateTalk.CHANGE_BRIEF)
