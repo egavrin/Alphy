@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.unit.dp
+import com.alpha.assistant.tools.DrawingFont
+import com.alpha.assistant.tools.labelWidth
 import com.alpha.assistant.tools.textLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -74,6 +76,13 @@ class AlphaFontTest {
                 val files = (0 until glyphs.glyphCount()).map { glyphs.getFont(it).file?.path }
                 if (text == samples.last()) assertTrue("Korean comes from the system font: $files", files.filter { it != null }.size > files.size / 2)
                 else assertTrue("$text is all in the app font: $files", files.all { it == null })
+            }
+            // The texts of a drawing take the font of the small text (the owner's word of 2026-12-02), and the width table of the labels of a
+            // drawing holds each of their lines on the wide side.
+            val drawing = Paint().apply { typeface = checkNotNull(DrawingFont.typeface) { "AlphaTheme loads the font of a drawing" }; textSize = 48f }
+            for (text in samples.dropLast(1)) {
+                assertEquals(text, paint(AlphaStyle.small.fontWeight!!.weight).measureText(text), drawing.measureText(text), 0.01f)
+                assertTrue("the table holds «$text»", labelWidth(text, 48f) >= drawing.measureText(text))
             }
         } finally { fixture.remove() }
     }

@@ -12,8 +12,11 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Region
 import android.graphics.Shader
+import android.graphics.Typeface
 import android.util.Base64
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.core.graphics.ColorUtils
 import com.alpha.assistant.ui.AlphaLightColors
 import com.alpha.assistant.ui.AlphaStyle
@@ -50,8 +53,27 @@ internal fun surfaceLabels(commands: JSONArray,availableImages: Set<String> = em
 /** Where a text command draws: the left end of its baseline and its box, in surface coordinates. */
 internal class SurfaceTextPlace(val x: Float,val baseline: Float,val box: RectF)
 
-/** Align moves the anchor x to the start, center, or end of the text. Baseline moves the anchor y. [paint] takes the text size. */
+/**
+ * The font of the texts of a drawing: Nunito, the font of the screen (AlphaStyle.font), at the weight of its small text, so the labels of a
+ * drawing look as the texts of the screen do (the owner's word of 2026-12-02). AlphaTheme loads it before a screen draws.
+ */
+internal object DrawingFont {
+    @Volatile var typeface: Typeface?=null
+        private set
+    fun load(fonts: FontFamily.Resolver) {
+        if(typeface==null) typeface=fonts.resolve(AlphaStyle.font,AlphaStyle.small.fontWeight ?: FontWeight.Normal).value as? Typeface
+    }
+}
+
+/**
+ * Align moves the anchor x to the start, center, or end of the text. Baseline moves the anchor y. [paint] takes the text size and the font of a
+ * drawing (DrawingFont), so each measure and each draw of a text of a drawing goes through here.
+ */
 internal fun surfaceTextPlace(c: JSONObject,paint: Paint): SurfaceTextPlace {
+    // The text check measures the font of the screen: a check with the system font would pass texts that the phone draws wider.
+    val font=DrawingFont.typeface
+    check(font!=null || !TextRecord.on) {"the font of a drawing is not loaded"}
+    paint.typeface=font
     paint.textSize=c.getDouble("size").toFloat()
     val width=paint.measureText(c.getString("text"))
     val x=c.getDouble("x").toFloat().let {when(c.optString("align")) {"center" -> it-width/2;"end" -> it-width;else -> it}}
@@ -218,7 +240,9 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
         fun f(key: String)=c.getDouble(key).toFloat()
         if(c.getString("type")=="bitmap") {
             val destination=RectF(f("x"),f("y"),f("x")+f("width"),f("y")+f("height"))
-            drawBitmapCommand(canvas,destination,images[c.getString("resourceId")],roleColors["muted"] ?: Color.GRAY,imagePaint)
+            val image=images[c.getString("resourceId")]
+            drawBitmapCommand(canvas,destination,image,roleColors["muted"] ?: Color.GRAY,imagePaint)
+            if(image!=null && !image.isRecycled) fills.addPicture(c,at,image)
             return@repeat
         }
         // A picture of the library keeps its own colors in both themes. Until it is decoded, it draws nothing (LibraryImages).
@@ -227,6 +251,7 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
                 val destination=RectF(f("x"),f("y"),f("x")+f("width"),f("y")+f("height"))
                 if(shadow!=null) PictureShadows.draw(canvas,it,destination,shadow)
                 canvas.drawBitmap(it,null,destination,imagePaint)
+                fills.addPicture(c,at,it)
             }
             return@repeat
         }
@@ -256,6 +281,7 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
         }
         // A text in a shape reads there in both themes when one of the two colors is of a role (SurfaceFills). Hex on hex is the producer's choice.
         var edge: Int?=null
+        if(text && paint.shader==null && SurfaceLabels.on) plateOnPicture(canvas,c,paint,at,fills,roleColors)
         if(text) {
             val own=!c.getString("color").startsWith("#")
             // A hex text in a frame with no shape of a role, such as a frame of a game, has nothing to decide.
@@ -298,7 +324,7 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
         if(text && record!=null && paint.shader==null) {
             val place=surfaceTextPlace(c,paint);val size=c.getDouble("size").toFloat()
             val ink=RectF(place.box.left,place.baseline-INK_UP*size,place.box.right,place.baseline+INK_DOWN*size)
-            record.add(canvas,c.getString("text"),ink,paint.color,fills.grounds(ink,at,fills.ground).mapTo(HashSet()) {it.first},edge)
+            record.add(canvas,c.getString("text"),ink,paint.color,fills.grounds(ink,at,fills.ground).mapTo(HashSet()) {it.first},edge,fills.onPicture(ink,at))
         }
         drawShape(canvas,c,paint,::f)
     }
@@ -308,20 +334,46 @@ private fun drawSurface(canvas: Canvas,commands: JSONArray,roleColors: Map<Strin
 private const val TEXT_EDGE=0.24f
 
 /**
+ * A text with a picture under its letters stands on a plate: a pill in the surface color under the text in the accent color, as the name chip
+ * of a part (kit/src/library.js chipOf). No one color of a text reads on all the colors of a picture (the owner's galaxy of 2026-12-02: a dark
+ * label on the dark arms). The plate goes into [fills], so the color rules of the text and the text check read the plate.
+ */
+private fun plateOnPicture(canvas: Canvas,c: JSONObject,paint: Paint,at: Matrix?,fills: SurfaceFills,roleColors: Map<String,Int>) {
+    val surface=roleColors[GraphicsContract.SURFACE_ROLE] ?: return
+    // A faint text, such as a watermark, is faint on purpose (SurfaceLabels.readable).
+    if(Color.alpha(paint.color)<128) return
+    val place=surfaceTextPlace(c,paint);val size=c.getDouble("size").toFloat()
+    val ink=RectF(place.box.left,place.baseline-INK_UP*size,place.box.right,place.baseline+INK_DOWN*size)
+    if(!fills.onPicture(ink,at)) return
+    val half=PLATE_HEIGHT*size/2;val pad=PLATE_PAD*size
+    val plate=RectF(ink.left-pad,ink.centerY()-half,ink.right+pad,ink.centerY()+half)
+    canvas.drawRoundRect(plate,half,half,Paint(Paint.ANTI_ALIAS_FLAG).apply {color=surface})
+    fills.add(JSONObject().put("type","rect").put("x",plate.left).put("y",plate.top).put("width",plate.width()).put("height",plate.height()),at,true,surface,null)
+    roleColors["accent"]?.let {paint.color=it}
+}
+
+/** The plate of a text on a picture as parts of the text size: the height and the side padding of the name chip of the kit (LABEL, 20 and 6 at 12). */
+private const val PLATE_HEIGHT=20f/12
+private const val PLATE_PAD=0.5f
+
+/**
  * The filled boxes, disks, polygons, and free forms of one frame in the order of their draw, each with its color in the theme, so that a text in a shape
  * reads there in both themes. The kit gives a text on a shape one role for both themes (draw.js commandsOf), and a role changes its lightness
  * with the theme: the light label of a darker accent box was dark on dark (the dark scheme sheets of 2026-11-30).
  */
 private class SurfaceFills(val ground: Int?=null) {
     /** One shape: its color is [solid], or what [shaded] gives for a gradient. [bounds] are its left, top, right, and bottom, read at the first search. */
-    private class Fill(val c: JSONObject,val at: Matrix?,val role: Boolean,val solid: Int,val shaded: (() -> Int)?) {
+    private class Fill(val c: JSONObject,val at: Matrix?,val role: Boolean,val solid: Int,val shaded: (() -> Int)?,val picture: Bitmap?=null) {
         var bounds: FloatArray?=null
         /** The area of a free form in units of 1/[REGION_SCALE], made at the first point inside its bounds. */
         var region: Region?=null
         /** The matrix from the space of the frame to the space of the shape, or null when [at] has no inverse. */
         val back: Matrix? by lazy {at?.let {own -> Matrix().takeIf(own::invert)}}
-        /** The color as the eye sees it, or null for a faint shape: that is a tint of what is under it, so a text reads on the shape below. */
-        val seen: Int? get()=(shaded?.invoke() ?: solid).takeIf {Color.alpha(it)>=128}?.let {ColorUtils.setAlphaComponent(it,255)}
+        /**
+         * The color as the eye sees it, or null for a faint shape: that is a tint of what is under it, so a text reads on the shape below. A
+         * picture has no one color: the color rules read what is under it, and [onPicture] reads its pixels.
+         */
+        val seen: Int? get()=if(picture!=null) null else (shaded?.invoke() ?: solid).takeIf {Color.alpha(it)>=128}?.let {ColorUtils.setAlphaComponent(it,255)}
     }
     private val fills=ArrayList<Fill>()
     private val local=FloatArray(2)
@@ -330,6 +382,28 @@ private class SurfaceFills(val ground: Int?=null) {
         private set
 
     fun add(c: JSONObject,at: Matrix?,role: Boolean,solid: Int,shaded: (() -> Int)?) {fills+=Fill(c,at,role,solid,shaded);roles=roles || role}
+    /** A picture of an image or a bitmap command [c] in its order of draw. */
+    fun addPicture(c: JSONObject,at: Matrix?,picture: Bitmap) {fills+=Fill(c,at,false,0,null,picture)}
+
+    /**
+     * True when a picture shows at a point of the grid of [grounds] in [box]: the thing on top there is an opaque pixel of a picture. A clear
+     * pixel of a picture, such as a corner around a round thing, shows what is under it.
+     */
+    fun onPicture(box: RectF,at: Matrix?): Boolean {
+        val points=grid(box,at)
+        for(point in 0 until points.size/2) for(index in fills.indices.reversed()) {
+            val fill=fills[index]
+            if(!holds(fill,points[2*point],points[2*point+1])) continue
+            val picture=fill.picture
+            if(picture==null) {if(fill.seen!=null) break else continue}
+            // [holds] left the point in the space of the picture command. A hardware bitmap has no pixels to read: it counts as opaque.
+            val c=fill.c
+            val x=((local[0]-c.getDouble("x"))/c.getDouble("width")*picture.width).toInt().coerceIn(0,picture.width-1)
+            val y=((local[1]-c.getDouble("y"))/c.getDouble("height")*picture.height).toInt().coerceIn(0,picture.height-1)
+            if(picture.config==Bitmap.Config.HARDWARE || Color.alpha(picture.getPixel(x,y))>=128) return true
+        }
+        return false
+    }
 
     /**
      * The color of the last opaque shape that holds the whole [box] of a text inside groups of [at], and true when that color is of a role.
@@ -362,12 +436,7 @@ private class SurfaceFills(val ground: Int?=null) {
 
     /** The opaque shape on top at each point of the grid of [grounds], with true for a color of a role, or null at a point on no shape. */
     private fun tops(box: RectF,at: Matrix?): List<Pair<Int,Boolean>?> {
-        val columns=(box.width()/(box.height()/2)).toInt().coerceIn(2,GROUND_COLUMNS-1)
-        val points=FloatArray(2*3*(columns+1)) {
-            val point=it/2
-            if(it%2==0) box.left+box.width()*(point%(columns+1))/columns else box.top+box.height()*(point/(columns+1))/2
-        }
-        at?.mapPoints(points)
+        val points=grid(box,at)
         return List(points.size/2) {point ->
             var top: Pair<Int,Boolean>?=null
             for(index in fills.indices.reversed()) {
@@ -376,6 +445,17 @@ private class SurfaceFills(val ground: Int?=null) {
             }
             top
         }
+    }
+
+    /** The points of the grid of [grounds] in [box], in the space of the frame, as x and y in turn. */
+    private fun grid(box: RectF,at: Matrix?): FloatArray {
+        val columns=(box.width()/(box.height()/2)).toInt().coerceIn(2,GROUND_COLUMNS-1)
+        val points=FloatArray(2*3*(columns+1)) {
+            val point=it/2
+            if(it%2==0) box.left+box.width()*(point%(columns+1))/columns else box.top+box.height()*(point/(columns+1))/2
+        }
+        at?.mapPoints(points)
+        return points
     }
 
     /** True when the shape of [fill] holds the point ([frameX], [frameY]) of the frame: its bounds first, then the disk, the polygon, or the free form itself. */

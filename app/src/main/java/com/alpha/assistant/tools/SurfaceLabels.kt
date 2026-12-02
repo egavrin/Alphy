@@ -445,7 +445,7 @@ internal object SurfaceLabels {
     }
 
     /** The width of a text on the wide side: the width table, or the font itself for another script. */
-    private fun wide(text: String, size: Float): Float = tableWidth(text, size) ?: synchronized(paint) { paint.textSize = size; paint.measureText(text) }
+    private fun wide(text: String, size: Float): Float = tableWidth(text, size) ?: synchronized(paint) { paint.typeface = DrawingFont.typeface; paint.textSize = size; paint.measureText(text) }
 
     /** A text of the drawing: the index of its command at the top, the index of its chip there, if any, its alignment, and its label. */
     private class Found(val index: Int, val chip: Int?, val align: Float, val label: LabelText)

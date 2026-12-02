@@ -60,6 +60,8 @@ internal object TextCheck {
     /** A line or an arrow of a drawing crosses the text (S4). A line that ends at the text is its leader, and a ready thing holds its own pairs. */
     const val ON_A_LINE = "on a line"
     const val ON_AN_ARROW = "on an arrow"
+    /** A picture shows under the letters of a text of a drawing, with no plate (the owner's galaxy of 2026-12-02). */
+    const val ON_A_PICTURE = "on a picture"
     const val DRAWING = "drawing"
     /** A Compose text with no part of a node around it, such as the source line of the stage. */
     const val HOST = "host"
@@ -108,6 +110,7 @@ internal object TextCheck {
                     val reads = { under: Int -> ColorUtils.calculateContrast(ColorUtils.compositeColors(drawn.color, under), under) >= TEXT_CONTRAST }
                     val edged = drawn.edge?.let(reads) == true
                     if (!edged && !drawn.under.all(reads)) add(FAINT)
+                    if (drawn.picture) add(ON_A_PICTURE)
                 }
                 // The ink of a text of a drawing is one line: its em is its height over the ink of a line. A cover hides the line, or holds the text
                 // with it in one ready thing; the slack of a pixel takes the rounding of the two boxes.

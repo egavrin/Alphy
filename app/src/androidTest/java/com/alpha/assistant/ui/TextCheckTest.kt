@@ -80,6 +80,23 @@ class TextCheckTest {
         assertEquals(failures.joinToString("\n"), emptyList<String>(), failures)
     }
 
+    /**
+     * The owner's galaxy of 2026-12-02: the label of a leader line on a dark picture. With the placement off it has the fault on a picture, and
+     * with it on it stands on a plate and the drawing has no fault. The screens go to text-check/pictures for the look.
+     */
+    @Test fun aLabelOnAPictureStandsOnAPlate() {
+        val failures = ArrayList<String>()
+        for (on in listOf(false, true)) {
+            SurfaceLabels.on = on
+            screens(listOf(fixture("s4-label-on-picture")), widths = listOf(PHONE, WIDTHS.last()), pictures = if (on) "plate" else "bare") { _, theme, width, result ->
+                val drawings = result.faults.filterNot { it.host }
+                if (on && drawings.isNotEmpty()) failures += "$theme $width: $drawings"
+                if (!on && drawings.none { it.kind == TextCheck.ON_A_PICTURE && it.text == "Солнечная система" }) failures += "$theme $width: no fault on a picture with the plate off: $drawings"
+            }
+        }
+        assertEquals(failures.joinToString("\n"), emptyList<String>(), failures)
+    }
+
     /** R2: with the record off, the screens draw and nothing is kept. */
     @Test fun theRecordKeepsNothingWhenItIsOff() {
         TextRecord.clear()

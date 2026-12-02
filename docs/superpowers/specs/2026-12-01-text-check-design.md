@@ -132,6 +132,12 @@ Stage S4 of `docs/superpowers/plans/2026-12-01-system-fixes.md` moves the labels
   disk drawn after a line hides it under a text that it holds whole, such as a chip of a part name, as kit/src/neat.js reads it. A label
   inside the spacing limits with no crossing is no fault.
 - The pass places each frame by itself. A frame of a game with no label at the top costs nothing, and the cache never keeps a frame alive.
+- A text with an opaque pixel of a picture (an image or a bitmap command) under its letters stands on a plate: a pill in the surface color
+  under the text in the accent color, the size of the name chip of the kit (`LABEL`: height 20 and padding 6 at size 12). No one color reads
+  on all the colors of a picture (the owner's galaxy of 2026-12-02). A clear pixel of a picture, such as a corner around a round thing,
+  needs no plate. The check counts a text on a picture with no plate ("on a picture").
+- The texts of a drawing take Nunito, the font of the screen, at the weight of its small text (600). The width table of weight 800 stays
+  on the wide side of it (AlphaFontTest).
 - Result on the 131 stored plans with a drawing, two themes: 70 faults of drawings at 411dp with the pass off (8 on a text, 52 on a line, 2
   cut, 8 faint), and 4 with it on at each of 360dp, 411dp, and the fold (411dp measured again after the marks, the columns, and the
   underlines). The 4 are «6 протонов» and «6 нейтронов» of sci-z-s8-step-5: the

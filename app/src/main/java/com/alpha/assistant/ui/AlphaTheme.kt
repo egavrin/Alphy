@@ -10,11 +10,13 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -26,6 +28,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alpha.assistant.R
+import com.alpha.assistant.tools.DrawingFont
 
 /** A status tone: its ink on a page or a card, its soft fill, and the text on that fill. */
 internal data class AlphaTone(val ink: Color, val soft: Color, val onSoft: Color)
@@ -182,6 +185,9 @@ internal val RussianHyphenation = TextStyle(hyphens = Hyphens.Auto, localeList =
 /** The activity configuration reflects Alphy's appearance preference. */
 @Composable
 fun AlphaTheme(content: @Composable () -> Unit) {
+    // The texts of a drawing take the font of the screen (tools/SurfaceDrawing.kt DrawingFont).
+    val fonts = LocalFontFamilyResolver.current
+    remember(fonts) { DrawingFont.load(fonts) }
     MaterialExpressiveTheme(colorScheme = alphaColorScheme(isSystemInDarkTheme()), motionScheme = MotionScheme.expressive(),
         shapes = AlphaShapes, typography = AlphaTypography, content = content)
 }

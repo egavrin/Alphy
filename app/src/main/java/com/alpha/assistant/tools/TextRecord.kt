@@ -59,10 +59,11 @@ internal fun inkOverlap(a: Rect, b: Rect, margin: Float): Boolean =
     minOf(a.right, b.right) - maxOf(a.left, b.left) > margin && minOf(a.bottom, b.bottom) - maxOf(a.top, b.top) > margin
 
 /**
- * One drawn text: its words, its ink boxes in pixels of its canvas, its color, the colors under it, the color of its edge, if any, and the name
- * of its designed cut, if any (R10 of the text check).
+ * One drawn text: its words, its ink boxes in pixels of its canvas, its color, the colors under it, the color of its edge, if any, the name
+ * of its designed cut, if any (R10 of the text check), and true when a picture shows under its letters with no plate (SurfaceDrawing).
  */
-internal class DrawnText(val text: String, val ink: List<Rect>, val color: Int, val under: Set<Int>, val edge: Int?, val designed: String? = null)
+internal class DrawnText(val text: String, val ink: List<Rect>, val color: Int, val under: Set<Int>, val edge: Int?, val designed: String? = null,
+    val picture: Boolean = false)
 
 /** One canvas on the screen: the part that placed its texts (chart, plot, or drawing), its place in the window, and the texts of its last draw pass. */
 internal class TextCanvas(val part: String) {
@@ -92,14 +93,17 @@ internal class TextCanvas(val part: String) {
         pass += DrawnText(layout.layoutInput.text.text, inkLines(layout, at), layout.layoutInput.style.color.toArgb(), setOf(under.toArgb()), null, designed)
     }
 
-    /** A text of a native [canvas] with its ink [ink] in the space of the canvas now. The matrix of each group is in that space. */
+    /**
+     * A text of a native [canvas] with its ink [ink] in the space of the canvas now. The matrix of each group is in that space. [picture] is
+     * true when a picture shows under its letters.
+     */
     @Suppress("DEPRECATION")
-    fun add(canvas: android.graphics.Canvas, text: String, ink: RectF, color: Int, under: Set<Int>, edge: Int?) {
+    fun add(canvas: android.graphics.Canvas, text: String, ink: RectF, color: Int, under: Set<Int>, edge: Int?, picture: Boolean = false) {
         canvas.getMatrix(now)
         now.postConcat(origin)
         box.set(ink)
         now.mapRect(box)
-        pass += DrawnText(text, listOf(Rect(box.left, box.top, box.right, box.bottom)), color, under, edge)
+        pass += DrawnText(text, listOf(Rect(box.left, box.top, box.right, box.bottom)), color, under, edge, picture = picture)
     }
 
     /** A line of a drawing in the space of [canvas] now: its points are in the units of the drawing (SurfaceLabels). */
