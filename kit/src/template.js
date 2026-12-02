@@ -16,7 +16,7 @@ import { BUDGET, SENTENCE_END, cut, cutOf, formFault, formOf, headFault, isText,
 import { FORMS, READY } from "./ready.js";
 import { missOf } from "./library.js";
 
-export { BUDGET } from "./form-base.js";
+export { BUDGET, WALKS } from "./form-base.js";
 export { TEMPLATE_HEAD } from "./ready.js";
 
 /** The word of a first line of a template file whose ready plan the registry has, else undefined. */
@@ -103,14 +103,34 @@ function rowsOf(lines) {
   return rows;
 }
 /**
- * A narration line: its sentence with each run of space as one space, cut to BUDGET.say, as say = "<JSON string>", so the host reads it as JSON.
- * Null for a line that is no text or has no sentence end inside the cap: a narration line draws nothing, so it is left out with no fault.
+ * A narration line: its whole sentence with each run of space as one space, as say = "<JSON string>", so the host reads it as JSON. The kit never
+ * cuts it, because a cut can end a line inside its reasoning (the telling plan of 2026-12-02, T5): a line past the walk of its listener is a
+ * fault of a new screen instead (walkFaults). Null for a line that is no text or does not end with a sentence end: a narration line draws
+ * nothing, so it is left out with no fault.
  */
 function narrationLine(name, raw) {
   let tree;
   try { tree = parseLine(raw.trim())?.tree; } catch (failure) { if (failure instanceof DslError) return null; throw failure; }
-  const text = isText(tree) ? cut(tree.v.replace(/\s+/gu, " ").trim(), BUDGET.say) : "";
-  return [...text].length <= BUDGET.say && SENTENCE_END.test(text) ? `${name} = ${JSON.stringify(text)}` : null;
+  const text = isText(tree) ? tree.v.replace(/\s+/gu, " ").trim() : "";
+  return SENTENCE_END.test(text) ? `${name} = ${JSON.stringify(text)}` : null;
+}
+
+/**
+ * The faults of a walk past the caps of its listener (form-base.js WALKS) in the kept text of a new screen: each narration line past walk.say
+ * characters, and a steps control (a form that its line table names in told) past walk.steps steps. They never leave a line out, so a reply
+ * that the repair call does not fix stays as it is, and the voice says each line whole.
+ */
+export function walkFaults(kept, walk) {
+  const read = readTemplate(kept), ready = READY[read.word], held = heldOf(ready), narration = narrationOf(ready), faults = [];
+  const control = held && read.lines.find((line) => line.name === held.name && line.tree?.k === "call");
+  const steps = control && held.told?.includes(control.tree.name) ? held.walk(control.tree, contextOf(read, new Set())) : 0;
+  if (steps > walk.steps) faults.push(`${held.name}: the walk has ${steps} steps, and its cap for this listener is ${walk.steps}. Join two steps into one, and keep each link of the reasoning`);
+  for (const line of read.lines.filter((one) => narration && one.tree && entryNamed(ready, one.name) === narration)) {
+    const length = [...JSON.parse(line.raw.slice(line.raw.indexOf("=") + 1))].length;
+    if (length > walk.say) faults.push(`${line.name}: the line has ${length} characters, and its cap for this listener is ${walk.say}. ` +
+      `Write it again as one sentence of at most ${walk.say} characters: keep the link of the reasoning, and leave a detail out`);
+  }
+  return faults;
 }
 
 /**
@@ -181,9 +201,10 @@ export function readTemplate(text) {
     line.raw = `${name} = ${show(edit(parseLine(line.raw).tree))}`;
   }
   // The voice of a template with voice says a text of a line, such as the card of nodata (D5): a file with no narration line gets say with it.
+  // The kit takes its whole sentences up to BUDGET.say, because a card is no walk of reasons: its first sentence says what is missing.
   const narration = narrationOf(ready), [from, at] = ready.voice ?? [], said = lines.find((line) => line.name === from && line.tree)?.tree.args[at];
   if (ready.voice && !lines.some((line) => entryNamed(ready, line.name)?.narration) && isText(said)) {
-    const say = narrationLine(narration.name, `${narration.name} = ${JSON.stringify(said.v)}`);
+    const say = narrationLine(narration.name, `${narration.name} = ${JSON.stringify(cut(said.v.replace(/\s+/gu, " ").trim(), BUDGET.say))}`);
     if (say) lines.push({ name: narration.name, raw: say, tree: { k: "lit", v: narration.name } });
   }
   const rank = (name) => (name === word ? 0 : ready.lines.indexOf(entryNamed(ready, name)) + 1);

@@ -2,6 +2,7 @@ package com.alpha.assistant.ui
 
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.LiveVoice
+import com.alpha.assistant.tools.appfile.AppFilePrompt
 import com.alpha.assistant.voice.FakeLiveAudio
 import com.alpha.assistant.voice.FakeLiveTransport
 import com.alpha.assistant.voice.LiveProtocol
@@ -18,6 +19,9 @@ class LiveVoiceChoiceTest {
     private val fixture = ShellFixture("voice-choice")
     private val robot = ShellRobot("voice-choice")
     private val socket = FakeLiveTransport()
+
+    /** The rules of telling of the default listener, a child of 7 to 10 (the telling plan of 2026-12-02, T1). */
+    private val telling get() = AppFilePrompt.load(fixture.context).telling("child7")
 
     @After fun remove() = fixture.remove()
 
@@ -46,11 +50,11 @@ class LiveVoiceChoiceTest {
     }
 
     @Test fun theMaleChoiceStartsTheMaleVoice() {
-        assertEquals("flitz" to LiveProtocol.instructions(LiveVoice.MALE), started(choose = true))
+        assertEquals("flitz" to LiveProtocol.instructions(LiveVoice.MALE, telling), started(choose = true))
     }
 
     /** The refusal: with no choice, the mode starts with the female voice and the feminine form. */
     @Test fun noChoiceStartsTheFemaleVoice() {
-        assertEquals("bossa" to LiveProtocol.instructions(LiveVoice.FEMALE), started(choose = false))
+        assertEquals("bossa" to LiveProtocol.instructions(LiveVoice.FEMALE, telling), started(choose = false))
     }
 }

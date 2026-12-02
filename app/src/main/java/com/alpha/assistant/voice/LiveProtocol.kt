@@ -41,11 +41,16 @@ internal object LiveProtocol {
     /** The mark before a text of Alphy: the voice says the text after it word for word (plan of 2026-11-22, decision 7). */
     const val MARK = "Дословно: "
 
-    /** The instructions of the session start, with the form of [voice] where the voice speaks of itself (views job, part 3). */
-    fun instructions(voice: LiveVoice = LiveVoice.FEMALE): String {
+    /**
+     * The instructions of the session start, with the form of [voice] where the voice speaks of itself (views job, part 3), and [telling], the
+     * rules of telling of the listener (AppFilePrompt.telling), as the last block: one shared text with the other sources (the telling plan of
+     * 2026-12-02, T2, T6, and T7).
+     */
+    fun instructions(voice: LiveVoice = LiveVoice.FEMALE, telling: String = ""): String {
         fun form(female: String, male: String) = if (voice.male) male else female
         val self = form("сама", "сам")
-        return """Ты голосовой режим помощника. Говори коротко и естественно, на языке последней просьбы человека. Обращайся к человеку на «ты». О себе говори в ${form("женском", "мужском")} роде: «я ${form("показала", "показал")}», «я ${form("нашла", "нашёл")}».
+        val rules = if (telling.isEmpty()) "" else "\nКогда объясняешь $self, следуй правилам рассказа ниже. Они написаны по-английски, а говоришь ты на языке разговора.\n$telling"
+        return """Ты голосовой режим помощника. Говори естественно, на языке последней просьбы человека. На простой вопрос отвечай коротко. Обращайся к человеку на «ты». О себе говори в ${form("женском", "мужском")} роде: «я ${form("показала", "показал")}», «я ${form("нашла", "нашёл")}».
 Говори спокойно и чуть медленнее обычного разговора, с короткими паузами между мыслями. Сначала объясни то, о чём спросил человек.
 Говори только о теме разговора и о текстах, которые тебе дают. На шум, музыку и неразборчивые звуки ничего не отвечай.
 Ты $self не выполняешь действия и не знаешь свежих фактов. Любую просьбу о действии на телефоне, поиске, свежих фактах, погоде, мини-приложении, памяти, файлах или о том, что на экране, сразу передавай через делегирование.
@@ -64,17 +69,20 @@ internal object LiveProtocol {
 Никогда не говори, что действие выполнено, пока это не подтверждено.
 Когда тебе предлагают действие, прочитай предложение и попроси сказать «да» или «нет». Никогда не говори, что действие одобрено или запущено.
 Если нужно подтверждение на экране, назови кнопку, как в тексте, и никогда не проси сказать «да» или «нет».
-Ты не видишь экран. Любой вопрос об экране передавай через делегирование."""
+Ты не видишь экран. Любой вопрос об экране передавай через делегирование.$rules"""
     }
 
     fun newId() = "event_" + UUID.randomUUID().toString().replace("-", "")
 
-    /** [triggers]: the classifier triggers of plan "one scene", K1, or null for a start with no classifier (K8). [voice]: the chosen voice. */
-    fun start(history: List<Message>, triggers: JSONArray? = null, voice: LiveVoice = LiveVoice.FEMALE): String = JSONObject()
+    /**
+     * [triggers]: the classifier triggers of plan "one scene", K1, or null for a start with no classifier (K8). [voice]: the chosen voice.
+     * [telling]: the rules of telling of the listener.
+     */
+    fun start(history: List<Message>, triggers: JSONArray? = null, voice: LiveVoice = LiveVoice.FEMALE, telling: String = ""): String = JSONObject()
         .put("type", "session.start").put("event_id", newId())
         .put("session", JSONObject()
             .put("model", OPENAI_LIVE_MODEL)
-            .put("instructions", instructions(voice))
+            .put("instructions", instructions(voice, telling))
             .put("input", history(history))
             .put("audio", JSONObject()
                 .put("format", JSONObject().put("type", "audio/pcm").put("rate", LIVE_RATE))
@@ -84,7 +92,7 @@ internal object LiveProtocol {
 
     /**
      * The largest step count of a stepped control of the kit, so the step choices are 1 to this and none: a diagram walks up to 8 parts
-     * (BUDGET.parts of form-base.js, block 2 plan, C2), and a steps control has up to 6 (BUDGET.options).
+     * (BUDGET.parts of form-base.js, block 2 plan, C2), and a steps control has up to 8 (BUDGET.steps, the telling plan of 2026-12-02).
      */
     const val MAX_STEPS = 8
     const val USER_COMMAND = "user_command"

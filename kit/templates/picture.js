@@ -68,7 +68,8 @@ export const PICTURE = {
   owner: "control",
   lines: [
     { ...CONTROL_LINE, form: `the control of picture is ${STEPS}`,
-      forms: { steps: [CONTROL_LABEL, { slot: "options", type: "list", what: "steps control", word: "step", least: 2, most: BUDGET.options }, { slot: "start", type: "word", optional: true }] },
+      forms: { steps: [CONTROL_LABEL, { slot: "options", type: "list", what: "steps control", word: "step", least: 2, most: BUDGET.steps }, { slot: "start", type: "word", optional: true }] },
+      told: ["steps"],
       walk: (tree) => (tree.name === "steps" ? tree.args[1].items.length : null) },
     SVG,
     CAPTION,

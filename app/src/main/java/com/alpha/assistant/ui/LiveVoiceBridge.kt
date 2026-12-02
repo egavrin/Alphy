@@ -587,6 +587,8 @@ internal class LiveVoiceBridge(
 
     override fun liveVoice(): LiveVoice = model.voice.settings.liveVoice
 
+    override fun telling(): String = model.telling()
+
     override fun outputPiece(eventId: String?) { pieceCount++; eventId?.let { outputPieces[it] = pieceCount } }
 
     override fun outputText(text: String, startMs: Long, endMs: Long, replyStart: Boolean, arrivedNanos: Long) {

@@ -4131,7 +4131,7 @@ function nextState(file, { app, definition, owners, objects }, previous, build) 
 return { BLOCKS, MISMATCH, isRecord, nextState };
 })();
 // form-base.js
-const { BUDGET, plainSign, COLOR_NAMES, namedColor, toneColor, WIDTH, HEIGHT, isText, numberOf, nodesIn, INSIDE, textFault, FEW_OPTIONS, optionCap, optionFault, labelsFault, optionsFault, SENTENCE_END, cut, cutTexts, cutLong, headFault, formOf, formFault, cutOf, CONTROL_VALUE, CONTROL_LINE, CONTROL_LABEL, CAPTION, NARRATION, narrationText, namedColors, colored, colorFault } = (() => {
+const { BUDGET, WALKS, plainSign, COLOR_NAMES, namedColor, toneColor, WIDTH, HEIGHT, isText, numberOf, nodesIn, INSIDE, textFault, FEW_OPTIONS, optionCap, optionFault, labelsFault, optionsFault, SENTENCE_END, cut, cutTexts, cutLong, headFault, formOf, formFault, cutOf, CONTROL_VALUE, CONTROL_LINE, CONTROL_LABEL, CAPTION, NARRATION, narrationText, namedColors, colored, colorFault } = (() => {
 // What each line table of a ready plan uses (kit/templates, kit/README.md section "Ready plans"): the budget, the drawing size, the faults of
 // a text and of the first line, the check of a value by the forms of its line (formFault), the cut of a long text, the colors of a shape, and
 // the lines that most templates share. template.js reads, merges, fills, and builds a template file with the line tables.
@@ -4145,13 +4145,21 @@ const { BUDGET, plainSign, COLOR_NAMES, namedColor, toneColor, WIDTH, HEIGHT, is
  * The content budget of each template: texts in characters, lists in items. A text inside the picture (a shape text, a sign) has no fault up to
  * floor(1.25 × cap), because it cannot change the height of the screen. A caption or an item text past its cap is cut after its last whole
  * sentence inside the cap (cut). Each other text past its cap, a long text with no sentence end inside its cap, and a list past its cap are faults.
- * A narration line (say) is cut the same way, and one with no sentence end inside its cap is left out with no fault (template.js).
+ * A narration line (say) is never cut (the telling plan of 2026-12-02, T5): one with no sentence end at its end is left out with no fault
+ * (template.js), and a line or a walk past the caps of its listener (WALKS) is a fault of a new screen that keeps the line whole (compile.js).
+ * steps is the most steps of a steps control, the walk of the longest listener.
  */
-const BUDGET = { title: 30, control: 28, caption: 110, option: 12, fewOption: 16, sign: 14, text: 28, options: 6, items: 6, shapes: 20, cells: 100, say: 110,
+const BUDGET = { title: 30, control: 28, caption: 110, option: 12, fewOption: 16, sign: 14, text: 28, options: 6, items: 6, shapes: 20, cells: 100, say: 110, steps: 8,
   // A diagram walks up to 8 parts (block 2 plan, C2), and the name of a part with no entry has at most 16 characters: the stepper shows no name.
   // Stage 7b (R3): a name that the model gives has at most 20 characters, so that "intestino delgado" or "rechte Herzkammer" fits. The kit
   // writes it on one line in the name chip of its part (stage A, K3), and a chip of 20 wide letters fits the width of the picture.
   parts: 8, part: 20 };
+/**
+ * The walk of each listener of the Settings choice «Кто слушает» (the telling plan of 2026-12-02, T5): the most steps of a steps control and the
+ * most characters of a narration line. A small child gets more and shorter steps, and an adult fewer and longer ones. The host gives the key of
+ * the listener with each compile of a new screen (compileStep listener), and build.js writes the caps into the host line of a screen call.
+ */
+const WALKS = { child4: { steps: 8, say: 90 }, child7: { steps: 7, say: 110 }, teen: { steps: 6, say: 125 }, adult: { steps: 6, say: 140 } };
 /**
  * A sign as the host shows it: never an emoji (C5). A sign with an emoji gives "", so the caller puts the number of the item or the first
  * letter of the name in its place. A word, a number, or a symbol such as "∅" stays.
@@ -4351,7 +4359,7 @@ const colorFault = (tree) => {
   return wrong ? `the color ${show(wrong)} is not a color of the kit. Use one of ${Object.keys(TONES).join(", ")}, a tone of one such as "water+1" or "accent-1@50", one of ${Object.keys(COLOR_NAMES).join(", ")}, or a hex such as "#336699"` : null;
 };
 
-return { BUDGET, plainSign, COLOR_NAMES, namedColor, toneColor, WIDTH, HEIGHT, isText, numberOf, nodesIn, INSIDE, textFault, FEW_OPTIONS, optionCap, optionFault, labelsFault, optionsFault, SENTENCE_END, cut, cutTexts, cutLong, headFault, formOf, formFault, cutOf, CONTROL_VALUE, CONTROL_LINE, CONTROL_LABEL, CAPTION, NARRATION, narrationText, namedColors, colored, colorFault };
+return { BUDGET, WALKS, plainSign, COLOR_NAMES, namedColor, toneColor, WIDTH, HEIGHT, isText, numberOf, nodesIn, INSIDE, textFault, FEW_OPTIONS, optionCap, optionFault, labelsFault, optionsFault, SENTENCE_END, cut, cutTexts, cutLong, headFault, formOf, formFault, cutOf, CONTROL_VALUE, CONTROL_LINE, CONTROL_LABEL, CAPTION, NARRATION, narrationText, namedColors, colored, colorFault };
 })();
 // elements.js
 const { toneOf, ELEMENTS } = (() => {
@@ -6080,10 +6088,10 @@ const PLAY_SECONDS = 120;
 const SHAPE = new RegExp(`^s(?:${Array.from({ length: BUDGET.shapes }, (_, index) => index + 1).join("|")})$`);
 const number = (slot) => ({ slot, type: "number" });
 /**
- * The options of a choice or the steps of a steps control: 2 to 6 labels, each within the cap of their number (optionsFault). Both fill the
+ * The options of a choice (2 to 6) or the steps of a steps control (2 to BUDGET.steps): labels, each within the cap of their number (optionsFault). Both fill the
  * inline choice of the ready plan (stage A, J3). The host tells the steps from the speeds of the play row by the row of the play button.
  */
-const labels = (what, word, slot) => ({ slot, type: "list", what, word, least: 2, most: BUDGET.options });
+const labels = (what, word, slot, most = BUDGET.options) => ({ slot, type: "list", what, word, least: 2, most });
 const START = { slot: "start", type: "word", optional: true };
 
 /**
@@ -6188,7 +6196,9 @@ const SCENE = {
     { ...CONTROL_LINE, form: `the control of scene is ${CONTROL}`,
       // A steps control is a choice whose start is its answer step, by default the last step (decision 3).
       forms: { slider: [CONTROL_LABEL, number("min"), number("max"), number("step"), number("start")], choice: [CONTROL_LABEL, labels("choice control", "option", "options"), START],
-        steps: [CONTROL_LABEL, labels("steps control", "step", "options"), START], parts: partsFault },
+        steps: [CONTROL_LABEL, labels("steps control", "step", "options", BUDGET.steps), START], parts: partsFault },
+      // A steps control is a walk of reasoning, so the walk of the listener caps its steps (template.js walkFaults). A diagram walks the parts of a thing.
+      told: ["steps"],
       // The kit adds mark=$/v to the object of a diagram, so only the other forms need a line that reads $/v.
       unread: { forms: ["slider", "choice", "steps"], fault: "the control changes nothing on the screen, because no line reads $/v. Make a part read $/v, such as visible=$/v > 2" },
       walk: (tree, { parts, lang }) => (tree.name === "steps" ? tree.args[1].items.length : tree.name === "parts" ? diagramOf(parts, tree, lang).steps?.length ?? 0 : null) },
@@ -7289,7 +7299,8 @@ const PICTURE = {
   owner: "control",
   lines: [
     { ...CONTROL_LINE, form: `the control of picture is ${STEPS}`,
-      forms: { steps: [CONTROL_LABEL, { slot: "options", type: "list", what: "steps control", word: "step", least: 2, most: BUDGET.options }, { slot: "start", type: "word", optional: true }] },
+      forms: { steps: [CONTROL_LABEL, { slot: "options", type: "list", what: "steps control", word: "step", least: 2, most: BUDGET.steps }, { slot: "start", type: "word", optional: true }] },
+      told: ["steps"],
       walk: (tree) => (tree.name === "steps" ? tree.args[1].items.length : null) },
     SVG,
     CAPTION,
@@ -7395,7 +7406,7 @@ const DATA_HEAD = new RegExp(`^\\s*(?:${[...DATA_WORDS].join("|")})\\s*\\(`);
 return { READY, register, FORMS, DATA_WORDS, TEMPLATE_HEAD, DATA_HEAD };
 })();
 // template.js
-const { isTemplateFile, blocksOf, readTemplate, mergeTemplate, checkData, expandTemplate, buildTemplate } = (() => {
+const { isTemplateFile, blocksOf, walkFaults, readTemplate, mergeTemplate, checkData, expandTemplate, buildTemplate } = (() => {
 // The template file of a voice screen (docs/superpowers/specs/2026-11-21-stage-templates-stream-design.md, sections 1 and 2): named lines
 // in a fixed order, which the kit checks, fixes, and fills into the ready plan of its template, an app file of today's kinds. compile.js
 // branches here for a template text, plan, or stored app file.
@@ -7501,14 +7512,34 @@ function rowsOf(lines) {
   return rows;
 }
 /**
- * A narration line: its sentence with each run of space as one space, cut to BUDGET.say, as say = "<JSON string>", so the host reads it as JSON.
- * Null for a line that is no text or has no sentence end inside the cap: a narration line draws nothing, so it is left out with no fault.
+ * A narration line: its whole sentence with each run of space as one space, as say = "<JSON string>", so the host reads it as JSON. The kit never
+ * cuts it, because a cut can end a line inside its reasoning (the telling plan of 2026-12-02, T5): a line past the walk of its listener is a
+ * fault of a new screen instead (walkFaults). Null for a line that is no text or does not end with a sentence end: a narration line draws
+ * nothing, so it is left out with no fault.
  */
 function narrationLine(name, raw) {
   let tree;
   try { tree = parseLine(raw.trim())?.tree; } catch (failure) { if (failure instanceof DslError) return null; throw failure; }
-  const text = isText(tree) ? cut(tree.v.replace(/\s+/gu, " ").trim(), BUDGET.say) : "";
-  return [...text].length <= BUDGET.say && SENTENCE_END.test(text) ? `${name} = ${JSON.stringify(text)}` : null;
+  const text = isText(tree) ? tree.v.replace(/\s+/gu, " ").trim() : "";
+  return SENTENCE_END.test(text) ? `${name} = ${JSON.stringify(text)}` : null;
+}
+
+/**
+ * The faults of a walk past the caps of its listener (form-base.js WALKS) in the kept text of a new screen: each narration line past walk.say
+ * characters, and a steps control (a form that its line table names in told) past walk.steps steps. They never leave a line out, so a reply
+ * that the repair call does not fix stays as it is, and the voice says each line whole.
+ */
+function walkFaults(kept, walk) {
+  const read = readTemplate(kept), ready = READY[read.word], held = heldOf(ready), narration = narrationOf(ready), faults = [];
+  const control = held && read.lines.find((line) => line.name === held.name && line.tree?.k === "call");
+  const steps = control && held.told?.includes(control.tree.name) ? held.walk(control.tree, contextOf(read, new Set())) : 0;
+  if (steps > walk.steps) faults.push(`${held.name}: the walk has ${steps} steps, and its cap for this listener is ${walk.steps}. Join two steps into one, and keep each link of the reasoning`);
+  for (const line of read.lines.filter((one) => narration && one.tree && entryNamed(ready, one.name) === narration)) {
+    const length = [...JSON.parse(line.raw.slice(line.raw.indexOf("=") + 1))].length;
+    if (length > walk.say) faults.push(`${line.name}: the line has ${length} characters, and its cap for this listener is ${walk.say}. ` +
+      `Write it again as one sentence of at most ${walk.say} characters: keep the link of the reasoning, and leave a detail out`);
+  }
+  return faults;
 }
 
 /**
@@ -7579,9 +7610,10 @@ function readTemplate(text) {
     line.raw = `${name} = ${show(edit(parseLine(line.raw).tree))}`;
   }
   // The voice of a template with voice says a text of a line, such as the card of nodata (D5): a file with no narration line gets say with it.
+  // The kit takes its whole sentences up to BUDGET.say, because a card is no walk of reasons: its first sentence says what is missing.
   const narration = narrationOf(ready), [from, at] = ready.voice ?? [], said = lines.find((line) => line.name === from && line.tree)?.tree.args[at];
   if (ready.voice && !lines.some((line) => entryNamed(ready, line.name)?.narration) && isText(said)) {
-    const say = narrationLine(narration.name, `${narration.name} = ${JSON.stringify(said.v)}`);
+    const say = narrationLine(narration.name, `${narration.name} = ${JSON.stringify(cut(said.v.replace(/\s+/gu, " ").trim(), BUDGET.say))}`);
     if (say) lines.push({ name: narration.name, raw: say, tree: { k: "lit", v: narration.name } });
   }
   const rank = (name) => (name === word ? 0 : ready.lines.indexOf(entryNamed(ready, name)) + 1);
@@ -7782,7 +7814,7 @@ function buildTemplate(text, stored, build, preview = false) {
     word: read.word, kept, expanded: broken ? null : expanded, leftOut: [...leftOut], holds, misses };
 }
 
-return { isTemplateFile, blocksOf, readTemplate, mergeTemplate, checkData, expandTemplate, buildTemplate };
+return { isTemplateFile, blocksOf, walkFaults, readTemplate, mergeTemplate, checkData, expandTemplate, buildTemplate };
 })();
 // compile.js
 const { compileAppFile, linesOf, takeOf, readPlanReply, LINE, NEED_NAME, needsIn, patchAppFile, compileStep, previewStep } = (() => {
@@ -7846,8 +7878,11 @@ function frameOf(definition, state, holds) {
  * A new template screen of a form that draws shapes (neat.js NEAT_FORMS) gets the neatness check when check is true: neat holds its faults, and faults
  * holds them too, after the other faults, so the one repair call gets them. A neat fault never takes the definition. Only compileStep gives the check,
  * to a new screen of the model: a ready screen of the base (a take), a preview, a change, and the other callers (the content build) get none.
+ * With the check, listener is the key of the listener of the host (form-base.js WALKS): a new template screen past the walk of that listener gets
+ * the faults of template.js walkFaults after the other faults. They never take a line or the definition. A call with no listener, such as a
+ * data screen, gets the walk of BUDGET (BUDGET.steps steps of BUDGET.say characters), because the kit cuts no line.
  */
-async function compileAppFile(text, previous, preview = false, check = false) {
+async function compileAppFile(text, previous, preview = false, check = false, listener = null) {
   const storedTemplate = isTemplateFile(previous?.appFile), template = isTemplateFile(text) && buildTemplate(text, storedTemplate ? previous.appFile : null, build, preview);
   const stored = storedTemplate ? { ...previous, appFile: expandTemplate(readTemplate(previous.appFile), new Set()) } : previous;
   const { file, emitted, ...built } = template ? template.built : build(text), result = { ...built, blockedBySavedData: false, savedDataMismatch: false };
@@ -7855,6 +7890,10 @@ async function compileAppFile(text, previous, preview = false, check = false) {
   if (template && check && !preview && !stored && result.definition && NEAT_FORMS.includes(template.word)) {
     const neat = neatFaults(result.definition, readTemplate(template.kept));
     Object.assign(result, { neat, faults: [...result.faults, ...neat] });
+  }
+  if (template && check && !preview && !stored && result.definition) {
+    const walk = Object.hasOwn(WALKS, listener ?? "") ? WALKS[listener] : { steps: BUDGET.steps, say: BUDGET.say };
+    result.faults = [...result.faults, ...walkFaults(template.kept, walk)];
   }
   const framed = (out) => (out.definition ? { ...out, frame: frameOf(out.definition, out.state ?? out.definition.initialState, preview && template ? template.holds : "whole") } : out);
   if (!stored || !result.definition) return framed({ ...result, state: null });
@@ -7952,8 +7991,10 @@ function patchAppFile(plan, reply) {
  * before the compile, and result.rejected is the value that no excerpt holds, or null.
  * entries are the catalog items of the content base that the texts of the call name (library.js useEntries). The host gives them with each
  * call. With no entries, the kit keeps the entries that it has: none in the bundle, the base of content/index in a run of the sources.
+ * listener is the key of the listener of a template call of the host (form-base.js WALKS), or null: compileAppFile gives a new screen past its
+ * walk the faults of that walk, so the one repair call gets them (the telling plan of 2026-12-02, T5).
  */
-async function compileStep({ text, plan, read, previous, cap, data = null, entries = null }) {
+async function compileStep({ text, plan, read, previous, cap, data = null, entries = null, listener = null }) {
   if (entries) useEntries(entries);
   const reply = read ? readPlanReply(text) : { kind: "plan", text };
   if (reply.kind !== "plan") return reply;
@@ -7961,7 +8002,7 @@ async function compileStep({ text, plan, read, previous, cap, data = null, entri
   if (taken.fault) return { kind: "plan", text: reply.text, result: { faults: [taken.fault], notes: [], definition: null, language: null, hole: false,
     blockedBySavedData: false, savedDataMismatch: false, state: null } };
   const { text: merged, rejected } = data ? checkData(taken.text, data) : { text: taken.text, rejected: null };
-  const result = merged.length > cap ? null : await compileAppFile(merged, taken.id ? null : storedOf(previous), false, !taken.id);
+  const result = merged.length > cap ? null : await compileAppFile(merged, taken.id ? null : storedOf(previous), false, !taken.id, listener);
   if (result && taken.id) result.taken = taken.id;
   // A repair of a new template screen whose only faults were neat faults never costs a line: when the reply breaks a line of the plan, the plan stays.
   if (result && plan !== null && !previous && !taken.id && isTemplateFile(plan) && (!result.definition || result.leftOut?.length)) {

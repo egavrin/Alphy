@@ -393,9 +393,16 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         if (store.databaseName == "alpha.db") "alpha-interests.db" else "${store.databaseName}-interests.db")
 
     /**
+     * The rules of telling of the listener of «Кто слушает» (the telling plan of 2026-12-02, T2). It reads the prompt asset the first time, so
+     * a caller off the main thread reads it first.
+     */
+    internal fun telling(): String = AppFilePrompt.load(getApplication()).telling(voice.settings.listener.key)
+
+    /**
      * I1, I2, C3: starts the idea call when the turn of the person ends (fix list 1), beside the routing step or the voice, so the ideas are ready
      * when the voice ends its answer. The call gets the earlier spoken turns, the [words] of the person, the [topic] on the stage, the interest
-     * lines of the profile, and the lines of the interest entries as liked topics, and no answer text. It runs on the fast tier of the voice path.
+     * lines of the profile, the lines of the interest entries as liked topics, and the rules of telling of the listener, and no answer text. It
+     * runs on the fast tier of the voice path.
      * [lastQuestion]: the last offer of the talk was a question (F1). [since]: the start of the talk, whose offers are no candidates. Each idea comes
      * with its ready entry: the entry of its liked topic, else the entry that its words name in the base, each only when the entry shows what the
      * idea promises ([NextCandidates.shown]), else null. A failure or a late call gives no ideas.
@@ -417,7 +424,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     val liked = NextCandidates.liked(base, interest, language, viewEntry(stageToolId), offered(events, since), Interests.seen(events, now),
                         INTEREST_SOURCES)
                     val key = withContext(Dispatchers.IO) { keys.cloudKey(getApplication()) }
-                    val request = NextIdeas.request(before + CloudTurn("user", words.trim()), topic, Interests.lines(events, now), liked.map { it.second })
+                    val telling = withContext(Dispatchers.IO) { telling() }
+                    val request = NextIdeas.request(before + CloudTurn("user", words.trim()), topic, Interests.lines(events, now), liked.map { it.second }, telling)
                     NextIdeas.parse(NextIdeas.ask(key, request, CloudSession(priority = true)), lastQuestion, liked.size).map { idea ->
                         val entry = liked.getOrNull(idea.liked - 1)?.first ?: search.named("${idea.topic}. ${idea.request}").firstOrNull()?.id
                         idea to NextCandidates.shown(getApplication(), base, entry, idea, language)
@@ -2219,7 +2227,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 }
                 suspend fun dialogue() = withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }.dialogue
                 // The level of drawing of a picture stands under the request of each template call. The session of a spoken request has the mark priority.
-                suspend fun level() = withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }.pictureLevel(request.session.priority)
+                // The rules of telling of the listener and its walk follow it (the telling plan of 2026-12-02, T2 and T5).
+                suspend fun level() = withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }.let {
+                    AppFilePrompt.hostLines(it.pictureLevel(request.session.priority), it.templateTelling(voice.settings.listener.key))
+                }
                 /**
                  * The early calls of a spoken data screen during its search (moves A and B): its frame starts with the search, and its data call
                  * with the whole result, with the excerpts and with no brief and no words of the voice. The frame stays until the data call draws.
@@ -2304,6 +2315,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         validateOperation = ::validateOperation, allowCourseDecision = courseHost != null && !next.voice,
                         voiceScreen = voiceScreen, shownScreen = shownScreen, views = views,
                         spokenContext = if (next.voice) ChatToolReply.spokenContext(before) else null, voice = voice.settings.liveVoice,
+                        telling = if (next.voice) telling() else "",
                         allowChatImage = !assistant.requiresRefinement, chatImageEnabled = chatImageSelection != null,
                         decisionContext = ChatDecisionContext(originalTurn, turns(cleanHistory), toolInstructions, inputProvenance, memoryStore,
                             earlierQueries = before.filter { it.searchQueries.isNotEmpty() }.takeLast(2).flatMap { it.searchQueries },

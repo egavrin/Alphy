@@ -191,7 +191,7 @@ play = play(LABEL, FROM, TO, SECONDS)
 s1 = SHAPE, and so on to s{{shapes}} = SHAPE
 caption = TEXT
 A slider is a number that the person drags from MIN to MAX in steps of STEP, and START is its start value. A choice has 2 to 6 options, each at most 16 characters (at most 12 with 5 or 6 options), and START is one of them. With no START the first option is the start.
-Steps are a sequence in their order, such as the stages of a process: 2 to 6 steps, each at most 16 characters (at most 12 with 5 or 6 steps). ANSWER is the step that shows the answer best, and the screen starts at it. With no ANSWER the last step is the answer. Use steps for a sequence, and a choice for things with no order.
+Steps are a sequence in their order, such as the stages of a process: 2 to 8 steps and at most the steps of the walk under the request, each at most 16 characters (at most 12 with 5 or more steps). ANSWER is the step that shows the answer best, and the screen starts at it. With no ANSWER the last step is the answer. Use steps for a sequence, and a choice for things with no order.
 Parts are a diagram: one thing and a walk over its parts, one at a time, in the order of the list. The kit marks the part of the step with a ring and its name, and puts a dot on each other part: write no text and no label= for a part, and no parts= and no mark=.
 With a ready object with parts in the picture, each PART is a part of its list, or leave the list out to walk all its parts. The kit has the names of these parts in Russian and English only: in another language, write each PART as part(ID, NAME), with NAME in the language of the request.
 With no such object, draw the thing with shapes over the whole box, and write each PART as part(NAME, X, Y), where X, Y is a point on the part in your drawing, from 10 to 290 in x and in y.
@@ -261,9 +261,9 @@ s1 = SHAPE, and so on to s{{shapes}} = SHAPE
 The control and the shapes are as in a scene, and a shape reads $/v. QUESTION asks what the run shows, at most 48 characters. It has 2 to 4 answers, each at most 16 characters, and RIGHT is one of them. RIGHT_TEXT and WRONG_TEXT are the caption after a run with the right or with another answer: what the run shows and why, each at most 110 characters.
 The button LABEL has at most 28 characters. The button runs $/t from FROM to TO in SECONDS, once. SECONDS is a number up to 120, or a formula of $/v, such as 8 / $/v, so that the value changes the run. A shape that moves reads $/t. Draw the main thing large, at least 80 units wide or high, and let the run move it by at most 100 units, so that the picture fills most of the box at the start and at the end of the run. Before a run, the caption is the say line. predict has no play line and no caption line.
 
-Narration: the voice says each narration line word for word while the screen shows it. A narration line is one short spoken sentence in the language of the request, at most 110 characters, with no quote marks inside. A Russian sentence addresses the person with «ты».
-With steps or parts, write say1 = TEXT, and so on to sayN, one sentence for each step or part in their order: sayK says what the picture shows at step K, or what part K does.
-Else write one line say = TEXT: what to move, what to watch, or what to look at. In a task, say what to do.
+Narration: the voice says each narration line word for word while the screen shows it. Before them, the voice already said the direct answer in one sentence, so the narration lines own the explanation of why it is true. Tell them by the rules of telling under the request. Each narration line is one spoken sentence in the language of the request, with no quote marks inside, and at most the characters of the walk under the request (110 with no walk). Count the characters. When a link is too long for one line, split it into two steps. Never put a reason into a second sentence of a line. A Russian line addresses the person with «ты».
+A question why or how always gets steps or parts with say1 to sayN, one line for each step or part in their order: at least 3 lines and at most the steps of the walk under the request (6 with no walk), never one picture with one say line. say1 does not repeat the answer: it starts the chain. Each next line says one link: what the picture shows at its step and why that leads to the next step. The last line ties the chain back to the answer in new words. For parts, each line says what the part does for the whole, never only its name.
+For another request with no steps, write one line say = TEXT: what to move or to watch, and what the person sees then. In a task, say what to do.
 The first state shows the point: the answer step of steps, or a START of a slider that shows the answer.
 
 Formulas:
@@ -283,9 +283,9 @@ s4 = rect($/v == "Выход" ? 222 : 122, $/v == "Вход" ? 216 : 136, 56, 14
 s5 = line(100, 120, 100, 300, "ink", 4, visible=$/v != "Вход")
 s6 = line(200, 120, 200, 300, "ink", 4, visible=$/v != "Выход")
 s7 = use("curved_arrow", 150, 70, 60, [120], visible=$/v == "Подъём")
-say1 = "Смотри: лодка входит в камеру с нижней реки, и ворота за ней закрываются."
-say2 = "Вода из верхней реки наполняет камеру, и лодка поднимается вместе с ней."
-say3 = "Верхние ворота открываются, и лодка плывёт дальше по верхней реке."
+say1 = "Лодка входит в камеру с нижней реки, и ворота за ней закрываются, чтобы вода не ушла."
+say2 = "Вода из верхней реки наполняет закрытую камеру, и лодка всплывает вместе с ней."
+say3 = "Уровни воды сравнялись, поэтому верхние ворота открываются, и лодка плывёт дальше."
 ```
 
 Example 2
@@ -614,3 +614,25 @@ nodata("Счёт матча «Зенита»", lang="ru", palette="red")
 card = card("Нет счёта последнего матча", "В источниках есть только расписание, а счёта нет. Скажи «найди ещё раз» или назови дату матча.")
 say = "В источниках нет счёта последнего матча, назови дату, и я поищу снова."
 ```
+
+## Telling
+
+Rules of telling. Each spoken explanation is for this listener: {{listener}}.
+- The direct answer comes first, in one plain sentence. Never start with a hook, a riddle, or a promise, and never hold the answer back.
+- Each sentence adds one new thought. Never say an earlier sentence again in other words, also not the direct answer that the voice said before.
+- Say each link of the reasoning aloud, one thought in a sentence: what happens, why it happens, and what follows from it. Never jump from a cause to a result that needs a step between them.
+- The walk ends at the thing that the question asks about: the last step names it and says how the link before it leads there.
+- Never say a thing that is not true to make a sentence shorter or simpler: leave a detail out before you bend it. Never invent a reason.
+- In a spoken answer, a step is one sentence after the direct answer. On a screen, a step is one narration line.
+- Let the interest come from the telling itself: a clear chain, a vivid picture, or a surprising fact when the topic has one. Never use a fixed opening, a fixed ending, a question to the listener, or a turn such as you might think, but, as a habit: no two answers start or end alike.
+- Tell it in a calm voice that tells a story, with plain spoken words: no list and no bookish phrase.
+- {{fit}}
+- When the room for words is short, keep the links. Drop details, not links.
+
+## Telling listeners
+
+The part of each listener of the rules of telling, by its key in the Settings choice of the app:
+- child4, a child of 4 to 6 years: Fit the listener: short sentences of everyday words, with no number. No term in the direct answer and no term in the steps, also no word of science for what happens: say what a thing does in the place of its name. Choose one concrete picture from the child's own life for the main idea, such as a thing at home, in the yard, or in play. Bring it in the first step, and bring the same picture back in at least two later steps.
+- child7, a child of 7 to 10 years: Fit the listener: everyday words and few numbers. No term in the direct answer, also no word of science for what happens. In the steps, a real term can come once, right after the plain words that say what it is. Choose one concrete picture from the child's own life for the main idea, such as a thing at home, at school, or in play. Bring it in the first step, and bring the same picture back in at least two later steps.
+- teen, a teenager: Fit the listener: the real terms, each with one plain explanation at its first use, and the mechanism. In the direct answer, a term comes only when the same sentence says in plain words what it means: else say it in plain words. A picture from life is good when it makes a link clear, never a picture made for a small child.
+- adult, an adult: Fit the listener: the real terms, each with one plain explanation at its first use, and the mechanism one level deeper. In the direct answer, a term comes only when the same sentence says in plain words what it means: else say it in plain words. No picture made for a child.

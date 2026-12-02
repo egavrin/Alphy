@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { KINDS, PROPERTIES } from "./src/kinds.js";
 import { ELEMENTS } from "./src/elements.js";
 import { TONES } from "./src/core.js";
-import { BUDGET, HEIGHT, WIDTH } from "./src/form-base.js";
+import { BUDGET, HEIGHT, WALKS, WIDTH } from "./src/form-base.js";
 
 /** The text under each level-2 heading of kit/prompt.md, by the heading, as it is in the file. */
 const SECTIONS = Object.fromEntries(readFileSync(new URL("./prompt.md", import.meta.url), "utf8").split(/^## /m).slice(1)
@@ -60,6 +60,15 @@ export const LEVELS = {
   simple: "Level of drawing of a picture: simple. Use 10 to 14 elements: only the forms and the labels that the answer needs.",
   medium: "Level of drawing of a picture: medium. Use 18 to 26 elements: the main forms, their main parts, and the labels of the parts.",
 };
+/**
+ * The rules of telling (the telling plan of 2026-12-02, T6): the section "Telling" is one text for each source of spoken text, and the section
+ * "Telling listeners" gives the name and the part of each listener key of WALKS. prompt.json holds the text of each key (telling) for the voice,
+ * the routing step, the answer step, and the idea call, and the host line of a screen call (templateTelling) with the walk of that key.
+ */
+export const LISTENERS = Object.fromEntries([...(PROMPT["Telling listeners"] ?? "").matchAll(/^- (\w+), ([^:]+): (.+)$/gm)].map(([, key, name, fit]) => [key, { name, fit }]));
+export const tellingText = (key) => PROMPT.Telling.replace("{{listener}}", LISTENERS[key].name).replace("{{fit}}", LISTENERS[key].fit);
+export const templateTellingText = (key) =>
+  `${tellingText(key)}\nA walk on this screen has at most ${WALKS[key].steps} steps, and each narration line has at most ${WALKS[key].say} characters.`;
 /**
  * The task text as ChatToolReply.generationPrompt builds it: the request, the widget brief, the source URLs, the fixed line, the reply excerpt,
  * and the excerpt of each source {title, url, summary}. The saved reports keep no brief, so the brief is empty. A screen of a dialogue gets the

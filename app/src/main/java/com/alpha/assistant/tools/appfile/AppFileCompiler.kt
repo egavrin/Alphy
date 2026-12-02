@@ -86,6 +86,11 @@ internal class AppFileCompiler(private val context: Context,private val sandbox:
     private val kit by lazy {context.assets.open(KIT_ASSET).use {it.readBytes().decodeToString()}}
     /** The task of the present model call (AppFileSteps): its candidate lines name the entries that the search found for the request. */
     @Volatile internal var task: String=""
+    /**
+     * The listener key of the present template call (AppFilePrompt.listenerIn), or null: the kit checks a new template screen against the walk
+     * of that listener (kit/src/form-base.js WALKS), and a line past it is a fault for the one repair call (the telling plan of 2026-12-02, T5).
+     */
+    @Volatile internal var listener: String?=null
     /** The entries of the base that [texts] and the task name, whose files open (ContentBase.named): the kit leaves out each other name. */
     private fun entries(vararg texts: String?)=JSONArray(base().named(task,*texts))
 
@@ -125,6 +130,7 @@ internal class AppFileCompiler(private val context: Context,private val sandbox:
         // All inputs come in as one JSON text, so they stay data.
         val input=JSONObject().put("text",text).put("plan",plan ?: JSONObject.NULL).put("read",read).put("cap",APP_FILE_MAX_CHARS)
             .put("previous",previousJson(previous)).put("data",check?.json() ?: JSONObject.NULL).put("entries",entries(text,plan,previous?.appFile))
+            .put("listener",listener ?: JSONObject.NULL)
         val result=sandbox.evaluateScript(kit,"compileStep(JSON.parse(${JSONObject.quote(input.toString())})).then(JSON.stringify)",APP_FILE_COMPILE_MS,APP_FILE_RETURN_BYTES)
         if(result.status!="OK") return AppFileRead.Plan(given,failed(result.status))
         // A promise that the engine does not resolve gives an empty text, not JSON. An output without its faults or notes is not a result either.

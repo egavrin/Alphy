@@ -116,7 +116,7 @@ The session omits `delegation`, so GPT-Live runs in client mode. GPT-Live sends 
 - A mini-app request first sends the host line `MINI_APP_STARTED` («Это появится на экране через несколько секунд.»). The ready mini-app sends its reply after the mark.
 - A failed request sends the host line `FAILED` («Не получилось: ») and the error text of the message. That text comes from the code of the failure (`cloud/FailureText.kt`), never from its English message.
 - A phone-action plan shows its plan card on the stage. Each end phase of the plan sends one more commentary: «Готово.», «Не получилось.», or «Действие отменено.».
-- A spoken request that a picture or a model makes clearer can get the routing kind `screen`. The voice gets the answer after the mark at once (`LiveVoiceBridge.screenStarted`), and the screen comes later on the stage. This opener is one short spoken sentence, the short answer, and it names no part, no step, and no control (`ChatToolReply`), because the scene says the rest (section "The narration of a scene"). When the person asked in words to see a thing and the fast path gives no screen, the voice gets the host line `FULL_WAIT` («Быстро не получилось. Экран соберётся заново, это займёт около минуты.»), and the full generation builds a new app. A screen that the person did not ask to see ends with no more call and no more line. The fast path of a new screen is the template call (section "Template screens and the stage preview") and the plan call. The plan call has the section "System" of `kit/prompt.md` as its instructions.
+- A spoken request that a picture or a model makes clearer can get the routing kind `screen`. The voice gets the answer after the mark at once (`LiveVoiceBridge.screenStarted`), and the screen comes later on the stage. This opener is one plain spoken sentence, the direct answer only, with no chain of reasons, and it names no part, no step, and no control (`ChatToolReply`), because the scene says the why (section "The narration of a scene", and section "The listener and the rules of telling"). When the person asked in words to see a thing and the fast path gives no screen, the voice gets the host line `FULL_WAIT` («Быстро не получилось. Экран соберётся заново, это займёт около минуты.»), and the full generation builds a new app. A screen that the person did not ask to see ends with no more call and no more line. The fast path of a new screen is the template call (section "Template screens and the stage preview") and the plan call. The plan call has the section "System" of `kit/prompt.md` as its instructions.
 - With an app on the stage, the routing call gets the shown screen (its title, its app file when the line fits 8,000 characters, its controls, and the present value of each control) as untrusted data (`docs/tool-integration.md`), and it can answer with the kind `press`. A press runs the named control as a tap, and then the voice says the answer. A label that names no control gives «На экране нет такой кнопки.». A tap that does not run in 2 s gives «Нажать не получилось.».
   A question about what the screen shows, or about a control or a value on it, gets the kind `answer` with a text from the shown screen. The routing call and the answer step never say that they cannot see the screen and never ask for a screenshot (`ChatToolReply.SHOWN_SCREEN_ANSWER`).
 - The routing call of a spoken request also gets the last turns of the chat as untrusted turns before the shown screen and the request: the newest three request and reply pairs, at most 2,000 characters, and a long text keeps its start and its end. A text goes only when its message has clean provenance and no web sources. Each other text is a host note with none of its text. A reply that ended with an error, or a change or screen that gave no app, carries a host note that no new screen and no change came.
@@ -180,6 +180,26 @@ A host line is a fixed line of the bridge that holds no text of Alphy. A host li
 | Each other phase, or no plan | «Подробности на экране.» |
 
 When a turn of the approval window cannot decide the plan, the bridge gives `onScreenLine` the plan phase only while the agent is not busy. So a busy plan in `REVIEW` gets «Подробности на экране.», because the card turns its execute button off while the agent is busy.
+
+### The listener and the rules of telling
+
+The choice «Кто слушает» in «Голос» (`VoiceSettings.listener`, `voice.Listener`) has four values: «Ребёнок 4–6 лет» (`child4`), «Ребёнок 7–10 лет» (`child7`, the default), «Подросток» (`teen`), and «Взрослый» (`adult`). It is the owner's decision of 2026-12-02 (`docs/superpowers/plans/2026-12-02-telling.md`).
+
+The rules of telling are one shared text in `kit/prompt.md`, section "Telling", with a part for each listener in section "Telling listeners". `kit/build.js` writes them to `prompt.json` as `telling` and `templateTelling` (`AppFilePrompt.telling` and `AppFilePrompt.templateTelling`). The rules say:
+
+- The direct answer comes first, in one plain sentence, with no hook and no withheld answer.
+- Then the why comes, one thought in each sentence and each link of the reasoning aloud, with no jumped step, up to the thing that the question asks about.
+- No statement is false to make a line simpler, and no opening or ending repeats from answer to answer.
+- The part of the listener sets the words, the terms, and the picture: a child gets one picture from its own life that comes back in later steps, and an adult gets the real terms, each with one plain explanation. In the direct answer, a child gets no term and no word of science, and an older listener gets a term only with its plain meaning in the same sentence.
+
+These sources get the text of the chosen listener:
+
+- The session start of the voice mode (`LiveVoiceHost.telling`, `LiveProtocol.instructions`): the last block of the instructions. A change of the choice applies at the next start of the mode.
+- The routing step, the grounded decision, and the answer step of a spoken request (`CloudRequest.telling`). A typed request gets none.
+- The template call of a new screen and of a change: `templateTelling` stands under the request after the level of drawing, with the walk of the listener (`kit/src/form-base.js` `WALKS`).
+- The idea call of the next step (`NextIdeas.request`).
+
+The walk of a listener is at most 8 steps of 90 characters for `child4`, 7 of 110 for `child7`, 6 of 125 for `teen`, and 6 of 140 for `adult`. The kit never cuts a narration line. A new screen past its walk gets the faults of the walk, and its one repair call asks for a shorter line that keeps the link. After the repair, the screen keeps each line whole (`template_outcome:partial1`). A narration that arrives after the early head of a scene is on the stage gets no repair, so it keeps a long line whole. The routing text of a screen is the direct answer only, and the narration of the screen owns the why (way A of the plan).
 
 ### A touch on the stage
 

@@ -33,6 +33,7 @@ import com.alpha.assistant.R
 import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.LiveVoice
 import com.alpha.assistant.surfaces.AssistCapture
+import com.alpha.assistant.voice.Listener
 import com.alpha.assistant.voice.SpeechSource
 import com.alpha.assistant.voice.VoiceSession
 import com.alpha.assistant.voice.VoiceSettings
@@ -186,6 +187,7 @@ import com.alpha.assistant.voice.speechSources
             ReadAloudSwitch(voice.settings)
             SpeechSourceChoice(voice.settings, model.accountProvider)
             LiveVoiceChoice(voice.settings)
+            ListenerChoice(voice.settings)
         }
         if (voice.permissionRequired) MicrophonePermissionGuidance(voice, start)
         else VoiceStatus(voice, settings)
@@ -238,6 +240,17 @@ private fun LiveVoiceChoice(settings: VoiceSettings) {
     val male = stringResource(R.string.voice_mode_voice_male)
     SettingsChoice(R.string.voice_mode_voice, LiveVoice.entries, chosen, { if (it.male) male else female }) {
         settings.liveVoice = it
+        chosen = it
+    }
+}
+
+/** «Кто слушает» (the telling plan of 2026-12-02, T1): the next start of the voice mode and each later request take it. */
+@Composable
+private fun ListenerChoice(settings: VoiceSettings) {
+    var chosen by remember(settings) { mutableStateOf(settings.listener) }
+    val labels = listOf(R.string.listener_child_4_6, R.string.listener_child_7_10, R.string.listener_teen, R.string.listener_adult).map { stringResource(it) }
+    SettingsChoice(R.string.listener, Listener.entries, chosen, { labels[it.ordinal] }) {
+        settings.listener = it
         chosen = it
     }
 }

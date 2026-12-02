@@ -255,7 +255,7 @@ class StageChangeWorkflowTest {
         assertEquals(prompt.template, call.systemInstructions)
         val (task, count) = TemplateTalk.withoutLibrary(call.turns.single().text)
         // The template change call has the level of drawing of a picture under its spoken request: simple.
-        assertEquals(prompt.templateChangeText(ChatToolReply.generationPrompt(TemplateTalk.CHANGE_REQUEST, TemplateTalk.CHANGE_BRIEF, "Готово.", emptyList(), host = prompt.pictureLevel(spoken = true)), ship), task)
+        assertEquals(prompt.templateChangeText(ChatToolReply.generationPrompt(TemplateTalk.CHANGE_REQUEST, TemplateTalk.CHANGE_BRIEF, "Готово.", emptyList(), host = AppFilePrompt.hostLines(prompt.pictureLevel(spoken = true), prompt.templateTelling("child7"))), ship), task)
         val saved = saved(model, before)
         assertEquals(listOf(shipWithS4(), NAIL), listOf(appFileOf(saved), shipSubject(saved)))
         assertEquals(listOf(count), TemplateTalk.libraryMarks(phases))
@@ -268,7 +268,7 @@ class StageChangeWorkflowTest {
             val text = talk.calls[1].turns.single().text
             assertTrue(text, text.startsWith("User request: ${TemplateTalk.HEART_CHANGE}\nReady pictures of the base that may fit this request") && "\n- body.human.heart (picture): " in text)
             val (task, count) = TemplateTalk.withoutLibrary(text)
-            assertEquals(prompt.templateChangeText(ChatToolReply.generationPrompt(TemplateTalk.HEART_CHANGE, TemplateTalk.CHANGE_BRIEF, "Готово.", emptyList(), host = prompt.pictureLevel(spoken = true)), ship), task)
+            assertEquals(prompt.templateChangeText(ChatToolReply.generationPrompt(TemplateTalk.HEART_CHANGE, TemplateTalk.CHANGE_BRIEF, "Готово.", emptyList(), host = AppFilePrompt.hostLines(prompt.pictureLevel(spoken = true), prompt.templateTelling("child7"))), ship), task)
             assertEquals(phases.toString(), listOf(count), TemplateTalk.libraryMarks(phases))
             assertTrue(phases.toString(), phases.any { it == "library_candidates:$count words" || it == "library_candidates:$count vectors" })
         }

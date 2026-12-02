@@ -8,6 +8,7 @@ import { ICON_NAMES } from "../src/core.js";
 import { HOST_ICONS } from "../src/icons.js";
 import { BUDGET, TEMPLATE_HEAD } from "../src/template.js";
 import { compileStep } from "../src/compile.js";
+import { WALKS } from "../src/form-base.js";
 import { LIBRARY, entryOf, useEntries } from "../src/library.js";
 import * as prompts from "../prompt.js";
 import { PROMPT as SECTIONS, changeText, repairText } from "../prompt.js";
@@ -24,8 +25,8 @@ const optionsIn = (text) => [...new Set([...text.matchAll(/\b([A-Za-z]+)=/g)].ma
 /** A task text of prompt.json with each placeholder filled one time, as the host fills it. */
 const fill = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (_, key) => values[key]);
 
-test("prompt: the file has the sections System, Repair, Dialogue, Change, Template, Template library, Template photos, Template repair, Template change, Template rest, and Template data", () => {
-  expect(Object.keys(SECTIONS)).toEqual(["System", "Repair", "Dialogue", "Change", "Template", "Template library", "Template photos", "Template repair", "Template change", "Template rest", "Template data"]);
+test("prompt: the file has the sections System, Repair, Dialogue, Change, Template, Template library, Template photos, Template repair, Template change, Template rest, Template data, Telling, and Telling listeners", () => {
+  expect(Object.keys(SECTIONS)).toEqual(["System", "Repair", "Dialogue", "Change", "Template", "Template library", "Template photos", "Template repair", "Template change", "Template rest", "Template data", "Telling", "Telling listeners"]);
   // The section Template library is one line over the candidates that the host puts in (stage 6, S3), so it is short.
   for (const [name, text] of Object.entries(SECTIONS)) expect([name, text.length > (name === "Template library" ? 40 : 100)]).toEqual([name, true]);
   expect(SECTIONS["Template library"]).toContain("{{candidates}}");
@@ -66,10 +67,10 @@ test("svg pictures: the task text of a screen call carries the level of drawing 
 
 test("prompt.json (task 1): it holds each section of prompt.md and the two templates, and a filled template is the text that the model check sends", () => {
   const asset = promptAsset();
-  expect(Object.keys(asset)).toEqual(["system", "repair", "dialogue", "change", "repairTask", "changeTask", "template", "templateLibrary", "templatePhotos", "templateRepairTask", "templateChangeTask", "templateRestTask", "templateHead", "templateData", "dataHead", "pictureLevels"]);
+  expect(Object.keys(asset)).toEqual(["system", "repair", "dialogue", "change", "repairTask", "changeTask", "template", "templateLibrary", "templatePhotos", "templateRepairTask", "templateChangeTask", "templateRestTask", "templateHead", "templateData", "dataHead", "pictureLevels", "telling", "templateTelling"]);
   expect([asset.system, asset.repair, asset.dialogue, asset.change, asset.template]).toEqual([SECTIONS.System, SECTIONS.Repair, SECTIONS.Dialogue, SECTIONS.Change, SECTIONS.Template]);
   // templateHead is the source of the pattern of a first line, not a text of the prompt, so it is short. pictureLevels holds a text for each level.
-  const { templateHead, dataHead, templateLibrary, pictureLevels, ...texts } = asset;
+  const { templateHead, dataHead, templateLibrary, pictureLevels, telling, templateTelling, ...texts } = asset;
   expect(templateLibrary).toBe(SECTIONS["Template library"]);
   expect(templateHead).toBe(TEMPLATE_HEAD.source);
   expect(new RegExp(dataHead).test('chart("T", lang="en")') && !new RegExp(dataHead).test('scene("T", lang="en")')).toBe(true);
@@ -282,7 +283,7 @@ test("theBundleReadsATemplate", async () => {
 test("theRestSectionChangesNoHash", () => {
   // The hashes of the free records and of the records of gate 2b: the rest section came after them.
   const { PROMPT_HASH, TEMPLATE_HASH, hashOf } = prompts, rest = SECTIONS["Template rest"];
-  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "49db5430614c"]);
+  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "0a016617fa44"]);
   expect(rest?.length).toBeGreaterThan(100);
   const copy = { ...SECTIONS, "Template rest": `${rest} Write it.` };
   expect([hashOf(["System", "Repair", "Dialogue", "Change"], copy), hashOf(["Template", "Template repair", "Template change"], copy)]).toEqual([PROMPT_HASH, TEMPLATE_HASH]);
@@ -299,7 +300,7 @@ const DATA_EXAMPLES = [...DATA.matchAll(/^Request: (.*)\n((?:Source \[\d+\] exce
 
 test("the data family has its own section and hash, and the explain sections and hashes stay (block 2 plan, D1)", () => {
   const { PROMPT_HASH, TEMPLATE_HASH, DATA_HASH, hashOf } = prompts;
-  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "49db5430614c"]);
+  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "0a016617fa44"]);
   expect(DATA_HASH).toBe(hashOf(["Template data", "Template repair", "Template change"]));
   expect([DATA_HASH === TEMPLATE_HASH, DATA_HASH === PROMPT_HASH]).toEqual([false, false]);
   // The explain prompt does not grow: it names no data form.
@@ -338,4 +339,49 @@ test("motion takes the template: a first screen gets a play line, a change adds 
   const steps = await Promise.all(parts.map(([, reply]) => compileStep({ text: reply, plan: null, read: true, previous: null, cap: 65536 })));
   expect(steps.map((step) => [step.result.faults, step.result.kept.split("\n").filter((line) => line.startsWith("say")).length])).toEqual([[[], 3], [[], 4]]);
   expect(parts[1][1]).toContain('part("flame", 150, 64)');
+});
+
+// The telling plan of 2026-12-02: the rules of telling are one text for each source of spoken text, with a part for each listener (T6).
+const TELLING = SECTIONS.Telling ?? "", LISTENERS = [...(SECTIONS["Telling listeners"] ?? "").matchAll(/^- (\w+), ([^:]+): (.+)$/gm)];
+const fitOf = (key) => LISTENERS.find(([, one]) => one === key)?.[3] ?? "";
+
+test("T6: the rules of telling are one shared text with a part for each listener, and the asset holds them filled for each listener", () => {
+  const asset = promptAsset();
+  expect(LISTENERS.map(([, key]) => key)).toEqual(Object.keys(WALKS));
+  expect(Object.keys(asset.telling)).toEqual(Object.keys(WALKS));
+  for (const [, key, name, fit] of LISTENERS) {
+    expect(asset.telling[key]).toBe(TELLING.replace("{{listener}}", name).replace("{{fit}}", fit));
+    const { steps, say } = WALKS[key];
+    expect(asset.templateTelling[key]).toBe(`${asset.telling[key]}\nA walk on this screen has at most ${steps} steps, and each narration line has at most ${say} characters.`);
+  }
+  // No rule names a topic: the rules hold no quoted example and no placeholder of a topic.
+  for (const text of [TELLING, SECTIONS["Telling listeners"]]) expect(/[«»"“”]/.test(text)).toBe(false);
+  for (const text of Object.values(asset.telling)) expect(text).not.toMatch(/\{\{/);
+});
+
+test("T3, T4, T4a, T7: the rules give the direct answer first, then each link, nothing untrue, and the fit of the listener", () => {
+  expect(TELLING).toContain("The direct answer comes first, in one plain sentence");
+  expect(TELLING).toContain("never hold the answer back");
+  expect(TELLING).toContain("Never jump from a cause to a result that needs a step between them");
+  expect(TELLING).toContain("Never say a thing that is not true to make a sentence shorter or simpler: leave a detail out before you bend it");
+  expect(TELLING).toContain("Never use a fixed opening, a fixed ending");
+  // T4a: a small child hears no term in the direct answer and one picture of its life from the first step on, and an adult a plain explanation of each term.
+  for (const key of ["child4", "child7"]) {
+    expect([key, fitOf(key)]).toEqual([key, expect.stringContaining("No term in the direct answer")]);
+    expect([key, fitOf(key)]).toEqual([key, expect.stringContaining("in the first step, and bring the same picture back in at least two later steps")]);
+  }
+  for (const key of ["child4", "child7"]) expect([key, fitOf(key)]).toEqual([key, expect.stringContaining("also no word of science for what happens")]);
+  // The direct answer is one plain sentence with no detail, so a term of an older listener comes there only with its meaning in the same sentence.
+  for (const key of ["teen", "adult"]) {
+    expect([key, fitOf(key)]).toEqual([key, expect.stringContaining("one plain explanation at its first use")]);
+    expect([key, fitOf(key)]).toEqual([key, expect.stringContaining("In the direct answer, a term comes only when the same sentence says in plain words what it means")]);
+  }
+  // The last link reaches what the question asks, so no walk stops one step before its answer.
+  expect(TELLING).toContain("The walk ends at the thing that the question asks about");
+  // T4: the narration of a screen owns the why, and a question why or how always gets a walk whose first step does not repeat the answer.
+  expect(TEMPLATE).toContain("A question why or how always gets steps or parts with say1 to sayN");
+  expect(TEMPLATE).toContain("say1 does not repeat the answer");
+  expect(TEMPLATE).toContain("Never put a reason into a second sentence of a line");
+  // The walks of the examples tell a link in each step, and no step starts with a flat look-here.
+  expect(TEMPLATE).not.toMatch(/say\d+ = "(Смотри|Посмотри|Look|Watch)\b/);
 });

@@ -2266,13 +2266,36 @@ class CloudWorkflowTest {
             assertTrue(server.failures.toString(), server.failures.isEmpty())
         }
         val (typed, spoken, male) = bodies.map { it.getJSONArray("messages").getJSONObject(0).getString("content") }
-        assertTrue("For screen, text is one short spoken sentence in the language of the request: the short answer. It names no part, no step, and no control." in spoken)
+        // The telling plan of 2026-12-02 (T3, way A): the routing text of a screen is the direct answer only, and the screen owns the why.
+        assertTrue(spoken, "For screen, text is one plain spoken sentence in the language of the request: the direct answer only, with no chain of " +
+            "reasons and no detail, because the screen explains why." in spoken)
+        assertTrue(spoken, "It names no part, no step, and no control." in spoken)
         assertFalse("one to three" in spoken)
         assertTrue(ChatToolReply.spokenAddress(LiveVoice.FEMALE) in spoken)
         assertFalse("«ты»" in typed)
         // Views job, part 3: with the male voice, Alphy speaks of itself in the masculine form.
         assertTrue(male, ChatToolReply.spokenAddress(LiveVoice.MALE) in male && "«я показал»" in male)
         assertFalse(male, "feminine" in male)
+    }
+
+    /**
+     * The telling plan of 2026-12-02 (T2, T6, and T7): a spoken request gets the rules of telling of the listener of «Кто слушает» in its
+     * routing step, its grounded decision, and its answer step, one shared text, and a typed request gets none. The answer step also asks for
+     * the direct answer first and then the why by links.
+     */
+    @Test fun aSpokenRequestTellsByTheRulesOfItsListener() {
+        val listener = com.alpha.assistant.voice.VoiceSettings(app, ISOLATED_VOICE).listener
+        val telling = com.alpha.assistant.tools.appfile.AppFilePrompt.load(app).telling(listener.key)
+        val (routing, answer) = routedAfter(emptyList(), "Почему небо голубое?", spoken = true).map { it.json.turns().first().second }
+        assertTrue(routing, telling in routing)
+        assertTrue(answer, telling in answer && "The first sentence gives the direct answer in plain words." in answer)
+        val typed = routedAfter(emptyList(), "Почему небо голубое?", spoken = false).map { it.json.turns().first().second }
+        assertTrue(typed.toString(), typed.none { "Rules of telling" in it || "The first sentence gives the direct answer" in it })
+        fun screen(text: String, brief: String) = JSONObject(decision(text, "screen", "required", brief)).put("show", false).put("family", "explain").toString()
+        val (requests, _) = searched(cleanChatRequest("Почему сегодня такой красный закат?").copy(voiceScreen = true, spokenContext = emptyList(), telling = telling),
+            screen("Закат красный из-за пыли.", "A red sunset."), screen("Закат красный из-за пыли [1].", "A red sunset [1]."))
+        val grounded = requests.single { it.stage == "grounded" }.json.turns().first().second
+        assertTrue(grounded, telling in grounded)
     }
 
     /**

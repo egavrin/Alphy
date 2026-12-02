@@ -20,7 +20,11 @@ internal class AppFilePrompt(val system: String,
     /** The section Template library with its placeholder {{candidates}} (stage 6, S3). */ private val templateLibrary: String,
     /** The section Template photos: the host line that offers the template photos when the screen can show web photos (photo skip, R2). */
     val templatePhotos: String,
-    /** The level text of a picture for each mode: simple and medium (kit/prompt.js LEVELS). */ private val pictureLevels: Map<String,String>) {
+    /** The level text of a picture for each mode: simple and medium (kit/prompt.js LEVELS). */ private val pictureLevels: Map<String,String>,
+    /** The rules of telling for each listener key (kit/prompt.js tellingText): one shared text with the part of the listener (T6). */
+    private val tellings: Map<String,String>,
+    /** The rules of telling of a template call for each listener key, with the walk of that listener (kit/prompt.js templateTellingText). */
+    private val templateTellings: Map<String,String>) {
     /** TEMPLATE_HEAD of kit/src/ready.js. */
     private val head=Regex(templateHead)
     /** DATA_HEAD of kit/src/ready.js. */
@@ -52,6 +56,18 @@ internal class AppFilePrompt(val system: String,
      * puts it: simple for a spoken request, so its picture comes fast, and medium for a typed one (the owner's settings of 2026-11-30).
      */
     fun pictureLevel(spoken: Boolean)=pictureLevels.getValue(if(spoken) "simple" else "medium")
+    /**
+     * The rules of telling of the listener [key] (voice/VoiceSettings.kt Listener): the voice session, the routing step, the grounded decision,
+     * the answer step, and the idea call of a spoken request get them (the telling plan of 2026-12-02, T2).
+     */
+    fun telling(key: String)=tellings.getValue(key)
+    /** The host line of a template call with the rules of telling of the listener [key] and its walk, which the kit checks (T5). */
+    fun templateTelling(key: String)=templateTellings.getValue(key)
+    /**
+     * The listener key of the template task [task]: the key whose [templateTelling] the task holds, or null. The kit checks a new screen
+     * against the walk that its call was told, so the limits and the text never differ.
+     */
+    fun listenerIn(task: String)=templateTellings.entries.firstOrNull {it.value in task}?.key
     /** True for a form of the data family: compare, table, chart, plot, or nodata. */
     fun isData(appFile: String)=dataHead.containsMatchIn(appFile.lineSequence().firstOrNull {it.isNotBlank()}.orEmpty())
 
@@ -62,8 +78,10 @@ internal class AppFilePrompt(val system: String,
             AppFilePrompt(it.getString("system"),it.getString("dialogue"),it.getString("repairTask"),it.getString("changeTask"),it.getString("template"),
                 it.getString("templateRepairTask"),it.getString("templateChangeTask"),it.getString("templateRestTask"),it.getString("templateHead"),
                 it.getString("templateData"),it.getString("dataHead"),it.getString("templateLibrary"),it.getString("templatePhotos"),
-                it.getJSONObject("pictureLevels").let {levels -> levels.keys().asSequence().associateWith(levels::getString)})
+                texts(it.getJSONObject("pictureLevels")),texts(it.getJSONObject("telling")),texts(it.getJSONObject("templateTelling")))
         }.also {loaded=it}
+        /** The texts of a JSON object of texts by key. */
+        private fun texts(json: JSONObject)=json.keys().asSequence().associateWith(json::getString)
         /** The first line of a screen of web photos (kit/templates/photos.js): the host shows its photos in the place of the picture (photo skip, R3). */
         private val PHOTOS_HEAD=Regex("""^\s*photos\s*\(""")
         /** True for a screen of web photos: [appFile] is a template file of the template photos. */

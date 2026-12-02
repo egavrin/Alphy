@@ -214,6 +214,7 @@ A screen entry has the fields of a picture, with these rules:
 - Set `source` to `{"made": "written", "credit": "", "link": ""}`.
 - Set `file` to `screen.plan` after `ages`, and set `status` to `filled` when the file is ready.
 - Use `opener` for a short sentence that the voice says when the screen opens with no model call.
+- Write the opener as the direct answer or as what the screen shows, in one sentence. Write each narration line as one link of the reasoning: what the screen shows now and why it follows. Follow the rules of telling of `kit/prompt.md`, section "Telling".
 - Write no `box`, `focus`, `parts`, or `layers`.
 - Describe the picture, the control, and its purpose in `recipe`.
 - Name each picture of the base by its id in `recipe`.
@@ -405,6 +406,8 @@ It has these more fields:
 | `data` | no | Up to four JSON data files. Each item has `file` and `source`. |
 | `actions` | after the fill | At most 6 actions: `id` (a string of `scene.js`), `names` (the label of the action in each language, at most 40 characters), and `line` (what it does, in each language). |
 | `opener` | after the fill | One short sentence in each language that offers the scene, at most 120 characters. |
+
+Write the opener as the direct answer or as what the scene shows, in one sentence. Write each action line as one link of the reasoning: what the scene shows now and why it follows. Follow the rules of telling of `kit/prompt.md`, section "Telling".
 
 Give the source, the credit, and the link of each texture. The app shows them in the settings row «Лицензии».
 The field `source` of the entry is the source of `scene.js`, such as `{"made": "written", "credit": "Alphy", "link": ""}`.

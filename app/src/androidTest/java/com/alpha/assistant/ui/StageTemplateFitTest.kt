@@ -244,7 +244,10 @@ class StageTemplateFitTest {
             // A play scene and a diagram of 8 parts with the longest permitted texts (block 2 plan, C5).
             "play-caps", "parts-caps",
             // Steps and a play control together at the caps (stage 7, fix list 1, F4).
-            "steps-play-caps")
+            "steps-play-caps",
+            // The longest walks of the telling plan of 2026-12-02 (T5): 8 steps of 90 characters for a small child, and 6 of 140 for an adult.
+            // Under the default listener each gets one repair call, which gives the same file, so the stored file is the reply.
+            "steps8-caps", "steps-caps140")
         /** The forms of the data family (block 2 plan, stage 5). */
         val DATA_FORMS = setOf("compare", "table", "chart", "nodata")
     }

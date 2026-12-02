@@ -10,7 +10,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LEVELS, PROMPT, changeText, repairText, templateChangeText, templateRepairText, templateRestText } from "./prompt.js";
+import { LEVELS, PROMPT, changeText, repairText, templateChangeText, templateRepairText, templateRestText, tellingText, templateTellingText } from "./prompt.js";
+import { WALKS } from "./src/form-base.js";
 import { DATA_HEAD, TEMPLATE_HEAD } from "./src/ready.js";
 import { runtime } from "./src/emit.js";
 import { useEntries } from "./src/library.js";
@@ -154,7 +155,8 @@ export const promptAsset = () => ({ system: PROMPT.System, repair: PROMPT.Repair
   repairTask: repairText({ task: "{{task}}", plan: "{{plan}}", faults: ["{{faults}}"] }), changeTask: changeText({ request: "{{request}}", plan: "{{plan}}" }),
   template: PROMPT.Template, templateLibrary: PROMPT["Template library"], templatePhotos: PROMPT["Template photos"], templateRepairTask: templateRepairText({ task: "{{task}}", plan: "{{plan}}", faults: ["{{faults}}"] }),
   templateChangeTask: templateChangeText({ request: "{{request}}", plan: "{{plan}}" }), templateRestTask: templateRestText({ task: "{{task}}", plan: "{{plan}}" }),
-  templateHead: TEMPLATE_HEAD.source, templateData: PROMPT["Template data"], dataHead: DATA_HEAD.source, pictureLevels: LEVELS });
+  templateHead: TEMPLATE_HEAD.source, templateData: PROMPT["Template data"], dataHead: DATA_HEAD.source, pictureLevels: LEVELS,
+  telling: Object.fromEntries(Object.keys(WALKS).map((key) => [key, tellingText(key)])), templateTelling: Object.fromEntries(Object.keys(WALKS).map((key) => [key, templateTellingText(key)])) });
 
 /** The plan files of a directory. */
 export const plansIn = (directory) => readdirSync(directory).filter((name) => name.endsWith(".plan")).map((name) => join(directory, name));

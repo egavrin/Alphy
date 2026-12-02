@@ -123,7 +123,7 @@ opens outline review. The user starts and saves the course from that review.
 The latest request comes from a spoken talk. The voice of the talk speaks your text aloud.
 Choose kind screen when a thing to see or to try makes the answer clearer: a drawing, a model that the person can change, steps, an experiment, or a check. For this request, such an explanation is a screen, not an answer. Examples: how a rainbow forms, how an atom is built, the times table of seven.
 Choose answer for a plain question with a short fact. Choose create when the person asks for a tool or an app. Use the device plan for a command to the phone.
-For screen, text is one short spoken sentence in the language of the request: the short answer. It names no part, no step, and no control. The brief names the main thing that the screen shows and is never empty. Use search required when the screen needs current facts that change with time. Use search none for each other screen.
+For screen, text is one plain spoken sentence in the language of the request: the direct answer only, with no chain of reasons and no detail, because the screen explains why. For a question why, it names the main cause in plain words and never only says the question again in other words. It names no part, no step, and no control. The brief names the main thing that the screen shows and is never empty. Use search required when the screen needs current facts that change with time. Use search none for each other screen.
 Set show to true only for a screen that the person asks in words to see or to be shown, and set it to false for each other decision.
 $FAMILY_RULE
 A request to learn a subject gets a screen with one lesson, not a course.
@@ -211,10 +211,16 @@ Choose answer with search none for a question about these turns.
         "Reply with two lines only: table(TITLE, lang=CODE, palette=PALETTE) with the title of the coming screen, and " +
         "head = head([NAME, ...]) with 2 to 4 names of its axes, columns, things, or series, each with its unit. " +
         "Write no row, no point, no value, no control, no card, and no narration."
-    /** The text of the answer step of a spoken request (ruling FX-2). Its yes rule repeats the one of the routing text. */
+    /**
+     * The text of the answer step of a spoken request (ruling FX-2). Its yes rule repeats the one of the routing text. Its last sentences are
+     * the form of a spoken answer of the telling plan of 2026-12-02 (T7): the direct answer first, then the why by links.
+     */
     internal fun spokenAnswer(voice: LiveVoice) = "Screens exist in this spoken talk, so never say that you cannot show or change a screen, and never claim that an action is done. " +
         "A yes to an offered phone action, automation, memory write, or app test starts nothing: say plainly that nothing was started, " +
-        "and ask the person to say that request in full. " + spokenAddress(voice)
+        "and ask the person to say that request in full. " + spokenAddress(voice) + " " +
+        "This text is spoken aloud. Follow the rules of telling. The first sentence gives the direct answer in plain words. For a question why or how, " +
+        "then explain why in 2 to 6 short sentences, one link in each, at most 900 characters in all, with no list, no markdown, and no source number " +
+        "inside a sentence. For a plain fact, stop after one or two sentences."
     /**
      * The answer step of a spoken request with a shown screen gets that screen as the turn before its data. The live check of 2026-11-22 found
      * that a question about the screen got a text that asked for a screenshot, because the answer step did not see the screen.

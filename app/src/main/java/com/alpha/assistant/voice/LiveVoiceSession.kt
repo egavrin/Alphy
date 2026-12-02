@@ -86,6 +86,8 @@ internal interface LiveVoiceHost {
     fun history(): List<Message>
     /** The voice of «Голос ассистента» for the session start (views job, part 3). */
     fun liveVoice(): LiveVoice = LiveVoice.FEMALE
+    /** The rules of telling of «Кто слушает» for the session start (the telling plan of 2026-12-02, T2), or none. */
+    fun telling(): String = ""
     /** A hand-off. [request] is blank when no request text arrived within [LiveTiming.requestWaitMs] (spec 5.5.2). */
     fun delegation(id: String, request: String)
     fun turn(turn: UserTurn)
@@ -260,7 +262,7 @@ internal class LiveVoiceSession(
                 if (account == null || account.provider != AiProvider.OPENAI) { end(string(R.string.live_voice_openai_only), settingsRequired = true); return@launch }
                 val url = liveUrl(endpoints)
                 // Before the connect, so a failed read leaves no open socket (review m9).
-                val first = LiveProtocol.start(host.history(), triggers, host.liveVoice())
+                val first = LiveProtocol.start(host.history(), triggers, host.liveVoice(), host.telling())
                 val device = audio().also { live = it }
                 if (captureMuted) device.setCaptureMuted(true)
                 if (!device.open({ block -> onMain(token) { captured(block) } }, { onMain(token) { end(string(R.string.live_voice_focus_lost)) } })) {

@@ -9,7 +9,7 @@ import { report } from "./check.js";
 import { handle, kitOf, screen } from "./run.js";
 import { dataOf, emit } from "./emit.js";
 import { nextState } from "./change.js";
-import { blocksOf, buildTemplate, checkData, expandTemplate, isTemplateFile, mergeTemplate, readTemplate } from "./template.js";
+import { BUDGET, WALKS, blocksOf, buildTemplate, checkData, expandTemplate, isTemplateFile, mergeTemplate, readTemplate, walkFaults } from "./template.js";
 import { LIBRARY, useEntries } from "./library.js";
 import { NEAT_FORMS, neatFaults } from "./neat.js";
 
@@ -58,8 +58,11 @@ function frameOf(definition, state, holds) {
  * A new template screen of a form that draws shapes (neat.js NEAT_FORMS) gets the neatness check when check is true: neat holds its faults, and faults
  * holds them too, after the other faults, so the one repair call gets them. A neat fault never takes the definition. Only compileStep gives the check,
  * to a new screen of the model: a ready screen of the base (a take), a preview, a change, and the other callers (the content build) get none.
+ * With the check, listener is the key of the listener of the host (form-base.js WALKS): a new template screen past the walk of that listener gets
+ * the faults of template.js walkFaults after the other faults. They never take a line or the definition. A call with no listener, such as a
+ * data screen, gets the walk of BUDGET (BUDGET.steps steps of BUDGET.say characters), because the kit cuts no line.
  */
-export async function compileAppFile(text, previous, preview = false, check = false) {
+export async function compileAppFile(text, previous, preview = false, check = false, listener = null) {
   const storedTemplate = isTemplateFile(previous?.appFile), template = isTemplateFile(text) && buildTemplate(text, storedTemplate ? previous.appFile : null, build, preview);
   const stored = storedTemplate ? { ...previous, appFile: expandTemplate(readTemplate(previous.appFile), new Set()) } : previous;
   const { file, emitted, ...built } = template ? template.built : build(text), result = { ...built, blockedBySavedData: false, savedDataMismatch: false };
@@ -67,6 +70,10 @@ export async function compileAppFile(text, previous, preview = false, check = fa
   if (template && check && !preview && !stored && result.definition && NEAT_FORMS.includes(template.word)) {
     const neat = neatFaults(result.definition, readTemplate(template.kept));
     Object.assign(result, { neat, faults: [...result.faults, ...neat] });
+  }
+  if (template && check && !preview && !stored && result.definition) {
+    const walk = Object.hasOwn(WALKS, listener ?? "") ? WALKS[listener] : { steps: BUDGET.steps, say: BUDGET.say };
+    result.faults = [...result.faults, ...walkFaults(template.kept, walk)];
   }
   const framed = (out) => (out.definition ? { ...out, frame: frameOf(out.definition, out.state ?? out.definition.initialState, preview && template ? template.holds : "whole") } : out);
   if (!stored || !result.definition) return framed({ ...result, state: null });
@@ -164,8 +171,10 @@ export function patchAppFile(plan, reply) {
  * before the compile, and result.rejected is the value that no excerpt holds, or null.
  * entries are the catalog items of the content base that the texts of the call name (library.js useEntries). The host gives them with each
  * call. With no entries, the kit keeps the entries that it has: none in the bundle, the base of content/index in a run of the sources.
+ * listener is the key of the listener of a template call of the host (form-base.js WALKS), or null: compileAppFile gives a new screen past its
+ * walk the faults of that walk, so the one repair call gets them (the telling plan of 2026-12-02, T5).
  */
-export async function compileStep({ text, plan, read, previous, cap, data = null, entries = null }) {
+export async function compileStep({ text, plan, read, previous, cap, data = null, entries = null, listener = null }) {
   if (entries) useEntries(entries);
   const reply = read ? readPlanReply(text) : { kind: "plan", text };
   if (reply.kind !== "plan") return reply;
@@ -173,7 +182,7 @@ export async function compileStep({ text, plan, read, previous, cap, data = null
   if (taken.fault) return { kind: "plan", text: reply.text, result: { faults: [taken.fault], notes: [], definition: null, language: null, hole: false,
     blockedBySavedData: false, savedDataMismatch: false, state: null } };
   const { text: merged, rejected } = data ? checkData(taken.text, data) : { text: taken.text, rejected: null };
-  const result = merged.length > cap ? null : await compileAppFile(merged, taken.id ? null : storedOf(previous), false, !taken.id);
+  const result = merged.length > cap ? null : await compileAppFile(merged, taken.id ? null : storedOf(previous), false, !taken.id, listener);
   if (result && taken.id) result.taken = taken.id;
   // A repair of a new template screen whose only faults were neat faults never costs a line: when the reply breaks a line of the plan, the plan stays.
   if (result && plan !== null && !previous && !taken.id && isTemplateFile(plan) && (!result.definition || result.leftOut?.length)) {

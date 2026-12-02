@@ -14,10 +14,10 @@ const PLAY_SECONDS = 120;
 const SHAPE = new RegExp(`^s(?:${Array.from({ length: BUDGET.shapes }, (_, index) => index + 1).join("|")})$`);
 const number = (slot) => ({ slot, type: "number" });
 /**
- * The options of a choice or the steps of a steps control: 2 to 6 labels, each within the cap of their number (optionsFault). Both fill the
+ * The options of a choice (2 to 6) or the steps of a steps control (2 to BUDGET.steps): labels, each within the cap of their number (optionsFault). Both fill the
  * inline choice of the ready plan (stage A, J3). The host tells the steps from the speeds of the play row by the row of the play button.
  */
-const labels = (what, word, slot) => ({ slot, type: "list", what, word, least: 2, most: BUDGET.options });
+const labels = (what, word, slot, most = BUDGET.options) => ({ slot, type: "list", what, word, least: 2, most });
 const START = { slot: "start", type: "word", optional: true };
 
 /**
@@ -122,7 +122,9 @@ export const SCENE = {
     { ...CONTROL_LINE, form: `the control of scene is ${CONTROL}`,
       // A steps control is a choice whose start is its answer step, by default the last step (decision 3).
       forms: { slider: [CONTROL_LABEL, number("min"), number("max"), number("step"), number("start")], choice: [CONTROL_LABEL, labels("choice control", "option", "options"), START],
-        steps: [CONTROL_LABEL, labels("steps control", "step", "options"), START], parts: partsFault },
+        steps: [CONTROL_LABEL, labels("steps control", "step", "options", BUDGET.steps), START], parts: partsFault },
+      // A steps control is a walk of reasoning, so the walk of the listener caps its steps (template.js walkFaults). A diagram walks the parts of a thing.
+      told: ["steps"],
       // The kit adds mark=$/v to the object of a diagram, so only the other forms need a line that reads $/v.
       unread: { forms: ["slider", "choice", "steps"], fault: "the control changes nothing on the screen, because no line reads $/v. Make a part read $/v, such as visible=$/v > 2" },
       walk: (tree, { parts, lang }) => (tree.name === "steps" ? tree.args[1].items.length : tree.name === "parts" ? diagramOf(parts, tree, lang).steps?.length ?? 0 : null) },

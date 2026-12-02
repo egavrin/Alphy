@@ -142,6 +142,44 @@ class StageTemplateWorkflowTest {
         }
     }
 
+    /**
+     * The telling plan of 2026-12-02 (T2 and T5): with the listener a child of 4 to 6, the routing step and the template call get the rules of
+     * telling of that listener. Each step line of 110 characters is past the walk of 90 characters, so one repair call asks for shorter lines.
+     * The repair gives the same lines, and the screen keeps each line whole: the kit never cuts a line inside its reasoning.
+     */
+    @Test fun aStepLinePastTheWalkOfTheListenerGetsOneRepairAndStaysWhole() {
+        com.alpha.assistant.voice.VoiceSettings(fixture.context, fixture.voiceStore).listener = com.alpha.assistant.voice.Listener.CHILD_4_6
+        val steps = appFilePlan("template/steps-caps")
+        val talk = TemplateTalk(AgentScriptProvider(steps))
+        shell.live(talk) { _, model, phases ->
+            val app = shell.screen(model)
+            assertEquals(List(2) { APP_FILE_TEMPLATE }, talk.stages)
+            assertEquals(prompt.telling("child4"), talk.decisions.first().telling)
+            assertTrue(prompt.templateTelling("child4") in talk.calls[0].turns.single().text)
+            val repair = talk.calls[1].turns.single().text
+            assertTrue(repair, "say1: the line has 110 characters, and its cap for this listener is 90" in repair)
+            assertEquals(steps, shell.finalFile(model, app.id))
+            assertTrue(phases.toString(), "template_outcome:partial1" in phases)
+        }
+    }
+
+    /**
+     * T5: the narration of a caption scene comes after its head is on the stage, so no repair call runs for it. Its line of 107 characters is
+     * past the walk of a child of 4 to 6, and the stored scene keeps it whole (AppFileSteps.narrated).
+     */
+    @Test fun aNarrationPastTheWalkAfterTheHeadStaysWhole() {
+        com.alpha.assistant.voice.VoiceSettings(fixture.context, fixture.voiceStore).listener = com.alpha.assistant.voice.Listener.CHILD_4_6
+        val say = "White light enters the glass, and each color bends by its own angle, so the colors fan out on the far side."
+        val scene = appFilePlan("template/scene-caps").trimEnd() + "\nsay = \"$say\"\n"
+        val talk = TemplateTalk(AgentScriptProvider(scene))
+        shell.live(talk) { _, model, phases ->
+            val app = shell.screen(model)
+            assertEquals(listOf(APP_FILE_TEMPLATE), talk.stages)
+            assertEquals(scene, shell.finalFile(model, app.id))
+            assertTrue(phases.toString(), "template_outcome:clean0" in phases)
+        }
+    }
+
     // The faulty first line stays faulty after its repair, so no part can show.
     @Test fun aWholeFaultRunsTheFullGeneration() =
         fullGeneration(Scripted.Text(shipWith(ship, SKY_HEAD)), Scripted.Text(SKY_HEAD)) { model, stages, phases ->
@@ -173,8 +211,9 @@ class StageTemplateWorkflowTest {
             assertTrue("a template call of the explain family uses no reasoning", call.noReasoning)
             // The call starts beside the routing call: no brief yet, and no dialogue line. Its ready objects are the count of its trace mark.
             val (task, count) = TemplateTalk.withoutLibrary(call.turns.single().text)
-            // The level of drawing of a picture stands under a spoken request: simple.
-            assertEquals(ChatToolReply.generationPrompt(SCREEN_REQUEST, "", "", emptyList(), host = prompt.pictureLevel(spoken = true)), task)
+            // The level of drawing of a picture stands under a spoken request: simple. The rules of telling of the default listener follow it (T2).
+            assertEquals(ChatToolReply.generationPrompt(SCREEN_REQUEST, "", "", emptyList(),
+                host = AppFilePrompt.hostLines(prompt.pictureLevel(spoken = true), prompt.templateTelling("child7"))), task)
             assertEquals(phases.toString(), listOf(count), TemplateTalk.libraryMarks(phases))
             assertFalse(prompt.dialogue in call.turns.single().text)
             assertEquals(listOf("early_plan_start", "early_plan_used"), phases.filter { it.startsWith("early_plan") })
@@ -354,9 +393,12 @@ internal class TemplateTalk(private val templates: ChatProvider = AgentScriptPro
     private val plans: AgentScriptProvider = AgentScriptProvider(appFilePlan("calc")), private val show: Boolean = false,
     private val hold: Pair<Int, CompletableDeferred<Unit>>? = null) : ChatProvider {
     val calls = CopyOnWriteArrayList<CloudRequest>()
+    /** The requests of the routing step, in their order. */
+    val decisions = CopyOnWriteArrayList<CloudRequest>()
     val stages get() = calls.map { it.generationStage }
     override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
         val stage = request.generationStage
+        if (stage == null) decisions += request
         if (stage != null) {
             if (EARLY_BRIEF in request.turns.last().text && SCREEN_REQUEST !in request.turns.last().text) awaitCancellation()
             if (stage == APP_FILE_TEMPLATE) { calls += request; return templates.respond(key, request, session, emit) }

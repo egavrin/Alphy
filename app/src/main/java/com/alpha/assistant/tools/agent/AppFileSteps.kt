@@ -305,6 +305,8 @@ internal class AppFileSteps(
         fun end(detail: String, outcome: AppFileOutcome) = outcome.also { if (stored == null) phase(AppFileNames.TEMPLATE_OUTCOME, detail, null) }
         // The candidate lines of the task name the entries that the kit gets with each compile and frame of this call (content base plan, C1.4).
         compiler.task = task
+        // The walk that the task tells its listener is the walk that the kit checks (the telling plan of 2026-12-02, T5).
+        compiler.listener = prompt.listenerIn(task)
         var calls = 1
         val streamed = streamed(task, limits, stored, preview, instructions, check, read)
         if (streamed is Streamed.Early) return end("clean0", streamed.outcome)
@@ -402,7 +404,9 @@ internal class AppFileSteps(
             // The host check of the head and the first events of the stored scene hold the slot at this time, and the voice says the opener
             // first, so the narration waits longer for the slot than a compile that the screen waits on.
             if (compilation.status == "BUSY" && tries++ < NARRATION_BUSY_TRIES) { delay(SANDBOX_RETRY_MS); continue }
-            val kept = compilation.kept?.takeIf { compilation.status == "ok" && compilation.faults.isEmpty() && compilation.definition != null } ?: return null
+            // A narration line past the walk of the listener stays whole: the head is on the stage already, so no repair call runs (T5).
+            val clean = compilation.status == "ok" || compilation.status == "faults" && compilation.faults.all(WALK_LINE_FAULT::containsMatchIn)
+            val kept = compilation.kept?.takeIf { clean && compilation.definition != null } ?: return null
             // A nodata head gets the say line of its card (kit D5), and the narration of the reply replaces it.
             return kept.takeIf { it != head && it.lines().filterNot(NARRATION_LINE::matches) == head.lines().filterNot(NARRATION_LINE::matches) }
         }
@@ -411,6 +415,8 @@ internal class AppFileSteps(
     private companion object {
         /** The last line of the head of a new screen: the caption of an explain scene, or the card of a data form. */
         val HEAD_END_LINE = Regex("""(?m)^[ \t]*(?:caption|card)[ \t]*=""")
+        /** The fault of a narration line past the walk of the listener (kit/src/template.js walkFaults). */
+        val WALK_LINE_FAULT = Regex("""^say\d*: the line has \d+ characters, and its cap for this listener is """)
         /** A narration line as the kit keeps it (template.js). */
         val NARRATION_LINE = Regex("""say(?:[1-9]\d*)? = .*""")
     }

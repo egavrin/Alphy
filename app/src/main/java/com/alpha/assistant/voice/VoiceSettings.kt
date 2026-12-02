@@ -8,6 +8,12 @@ import com.alpha.assistant.cloud.LiveVoice
 /** «Источник голоса» (spec 12.2): the phone engine, or the cloud voice of the provider. */
 internal enum class SpeechSource { PHONE, CLOUD }
 
+/**
+ * «Кто слушает» (the telling plan of 2026-12-02, T1): the listener whose rules of telling each spoken explanation follows. [key] names its part
+ * of the rules in kit/prompt.md, section "Telling listeners", and its walk in kit/src/form-base.js WALKS.
+ */
+internal enum class Listener(val key: String) { CHILD_4_6("child4"), CHILD_7_10("child7"), TEEN("teen"), ADULT("adult") }
+
 /** The voice preferences of «Голос» (spec 12.2). [name] is the preference file: the app passes [STORE]. */
 internal class VoiceSettings(context: Context, name: String = STORE) {
     companion object {
@@ -27,6 +33,10 @@ internal class VoiceSettings(context: Context, name: String = STORE) {
     var liveVoice: LiveVoice
         get() = LiveVoice.entries.firstOrNull { it.name == prefs.getString("live_voice", null) } ?: LiveVoice.FEMALE
         set(value) { prefs.edit().putString("live_voice", value.name).apply() }
+    /** «Кто слушает». A child of 7 to 10 by default (the owner's decision of 2026-12-02). The next start of the voice mode takes it. */
+    var listener: Listener
+        get() = Listener.entries.firstOrNull { it.name == prefs.getString("listener", null) } ?: Listener.CHILD_7_10
+        set(value) { prefs.edit().putString("listener", value.name).apply() }
     /** The source for an account of [provider]: «Телефон» when [provider] does not offer the stored source, which stays stored. */
     fun sourceFor(provider: AiProvider?): SpeechSource = source.takeIf { it in speechSources(provider) } ?: SpeechSource.PHONE
 }

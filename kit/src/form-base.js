@@ -11,13 +11,21 @@ import { KINDS } from "./kinds.js";
  * The content budget of each template: texts in characters, lists in items. A text inside the picture (a shape text, a sign) has no fault up to
  * floor(1.25 × cap), because it cannot change the height of the screen. A caption or an item text past its cap is cut after its last whole
  * sentence inside the cap (cut). Each other text past its cap, a long text with no sentence end inside its cap, and a list past its cap are faults.
- * A narration line (say) is cut the same way, and one with no sentence end inside its cap is left out with no fault (template.js).
+ * A narration line (say) is never cut (the telling plan of 2026-12-02, T5): one with no sentence end at its end is left out with no fault
+ * (template.js), and a line or a walk past the caps of its listener (WALKS) is a fault of a new screen that keeps the line whole (compile.js).
+ * steps is the most steps of a steps control, the walk of the longest listener.
  */
-export const BUDGET = { title: 30, control: 28, caption: 110, option: 12, fewOption: 16, sign: 14, text: 28, options: 6, items: 6, shapes: 20, cells: 100, say: 110,
+export const BUDGET = { title: 30, control: 28, caption: 110, option: 12, fewOption: 16, sign: 14, text: 28, options: 6, items: 6, shapes: 20, cells: 100, say: 110, steps: 8,
   // A diagram walks up to 8 parts (block 2 plan, C2), and the name of a part with no entry has at most 16 characters: the stepper shows no name.
   // Stage 7b (R3): a name that the model gives has at most 20 characters, so that "intestino delgado" or "rechte Herzkammer" fits. The kit
   // writes it on one line in the name chip of its part (stage A, K3), and a chip of 20 wide letters fits the width of the picture.
   parts: 8, part: 20 };
+/**
+ * The walk of each listener of the Settings choice «Кто слушает» (the telling plan of 2026-12-02, T5): the most steps of a steps control and the
+ * most characters of a narration line. A small child gets more and shorter steps, and an adult fewer and longer ones. The host gives the key of
+ * the listener with each compile of a new screen (compileStep listener), and build.js writes the caps into the host line of a screen call.
+ */
+export const WALKS = { child4: { steps: 8, say: 90 }, child7: { steps: 7, say: 110 }, teen: { steps: 6, say: 125 }, adult: { steps: 6, say: 140 } };
 /**
  * A sign as the host shows it: never an emoji (C5). A sign with an emoji gives "", so the caller puts the number of the item or the first
  * letter of the name in its place. A word, a number, or a symbol such as "∅" stays.
