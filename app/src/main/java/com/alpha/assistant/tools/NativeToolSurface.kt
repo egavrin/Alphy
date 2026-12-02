@@ -142,6 +142,8 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
     val glides=remember(tool.id,tool.revision) {mutableMapOf<String,SurfaceGlide>()}
     // The shadow budget of each surface for its life on the screen (R8, SurfaceStyle.Budget).
     val budgets=remember(tool.id,tool.revision) {mutableMapOf<String,SurfaceStyle.Budget>()}
+    // The places of the labels of a model on each surface, so a label stays still while the frames of a game or a glide change (SurfaceLabels).
+    val labelPlaces=remember(tool.id,tool.revision) {mutableMapOf<String,SurfaceLabels.Memory>()}
     val glideSequences=remember(tool.id,tool.revision) {mutableMapOf<String,Long>()}
     // The sequence of the last snapshot that a timer event gave: a glide to it is a motion step.
     val motionSequence=remember(tool.id,tool.revision) {java.util.concurrent.atomic.AtomicLong(-1)}
@@ -431,11 +433,12 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
                                 canvas.translate(placement.x.toFloat(),placement.y.toFloat())
                                 val glide=glides[surface.id]?.takeIf {gliding && it.target!=null}
                                 val budget=budgets.getOrPut(surface.id) {SurfaceStyle.Budget()}
-                                if(glide==null) drawSurfaceFrame(canvas,surface,SurfaceStyle.styled(surface,commands,budget),surface.width.toFloat(),surface.height.toFloat(),roleColors,images,clipBox,record,canvasBackground.toArgb())
+                                val labels=labelPlaces.getOrPut(surface.id) {SurfaceLabels.Memory()}
+                                if(glide==null) drawSurfaceFrame(canvas,surface,SurfaceStyle.styled(surface,commands,budget),surface.width.toFloat(),surface.height.toFloat(),roleColors,images,clipBox,record,canvasBackground.toArgb(),labels)
                                 else {
                                     if(glide.running(now))newPicture=true
                                     // The one style comes after the glide mixes the two drawings, so each frame has the style of its own numbers.
-                                    drawSurfaceLayers(canvas,surface,SurfaceStyle.layers(surface,glide.frame(now),glide.shown(now),budget),surface.width.toFloat(),surface.height.toFloat(),roleColors,images,canvasBackground.toArgb(),clipBox,record)
+                                    drawSurfaceLayers(canvas,surface,SurfaceStyle.layers(surface,glide.frame(now),glide.shown(now),budget),surface.width.toFloat(),surface.height.toFloat(),roleColors,images,canvasBackground.toArgb(),clipBox,record,labels=labels)
                                     if(glide.pressEnded(now))metrics?.glideEnded()
                                 }
                             } finally {canvas.restoreToCount(surfaceSaved)}

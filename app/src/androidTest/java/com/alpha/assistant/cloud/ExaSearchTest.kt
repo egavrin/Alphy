@@ -180,6 +180,17 @@ class ExaSearchTest {
         }
     }
 
+    /** Review of 2026-12-02, finding 3: Exa gives the final address of a page in url, and the asked URL in id, so a read page is never unread. */
+    @Test fun aPageReadAtItsFinalAddressIsNotUnread() {
+        val reply = JSONObject().put("results", JSONArray().put(JSONObject().put("id", "https://a.example/1").put("url", "https://www.a.example/1/")
+            .put("title", "A").put("text", "Page text"))).put("statuses", JSONArray().put(JSONObject().put("id", "https://a.example/1").put("status", "success")))
+        LoopbackServer { _, output -> output.jsonResponse(reply) }.use { server ->
+            val (read, unread) = runBlocking { exa(server).contents(EXA_TEST_KEY, listOf("https://a.example/1"), CloudSession()) }
+            assertEquals(listOf("https://www.a.example/1/"), read.map { it.url })
+            assertEquals(emptyList<String>(), unread)
+        }
+    }
+
     @Test fun exaKeyCheckSendsOneSearchOfOneResult() {
         for ((status, expected) in listOf(200 to KeyCheck.ACCEPTED, 401 to KeyCheck.REJECTED, 402 to KeyCheck.NO_CREDIT, 500 to KeyCheck.UNREACHABLE)) {
             LoopbackServer { _, output -> output.jsonResponse(many(1), status) }.use { server ->

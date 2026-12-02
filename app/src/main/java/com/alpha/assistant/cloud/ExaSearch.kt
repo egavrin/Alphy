@@ -120,10 +120,12 @@ internal class ExaSearch(private val endpoints: Endpoints, onHttpCall: (() -> Un
         val body = JSONObject().put("urls", JSONArray(urls)).put("text", JSONObject().put("maxCharacters", 8000)).put("livecrawlTimeout", 5000)
         val reply = post("/contents", key, body, session)
         val failed = reply.optJSONArray("statuses").objects().filter { it.optString("status") != "success" }.mapNotNull { it.opt("id") as? String }.toSet()
-        val read = reply.optJSONArray("results").objects()
+        val results = reply.optJSONArray("results").objects()
             .filter { (it.opt("id") as? String) !in failed && (it.opt("url") as? String) !in failed && (it.opt("text") as? String)?.isNotBlank() == true }
-            .mapNotNull(::source).distinctBy { it.url }
-        return read to urls.filter { url -> read.none { it.url.withoutFragment() == url.withoutFragment() } }
+            .mapNotNull { result -> source(result)?.let { result to it } }
+        // The id of a result is the asked URL, and its url can be the final address (a slash, www, a redirect): a page is read by either one.
+        val asked = results.flatMap { (result, _) -> listOfNotNull(result.opt("id") as? String, result.opt("url") as? String) }.mapTo(HashSet()) { it.withoutFragment() }
+        return results.map { it.second }.distinctBy { it.url } to urls.filter { it.withoutFragment() !in asked }
     }
 
     /**

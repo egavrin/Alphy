@@ -264,6 +264,20 @@ class SurfaceStyleRulesTest {
         assertTrue("the light theme changes nothing", pixels(drawn(AlphaLightColors, word(0.4))).any { it == Color.BLACK })
     }
 
+    /**
+     * Review of 2026-12-02, item 6: S4 gives a faint label an ink that reads, but a text at half alpha or less, such as a shadow copy or a
+     * watermark, is faint on purpose and keeps its color.
+     */
+    @Test fun aTranslucentTextKeepsItsColor() {
+        fun word(color: String) = """[{"type":"rect","x":0,"y":0,"width":200,"height":200,"color":"#ffffff"},""" +
+            """{"type":"text","x":100,"y":100,"size":160,"text":"Ж","align":"center","baseline":"middle","color":"$color"}]"""
+        fun ink(color: String) = pixels(drawn(AlphaLightColors, word(color))).maxOf { ColorUtils.calculateContrast(it, Color.WHITE) }
+        val translucent = ink("#33000000")
+        assertTrue("a translucent word $translucent", translucent < 2.0)
+        val faint = ink("#eeeeee")
+        assertTrue("an opaque faint word $faint", faint >= 4.45)
+    }
+
     /** A frame with its own cover is lit by it, not by the card: no backdrop mark, and no lift in the dark theme. A cover of a role is the card. */
     @Test fun aFrameWithItsOwnCoverHasNoBackdropAndNoLift() {
         val own = """{"type":"rect","x":-150,"y":-150,"width":600,"height":600,"gradient":{"type":"linear","x":150,"y":0,"x2":150,"y2":300,"stops":[{"offset":0,"color":"#afe5fc"},{"offset":1,"color":"surface"}]}}"""

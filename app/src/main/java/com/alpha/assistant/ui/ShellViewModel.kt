@@ -1044,6 +1044,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         var earlyPlan: EarlyPlan? = null,
         /** The frame call during the search of a spoken data screen, and its data call beside the grounded decision (moves A and B). */
         var frame: EarlyPlan? = null, var earlyData: EarlyPlan? = null,
+        /** True after a second search round stopped the data call of the first round: the data screen then makes its data with all sources. */
+        var searchedAgain: Boolean = false,
         /** The search of the ready objects for a spoken screen (stage 6, S1): it starts with the request, and a template call waits for it at most 150 ms. */
         var library: LibraryQuery? = null,
         /** The photo card of a spoken screen with no base picture (photo card plan, R2). */
@@ -2039,7 +2041,15 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         try { ChatToolReply.generationPrompt(user.text, "", "", excerpts, host = host) } catch (_: CloudFailure) { null }
                     if (event.status == "searching" && request.frame == null) request.frame = task(ChatToolReply.SEARCH_FRAME)
                         ?.let { tools.startEarlyPlan(it, it, key, operationId, kind = AppFileNames.EARLY_FRAME) }
-                    if (!event.done || request.earlyData != null) return
+                    if (!event.done) return
+                    // A second search round (spec 7.4) ends after the data call of the first round started with the excerpts that missed the
+                    // facts. That call stops, and the data screen makes its data with the sources of both rounds (review of 2026-12-02, item 1).
+                    request.earlyData?.let { first ->
+                        first.stop()
+                        request.earlyData = null
+                        request.searchedAgain = true
+                    }
+                    if (request.searchedAgain) return
                     request.frame?.freeze()
                     val sources = snapshot.conversations.find { it.id == conversationId }?.messages?.find { it.id == assistant.id }?.sources.orEmpty()
                     val template = task("", sources) ?: return

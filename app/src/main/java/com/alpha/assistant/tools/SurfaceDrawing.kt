@@ -77,8 +77,8 @@ internal fun surfaceTextBoxes(commands: JSONArray): List<RectF> = buildList {
 
 /** Each surface and group restores the native canvas. Each leaf shape owns its paint, and the images of one pass share one paint. */
 internal fun drawSurfaceFrame(canvas: Canvas,surface: ToolSurface,commands: JSONArray,width: Float,height: Float,roleColors: Map<String,Int>,
-    images: Map<String,Bitmap> = emptyMap(),clip: Boolean = true,record: TextCanvas? = null,ground: Int? = null) =
-    drawSurfaceLayers(canvas,surface,listOf(GlideLayer(commands,1f)),width,height,roleColors,images,Color.TRANSPARENT,clip,record,ground)
+    images: Map<String,Bitmap> = emptyMap(),clip: Boolean = true,record: TextCanvas? = null,ground: Int? = null,labels: SurfaceLabels.Memory? = null) =
+    drawSurfaceLayers(canvas,surface,listOf(GlideLayer(commands,1f)),width,height,roleColors,images,Color.TRANSPARENT,clip,record,ground,labels)
 
 /**
  * The layers of a glide frame (SurfaceGlide) in their order. A layer below alpha 1 draws in a layer of its alpha, and an opaque layer first
@@ -87,7 +87,7 @@ internal fun drawSurfaceFrame(canvas: Canvas,surface: ToolSurface,commands: JSON
  * [ground] is the color of the canvas under the drawing when the caller knows it and [background] is clear: a text on no shape stands on it.
  */
 internal fun drawSurfaceLayers(canvas: Canvas,surface: ToolSurface,layers: List<GlideLayer>,width: Float,height: Float,roleColors: Map<String,Int>,
-    images: Map<String,Bitmap>,background: Int,clip: Boolean = true,record: TextCanvas? = null,ground: Int? = null) {
+    images: Map<String,Bitmap>,background: Int,clip: Boolean = true,record: TextCanvas? = null,ground: Int? = null,labels: SurfaceLabels.Memory? = null) {
     val saved=canvas.save()
     // The review of stage 7: one paint for each image draw pass, not one for each image.
     val imagePaint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -98,7 +98,7 @@ internal fun drawSurfaceLayers(canvas: Canvas,surface: ToolSurface,layers: List<
         val lit=layers.any {SurfaceStyle.ownCover(surface,it.commands)}
         val fills=SurfaceFills(ground ?: background.takeIf {Color.alpha(it)==255})
         // S4: the host places the labels of the model first, and [record] takes the lines of an opaque layer (SurfaceLabels).
-        for(layer in layers.map {GlideLayer(SurfaceLabels.placed(surface,it.commands,canvas,record.takeIf {_ -> it.alpha>=1f}),it.alpha,it.opaque)}) {
+        for(layer in layers.map {GlideLayer(SurfaceLabels.placed(surface,it.commands,canvas,record.takeIf {_ -> it.alpha>=1f},labels),it.alpha,it.opaque)}) {
             // [record] takes the texts of an opaque layer only: a layer that fades in or out is not what the frame shows.
             if(layer.alpha>=1f) {drawSurface(canvas,layer.commands,roleColors,images,imagePaint,top=surface,lit=lit,fills=fills,record=record);continue}
             val alpha=Math.round(layer.alpha.coerceIn(0f,1f)*255)

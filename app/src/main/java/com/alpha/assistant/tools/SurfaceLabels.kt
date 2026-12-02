@@ -311,12 +311,42 @@ internal object SurfaceLabels {
     class Placed(val commands: JSONArray?, val lines: List<LabelLine>)
 
     /**
+     * The label places of one surface across its frames (review of 2026-12-02, item 5). A label with the words, the box, and the size of a
+     * label of an earlier frame keeps the place of that frame, so a line that moves past a still label in a game or a glide does not make it
+     * jump, also while a score or a timer changes its words. A frame with another count of texts, lines, or marks, such as the next part of a
+     * screen that streams in, places all labels again.
+     */
+    class Memory {
+        private var scene: String? = null
+        // A label of a moving thing gives a new key on each frame: the oldest keys go.
+        private val places = object : LinkedHashMap<String, Kept>(16, .75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Kept>) = size > 64
+        }
+        /** The move of a label, null for a label that stays. */
+        private class Kept(val move: LabelMove?)
+
+        /**
+         * The moves of [texts]: the kept move of a label of an earlier frame, which drops the [lines] of this frame with the sources of the lines
+         * that it dropped, else the [fresh] move.
+         */
+        internal fun moves(texts: List<LabelText>, lines: List<LabelLine>, marks: Int, fresh: List<LabelMove?>): List<LabelMove?> {
+            val now = "${texts.size} ${lines.size} $marks"
+            if (now != scene) { places.clear(); scene = now }
+            val sources = lines.filter { it.source != null }.associateBy { it.source }
+            return texts.mapIndexed { index, t ->
+                places.getOrPut(with(t) { "$text $box $room $size $align $movable" }) { Kept(fresh[index]) }.move
+                    ?.let { LabelMove(it.room, it.text, it.leader, it.drop.mapNotNull { line -> sources[line.source] }) }
+            }
+        }
+    }
+
+    /**
      * [commands] of [surface] with their labels placed. With a [record] of the text check, the lines and the arrows of the frame go to it in the
      * space of [canvas] now, which is the space of the surface. A frame with no label at the top, such as most frames of a game, pays nothing.
      */
-    fun placed(surface: ToolSurface, commands: JSONArray, canvas: Canvas, record: TextCanvas?): JSONArray {
+    fun placed(surface: ToolSurface, commands: JSONArray, canvas: Canvas, record: TextCanvas?, memory: Memory? = null): JSONArray {
         if (record == null && (!on || (0 until commands.length()).none { commands.getJSONObject(it).optString("type") == "text" })) return commands
-        val placed = placed(surface, commands)
+        val placed = placed(surface, commands, memory)
         record?.let { r -> placed.lines.forEach { r.addLine(canvas, it) } }
         return placed.commands ?: commands
     }
@@ -324,12 +354,14 @@ internal object SurfaceLabels {
     private val cache = WeakHashMap<JSONArray, Pair<ToolSurface, Placed>>()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    fun placed(surface: ToolSurface, commands: JSONArray): Placed = synchronized(cache) {
+    fun placed(surface: ToolSurface, commands: JSONArray, memory: Memory? = null): Placed = synchronized(cache) {
         cache[commands]?.takeIf { it.first == surface && on }?.second?.let { return it }
         val items = Items(surface).apply { walk(commands, null, -1) }
         if (!on) return Placed(null, items.lines)
-        val moves = placeLabels(items.texts.map { it.label }, items.lines, Rect(0f, 0f, surface.width.toFloat(), surface.height.toFloat()), { text, size -> wide(text, size) },
+        val labels = items.texts.map { it.label }
+        val fresh = placeLabels(labels, items.lines, Rect(0f, 0f, surface.width.toFloat(), surface.height.toFloat()), { text, size -> wide(text, size) },
             items.marks.map { it.second })
+        val moves = memory?.moves(labels, items.lines, items.marks.size, fresh) ?: fresh
         val moved = HashMap<Int, Pair<Found, LabelMove>>()
         items.texts.forEachIndexed { index, found -> moves[index]?.let { moved[found.index] = found to it } }
         if (moved.isEmpty()) return Placed(null, items.lines).also { cache[commands] = surface to it }
@@ -382,6 +414,9 @@ internal object SurfaceLabels {
      * [grounds] gives the colors under the letters of a box, and [most] the color under most of them.
      */
     fun readable(c: JSONObject, paint: Paint, edge: Int?, roleColors: Map<String, Int>, bare: Int?, grounds: (RectF) -> List<Int>, most: (RectF) -> Int?) {
+        // A text at half alpha or less, the faint bound of SurfaceStyle, such as a shadow copy or a watermark, is faint on purpose (review of
+        // 2026-12-02, item 6).
+        if (Color.alpha(paint.color) < 128) return
         val place = surfaceTextPlace(c, paint)
         val size = c.getDouble("size").toFloat()
         val ink = RectF(place.box.left, place.baseline - INK_UP * size, place.box.right, place.baseline + INK_DOWN * size)

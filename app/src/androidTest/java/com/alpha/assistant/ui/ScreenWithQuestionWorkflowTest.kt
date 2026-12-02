@@ -13,6 +13,7 @@ import com.alpha.assistant.tools.appfile.AppFilePrompt
 import com.alpha.assistant.tools.send
 import com.alpha.assistant.ui.DataTalk.Companion.DATA_BRIEF
 import com.alpha.assistant.ui.DataTalk.Companion.DATA_TEXT
+import com.alpha.assistant.data.Source
 import com.alpha.assistant.ui.DataTalk.Companion.PLANETS
 import com.alpha.assistant.ui.DataTalk.Companion.PLANETS_FRAME
 import com.alpha.assistant.ui.DataTalk.Companion.PLANETS_SOURCE
@@ -69,6 +70,44 @@ class ScreenWithQuestionWorkflowTest {
             assertEquals(listOf("$START:frame", "$START:data", "$USED:frame", "$USED:data"), phases.filter { it.startsWith(START) || it.startsWith(USED) }
                 .filter { ':' in it })
             assertNull(model.liveWorkCard)
+        }
+    }
+
+    /**
+     * Review of 2026-12-02, finding 1: a second search round (spec 7.4) ends after the data call of the first round started with the excerpts
+     * that missed the facts. That call stops, and the data screen makes its data with the sources of both rounds.
+     */
+    @Test fun aSecondSearchRoundStopsTheDataCallOfTheFirstRound() {
+        val talk = SearchTalk(secondRound = true)
+        shell.live(talk) { _, model, phases ->
+            socket.say(SEARCHED_REQUEST, "d1", 100)
+            robot.waitUntil(30_000) { framed(model) }
+            talk.found.complete(Unit)
+            robot.waitUntil(30_000) { "again" in talk.order }
+            talk.grounded.complete(Unit)
+            shell.shown(model)
+            assertEquals(2, talk.data.size)
+            val input = talk.data.last().turns.single().text
+            assertTrue(input, "\nSource [2] excerpt: " in input && DATA_BRIEF in input)
+            assertTrue(phases.toString(), "$CANCELED:data" in phases)
+            assertFalse(phases.toString(), "$USED:data" in phases)
+        }
+    }
+
+    /** Review of 2026-12-02, item 1: the two queries of one round end with one done, so the round does not stop its own data call. */
+    @Test fun aRoundOfTwoQueriesKeepsItsDataCall() {
+        val talk = SearchTalk(twoQueries = true)
+        shell.live(talk) { _, model, phases ->
+            socket.say(SEARCHED_REQUEST, "d1", 100)
+            robot.waitUntil(30_000) { framed(model) }
+            talk.found.complete(Unit)
+            robot.waitUntil(30_000) { talk.data.isNotEmpty() }
+            talk.grounded.complete(Unit)
+            shell.shown(model)
+            assertEquals(1, talk.data.size)
+            assertTrue("\nSource [2] excerpt: " in talk.data.single().turns.single().text)
+            assertTrue(phases.toString(), "$USED:data" in phases)
+            assertFalse(phases.toString(), "$CANCELED:data" in phases)
         }
     }
 
@@ -173,7 +212,10 @@ class ScreenWithQuestionWorkflowTest {
  * [SEARCHED_REQUEST] that run.
  */
 internal class SearchTalk(private val decision: String = DATA, private val searchFault: CloudFailure? = null, private val fault: CloudFailure? = null,
-    private val dataGate: CompletableDeferred<Unit> = CompletableDeferred(Unit)) : ChatProvider {
+    private val dataGate: CompletableDeferred<Unit> = CompletableDeferred(Unit), private val secondRound: Boolean = false,
+    private val twoQueries: Boolean = false) : ChatProvider {
+    /** Complete when the first data call arrives. With [secondRound], a second search round with [SECOND_SOURCE] then ends ("again"). */
+    private val firstData = CompletableDeferred<Unit>()
     val found = CompletableDeferred<Unit>()
     val grounded = CompletableDeferred<Unit>()
     val frames = CopyOnWriteArrayList<CloudRequest>()
@@ -192,7 +234,7 @@ internal class SearchTalk(private val decision: String = DATA, private val searc
             try {
                 when {
                     ChatToolReply.SEARCH_FRAME in input -> { frames += request; order += "frame"; Scripted.Text(PLANETS_FRAME).send(emit) }
-                    "\nSource [1] excerpt: " in input -> { data += request; order += "data"; dataGate.await(); Scripted.Text(PLANETS).send(emit) }
+                    "\nSource [1] excerpt: " in input -> { data += request; order += "data"; firstData.complete(Unit); dataGate.await(); Scripted.Text(PLANETS).send(emit) }
                     else -> awaitCancellation()
                 }
             } finally { running.decrementAndGet() }
@@ -206,7 +248,15 @@ internal class SearchTalk(private val decision: String = DATA, private val searc
                 found.await()
                 searchFault?.let { throw it }
                 order += "found"
-                emit(CloudEvent.Search("found", listOf(PLANETS_SOURCE), first, done = true))
+                emit(CloudEvent.Search("found", listOf(PLANETS_SOURCE), first, done = !twoQueries))
+                // The second query of the same round: a round ends with one done (CloudProvider.searchRound).
+                if (twoQueries) emit(CloudEvent.Search("found", listOf(SECOND_SOURCE), first, done = true))
+                if (secondRound) {
+                    firstData.await()
+                    emit(CloudEvent.Search("searching", decision = first))
+                    emit(CloudEvent.Search("found", listOf(SECOND_SOURCE), first, done = true))
+                    order += "again"
+                }
                 grounded.await()
                 fault?.let { throw it }
                 order += "decision"
@@ -220,5 +270,7 @@ internal class SearchTalk(private val decision: String = DATA, private val searc
         /** The searched data screen of [SEARCHED_REQUEST]. */
         val DATA = JSONObject(chatDecision("screen", DATA_TEXT, DATA_BRIEF)).put("search", "required").put("show", true).put("family", "data")
             .toString()
+        /** The source of a second search round. */
+        val SECOND_SOURCE = Source("Планеты 2", "https://example.net/planets", "Год Меркурия длится 88 дней.")
     }
 }

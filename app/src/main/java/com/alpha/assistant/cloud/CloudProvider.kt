@@ -1433,7 +1433,20 @@ private const val TEST_AND_FIX_APP = "test_and_fix_app"
 
 /** The http and https links of a user-authored message, at most 3, with no closing punctuation (spec 7.5). */
 internal fun userLinks(text: String): List<String> = Regex("""https?://[^\s<>"«»]+""").findAll(text)
-    .map { it.value.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}', '\'') }.filter(::validSourceUrl).distinct().take(3).toList()
+    .map { linkEnd(it.value) }.filter(::validSourceUrl).distinct().take(3).toList()
+
+/** [link] with no closing punctuation. A closing bracket goes only when the link has no opening bracket for it, as in Энтропия_(физика). */
+private fun linkEnd(link: String): String {
+    var end = link
+    while (end.isNotEmpty()) {
+        val open = when (val last = end.last()) { ')' -> '('; ']' -> '['; '}' -> '{'; else -> last }
+        val closing = open != end.last()
+        if (!closing && end.last() !in ".,;:!?'") break
+        if (closing && end.count { it == open } >= end.count { it == end.last() }) break
+        end = end.dropLast(1)
+    }
+    return end
+}
 
 fun validSourceUrl(value: String): Boolean = runCatching {
     val uri = URI(value)

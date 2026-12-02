@@ -136,11 +136,11 @@ private suspend fun publicPicture(url: String): Response? {
     return client.newCall(Request.Builder().url(parsed).header("Accept-Encoding", "identity").header("User-Agent", "Alphy (Android)").build()).await()
 }
 
-/** The reply of this call, or null on a network failure. A cancel cancels the call. */
+/** The reply of this call, or null on a network failure. A cancel cancels the call, and a reply that comes after the cancel is closed. */
 internal suspend fun Call.await(): Response? = suspendCancellableCoroutine { continuation ->
     continuation.invokeOnCancellation { cancel() }
     enqueue(object : Callback {
         override fun onFailure(call: Call, e: IOException) = continuation.resume(null)
-        override fun onResponse(call: Call, response: Response) = continuation.resume(response)
+        override fun onResponse(call: Call, response: Response) = continuation.resume(response) { _, late, _ -> late?.close() }
     })
 }
