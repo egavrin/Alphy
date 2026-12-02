@@ -49,6 +49,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import com.alpha.assistant.semantic.ContentBase
+import com.alpha.assistant.tools.three.StoredScene
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -112,12 +115,13 @@ internal enum class SettingsSection(@StringRes val label: Int, val glyph: Glyph)
     Health(R.string.health_title, Glyph.Bolt),
     Memory(R.string.memory_title, Glyph.Notebook),
     Updates(R.string.update_title, Glyph.Refresh),
+    Licenses(R.string.settings_licenses, Glyph.Info),
 }
 
 private val settingsGroups = listOf(
     R.string.settings_group_app to listOf(SettingsSection.Ai, SettingsSection.Voice, SettingsSection.Appearance),
     R.string.settings_group_data to listOf(SettingsSection.Access, SettingsSection.Health, SettingsSection.Memory),
-    R.string.settings_group_maintenance to listOf(SettingsSection.Updates),
+    R.string.settings_group_maintenance to listOf(SettingsSection.Updates, SettingsSection.Licenses),
 )
 
 @Composable
@@ -176,6 +180,7 @@ private fun SettingsLayout(
                             SettingsSection.Health -> SettingsDetail(section) { HealthSettings() }
                             SettingsSection.Memory -> MemoryScreen(model.memoryPage, settingsPage = true, profile = { NameSettings(model) })
                             SettingsSection.Updates -> SettingsDetail(section) { SettingsPanel { UpdateSettings(model.updates, openUpdateInstaller) } }
+                            SettingsSection.Licenses -> SettingsDetail(section) { LicenseSettings() }
                         }
                     }
                 }
@@ -239,6 +244,30 @@ private fun SettingsDetail(
             SettingsHeading(section.label, MaterialTheme.typography.headlineMedium)
             content()
         }
+    }
+}
+
+/**
+ * The licences of the content of the app (views plan R8): the credit of the textures of the stored scenes of the content base, and the
+ * licence of three.js (assets/threejs/THREE-LICENSE.txt). CC BY 4.0 needs a visible credit.
+ */
+@Composable
+private fun LicenseSettings() {
+    val context = LocalContext.current
+    val credits by produceState(emptyList<StoredScene.Credit>()) {
+        value = withContext(Dispatchers.IO) { StoredScene.credits(ContentBase.get(context)) }
+    }
+    val three by produceState("") {
+        value = withContext(Dispatchers.IO) { context.assets.open("threejs/THREE-LICENSE.txt").use { it.readBytes().decodeToString() } }
+    }
+    SettingsPanel {
+        Text(stringResource(R.string.settings_licenses_textures), style = MaterialTheme.typography.titleSmall)
+        for (credit in credits) Text(if (credit.photo) stringResource(R.string.settings_licenses_credit_invented, credit.credit, credit.link)
+            else stringResource(R.string.settings_licenses_credit, credit.credit, credit.link))
+    }
+    SettingsPanel {
+        Text(stringResource(R.string.settings_licenses_three), style = MaterialTheme.typography.titleSmall)
+        Text(three, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

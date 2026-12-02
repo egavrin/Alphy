@@ -94,7 +94,10 @@ internal fun ThreeScenePane(
     inlineHeight: Dp,
     availableHeight: Dp?,
     enabled: Boolean,
+    presses: kotlinx.coroutines.flow.Flow<com.alpha.assistant.tools.VoicePress>? = null,
 ) {
+    // A stored scene of the content base has no button row: the voice runs its actions (views spec 7.4 and 7.5).
+    val stored = spec.storedScene
     val context = LocalContext.current
     val inlineCornerRadius = with(LocalDensity.current) { InlineToolViewportCornerRadius.toPx() }
     val inlineOutline = remember(inlineCornerRadius) {
@@ -118,6 +121,11 @@ internal fun ThreeScenePane(
     val moves = remember(events) { linkedMapOf<Int, JSONObject>() }
     val pointers = remember(events) { linkedMapOf<Int, JSONObject>() }
     var viewportPending by remember(events) { mutableStateOf(false) }
+    // A stored scene whose first frame failed while the shell waited for it: the drawn screen of the request comes, so the stage shows work.
+    var replaced by remember(tool.id, tool.revision) { mutableStateOf(false) }
+    fun firstFrame(shows: Boolean) {
+        if (stored != null) StoredScene.firstFrames.remove(tool.id)?.let { if (!shows) replaced = true; it.complete(shows) }
+    }
 
     LaunchedEffect(controller, tool.id, tool.revision, visible, retry) {
         if (!visible) return@LaunchedEffect
@@ -126,12 +134,15 @@ internal fun ThreeScenePane(
             var current: ToolRecord
             val active = try {
                 current = controller.loadThreeScene(tool)
+                // A newer version of the entry of a stored scene is a new revision, and the stage opens that one.
+                if (stored != null && controller.refreshStoredScene(current, spec) != null) return@LaunchedEffect
                 snapshot = ThreeSceneSnapshot(current.state, current.ui)
                 ThreeSceneSession(context, spec, current.id, current.revision, current.state, current.ui, awaitAudio = false)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (failure: Exception) {
                 error = failure.message ?: "The 3D scene is unavailable."
+                firstFrame(false)
                 return@LaunchedEffect
             }
             session = active
@@ -173,6 +184,11 @@ internal fun ThreeScenePane(
             try {
                 while (active.web.view.width == 0 || active.web.view.height == 0) delay(16)
                 active.start()
+                if (stored != null && StoredScene.firstFrames.containsKey(tool.id)) {
+                    val shows = ThreeSceneForeground.activeActivity()?.window?.let { firstFrameShows(active, it) } == true
+                    firstFrame(shows)
+                    if (!shows) throw ThreeSceneFailure(ThreeSceneProblem.BLANK_FRAME)
+                }
                 if (paused) active.event(JSONObject().put("type", "pause"))
                 var lastFrame = SystemClock.uptimeMillis()
                 var lastSave = lastFrame
@@ -180,7 +196,9 @@ internal fun ThreeScenePane(
                     val next = events.tryReceive().getOrNull()
                     if (next != null) {
                         when (val type = next.getString("type")) {
-                            "action" -> active.action(next.getString("actionId"), next.opt("value").takeUnless { it == JSONObject.NULL })
+                            // An action of a stored scene is in its entry, not in a UI catalog (StoredScene.actions).
+                            "action" -> if (stored != null) active.event(next)
+                                else active.action(next.getString("actionId"), next.opt("value").takeUnless { it == JSONObject.NULL })
                             else -> {
                                 active.event(next)
                                 if (type == "pause") paused = true
@@ -218,6 +236,7 @@ internal fun ThreeScenePane(
                 throw cancel
             } catch (failure: Exception) {
                 error = failure.message ?: "The 3D scene stopped."
+                firstFrame(false)
             } finally {
                 if (session === active) session = null
                 withContext(NonCancellable) {
@@ -227,6 +246,16 @@ internal fun ThreeScenePane(
                     }
                 }
             }
+        }
+    }
+
+    // A press by voice of an action of a stored scene goes to the scene as its action event (views spec 7.5).
+    if (stored != null && presses != null) LaunchedEffect(presses, events) {
+        presses.collect { press ->
+            val action = press.control.actionId
+            val ran = !press.ran.isCompleted && session != null && stored.actions.any { it.id == action } &&
+                events.trySend(JSONObject().put("type", "action").put("actionId", action).put("value", JSONObject.NULL)).isSuccess
+            press.ran.complete(ran)
         }
     }
 
@@ -264,8 +293,10 @@ internal fun ThreeScenePane(
                 if (!fullscreen) SceneOverlay(paused, expanded = false, spec.appLanguage, onFullscreen = { fullscreen = true })
             }
         }, controls = {
-            sceneControls(spec.title)
-            playback()
+            if (stored == null) {
+                sceneControls(spec.title)
+                playback()
+            }
         })
         if (fullscreen) {
             Dialog(onDismissRequest = { fullscreen = false; immersiveExited = true },
@@ -298,11 +329,13 @@ internal fun ThreeScenePane(
                             Column(Modifier.fillMaxWidth()
                                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                                 .padding(horizontal = 12.dp)) {
-                                Column(Modifier.fillMaxWidth().heightIn(max = controlHeight)
-                                    .verticalScroll(rememberScrollState())) {
-                                    sceneControls(null)
+                                if (stored == null) {
+                                    Column(Modifier.fillMaxWidth().heightIn(max = controlHeight)
+                                        .verticalScroll(rememberScrollState())) {
+                                        sceneControls(null)
+                                    }
+                                    playback()
                                 }
-                                playback()
                             }
                         }
                     }
@@ -310,12 +343,12 @@ internal fun ThreeScenePane(
             }
         }
     } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (visible && error == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-        error?.let { message ->
+        if (visible && (error == null || replaced)) LinearProgressIndicator(Modifier.fillMaxWidth())
+        error?.takeUnless { replaced }?.let { message ->
             Text(message)
             TextButton(onClick = { retry++ }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.retry)) }
         }
-        sceneControls(spec.title)
+        if (stored == null) sceneControls(spec.title)
     }
 }
 

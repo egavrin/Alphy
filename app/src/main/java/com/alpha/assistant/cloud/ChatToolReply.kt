@@ -40,7 +40,7 @@ object ChatToolReply {
     internal val screenFamilies = listOf("explain", "data")
 
     internal fun decisionSchema(allowAutomation: Boolean, allowWeatherLocation: Boolean, allowImage: Boolean = false,
-        allowScreen: Boolean = false, allowPress: Boolean = false): JSONObject {
+        allowScreen: Boolean = false, allowPress: Boolean = false, allowView: Boolean = false): JSONObject {
         val kinds = ordinaryKinds.toMutableList()
         kinds += "weather_answer"
         if (allowAutomation) kinds += "automation"
@@ -56,6 +56,7 @@ object ChatToolReply {
         // Strict mode requires each property, so a spoken request sends show with each kind.
         if (allowScreen) { properties.put("show", JSONObject().put("type", "boolean")); required.put("show") }
         if (allowScreen) { properties.put("family", JSONObject().put("type", "string").put("enum", JSONArray(screenFamilies))); required.put("family") }
+        if (allowScreen && allowView) { properties.put("view", JSONObject().put("type", "string")); required.put("view") }
         return JSONObject().put("type", "object").put("properties", properties)
             .put("required", required).put("additionalProperties", false)
     }
@@ -66,7 +67,9 @@ object ChatToolReply {
         /** A screen that the person asked in words to see or to show (ruling OD-D1). Only a screen can have it true. */
         internal val show: Boolean = false,
         /** The family of a screen (block 2 plan, decision 1). Each other kind has explain. */
-        internal val family: String = "explain") {
+        internal val family: String = "explain",
+        /** The id of a listed view that a screen opens with no screen call (views spec 7.3), else "". */
+        internal val view: String = "") {
         internal val requiresCleanPreparation: Boolean get() = kind != "answer" && kind != "clarify"
         internal val isMiniApp: Boolean get() = kind in miniAppKinds
         internal val isScreen: Boolean get() = kind == "screen"
@@ -132,6 +135,26 @@ A request to learn a subject gets a screen with one lesson, not a course.
      */
     internal const val PHOTO_SCREEN_RULE = "A request to see a real animal, plant, place, building, or object, such as «Покажи вомбата» or " +
         "«Как выглядит гепард?», is kind screen and never an image: the screen shows web photos of it. Only a request to draw, paint, or invent a picture gets an image."
+
+    /**
+     * The routing text of a spoken request with stored views (views spec 7.3, stage 1), and the views as host lines: one line for each, with its
+     * id, its kind, its line, and the names of the actions of a scene. The lines come from the content base of the app.
+     */
+    internal fun viewInstructions(views: List<StoredView>): String = """
+STORED_VIEWS are ready views of the content base for this request: a 3D scene that the finger turns, or a ready lesson screen.
+Pick the view that fits what the person wants. To turn a thing, to see it from each side, in space, or in 3D: a listed scene. A lesson that a listed screen teaches: that screen. A real look of a thing: web photos, as before. Else a drawn screen, as before.
+Set view to the id of the listed view only with kind screen and only when it fits the request. A direct request for a listed view, such as «Покажи Землю в 3D», gets kind screen with that view at once. Set view to an empty string for each other decision, and when no listed view fits.
+With a scene in view, text can name at most two actions of the scene, such as «Крути пальцем. Могу показать ночную сторону.». The brief still names the main thing.
+A request to change a shown stored scene gets one of its actions (kind press), an answer, or a new screen. It never gets refine.
+STORED_VIEWS:
+${views.joinToString("\n") { it.line }}
+""".trimIndent()
+
+    /** One view of [viewInstructions]: its id, and its line for the routing step. */
+    data class StoredView(val id: String, val line: String)
+
+    /** The views that the routing step names: the decisions whose raw view was not a listed id (views plan, R5). A test reads it. */
+    internal val unlistedViews = java.util.concurrent.atomic.AtomicInteger()
 
     /** The routing text of a spoken request with a shown screen, after [voiceScreenInstructions]. The shown screen itself is a user turn. */
     internal val shownScreenInstructions = """
@@ -303,14 +326,16 @@ Words that begin the answer count as the answer, also when they stop in the midd
      * Only the decision of a spoken request with [allowScreen] can have the kind screen, and only one with [allowPress] (a shown screen)
      * the kind press.
      */
-    fun decode(json: String, allowScreen: Boolean = false, allowPress: Boolean = false): Decision =
-        decode(decisionObject(json), allowScreen, allowPress)
+    fun decode(json: String, allowScreen: Boolean = false, allowPress: Boolean = false, views: Set<String> = emptySet()): Decision =
+        decode(decisionObject(json), allowScreen, allowPress, views)
 
-    internal fun decode(json: JsonObject, allowScreen: Boolean = false, allowPress: Boolean = false): Decision {
+    /** With [views] (the ids of the listed views), a screen keeps a view that names one of them. Each other view reads as "". */
+    internal fun decode(json: JsonObject, allowScreen: Boolean = false, allowPress: Boolean = false, views: Set<String> = emptySet()): Decision {
         // Only a spoken request with allowScreen can carry show. For each other request, show is an extra field, as before.
         val decisionKeys = (if ("image" in json) decisionKeys + "image" else decisionKeys)
             .let { if (allowScreen && "show" in json) it + "show" else it }
             .let { if (allowScreen && "family" in json) it + "family" else it }
+            .let { if (allowScreen && views.isNotEmpty() && "view" in json) it + "view" else it }
         if (json.keys != decisionKeys) {
             val value = json["kind"]
             val kind = when {
@@ -349,7 +374,10 @@ Words that begin the answer count as the answer, also when they stop in the midd
         // The strict schema sends family with each kind too, and only a screen or a refine keeps data (stage 5 live check, L2).
         val family = if ("family" in json) string("family").also { if (it !in screenFamilies) invalidDecision("decision.family", "$.family", "string") } else "explain"
         val image = if ("image" in json) string("image") else ""
-        if (image.isBlank()) return Decision(kind, text, brief, search, show = show, family = if (kind == "screen" || kind == "refine") family else "explain")
+        val named = if ("view" in json) string("view").trim() else ""
+        if (named.isNotEmpty() && named !in views) unlistedViews.incrementAndGet()
+        val view = named.takeIf { kind == "screen" && it in views }.orEmpty()
+        if (image.isBlank()) return Decision(kind, text, brief, search, show = show, family = if (kind == "screen" || kind == "refine") family else "explain", view = view)
         if (kind != "answer" || image.length > 4096) invalidDecision("decision.image", "$.image", "string")
         val intent = try {
             val fields = JSONObject(image)
@@ -426,6 +454,7 @@ Words that begin the answer count as the answer, also when they stop in the midd
             decision.image?.let { put("image", it.json().put("required", decision.imageRequired).toString()) }
             if (decision.show) put("show", true)
             if (decision.family != "explain") put("family", decision.family)
+            if (decision.view.isNotEmpty()) put("view", decision.view)
         }.toString()
 
     /**

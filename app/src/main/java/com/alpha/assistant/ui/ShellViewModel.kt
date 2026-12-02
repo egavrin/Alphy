@@ -57,6 +57,9 @@ import com.alpha.assistant.semantic.LIBRARY_WAIT_MS
 import com.alpha.assistant.semantic.LibraryFound
 import com.alpha.assistant.semantic.LibraryQuery
 import com.alpha.assistant.semantic.LibrarySearch
+import com.alpha.assistant.semantic.ContentBase
+import com.alpha.assistant.tools.GenerationLanguage
+import com.alpha.assistant.tools.three.StoredScene
 import com.alpha.assistant.tools.appfile.DataCheck
 import com.alpha.assistant.tools.agent.AppFileNames
 import com.alpha.assistant.tools.agent.AppFileOutcome
@@ -337,11 +340,22 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      */
     private suspend fun candidates(request: Active): Pair<String, String> = coroutineScope {
         val granted = async { request.photos?.granted?.let { withTimeoutOrNull(LIBRARY_WAIT_MS) { it.await() } } == true }
-        val found = LibrarySearch.within(request.library)
+        // A template cannot hold a stored scene: the routing step gets the scenes as views (views spec 7.2).
+        val found = LibrarySearch.within(request.library).withoutScenes()
         val prompt = withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }
         val photos = granted.await()
         AppFilePrompt.hostLines(if (found.entries.isEmpty()) "" else prompt.candidatesText(found.entries), if (photos) prompt.templatePhotos else "") to
             found.mark + if (photos) " photos" else ""
+    }
+
+    /**
+     * The views of a spoken request for its routing call (views spec 7.2): the stored scenes and the ready screens that its search found, each as
+     * one line with its id, its kind, its line, and the actions of a scene. The routing step can open one with no screen call.
+     */
+    private suspend fun storedViews(request: Active): List<ChatToolReply.StoredView> {
+        val found = LibrarySearch.within(request.library)
+        if (found.views.isEmpty()) return emptyList()
+        return found.viewLines(withContext(Dispatchers.IO) { ContentBase.get(getApplication()) })
     }
 
     /** The photo card of the latest spoken screen request (photo card plan, R2). The stage shows it on a preview of that request. */
@@ -2075,12 +2089,15 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         }, it, key, operationId)
                     }
                 }
+                // The views of a spoken request go to its routing call (views spec 7.2). A follow screen gets none.
+                val views = if (voiceScreen && follow == null) storedViews(request) else emptyList()
+                val viewIds = views.mapTo(HashSet()) { it.id }
                 // A follow screen has its decision already, so it makes no routing call.
                 if (follow == null) withContext(Dispatchers.IO) {
                     val cloudRequest = CloudRequest(turns(history) + originalTurn,assistant.search,toolInstructions,
                         chatDecision = true,selectedText = selectedText,weatherLocation = { resolveWeatherPlace(request) },
                         validateOperation = ::validateOperation, allowCourseDecision = courseHost != null && !next.voice,
-                        voiceScreen = voiceScreen, shownScreen = shownScreen,
+                        voiceScreen = voiceScreen, shownScreen = shownScreen, views = views,
                         spokenContext = if (next.voice) ChatToolReply.spokenContext(before) else null,
                         allowChatImage = !assistant.requiresRefinement, chatImageEnabled = chatImageSelection != null,
                         decisionContext = ChatDecisionContext(originalTurn, turns(cleanHistory), toolInstructions, inputProvenance, memoryStore,
@@ -2201,7 +2218,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         ChatToolReply.Decision("course", "", "", "none")
                     }
                     testFix != null -> ChatToolReply.Decision("test_fix", "", "", "none")
-                    else -> ChatToolReply.decode(completed.text, allowScreen = voiceScreen, allowPress = shownScreen != null)
+                    else -> ChatToolReply.decode(completed.text, allowScreen = voiceScreen, allowPress = shownScreen != null, views = viewIds)
                 }
                 // The early plan has no brief and no found facts, so only an explain screen with no search uses it. A data screen stops it, so its
                 // frame goes and the work card shows until the data call draws (block 2 plan, decision 1 and D10).
@@ -2394,8 +2411,53 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                             com.alpha.assistant.tools.logGeneration(operationId, decoded.kind, step, failure)
                         throw failure
                     }
+                    /**
+                     * A listed view of the routing decision opens with no screen call (views spec 7.4): a stored scene as an app that the host builds
+                     * from its entry, or a ready screen by its take line. False for a failure: it writes one log line, the view is listed no more in
+                     * this app run, and the screen call of today runs.
+                     */
+                    var failedScene: ToolRecord? = null
+                    suspend fun openView(view: String): Boolean {
+                        val code = try {
+                            val language = GenerationLanguage.identifyText(decoded.text) ?: GenerationLanguage.identifyText(user.text) ?: "en"
+                            if (withContext(Dispatchers.IO) { ContentBase.get(getApplication()).entry(view)?.optString("kind") } != LibraryFound.SCENE) {
+                                generate(prompt(dialogue()), null, ScreenRun(taken = "take(\"$view\", lang=\"$language\")\n"))
+                                return true
+                            }
+                            prepareToolOperation()
+                            val record = tools.openStoredScene(view, language, conversationId, canCommit)
+                            // Until its first frame shows, the app is not the screen of the answer: a failure or a cancel of the request deletes it.
+                            failedScene = record
+                            val shown = CompletableDeferred<Boolean>()
+                            // The stage shows the scene while the message works, and the message completes after its first frame.
+                            if (bridge != null) StoredScene.firstFrames[record.id] = shown else shown.complete(true)
+                            bridge?.showScene(assistant.id, record.id)
+                            val shows = try { withTimeoutOrNull(StoredScene.FIRST_FRAME_WAIT_MS) { shown.await() } == true }
+                                finally { StoredScene.firstFrames.remove(record.id) }
+                            if (shows) {
+                                updateMessage(request, assistant.id) {
+                                    it.copy(text = decoded.text, status = "complete", toolId = record.id, toolRevision = record.revision, provenance = replyProvenance)
+                                }
+                                failedScene = null
+                                return true
+                            }
+                            "first_frame"
+                        } catch (cancel: CancellationException) {
+                            throw cancel
+                        } catch (failure: Exception) {
+                            (failure as? CloudFailure)?.code ?: (failure as? ScreenFallback)?.reason ?: failure.javaClass.simpleName
+                        }
+                        android.util.Log.w("AlphyStoredView", "$view: $code")
+                        LibrarySearch.failedScenes += view
+                        return false
+                    }
                     try {
                         logged(if (decoded.isScreen || dataChange) "screen" else if (screenChange) "change" else "app") {
+                            // A listed view opens with no screen call, so the plan call beside the routing call ends (views spec 7.4).
+                            if (decoded.isScreen && !decoded.isData && decoded.view.isNotEmpty()) {
+                                stopPlanCall(request)
+                                if (openView(decoded.view)) return@logged
+                            }
                             if (decoded.isData || dataChange) {
                                 // The data call starts after the routing call, with the excerpts of a search and its host check (decision 3, D6).
                                 val brief = if (dataChange) decoded.brief + shown else decoded.brief
@@ -2457,6 +2519,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                                 generate(input, null, null)
                             }
                         }
+                    } finally {
+                        // The app of a stored scene that did not show leaves the library after the screen call of the request (views spec 7.4).
+                        failedScene?.let { record -> withContext(NonCancellable) { runCatching { tools.delete(tools.prepareDeletion(record)) } } }
                     }
                 }
                 if (isActive(request) && voiceBelongsTo(null)) {
@@ -2786,3 +2851,11 @@ enum class KeyStatus { Checking, Missing, Verifying, Ready, Unreadable }
 
 /** The two messages of a turn that the voice answered alone (plan "one scene", decision 20). */
 internal data class SpokenPair(val conversationId: String, val userId: String, val assistantId: String)
+
+/** The views of [this] search as host lines of the routing step (views spec 7.3): the id, the kind, the line, and the English names of the actions of a scene. */
+internal fun LibraryFound.viewLines(base: ContentBase): List<ChatToolReply.StoredView> = views.map { view ->
+    val actions = base.entry(view.id)?.optJSONArray("actions")?.let { list ->
+        List(list.length()) { list.getJSONObject(it).getJSONObject("names").optString("en") }
+    }.orEmpty()
+    ChatToolReply.StoredView(view.id, "- ${view.id} (${view.kind}): ${view.line}" + if (actions.isEmpty()) "" else " Actions: ${actions.joinToString(", ")}.")
+}

@@ -189,6 +189,7 @@ Written by `bun content/build.js`. Do not edit.
 | people.world_cultures | picture | 0 | 0 | 2 |
 | space.craft | picture | 0 | 0 | 2 |
 | space.sky | picture | 0 | 0 | 3 |
+| space.sky | scene | 0 | 0 | 3 |
 | world.adaptation_endangered | picture | 0 | 0 | 4 |
 | world.animal_babies | picture | 0 | 0 | 15 |
 | world.animal_babies | screen | 0 | 0 | 2 |
@@ -208,6 +209,7 @@ Written by `bun content/build.js`. Do not edit.
 | world.dinosaurs | picture | 0 | 0 | 10 |
 | world.dinosaurs | screen | 0 | 0 | 3 |
 | world.earth_space | picture | 0 | 0 | 6 |
+| world.earth_space | scene | 0 | 0 | 3 |
 | world.earth_space | screen | 0 | 0 | 2 |
 | world.electricity | picture | 0 | 0 | 4 |
 | world.electricity | screen | 0 | 0 | 1 |
@@ -298,4 +300,4 @@ Written by `bun content/build.js`. Do not edit.
 | world.wild_animals | sound | 0 | 0 | 2 |
 | world.young_and_parents | picture | 0 | 0 | 1 |
 | world.young_and_parents | screen | 0 | 0 | 1 |
-| All | | 4 | 0 | 993 |
+| All | | 4 | 0 | 999 |

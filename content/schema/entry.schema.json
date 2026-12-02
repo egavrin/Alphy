@@ -24,7 +24,7 @@
    "st", "sv", "sx", "sy", "sz", "tc", "td", "tf", "tg", "th", "tj", "tk", "tl", "tm", "tn", "to",
    "tr", "tt", "tv", "tw", "tz", "ua", "ug", "um", "us", "uy", "uz", "va", "vc", "ve", "vg", "vi",
    "vn", "vu", "wf", "ws", "ye", "yt", "za", "zm", "zw"]},
-  "kind": {"enum": ["picture", "sound", "screen"]},
+  "kind": {"enum": ["picture", "sound", "screen", "scene"]},
   "status": {"enum": ["planned", "filled", "checked"], "description": "planned: a description with no file. filled: a fill agent made the file. checked: the build command set it."},
   "alias": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "A short name that a line use(NAME, ...) can give, unique in the base. Only the moved entries of the library of Alpha 26 have one."},
   "names": {"$ref": "#/$defs/wordLists", "description": "The names of the thing in each language: the first words of the search."},
@@ -33,7 +33,7 @@
   "words": {"$ref": "#/$defs/wordLists", "description": "Other words of the search in each language."},
   "topics": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"}},
   "ages": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 3, "maximum": 18}, "description": "The youngest and the oldest age of the person, in years."},
-  "file": {"enum": ["picture.webp", "sound.ogg", "screen.plan", "screen.json"], "description": "The file of the entry in its folder. A planned entry has none."},
+  "file": {"enum": ["picture.webp", "sound.ogg", "screen.plan", "screen.json", "scene.js"], "description": "The file of the entry in its folder. A planned entry has none."},
   "sound": {"type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$", "description": "A picture: the id of a sound entry of the thing. A screen plays it from a sound button (content/GUIDE.md, section \"Sound files\")."},
   "source": {"type": "object", "required": ["made", "credit", "link"], "additionalProperties": false, "properties": {
    "made": {"enum": ["image model", "drawn", "photo", "vector", "sound model", "recorded", "written"]},
@@ -49,12 +49,27 @@
   "parts": {"type": "array", "items": {"$ref": "#/$defs/part"}},
   "seconds": {"type": "number", "minimum": 0.2, "maximum": 30, "description": "A sound: its length."},
   "settings": {"type": "array", "items": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}}},
-   "description": "A screen: the names and ranges of the values that a control can set."}
+   "description": "A screen: the names and ranges of the values that a control can set."},
+  "contract": {"const": 1, "description": "A scene: the version of the scene contract (content/GUIDE.md, section \"A scene\")."},
+  "textures": {"type": "array", "maxItems": 16, "items": {"type": "object", "required": ["slot", "file", "source"], "additionalProperties": false, "properties": {
+   "slot": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "description": "The name that scene.js gives to bindTexture."},
+   "file": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}\\.webp$"},
+   "source": {"$ref": "#/properties/source"}}},
+   "description": "A scene: its texture files. Each texture has its own source, credit, and link."},
+  "actions": {"type": "array", "maxItems": 6, "items": {"type": "object", "required": ["id", "names", "line"], "additionalProperties": false, "properties": {
+   "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$"},
+   "names": {"type": "object", "propertyNames": {"$ref": "#/$defs/language"}, "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 40}},
+   "line": {"type": "object", "propertyNames": {"$ref": "#/$defs/language"}, "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 3, "maxLength": 160}}}},
+   "description": "A scene: the actions that a spoken press sends to scene.js as an action event. The scene has no buttons."},
+  "opener": {"type": "object", "propertyNames": {"$ref": "#/$defs/language"}, "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 3, "maxLength": 120},
+   "description": "A scene: one short sentence that offers the scene."}
  },
  "allOf": [
-  {"if": {"properties": {"kind": {"const": "picture"}}}, "then": {"properties": {"file": {"const": "picture.webp"}, "seconds": false, "settings": false}}},
-  {"if": {"properties": {"kind": {"const": "sound"}}}, "then": {"properties": {"file": {"const": "sound.ogg"}, "sound": false, "box": false, "layers": false, "parts": false, "settings": false}}},
-  {"if": {"properties": {"kind": {"const": "screen"}}}, "then": {"properties": {"file": {"enum": ["screen.plan", "screen.json"]}, "sound": false, "box": false, "layers": false, "parts": false, "seconds": false}}},
+  {"if": {"properties": {"kind": {"const": "picture"}}}, "then": {"properties": {"file": {"const": "picture.webp"}, "seconds": false, "settings": false, "contract": false, "textures": false, "actions": false, "opener": false}}},
+  {"if": {"properties": {"kind": {"const": "sound"}}}, "then": {"properties": {"file": {"const": "sound.ogg"}, "sound": false, "box": false, "layers": false, "parts": false, "settings": false, "contract": false, "textures": false, "actions": false, "opener": false}}},
+  {"if": {"properties": {"kind": {"const": "screen"}}}, "then": {"properties": {"file": {"enum": ["screen.plan", "screen.json"]}, "sound": false, "box": false, "layers": false, "parts": false, "seconds": false, "contract": false, "textures": false, "actions": false, "opener": false}}},
+  {"if": {"properties": {"kind": {"const": "scene"}}}, "then": {"properties": {"file": {"const": "scene.js"}, "alias": false, "sound": false, "box": false, "focus": false, "shadow": false, "layers": false, "parts": false, "seconds": false, "settings": false}}},
+  {"if": {"properties": {"kind": {"const": "scene"}, "status": {"enum": ["filled", "checked"]}}}, "then": {"required": ["contract", "textures", "actions", "opener"]}},
   {"if": {"properties": {"status": {"enum": ["filled", "checked"]}}, "required": ["layers"]}, "then": {"properties": {"file": false}}},
   {"if": {"properties": {"status": {"enum": ["filled", "checked"]}, "layers": false}}, "then": {"required": ["file"]}},
   {"if": {"properties": {"status": {"const": "planned"}}}, "then": {"properties": {"file": false}}}

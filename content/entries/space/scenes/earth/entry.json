@@ -1,0 +1,126 @@
+{
+ "id": "space.scenes.earth",
+ "kind": "scene",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "земля в 3D",
+   "глобус"
+  ],
+  "en": [
+   "Earth in 3D",
+   "globe"
+  ]
+ },
+ "line": {
+  "ru": "Земля в 3D: день и ночь, облака и наш часовой пояс",
+  "en": "The Earth in 3D: day and night, clouds, and our time zone"
+ },
+ "words": {
+  "ru": [
+   "земля",
+   "планета земля",
+   "землю",
+   "земли",
+   "земной шар",
+   "3d",
+   "объёмная",
+   "ночная сторона",
+   "облака",
+   "часовой пояс"
+  ],
+  "en": [
+   "earth",
+   "planet earth",
+   "3d",
+   "spin",
+   "night side",
+   "clouds",
+   "time zone"
+  ]
+ },
+ "topics": [
+  "space.sky",
+  "world.earth_space"
+ ],
+ "ages": [
+  4,
+  12
+ ],
+ "file": "scene.js",
+ "contract": 1,
+ "textures": [
+  {
+   "slot": "day",
+   "file": "day.webp",
+   "source": {
+    "made": "photo",
+    "credit": "Solar System Scope, CC BY 4.0",
+    "link": "https://www.solarsystemscope.com/textures/"
+   }
+  },
+  {
+   "slot": "night",
+   "file": "night.webp",
+   "source": {
+    "made": "photo",
+    "credit": "Solar System Scope, CC BY 4.0",
+    "link": "https://www.solarsystemscope.com/textures/"
+   }
+  },
+  {
+   "slot": "clouds",
+   "file": "clouds.webp",
+   "source": {
+    "made": "photo",
+    "credit": "Solar System Scope, CC BY 4.0",
+    "link": "https://www.solarsystemscope.com/textures/"
+   }
+  }
+ ],
+ "actions": [
+  {
+   "id": "night",
+   "names": {
+    "ru": "Ночная сторона",
+    "en": "Night side"
+   },
+   "line": {
+    "ru": "Показывает ночную сторону с огнями городов",
+    "en": "Shows the night side with the lights of cities"
+   }
+  },
+  {
+   "id": "clouds",
+   "names": {
+    "ru": "Облака",
+    "en": "Clouds"
+   },
+   "line": {
+    "ru": "Убирает облака или возвращает их",
+    "en": "Hides the clouds or shows them again"
+   }
+  },
+  {
+   "id": "home",
+   "names": {
+    "ru": "Где мы",
+    "en": "Where we are"
+   },
+   "line": {
+    "ru": "Поворачивает Землю к нашему часовому поясу",
+    "en": "Turns the Earth to our time zone"
+   }
+  }
+ ],
+ "opener": {
+  "ru": "Хочешь покрутить Землю?",
+  "en": "Do you want to turn the Earth?"
+ },
+ "source": {
+  "made": "written",
+  "credit": "Alphy",
+  "link": ""
+ },
+ "recipe": "The Earth with its day map, the city lights on the night side, a cloud shell, and a line on the time zone of the device."
+}

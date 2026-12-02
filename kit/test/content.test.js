@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PICTURE, SOUND, catalogEntries, checkBase, checkEntries, indexEntries, oggInfo, outputs, sheetPages, writeOutputs } from "../../content/build.js";
+import { PICTURE, SCENE, SOUND, catalogEntries, checkBase, checkEntries, indexEntries, oggInfo, outputs, sheetPages, statusOf, writeOutputs } from "../../content/build.js";
 import "./helpers.js";
 import { compileStep } from "../src/compile.js";
 import { LIBRARY, useEntries } from "../src/library.js";
@@ -342,4 +342,79 @@ test("T2: a new picture folder and one build make an entry that the candidates n
     useEntries(before);
     rmSync(root, { recursive: true });
   }
+});
+
+// Stored 3D scenes (views plan, stage 1, R1 and R2).
+const GLOBE = "scenes/globe";
+/** The faults and the catalog item of the test globe after a change of its folder: change(folder, entry) edits files and returns the entry. */
+function globeAfter(change) {
+  const { root, assets, at } = base(GLOBE), folder = join(root, "entries/test", GLOBE);
+  write(at(GLOBE), change(folder, read(at(GLOBE))) ?? read(at(GLOBE)));
+  try {
+    const results = checkEntries(root);
+    return { row: results[0], status: statusOf(results[0]), list: outputs(results, root, assets), root, assets };
+  } finally { rmSync(root, { recursive: true }); }
+}
+const sceneCode = (folder) => readFileSync(join(folder, "scene.js"), "utf8");
+const editCode = (folder, edit) => writeFileSync(join(folder, "scene.js"), edit(sceneCode(folder)));
+const texture = (slot, file = `${slot}.webp`) => ({ slot, file, source: { made: "drawn", credit: "Alphy test drawing", link: "" } });
+
+test("R1: a checked scene goes to the catalog with its actions, its textures, and the hash of its files, and its files go to the assets", () => {
+  const { row, status, list, root, assets } = globeAfter(() => null);
+  expect([row.faults, status]).toEqual([[], "checked"]);
+  const bytes = (name) => readFileSync(join(TEST, GLOBE, name)), hash = (data) => createHash("sha256").update(data).digest("hex");
+  const item = catalogEntries(list.find(([path]) => path === join(root, "index/catalog.json"))[1])[0];
+  expect(item).toMatchObject({ id: "test.scenes.globe", kind: "scene", contract: 1, opener: { en: "Do you want to turn the globe?" },
+    actions: [{ id: "tilt", names: { ru: "Наклонить", en: "Tilt" } }],
+    file: { path: "entries/test/scenes/globe/scene.js", bytes: bytes("scene.js").length, sha256: hash(bytes("scene.js")) },
+    textures: [{ slot: "surface", source: { made: "drawn", credit: "Alphy test drawing", link: "" },
+      file: { path: "entries/test/scenes/globe/surface.webp", bytes: bytes("surface.webp").length, sha256: hash(bytes("surface.webp")), width: 256, height: 128 } }] });
+  expect(item.hash).toBe(hash(`${hash(bytes("scene.js"))} surface:${hash(bytes("surface.webp"))}`));
+  expect([Object.hasOwn(item, "status"), Object.hasOwn(item, "recipe")]).toEqual([false, false]);
+  const copied = list.filter(([path]) => path.startsWith(join(assets, "entries"))).map(([path]) => path.slice(assets.length + 1)).sort();
+  expect(copied).toEqual(["entries/test/scenes/globe/scene.js", "entries/test/scenes/globe/surface.webp"]);
+});
+
+test("R1: a scene with one fault stays filled, and the build names the fault", () => {
+  const big = (folder, name, ...size) => writeFileSync(join(folder, name), webp(...size));
+  const cases = [
+    ["scene.js over its cap", (folder) => editCode(folder, (code) => code + `// ${"x".repeat(SCENE.code)}\n`), "file: it has "],
+    ["no scene.js", (folder) => rmSync(join(folder, "scene.js")), "file: the folder has no scene.js"],
+    ["not a module", (folder) => editCode(folder, (code) => code.replace("export async function createScene(", "export async function createScene((")), "file: it does not parse as a module"],
+    ["no createScene", (folder) => editCode(folder, (code) => code.replace("createScene", "makeScene")), "file: it does not export createScene"],
+    ["an import", (folder) => editCode(folder, (code) => `import * as more from "./more.js";\n${code}`), "file: it imports ./more.js"],
+    ["a dynamic import", (folder) => editCode(folder, (code) => code.replace("const scene =", "const name = [\"./more\", \"js\"].join(\".\");\n  const more = await import(name);\n  const scene =")), "file: it imports a module"],
+    ["fetch", (folder) => editCode(folder, (code) => code.replace("const scene =", "await fetch(\"surface.webp\");\n  const scene =")), "file: it uses fetch"],
+    ["a DOM name", (folder) => editCode(folder, (code) => code.replace("const scene =", "document.title = \"globe\";\n  const scene =")), "file: it uses document"],
+    ["a web address", (folder) => editCode(folder, (code) => code.replace("const scene =", "const page = \"https://example.org/globe\";\n  const scene =")), "file: it has a web address"],
+    ["a slot with no texture", (folder) => editCode(folder, (code) => code.replace("scene.add(globe);", "scene.add(globe);\n  await bindTexture(\"clouds\", globe);")), "textures: scene.js binds the slot clouds, and the entry has no texture for it"],
+    ["a texture with no slot", (folder, entry) => { big(folder, "night.webp", 256, 128); return { ...entry, textures: [...entry.textures, texture("night")] }; }, "textures.night: scene.js binds no slot night"],
+    ["a slot that is not a quoted name", (folder) => editCode(folder, (code) => code.replace("bindTexture(\"surface\", globe)", "bindTexture(\"sur\" + \"face\", globe)")), "file: each bindTexture call names its slot in quotes"],
+    ["a texture that is not WebP", (folder) => writeFileSync(join(folder, "surface.webp"), "text"), "textures.surface: it is not a WebP file"],
+    ["a texture file that is gone", (folder) => rmSync(join(folder, "surface.webp")), "textures.surface: the folder has no surface.webp"],
+    ["a texture over its bytes", (folder) => big(folder, "surface.webp", 256, 128, SCENE.texture + 2), `textures.surface: it has ${SCENE.texture + 2} bytes, and its cap is ${SCENE.texture}`],
+    ["a texture over its pixels", (folder) => big(folder, "surface.webp", 4096, 2048), "textures.surface: it is 4096 x 2048 pixels, and a texture has at most 2048 x 1024 pixels"],
+    ["three textures over the scene cap", (folder, entry) => {
+      for (const slot of ["a", "b", "c"]) big(folder, `${slot}.webp`, 256, 128, 360 * 1024);
+      editCode(folder, (code) => code.replace("scene.add(globe);", "scene.add(globe);\n  await bindTexture(\"a\", globe);\n  await bindTexture(\"b\", globe);\n  await bindTexture(\"c\", globe);"));
+      return { ...entry, textures: [...entry.textures, ...["a", "b", "c"].map((slot) => texture(slot))] };
+    }, "the scene has "],
+    ["an action that scene.js does not name", (folder, entry) => ({ ...entry, actions: [...entry.actions, { ...entry.actions[0], id: "spin" }] }), "actions.spin: scene.js has no string \"spin\""],
+    ["two textures in one slot", (folder, entry) => ({ ...entry, textures: [...entry.textures, texture("surface")] }), "textures: two textures have the slot surface"],
+    ["a wrong contract", (folder, entry) => ({ ...entry, contract: 2 }), "contract: it must be 1"],
+    ["a scene field on a picture", (folder, entry) => ({ ...entry, kind: "picture", file: "picture.webp" }), "contract: this field is not allowed here"],
+  ];
+  for (const [name, change, fault] of cases) {
+    const { row, status } = globeAfter(change);
+    expect([name, status, row.index, row.faults.some((one) => one.startsWith(fault)) || row.faults]).toEqual([name, "filled", null, true]);
+  }
+});
+
+test("R2: the example scene of content/GUIDE.md is the test globe, byte for byte", () => {
+  const guide = readFileSync(join(import.meta.dir, "../../content/GUIDE.md"), "utf8");
+  const section = guide.slice(guide.indexOf("\n## A scene\n"));
+  const example = section.match(/```js\n([\s\S]*?)```/);
+  expect([section.length > 12, Boolean(example)]).toEqual([true, true]);
+  expect(example[1]).toBe(readFileSync(join(TEST, GLOBE, "scene.js"), "utf8"));
+  expect(section).toContain(JSON.stringify(read(join(TEST, GLOBE, "entry.json")).textures[0].slot));
 });

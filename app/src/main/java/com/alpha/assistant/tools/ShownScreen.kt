@@ -150,10 +150,12 @@ internal data class ShownScreen(val toolId: String, val title: String, val appFi
             val pressable = spec.capabilities.isEmpty() && !spec.threeScene
             val private = privateResults || spec.privateResults
             val walk = step?.takeIf { pressable && continueLabel != null && it.index < it.count }?.let { ShownControl(checkNotNull(continueLabel), CONTINUE_ACTION, null) }
+            // The actions of a stored scene have no buttons: they are its controls, and the stage sends each one to the scene (views spec 7.5).
+            val stored = spec.storedScene?.actions?.map { ShownControl(it.name, it.id, null) }.orEmpty()
             return ShownScreen(tool.id, spec.title, spec.appFile, controls.filter { control ->
                 pressable && control.label.isNotBlank() && control.actionId.isNotEmpty() &&
                     runCatching { ToolUiCatalog.validateAction(ui, control.actionId, control.value, state) }.isSuccess
-            } + listOfNotNull(walk), if (private) emptyList() else values, step.takeUnless { private },
+            } + listOfNotNull(walk) + stored, if (private) emptyList() else values, step.takeUnless { private },
                 // The values of the actions are data of the app too, so a private app gives none.
                 if (private) emptyList() else actions, stepControl, steps, running?.let { SceneMotion(it, speed) }.takeUnless { private })
         }

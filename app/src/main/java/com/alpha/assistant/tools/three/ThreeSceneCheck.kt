@@ -111,7 +111,27 @@ internal suspend fun <T> withThreeScene(
     }
 }
 
-private class ScenePixels(private val pixels: IntArray) {
+/**
+ * True when the started [session] on the stage shows content in [window]: the capture of [withThreeScene], one time and then after each of
+ * 12 runs of 8 frames. A stored scene of the content base gets this check when it opens (views spec 7.4).
+ */
+internal suspend fun firstFrameShows(session: ThreeSceneSession, window: android.view.Window): Boolean {
+    repeat(13) { round ->
+        if (round > 0) repeat(8) {
+            session.frame(16)
+            delay(16)
+        }
+        delay(34)
+        val shows = try {
+            val bitmap = session.web.capture(window)
+            try { ScenePixels.read(bitmap).visible } finally { bitmap.recycle() }
+        } catch (_: ThreeSceneFailure) { false }
+        if (shows) return true
+    }
+    return false
+}
+
+internal class ScenePixels(private val pixels: IntArray) {
     val visible: Boolean
         get() {
             val background = pixels.asIterable().groupingBy { it and 0x00f0f0f0 }.eachCount()

@@ -1,0 +1,90 @@
+{
+ "id": "space.scenes.moon",
+ "kind": "scene",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "луна в 3D"
+  ],
+  "en": [
+   "Moon in 3D"
+  ]
+ },
+ "line": {
+  "ru": "Луна в 3D: видимая и обратная сторона",
+  "en": "The Moon in 3D: its near side and its far side"
+ },
+ "words": {
+  "ru": [
+   "луна",
+   "луну",
+   "луны",
+   "обратная сторона",
+   "кратеры",
+   "спутник",
+   "3d"
+  ],
+  "en": [
+   "moon",
+   "far side",
+   "near side",
+   "craters",
+   "3d"
+  ]
+ },
+ "topics": [
+  "space.sky",
+  "world.earth_space"
+ ],
+ "ages": [
+  4,
+  12
+ ],
+ "file": "scene.js",
+ "contract": 1,
+ "textures": [
+  {
+   "slot": "surface",
+   "file": "moon.webp",
+   "source": {
+    "made": "photo",
+    "credit": "Solar System Scope, CC BY 4.0",
+    "link": "https://www.solarsystemscope.com/textures/"
+   }
+  }
+ ],
+ "actions": [
+  {
+   "id": "far",
+   "names": {
+    "ru": "Обратная сторона",
+    "en": "Far side"
+   },
+   "line": {
+    "ru": "Поворачивает Луну обратной стороной",
+    "en": "Turns the Moon to its far side"
+   }
+  },
+  {
+   "id": "near",
+   "names": {
+    "ru": "Видимая сторона",
+    "en": "Near side"
+   },
+   "line": {
+    "ru": "Поворачивает Луну стороной, которую видно с Земли",
+    "en": "Turns the Moon to the side that we see from the Earth"
+   }
+  }
+ ],
+ "opener": {
+  "ru": "Хочешь посмотреть на обратную сторону Луны?",
+  "en": "Do you want to see the far side of the Moon?"
+ },
+ "source": {
+  "made": "written",
+  "credit": "Alphy",
+  "link": ""
+ },
+ "recipe": "The Moon lit from the front that turns to its near side or its far side."
+}

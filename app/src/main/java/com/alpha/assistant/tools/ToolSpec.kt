@@ -8,6 +8,7 @@ import com.alpha.assistant.sandbox.SandboxContract
 import com.alpha.assistant.tools.appfile.APP_FILE_MAX_CHARS
 import com.alpha.assistant.tools.three.ThreeSceneAssetRef
 import com.alpha.assistant.tools.three.ThreeSceneAssets
+import com.alpha.assistant.tools.three.StoredScene
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -54,7 +55,9 @@ data class ToolSpec private constructor(val json: String, val title: String, val
     internal val hostControls: ArtifactHostControls,
     internal val appLanguage: String?, internal val iconId: String?,
     internal val threeScene: Boolean, internal val sceneAssets: List<ThreeSceneAssetRef>,
-    internal val generatedImages: List<GeneratedImage>, internal val lessonImageIntent: ImageIntent?, internal val appFile: String?) {
+    internal val generatedImages: List<GeneratedImage>, internal val lessonImageIntent: ImageIntent?, internal val appFile: String?,
+    /** A stored scene of the content base, which the host built from its entry (StoredScene). Null for each other app. */
+    internal val storedScene: StoredScene? = null) {
     internal val canQueueLocalButtons: Boolean get() = !threeScene && capabilities.isEmpty() && collections.length() == 0 && surfaces.isEmpty()
     /**
      * True for the app file of a kit scene (`scene(`, block 2 plan, stage 7), a task screen (`collect(` and `predict(`, ready plans, stage B), or a
@@ -109,6 +112,8 @@ data class ToolSpec private constructor(val json: String, val title: String, val
         definition.remove("threeLibrary")
         definition.remove(GeneratedImage.FIELD)
         definition.remove("lessonImageIntent")
+        // The host built a stored scene from its entry: a model gets only the fields that a model writes.
+        definition.remove(StoredScene.FIELD)
         return definition.toString()
     }
 
@@ -165,7 +170,7 @@ data class ToolSpec private constructor(val json: String, val title: String, val
     }
 
     companion object {
-        private const val THREE_LIBRARY = "three@0.180.0"
+        internal const val THREE_LIBRARY = "three@0.180.0"
         internal const val MAX_DEFINITION_BYTES = 256 * 1024
         /** The largest stored state of an app, in bytes (validateState). The kit has its own copy (kit/src/run.js MAX_STATE_BYTES). */
         internal const val MAX_STATE_BYTES = 49152
@@ -233,7 +238,7 @@ data class ToolSpec private constructor(val json: String, val title: String, val
             validateTool(ToolValidationCategory.FIELDS) {
                 val fields = j.keys().asSequence().toSet()
                 val optional = optionalGeneratedFields +
-                    (if (persisted) setOf(APP_LANGUAGE_FIELD,ICON_ID_FIELD,"sceneAssets","threeLibrary",GeneratedImage.FIELD,"lessonImageIntent",APP_FILE_FIELD) else emptySet())
+                    (if (persisted) setOf(APP_LANGUAGE_FIELD,ICON_ID_FIELD,"sceneAssets","threeLibrary",GeneratedImage.FIELD,"lessonImageIntent",APP_FILE_FIELD,StoredScene.FIELD) else emptySet())
                 require(fields.containsAll(requiredGeneratedFields) && fields.all { it in requiredGeneratedFields || it in optional })
                 require(!j.has("capabilityResults") || j.get("capabilityResults") is Boolean) { "Неверные поля инструмента" }
             }
@@ -329,12 +334,18 @@ data class ToolSpec private constructor(val json: String, val title: String, val
             val appFile = validateTool(ToolValidationCategory.FIELDS) {
                 if (j.has(APP_FILE_FIELD)) requireNotNull(j.get(APP_FILE_FIELD) as? String).also { require(it.length in 1..APP_FILE_MAX_CHARS) } else null
             }
+            val storedScene = validateTool(ToolValidationCategory.FIELDS) {
+                if (j.has(StoredScene.FIELD)) {
+                    require(threeScene && generatedImages.isEmpty())
+                    StoredScene.read(j.getJSONObject(StoredScene.FIELD), sceneAssets)
+                } else null
+            }
             val encoded = j.toString()
             validateTool(ToolValidationCategory.JSON) {
                 require(encoded.toByteArray(Charsets.UTF_8).size <= MAX_DEFINITION_BYTES)
             }
             return ToolSpec(encoded, j.getString("title"), j.getString("description"), source, schema,
-                initialState, ui, capabilities, j.optBoolean("capabilityResults",false),j.optJSONObject("collections") ?: JSONObject(),surfaces,presentation,hostControls,appLanguage,iconId,threeScene,sceneAssets,generatedImages,lessonImageIntent,appFile).also {
+                initialState, ui, capabilities, j.optBoolean("capabilityResults",false),j.optJSONObject("collections") ?: JSONObject(),surfaces,presentation,hostControls,appLanguage,iconId,threeScene,sceneAssets,generatedImages,lessonImageIntent,appFile,storedScene).also {
                 validateTool(ToolValidationCategory.INITIAL_STATE) { it.validateState(it.initialState) }
                 it.validateUi(it.ui,JSONObject(it.initialState),ToolUiValidationStage.DEFINITION,observer)
             }

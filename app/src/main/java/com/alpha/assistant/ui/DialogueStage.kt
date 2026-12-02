@@ -377,7 +377,7 @@ private suspend fun PointerInputScope.reportTouches(report: (Boolean) -> Unit) {
             liveAllowed = !actions.covers(tool.id), allowVideo = true, dialogueTitle = spec.title, voicePresses = voicePresses)
     }
     when {
-        spec.threeScene -> Box(STAGE_ITEM_INSET) { ThreeScenePane(controller, tool, spec, canvasHeight, null, enabled) }
+        spec.threeScene -> Box(STAGE_ITEM_INSET) { ThreeScenePane(controller, tool, spec, canvasHeight, null, enabled, voicePresses) }
         // The drawing keeps its frames and timers while a change of its app runs: the save of the change takes the newest state (ToolEngine.acceptDraft).
         host != null -> CoveredToolSurface(tool, spec, true, canvasHeight, host, actions, drawingSeed = drawingSeed, content = content,
             input = !changing) {

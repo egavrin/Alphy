@@ -673,6 +673,32 @@ class ToolEngine(private val store: ToolStore, private val generation: ToolGener
         }
     }
 
+    /**
+     * Saves the stored scene [spec] of the content base, which the host built from its entry with no model call (views spec 7.4): a new app of
+     * the chat [conversationId], or the next revision of [old] when the base has a newer version of its entry. [canCommit] stops a stale request.
+     */
+    internal suspend fun saveStoredScene(spec: ToolSpec, conversationId: String?, old: ToolRecord? = null, canCommit: () -> Boolean = { true }): ToolRecord {
+        val context = currentCoroutineContext()
+        val id = old?.id ?: UUID.randomUUID().toString()
+        suspend fun ArtifactCoordinator.commit(rules: AutomationStore?): ToolRecord {
+            val current = old?.let { checkNotNull(store.tool(it.id)).also { now -> check(now == it) { "Мини-приложение изменилось." } } }
+            val next = ToolRecord(id, (current?.revision ?: 0) + 1, (current?.stateVersion ?: 0) + 1, spec.json, spec.initialState, spec.ui.toString(),
+                current?.conversationId, true, createdAt = current?.createdAt ?: System.currentTimeMillis(),
+                lastConversationId = conversationId ?: current?.lastConversationId, onDesktop = current?.onDesktop ?: false)
+            fun save(stopped: List<StoppedAutomation> = emptyList()) {
+                context.ensureActive()
+                check(canCommit()) { "The request was canceled." }
+                store.commitTool(next, current, true, revisionLabel = spec.title, stoppedAutomations = stopped)
+            }
+            if (rules == null) store.transaction { save() } else AutomationRuntime.commitToolRevision(store, rules, id) { stopped -> save(stopped) }
+            invalidate()
+            committed(next)
+            return next
+        }
+        return if (old == null) ArtifactCoordinator.get(store, id).ordered { commit(null) }
+            else AutomationRuntime.withToolRevisionChange(store, id) { rules -> commit(rules) }
+    }
+
     internal suspend fun saveManualDefinition(expected: ToolRecord, definition: String): ToolRecord =
         AutomationRuntime.withToolRevisionChange(store, expected.id) { rules ->
             val old = current(store, expected.id, expected.revision, expected.stateVersion)

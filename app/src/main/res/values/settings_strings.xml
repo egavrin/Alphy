@@ -9,6 +9,11 @@
     <string name="settings_theme_dark">Тёмная</string>
     <string name="settings_group_data">Данные и разрешения</string>
     <string name="settings_group_maintenance">Обслуживание</string>
+    <string name="settings_licenses">Лицензии</string>
+    <string name="settings_licenses_textures">Карты в 3D-сценах</string>
+    <string name="settings_licenses_credit">%1$s, %2$s</string>
+    <string name="settings_licenses_credit_invented">%1$s, %2$s. Некоторые области некоторых планет — придуманный рельеф.</string>
+    <string name="settings_licenses_three">three.js</string>
     <string name="ai_disclosure">Что получает %1$s</string>
     <string name="ai_available">Что доступно</string>
     <string name="ai_feature_chat">Ответы и мини-приложения</string>

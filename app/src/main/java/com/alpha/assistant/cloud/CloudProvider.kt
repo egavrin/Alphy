@@ -103,6 +103,8 @@ data class CloudRequest(
     val shownScreen: String? = null,
     /** The earlier turns of a spoken request as untrusted context (ChatToolReply.spokenContext). Null for a typed request. */
     val spokenContext: List<CloudTurn>? = null,
+    /** The stored views of a spoken request with [voiceScreen] (views spec 7.3): the routing step can open one with the key view. */
+    val views: List<ChatToolReply.StoredView> = emptyList(),
     /** The follow call of a voice-only turn (plan "one scene", decision 18): one forced tool, and the provider emits [CloudEvent.Follow]. */
     val follow: Boolean = false,
     /**
@@ -713,8 +715,10 @@ class CloudChatProvider internal constructor(
         val allowScreen = userTextAvailable && request.voiceScreen
         val shownScreen = request.shownScreen?.takeIf { allowScreen }
         val allowPress = shownScreen != null
+        val views = request.views.takeIf { allowScreen }.orEmpty()
+        val viewIds = views.mapTo(HashSet()) { it.id }
         val spokenTurns = request.spokenContext.orEmpty()
-        val schema = ChatToolReply.decisionSchema(draftChat != null, canLocate, canPlanImage, allowScreen, allowPress)
+        val schema = ChatToolReply.decisionSchema(draftChat != null, canLocate, canPlanImage, allowScreen, allowPress, views.isNotEmpty())
         val imageInstructions = if (canPlanImage) """
             The ordinary decision schema also has a required image string. Use an empty string for create, refine, and clarify, and put any app image requirements in brief. Use an empty string except for an answer
             that should include one generated image. For a direct image request, use kind answer and put
@@ -883,6 +887,7 @@ The user reviews and approves the plan before any device action.
                 if (inventory != null) "Call $DISCOVER_CAPABILITIES only for a direct question about what Alphy can do on this phone. Requests to perform an action use their normal tool." else "",
                 classificationInstructions, imageInstructions,
                 ChatToolReply.PHOTO_SCREEN_RULE.takeIf { allowScreen && request.search && canSearchPictures() }.orEmpty(),
+                if (views.isEmpty()) "" else ChatToolReply.viewInstructions(views),
                 screenHint, contextHint, earlierSearch,
                 ChatToolReply.SPOKEN_ADDRESS.takeIf { request.spokenContext != null }.orEmpty(),
                 "For a local mini-app, limit the brief to $localBriefAllowance characters.".takeIf { localBriefAllowance > 0 }.orEmpty(),
@@ -980,10 +985,10 @@ The user reviews and approves the plan before any device action.
             if (kind == "weather_answer" || kind == "weather_location" || (kind == "automation" && draftChat != null)) {
                 val ordinaryKind = if (kind == "weather_answer") "answer" else "clarify"
                 return ChatToolReply.decode(kotlinx.serialization.json.JsonObject((json - "image") +
-                    ("kind" to kotlinx.serialization.json.JsonPrimitive(ordinaryKind))), allowScreen).copy(kind = kind)
+                    ("kind" to kotlinx.serialization.json.JsonPrimitive(ordinaryKind))), allowScreen, views = viewIds).copy(kind = kind)
             }
             return ChatToolReply.decode(if (ChatToolReply.hasBrief(kind)) kotlinx.serialization.json.JsonObject(json - "image") else json,
-                allowScreen, allowPress)
+                allowScreen, allowPress, viewIds)
         }
         suspend fun readDecision(body: JSONObject, stage: CompletionStage,
             retryBody: (String) -> JSONObject = { notice ->
@@ -1383,7 +1388,7 @@ The user reviews and approves the plan before any device action.
                 missing = facts.isNotEmpty() && moreRound
                 // The routing call reads the words of the request for show and family, so a grounded screen keeps them from the routing decision.
                 // A grounded refine keeps its family too, so a searched change to a chart stays a data change (stage 5 live check, L2).
-                accept(candidate.copy(show = decision.show && candidate.isScreen, family = decision.family))
+                accept(candidate.copy(show = decision.show && candidate.isScreen, family = decision.family, view = decision.view.takeIf { candidate.isScreen }.orEmpty()))
             }
             if (!missing) break
             // A second missing in the same turn stays the clarify "no fitting source".

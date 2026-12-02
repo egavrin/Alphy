@@ -1,0 +1,70 @@
+{
+ "id": "test.scenes.globe",
+ "kind": "scene",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "тестовый глобус"
+  ],
+  "en": [
+   "test globe"
+  ]
+ },
+ "line": {
+  "ru": "Тестовый глобус в 3D: его можно вращать пальцем",
+  "en": "A test globe in 3D that the finger turns"
+ },
+ "words": {
+  "ru": [
+   "глобус",
+   "шар"
+  ],
+  "en": [
+   "globe",
+   "ball"
+  ]
+ },
+ "topics": [
+  "test.scenes"
+ ],
+ "ages": [
+  3,
+  10
+ ],
+ "file": "scene.js",
+ "contract": 1,
+ "textures": [
+  {
+   "slot": "surface",
+   "file": "surface.webp",
+   "source": {
+    "made": "drawn",
+    "credit": "Alphy test drawing",
+    "link": ""
+   }
+  }
+ ],
+ "actions": [
+  {
+   "id": "tilt",
+   "names": {
+    "ru": "Наклонить",
+    "en": "Tilt"
+   },
+   "line": {
+    "ru": "Наклоняет глобус и ставит его обратно",
+    "en": "Tilts the globe and sets it back"
+   }
+  }
+ ],
+ "opener": {
+  "ru": "Хочешь покрутить глобус?",
+  "en": "Do you want to turn the globe?"
+ },
+ "source": {
+  "made": "written",
+  "credit": "Alphy test scene",
+  "link": ""
+ },
+ "recipe": "A globe with one texture that turns slowly and tilts on its action."
+}

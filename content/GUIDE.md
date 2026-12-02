@@ -22,6 +22,7 @@ content/
     picture.webp                   the file of a picture
     sound.ogg                      the file of a sound, instead of picture.webp
     screen.plan                    the file of a screen, instead of picture.webp
+    scene.js, NAME.webp            the files of a scene, instead of picture.webp
   index/catalog.json               written by the build: each checked entry
   index/coverage.md                written by the build: the count of each status by topic and kind
 ```
@@ -50,7 +51,7 @@ The build changes only the value of `status` in `entry.json`. A `filled` or `che
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `id` | yes | `AREA.TOPIC.NAME`, equal to the path of the folder. |
-| `kind` | yes | `picture`, `sound` (section "Sound files"), or `screen` (section "Screen files"). |
+| `kind` | yes | `picture`, `sound` (section "Sound files"), `screen` (section "Screen files"), or `scene` (section "A scene"). |
 | `status` | yes | `planned`, `filled`, or `checked`. |
 | `names` | yes | The names of the thing in each language, such as `{"ru": ["кошка", "кот"], "en": ["cat"]}`. The search reads them first. |
 | `line` | yes | One line about the thing in each language, 3 to 160 characters. The model reads it in the list under the request. |
@@ -382,6 +383,127 @@ caption = $/v == "Кошка" ? "Котёнок похож на кошку: у �
 say = "Выбери родителя и посмотри, чем его малыш похож на него и чем отличается."
 ```
 
+## A scene
+
+A scene is a 3D view of one thing, such as the Earth or the Moon. The finger turns and zooms it.
+The app opens a scene when the person asks for it by name, with no model call. The kind is `scene`, and the file is `scene.js`.
+A scene has no buttons. The person says an action, and the app sends it to the scene.
+
+### The entry
+
+A scene has the fields of a picture (section "The fields") except `box`, `focus`, `shadow`, `parts`, `layers`, `sound`, and `alias`.
+It has these more fields:
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `file` | after the fill | `scene.js`. |
+| `contract` | after the fill | `1`, the version of the contract below. |
+| `textures` | after the fill | Each texture: `slot` (the name that `scene.js` gives to `bindTexture`), `file` (a WebP file of the folder), and `source` (`made`, `credit`, `link`, as the field `source`). |
+| `actions` | after the fill | At most 6 actions: `id` (a string of `scene.js`), `names` (the label of the action in each language, at most 40 characters), and `line` (what it does, in each language). |
+| `opener` | after the fill | One short sentence in each language that offers the scene, at most 120 characters. |
+
+Give the source, the credit, and the link of each texture. The app shows them in the settings row «Лицензии».
+The field `source` of the entry is the source of `scene.js`, such as `{"made": "written", "credit": "Alphy", "link": ""}`.
+Put the words of the search in `names` and `words`, with the word forms that a person says, such as «землю» and «земли».
+Each name is unique in the catalog. When a picture has the name of the thing, give the scene a name such as «земля в 3D», and put «земля» in `words`.
+The first name in the language of the talk is the title of the scene.
+
+### The contract
+
+`scene.js` is a JavaScript module. It exports `async function createScene(context)`, and it imports nothing.
+The app runs it in the three.js worker of 3D apps, with three.js r180. The context has these fields:
+
+- `THREE`: three.js. `addons`: the three.js addons, such as `addons.OrbitControls`.
+- `canvas`: the surface of the renderer. Make one `THREE.WebGLRenderer` with this canvas.
+- `input`: the target of the pointer events. Give it to `OrbitControls`.
+- `bindTexture(slot, mesh)`: it puts the texture of the slot on the `map` of the mesh. Call it once for each slot, before `createScene` returns.
+  The mesh needs a geometry with `uv` and one material with a `map`, such as `MeshBasicMaterial` or `MeshStandardMaterial`. Each slot needs its own mesh.
+- `viewport`: `{width, height}` of the canvas in pixels. `state`: the saved state of the app, `{"ready": true}` for a scene. The scene does not change it.
+
+`createScene` draws its first frame before it returns. It returns four functions:
+
+- `event(event)`: `viewport` (with `width` and `height`), the pointer events, and `action` (with `actionId`, an id of `actions`).
+- `frame({dtMs})`: one frame, with the milliseconds since the last frame.
+- `snapshot()`: it returns `{state}` with the state of the context, unchanged.
+- `dispose()`: it frees the controls and the renderer.
+
+Use `OrbitControls` for the turn and the zoom. Turn the scene slowly with no touch: `controls.autoRotate = true`.
+Each action changes the picture of the scene. Do not use `fetch`, `import`, `document`, `window`, `self`, `location`, storage, or a web address.
+Each texture of the entry has a `bindTexture` call with its slot in quotes, and each such call has a texture.
+
+### The limits
+
+| Limit | Value |
+| --- | --- |
+| `scene.js` | at most 65536 bytes |
+| One texture | a WebP file, at most 409600 bytes, at most 2048 x 1024 pixels |
+| All files of one scene | at most 1048576 bytes |
+
+A map around a sphere has a width that is twice its height. The app repeats it around the sphere.
+Make a texture with `cwebp -q 80 -resize 2048 0 map.png -o surface.webp`. For a large map, use `-resize 1024 0` or a lower `-q`.
+
+### The example scene
+
+The test scene `test.scenes.globe` in `kit/test/fixtures/content/entries/test/scenes/globe/` is this example. Its texture has the slot `"surface"`, and its action is `tilt`.
+
+```js
+export async function createScene({ THREE, addons, canvas, input, bindTexture, state, viewport }) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b1220);
+  const camera = new THREE.PerspectiveCamera(40, viewport.width / viewport.height, 0.1, 50);
+  camera.position.set(0, 0, 3.4);
+  const controls = new addons.OrbitControls(camera, input);
+  controls.enablePan = false;
+  controls.minDistance = 1.6;
+  controls.maxDistance = 8;
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 0.8;
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.MeshBasicMaterial());
+  scene.add(globe);
+  await bindTexture("surface", globe);
+  const size = (width, height) => {
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+  };
+  const draw = (seconds = null) => {
+    controls.update(seconds);
+    renderer.render(scene, camera);
+  };
+  size(viewport.width, viewport.height);
+  draw();
+  return {
+    event(event) {
+      if (event.type === "viewport") size(event.width, event.height);
+      if (event.type === "action" && event.actionId === "tilt") globe.rotation.x = globe.rotation.x ? 0 : 0.7;
+      draw();
+    },
+    frame({ dtMs }) { draw(dtMs / 1000); },
+    snapshot() { return { state }; },
+    dispose() { controls.dispose(); renderer.dispose(); }
+  };
+}
+```
+
+### Scene faults
+
+| Fault | Correction |
+| --- | --- |
+| `file: it has N bytes, and its cap is 65536` | Make `scene.js` shorter. |
+| `file: it does not parse as a module` | Correct the syntax of `scene.js`. |
+| `file: it does not export createScene` | Export `async function createScene(context)`. |
+| `file: it imports ...` or `file: it imports a module` | Remove the import. Use `THREE` and `addons` of the context. |
+| `file: it uses NAME` | Remove the name. A scene uses only its context. |
+| `file: it has a web address; ...` | Move the link into the field `source` of the texture. |
+| `file: each bindTexture call names its slot in quotes` | Write `bindTexture("slot", mesh)` with the slot in quotes. |
+| `textures: scene.js binds the slot NAME, and the entry has no texture for it` | Add the texture, or remove the call. |
+| `textures.NAME: scene.js binds no slot NAME` | Add the call, or remove the texture. |
+| `textures.NAME: it has N bytes, and its cap is 409600` | Use a lower `-q` or a smaller width. |
+| `textures.NAME: it is W x H pixels, and a texture has at most 2048 x 1024 pixels` | Use `-resize 2048 0`. |
+| `the scene has N bytes in its files, and its cap is 1048576` | Use smaller textures. |
+| `actions.ID: scene.js has no string "ID"` | Handle the action in `event`, or remove it. |
+
 ## The build command
 
 Run `bun content/build.js` from the root of the repository. It does these steps:
@@ -391,6 +513,7 @@ Run `bun content/build.js` from the root of the repository. It does these steps:
 3. It checks each sound file: the Ogg codec, channels, bytes, length, integrated loudness, and true peak.
 4. It checks each picture sound reference. A faulty or planned sound leaves the picture with no sound button.
 5. It checks each `filled` or `checked` screen: the file name, bytes, language blocks, compile, and kit smoke run.
+   It checks each `filled` or `checked` scene: `scene.js`, its textures, its actions, and the limits (section "A scene").
 6. It sets `checked` or `filled` in each entry, and prints each fault with the path of its entry.
 7. It writes `index/catalog.json` (format version 1, the hash and the bytes of each file) and `index/coverage.md`.
 8. It copies the index and each checked file to `app/src/main/assets/content/`, and removes the copy of an entry that is gone.

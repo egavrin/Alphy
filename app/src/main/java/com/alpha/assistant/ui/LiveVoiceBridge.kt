@@ -232,7 +232,7 @@ internal class LiveVoiceBridge(
         val frame = model.tools.stagePreviews.current?.operationId == "${message.toolOperationId ?: id}:${AppFileNames.EARLY_FRAME}"
         return when {
             message.searchStatus == "searching" -> string(R.string.stage_work_search, subject)
-            frame || id in screens && model.tools.stagePreviews.current == null -> string(R.string.stage_work_build, subject)
+            frame || id in screens && model.tools.stagePreviews.current == null && id != sceneMessage -> string(R.string.stage_work_build, subject)
             else -> null
         }
     }
@@ -474,6 +474,18 @@ internal class LiveVoiceBridge(
         screens += messageId
         session.commentary(delegation, spoken(LiveProtocol.MARK, answer))
     }
+
+    /**
+     * A stored scene of a working screen goes on the stage now (views spec 7.4): its message completes after the first frame of the scene,
+     * and a scene that does not show gives its place to the drawn screen of that message.
+     */
+    fun showScene(messageId: String, toolId: String) {
+        sceneMessage = messageId
+        stageToolId = toolId
+    }
+
+    /** The message whose stored scene [showScene] put on the stage: its work card does not cover the scene. */
+    private var sceneMessage by mutableStateOf<String?>(null)
 
     /**
      * The change of the stage app by the hand-off of [messageId] starts: the voice says nothing while it runs, and the answer when the

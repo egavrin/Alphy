@@ -159,6 +159,7 @@ internal sealed interface AppFileOutcome {
 /**
  * A screen of a spoken talk. Only the plan step builds it, never the loop: the voice has answered, and a screen from the loop comes too late.
  * [early]: the outcome of the plan call that started beside the routing call (ToolController.startEarlyPlan). Null: the run makes its own plan call.
+ * [taken] goes before [early] and [template].
  * [template]: the task of the template call of a new screen (AppFileSteps.screen). Null: the run sends only the plan call.
  * [preview]: shows a frame on the stage (ToolController sets it). It gets the frame of each complete line of a template call and the frame
  * of a clean plan before its host check. It never blocks. Null: the run shows no frame.
@@ -172,7 +173,9 @@ internal class ScreenRun(val early: Deferred<AppFileOutcome>? = null, val templa
     /** The detail of the trace mark library_candidates of its template call or template change call, such as "24 vectors" (fix list 4, K4). */
     val library: String? = null,
     /** The preview key of the frames of [early] (EarlyPlan.key), which the run goes on with. */
-    val earlyKey: String? = null) {
+    val earlyKey: String? = null,
+    /** The take line of a ready screen that the routing step named as its view (views spec 7.4): the run compiles it with no model call. */
+    val taken: String? = null) {
     @Volatile var narration: Deferred<String?>? = null
 }
 
@@ -231,6 +234,16 @@ internal class AppFileSteps(
         val show = preview ?: return
         val whole = text.trimEnd() + "\n"
         (compiler.preview(whole, null, null) ?: run { delay(SANDBOX_RETRY_MS); compiler.preview(whole, null, null) })?.let(show)
+    }
+
+    /**
+     * A ready screen of the content base that the routing step named as its view (views spec 7.4): the compile of [text], its take line, with
+     * no model call. A take that does not compile clean is a fallback, so the screen call of today runs.
+     */
+    suspend fun taken(text: String): AppFileOutcome {
+        compiler.task = ""
+        val plan = compiled { compiler.compileReply(text) } as? AppFileRead.Plan ?: return AppFileOutcome.Fallback(AppFileNames.OUTSIDE)
+        return templateOutcome(plan, false, null, 0) ?: AppFileOutcome.Fallback(AppFileNames.FAULTS)
     }
 
     /** Sends [task] (the generation prompt of the request) to the plan call. */
@@ -532,7 +545,8 @@ internal suspend fun routeAppFile(
     if (gate) {
         var check: String? = null
         val steps = appFileSteps(checkNotNull(appFileCall))
-        val outcome = screen?.early?.let { earlyOutcome(it, checkActive) }
+        val outcome = screen?.taken?.let { steps.taken(it) }
+            ?: screen?.early?.let { earlyOutcome(it, checkActive) }
             ?: screen?.template?.let { steps.screen(it, request.prompt, checkNotNull(planStep), screen.preview, screen.data, screen.check, screen.library) }
             ?: steps.plan(request.prompt, checkNotNull(planStep))
         // Only an accepted screen keeps the call of its narration: each other end cancels it.

@@ -83,7 +83,8 @@ internal class ThreeSceneSession(
         try {
             val workerAssets = assets.workerAssets(spec.sceneAssets)
             audioIds = workerAssets.filter { it.mediaType.startsWith("audio/") }.map { it.id }.toSet()
-            web = ThreeSceneWebView(context, artifactId, revision, spec.source, workerAssets, spec.generatedImages)
+            // The textures of a stored scene are the second source of the texture list (views spec 7.4).
+            web = ThreeSceneWebView(context, artifactId, revision, spec.source, workerAssets, spec.generatedImages + spec.storedScene?.images.orEmpty())
         } catch (failure: Throwable) {
             assetLease.close()
             throw failure

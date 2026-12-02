@@ -1,0 +1,197 @@
+{
+ "id": "space.scenes.solar_system",
+ "kind": "scene",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "солнечная система",
+   "планеты"
+  ],
+  "en": [
+   "solar system",
+   "planets"
+  ]
+ },
+ "line": {
+  "ru": "Солнечная система в 3D: Солнце и восемь планет на орбитах",
+  "en": "The Solar System in 3D: the Sun and eight planets on their orbits"
+ },
+ "words": {
+  "ru": [
+   "солнечную систему",
+   "солнечной системы",
+   "орбиты",
+   "солнце",
+   "юпитер",
+   "сатурн",
+   "марс",
+   "3d"
+  ],
+  "en": [
+   "orbits",
+   "sun",
+   "jupiter",
+   "saturn",
+   "mars",
+   "3d"
+  ]
+ },
+ "topics": [
+  "space.sky",
+  "world.earth_space"
+ ],
+ "ages": [
+  4,
+  12
+ ],
+ "file": "scene.js",
+ "contract": 1,
+ "textures": [
+  {
+   "slot": "sun",
+   "file": "sun.webp",
+   "source": {
+    "made": "photo",
+    "credit": "Solar System Scope, CC BY 4.0",
+    "link": "https://www.solarsystemscope.com/textures/"
+   }
+  },
+  {
+   "slot": "mercury",
+   "file": "mercury.webp",
+   "source": {
+    "made": "photo",
+    "credit": "Solar System Scope, CC BY 4.0",
+    "link": "https://www.solarsystemscope.com/textures/"
+   }
+  },
+  {
+   "slot": "venus",
+   "file": "venus.webp",
+   "source": {
+    "made": "photo",
+    "credit": "Solar System Scope, CC BY 4.0",
+    "link": "https://www.solarsystemscope.com/textures/"
+   }
+  },
+  {
+   "slot": "earth",
+   "file": "earth.webp",
+   "source": {
+    "made": "photo",
+    "credit": "Solar System Scope, CC BY 4.0",
+    "link": "https://www.solarsystemscope.com/textures/"
+   }
+  },
+  {
+   "slot": "mars",
+   "file": "mars.webp",
+   "source": {
+    "made": "photo",
+    "credit": "Solar System Scope, CC BY 4.0",
+    "link": "https://www.solarsystemscope.com/textures/"
+   }
+  },
+  {
+   "slot": "jupiter",
+   "file": "jupiter.webp",
+   "source": {
+    "made": "photo",
+    "credit": "Solar System Scope, CC BY 4.0",
+    "link": "https://www.solarsystemscope.com/textures/"
+   }
+  },
+  {
+   "slot": "saturn",
+   "file": "saturn.webp",
+   "source": {
+    "made": "photo",
+    "credit": "Solar System Scope, CC BY 4.0",
+    "link": "https://www.solarsystemscope.com/textures/"
+   }
+  },
+  {
+   "slot": "ring",
+   "file": "ring.webp",
+   "source": {
+    "made": "photo",
+    "credit": "Solar System Scope, CC BY 4.0",
+    "link": "https://www.solarsystemscope.com/textures/"
+   }
+  },
+  {
+   "slot": "uranus",
+   "file": "uranus.webp",
+   "source": {
+    "made": "photo",
+    "credit": "Solar System Scope, CC BY 4.0",
+    "link": "https://www.solarsystemscope.com/textures/"
+   }
+  },
+  {
+   "slot": "neptune",
+   "file": "neptune.webp",
+   "source": {
+    "made": "photo",
+    "credit": "Solar System Scope, CC BY 4.0",
+    "link": "https://www.solarsystemscope.com/textures/"
+   }
+  }
+ ],
+ "actions": [
+  {
+   "id": "orbits",
+   "names": {
+    "ru": "Орбиты",
+    "en": "Orbits"
+   },
+   "line": {
+    "ru": "Убирает линии орбит или возвращает их",
+    "en": "Hides the lines of the orbits or shows them again"
+   }
+  },
+  {
+   "id": "pause",
+   "names": {
+    "ru": "Пауза",
+    "en": "Pause"
+   },
+   "line": {
+    "ru": "Останавливает планеты или снова запускает их",
+    "en": "Stops the planets or starts them again"
+   }
+  },
+  {
+   "id": "next",
+   "names": {
+    "ru": "Следующая планета",
+    "en": "Next planet"
+   },
+   "line": {
+    "ru": "Летит к следующей планете от Солнца",
+    "en": "Flies to the next planet from the Sun"
+   }
+  },
+  {
+   "id": "all",
+   "names": {
+    "ru": "Вся система",
+    "en": "Whole system"
+   },
+   "line": {
+    "ru": "Показывает всю систему",
+    "en": "Shows the whole system"
+   }
+  }
+ ],
+ "opener": {
+  "ru": "Хочешь полетать по Солнечной системе?",
+  "en": "Do you want to fly around the Solar System?"
+ },
+ "source": {
+  "made": "written",
+  "credit": "Alphy",
+  "link": ""
+ },
+ "recipe": "The Sun and eight planets on their orbits, not to scale, with the ring of Saturn. The camera flies to one planet."
+}

@@ -31,6 +31,11 @@ export const PICTURE = { side: 1024, least: 256, bytes: 256 * 1024 };
 export const SOUND = { bytes: 256 * 1024, least: 0.4, most: 10, loudness: [-24, -12], peak: -1 };
 /** The byte cap of a screen.plan file. */
 export const SCREEN = { bytes: 16384 };
+/** The limits of a scene (content/GUIDE.md, section "A scene"): scene.js, one texture with its pixels, and all files of the scene. */
+export const SCENE = { code: 64 * 1024, texture: 400 * 1024, long: 2048, short: 1024, total: 1024 * 1024 };
+/** Names that a scene does not use: the page, the network, storage, and other workers. A property after a dot is another name. */
+const SCENE_NAMES = ["fetch", "document", "window", "self", "globalThis", "localStorage", "sessionStorage", "indexedDB", "caches", "XMLHttpRequest", "WebSocket",
+  "EventSource", "navigator", "location", "importScripts", "postMessage", "Worker", "eval", "Function"];
 export const TOTAL = 500 * 1024 * 1024;
 export const SCHEMA = JSON.parse(readFileSync(at("schema/entry.schema.json"), "utf8"));
 const COUNTRY_CODES = new Set(SCHEMA.properties.country.enum);
@@ -212,6 +217,48 @@ function soundFaults(entry, folder) {
 }
 
 /**
+ * The limits of a scene: scene.js parses as a module that exports createScene, imports nothing, and has no name of SCENE_NAMES and no web
+ * address. Each bindTexture call names a slot in quotes, each slot has one texture and each texture a slot, and each action id is a string of
+ * scene.js. Returns {faults, file, textures} with the file metadata for the catalog.
+ */
+function sceneFaults(entry, folder) {
+  const path = join(folder, "scene.js");
+  if (!existsSync(path)) return { faults: ["file: the folder has no scene.js"] };
+  const bytes = readFileSync(path), text = bytes.toString("utf8"), out = [];
+  if (bytes.length > SCENE.code) return { faults: [`file: it has ${bytes.length} bytes, and its cap is ${SCENE.code}`] };
+  const transpiler = new Bun.Transpiler({ loader: "js" });
+  let scan, code;
+  try { scan = transpiler.scan(text); code = transpiler.transformSync(text); } catch { return { faults: ["file: it does not parse as a module"] }; }
+  if (!scan.exports.includes("createScene")) out.push("file: it does not export createScene");
+  for (const one of scan.imports) out.push(`file: it imports ${one.path}`);
+  // Names and calls count only outside strings, and the transpiled code has no comments.
+  const bare = code.replace(/(["'`])(?:\\.|(?!\1)[^\\])*\1/g, '""');
+  if (/(?<![\w$.])import\s*\(/.test(bare) && !scan.imports.some((one) => one.kind === "dynamic-import")) out.push("file: it imports a module");
+  for (const name of SCENE_NAMES) if (new RegExp(`(?<![\\w$.])${name}(?![\\w$])`).test(bare)) out.push(`file: it uses ${name}`);
+  if (/[a-z][a-z0-9+.-]*:\/\//i.test(text)) out.push("file: it has a web address; a link goes into the entry, not into scene.js");
+  const calls = [...bare.matchAll(/(?<![\w$.])bindTexture\s*\(/g)].length, slots = [...code.matchAll(/(?<![\w$.])bindTexture\s*\(\s*(["'])([^"'\\]+)\1\s*,/g)].map((one) => one[2]);
+  if (slots.length !== calls) out.push("file: each bindTexture call names its slot in quotes");
+  const listed = (entry.textures ?? []).map((one) => one.slot), files = [];
+  for (const slot of new Set(listed.filter((slot, index) => listed.indexOf(slot) !== index))) out.push(`textures: two textures have the slot ${slot}`);
+  for (const slot of new Set(slots)) if (!listed.includes(slot)) out.push(`textures: scene.js binds the slot ${slot}, and the entry has no texture for it`);
+  let total = bytes.length;
+  for (const one of entry.textures ?? []) {
+    const name = `textures.${one.slot}`, file = join(folder, one.file);
+    if (!slots.includes(one.slot)) out.push(`${name}: scene.js binds no slot ${one.slot}`);
+    if (!existsSync(file)) { out.push(`${name}: the folder has no ${one.file}`); continue; }
+    const data = readFileSync(file), info = pictureInfo(data);
+    total += data.length;
+    if (info.fault) { out.push(`${name}: ${info.fault}`); continue; }
+    if (data.length > SCENE.texture) out.push(`${name}: it has ${data.length} bytes, and its cap is ${SCENE.texture}`);
+    if (Math.max(info.width, info.height) > SCENE.long || Math.min(info.width, info.height) > SCENE.short) out.push(`${name}: it is ${info.width} x ${info.height} pixels, and a texture has at most ${SCENE.long} x ${SCENE.short} pixels`);
+    files.push({ slot: one.slot, source: one.source, file: { name: one.file, bytes: data.length, sha256: sha256(data), width: info.width, height: info.height } });
+  }
+  if (total > SCENE.total) out.push(`the scene has ${total} bytes in its files, and its cap is ${SCENE.total}`);
+  for (const action of entry.actions ?? []) if (!new RegExp(`(["'])${action.id}\\1`).test(code)) out.push(`actions.${action.id}: scene.js has no string "${action.id}"`);
+  return { faults: out, file: { bytes: bytes.length, sha256: sha256(bytes) }, textures: files };
+}
+
+/**
  * The check of each entry file: the JSON, the schema, the id against its folder, the alias, and the limits of its kind. Returns [{dir, entry, faults,
  * index}] with index the catalog item of a picture or sound with no fault that is filled or checked, else null. A screen with no fault gets
  * screen true for checkBase to compile its file. A picture keeps its sound reference only when the sound has an index item.
@@ -234,6 +281,13 @@ export function checkEntries(root = ROOT) {
     if (faults.length || entry.status === "planned") return { dir, path, text, entry, faults, index: null };
     if (entry.kind === "screen") return { dir, path, text, entry, faults: [], index: null, screen: true };
     const { status, recipe, file, ...kept } = entry;
+    if (entry.kind === "scene") {
+      const scene = sceneFaults(entry, dirname(path));
+      if (scene.faults.length) return { dir, path, text, entry, faults: scene.faults, index: null };
+      const textures = scene.textures.map(({ slot, source, file: { name, ...meta } }) => ({ slot, source, file: { path: `entries/${dir}/${name}`, ...meta } }));
+      const hash = sha256(Buffer.from([scene.file.sha256, ...textures.map((one) => `${one.slot}:${one.file.sha256}`)].join(" ")));
+      return { dir, path, text, entry, faults: [], index: { ...kept, textures, hash, file: { path: `entries/${dir}/${file}`, ...scene.file } } };
+    }
     if (entry.kind === "sound") {
       const sound = soundFaults(entry, dirname(path));
       if (sound.faults.length) return { dir, path, text, entry, faults: sound.faults, index: null };
@@ -257,9 +311,11 @@ export function checkEntries(root = ROOT) {
   return capped(out);
 }
 
+/** The files of a catalog item: its file and the textures of a scene. */
+const filesOf = (item) => [item?.file, ...(item?.textures ?? []).map((one) => one.file)].filter(Boolean);
 /** The cap of all files of the base: over it, each entry of the index gets the fault and leaves the index. */
 function capped(results) {
-  const total = results.reduce((sum, one) => sum + (one.index?.file?.bytes ?? 0), 0);
+  const total = results.reduce((sum, one) => sum + filesOf(one.index).reduce((all, file) => all + file.bytes, 0), 0);
   if (total > TOTAL) results.forEach((one) => { if (one.index) { one.faults.push(`the files of the base have ${total} bytes, and its cap is ${TOTAL}`); one.index = null; } });
   return results;
 }
@@ -355,7 +411,7 @@ export const indexEntries = (root = ROOT) => (existsSync(join(root, "index/catal
  */
 export function outputs(results, root = ROOT, assets = ASSETS) {
   const checked = results.filter((one) => one.index), catalog = catalogText(checked, countryNames(root));
-  const files = checked.filter((one) => one.index.file).map((one) => [join(assets, one.index.file.path), readFileSync(join(root, one.index.file.path))]);
+  const files = checked.flatMap((one) => filesOf(one.index)).map((file) => [join(assets, file.path), readFileSync(join(root, file.path))]);
   const kept = new Set(files.map(([path]) => path)), base = join(assets, "entries"), gone = [];
   const walk = (dir) => { for (const name of readdirSync(dir)) { const path = join(dir, name); if (statSync(path).isDirectory()) walk(path); else if (!kept.has(path)) gone.push([path, null]); } };
   if (existsSync(base)) walk(base);

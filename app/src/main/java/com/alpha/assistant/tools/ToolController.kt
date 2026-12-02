@@ -5,6 +5,8 @@ import com.alpha.assistant.tools.three.ThreeSceneAssets
 
 import com.alpha.assistant.tools.three.ThreeSceneAssetRef
 import com.alpha.assistant.tools.three.ThreeSceneSnapshot
+import com.alpha.assistant.tools.three.StoredScene
+import com.alpha.assistant.semantic.ContentBase
 
 import android.app.Application
 import android.app.Activity
@@ -322,7 +324,7 @@ class ToolController internal constructor(private val app: Application, private 
         // The stage previews of a screen run have the key of its early plan, whose frames it goes on with, else a key of their own: the end of
         // a key drops each later frame of it, and a later run of this operation (the new screen after a change fallback) shows its own frames.
         val previewKey = screen?.earlyKey ?: if (screen?.early != null) operationId else "$operationId:${previewRuns.incrementAndGet()}"
-        val run = screen?.let { ScreenRun(it.early, it.template, previewSink(previewKey, target?.id, trace).takeIf { previewStream }, scope, it.data, it.check, it.library) }
+        val run = screen?.let { ScreenRun(it.early, it.template, previewSink(previewKey, target?.id, trace).takeIf { previewStream }, scope, it.data, it.check, it.library, taken = it.taken) }
         var stored: ToolRecord? = null
         try {
             prepared()
@@ -724,6 +726,50 @@ class ToolController internal constructor(private val app: Application, private 
         val current = checkNotNull(store.tool(expected.id))
         check(!current.archived && current.revision == expected.revision) { "This 3D scene revision changed." }
         current
+    }
+
+    /**
+     * Stores the scene [id] of the content base as a new app of [conversationId] with no model call (views spec 7.4): the host builds it from
+     * the entry with its title in the language [language] of the talk. Throws when the entry does not build or the request ended.
+     */
+    internal suspend fun openStoredScene(id: String, language: String, conversationId: String, canCommit: () -> Boolean): ToolRecord {
+        if (busy || closing) throw CloudFailure("widget_busy", "Another tool operation is active. Retry after it completes.")
+        busy = true
+        try {
+            val record = withContext(Dispatchers.IO) {
+                ThreeSceneAssetCleanup(app).lease().use { engine.saveStoredScene(storedScene(id, language), conversationId, canCommit = canCommit) }
+            }
+            refresh()
+            return record
+        } finally { busy = false }
+    }
+
+    /**
+     * The open of a stored scene [expected] with the definition [spec] (views spec 7.4): when the base has a newer checked version of its entry,
+     * the open takes it as the next revision. Null when the copy is current, the entry is gone, or the new version does not build: the copy opens.
+     */
+    internal suspend fun refreshStoredScene(expected: ToolRecord, spec: ToolSpec): ToolRecord? {
+        val scene = spec.storedScene ?: return null
+        val next = withContext(Dispatchers.IO) {
+            val hash = StoredScene.hashIn(ContentBase.get(app), scene.id)
+            if (hash == null || hash == scene.hash) return@withContext null
+            try {
+                ThreeSceneAssetCleanup(app).lease().use {
+                    engine.saveStoredScene(storedScene(scene.id, spec.appLanguage ?: "en"), null, expected)
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (failure: Exception) {
+                android.util.Log.w("AlphyStoredScene", "${scene.id}: refresh ${failure.javaClass.simpleName}")
+                null
+            }
+        } ?: return null
+        refresh()
+        return next
+    }
+
+    private suspend fun storedScene(id: String, language: String) = StoredScene.build(ContentBase.get(app), id, language) { bytes, name ->
+        ThreeSceneAssets(app).importGenerated(bytes, name, "image/webp")
     }
 
     internal suspend fun saveThreeScene(expected: ToolRecord, snapshot: ThreeSceneSnapshot): ToolRecord =

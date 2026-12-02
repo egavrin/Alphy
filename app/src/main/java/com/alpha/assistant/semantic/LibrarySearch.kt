@@ -8,6 +8,7 @@ import java.io.DataOutputStream
 import java.io.File
 import java.io.IOException
 import kotlin.math.sqrt
+import com.alpha.assistant.tools.three.ThreeSceneWebView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -28,6 +29,9 @@ internal const val LIBRARY_CANDIDATES = 24
 internal const val LIBRARY_SCREENS = 8
 /** The longest wait of a template call for its candidates (S4): a later search gives the call the elements only. */
 internal const val LIBRARY_WAIT_MS = 150L
+/** The stored 3D scenes among the views of one request, and the ready screens among them (views plan, stage 1, R4). */
+internal const val LIBRARY_SCENES = 3
+internal const val LIBRARY_VIEW_SCREENS = 3
 
 /**
  * One entry of the content base (content/catalog.json, ContentBase): its id, its kind, its names and other words in each language, its one line
@@ -74,11 +78,20 @@ internal data class LibraryEntry(val id: String, val kind: String, val names: Li
  */
 internal data class LibraryFound(val entries: List<LibraryEntry>, val source: String) {
     val mark: String get() = "${entries.size} ${if (entries.isEmpty()) NONE else source}"
+    /** The candidates of a screen call: a template cannot hold a stored scene (views spec 7.2). */
+    fun withoutScenes(): LibraryFound = if (entries.none { it.kind == SCENE }) this else copy(entries = entries.filter { it.kind != SCENE })
+    /** The views of the request, best first: at most [LIBRARY_SCENES] stored scenes and [LIBRARY_VIEW_SCREENS] ready screens (views spec 7.2). */
+    val views: List<LibraryEntry> get() {
+        val taken = HashMap<String, Int>()
+        return entries.filter { it.kind == SCENE || it.kind == "screen" }
+            .filter { (taken.merge(it.kind, 1, Int::plus) ?: 0) <= if (it.kind == SCENE) LIBRARY_SCENES else LIBRARY_VIEW_SCREENS }
+    }
 
     companion object {
         const val VECTORS = "vectors"
         const val WORDS = "words"
         const val NONE = "none"
+        const val SCENE = "scene"
         val EMPTY = LibraryFound(emptyList(), NONE)
     }
 }
@@ -105,8 +118,16 @@ internal class LibrarySearch(
     private val signature: String = VECTOR_SIGNATURE,
     private val countries: Map<String, List<Set<String>>> = emptyMap(),
     private val region: () -> String = { Resources.getSystem().configuration.locales[0]?.country?.lowercase().orEmpty() },
+    /** True when this device runs a three.js scene. With false, a search lists no scene (views spec 7.2). */
+    private val scenesRun: () -> Boolean = ThreeSceneWebView::available,
 ) {
     private val lock = Mutex()
+    /**
+     * [scenesRun] once it is known. Its check loads the WebView for 0.1 to 0.3 s, so only [warm] and the ranked search make it, never the word
+     * match, which a template call waits for at most [LIBRARY_WAIT_MS]. A word match before the check lists no scene.
+     */
+    @Volatile private var sceneSupport: Boolean? = null
+    private fun knowSceneSupport(): Boolean = sceneSupport ?: scenesRun().also { sceneSupport = it }
     private var known: Map<String, FloatArray>? = null
     /** The number of entry vectors that the model made in this process: a test reads it to see that old vectors were not used. */
     @Volatile internal var made = 0
@@ -117,14 +138,14 @@ internal class LibrarySearch(
      */
     suspend fun candidates(request: String, count: Int = LIBRARY_CANDIDATES): List<LibraryEntry> = found(request, count).entries
 
-    /** The word match alone, with no model: the entries whose names or other words are in [request], best first (K1). */
-    fun words(request: String, count: Int = LIBRARY_CANDIDATES): List<LibraryEntry> {
+    /** The word match alone, with no model: the entries whose names or other words are in [request], best first (K1). With [scenes], the stored scenes too. */
+    fun words(request: String, count: Int = LIBRARY_CANDIDATES, scenes: Boolean = false): List<LibraryEntry> {
         val stems = stems(request)
         val shortName = if (stems.isEmpty()) normalizedName(request) else ""
         val permitted = permitted(request, stems, shortName)
         val match = FloatArray(entries.size)
         for (index in permitted) match[index] = matchScore(stems, entries[index], shortName)
-        return capped(permitted.filter { match[it] > 0f }.sortedByDescending { match[it] }.map(entries::get), count)
+        return capped(permitted.filter { match[it] > 0f }.sortedByDescending { match[it] }.map(entries::get), count, scenes)
     }
 
     /**
@@ -138,10 +159,11 @@ internal class LibrarySearch(
 
     /** Starts the search of [request] in [scope] and its word match beside it: the caller waits for them with [within]. */
     fun query(request: String, scope: CoroutineScope): LibraryQuery =
-        LibraryQuery(scope.async { found(request) }, scope.async { LibraryFound(words(request), LibraryFound.WORDS) })
+        LibraryQuery(scope.async { found(request, scenes = true) }, scope.async { LibraryFound(words(request, scenes = true), LibraryFound.WORDS) })
 
-    /** [candidates] with their source: the vectors, or the word match when the model is unavailable. */
-    suspend fun found(request: String, count: Int = LIBRARY_CANDIDATES): LibraryFound {
+    /** [candidates] with their source: the vectors, or the word match when the model is unavailable. With [scenes], the stored scenes too. */
+    suspend fun found(request: String, count: Int = LIBRARY_CANDIDATES, scenes: Boolean = false): LibraryFound {
+        if (scenes) knowSceneSupport()
         val stems = stems(request)
         val shortName = if (stems.isEmpty()) normalizedName(request) else ""
         val permitted = permitted(request, stems, shortName)
@@ -161,9 +183,9 @@ internal class LibrarySearch(
         } catch (_: SemanticUnavailable) {
             null
         }
-        if (cosine == null) return LibraryFound(words(request, count), LibraryFound.WORDS)
+        if (cosine == null) return LibraryFound(words(request, count, scenes), LibraryFound.WORDS)
         for (index in permitted) cosine[index] += MATCH_WEIGHT * matchScore(stems, entries[index], shortName)
-        return LibraryFound(capped(permitted.sortedByDescending { cosine[it] }.map(entries::get), count), LibraryFound.VECTORS)
+        return LibraryFound(capped(permitted.sortedByDescending { cosine[it] }.map(entries::get), count, scenes), LibraryFound.VECTORS)
     }
 
     private fun permitted(request: String, stems: Set<String>, shortName: String): List<Int> {
@@ -177,17 +199,22 @@ internal class LibrarySearch(
         }
     }
 
-    /** Makes the vectors of the entries now, so the first request does not wait for them (S5: the voice mode starts it). */
+    /** Makes the check of the scenes and the vectors of the entries now, so the first request does not wait for them (S5: the voice mode starts it). */
     suspend fun warm() {
+        knowSceneSupport()
         val model = vectors ?: return
         try { documentVectors(model) } catch (error: CancellationException) { throw error } catch (_: SemanticUnavailable) {}
     }
 
-    /** The entries of [ranked] in their order, at most [pictures] pictures and the cap of each other kind. */
-    private fun capped(ranked: List<LibraryEntry>, pictures: Int): List<LibraryEntry> {
+    /**
+     * The entries of [ranked] in their order, at most [pictures] pictures and the cap of each other kind. A scene counts only with [scenes] on a
+     * device that runs scenes, and a scene that failed in this app run counts no more (views spec 7.4).
+     */
+    private fun capped(ranked: List<LibraryEntry>, pictures: Int, scenes: Boolean = false): List<LibraryEntry> {
         val taken = HashMap<String, Int>()
-        val cap = { kind: String -> when (kind) { "picture" -> pictures; "screen" -> LIBRARY_SCREENS; else -> 0 } }
-        return ranked.filter { entry -> (taken.merge(entry.kind, 1, Int::plus) ?: 0) <= cap(entry.kind) }
+        val sceneCap = if (scenes && sceneSupport == true) LIBRARY_SCENES else 0
+        val cap = { kind: String -> when (kind) { "picture" -> pictures; "screen" -> LIBRARY_SCREENS; LibraryFound.SCENE -> sceneCap; else -> 0 } }
+        return ranked.filter { entry -> !(entry.kind == LibraryFound.SCENE && entry.id in failedScenes) && (taken.merge(entry.kind, 1, Int::plus) ?: 0) <= cap(entry.kind) }
     }
 
     private suspend fun documentVectors(model: LibraryVectors): Map<String, FloatArray> = lock.withLock {
@@ -245,6 +272,8 @@ internal class LibrarySearch(
         private const val MATCH_WEIGHT = 0.15f
         @Volatile private var instance: LibrarySearch? = null
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        /** The scenes that failed to open in this app run: no search lists them again (views spec 7.4). */
+        val failedScenes: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
         /** The search of the content base (ContentBase) with the embedding model of the app, made once. */
         fun get(context: Context): LibrarySearch = instance ?: synchronized(this) {
@@ -260,13 +289,17 @@ internal class LibrarySearch(
             }.also { instance = it }
         }
 
+        /** A test sets the search of its own catalog, and null gives the search of the app again. */
+        @androidx.annotation.VisibleForTesting fun use(search: LibrarySearch?) { synchronized(this) { instance = search } }
+
         /** Starts the load of the model and the vectors of the catalog (S5). */
         fun warm(context: Context) { scope.launch { get(context).warm() } }
 
         /** Starts the search of [request] and its word match: the caller waits for them with [within]. The catalog is read off the caller's thread. */
         fun start(context: Context, request: String): LibraryQuery {
             val search = scope.async { get(context) }
-            return LibraryQuery(scope.async { search.await().found(request) }, scope.async { LibraryFound(search.await().words(request), LibraryFound.WORDS) })
+            return LibraryQuery(scope.async { search.await().found(request, scenes = true) },
+                scope.async { LibraryFound(search.await().words(request, scenes = true), LibraryFound.WORDS) })
         }
 
         /**

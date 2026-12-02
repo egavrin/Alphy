@@ -141,7 +141,8 @@ class LibrarySearchTest {
         assertEquals("body.human.heart", found.entries.first().id)
         assertTrue(found.mark, found.mark.endsWith(" words"))
         // A ready search gives its candidates, and the host line names each one with its parts.
-        val ready = LibrarySearch.within(LibrarySearch(catalog, Letters(), store()).query("сердце", this))
+        // The search of a request lists the stored scenes too, and the screen call gets the candidates with no scene (views spec 7.2).
+        val ready = LibrarySearch.within(LibrarySearch(catalog, Letters(), store()).query("сердце", this)).withoutScenes()
         assertEquals("body.human.heart" to LibraryFound.VECTORS, ready.entries.first().id to ready.source)
         // The test base has more than 8 checked screens (content base plan, C3), so the search adds 8 screens to the 24 pictures.
         assertEquals("${LIBRARY_CANDIDATES + LIBRARY_SCREENS} vectors", ready.mark)
@@ -182,7 +183,7 @@ class LibrarySearchTest {
         val first = LibrarySearch.within(search.query("Объясни, как работает сердце", this))
         assertEquals(LibraryFound.WORDS to "body.human.heart", first.source to first.entries.first().id)
         delay(maxOf(0, loaded - SystemClock.elapsedRealtime()) + 100)
-        val later = LibrarySearch.within(search.query("Покажи, как кровь течёт по сердцу", this))
+        val later = LibrarySearch.within(search.query("Покажи, как кровь течёт по сердцу", this)).withoutScenes()
         assertEquals(LibraryFound.VECTORS to LIBRARY_CANDIDATES + LIBRARY_SCREENS, later.source to later.entries.size)
     }
 
@@ -279,6 +280,39 @@ class LibrarySearchTest {
         Log.i("AlphyLibraryScale", "entries=${many.size} vector_side=$side read_ms=$readMs file_bytes=${file.length()} search_median_ms=${times[times.size / 2]} " +
             "search_max_ms=${times.last()} query_median_ms=${queryMs[queryMs.size / 2]} times=$times")
         assertTrue("search times $times ms", times[times.size / 2] <= LIBRARY_WAIT_MS)
+    }
+
+    /**
+     * Views plan R4: the search knows the kind scene. «Земля в 3D» gives the Earth scene first among its views, a screen call gets no scene,
+     * the views hold at most 3 scenes and 3 ready screens, and a device with no three.js support lists no scene.
+     */
+    @Test fun aSceneIsAViewAndNeverACandidateOfAScreenCall() = runBlocking {
+        val earth = "space.scenes.earth"
+        for (vectors in listOf(appModel(), null)) {
+            val search = LibrarySearch(catalog, vectors, vectors?.let { store() }, scenesRun = { true })
+            val found = LibrarySearch.within(search.query("Земля в 3D", this), wait = 30_000)
+            assertEquals(earth, found.views.first().id)
+            assertTrue(found.views.count { it.kind == LibraryFound.SCENE } <= LIBRARY_SCENES)
+            assertTrue(found.views.count { it.kind == "screen" } <= LIBRARY_VIEW_SCREENS)
+            assertTrue(found.views.all { it.kind == LibraryFound.SCENE || it.kind == "screen" })
+            val prompt = AppFilePrompt.load(context)
+            val candidates = prompt.candidatesText(found.withoutScenes().entries)
+            for (scene in catalog.filter { it.kind == LibraryFound.SCENE }) assertFalse(scene.id, scene.id in candidates)
+            assertFalse(search.candidates("Земля в 3D").any { it.kind == LibraryFound.SCENE })
+            val none = LibrarySearch(catalog, vectors, vectors?.let { store() }, scenesRun = { false })
+            val plain = LibrarySearch.within(none.query("Земля в 3D", this), wait = 30_000)
+            assertTrue(plain.entries.none { it.kind == LibraryFound.SCENE })
+        }
+    }
+
+    /** Views spec 7.4: a scene that failed in this app run is listed no more. */
+    @Test fun aFailedSceneIsListedNoMore() = runBlocking {
+        val search = LibrarySearch(catalog, null, null, scenesRun = { true })
+        try {
+            LibrarySearch.failedScenes += "space.scenes.moon"
+            val found = LibrarySearch.within(search.query("Покажи Луну в 3D", this))
+            assertTrue(found.views.none { it.id == "space.scenes.moon" })
+        } finally { LibrarySearch.failedScenes -= "space.scenes.moon" }
     }
 
     private fun appModel(): LibraryVectors {
