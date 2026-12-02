@@ -33,9 +33,14 @@ private fun thinking(type: String) = JSONObject().put("thinking", JSONObject().p
 
 private fun outputEffort(level: String) = JSONObject().put("output_config", JSONObject().put("effort", level))
 
-/** The pinned GPT-Live model and voice (spec 5.3.5). */
+/** The pinned GPT-Live model (spec 5.3.5). */
 internal const val OPENAI_LIVE_MODEL = "gpt-live-1.1"
-internal const val OPENAI_LIVE_VOICE = "bossa"
+
+/**
+ * The GPT-Live voices of the choice «Голос ассистента» (views job, part 3): [wire] is the voice of the session start, and [male] sets the form
+ * in which Alphy speaks of itself. The female voice is the default.
+ */
+enum class LiveVoice(val wire: String, val male: Boolean) { FEMALE("bossa", false), MALE("flitz", true) }
 
 internal val OpenAiProfile = ProviderProfile(
     baseUrl = "https://api.openai.com",

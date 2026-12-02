@@ -17,6 +17,10 @@
     <string name="live_voice_content">OpenAI прервал голосовой режим по правилам содержания</string>
     <string name="live_voice_connection">Связь с OpenAI прервалась</string>
     <string name="live_voice_on_screen">Продолжите на экране</string>
+    <!-- The choice of the voice of the voice mode in «Голос» (views job, part 3). -->
+    <string name="voice_mode_voice">Голос ассистента</string>
+    <string name="voice_mode_voice_female">Женский</string>
+    <string name="voice_mode_voice_male">Мужской</string>
     <!-- The state description of a part that a change added to the app on the stage, for 1 s. -->
     <string name="stage_new_part">Новое</string>
     <!-- The host control of a stepped scene that walks the rest of its steps (plan "one scene", decision 16). -->

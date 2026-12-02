@@ -3,6 +3,7 @@ package com.alpha.assistant.voice
 import android.content.Context
 import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.Capability
+import com.alpha.assistant.cloud.LiveVoice
 
 /** «Источник голоса» (spec 12.2): the phone engine, or the cloud voice of the provider. */
 internal enum class SpeechSource { PHONE, CLOUD }
@@ -22,6 +23,10 @@ internal class VoiceSettings(context: Context, name: String = STORE) {
     var source: SpeechSource
         get() = SpeechSource.entries.firstOrNull { it.name == prefs.getString("source", null) } ?: SpeechSource.PHONE
         set(value) { prefs.edit().putString("source", value.name).apply() }
+    /** «Голос ассистента» of the voice mode (views job, part 3). The female voice by default. */
+    var liveVoice: LiveVoice
+        get() = LiveVoice.entries.firstOrNull { it.name == prefs.getString("live_voice", null) } ?: LiveVoice.FEMALE
+        set(value) { prefs.edit().putString("live_voice", value.name).apply() }
     /** The source for an account of [provider]: «Телефон» when [provider] does not offer the stored source, which stays stored. */
     fun sourceFor(provider: AiProvider?): SpeechSource = source.takeIf { it in speechSources(provider) } ?: SpeechSource.PHONE
 }

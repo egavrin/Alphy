@@ -9,6 +9,7 @@ import com.alpha.assistant.R
 import com.alpha.assistant.cloud.AiAccount
 import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.CloudFailure
+import com.alpha.assistant.cloud.LiveVoice
 import com.alpha.assistant.cloud.text
 import com.alpha.assistant.cloud.Endpoints
 import com.alpha.assistant.cloud.KEY_ERRORS
@@ -81,6 +82,8 @@ internal data class LiveTiming(val startedMs: Long = 10_000, val silenceMs: Long
 /** The chat side of the voice mode. The session calls it on the main thread only. */
 internal interface LiveVoiceHost {
     fun history(): List<Message>
+    /** The voice of «Голос ассистента» for the session start (views job, part 3). */
+    fun liveVoice(): LiveVoice = LiveVoice.FEMALE
     /** A hand-off. [request] is blank when no request text arrived within [LiveTiming.requestWaitMs] (spec 5.5.2). */
     fun delegation(id: String, request: String)
     fun turn(turn: UserTurn)
@@ -249,7 +252,7 @@ internal class LiveVoiceSession(
                 if (account == null || account.provider != AiProvider.OPENAI) { end(string(R.string.live_voice_openai_only), settingsRequired = true); return@launch }
                 val url = liveUrl(endpoints)
                 // Before the connect, so a failed read leaves no open socket (review m9).
-                val first = LiveProtocol.start(host.history(), triggers)
+                val first = LiveProtocol.start(host.history(), triggers, host.liveVoice())
                 val device = audio().also { live = it }
                 if (captureMuted) device.setCaptureMuted(true)
                 if (!device.open({ block -> onMain(token) { captured(block) } }, { onMain(token) { end(string(R.string.live_voice_focus_lost)) } })) {

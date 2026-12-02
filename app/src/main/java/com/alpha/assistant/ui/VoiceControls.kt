@@ -31,6 +31,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.AiProvider
+import com.alpha.assistant.cloud.LiveVoice
 import com.alpha.assistant.surfaces.AssistCapture
 import com.alpha.assistant.voice.SpeechSource
 import com.alpha.assistant.voice.VoiceSession
@@ -184,6 +185,7 @@ import com.alpha.assistant.voice.speechSources
         if (inSettings) {
             ReadAloudSwitch(voice.settings)
             SpeechSourceChoice(voice.settings, model.accountProvider)
+            LiveVoiceChoice(voice.settings)
         }
         if (voice.permissionRequired) MicrophonePermissionGuidance(voice, start)
         else VoiceStatus(voice, settings)
@@ -225,6 +227,18 @@ private fun SpeechSourceChoice(settings: VoiceSettings, provider: AiProvider?) {
     SettingsChoice(R.string.voice_source, speechSources(provider), source, { if (it == SpeechSource.CLOUD) cloud else phone }) {
         settings.source = it
         source = it
+    }
+}
+
+/** «Голос ассистента» of the voice mode (views job, part 3): the next start of the mode takes it. */
+@Composable
+private fun LiveVoiceChoice(settings: VoiceSettings) {
+    var chosen by remember(settings) { mutableStateOf(settings.liveVoice) }
+    val female = stringResource(R.string.voice_mode_voice_female)
+    val male = stringResource(R.string.voice_mode_voice_male)
+    SettingsChoice(R.string.voice_mode_voice, LiveVoice.entries, chosen, { if (it.male) male else female }) {
+        settings.liveVoice = it
+        chosen = it
     }
 }
 

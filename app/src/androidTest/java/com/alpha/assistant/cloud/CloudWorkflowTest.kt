@@ -2261,15 +2261,18 @@ class CloudWorkflowTest {
             bodies += request.json
             output.classification(decision("Which part should I show?", kind = "clarify"))
         }.use { server ->
-            for (spoken in listOf(false, true)) CloudChatProvider(deepSeek, Endpoints { server.url }, exaKey = { EXA_TEST_KEY }).respond("alpha-test-only",
-                cleanChatRequest("Explain how a rainbow forms").let { if (spoken) it.copy(voiceScreen = true, spokenContext = emptyList()) else it }, CloudSession()) {}
+            for (voice in listOf(null, LiveVoice.FEMALE, LiveVoice.MALE)) CloudChatProvider(deepSeek, Endpoints { server.url }, exaKey = { EXA_TEST_KEY }).respond("alpha-test-only",
+                cleanChatRequest("Explain how a rainbow forms").let { if (voice != null) it.copy(voiceScreen = true, spokenContext = emptyList(), voice = voice) else it }, CloudSession()) {}
             assertTrue(server.failures.toString(), server.failures.isEmpty())
         }
-        val (typed, spoken) = bodies.map { it.getJSONArray("messages").getJSONObject(0).getString("content") }
+        val (typed, spoken, male) = bodies.map { it.getJSONArray("messages").getJSONObject(0).getString("content") }
         assertTrue("For screen, text is one short spoken sentence in the language of the request: the short answer. It names no part, no step, and no control." in spoken)
         assertFalse("one to three" in spoken)
-        assertTrue(ChatToolReply.SPOKEN_ADDRESS in spoken)
-        assertFalse(ChatToolReply.SPOKEN_ADDRESS in typed || "«ты»" in typed)
+        assertTrue(ChatToolReply.spokenAddress(LiveVoice.FEMALE) in spoken)
+        assertFalse("«ты»" in typed)
+        // Views job, part 3: with the male voice, Alphy speaks of itself in the masculine form.
+        assertTrue(male, ChatToolReply.spokenAddress(LiveVoice.MALE) in male && "«я показал»" in male)
+        assertFalse(male, "feminine" in male)
     }
 
     /**
@@ -2293,7 +2296,7 @@ class CloudWorkflowTest {
             assertEquals("user" to line, answer[answer.size - 2])
             val rules = answer.first().second
             assertTrue(ChatToolReply.SHOWN_SCREEN_ANSWER in rules && "never ask for a screenshot" in rules)
-            assertTrue(ChatToolReply.SPOKEN_ADDRESS in rules)
+            assertTrue(ChatToolReply.spokenAddress(LiveVoice.FEMALE) in rules)
             assertFalse(injected in rules || ShownScreen.PREFIX.trim() in rules)
         }
     }

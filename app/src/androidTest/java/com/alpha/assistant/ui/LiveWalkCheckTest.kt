@@ -18,6 +18,10 @@ import com.alpha.assistant.semantic.LibrarySearch
 import com.alpha.assistant.semantic.testContentBase
 import com.alpha.assistant.tools.liveChatModel
 import com.alpha.assistant.tools.liveCheck
+import com.alpha.assistant.tools.three.ThreeSceneWebView
+import com.alpha.assistant.voice.LIVE_RATE
+import com.alpha.assistant.voice.outputAudio
+import com.alpha.assistant.voice.outputDelta
 import com.alpha.assistant.voice.FakeLiveTransport
 import com.alpha.assistant.voice.LiveProtocol.ACCEPT
 import com.alpha.assistant.voice.LiveProtocol.MARK
@@ -49,6 +53,7 @@ class LiveWalkCheckTest {
         "live-check/" + InstrumentationRegistry.getArguments().getString("liveRunId"))
     private val chatCalls = AtomicInteger()
     private val directCalls = AtomicInteger()
+    private val followsDone = AtomicInteger()
 
     @Test fun scriptedWalk() = paid("scriptedWalk", SCRIPTED_CAP) { account, model ->
         val socket = FakeLiveTransport()
@@ -114,13 +119,109 @@ class LiveWalkCheckTest {
         "rows ${rows.length()}"
     }
 
+    /**
+     * The paid walk of the views job (checks of part 1): the path `space.paths.galaxy_to_leaf` of the real base, with its 3D scenes listed as on
+     * a phone that runs them. A direct open of a stop gets no offer (paths design 6.2: the views list the next stop when a stop shows). So the
+     * walk is: the Milky Way request, a question that the voice answers alone (the fault of Alpha 42: the follow call must keep the stop, and
+     * the host offers the next stop), «да», a second such question (the offer keeps waiting), and «дальше» with the answer of the wording
+     * check (none at 0.47), which the routing step judges. Its `walk.json` holds the stop of each step and the times.
+     */
+    @Test fun galaxyWalk() = paid("galaxyWalk", SCRIPTED_CAP, ::useRealBase) { account, model ->
+        val socket = FakeLiveTransport()
+        val shell = TemplateShell(ShellFixture("live-walk"), robot, socket)
+        val rows = JSONArray()
+        var at = 100L
+        fun say(text: String, piece: String, id: String, vararg answers: Triple<String, String, Double>): Long {
+            note("SAY $id: $text ${answers.joinToString { "${it.first}=${it.second}@${it.third}" }}")
+            socket.emit(inputDelta(text, at, at + 500, piece))
+            if (answers.isNotEmpty()) socket.emit(liveDecision(piece, true, *answers))
+            val end = SystemClock.elapsedRealtime()
+            socket.emit(liveDelegation(id, at + 600))
+            at += 2_000
+            return end
+        }
+        fun updates() = socket.sentOf("session.update").size
+        fun acceptOn() = socket.sentOf("session.update").lastOrNull()?.getJSONObject("session")?.getJSONArray("triggers")
+            ?.toString()?.contains("\"$ACCEPT\"") == true
+        fun offerText() = socket.thinking().lastOrNull { it.second.startsWith(MARK) }?.second
+        try {
+            shell.live(logged(account, model, SCRIPTED_CAP)) { _, shellModel, _ ->
+                fun finished() = waitFor(60_000) { shell.messages(shellModel).lastOrNull()?.status !in unfinishedStatuses }
+                fun stop() = shellModel.stopEntry(shellModel.stageToolId) ?: JSONObject.NULL
+                /** A question that the voice answers alone: the follow call keeps the stop (O8, O9), and an offer of the next stop waits after it. */
+                fun question(step: String, words: String, reply: String) {
+                    val shown = shellModel.stageToolId
+                    val follows = followsDone.get()
+                    note("VOICE ONLY: $words")
+                    val asked = SystemClock.elapsedRealtime()
+                    socket.emit(inputDelta(words, at, at + 500))
+                    socket.emit(outputDelta(reply, at + 700, at + 1_200))
+                    socket.emit(outputAudio(1, LIVE_RATE * 6 / 10))
+                    at += 2_000
+                    val followed = waitFor(60_000) { followsDone.get() > follows }
+                    val followMs = SystemClock.elapsedRealtime() - asked
+                    val offered = waitFor(10_000) { acceptOn() }
+                    val offerMs = SystemClock.elapsedRealtime() - asked
+                    waitFor(2_000) { false }
+                    rows.put(JSONObject().put("step", step).put("words", words).put("follow", followed)
+                        .put("followMs", if (followed) followMs else JSONObject.NULL).put("offerMs", if (offered) offerMs else JSONObject.NULL)
+                        .put("sameStop", shellModel.stageToolId == shown).put("stop", stop()).put("offerWaits", acceptOn())
+                        .put("text", offerText() ?: JSONObject.NULL))
+                }
+                // 1. The direct request of the first stop.
+                val direct = say(GALAXY, "p1", "d1")
+                val galaxy = visibleNew(shellModel, null, 60_000)
+                finished()
+                rows.put(row("direct", GALAXY, direct, galaxy, shellModel).put("stop", stop()).put("offerWaits", acceptOn()))
+                // 2. A question about the galaxy that the voice answers alone: the stop stays, and the host offers the Solar System.
+                question("question1", GALAXY_HOW_MANY, GALAXY_HOW_MANY_ANSWER)
+                if (!acceptOn()) return@live
+                // 3. «Да»: the fast yes opens the next stop, and the host offers the stop after it.
+                val before = shellModel.stageToolId
+                val sent = updates()
+                val yes = say("Да", "p3", "d3", classified(USER_COMMAND, ACCEPT, 0.9))
+                val solar = visibleNew(shellModel, before, 30_000)
+                finished()
+                val reoffered = waitFor(30_000) { updates() >= sent + 2 && acceptOn() }
+                rows.put(row("yes", "Да", yes, solar, shellModel).put("stop", stop()).put("offerWaits", reoffered).put("text", offerText() ?: JSONObject.NULL))
+                // 4. A second question that the voice answers alone: the offer that waits stays.
+                question("question2", GALAXY_WHY, GALAXY_WHY_ANSWER)
+                // 5. «Дальше» while the offer of the next stop waits, with the answer of the wording check: the routing step judges.
+                val next = say("Дальше", "p5", "d5", classified(USER_COMMAND, "none", 0.47))
+                val earth = visibleNew(shellModel, shellModel.stageToolId, 60_000)
+                finished()
+                rows.put(row("next", "Дальше", next, earth, shellModel).put("stop", stop()))
+                waitFor(5_000) { false }
+            }
+        } finally {
+            shell.remove()
+            File(directory, "walk.json").writeText(JSONObject().put("rows", rows).put("chatCalls", chatCalls.get())
+                .put("directCalls", directCalls.get()).put("thinking", JSONArray(socket.thinking().map { it.second }))
+                .put("commentary", JSONArray(socket.commentary().map { "${it.first}: ${it.second}" })).toString(2))
+        }
+        "rows ${rows.length()}"
+    }
+
     /** The same walk with recorded speech and the real GPT-Live (one talk with the real voice). */
     @Test fun realVoiceWalk() = paid("realVoiceWalk", VOICE_CAP) { account, model ->
+        voiceTalk(account, model, "walk", listOf(KITE, WHY, "Да.", STEP, "Дальше."))
+    }
+
+    /**
+     * The galaxy walk of [galaxyWalk] with recorded speech and the real GPT-Live: the one talk with the real voice of the views job. The voice
+     * answers the two questions alone or hands them off: `walk.log` holds each follow call.
+     */
+    @Test fun realVoiceGalaxy() = paid("realVoiceGalaxy", VOICE_CAP, ::useRealBase) { account, model ->
+        voiceTalk(account, model, "galaxy", listOf(GALAXY, GALAXY_HOW_MANY, "Да.", GALAXY_WHY, "Дальше."))
+    }
+
+    /** One talk with the real voice: the recorded phrase `<name>-<n>` for each of [lines]. */
+    private fun voiceTalk(account: AiAccount, model: String, name: String, lines: List<String>): String {
         val socket = OkHttpLiveTransport()
         val transport = LiveTransport { url, key, listener -> check(key == MARKER); socket.connect(url, account.key, listener) }
-        val steps = listOf(KITE, WHY, "Да.", STEP, "Дальше.").mapIndexed { index, words -> probe("walk-${index + 1}", words) }
-        try {
-            val report = DialogueRun(Dialogue("walk", steps, maxCalls = VOICE_CAP, voiceCapMs = VOICE_CAP_MS), directory, "live", "dialogue.json")
+        val steps = lines.mapIndexed { index, words -> probe("$name-${index + 1}", words) }
+        return try {
+            val report = DialogueRun(Dialogue(name, steps, maxCalls = VOICE_CAP, voiceCapMs = VOICE_CAP_MS), directory, "live", "dialogue.json")
                 .run(transport, logged(account, model, VOICE_CAP), Endpoints.PRODUCTION)
             "${report.getJSONArray("steps").length()} steps, ${report.opt("voiceSeconds")} voice seconds"
         } finally {
@@ -131,14 +232,14 @@ class LiveWalkCheckTest {
     }
 
     /** The walk base, the real direct call with the run key, and the counts of the calls around [run]. */
-    private fun paid(method: String, cap: Int, run: (AiAccount, String) -> String) =
+    private fun paid(method: String, cap: Int, base: () -> Unit = ::useWalkBase, run: (AiAccount, String) -> String) =
         liveCheck("LiveWalkCheckTest#$method", missing = { account -> "The walk uses OpenAI.".takeIf { account.provider != AiProvider.OPENAI } },
             model = { it.liveChatModel() }) { account, model ->
             // The plan step, and so the kind screen, runs only with the first chat model of the provider.
             check(model == AiProvider.OPENAI.profile.chatModels.first()) { "The walk needs the first chat model." }
             check(directory.isDirectory || directory.mkdirs())
             val decide = ViewDecider.decide
-            useWalkBase()
+            base()
             ViewDecider.decide = { _, words, views, session ->
                 if (chatCalls.get() + directCalls.incrementAndGet() > cap) null
                 else try { decide(account.key, words, views, session).also { note("DIRECT $words -> $it") } }
@@ -150,8 +251,12 @@ class LiveWalkCheckTest {
                 ViewDecider.decide = decide
                 ContentBase.use(null)
                 LibrarySearch.use(null)
+                ThreeSceneWebView.testFloor = null
             }
         }
+
+    /** The base of the app, with its 3D scenes: the test emulators have WebView 133, and the scenes run there. */
+    private fun useRealBase() { ThreeSceneWebView.testFloor = "133.0.0.0" }
 
     /** The test base with [SKY_WALK], and the word search of it. No stored scene: the emulator runs none. */
     private fun useWalkBase() {
@@ -172,6 +277,7 @@ class LiveWalkCheckTest {
             override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
                 check(key == MARKER)
                 val started = SystemClock.elapsedRealtime()
+                if (request.follow) note("FOLLOW CALL")
                 note("CALL stage=${request.generationStage} decision=${request.chatDecision} follow=${request.follow} views=${request.views.map { it.id }} " +
                     "offered=${request.offered} waiting=${request.waitingOffer} last=${request.turns.lastOrNull()?.text?.take(120)?.replace('\n', ' ')}")
                 try {
@@ -180,6 +286,7 @@ class LiveWalkCheckTest {
                         emit(event)
                     }
                     note("  END ${SystemClock.elapsedRealtime() - started} ms")
+                    if (request.follow) followsDone.incrementAndGet()
                 } catch (failure: Throwable) {
                     note("  FAILURE ${failure::class.simpleName} ${(failure as? CloudFailure)?.code}")
                     throw failure
@@ -223,6 +330,11 @@ class LiveWalkCheckTest {
         const val WHY = "А почему змей не падает?"
         const val MORE = "А что ещё можно посмотреть?"
         const val STEP = "Покажи третий шаг."
+        const val GALAXY = "Покажи Млечный Путь."
+        const val GALAXY_HOW_MANY = "А сколько в ней звёзд?"
+        const val GALAXY_HOW_MANY_ANSWER = "Очень много: сотни миллиардов, и наше Солнце — одна из них."
+        const val GALAXY_WHY = "А почему планеты не падают на Солнце?"
+        const val GALAXY_WHY_ANSWER = "Они быстро летят вбок, и Солнце только загибает их путь в круг."
 
         /** A path of four ready screens of the test base (paths design 6.1), written for this check only. */
         val SKY_WALK = """

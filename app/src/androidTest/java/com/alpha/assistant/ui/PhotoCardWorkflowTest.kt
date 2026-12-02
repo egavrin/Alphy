@@ -12,6 +12,7 @@ import androidx.test.core.app.ActivityScenario
 import com.alpha.assistant.CloudTestActivity
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.ChatProvider
+import com.alpha.assistant.cloud.ChatToolReply
 import com.alpha.assistant.cloud.CloudEvent
 import com.alpha.assistant.cloud.CloudGenerationStage.APP_FILE_TEMPLATE
 import com.alpha.assistant.cloud.CloudRequest
@@ -28,6 +29,11 @@ import com.alpha.assistant.tools.ToolSpec
 import com.alpha.assistant.tools.appfile.AppFilePrompt
 import com.alpha.assistant.tools.photoDir
 import com.alpha.assistant.voice.FakeLiveTransport
+import com.alpha.assistant.voice.LiveProtocol
+import com.alpha.assistant.voice.classified
+import com.alpha.assistant.voice.inputDelta
+import com.alpha.assistant.voice.liveDecision
+import com.alpha.assistant.voice.liveDelegation
 import com.alpha.assistant.voice.LIVE_STARTED
 import com.alpha.assistant.voice.LivePhase
 import java.io.ByteArrayOutputStream
@@ -358,6 +364,7 @@ class PhotoCardWorkflowTest {
     }
 
     /** A request that names a picture of the base gets no grant: no Exa call, and its template call has no line of the template photos (R1). */
+    /** Views plan O6, the refusal: the routing step lists the view photos, and a reply with no view keeps the present rule of a base picture. */
     @Test fun aScreenWithABasePictureGetsNoCard() {
         val talk = PhotoTalk(shipTemplate()) { WOMBAT_PHOTOS }
         serve()
@@ -365,11 +372,73 @@ class PhotoCardWorkflowTest {
             socket.say(HEART, "d1", 100)
             shell.shown(model)
             robot.awaitFrames(20)
+            assertTrue(talk.routed.single().views.map { it.id }.toString(), talk.routed.single().views.any { it.id == ChatToolReply.PHOTOS })
             assertEquals(emptyList<String>(), talk.asked)
             assertTrue(talk.templateInputs().isNotEmpty() && talk.templateInputs().none { photosLine() in it })
             assertTrue(phases.toString(), phases.none { it.startsWith("library_candidates:") && it.endsWith(" photos") })
             assertFalse(robot.composed(scenario, PHOTO_CARD_TAG))
         }
+    }
+
+    /**
+     * Views plan O6: the routing reply with the view photos gives the photo screen and the photo grant for a thing that the base has as a
+     * picture. The one search of the request runs, and the card shows its photos.
+     */
+    @Test fun thePhotosViewGivesWebPhotosForABasePicture() {
+        val talk = PhotoTalk(photosView = true) { WOMBAT_PHOTOS }
+        serve()
+        shell.live(talk) { scenario, model, _ ->
+            socket.say(HEART, "d1", 100)
+            shell.shown(model)
+            robot.waitUntil(15_000) { dots(scenario) == 5 }
+            assertEquals(listOf(HEART), talk.asked)
+            assertTrue(talk.templateInputs().toString(), talk.templateInputs().last().contains(photosLine()))
+            assertTrue(robot.composed(scenario, PHOTO_CARD_TAG))
+        }
+    }
+
+    /**
+     * E1 to E3 (views job, part 5): at the hand-off, the classifier answer photos at 0.75 or more gives the request the photo grant, also for a
+     * base picture, and its one Exa search starts before the routing reply. The routing reply then gives the screen of photos, with no second search.
+     */
+    @Test fun aSurePhotosAnswerStartsTheSearchBeforeTheRoutingReply() {
+        val route = CompletableDeferred<Unit>()
+        val talk = PhotoTalk(routeGate = route) { WOMBAT_PHOTOS }
+        serve()
+        shell.live(talk) { scenario, model, _ ->
+            photosTurn(0.9)
+            // The routing reply waits at the gate, so the search started before it.
+            robot.waitUntil(10_000) { talk.asked == listOf(HEART) && talk.routed.size == 1 }
+            route.complete(Unit)
+            shell.shown(model)
+            robot.waitUntil(15_000) { dots(scenario) == 5 }
+            assertEquals(listOf(HEART), talk.asked)
+        }
+    }
+
+    /** E2, the refusal: an answer photos under 0.75 starts nothing before the routing reply, and the present rule of a base picture stays. */
+    @Test fun aWeakPhotosAnswerStartsNoSearch() {
+        val route = CompletableDeferred<Unit>()
+        val talk = PhotoTalk(shipTemplate(), routeGate = route) { WOMBAT_PHOTOS }
+        serve()
+        shell.live(talk) { scenario, model, _ ->
+            photosTurn(0.5)
+            robot.waitUntil(10_000) { talk.routed.size == 1 }
+            SystemClock.sleep(1_500)
+            assertEquals(emptyList<String>(), talk.asked)
+            route.complete(Unit)
+            shell.shown(model)
+            robot.awaitFrames(20)
+            assertEquals(emptyList<String>(), talk.asked)
+            assertFalse(robot.composed(scenario, PHOTO_CARD_TAG))
+        }
+    }
+
+    /** The spoken [HEART] with the classifier answer photos at [confidence] for its caption piece, and its hand-off. */
+    private fun photosTurn(confidence: Double) {
+        socket.emit(inputDelta(HEART, 100, 600, "p1"))
+        socket.emit(liveDecision("p1", true, classified(LiveProtocol.USER_VIEW, LiveProtocol.PHOTOS, confidence)))
+        socket.emit(liveDelegation("d1", 700))
     }
 
     /**
@@ -581,12 +650,16 @@ private class DataPhotoTalk(talk: DataTalk = DataTalk(AgentScriptProvider(DataTa
  * gives the Exa photos of each request.
  */
 internal class PhotoTalk(private val template: String = photosFile(), private val templateReply: Scripted = Scripted.Text(template),
-    private val routeGate: CompletableDeferred<Unit>? = null, private val photos: suspend (String) -> List<WebPicture>) : ChatProvider, CloudSearchProvider {
+    private val routeGate: CompletableDeferred<Unit>? = null,
+    /** The routing reply names the view photos when the request lists it (views plan O6), and each template call gives [templateReply]. */
+    private val photosView: Boolean = false, private val photos: suspend (String) -> List<WebPicture>) : ChatProvider, CloudSearchProvider {
     val asked = CopyOnWriteArrayList<String>()
     val askedAt = AtomicLong()
     /** Each call: its stage and whether it is the routing call. */
     val calls = CopyOnWriteArrayList<String>()
-    private val templates by lazy { AgentScriptProvider(listOf(templateReply, Scripted.Text(SHIP_S4))) }
+    /** Each routing call. */
+    val routed = CopyOnWriteArrayList<CloudRequest>()
+    private val templates by lazy { AgentScriptProvider(listOf(templateReply, if (photosView) templateReply else Scripted.Text(SHIP_S4))) }
     private val plans by lazy { AgentScriptProvider(shipWithS4()) }
 
     /** The input of each template call, in its order. */
@@ -597,9 +670,11 @@ internal class PhotoTalk(private val template: String = photosFile(), private va
         calls += "${request.generationStage} ${request.follow} ${request.decisionContext != null}"
         if (request.generationStage == APP_FILE_TEMPLATE) return templates.respond(key, request, session, emit)
         if (request.generationStage != null) return plans.respond(key, request, session, emit)
-        if (request.decisionContext != null) routeGate?.await()
+        if (request.decisionContext != null) { routed += request; routeGate?.await() }
+        val photosListed = photosView && request.views.any { it.id == ChatToolReply.PHOTOS }
         emit(CloudEvent.RoundComplete(when (request.decisionContext?.originalUserTurn?.text) {
-            WOMBAT, HEART -> JSONObject(chatDecision("screen", "У вомбата коренастое тело.", "What a wombat looks like")).put("show", false).toString()
+            WOMBAT, HEART -> JSONObject(chatDecision("screen", "У вомбата коренастое тело.", "What a wombat looks like")).put("show", false)
+                .apply { if (photosListed) put("view", ChatToolReply.PHOTOS).put("offer", "").put("offer_text", "") }.toString()
             TemplateTalk.CHANGE_REQUEST -> chatDecision("refine", "Готово.", TemplateTalk.CHANGE_BRIEF)
             else -> chatDecision("answer", "Fixture response")
         }, false))

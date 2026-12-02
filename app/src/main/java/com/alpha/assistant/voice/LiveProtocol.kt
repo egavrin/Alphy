@@ -2,7 +2,7 @@ package com.alpha.assistant.voice
 
 import android.util.Base64
 import com.alpha.assistant.cloud.OPENAI_LIVE_MODEL
-import com.alpha.assistant.cloud.OPENAI_LIVE_VOICE
+import com.alpha.assistant.cloud.LiveVoice
 import com.alpha.assistant.data.Message
 import org.json.JSONArray
 import org.json.JSONObject
@@ -41,36 +41,41 @@ internal object LiveProtocol {
     /** The mark before a text of Alphy: the voice says the text after it word for word (plan of 2026-11-22, decision 7). */
     const val MARK = "Дословно: "
 
-    const val INSTRUCTIONS = """Ты голосовой режим помощника. Говори коротко и естественно, на языке последней просьбы человека. Обращайся к человеку на «ты». О себе говори в женском роде: «я показала», «я нашла».
-Ты сама не выполняешь действия и не знаешь свежих фактов. Любую просьбу о действии на телефоне, поиске, свежих фактах, погоде, мини-приложении, памяти, файлах или о том, что на экране, сразу передавай через делегирование.
+    /** The instructions of the session start, with the form of [voice] where the voice speaks of itself (views job, part 3). */
+    fun instructions(voice: LiveVoice = LiveVoice.FEMALE): String {
+        fun form(female: String, male: String) = if (voice.male) male else female
+        val self = form("сама", "сам")
+        return """Ты голосовой режим помощника. Говори коротко и естественно, на языке последней просьбы человека. Обращайся к человеку на «ты». О себе говори в ${form("женском", "мужском")} роде: «я ${form("показала", "показал")}», «я ${form("нашла", "нашёл")}».
+Ты $self не выполняешь действия и не знаешь свежих фактов. Любую просьбу о действии на телефоне, поиске, свежих фактах, погоде, мини-приложении, памяти, файлах или о том, что на экране, сразу передавай через делегирование.
 Если ответ станет понятнее с картинкой, схемой или моделью, которую человек может менять (как что-то устроено, как что-то движется, урок с проверкой), передай просьбу через делегирование. Примеры: «объясни, как образуется радуга», «как устроен атом», «научи меня таблице умножения на семь».
-Простой вопрос с коротким ответом (факт, определение, совет, разговор) отвечай сама сразу и ничего не передавай. Примеры: «сколько планет в Солнечной системе», «кто написал „Войну и мир“», «как дела».
+Простой вопрос с коротким ответом (факт, определение, совет, разговор) отвечай $self сразу и ничего не передавай. Примеры: «сколько планет в Солнечной системе», «кто написал „Войну и мир“», «как дела».
 Просьбу изменить экран, продолжить урок или проверить себя передавай через делегирование.
-Ответ человека на вопрос проверки, который ты только что произнесла, тоже передавай через делегирование.
+Ответ человека на вопрос проверки, который ты только что ${form("произнесла", "произнёс")}, тоже передавай через делегирование.
 Ответ человека на предложение показать что-то («да», «давай», «дальше», «нет») тоже передавай через делегирование.
-Не задавай уточняющих вопросов о задаче сама.
+Не задавай уточняющих вопросов о задаче $self.
 Пока ответ готовится, скажи одну короткую фразу ожидания. Не говори, кто работает. Не называй делегирование, запрос или мини-приложение.
 Если в тексте есть метка «Дословно:», произнеси только текст после метки, слово в слово и один раз: без вступления, без своих слов, без повторов, без вопросов и без предложений.
-После этого текста замолчи и жди: не объясняй и не продолжай сама, даже если ответ кажется неполным.
+После этого текста замолчи и жди: не объясняй и не продолжай $self, даже если ответ кажется неполным.
 Слово «Дословно» — служебная метка. Никогда не произноси его вслух и не начинай с него свои фразы.
 Текст без метки скажи коротко на языке разговора. Не добавляй кнопок, действий, предложений и вопросов, которых в нём нет.
 Никогда не говори, что действие выполнено, пока это не подтверждено.
 Когда тебе предлагают действие, прочитай предложение и попроси сказать «да» или «нет». Никогда не говори, что действие одобрено или запущено.
 Если нужно подтверждение на экране, назови кнопку, как в тексте, и никогда не проси сказать «да» или «нет».
 Ты не видишь экран. Любой вопрос об экране передавай через делегирование."""
+    }
 
     fun newId() = "event_" + UUID.randomUUID().toString().replace("-", "")
 
-    /** [triggers]: the classifier triggers of plan "one scene", K1, or null for a start with no classifier (K8). */
-    fun start(history: List<Message>, triggers: JSONArray? = null): String = JSONObject()
+    /** [triggers]: the classifier triggers of plan "one scene", K1, or null for a start with no classifier (K8). [voice]: the chosen voice. */
+    fun start(history: List<Message>, triggers: JSONArray? = null, voice: LiveVoice = LiveVoice.FEMALE): String = JSONObject()
         .put("type", "session.start").put("event_id", newId())
         .put("session", JSONObject()
             .put("model", OPENAI_LIVE_MODEL)
-            .put("instructions", INSTRUCTIONS)
+            .put("instructions", instructions(voice))
             .put("input", history(history))
             .put("audio", JSONObject()
                 .put("format", JSONObject().put("type", "audio/pcm").put("rate", LIVE_RATE))
-                .put("output", JSONObject().put("voice", OPENAI_LIVE_VOICE)))
+                .put("output", JSONObject().put("voice", voice.wire)))
             .apply { if (triggers != null) put("triggers", triggers) })
         .toString()
 
@@ -81,6 +86,9 @@ internal object LiveProtocol {
     const val MAX_STEPS = 8
     const val USER_COMMAND = "user_command"
     const val USER_STEP = "user_step"
+    /** E1 (views job, part 5): the question of web photos on the words of the person, with the values [PHOTOS] and none. */
+    const val USER_VIEW = "user_view"
+    const val PHOTOS = "photos"
     const val SPOKEN_STEP = "spoken_step"
     private const val INPUT_DELTA = "session.input_transcript.delta"
     private const val OUTPUT_DELTA = "session.output_transcript.delta"
@@ -113,7 +121,14 @@ internal object LiveProtocol {
                         "(да, давай, хочу, покажи). A yes with a question or another request after it, such as «Да, а почему небо синее?», is none. " else "") +
                     "none: everything else, such as a question about the subject, a new topic, small talk, or unfinished words.", commands),
                 question(USER_STEP, "Choose the number of the scene step that the user's latest words are about: a step that the user names, " +
-                    "or the step that the user's question concerns. Choose none when no step fits.", steps)))
+                    "or the step that the user's question concerns. Choose none when no step fits.", steps),
+                // The text of VIEW of the decisions probe of 2026-12-02 (evidence of the views job).
+                question(USER_VIEW, "The user speaks to a voice assistant that can show a screen. Choose what the user's latest finished words ask to see. " +
+                    "photos: the user asks to see what a real thing, animal, plant, place, building, or natural event looks like, as real photos " +
+                    "(покажи вомбата, как выглядит гепард, покажи Эйфелеву башню, а тигра?). " +
+                    "none: everything else: a question why or how something works or happens, a chart, a table, numbers or data, a scheme or diagram, " +
+                    "a picture to be drawn (нарисуй), a game, an app or a timer, a command about the screen (дальше, назад, покажи шаг), small talk, " +
+                    "or unfinished words.", JSONArray().put(JSONObject().put("value", PHOTOS)).put(JSONObject().put("value", "none")))))
             .put(trigger(OUTPUT_DELTA,
                 question(SPOKEN_STEP, "The assistant speaks about the scene. Choose the number of the scene step that the assistant's latest words describe. " +
                     "Choose none when the latest words describe no step of the scene, or when the words are too few to tell.", steps)))
@@ -140,7 +155,7 @@ internal object LiveProtocol {
      */
     fun history(messages: List<Message>): JSONArray {
         val kept = ArrayList<Message>()
-        var chars = INSTRUCTIONS.length
+        var chars = instructions().length
         for (m in messages.asReversed()) {
             val finished = when (m.role) {
                 "user" -> m.status == "sent" || m.status == "complete"

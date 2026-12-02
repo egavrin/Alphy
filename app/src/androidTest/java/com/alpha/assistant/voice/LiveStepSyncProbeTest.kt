@@ -47,7 +47,7 @@ class LiveStepSyncProbeTest {
                 assertEquals(experiment.name, subject.sends, sends(log))
                 assertTrue("${experiment.name}: the first text went out before the waiting line.", waitedForTheVoice(log))
                 val start = log.readLines().map(::JSONObject).first { it.getString("type") == "-> session.start" }
-                assertEquals(LiveProtocol.INSTRUCTIONS, start.getString("instructions"))
+                assertEquals(LiveProtocol.instructions(), start.getString("instructions"))
                 assertEquals(4, start.getJSONArray("input").length())
             }
         }
@@ -150,7 +150,7 @@ private const val SILENT_FACT = "Не произноси это. Запомни:
 
 /**
  * The product instructions that the older experiments probed, before Task 3 of the plan of 2026-11-22 changed
- * `LiveProtocol.INSTRUCTIONS`. The older experiments keep them, so a run again sends what they sent.
+ * `LiveProtocol.instructions()`. The older experiments keep them, so a run again sends what they sent.
  */
 private const val PROBED_INSTRUCTIONS = """Ты голосовой режим помощника Alphy. Говори по-русски, коротко и естественно. Пользователь говорит по-русски или по-английски.
 Ты сам не выполняешь действия и не знаешь свежих фактов. Любую просьбу о действии на телефоне, поиске, свежих фактах, погоде, мини-приложении, памяти, файлах или о том, что на экране, сразу передавай Alphy через делегирование.
@@ -261,11 +261,11 @@ private class StepProbe(private val transport: LiveTransport, private val endpoi
     private val lines = CopyOnWriteArrayList<JSONObject>()
     private val audio = FakeLiveAudio()
     private val feeder = WavFeeder(audio)
-    // Task 15 probed the instructions of plan Task 3, which are now LiveProtocol.INSTRUCTIONS. They differ from the probed text only in
+    // Task 15 probed the instructions of plan Task 3, which are now LiveProtocol.instructions(). They differ from the probed text only in
     // the mark line, which now says «и один раз» and «без повторов», because the voice said one marked answer twice in that probe, and in
     // the stop line after it, because a later paid check heard the voice explain on after a short marked text, and in the line after the
     // stop line, because a later paid check heard the voice say the mark word aloud.
-    private val instructions = if (experiment.subject != null) LiveProtocol.INSTRUCTIONS else probeInstructions(experiment.exact)
+    private val instructions = if (experiment.subject != null) LiveProtocol.instructions() else probeInstructions(experiment.exact)
     @Volatile private var connection: LiveConnection? = null
     @Volatile private var started = false
     @Volatile private var closed = false

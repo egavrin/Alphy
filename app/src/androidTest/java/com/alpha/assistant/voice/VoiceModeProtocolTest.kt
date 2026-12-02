@@ -1,5 +1,6 @@
 package com.alpha.assistant.voice
 
+import com.alpha.assistant.cloud.LiveVoice
 import com.alpha.assistant.data.Message
 import org.json.JSONArray
 import org.json.JSONObject
@@ -26,13 +27,27 @@ class VoiceModeProtocolTest {
         assertEquals("audio/pcm", format.getString("type"))
         assertEquals(16000, format.getInt("rate"))
         assertEquals("bossa", session.getJSONObject("audio").getJSONObject("output").getString("voice"))
-        assertEquals(LiveProtocol.INSTRUCTIONS, session.getString("instructions"))
+        assertEquals(LiveProtocol.instructions(LiveVoice.FEMALE), session.getString("instructions"))
         assertFalse(session.has("delegation"))
+    }
+
+    /**
+     * Views job, part 3: the voice of the Settings choice starts the session, and Alphy speaks of itself in its form. The male voice flitz
+     * has the masculine form, and no feminine form stays in its text. The default is bossa with the feminine form (the test above).
+     */
+    @Test fun theMaleVoiceStartsWithFlitzAndTheMasculineForm() {
+        val session = JSONObject(LiveProtocol.start(emptyList(), voice = LiveVoice.MALE)).getJSONObject("session")
+        assertEquals("flitz", session.getJSONObject("audio").getJSONObject("output").getString("voice"))
+        val text = session.getString("instructions")
+        assertEquals(LiveProtocol.instructions(LiveVoice.MALE), text)
+        assertTrue(text, "О себе говори в мужском роде: «я показал», «я нашёл»." in text)
+        for (feminine in listOf("женском", "показала", "нашла", "сама", "произнесла")) assertFalse(feminine, feminine in text)
+        assertTrue(LiveProtocol.instructions(LiveVoice.FEMALE), "О себе говори в женском роде: «я показала», «я нашла»." in LiveProtocol.instructions(LiveVoice.FEMALE))
     }
 
     /** Ruling R25: an on-screen confirmation is a tap on the button that the text names, never a spoken answer. */
     @Test fun onScreenConfirmationGoesToTheCard() {
-        val lines = LiveProtocol.INSTRUCTIONS.lines()
+        val lines = LiveProtocol.instructions(LiveVoice.FEMALE).lines()
         val rule = lines.indexOf("Если нужно подтверждение на экране, назови кнопку, как в тексте, и никогда не проси сказать «да» или «нет».")
         assertTrue("The on-screen rule follows the spoken proposal rule", rule > 0 && lines[rule - 1].startsWith("Когда тебе предлагают действие"))
     }
@@ -42,24 +57,24 @@ class VoiceModeProtocolTest {
      * marked answer twice). No line names Alphy, asks for a retell, or fixes the language of the talk.
      */
     @Test fun theInstructionsHoldTheExactLine() {
-        assertTrue(LiveProtocol.INSTRUCTIONS, "Если в тексте есть метка «Дословно:», произнеси только текст после метки, слово в слово и один раз: " +
-            "без вступления, без своих слов, без повторов, без вопросов и без предложений." in LiveProtocol.INSTRUCTIONS.lines())
-        for (word in listOf("Alphy", "перескажи", "по-русски")) assertFalse(word, word in LiveProtocol.INSTRUCTIONS)
+        assertTrue(LiveProtocol.instructions(LiveVoice.FEMALE), "Если в тексте есть метка «Дословно:», произнеси только текст после метки, слово в слово и один раз: " +
+            "без вступления, без своих слов, без повторов, без вопросов и без предложений." in LiveProtocol.instructions(LiveVoice.FEMALE).lines())
+        for (word in listOf("Alphy", "перескажи", "по-русски")) assertFalse(word, word in LiveProtocol.instructions(LiveVoice.FEMALE))
     }
 
     /** Task 3 fix round 2: a paid check heard the voice explain on after a short marked text, so the next line tells it to stop. */
     @Test fun theInstructionsHoldTheStopLine() {
-        val lines = LiveProtocol.INSTRUCTIONS.lines()
+        val lines = LiveProtocol.instructions(LiveVoice.FEMALE).lines()
         val mark = lines.indexOfFirst { it.startsWith("Если в тексте есть метка «Дословно:»") }
-        assertTrue(LiveProtocol.INSTRUCTIONS, mark >= 0)
+        assertTrue(LiveProtocol.instructions(LiveVoice.FEMALE), mark >= 0)
         assertEquals("После этого текста замолчи и жди: не объясняй и не продолжай сама, даже если ответ кажется неполным.", lines.getOrNull(mark + 1))
     }
 
     /** Mark fix (live record live-2b-uxHeart): the voice said the mark word aloud and began own sentences with it, so the line after the stop line forbids both. */
     @Test fun theInstructionsKeepTheMarkWordSilent() {
-        val lines = LiveProtocol.INSTRUCTIONS.lines()
+        val lines = LiveProtocol.instructions(LiveVoice.FEMALE).lines()
         val stop = lines.indexOfFirst { it.startsWith("После этого текста замолчи и жди:") }
-        assertTrue(LiveProtocol.INSTRUCTIONS, stop >= 0)
+        assertTrue(LiveProtocol.instructions(LiveVoice.FEMALE), stop >= 0)
         assertEquals("Слово «Дословно» — служебная метка. Никогда не произноси его вслух и не начинай с него свои фразы.", lines.getOrNull(stop + 1))
     }
 
@@ -82,14 +97,14 @@ class VoiceModeProtocolTest {
 
     /** Plan D, Da1: the stage shows no text answer, so the voice does not send the person to the screen for it. */
     @Test fun instructionsDoNotSayTheFullAnswerIsOnTheScreen() {
-        assertFalse("Полный ответ пользователь видит на экране." in LiveProtocol.INSTRUCTIONS)
+        assertFalse("Полный ответ пользователь видит на экране." in LiveProtocol.instructions(LiveVoice.FEMALE))
     }
 
     @Test fun historyKeepsNewestCompleteTextWithinLimits() {
         val items = LiveProtocol.history((0 until 200).map { message(it) })
         assertTrue(items.length() <= 128)
         val chars = (0 until items.length()).sumOf { items.item(it).getString("text").length }
-        assertTrue(chars + LiveProtocol.INSTRUCTIONS.length <= 18432)
+        assertTrue(chars + LiveProtocol.instructions(LiveVoice.FEMALE).length <= 18432)
         val last = items.item(items.length() - 1)
         assertTrue(last.getString("text").startsWith("m199"))
         assertEquals("output_text", last.getString("type"))
@@ -185,7 +200,12 @@ class VoiceModeProtocolTest {
             .getJSONObject("decisions").getJSONArray("questions").let { list -> List(list.length()) { list.getJSONObject(it) } }
         fun choices(question: JSONObject) = question.getJSONArray("choices").let { list -> List(list.length()) { list.getJSONObject(it).getString("value") } }
         assertEquals(listOf("session.input_transcript.delta", "session.output_transcript.delta"), List(triggers.length()) { triggers.getJSONObject(it).getString("event_type") })
-        assertEquals(listOf("user_command", "user_step"), questions(0).map { it.getString("name") })
+        assertEquals(listOf("user_command", "user_step", "user_view"), questions(0).map { it.getString("name") })
+        // E1 (views job, part 5): the question of web photos, with the text of the decisions probe of 2026-12-02.
+        val view = questions(0)[2]
+        assertEquals(listOf("photos", "none"), view.getJSONArray("choices").let { list -> List(list.length()) { list.getJSONObject(it).getString("value") } })
+        assertTrue(view.getString("instructions"), view.getString("instructions").startsWith("The user speaks to a voice assistant that can show a screen. " +
+            "Choose what the user's latest finished words ask to see. photos: the user asks to see what a real thing"))
         // Block 2 plan, V1: the choice continue walks the rest of the steps.
         assertEquals(listOf("next", "continue", "back", "repeat", "go_to", "none"), choices(questions(0)[0]))
         // Block 2 plan, C2: a diagram walks up to 8 parts, so the step choices go to 8.

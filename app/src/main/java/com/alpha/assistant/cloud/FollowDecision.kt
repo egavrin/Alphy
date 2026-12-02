@@ -25,9 +25,13 @@ internal sealed interface FollowDecision {
     data class Clear(override val answered: Boolean = true) : FollowDecision
 
     companion object {
-        /** A mark or press target must be one exact label of [controls]. A screen needs a brief. Every other case is None. */
-        fun decode(event: CloudEvent.Follow, controls: List<String>): FollowDecision = when (event.kind) {
-            "screen" -> if (event.brief.isNotBlank()) Screen(event.brief, event.answered, event.family) else None(event.answered)
+        /**
+         * A mark or press target must be one exact label of [controls]. A screen needs a brief, and keeps its view only when [views] lists it
+         * (views plan O8). Every other case is None.
+         */
+        fun decode(event: CloudEvent.Follow, controls: List<String>, views: Set<String> = emptySet()): FollowDecision = when (event.kind) {
+            "screen" -> if (event.brief.isNotBlank()) Screen(event.brief, event.answered, event.family, event.view.takeIf { it in views }.orEmpty())
+                else None(event.answered)
             "mark" -> if (event.target in controls) Mark(event.target, event.answered) else None(event.answered)
             "press" -> if (event.target in controls) Press(event.target, event.answered) else None(event.answered)
             "clear" -> Clear(event.answered)
