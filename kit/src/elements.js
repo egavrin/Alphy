@@ -59,8 +59,10 @@ export const ELEMENTS = {
   link: { group: "arrows", numbers: [], defaults: [], color: "ink", label: [0, -10, "center"], prompt: "a line between two things, with label= over its middle",
     draw: ({ c }) => [`line(-46, 0, 46, 0, ${T(c, 0, 70)}, 2)`, `circle(-46, 0, 4, ${c})`, `circle(46, 0, 4, ${c})`] },
 
-  leader_label: { group: "marks", numbers: [], defaults: [], color: "ink", label: [46, -34, "start"], prompt: "a point with a thin line up and right to label=",
-    draw: ({ c }) => [`circle(-40, 30, 4, ${c})`, `line(-40, 30, 40, -34, ${T(c, 0, 55)}, 1.5)`] },
+  // The place of the mark is its point, as the place of a ring is its center: a model gives both the place of the thing (the owner's fold,
+  // 2026-12-02: the point stood off the ring, because the place was the middle of the line).
+  leader_label: { group: "marks", numbers: [], defaults: [], color: "ink", label: [86, -64, "start"], prompt: "a point with a thin line up and right to label=",
+    draw: ({ c }) => [`circle(0, 0, 4, ${c})`, `line(0, 0, 80, -64, ${T(c, 0, 55)}, 1.5)`] },
   brace: { group: "marks", numbers: ["angle"], defaults: [0], color: "ink", turn: 0, label: [0, -18, "center"], prompt: "a curly brace over a span, with label= above it",
     draw: ({ c }) => [`path([-50, 10, -46, 2, -8, 2, 0, -8, 8, 2, 46, 2, 50, 10], ${c}, 3, smooth=true)`] },
   ring: { group: "marks", numbers: [], defaults: [], color: "accent", prompt: "a ring around a part, to point at it",

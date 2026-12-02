@@ -166,3 +166,13 @@ test("neat: the read of a template keeps each line of a scheme that the kit does
   const read = readTemplate(neat("fridge-example"));
   expect(read.faults).toEqual([]);
 });
+
+test("neat: the point of a leader label is its place, as the center of a ring is (the owner's fold, 2026-12-02)", async () => {
+  // A model gives one place to a ring and to the leader label of the thing in it. The point stood 50 units off the ring, because the place
+  // of the mark was the middle of its line.
+  const drawn = Object.values((await checked(scene('s1 = use("ring", 150, 100, 100)', 's2 = use("leader_label", 150, 100, 100, label="Here")'))).frame.drawing)[0].commands;
+  const at = (group, type) => { const child = group.children.find((one) => one.type === type); return [group.transform[4] + child.x, group.transform[5] + child.y]; };
+  const ring = at(drawn[0], "arc");
+  expect(at(drawn[1], "circle")).toEqual([ring[0] + 46, ring[1] + 46]);
+  expect(drawn.find((one) => one.text === "Here")).toMatchObject({ x: 236, y: 36, align: "start" });
+});
