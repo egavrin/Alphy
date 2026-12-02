@@ -1,0 +1,81 @@
+{
+ "id": "chem.molecules.chlorophyll_scene",
+ "kind": "scene",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "молекула хлорофилла",
+   "хлорофилл"
+  ],
+  "en": [
+   "chlorophyll molecule",
+   "chlorophyll"
+  ]
+ },
+ "line": {
+  "ru": "Молекула хлорофилла из шариков и палочек: кольцо с магнием и длинный хвост.",
+  "en": "A chlorophyll molecule as balls and sticks: a ring with magnesium and a long tail."
+ },
+ "words": {
+  "ru": [
+   "хлорофилл",
+   "молекула",
+   "магний",
+   "атомы",
+   "фотосинтез"
+  ],
+  "en": [
+   "chlorophyll",
+   "molecule",
+   "magnesium",
+   "atoms",
+   "photosynthesis"
+  ]
+ },
+ "topics": [
+  "chem.molecules",
+  "world.plant_life"
+ ],
+ "ages": [
+  10,
+  18
+ ],
+ "source": {
+  "made": "written",
+  "credit": "Atoms: PDB Chemical Component Dictionary, CLA (wwPDB, CC0 1.0)",
+  "link": "https://www.rcsb.org/ligand/CLA"
+ },
+ "recipe": "Chlorophyll a as balls and sticks from the real 3D places of its atoms (PDB ligand CLA), with no hydrogen atoms. The ring with magnesium at its center, and the long tail. The code serves each molecule entry that names it in code.",
+ "file": "scene.js",
+ "data": [{"file": "molecule.json", "source": {"made": "written", "credit": "Atoms: PDB Chemical Component Dictionary, CLA (wwPDB, CC0 1.0)", "link": "https://www.rcsb.org/ligand/CLA"}}],
+ "contract": 1,
+ "textures": [],
+ "actions": [
+  {
+   "id": "ring",
+   "names": {
+    "ru": "Кольцо",
+    "en": "The ring"
+   },
+   "line": {
+    "ru": "В центре кольца — атом магния. Его держат четыре атома азота.",
+    "en": "A magnesium atom sits in the middle of the ring, held by four nitrogen atoms."
+   }
+  },
+  {
+   "id": "tail",
+   "names": {
+    "ru": "Хвост",
+    "en": "The tail"
+   },
+   "line": {
+    "ru": "Длинный хвост держит молекулу в мембране внутри зёрнышка.",
+    "en": "The long tail holds the molecule in a membrane inside the grain."
+   }
+  }
+ ],
+ "opener": {
+  "ru": "Это молекула хлорофилла: кольцо с магнием в центре и длинный хвост.",
+  "en": "This is a chlorophyll molecule: a ring with magnesium in the middle and a long tail."
+ }
+}

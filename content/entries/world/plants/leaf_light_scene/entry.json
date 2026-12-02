@@ -1,0 +1,82 @@
+{
+ "id": "world.plants.leaf_light_scene",
+ "kind": "scene",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "какой свет берёт лист",
+   "почему лист зелёный"
+  ],
+  "en": [
+   "which light a leaf takes",
+   "why a leaf is green"
+  ]
+ },
+ "line": {
+  "ru": "Полоса цветов над листом: лист берёт синий и красный свет, а зелёный отражает к глазу.",
+  "en": "A band of colors over a leaf: the leaf takes blue and red light, and green comes back to the eye."
+ },
+ "words": {
+  "ru": [
+   "хлорофилл",
+   "свет",
+   "спектр",
+   "лист",
+   "цвета",
+   "поглощение"
+  ],
+  "en": [
+   "chlorophyll",
+   "light",
+   "spectrum",
+   "leaf",
+   "colors",
+   "absorption"
+  ]
+ },
+ "topics": [
+  "world.plant_life",
+  "world.light_shadows"
+ ],
+ "ages": [
+  9,
+  16
+ ],
+ "source": {
+  "made": "written",
+  "credit": "Alphy",
+  "link": ""
+ },
+ "recipe": "A band of the colors of light from 400 to 700 nm stands over a leaf. Three beams fall from the band on the leaf: blue (430 nm), green (550 nm), and red (660 nm). The blue and the red light go into the leaf and stop; the green light comes back to an eye. A simple curve of the light that chlorophyll a takes rises over the band, with peaks near 430 and 660 nm and little green. A simple model.",
+ "file": "scene.js",
+ "contract": 1,
+ "textures": [],
+ "actions": [
+  {
+   "id": "takes",
+   "names": {
+    "ru": "Какой свет берёт лист",
+    "en": "What the leaf takes"
+   },
+   "line": {
+    "ru": "Лист больше всего берёт синий свет около 430 нанометров и красный около 660. Зелёный он почти не берёт.",
+    "en": "A leaf takes most of the blue light near 430 nanometers and the red near 660. It takes little green."
+   }
+  },
+  {
+   "id": "green",
+   "names": {
+    "ru": "Почему лист зелёный",
+    "en": "Why it looks green"
+   },
+   "line": {
+    "ru": "Зелёный свет лист почти не берёт и отражает. Он приходит к тебе в глаз, поэтому лист кажется зелёным.",
+    "en": "The leaf takes little of the green light and sends it back. Green light comes to your eye, so the leaf looks green."
+   }
+  }
+ ],
+ "opener": {
+  "ru": "Над листом висит полоса цветов, и на лист падают синий, зелёный и красный лучи.",
+  "en": "A band of colors hangs over a leaf, and blue, green, and red beams fall on the leaf."
+ }
+}

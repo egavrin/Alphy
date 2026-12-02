@@ -1,0 +1,39 @@
+picture("Солнце в небе", lang="ru")
+control = steps("Время", ["Утро", "Полдень", "Вечер"], "Утро")
+<svg viewBox="0 0 300 300">
+  <desc>Солнце над горизонтом утром, в полдень и вечером.</desc>
+  <rect x="0" y="0" width="300" height="210" fill="#87BDF5"/>
+  <rect x="0" y="210" width="300" height="90" fill="#59854A"/>
+  <g data-step="1">
+    <circle cx="55" cy="180" r="25" fill="#FFCD40"/>
+  </g>
+  <g data-step="2">
+    <circle cx="150" cy="60" r="25" fill="#FFCD40"/>
+  </g>
+  <g data-step="3">
+    <circle cx="245" cy="180" r="25" fill="#FFCD40"/>
+  </g>
+</svg>
+say1 = "Утром Солнце поднимается над горизонтом."
+say2 = "В полдень Солнце высоко в небе."
+say3 = "Вечером Солнце снова опускается к горизонту."
+
+picture("Sun in the sky", lang="en")
+control = steps("Time", ["Morning", "Noon", "Evening"], "Morning")
+<svg viewBox="0 0 300 300">
+  <desc>The Sun above the horizon in the morning, at noon, and in the evening.</desc>
+  <rect x="0" y="0" width="300" height="210" fill="#87BDF5"/>
+  <rect x="0" y="210" width="300" height="90" fill="#59854A"/>
+  <g data-step="1">
+    <circle cx="55" cy="180" r="25" fill="#FFCD40"/>
+  </g>
+  <g data-step="2">
+    <circle cx="150" cy="60" r="25" fill="#FFCD40"/>
+  </g>
+  <g data-step="3">
+    <circle cx="245" cy="180" r="25" fill="#FFCD40"/>
+  </g>
+</svg>
+say1 = "In the morning, the Sun rises above the horizon."
+say2 = "At noon, the Sun is high in the sky."
+say3 = "In the evening, the Sun drops toward the horizon."

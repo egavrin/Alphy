@@ -1,0 +1,51 @@
+{
+ "id": "world.plants.leaf_section_parts",
+ "kind": "screen",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "лист в разрезе",
+   "строение листа"
+  ],
+  "en": [
+   "leaf cut through",
+   "inside a leaf"
+  ]
+ },
+ "line": {
+  "ru": "Лист в разрезе по частям: кожица, клетки с зелёными зёрнышками, воздух между клетками и устьице.",
+  "en": "A leaf cut through, part by part: the skin, cells with green grains, air between cells, and an air hole."
+ },
+ "words": {
+  "ru": [
+   "лист",
+   "кожица",
+   "хлоропласт",
+   "устьице",
+   "клетки",
+   "разрез"
+  ],
+  "en": [
+   "leaf",
+   "skin",
+   "chloroplast",
+   "stoma",
+   "cells",
+   "cross-section"
+  ]
+ },
+ "topics": [
+  "world.plant_life"
+ ],
+ "ages": [
+  8,
+  14
+ ],
+ "source": {
+  "made": "written",
+  "credit": "Alphy",
+  "link": ""
+ },
+ "recipe": "Parts control on the picture world.plants.leaf_section: the upper skin, the column cells with green grains, the loose cells with air, and the air hole, one sentence each.",
+ "file": "screen.plan"
+}

@@ -1,0 +1,83 @@
+{
+ "stops": [
+  {
+   "id": "galaxy",
+   "entry": "space.sky.milky_way_scene",
+   "domain": "astronomy",
+   "bridge": {
+    "ru": "Хочешь спуститься ближе, к нашей Солнечной системе?",
+    "en": "Do you want to come closer, to our Solar System?"
+   }
+  },
+  {
+   "id": "solar_system",
+   "entry": "space.scenes.solar_system",
+   "domain": "astronomy",
+   "bridge": {
+    "ru": "Летим дальше, к Земле?",
+    "en": "Shall we fly on, to the Earth?"
+   }
+  },
+  {
+   "id": "earth",
+   "entry": "space.scenes.earth",
+   "domain": "astronomy",
+   "bridge": {
+    "ru": "Видишь голубую кайму вокруг Земли? Показать, почему небо голубое?",
+    "en": "See the blue rim around the Earth? Shall I show why the sky is blue?"
+   }
+  },
+  {
+   "id": "sky",
+   "entry": "world.weather.sky_blue_scene",
+   "domain": "physics",
+   "bridge": {
+    "ru": "Этот же свет ловят листья. Заглянем внутрь листа?",
+    "en": "Leaves catch the same light. Shall we look inside a leaf?"
+   }
+  },
+  {
+   "id": "leaf",
+   "entry": "world.plants.leaf_section_parts",
+   "domain": "biology",
+   "bridge": {
+    "ru": "Хочешь увидеть одну клетку листа в 3D?",
+    "en": "Do you want to see one leaf cell in 3D?"
+   }
+  },
+  {
+   "id": "cell",
+   "entry": "world.plants.leaf_cell_scene",
+   "domain": "biology",
+   "bridge": {
+    "ru": "В зелёных зёрнах работает одна молекула, хлорофилл. Показать её?",
+    "en": "One molecule works in the green grains: chlorophyll. Shall I show it?"
+   }
+  },
+  {
+   "id": "chlorophyll",
+   "entry": "chem.molecules.chlorophyll_scene",
+   "domain": "chemistry",
+   "bridge": {
+    "ru": "Показать, какой свет она берёт и почему лист зелёный?",
+    "en": "Shall I show which light it takes and why the leaf is green?"
+   }
+  },
+  {
+   "id": "light",
+   "entry": "world.plants.leaf_light_scene",
+   "domain": "physics"
+  }
+ ],
+ "crosses": [
+  {
+   "from": "chlorophyll",
+   "path": "body.paths.breath",
+   "stop": "rings",
+   "bridge": {
+    "ru": "У гема в твоей крови почти такое же кольцо. Показать их рядом?",
+    "en": "The heme in your blood has almost the same ring. Shall I show them side by side?"
+   }
+  }
+ ]
+}

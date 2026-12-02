@@ -1,0 +1,24 @@
+{
+ "id": "test.scenes.globe_twin",
+ "kind": "scene",
+ "status": "checked",
+ "names": {"ru": ["глобус-близнец"], "en": ["globe twin"]},
+ "line": {"ru": "Глобус с общим кодом и своими данными", "en": "A globe with shared code and its own data"},
+ "words": {"ru": ["глобус", "молекула"], "en": ["globe", "molecule"]},
+ "topics": ["test.scenes"],
+ "ages": [3, 10],
+ "code": "test.scenes.globe",
+ "contract": 1,
+ "textures": [
+  {"slot": "surface", "file": "surface.webp", "source": {"made": "drawn", "credit": "Alphy test drawing", "link": ""}}
+ ],
+ "data": [
+  {"file": "molecule.json", "source": {"made": "written", "credit": "Alphy test data", "link": ""}}
+ ],
+ "actions": [
+  {"id": "tilt", "names": {"ru": "Наклонить", "en": "Tilt"}, "line": {"ru": "Наклоняет глобус и ставит его обратно", "en": "Tilts the globe and sets it back"}}
+ ],
+ "opener": {"ru": "Хочешь покрутить второй глобус?", "en": "Do you want to turn the second globe?"},
+ "source": {"made": "written", "credit": "Alphy test scene", "link": ""},
+ "recipe": "Use the code of the test globe with a local texture and a molecule data file."
+}

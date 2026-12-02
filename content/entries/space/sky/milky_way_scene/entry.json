@@ -1,0 +1,80 @@
+{
+ "id": "space.sky.milky_way_scene",
+ "kind": "scene",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "Млечный Путь",
+   "наша Галактика"
+  ],
+  "en": [
+   "Milky Way",
+   "our galaxy"
+  ]
+ },
+ "line": {
+  "ru": "Наша Галактика в 3D: спираль из звёзд, место Солнца и вид сбоку.",
+  "en": "Our galaxy in 3D: a spiral of stars, the place of the Sun, and a view from the side."
+ },
+ "words": {
+  "ru": [
+   "галактика",
+   "звёзды",
+   "спираль",
+   "Солнце",
+   "космос"
+  ],
+  "en": [
+   "galaxy",
+   "stars",
+   "spiral",
+   "Sun",
+   "space"
+  ]
+ },
+ "topics": [
+  "world.earth_space",
+  "space.sky"
+ ],
+ "ages": [
+  8,
+  16
+ ],
+ "source": {
+  "made": "written",
+  "credit": "Alphy",
+  "link": ""
+ },
+ "recipe": "A barred spiral of star points that turns slowly. A ring marks the Sun about halfway from the center to the edge, and a side view shows a thin disk with a bulge. A simple model, not to scale.",
+ "file": "scene.js",
+ "contract": 1,
+ "textures": [],
+ "actions": [
+  {
+   "id": "place",
+   "names": {
+    "ru": "Наше место",
+    "en": "Our place"
+   },
+   "line": {
+    "ru": "Кольцо показывает Солнце: оно примерно на полпути от центра Галактики к её краю.",
+    "en": "A ring shows the Sun, about halfway from the center of the galaxy to its edge."
+   }
+  },
+  {
+   "id": "side",
+   "names": {
+    "ru": "Сбоку",
+    "en": "From the side"
+   },
+   "line": {
+    "ru": "Сбоку Галактика — тонкий диск с утолщением в центре.",
+    "en": "From the side the galaxy is a thin disk with a bulge in the middle."
+   }
+  }
+ ],
+ "opener": {
+  "ru": "Это наша Галактика, Млечный Путь: огромная спираль из звёзд.",
+  "en": "This is our galaxy, the Milky Way: a huge spiral of stars."
+ }
+}

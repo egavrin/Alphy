@@ -1,0 +1,15 @@
+scene("Лист в разрезе", lang="ru", palette="green")
+control = parts("Часть листа")
+s1 = use("world.plants.leaf_section", 150, 150, 276)
+say1 = "Сверху лист покрыт тонкой прозрачной кожицей. Она пропускает свет."
+say2 = "Под кожицей стоят клетки-столбики. В них много зелёных зёрнышек, которые ловят свет."
+say3 = "Ниже клетки лежат рыхло, а между ними воздух."
+say4 = "Внизу есть устьице — дырочка, через которую лист дышит."
+
+scene("A leaf, cut through", lang="en", palette="green")
+control = parts("Part of the leaf")
+s1 = use("world.plants.leaf_section", 150, 150, 276)
+say1 = "On top, a thin clear skin covers the leaf. It lets the light in."
+say2 = "Under the skin stand tall column cells, full of green grains that catch the light."
+say3 = "Lower down, the cells lie loosely, with air between them."
+say4 = "At the bottom is an air hole, a stoma, where the leaf takes in and lets out gases."

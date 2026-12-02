@@ -21,11 +21,11 @@ class VoiceModeProtocolTest {
         assertEquals("session.start", start.getString("type"))
         assertTrue(start.getString("event_id").isNotEmpty())
         val session = start.getJSONObject("session")
-        assertEquals("gpt-live-1", session.getString("model"))
+        assertEquals("gpt-live-1.1", session.getString("model"))
         val format = session.getJSONObject("audio").getJSONObject("format")
         assertEquals("audio/pcm", format.getString("type"))
         assertEquals(16000, format.getInt("rate"))
-        assertEquals("marin", session.getJSONObject("audio").getJSONObject("output").getString("voice"))
+        assertEquals("bossa", session.getJSONObject("audio").getJSONObject("output").getString("voice"))
         assertEquals(LiveProtocol.INSTRUCTIONS, session.getString("instructions"))
         assertFalse(session.has("delegation"))
     }
@@ -52,7 +52,7 @@ class VoiceModeProtocolTest {
         val lines = LiveProtocol.INSTRUCTIONS.lines()
         val mark = lines.indexOfFirst { it.startsWith("Если в тексте есть метка «Дословно:»") }
         assertTrue(LiveProtocol.INSTRUCTIONS, mark >= 0)
-        assertEquals("После этого текста замолчи и жди: не объясняй и не продолжай сам, даже если ответ кажется неполным.", lines.getOrNull(mark + 1))
+        assertEquals("После этого текста замолчи и жди: не объясняй и не продолжай сама, даже если ответ кажется неполным.", lines.getOrNull(mark + 1))
     }
 
     /** Mark fix (live record live-2b-uxHeart): the voice said the mark word aloud and began own sentences with it, so the line after the stop line forbids both. */
@@ -73,7 +73,7 @@ class VoiceModeProtocolTest {
             "Если ответ станет понятнее с картинкой, схемой или моделью, которую человек может менять (как что-то устроено, " +
                 "как что-то движется, урок с проверкой), передай просьбу через делегирование. " +
                 "Примеры: «объясни, как образуется радуга», «как устроен атом», «научи меня таблице умножения на семь».",
-            "Простой вопрос с коротким ответом (факт, определение, совет, разговор) отвечай сам сразу и ничего не передавай. " +
+            "Простой вопрос с коротким ответом (факт, определение, совет, разговор) отвечай сама сразу и ничего не передавай. " +
                 "Примеры: «сколько планет в Солнечной системе», «кто написал „Войну и мир“», «как дела».",
             "Просьбу изменить экран, продолжить урок или проверить себя передавай через делегирование.",
         ), sent.lines().subList(2, 5))

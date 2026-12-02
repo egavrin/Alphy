@@ -1,0 +1,83 @@
+{
+ "id": "chem.molecules.heme_scene",
+ "kind": "scene",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "гем",
+   "молекула гема"
+  ],
+  "en": [
+   "heme",
+   "heme molecule"
+  ]
+ },
+ "line": {
+  "ru": "Гем из шариков и палочек: кольцо с железом, на которое садится кислород.",
+  "en": "Heme as balls and sticks: a ring with iron, where oxygen binds."
+ },
+ "words": {
+  "ru": [
+   "гем",
+   "гемоглобин",
+   "железо",
+   "кислород",
+   "кровь",
+   "молекула"
+  ],
+  "en": [
+   "heme",
+   "hemoglobin",
+   "iron",
+   "oxygen",
+   "blood",
+   "molecule"
+  ]
+ },
+ "topics": [
+  "chem.molecules",
+  "body.heart_lungs"
+ ],
+ "ages": [
+  10,
+  18
+ ],
+ "source": {
+  "made": "written",
+  "credit": "Atoms: PDB Chemical Component Dictionary, HEM (wwPDB, CC0 1.0)",
+  "link": "https://www.rcsb.org/ligand/HEM"
+ },
+ "recipe": "Heme b as balls and sticks from the real 3D places of its atoms (PDB ligand HEM), with no hydrogen atoms, lying flat. The iron at the center; an O2 molecule comes down and binds on the iron. The protein around it is not shown.",
+ "code": "chem.molecules.chlorophyll_scene",
+ "data": [{"file": "molecule.json", "source": {"made": "written", "credit": "Atoms: PDB Chemical Component Dictionary, HEM (wwPDB, CC0 1.0)", "link": "https://www.rcsb.org/ligand/HEM"}}],
+ "contract": 1,
+ "textures": [],
+ "actions": [
+  {
+   "id": "iron",
+   "names": {
+    "ru": "Железо",
+    "en": "The iron"
+   },
+   "line": {
+    "ru": "В центре гема — атом железа.",
+    "en": "An iron atom sits in the middle of heme."
+   }
+  },
+  {
+   "id": "oxygen",
+   "names": {
+    "ru": "Кислород",
+    "en": "Oxygen"
+   },
+   "line": {
+    "ru": "Молекула кислорода садится на железо. Так кровь несёт кислород.",
+    "en": "An oxygen molecule binds to the iron. This is how blood carries oxygen."
+   }
+  }
+ ],
+ "opener": {
+  "ru": "Это гем: кольцо с атомом железа в центре.",
+  "en": "This is heme: a ring with an iron atom in the middle."
+ }
+}

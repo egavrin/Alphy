@@ -99,6 +99,12 @@ internal class ThreeSceneAssets(private val context: Context) {
                     }
                     requestedMime
                 }
+                // A data file of a stored scene (paths design 6.5): the content build checked it, and the scene parses it itself.
+                requestedMime == JSON -> {
+                    require(size <= MAX_JSON_BYTES) { "A 3D data file has at most 256 KiB." }
+                    org.json.JSONTokener(temporary.readText()).nextValue()
+                    JSON
+                }
                 else -> error("Choose a GLB, PNG, JPEG, WebP, or supported audio file.")
             }
             val id = digest.digest().joinToString("") { "%02x".format(it) }
@@ -136,6 +142,8 @@ internal class ThreeSceneAssets(private val context: Context) {
     companion object {
         const val ATTACHMENT_MIME = "application/vnd.alphy.three-asset"
         private const val GLB = "model/gltf-binary"
+        const val JSON = "application/json"
+        private const val MAX_JSON_BYTES = 256L * 1024
         private const val MAX_BYTES = 64L * 1024 * 1024
         private val IMAGES = setOf("image/png", "image/jpeg", "image/webp")
         private val AUDIO = setOf("audio/wav", "audio/x-wav", "audio/mpeg", "audio/ogg", "audio/mp4")
@@ -151,7 +159,7 @@ internal class ThreeSceneAssets(private val context: Context) {
                 ThreeSceneAssetRef(entry.getString("id"), entry.getString("name"), entry.getString("mime"),
                     entry.getLong("size")).also {
                     require(it.id.matches(Regex("[0-9a-f]{64}")) && it.name.length in 1..120 &&
-                        it.size in 1..MAX_BYTES && (it.mime == GLB || it.mime in IMAGES || it.mime in AUDIO))
+                        it.size in 1..MAX_BYTES && (it.mime == GLB || it.mime in IMAGES || it.mime in AUDIO || it.mime == JSON && it.size <= MAX_JSON_BYTES))
                 }
             }.also { refs ->
                 require(refs.map { it.id }.toSet().size == refs.size && refs.sumOf { it.size } <= 2 * MAX_BYTES)

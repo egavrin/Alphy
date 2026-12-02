@@ -1,0 +1,79 @@
+{
+ "id": "world.science.gas_spread_scene",
+ "kind": "scene",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "почему газ движется",
+   "диффузия"
+  ],
+  "en": [
+   "why gas moves",
+   "diffusion"
+  ]
+ },
+ "line": {
+  "ru": "Две комнаты с газом и дверца: частицы расходятся, пока их не станет поровну.",
+  "en": "Two rooms of gas with a gate: the particles spread until both rooms have about the same number."
+ },
+ "words": {
+  "ru": [
+   "газ",
+   "частицы",
+   "диффузия",
+   "давление",
+   "молекулы"
+  ],
+  "en": [
+   "gas",
+   "particles",
+   "diffusion",
+   "pressure",
+   "molecules"
+  ]
+ },
+ "topics": [
+  "world.states_of_matter"
+ ],
+ "ages": [
+  8,
+  16
+ ],
+ "source": {
+  "made": "written",
+  "credit": "Alphy",
+  "link": ""
+ },
+ "recipe": "Two glass rooms with a gate. Gas particles fly in random directions and bounce off the walls; at the start most are in the left room. When the gate opens, the counts over the rooms become about equal. A simple model: the particles do not hit each other.",
+ "file": "scene.js",
+ "contract": 1,
+ "textures": [],
+ "actions": [
+  {
+   "id": "open",
+   "names": {
+    "ru": "Открыть дверцу",
+    "en": "Open the gate"
+   },
+   "line": {
+    "ru": "Дверца открыта: частицы летят в обе стороны, но из полной комнаты — чаще.",
+    "en": "The gate is open: particles fly both ways, but more leave the full room."
+   }
+  },
+  {
+   "id": "start",
+   "names": {
+    "ru": "Сначала",
+    "en": "From the start"
+   },
+   "line": {
+    "ru": "Всё сначала: дверца закрыта, почти все частицы в левой комнате.",
+    "en": "From the start: the gate is closed, and most particles are in the left room."
+   }
+  }
+ ],
+ "opener": {
+  "ru": "Это две комнаты с газом. Слева частиц много, справа мало.",
+  "en": "These are two rooms of gas. The left room has many particles, the right one few."
+ }
+}

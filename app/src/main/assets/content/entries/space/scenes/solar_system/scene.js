@@ -53,16 +53,23 @@ export async function createScene({ THREE, addons, canvas, input, bindTexture, s
   await bindTexture("uranus", uranus);
   await bindTexture("neptune", neptune);
 
-  let moving = true, focus = -1, flying = false, hold = 0;
+  let moving = true, focus = -1, flying = false, hold = 0, moved = false;
   const overview = new THREE.Vector3(), goal = new THREE.Vector3(), place = new THREE.Vector3();
   const place_ = (one) => one.mesh.getWorldPosition(place);
   const size = (width, height) => {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
-    // Far enough to show the orbit of Neptune across the narrow side.
-    const half = Math.min(camera.fov / 2, (Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect) * 180) / Math.PI);
-    overview.set(0, 0.55, 1).setLength(14.5 / Math.tan((half * Math.PI) / 180));
+    // The nearest place on the view line where each point of the orbit of Neptune, with the size of Neptune, stays in the view on both
+    // axes: a wide view comes closer than a tall one, and the whole system stays in the box.
+    const back = new THREE.Vector3(0, 0.55, 1).normalize(), up = new THREE.Vector3(0, back.z, -back.y);
+    const tall = Math.tan((camera.fov * Math.PI) / 360) * 0.97, wide = tall * camera.aspect, edge = new THREE.Vector3();
+    let far = 0;
+    for (let i = 0; i < 96; i++) {
+      edge.set(Math.cos((i / 96) * 2 * Math.PI), 0, Math.sin((i / 96) * 2 * Math.PI)).multiplyScalar(13.4 + 0.45);
+      far = Math.max(far, Math.abs(edge.x) / wide + edge.dot(back), Math.abs(edge.dot(up)) / tall + edge.dot(back));
+    }
+    overview.copy(back).multiplyScalar(far);
   };
   const move = (dtMs) => {
     for (const one of planets) {
@@ -102,10 +109,15 @@ export async function createScene({ THREE, addons, canvas, input, bindTexture, s
   draw(0);
   return {
     event(event) {
-      if (event.type === "viewport") size(event.width, event.height);
-      if (event.type === "pointerdown") { flying = false; hold = 0; }
+      if (event.type === "viewport") {
+        size(event.width, event.height);
+        // Until the finger or an action moves the view, the start view follows the size of the box.
+        if (!moved) camera.position.copy(overview);
+      }
+      if (event.type === "pointerdown") { flying = false; hold = 0; moved = true; }
       if (event.type === "action") {
         hold = 10000;
+        moved = true;
         if (event.actionId === "orbits") orbits.visible = !orbits.visible;
         if (event.actionId === "pause") moving = !moving;
         if (event.actionId === "next") { focus = (focus + 1) % planets.length; flying = true; }

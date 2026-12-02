@@ -17,7 +17,9 @@ internal sealed interface FollowDecision {
 
     data class None(override val answered: Boolean = true) : FollowDecision
     /** [family] is the family of the screen, as in the routing decision (stage 5 live check, L1). */
-    data class Screen(val brief: String, override val answered: Boolean = true, val family: String = "explain") : FollowDecision
+    data class Screen(val brief: String, override val answered: Boolean = true, val family: String = "explain",
+        /** A stored view that the screen opens with no routing call (views plan M3), in the talk [language], else "". */
+        val view: String = "", val language: String = "") : FollowDecision
     data class Mark(val target: String, override val answered: Boolean = true) : FollowDecision
     data class Press(val target: String, override val answered: Boolean = true) : FollowDecision
     data class Clear(override val answered: Boolean = true) : FollowDecision

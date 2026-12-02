@@ -1,0 +1,49 @@
+{
+ "id": "space.paths.galaxy_to_leaf",
+ "kind": "path",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "от галактики до листа"
+  ],
+  "en": [
+   "from the galaxy to a leaf"
+  ]
+ },
+ "line": {
+  "ru": "Путь от Млечного Пути до молекулы в листе",
+  "en": "A way from the Milky Way down to a molecule in a leaf"
+ },
+ "words": {
+  "ru": [
+   "галактика",
+   "солнечная система",
+   "земля",
+   "небо",
+   "лист",
+   "хлорофилл"
+  ],
+  "en": [
+   "galaxy",
+   "solar system",
+   "earth",
+   "sky",
+   "leaf",
+   "chlorophyll"
+  ]
+ },
+ "topics": [
+  "space.sky"
+ ],
+ "ages": [
+  6,
+  12
+ ],
+ "file": "path.json",
+ "source": {
+  "made": "written",
+  "credit": "Alphy",
+  "link": ""
+ },
+ "recipe": "Link the Milky Way, the Solar System, the Earth, the blue sky, a leaf cut through, a leaf cell, chlorophyll, and the light that a leaf takes, in that order."
+}

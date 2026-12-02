@@ -768,8 +768,8 @@ class ToolController internal constructor(private val app: Application, private 
         return next
     }
 
-    private suspend fun storedScene(id: String, language: String) = StoredScene.build(ContentBase.get(app), id, language) { bytes, name ->
-        ThreeSceneAssets(app).importGenerated(bytes, name, "image/webp")
+    private suspend fun storedScene(id: String, language: String) = StoredScene.build(ContentBase.get(app), id, language) { bytes, name, mime ->
+        ThreeSceneAssets(app).importGenerated(bytes, name, mime)
     }
 
     internal suspend fun saveThreeScene(expected: ToolRecord, snapshot: ThreeSceneSnapshot): ToolRecord =

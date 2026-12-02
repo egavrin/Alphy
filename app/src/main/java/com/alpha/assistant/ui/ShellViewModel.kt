@@ -55,6 +55,10 @@ import com.alpha.assistant.tools.TestFixStatus
 import com.alpha.assistant.tools.appfile.AppFilePrompt
 import com.alpha.assistant.semantic.LIBRARY_WAIT_MS
 import com.alpha.assistant.semantic.LibraryFound
+import com.alpha.assistant.semantic.LibraryEntry
+import com.alpha.assistant.tools.three.ThreeSceneWebView
+import com.alpha.assistant.cloud.FollowDecision
+import com.alpha.assistant.cloud.ViewDecider
 import com.alpha.assistant.semantic.LibraryQuery
 import com.alpha.assistant.semantic.LibrarySearch
 import com.alpha.assistant.semantic.ContentBase
@@ -215,6 +219,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     /** The work card of the stage and the plan card that left it (plan "one scene", decision 21). */
     internal val liveWorkCard: String? get() = liveBridge?.workCard
     internal val liveHiddenPlan: String? get() = liveBridge?.hiddenPlan
+    /** The next change of the stage is a move along a path (paths design 6.3). */
+    internal val livePathMove: Boolean get() = liveBridge?.pathMove == true
+    internal fun livePathMoved() { liveBridge?.pathMoved() }
     /** The uptime until which a screen or an app that Alphy opens is expected in front (spec 5.8.1, [expectAlphyScreen]). */
     internal var alphyScreenUntil = 0L
     /** The activity class that started the voice mode. The shell and the assistant sheet share this model ([ownsLiveVoice]). */
@@ -352,10 +359,41 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * The views of a spoken request for its routing call (views spec 7.2): the stored scenes and the ready screens that its search found, each as
      * one line with its id, its kind, its line, and the actions of a scene. The routing step can open one with no screen call.
      */
-    private suspend fun storedViews(request: Active): List<ChatToolReply.StoredView> {
+    private suspend fun storedViews(request: Active, stageId: String?): List<ChatToolReply.StoredView> {
         val found = LibrarySearch.within(request.library)
-        if (found.views.isEmpty()) return emptyList()
-        return found.viewLines(withContext(Dispatchers.IO) { ContentBase.get(getApplication()) })
+        val (base, scenes) = withContext(Dispatchers.IO) { ContentBase.get(getApplication()) to ThreeSceneWebView.available() }
+        // O2 and paths design 6.2: the offer that waits, and the next stop and the cross links of the stop on the stage with their bridge sentences.
+        val links = stageId?.let(viewEntries::get)?.let { base.nextStops(it, scenes) + base.crossLinks(it, scenes) }.orEmpty()
+        val listed = found.viewLines(base)
+        val waiting = liveBridge?.takeIf { liveVoice.active }?.waiting?.view?.let { id -> (links + listed).find { it.id == id } ?: base.storedView(id, scenes) }
+        return (listOfNotNull(waiting) + links + listed).distinctBy { it.id }
+    }
+
+    /** The entry of each stored view that this app run opened, by its app id (paths design 6.2): a stop on the stage gets the links of its path. */
+    private val viewEntries = HashMap<String, String>()
+
+    /** The opener of the entry [view] in [language], else in English (views plan M3), or null. */
+    internal fun viewOpener(view: String, language: String): String? = ContentBase.get(getApplication()).entry(view)?.optJSONObject("opener")
+        ?.let { it.optString(language).ifBlank { it.optString("en") } }?.takeIf { it.isNotBlank() }
+
+    /** The next stop of the path of the stop [view], with its bridge sentence, or null (paths design 6.2). */
+    internal fun nextStop(view: String): ChatToolReply.StoredView? =
+        ContentBase.get(getApplication()).nextStops(view, ThreeSceneWebView.available()).firstOrNull()
+
+    /**
+     * Opens the offered view [view] with no routing call (views plan M3): the chat keeps [words] and [opener] as one turn, and its message builds
+     * the view in the talk [language]. The id of that message, or null when the queue is full.
+     */
+    internal fun openStoredView(words: String, view: String, opener: String, language: String): String? {
+        if (!queueHasRoom()) return null
+        val pair = startSpokenPair(words)
+        appendSpokenWords(pair, opener)
+        val saved = persistSpokenPair(pair)
+        val line = ContentBase.get(getApplication()).entry(view)?.let { LibraryEntry.of(it).line }.orEmpty()
+        requests.addLast(QueuedRequest(pair.conversationId, pair.assistantId, snapshot.draft, saved, voice = true,
+            follow = FollowDecision.Screen(line.ifBlank { view }, view = view, language = language)))
+        dispatchNext()
+        return pair.assistantId
     }
 
     /** The photo card of the latest spoken screen request (photo card plan, R2). The stage shows it on a preview of that request. */
@@ -1057,6 +1095,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     internal val activeRequestMessageId: String? get() = active?.assistantId
     private data class Active(val conversationId: String, val assistantId: String, val originDraft: Draft, val session: CloudSession = CloudSession(), var job: Job? = null, var weatherDraft: Draft? = null, var cancelled: Boolean = false,
         var earlyPlan: EarlyPlan? = null,
+        /** The fast open of a stored view beside the routing call (views job, part 5). */
+        var early: EarlyView? = null,
         /** The frame call during the search of a spoken data screen, and its data call beside the grounded decision (moves A and B). */
         var frame: EarlyPlan? = null, var earlyData: EarlyPlan? = null,
         /** True after a second search round stopped the data call of the first round: the data screen then makes its data with all sources. */
@@ -1959,9 +1999,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 // A spoken request with no image, no screen of the phone, and no chosen app to change can get a screen (plan D, Db1).
                 val voiceScreen = next.voice && user.attachments.isEmpty() && user.screenContext == null &&
                     !assistant.requiresRefinement && tools.planStep() != null
-                if (voiceScreen) request.library = LibrarySearch.start(getApplication(), user.text)
                 // The screen of the stage app goes to the routing call as untrusted data, unless the app was deleted or archived (plan D, Dc1).
                 val stage = next.voiceTarget?.takeIf { voiceScreen }?.let { id -> tools.tools.find { it.id == id && !it.archived } }
+                // O7: the search text holds the title of the screen on the stage, so «а в 3D есть?» finds the views of the shown subject.
+                if (voiceScreen) request.library = LibrarySearch.start(getApplication(),
+                    listOfNotNull(user.text, stage?.let { ShownScreen.of(it)?.title }).joinToString(". "))
                 val continueLabel = getApplication<Application>().getString(R.string.stage_continue_steps)
                 val shownScreen = stage?.let { ShownScreen.of(it, tools.privateResults(it.id), withContext(Dispatchers.Main) { liveActions }, continueLabel) }?.line()
                 fun validateOperation(decision: ChatToolReply.Decision) {
@@ -2090,14 +2132,44 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     }
                 }
                 // The views of a spoken request go to its routing call (views spec 7.2). A follow screen gets none.
-                val views = if (voiceScreen && follow == null) storedViews(request) else emptyList()
+                val views = if (voiceScreen && follow == null) storedViews(request, stage?.id) else emptyList()
+                val talk = liveBridge?.takeIf { liveVoice.active && views.isNotEmpty() }
                 val viewIds = views.mapTo(HashSet()) { it.id }
                 // A follow screen has its decision already, so it makes no routing call.
+                // F1, F2: beside the routing call, one direct question names a listed view, and an answer at 0.85 or more opens it at once.
+                // F4: a failed, late, or low answer changes nothing.
+                if (talk != null && follow == null && talk.fastOpenAllowed()) request.early = EarlyView(talk.stageToolId).also { early ->
+                    early.job = launch {
+                        val answer = try { ViewDecider.decide(key, user.text, views, request.session) }
+                            catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { null }
+                        val view = answer?.takeIf { it.second >= ViewDecider.MIN && it.first in viewIds }?.first ?: return@launch
+                        if (early.routed || !isActive(request)) return@launch
+                        early.view = view
+                        val language = GenerationLanguage.identifyText(user.text) ?: "en"
+                        val owner = { isActive(request) }
+                        try {
+                            if (withContext(Dispatchers.IO) { ContentBase.get(getApplication()).entry(view)?.optString("kind") } == LibraryFound.SCENE) {
+                                val record = tools.openStoredScene(view, language, conversationId, owner)
+                                early.record = record
+                                early.shown = CompletableDeferred<Boolean>().also { StoredScene.firstFrames[record.id] = it }
+                            } else tools.generateAutomatic(ChatToolReply.generationPrompt(user.text, "", "", emptyList(), host = dialogue()), null,
+                                conversationId, UUID.randomUUID().toString(), key, emptyList(), request.session, cancelRequest = {}, prepared = {},
+                                onPublicUpdate = {}, canCommit = owner, committed = { early.record = it },
+                                screen = ScreenRun(taken = "take(\"$view\", lang=\"$language\")\n"))
+                            early.record?.let { talk.showScene(assistant.id, it.id) }
+                        } catch (cancel: CancellationException) {
+                            throw cancel
+                        } catch (failure: Exception) {
+                            android.util.Log.w("AlphyStoredView", "$view: early ${(failure as? CloudFailure)?.code ?: failure.javaClass.simpleName}")
+                        }
+                    }
+                }
                 if (follow == null) withContext(Dispatchers.IO) {
                     val cloudRequest = CloudRequest(turns(history) + originalTurn,assistant.search,toolInstructions,
                         chatDecision = true,selectedText = selectedText,weatherLocation = { resolveWeatherPlace(request) },
                         validateOperation = ::validateOperation, allowCourseDecision = courseHost != null && !next.voice,
                         voiceScreen = voiceScreen, shownScreen = shownScreen, views = views,
+                        offered = talk?.offered?.toList().orEmpty(), waitingOffer = talk?.waiting?.view,
                         spokenContext = if (next.voice) ChatToolReply.spokenContext(before) else null,
                         allowChatImage = !assistant.requiresRefinement, chatImageEnabled = chatImageSelection != null,
                         decisionContext = ChatDecisionContext(originalTurn, turns(cleanHistory), toolInstructions, inputProvenance, memoryStore,
@@ -2150,6 +2222,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         }
                     }
                 }
+                request.early?.let { early -> early.routed = true; if (early.view == null) early.job?.cancel() else early.job?.join() }
                 currentCoroutineContext().ensureActive(); request.session.check()
                 if(!isActive(request)) return@launch
                 val completed = terminal ?: if (follow != null) CloudEvent.RoundComplete("", false, MessageProvenance.CLEAN)
@@ -2211,7 +2284,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 }
                 val decoded = when {
                     follow != null -> ChatToolReply.Decision("screen", snapshot.conversations.find { it.id == conversationId }?.messages
-                        ?.find { it.id == assistant.id }?.text?.trim().orEmpty().ifBlank { follow.brief }, follow.brief, "none", family = follow.family)
+                        ?.find { it.id == assistant.id }?.text?.trim().orEmpty().ifBlank { follow.brief }, follow.brief, "none", family = follow.family,
+                        view = follow.view)
                     courseTopic != null -> {
                         if (!ChatToolReply.validCourseTopic(courseTopic))
                             throw CloudFailure("widget_request", "The assistant returned an invalid course topic.")
@@ -2220,6 +2294,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     testFix != null -> ChatToolReply.Decision("test_fix", "", "", "none")
                     else -> ChatToolReply.decode(completed.text, allowScreen = voiceScreen, allowPress = shownScreen != null, views = viewIds)
                 }
+                // O1, O2: the offer of a routing reply waits in the bridge until its answer is visible.
+                if (follow == null) liveBridge?.takeIf { liveVoice.active }?.decided(assistant.id, decoded, views)
+                // F3: the routing step judges the early view. No screen: it leaves the stage now, and the stage shows the app before it again.
+                val earlyView = request.early?.takeIf { it.record != null }
+                if (earlyView != null && !decoded.isScreen) liveBridge?.earlyLeft(assistant.id, checkNotNull(earlyView.record).id, earlyView.before)
                 // The early plan has no brief and no found facts, so only an explain screen with no search uses it. A data screen stops it, so its
                 // frame goes and the work card shows until the data call draws (block 2 plan, decision 1 and D10).
                 if (!decoded.isScreen || decoded.isData || decoded.search != "none") stopPlanCall(request)
@@ -2417,11 +2496,30 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                      * this app run, and the screen call of today runs.
                      */
                     var failedScene: ToolRecord? = null
+                    /** F3: the early view of the same id completes the message after the first frame of a scene. A scene that does not show is a failed view. */
+                    suspend fun keepEarly(early: EarlyView, record: ToolRecord): Boolean {
+                        prepareToolOperation()
+                        val shows = early.shown?.let { shown -> try { withTimeoutOrNull(StoredScene.FIRST_FRAME_WAIT_MS) { shown.await() } == true }
+                            finally { StoredScene.firstFrames.remove(record.id) } } ?: true
+                        if (!shows) {
+                            android.util.Log.w("AlphyStoredView", "${early.view}: first_frame")
+                            LibrarySearch.failedScenes += checkNotNull(early.view)
+                            return false
+                        }
+                        early.kept = true
+                        updateMessage(request, assistant.id) {
+                            it.copy(text = decoded.text, status = "complete", toolId = record.id, toolRevision = record.revision, provenance = replyProvenance)
+                        }
+                        viewEntries[record.id] = checkNotNull(early.view)
+                        return true
+                    }
                     suspend fun openView(view: String): Boolean {
                         val code = try {
-                            val language = GenerationLanguage.identifyText(decoded.text) ?: GenerationLanguage.identifyText(user.text) ?: "en"
+                            val language = follow?.language?.takeIf { it.isNotEmpty() } ?: GenerationLanguage.identifyText(decoded.text)
+                                ?: GenerationLanguage.identifyText(user.text) ?: "en"
                             if (withContext(Dispatchers.IO) { ContentBase.get(getApplication()).entry(view)?.optString("kind") } != LibraryFound.SCENE) {
                                 generate(prompt(dialogue()), null, ScreenRun(taken = "take(\"$view\", lang=\"$language\")\n"))
+                                snapshot.conversations.find { it.id == conversationId }?.messages?.find { it.id == assistant.id }?.toolId?.let { viewEntries[it] = view }
                                 return true
                             }
                             prepareToolOperation()
@@ -2439,6 +2537,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                                     it.copy(text = decoded.text, status = "complete", toolId = record.id, toolRevision = record.revision, provenance = replyProvenance)
                                 }
                                 failedScene = null
+                                viewEntries[record.id] = view
                                 return true
                             }
                             "first_frame"
@@ -2456,7 +2555,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                             // A listed view opens with no screen call, so the plan call beside the routing call ends (views spec 7.4).
                             if (decoded.isScreen && !decoded.isData && decoded.view.isNotEmpty()) {
                                 stopPlanCall(request)
-                                if (openView(decoded.view)) return@logged
+                                // F3: the early view is the view of the answer, so nothing changes, and the message completes with it.
+                                val record = earlyView?.takeIf { it.view == decoded.view }?.record
+                                if (record != null && keepEarly(checkNotNull(earlyView), record)) return@logged
+                                if (record == null && openView(decoded.view)) return@logged
                             }
                             if (decoded.isData || dataChange) {
                                 // The data call starts after the routing call, with the excerpts of a search and its host check (decision 3, D6).
@@ -2550,6 +2652,14 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 updateMessage(request, assistant.id) { it.copy(status = "error", errorCode = known?.code ?: if (transport) "network" else "internal", error = known?.text(getApplication()) ?: if (!transport) text(if (it.toolOperationId != null) R.string.chat_app_internal_error else R.string.chat_internal_error) else accountProvider?.let { provider -> text(R.string.chat_offline, provider.displayName) } ?: text(R.string.chat_offline_unknown), searchStatus = if (it.searchStatus == "searching") "error" else it.searchStatus) }
             } finally {
                 stopEarlyPlan(request)
+                // F3: an early view that the routing step did not keep leaves the library, so the chat keeps no card of it.
+                request.early?.let { early ->
+                    early.job?.cancel()
+                    early.record?.takeIf { !early.kept }?.let { record ->
+                        StoredScene.firstFrames.remove(record.id)
+                        withContext(NonCancellable) { runCatching { tools.delete(tools.prepareDeletion(record)) } }
+                    }
+                }
                 if (followScreenId == next.assistantId) followScreenId = null
                 if (active === request) {
                     clearActiveRequest()
@@ -2558,6 +2668,19 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             }
         }
     }
+    /**
+     * The fast open of a stored view (views job, part 5): the stage app [before] it, the view of the answer, its app, the first frame of a scene,
+     * and whether the routing reply came. An app that the routing step does not keep leaves the library at the end of the request (F3).
+     */
+    private class EarlyView(val before: String?) {
+        var job: Job? = null
+        var view: String? = null
+        var record: ToolRecord? = null
+        var shown: CompletableDeferred<Boolean>? = null
+        var routed = false
+        var kept = false
+    }
+
     /** Stops the plan call beside the routing call of [request] once. */
     private fun stopPlanCall(request: Active) {
         request.earlyPlan?.stop()
@@ -2853,9 +2976,39 @@ enum class KeyStatus { Checking, Missing, Verifying, Ready, Unreadable }
 internal data class SpokenPair(val conversationId: String, val userId: String, val assistantId: String)
 
 /** The views of [this] search as host lines of the routing step (views spec 7.3): the id, the kind, the line, and the English names of the actions of a scene. */
-internal fun LibraryFound.viewLines(base: ContentBase): List<ChatToolReply.StoredView> = views.map { view ->
-    val actions = base.entry(view.id)?.optJSONArray("actions")?.let { list ->
+internal fun LibraryFound.viewLines(base: ContentBase): List<ChatToolReply.StoredView> = views.map { view -> base.viewLine(view.id, view.kind, view.line) }
+
+private fun ContentBase.viewLine(id: String, kind: String, line: String, note: String = "", bridge: Map<String, String> = emptyMap()): ChatToolReply.StoredView {
+    val actions = entry(id)?.optJSONArray("actions")?.let { list ->
         List(list.length()) { list.getJSONObject(it).getJSONObject("names").optString("en") }
     }.orEmpty()
-    ChatToolReply.StoredView(view.id, "- ${view.id} (${view.kind}): ${view.line}" + if (actions.isEmpty()) "" else " Actions: ${actions.joinToString(", ")}.")
+    return ChatToolReply.StoredView(id, "- $id ($kind): $line" + (if (actions.isEmpty()) "" else " Actions: ${actions.joinToString(", ")}.") + note, bridge)
+}
+
+/** The entry [id] as a view of the routing step: a ready screen, or a scene when [scenes] (the device runs a scene). Else null. */
+internal fun ContentBase.storedView(id: String, scenes: Boolean, note: String = "", bridge: Map<String, String> = emptyMap()): ChatToolReply.StoredView? {
+    val item = entry(id) ?: return null
+    val kind = item.optString("kind")
+    if (kind != "screen" && !(kind == LibraryFound.SCENE && scenes)) return null
+    return viewLine(item.getString("id"), kind, LibraryEntry.of(item).line, note, bridge)
+}
+
+private fun JSONObject.list(name: String): List<JSONObject> = optJSONArray(name)?.let { List(it.length(), it::getJSONObject) }.orEmpty()
+private fun JSONObject.bridge(): Map<String, String> = optJSONObject("bridge")?.let { b -> b.keys().asSequence().associateWith(b::getString) }.orEmpty()
+private val ContentBase.paths: List<JSONObject> get() = entries.filter { it.optString("kind") == "path" }
+
+/** The next stop after each stop that shows [entry] on a path of the base, with the bridge sentence of that stop (paths design 6.1, 6.2). */
+internal fun ContentBase.nextStops(entry: String, scenes: Boolean): List<ChatToolReply.StoredView> = paths.mapNotNull { path ->
+    val stops = path.list("stops")
+    val at = stops.indexOfFirst { it.optString("entry") == entry }.takeIf { it >= 0 } ?: return@mapNotNull null
+    stops.getOrNull(at + 1)?.let { storedView(it.optString("entry"), scenes, " The next stop after the shown screen, on the path ${path.optString("id")}.", stops[at].bridge()) }
+}
+
+/** The stops that the cross links of each stop that shows [entry] lead to, each with the bridge sentence of its link (paths design 6.1). */
+internal fun ContentBase.crossLinks(entry: String, scenes: Boolean): List<ChatToolReply.StoredView> = paths.flatMap { path ->
+    val from = path.list("stops").filter { it.optString("entry") == entry }.map { it.optString("id") }.toSet()
+    path.list("crosses").filter { it.optString("from") in from }.mapNotNull { cross ->
+        val target = paths.find { it.optString("id") == cross.optString("path") }?.list("stops")?.find { it.optString("id") == cross.optString("stop") }
+        target?.let { storedView(it.optString("entry"), scenes, " A cross link from the shown screen to the path ${cross.optString("path")}.", cross.bridge()) }
+    }
 }

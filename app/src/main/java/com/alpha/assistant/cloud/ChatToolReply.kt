@@ -56,7 +56,7 @@ object ChatToolReply {
         // Strict mode requires each property, so a spoken request sends show with each kind.
         if (allowScreen) { properties.put("show", JSONObject().put("type", "boolean")); required.put("show") }
         if (allowScreen) { properties.put("family", JSONObject().put("type", "string").put("enum", JSONArray(screenFamilies))); required.put("family") }
-        if (allowScreen && allowView) { properties.put("view", JSONObject().put("type", "string")); required.put("view") }
+        if (allowScreen && allowView) listOf("view", "offer", "offer_text").forEach { properties.put(it, JSONObject().put("type", "string")); required.put(it) }
         return JSONObject().put("type", "object").put("properties", properties)
             .put("required", required).put("additionalProperties", false)
     }
@@ -69,7 +69,11 @@ object ChatToolReply {
         /** The family of a screen (block 2 plan, decision 1). Each other kind has explain. */
         internal val family: String = "explain",
         /** The id of a listed view that a screen opens with no screen call (views spec 7.3), else "". */
-        internal val view: String = "") {
+        internal val view: String = "",
+        /** The id of a listed view that the assistant offers, other than [view], else "" (views plan O1). */
+        internal val offer: String = "",
+        /** The one sentence of the offer, or "": the host then uses the bridge sentence of a stop of a path (paths design 6.2). */
+        internal val offerText: String = "") {
         internal val requiresCleanPreparation: Boolean get() = kind != "answer" && kind != "clarify"
         internal val isMiniApp: Boolean get() = kind in miniAppKinds
         internal val isScreen: Boolean get() = kind == "screen"
@@ -140,18 +144,26 @@ A request to learn a subject gets a screen with one lesson, not a course.
      * The routing text of a spoken request with stored views (views spec 7.3, stage 1), and the views as host lines: one line for each, with its
      * id, its kind, its line, and the names of the actions of a scene. The lines come from the content base of the app.
      */
-    internal fun viewInstructions(views: List<StoredView>): String = """
+    internal fun viewInstructions(views: List<StoredView>, offered: List<String> = emptyList(), waiting: String? = null): String = """
 STORED_VIEWS are ready views of the content base for this request: a 3D scene that the finger turns, or a ready lesson screen.
 Pick the view that fits what the person wants. To turn a thing, to see it from each side, in space, or in 3D: a listed scene. A lesson that a listed screen teaches: that screen. A real look of a thing: web photos, as before. Else a drawn screen, as before.
 Set view to the id of the listed view only with kind screen and only when it fits the request. A direct request for a listed view, such as «Покажи Землю в 3D», gets kind screen with that view at once. Set view to an empty string for each other decision, and when no listed view fits.
 With a scene in view, text can name at most two actions of the scene, such as «Крути пальцем. Могу показать ночную сторону.». The brief still names the main thing.
 A request to change a shown stored scene gets one of its actions (kind press), an answer, or a new screen. It never gets refine.
+With each kind, the key offer can hold the id of one listed view that adds something to what the person gets now, such as the 3D scene after a talk about a planet. Then the key offer_text is one short sentence with a light question in the language of text, such as «Хочешь покрутить её в 3D?». The key text never holds the offer. Else offer and offer_text are empty strings.
+Never offer the view of this reply, a view that OFFERED_IN_THIS_TALK names for the same topic, or anything after a refusal in the turn before, during a task screen, during a walk through steps, or during a phone action.
+A listed view whose line says «The next stop after the shown screen» continues SHOWN_SCREEN on a path. When this reply is about SHOWN_SCREEN (an answer, a press, or what the screen shows), set offer to the id of that view: it is a new topic. Set offer_text to an empty string, and the host says the bridge sentence of the path.
+A yes to the offer that waits, such as «да», «давай», or «дальше», gets kind screen with view set to OFFER_WAITING.
 STORED_VIEWS:
 ${views.joinToString("\n") { it.line }}
+OFFERED_IN_THIS_TALK: ${offered.joinToString(", ").ifEmpty { "none" }}
+OFFER_WAITING: ${waiting ?: "none"}
 """.trimIndent()
 
     /** One view of [viewInstructions]: its id, and its line for the routing step. */
-    data class StoredView(val id: String, val line: String)
+    data class StoredView(val id: String, val line: String,
+        /** The bridge sentence of a next stop or a cross link of a path, by language (paths design 6.2), else empty. */
+        val bridge: Map<String, String> = emptyMap())
 
     /** The views that the routing step names: the decisions whose raw view was not a listed id (views plan, R5). A test reads it. */
     internal val unlistedViews = java.util.concurrent.atomic.AtomicInteger()
@@ -186,7 +198,8 @@ Choose answer with search none for a question about these turns.
      * The form of address of each spoken text: the voice says a text of Alphy word for word and uses «ты» itself (LiveProtocol.INSTRUCTIONS),
      * so a text with «вы» makes it change words. The routing call, the answer step, and the grounded decision of a spoken request get it.
      */
-    internal const val SPOKEN_ADDRESS = "A Russian text addresses the person with «ты», never with «вы»."
+    internal const val SPOKEN_ADDRESS = "A Russian text addresses the person with «ты», never with «вы». " +
+        "In a Russian text, Alphy speaks of itself in the feminine form, such as «я показала» and «я нашла»."
     /**
      * The host line of the frame task of a searched data screen (move A). The frame is a table head for each form, because the kit draws no
      * title and no axis of a plot or a chart with no value.
@@ -336,6 +349,8 @@ Words that begin the answer count as the answer, also when they stop in the midd
             .let { if (allowScreen && "show" in json) it + "show" else it }
             .let { if (allowScreen && "family" in json) it + "family" else it }
             .let { if (allowScreen && views.isNotEmpty() && "view" in json) it + "view" else it }
+            .let { if (allowScreen && views.isNotEmpty() && "offer" in json) it + "offer" else it }
+            .let { if (allowScreen && views.isNotEmpty() && "offer_text" in json) it + "offer_text" else it }
         if (json.keys != decisionKeys) {
             val value = json["kind"]
             val kind = when {
@@ -377,7 +392,11 @@ Words that begin the answer count as the answer, also when they stop in the midd
         val named = if ("view" in json) string("view").trim() else ""
         if (named.isNotEmpty() && named !in views) unlistedViews.incrementAndGet()
         val view = named.takeIf { kind == "screen" && it in views }.orEmpty()
-        if (image.isBlank()) return Decision(kind, text, brief, search, show = show, family = if (kind == "screen" || kind == "refine") family else "explain", view = view)
+        // O1: only a listed view that this reply does not show can be offered. A long sentence reads as none, so a stop can use its bridge sentence.
+        val offer = (if ("offer" in json) string("offer").trim() else "").takeIf { it in views && it != view }.orEmpty()
+        val offerText = (if ("offer_text" in json) string("offer_text").trim() else "").takeIf { offer.isNotEmpty() && it.length <= MAX_OFFER }.orEmpty()
+        if (image.isBlank()) return Decision(kind, text, brief, search, show = show, family = if (kind == "screen" || kind == "refine") family else "explain",
+            view = view, offer = offer, offerText = offerText)
         if (kind != "answer" || image.length > 4096) invalidDecision("decision.image", "$.image", "string")
         val intent = try {
             val fields = JSONObject(image)
@@ -388,8 +407,11 @@ Words that begin the answer count as the answer, also when they stop in the midd
         } catch (_: Exception) {
             invalidDecision("decision.image", "$.image", "string")
         }
-        return Decision(kind, text, brief, search, image = intent.first, imageRequired = intent.second)
+        return Decision(kind, text, brief, search, image = intent.first, imageRequired = intent.second, offer = offer, offerText = offerText)
     }
+
+    /** The longest offer sentence (views plan O1): one short sentence with a light question. */
+    internal const val MAX_OFFER = 200
 
     private fun jsonType(value: JsonElement?): String = when (value) {
         null -> "missing"
@@ -455,6 +477,8 @@ Words that begin the answer count as the answer, also when they stop in the midd
             if (decision.show) put("show", true)
             if (decision.family != "explain") put("family", decision.family)
             if (decision.view.isNotEmpty()) put("view", decision.view)
+            if (decision.offer.isNotEmpty()) put("offer", decision.offer)
+            if (decision.offerText.isNotEmpty()) put("offer_text", decision.offerText)
         }.toString()
 
     /**

@@ -1,0 +1,85 @@
+{
+ "id": "body.human.alveolus_gas_scene",
+ "kind": "scene",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кислород в крови",
+   "газообмен в лёгких",
+   "альвеола"
+  ],
+  "en": [
+   "oxygen into the blood",
+   "gas exchange in the lungs",
+   "alveolus"
+  ]
+ },
+ "line": {
+  "ru": "Воздушный мешочек лёгкого на сосуде с кровью: кислород идёт в эритроциты, углекислый газ — в воздух.",
+  "en": "An air sac of the lung on a blood vessel: oxygen goes into the red blood cells, carbon dioxide into the air."
+ },
+ "words": {
+  "ru": [
+   "альвеола",
+   "лёгкие",
+   "кислород",
+   "углекислый газ",
+   "эритроциты",
+   "кровь",
+   "дыхание"
+  ],
+  "en": [
+   "alveolus",
+   "lungs",
+   "oxygen",
+   "carbon dioxide",
+   "red blood cells",
+   "blood",
+   "breathing"
+  ]
+ },
+ "topics": [
+  "body.heart_lungs"
+ ],
+ "ages": [
+  8,
+  16
+ ],
+ "source": {
+  "made": "written",
+  "credit": "Alphy",
+  "link": ""
+ },
+ "recipe": "One air sac of the lung, cut through, with air and oxygen inside and a thin wall at the bottom. Under the wall, a small blood vessel with large red blood cells that flow from left to right. Oxygen crosses the wall and goes into the cells, and each cell that takes oxygen turns bright red. Carbon dioxide leaves the cells, crosses the wall, and goes into the air of the sac. A simple model, not to scale.",
+ "file": "scene.js",
+ "contract": 1,
+ "textures": [],
+ "actions": [
+  {
+   "id": "oxygen",
+   "names": {
+    "ru": "Кислород",
+    "en": "Oxygen"
+   },
+   "line": {
+    "ru": "Кислород проходит из воздуха через тонкую стенку в кровь, и эритроциты становятся ярко-красными.",
+    "en": "Oxygen goes from the air through the thin wall into the blood, and the red cells turn bright red."
+   }
+  },
+  {
+   "id": "waste",
+   "names": {
+    "ru": "Углекислый газ",
+    "en": "The waste gas"
+   },
+   "line": {
+    "ru": "Углекислый газ идёт из крови через стенку в мешочек, и ты его выдыхаешь.",
+    "en": "Carbon dioxide goes from the blood through the wall into the sac, and you breathe it out."
+   }
+  }
+ ],
+ "opener": {
+  "ru": "Это воздушный мешочек лёгкого, а под его тонкой стенкой течёт кровь.",
+  "en": "This is an air sac of the lung, and blood flows under its thin wall."
+ }
+}

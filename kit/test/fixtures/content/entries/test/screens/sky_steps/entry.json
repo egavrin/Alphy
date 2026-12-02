@@ -1,0 +1,14 @@
+{
+ "id": "test.screens.sky_steps",
+ "kind": "screen",
+ "status": "checked",
+ "names": {"ru": ["солнце в небе"], "en": ["sun in the sky"]},
+ "line": {"ru": "Три шага показывают путь Солнца по небу", "en": "Three steps show the Sun's path across the sky"},
+ "words": {"ru": ["солнце", "небо", "горизонт"], "en": ["sun", "sky", "horizon"]},
+ "topics": ["test.screens"],
+ "ages": [4, 9],
+ "file": "screen.plan",
+ "opener": {"ru": "Хочешь проследить за Солнцем?", "en": "Do you want to follow the Sun?"},
+ "source": {"made": "written", "credit": "", "link": ""},
+ "recipe": "Draw the sky, the ground, and the Sun at three points on its path."
+}

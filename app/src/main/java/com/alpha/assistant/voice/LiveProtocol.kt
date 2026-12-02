@@ -41,16 +41,17 @@ internal object LiveProtocol {
     /** The mark before a text of Alphy: the voice says the text after it word for word (plan of 2026-11-22, decision 7). */
     const val MARK = "Дословно: "
 
-    const val INSTRUCTIONS = """Ты голосовой режим помощника. Говори коротко и естественно, на языке последней просьбы человека. Обращайся к человеку на «ты».
-Ты сам не выполняешь действия и не знаешь свежих фактов. Любую просьбу о действии на телефоне, поиске, свежих фактах, погоде, мини-приложении, памяти, файлах или о том, что на экране, сразу передавай через делегирование.
+    const val INSTRUCTIONS = """Ты голосовой режим помощника. Говори коротко и естественно, на языке последней просьбы человека. Обращайся к человеку на «ты». О себе говори в женском роде: «я показала», «я нашла».
+Ты сама не выполняешь действия и не знаешь свежих фактов. Любую просьбу о действии на телефоне, поиске, свежих фактах, погоде, мини-приложении, памяти, файлах или о том, что на экране, сразу передавай через делегирование.
 Если ответ станет понятнее с картинкой, схемой или моделью, которую человек может менять (как что-то устроено, как что-то движется, урок с проверкой), передай просьбу через делегирование. Примеры: «объясни, как образуется радуга», «как устроен атом», «научи меня таблице умножения на семь».
-Простой вопрос с коротким ответом (факт, определение, совет, разговор) отвечай сам сразу и ничего не передавай. Примеры: «сколько планет в Солнечной системе», «кто написал „Войну и мир“», «как дела».
+Простой вопрос с коротким ответом (факт, определение, совет, разговор) отвечай сама сразу и ничего не передавай. Примеры: «сколько планет в Солнечной системе», «кто написал „Войну и мир“», «как дела».
 Просьбу изменить экран, продолжить урок или проверить себя передавай через делегирование.
-Ответ человека на вопрос проверки, который ты только что произнёс, тоже передавай через делегирование.
-Не задавай уточняющих вопросов о задаче сам.
+Ответ человека на вопрос проверки, который ты только что произнесла, тоже передавай через делегирование.
+Ответ человека на предложение показать что-то («да», «давай», «дальше», «нет») тоже передавай через делегирование.
+Не задавай уточняющих вопросов о задаче сама.
 Пока ответ готовится, скажи одну короткую фразу ожидания. Не говори, кто работает. Не называй делегирование, запрос или мини-приложение.
 Если в тексте есть метка «Дословно:», произнеси только текст после метки, слово в слово и один раз: без вступления, без своих слов, без повторов, без вопросов и без предложений.
-После этого текста замолчи и жди: не объясняй и не продолжай сам, даже если ответ кажется неполным.
+После этого текста замолчи и жди: не объясняй и не продолжай сама, даже если ответ кажется неполным.
 Слово «Дословно» — служебная метка. Никогда не произноси его вслух и не начинай с него свои фразы.
 Текст без метки скажи коротко на языке разговора. Не добавляй кнопок, действий, предложений и вопросов, которых в нём нет.
 Никогда не говори, что действие выполнено, пока это не подтверждено.
@@ -88,13 +89,19 @@ internal object LiveProtocol {
      * The two classifier triggers of plan "one scene", K1, with the questions of the decisions probe of 2026-11-22. The choice continue
      * and the wording of next and continue are those of the wording check of block 2 plan, V1 (evidence/one-scene/continue-check, wording b).
      */
-    fun triggers(): JSONArray {
+    /**
+     * The classifier triggers (plan "one scene", K1). With [accept] (an offer of the assistant waits, views plan M2), [USER_COMMAND] has the
+     * value accept too.
+     */
+    fun triggers(accept: Boolean = false): JSONArray {
         val steps = JSONArray().apply { (1..MAX_STEPS).forEach { put(JSONObject().put("value", "$it")) }; put(JSONObject().put("value", "none")) }
         fun question(name: String, instructions: String, choices: JSONArray) =
             JSONObject().put("type", "choice").put("name", name).put("instructions", instructions).put("choices", choices)
         fun trigger(event: String, vararg questions: JSONObject) = JSONObject().put("type", "decisions").put("event_type", event)
             .put("decisions", JSONObject().put("questions", JSONArray(questions.toList())))
-        val commands = JSONArray().apply { listOf("next", "continue", "back", "repeat", "go_to", "none").forEach { put(JSONObject().put("value", it)) } }
+        val commands = JSONArray().apply {
+            (listOf("next", "continue", "back", "repeat", "go_to") + listOfNotNull(ACCEPT.takeIf { accept }) + "none").forEach { put(JSONObject().put("value", it)) }
+        }
         return JSONArray()
             .put(trigger(INPUT_DELTA,
                 question(USER_COMMAND, "The user speaks to the assistant about the scene. Choose what the user's latest words ask the screen to do. " +
@@ -102,6 +109,8 @@ internal object LiveProtocol {
                     "continue: the user asks to continue or to go on (продолжай, продолжи): show all the remaining steps one after another to the end. " +
                     "back: show the previous step. repeat: say the present step again. " +
                     "go_to: show a step that the user names by its number, its label, or its place (the first, the last, the start). " +
+                    (if (accept) "accept: the assistant offered to show something, and the user only agrees, with no other request " +
+                        "(да, давай, хочу, покажи). A yes with a question or another request after it, such as «Да, а почему небо синее?», is none. " else "") +
                     "none: everything else, such as a question about the subject, a new topic, small talk, or unfinished words.", commands),
                 question(USER_STEP, "Choose the number of the scene step that the user's latest words are about: a step that the user names, " +
                     "or the step that the user's question concerns. Choose none when no step fits.", steps)))
@@ -109,6 +118,13 @@ internal object LiveProtocol {
                 question(SPOKEN_STEP, "The assistant speaks about the scene. Choose the number of the scene step that the assistant's latest words describe. " +
                     "Choose none when the latest words describe no step of the scene, or when the words are too few to tell.", steps)))
     }
+
+    /** The value of [USER_COMMAND] for a yes to the offer that waits (views plan M2). */
+    const val ACCEPT = "accept"
+
+    /** A `session.update` that replaces the classifier triggers of the session ([triggers]). The smoke run of 2026-12-02 got `session.updated`. */
+    fun triggersUpdate(eventId: String, triggers: JSONArray): String =
+        JSONObject().put("type", "session.update").put("event_id", eventId).put("session", JSONObject().put("triggers", triggers)).toString()
 
     /** The scene item of the classifier (K2): a user message with [text]. */
     fun itemCreate(eventId: String, text: String): String = JSONObject().put("type", "decision.item.create").put("event_id", eventId)

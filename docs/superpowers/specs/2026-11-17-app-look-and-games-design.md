@@ -266,8 +266,10 @@ Restyles of existing components:
 ## Builder check answers (the agent's calls, 2026-11-17)
 
 1. 3D on the permitted emulators: emulator-5570 and emulator-5572 run
-   WebView 133.0.6943.137, and `ThreeSceneWebView.available()` accepts
-   only the qualified builds 145.0.7632.218 and 156.0.8078.47. The "3D"
+   WebView 133.0.6943.137, and `ThreeSceneWebView.available()` accepted
+   only the qualified builds 145.0.7632.218 and 156.0.8078.47. (Since
+   2026-12-02 it accepts Google WebView 145.0.7632.218 and each newer
+   build, by the owner's decision.) The "3D"
    showcase cases therefore ran as 2D canvas apps. The qualification list
    is a product decision, so this change does not widen it. The 3D tasks
    (immersive 3D, `hud`) come last. Their host code gets instrumented

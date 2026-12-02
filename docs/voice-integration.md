@@ -108,7 +108,7 @@ The spec is `docs/superpowers/specs/2026-11-18-live-voice-dialog-design.md`.
 ### Session and hand-offs
 
 `voice/LiveVoiceSession.kt` opens one WebSocket to `wss://api.openai.com/v1/live/sessions` with `Authorization: Bearer <key>`.
-The model is `gpt-live-1`, and the voice is `marin`. The audio is `audio/pcm` at 16,000 Hz, mono, in both directions.
+The model is `gpt-live-1.1`, and the voice is `bossa` (since 2026-12-02: a measure of 10 spoken requests on each model is in `evidence/views-voice/measure/`). The audio is `audio/pcm` at 16,000 Hz, mono, in both directions.
 The session omits `delegation`, so GPT-Live runs in client mode. GPT-Live sends `session.delegation.created`, and Alphy answers with `session.commentary.append`.
 
 - The request of a delegation is the last user turn of the input transcript. Words that the user says while GPT-Live speaks stay in the request, unless the user pauses for more than 1 s (spec 5.5.2). Alphy submits it as a normal chat message, with web search allowed.
@@ -286,6 +286,18 @@ The voice session runs the GPT-Live Decisions classifier beside the voice (plan 
 - A free answer (K6): outside a walk, in a turn where the host sent no text, an output answer that names another step at a confidence of at least 0.6 (`FREE_MIN`) moves the picture there, also back. `FREE_ANSWER_MOVES` turns this rule off.
 - Absence and failure (K8): an error or a close before `session.started` after a start with triggers starts the session once more with no triggers. The classifier stays off for the app run only when that start reaches `session.started`. When it fails too, the mode ends as in Alpha 19, and the next start sends the triggers again. A refused upgrade with an HTTP status ends the mode as before. An `error` event for a scene item or a decision (its `client_event_id`, or a code or parameter that names a decision or a trigger) turns the classifier off for the session, and the mode stays on. With the classifier off, the app behaves as Alpha 19.
 - The bridge records the cause of each voice and narrator move (`SceneAction.cause`: `exact`, `classifier`, `command`, or `question`). A narrator press that is no sync fire (a step with no sentence, also in the rest walk) has no cause. The line of the shown screen does not hold it. The dialogue recorder of the tests writes it as `step_cause`, and it writes each classifier answer as `classifier` (K9).
+
+### Offers, the fast yes, paths, and the fast open
+
+The voice job of 2026-12-02 (views plan O1 to O4 and O7, M2 to M4, F1 to F4, and the paths design 6.1 to 6.5; `cloud/ChatToolReply.kt`, `cloud/ViewDecider.kt`, `ui/LiveVoiceBridge.kt`, `ui/ShellViewModel.kt`):
+
+- The routing reply of a spoken request with listed views has the keys `offer` and `offer_text`. The host keeps an offer only when `offer` names a listed view that is not the `view` of the reply and that this talk did not offer. A sentence over 200 characters (`MAX_OFFER`) leaves the offer with no sentence. The text of the answer holds no offer.
+- The bridge keeps the offers of the talk and the offer that waits, and the routing step gets both (`OFFERED_IN_THIS_TALK`, `OFFER_WAITING`). The offer goes out as a second `session.thinking.append` with the mark when the view of its answer is visible and the voice is silent, at the latest 4 s after the answer of the same pass (`OFFER_SPEECH_WAIT_MS`). A new person turn before that drops it, and it does not count as made. No offer goes out while a new scene begins or walks through its steps: it goes out when the walk ends.
+- The search text of a spoken request is the request and the title of the screen on the stage (O7), so «а что ещё есть?» finds the views of the shown subject.
+- While an offer waits, the classifier question `user_command` also has the value `accept` (`session.update` with the triggers). At the end of a phrase of at most 4 words with `accept` at 0.6 or more, the host opens the offered view with no routing call, and the voice says the `opener` of its entry. A longer turn, or a lower answer, goes to the routing step.
+- A path (`content/schema/path.schema.json`, `content/GUIDE.md`) is an entry of the kind `path` with stops and cross links. When the stage shows the entry of a stop, the routing views also hold the next stop and each cross link, with the bridge sentence of the stop. An offer of a stop with no sentence uses that bridge sentence. «Дальше» (`next`) opens the next stop while its offer waits, unless a stepped scene on the stage has steps left. After a stop opens with no model call, the host itself offers the next stop with its bridge sentence. The move between two stops animates the stage in 400 ms (the old view grows and fades, and the new view fades in).
+- The fast open (F1 to F4): beside the routing call, one direct call of the Decisions API (`ViewDecider`, `gpt-6-luna`) gets the words of the request and one choice question with one value for each listed view and `none`. It does not run for a spoken command, while an offer waits, or with no listed view. An answer at 0.85 or more opens the view at once. The routing step then judges: the same view keeps it, another view or a drawn screen replaces it, and a reply with no screen takes it off the stage, and the chat keeps no card of it. A failed, late, or low answer changes nothing.
+- The paid walk of 2026-12-02 (`LiveWalkCheckTest`) found two faults that the scripted tests could not show: the direct call ran on the main thread and never answered, and the routing step offered no next stop until the routing text named the stop on the stage. Both are fixed.
 
 ### Stage lifetime and the work card
 
@@ -476,6 +488,8 @@ ALPHY_AI_PROVIDER=openai python3 tools/compose_acceptance/run.py live-check --se
 
 The check writes `events.log` next to `report.json`. The log holds the event types, the ids, the timeline values, and the transcripts, never the key.
 `LiveVoiceDialogTest#dialogScriptPassesOnAScriptedServer` runs the same script on a scripted server without cost.
+
+`OfferRehearsalTest` rehearses offers, the fast yes, the stops of a path, and the fast open with scripted replies. `LiveWalkCheckTest#scriptedWalk` walks a path of four ready screens with a scripted voice and the real chat models, and writes the three times of the walk to `walk.json`. `LiveWalkCheckTest#realVoiceWalk` says the same walk with the recorded speech `walk-1` to `walk-5` (the macOS voice Milena, 16 kHz mono) to the real GPT-Live.
 
 ### Live check results of 2026-11-18
 

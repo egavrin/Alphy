@@ -18,6 +18,7 @@ These requirements add a device-dependent support gate for the requested limits.
 Source: [Android JavaScriptEngine documentation](https://developer.android.com/develop/ui/views/layout/webapps/jsengine).
 
 The connected CPH2765 reports Android API 37 and Google WebView `156.0.8078.47`.
+A 3D scene (`ThreeSceneWebView.available()`) needs Google WebView `145.0.7632.218` or a newer build, compared by the four numbers of the version name, and the three WebView features of the scene shell (owner decision, 2026-12-02).
 This package does not install a second engine to query AndroidX features.
 AndroidX support and optional features on this phone remain unverified.
 The connected workflow tests the selected QuickJS implementation directly.

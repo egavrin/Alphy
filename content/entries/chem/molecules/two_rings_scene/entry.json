@@ -1,0 +1,82 @@
+{
+ "id": "chem.molecules.two_rings_scene",
+ "kind": "scene",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "кольца хлорофилла и гема",
+   "хлорофилл и гем"
+  ],
+  "en": [
+   "chlorophyll and heme rings",
+   "chlorophyll and heme"
+  ]
+ },
+ "line": {
+  "ru": "Хлорофилл и гем рядом: одинаковое кольцо, а в центре магний и железо.",
+  "en": "Chlorophyll and heme side by side: the same ring, with magnesium and iron in the middle."
+ },
+ "words": {
+  "ru": [
+   "хлорофилл",
+   "гем",
+   "кольцо",
+   "магний",
+   "железо",
+   "молекулы"
+  ],
+  "en": [
+   "chlorophyll",
+   "heme",
+   "ring",
+   "magnesium",
+   "iron",
+   "molecules"
+  ]
+ },
+ "topics": [
+  "chem.molecules"
+ ],
+ "ages": [
+  10,
+  18
+ ],
+ "source": {
+  "made": "written",
+  "credit": "Atoms: PDB Chemical Component Dictionary, CLA and HEM (wwPDB, CC0 1.0)",
+  "link": "https://www.rcsb.org/ligand/HEM"
+ },
+ "recipe": "The head of chlorophyll a (its long tail left out) beside heme b, both rings facing the camera, from the real 3D places of their atoms (PDB ligands CLA and HEM), with no hydrogen atoms.",
+ "code": "chem.molecules.chlorophyll_scene",
+ "data": [{"file": "molecule.json", "source": {"made": "written", "credit": "Atoms: PDB Chemical Component Dictionary, CLA and HEM (wwPDB, CC0 1.0)", "link": "https://www.rcsb.org/ligand/HEM"}}],
+ "contract": 1,
+ "textures": [],
+ "actions": [
+  {
+   "id": "ring",
+   "names": {
+    "ru": "Одинаковое кольцо",
+    "en": "The same ring"
+   },
+   "line": {
+    "ru": "Оба кольца устроены одинаково: четыре малых кольца с азотом вокруг металла.",
+    "en": "Both rings have the same plan: four small rings with nitrogen around a metal."
+   }
+  },
+  {
+   "id": "metals",
+   "names": {
+    "ru": "Два металла",
+    "en": "The two metals"
+   },
+   "line": {
+    "ru": "В центре хлорофилла магний, а в центре гема железо.",
+    "en": "Chlorophyll has magnesium in the middle, and heme has iron."
+   }
+  }
+ ],
+ "opener": {
+  "ru": "Слева хлорофилл, справа гем. Посмотри на их кольца.",
+  "en": "On the left is chlorophyll, on the right is heme. Look at their rings."
+ }
+}

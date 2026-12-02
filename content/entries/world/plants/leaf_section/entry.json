@@ -1,0 +1,101 @@
+{
+ "id": "world.plants.leaf_section",
+ "kind": "picture",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "срез листа"
+  ],
+  "en": [
+   "leaf section"
+  ]
+ },
+ "line": {
+  "ru": "Кусочек листа в разрезе: кожица, клетки с зелёными зёрнышками, воздух и устьице.",
+  "en": "A piece of a leaf cut through: skin, cells with green grains, air spaces, and an air hole."
+ },
+ "words": {
+  "ru": [
+   "лист",
+   "кожица",
+   "клетки",
+   "хлоропласты",
+   "устьице"
+  ],
+  "en": [
+   "leaf",
+   "skin",
+   "cells",
+   "chloroplasts",
+   "stoma"
+  ]
+ },
+ "topics": [
+  "world.plant_life"
+ ],
+ "ages": [
+  8,
+  14
+ ],
+ "file": "picture.webp",
+ "source": {
+  "made": "image model",
+  "credit": "",
+  "link": ""
+ },
+ "recipe": "A model of a small block cut out of a green leaf, like a school model of a leaf section, seen from the front and a little from above. The large flat cut face looks at the viewer, so its layers read clearly from top to bottom: a thin clear top skin; a row of tall column cells packed with small green grains; round green cells that lie loosely, with air spaces between them; a thin bottom skin with one small air hole between two bean-shaped cells. The flat green top of the leaf shows above the cut face.",
+ "box": [
+  90.6,
+  73.2
+ ],
+ "parts": [
+  {
+   "id": "skin",
+   "names": {
+    "ru": "кожица",
+    "en": "skin"
+   },
+   "label": [
+    26.8,
+    -17.8
+   ],
+   "ring": 5
+  },
+  {
+   "id": "column_cells",
+   "names": {
+    "ru": "столбчатая ткань",
+    "en": "column cells"
+   },
+   "label": [
+    3.6,
+    -3.8
+   ],
+   "ring": 12
+  },
+  {
+   "id": "spongy_cells",
+   "names": {
+    "ru": "губчатая ткань",
+    "en": "spongy cells"
+   },
+   "label": [
+    -5.7,
+    15.8
+   ],
+   "ring": 7
+  },
+  {
+   "id": "air_hole",
+   "names": {
+    "ru": "устьице",
+    "en": "air hole"
+   },
+   "label": [
+    0,
+    31.4
+   ],
+   "ring": 5
+  }
+ ]
+}

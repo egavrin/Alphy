@@ -1,0 +1,11 @@
+{
+ "stops": [
+  {"id": "globe", "entry": "test.scenes.globe", "domain": "astronomy",
+   "bridge": {"ru": "Хочешь посмотреть, как ветер поднимает змея?", "en": "Do you want to see how wind lifts a kite?"}},
+  {"id": "kite", "entry": "test.screens.kite_wind", "domain": "physics",
+   "bridge": {"ru": "Хочешь проследить путь Солнца по небу?", "en": "Do you want to follow the Sun across the sky?"}},
+  {"id": "sky", "entry": "test.screens.sky_steps", "domain": "physics",
+   "bridge": {"ru": "Хочешь открыть глобус с данными о молекуле?", "en": "Do you want to open the globe with molecule data?"}},
+  {"id": "twin", "entry": "test.scenes.globe_twin", "domain": "chemistry"}
+ ]
+}

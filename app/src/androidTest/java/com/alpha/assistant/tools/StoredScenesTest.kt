@@ -38,8 +38,8 @@ class StoredScenesTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
     private val base by lazy { ContentBase.of(context.assets) }
-    private suspend fun build(id: String, language: String, from: ContentBase = base) = StoredScene.build(from, id, language) { bytes, name ->
-        ThreeSceneAssets(context).importGenerated(bytes, name, "image/webp")
+    private suspend fun build(id: String, language: String, from: ContentBase = base) = StoredScene.build(from, id, language) { bytes, name, mime ->
+        ThreeSceneAssets(context).importGenerated(bytes, name, mime)
     }
 
     @Test fun eachActionTurnAndPinchChangesThePicture() = runBlocking {
@@ -83,6 +83,26 @@ class StoredScenesTest {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Paths design 6.5: a scene entry with `code` opens with the code of the named scene, its own texture, and its own data file, which the
+     * scene reads as the asset molecule.json of type application/json.
+     */
+    @Test fun aSharedCodeSceneBringsItsOwnDataFile() = runBlocking {
+        val tests = ContentBase.of(instrumentation.context.assets)
+        ThreeSceneAssetCleanup(context).lease().use {
+            val twin = build("test.scenes.globe_twin", "ru", tests)
+            val globe = build("test.scenes.globe", "ru", tests)
+            assertEquals(globe.source, twin.source)
+            assertEquals("test.scenes.globe_twin", twin.storedScene?.id)
+            val data = twin.sceneAssets.single { it.mime == ThreeSceneAssets.JSON }
+            assertEquals("molecule.json", data.name)
+            assertEquals(listOf("C", "O"), ThreeSceneAssets(context).workerAssets(listOf(data)).first().open().use { input ->
+                JSONObject(input.readBytes().decodeToString()).getJSONArray("atoms").let { atoms -> List(atoms.length()) { atoms.getJSONArray(it).getString(0) } }
+            })
+            assertTrue(globe.sceneAssets.none { it.mime == ThreeSceneAssets.JSON })
         }
     }
 

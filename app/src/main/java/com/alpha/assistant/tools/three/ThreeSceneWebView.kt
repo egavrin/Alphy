@@ -268,13 +268,31 @@ internal class ThreeSceneWebView(
         private val localFiles = mapOf("/index.html" to "text/html", "/shell.css" to "text/css",
             "/shell.js" to "text/javascript", "/worker.js" to "text/javascript", "/addons.min.js" to "text/javascript",
             "/three.module.min.js" to "text/javascript", "/three.core.min.js" to "text/javascript")
-        private val qualified = mapOf("145.0.7632.218" to 763221804L, "156.0.8078.47" to 807804703L)
+        /** The oldest WebView build that a test may accept too, such as the build 133 of the test emulators. Null in the app. */
+        @androidx.annotation.VisibleForTesting @Volatile internal var testFloor: String? = null
 
+        /** Google WebView [WEBVIEW_FLOOR] or newer, with the three features of the scene shell (the owner, 2026-12-02). */
         fun available(): Boolean {
             val provider = WebView.getCurrentWebViewPackage() ?: return false
-            return provider.packageName == "com.google.android.webview" && qualified[provider.versionName] == provider.longVersionCode &&
+            return provider.packageName == "com.google.android.webview" &&
+                (webViewQualifies(provider.versionName) || testFloor?.let { webViewQualifies(provider.versionName, it) } == true) &&
                 listOf(WebViewFeature.MULTI_PROFILE, WebViewFeature.DELETE_BROWSING_DATA,
                     WebViewFeature.WEB_MESSAGE_LISTENER).all(WebViewFeature::isFeatureSupported)
         }
     }
+}
+
+/** The oldest Google WebView build that runs a 3D scene: build 145.0.7632.218 and each newer one (the owner, 2026-12-02). */
+internal const val WEBVIEW_FLOOR = "145.0.7632.218"
+
+/**
+ * True when the version name [name] is [floor] or newer. The four numbers of the name compare in order, not the version code. A name that is
+ * not four numbers is refused.
+ */
+internal fun webViewQualifies(name: String?, floor: String = WEBVIEW_FLOOR): Boolean {
+    fun numbers(text: String?) = text?.split('.')?.takeIf { it.size == 4 }?.map { it.toLongOrNull() ?: return null }
+    val have = numbers(name) ?: return false
+    val least = checkNotNull(numbers(floor))
+    for (index in 0 until 4) if (have[index] != least[index]) return have[index] > least[index]
+    return true
 }

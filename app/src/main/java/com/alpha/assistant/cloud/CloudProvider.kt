@@ -105,6 +105,9 @@ data class CloudRequest(
     val spokenContext: List<CloudTurn>? = null,
     /** The stored views of a spoken request with [voiceScreen] (views spec 7.3): the routing step can open one with the key view. */
     val views: List<ChatToolReply.StoredView> = emptyList(),
+    /** The views that the assistant offered in this talk, and the offer that waits (views plan O2). Only with [views]. */
+    val offered: List<String> = emptyList(),
+    val waitingOffer: String? = null,
     /** The follow call of a voice-only turn (plan "one scene", decision 18): one forced tool, and the provider emits [CloudEvent.Follow]. */
     val follow: Boolean = false,
     /**
@@ -887,7 +890,7 @@ The user reviews and approves the plan before any device action.
                 if (inventory != null) "Call $DISCOVER_CAPABILITIES only for a direct question about what Alphy can do on this phone. Requests to perform an action use their normal tool." else "",
                 classificationInstructions, imageInstructions,
                 ChatToolReply.PHOTO_SCREEN_RULE.takeIf { allowScreen && request.search && canSearchPictures() }.orEmpty(),
-                if (views.isEmpty()) "" else ChatToolReply.viewInstructions(views),
+                if (views.isEmpty()) "" else ChatToolReply.viewInstructions(views, request.offered, request.waitingOffer),
                 screenHint, contextHint, earlierSearch,
                 ChatToolReply.SPOKEN_ADDRESS.takeIf { request.spokenContext != null }.orEmpty(),
                 "For a local mini-app, limit the brief to $localBriefAllowance characters.".takeIf { localBriefAllowance > 0 }.orEmpty(),
@@ -1388,7 +1391,8 @@ The user reviews and approves the plan before any device action.
                 missing = facts.isNotEmpty() && moreRound
                 // The routing call reads the words of the request for show and family, so a grounded screen keeps them from the routing decision.
                 // A grounded refine keeps its family too, so a searched change to a chart stays a data change (stage 5 live check, L2).
-                accept(candidate.copy(show = decision.show && candidate.isScreen, family = decision.family, view = decision.view.takeIf { candidate.isScreen }.orEmpty()))
+                accept(candidate.copy(show = decision.show && candidate.isScreen, family = decision.family, view = decision.view.takeIf { candidate.isScreen }.orEmpty(),
+                    offer = decision.offer, offerText = decision.offerText))
             }
             if (!missing) break
             // A second missing in the same turn stays the clarify "no fitting source".

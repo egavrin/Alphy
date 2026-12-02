@@ -406,6 +406,14 @@ internal class LiveVoiceSession(
         return id
     }
 
+    /** Replaces the classifier triggers of the session: with accept while an offer waits (views plan M2). Nothing when the classifier is off. */
+    fun updateTriggers(accept: Boolean) {
+        if (!started || !classifierOn) return
+        val id = LiveProtocol.newId()
+        classifierIds += id
+        send(LiveProtocol.triggersUpdate(id, LiveProtocol.triggers(accept)))
+    }
+
     fun deleteItem(itemId: String) {
         if (!started || !classifierOn) return
         val id = LiveProtocol.newId()

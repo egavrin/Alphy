@@ -1,0 +1,81 @@
+{
+ "id": "world.plants.leaf_cell_scene",
+ "kind": "scene",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "клетка листа",
+   "растительная клетка"
+  ],
+  "en": [
+   "leaf cell",
+   "plant cell"
+  ]
+ },
+ "line": {
+  "ru": "Клетка листа в 3D: стенка, большой мешок с водой, ядро и зелёные зёрнышки.",
+  "en": "A leaf cell in 3D: its wall, a big water sac, the core, and the green grains."
+ },
+ "words": {
+  "ru": [
+   "клетка",
+   "хлоропласт",
+   "вакуоль",
+   "ядро",
+   "клеточная стенка",
+   "лист"
+  ],
+  "en": [
+   "cell",
+   "chloroplast",
+   "vacuole",
+   "nucleus",
+   "cell wall",
+   "leaf"
+  ]
+ },
+ "topics": [
+  "world.plant_life"
+ ],
+ "ages": [
+  9,
+  16
+ ],
+ "source": {
+  "made": "written",
+  "credit": "Alphy",
+  "link": ""
+ },
+ "recipe": "A see-through plant cell: a wall, a big sac of cell sap, the nucleus at the side, and green chloroplasts along the wall. One chloroplast opens to show stacks of green discs. A simple model, not to scale.",
+ "file": "scene.js",
+ "contract": 1,
+ "textures": [],
+ "actions": [
+  {
+   "id": "grains",
+   "names": {
+    "ru": "Зелёные зёрнышки",
+    "en": "Green grains"
+   },
+   "line": {
+    "ru": "Зелёные зёрнышки — хлоропласты. В них лист ловит свет.",
+    "en": "The green grains are chloroplasts. In them the leaf catches light."
+   }
+  },
+  {
+   "id": "grain",
+   "names": {
+    "ru": "Внутрь зёрнышка",
+    "en": "Into one grain"
+   },
+   "line": {
+    "ru": "Внутри зёрнышка стопки зелёных дисков. В них хлорофилл.",
+    "en": "Inside a grain are stacks of green discs. They hold chlorophyll."
+   }
+  }
+ ],
+ "opener": {
+  "ru": "Это клетка листа: стенка, большой мешок с водой, ядро и зелёные зёрнышки.",
+  "en": "This is a leaf cell: its wall, a big water sac, the core, and the green grains."
+ }
+}

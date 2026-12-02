@@ -1,0 +1,107 @@
+{
+ "id": "world.weather.sky_blue_scene",
+ "kind": "scene",
+ "status": "checked",
+ "names": {
+  "ru": [
+   "почему небо голубое",
+   "голубое небо",
+   "почему закат красный"
+  ],
+  "en": [
+   "why the sky is blue",
+   "the blue sky",
+   "why the sunset is red"
+  ]
+ },
+ "line": {
+  "ru": "Земля из космоса, тонкий слой воздуха и луч Солнца: синий свет рассеивается, а красный идёт дальше.",
+  "en": "The Earth from space, its thin shell of air, and a beam of sunlight: blue light scatters, and red goes on."
+ },
+ "words": {
+  "ru": [
+   "небо",
+   "свет",
+   "цвета",
+   "рассеяние",
+   "закат",
+   "воздух",
+   "Солнце"
+  ],
+  "en": [
+   "sky",
+   "light",
+   "colors",
+   "scattering",
+   "sunset",
+   "air",
+   "Sun"
+  ]
+ },
+ "topics": [
+  "world.sky_patterns",
+  "world.light_shadows"
+ ],
+ "ages": [
+  7,
+  14
+ ],
+ "source": {
+  "made": "written",
+  "credit": "Alphy",
+  "link": ""
+ },
+ "recipe": "The round Earth with its true day map and a thin shell of air, seen from space, and the Sun to one side. A white beam goes to a pin on the ground; it is seven lanes of color that add up to white. In the air, small particles send blue light in all directions, and the blue lanes fade, while red and yellow go on to the ground. At sunset the pin moves to the edge of day, the light goes a long way through the air, and red reaches the pin. A simple model, not to scale: the air shell is much too thick, and the Sun much too near and small.",
+ "file": "scene.js",
+ "contract": 1,
+ "textures": [
+  {
+   "slot": "day",
+   "file": "day.webp",
+   "source": {
+    "made": "photo",
+    "credit": "Solar System Scope, CC BY 4.0",
+    "link": "https://www.solarsystemscope.com/textures/"
+   }
+  }
+ ],
+ "actions": [
+  {
+   "id": "colors",
+   "names": {
+    "ru": "Цвета",
+    "en": "The colors"
+   },
+   "line": {
+    "ru": "Солнечный свет кажется белым, но в нём есть все цвета радуги.",
+    "en": "Sunlight looks white, but it has all the colors of the rainbow in it."
+   }
+  },
+  {
+   "id": "sky",
+   "names": {
+    "ru": "Голубое небо",
+    "en": "The blue sky"
+   },
+   "line": {
+    "ru": "Частицы воздуха разбрасывают синий свет во все стороны, а красный и жёлтый идут прямо. Синий свет приходит к тебе со всего неба.",
+    "en": "Air particles send blue light in all directions, and red and yellow go straight on. Blue light comes to you from all over the sky."
+   }
+  },
+  {
+   "id": "sunset",
+   "names": {
+    "ru": "Закат",
+    "en": "The sunset"
+   },
+   "line": {
+    "ru": "На закате свет идёт через воздух долгий путь: синий теряется по дороге, а до тебя доходит красный.",
+    "en": "At sunset the light goes a long way through the air: the blue is lost on the way, and red reaches you."
+   }
+  }
+ ],
+ "opener": {
+  "ru": "Это Земля из космоса с тонким слоем воздуха, а сбоку светит Солнце.",
+  "en": "This is the Earth from space with its thin shell of air, and the Sun shines from one side."
+ }
+}

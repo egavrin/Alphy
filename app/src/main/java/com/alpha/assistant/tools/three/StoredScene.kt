@@ -80,10 +80,12 @@ internal data class StoredScene(val id: String, val hash: String, val textures: 
 
         /**
          * The app of the scene entry [id] of [base], with its title in the language [talk] of the talk (an entry with no name in it uses en). [import] puts each
-         * texture into the scene asset store, one time by its hash. Throws when the base has no such scene or a file does not match the index.
+         * texture and each data file into the scene asset store, one time by its hash, with its name and type. An entry with `code` has the file of the
+         * named scene in its index item, and its own data files, which the code reads by their names (paths design 6.5). Throws when the base has no
+         * such scene or a file does not match the index.
          */
         suspend fun build(base: ContentBase, id: String, talk: String,
-            import: suspend (ByteArray, String) -> ThreeSceneAssetRef): ToolSpec {
+            import: suspend (ByteArray, String, String) -> ThreeSceneAssetRef): ToolSpec {
             val entry = requireNotNull(base.entry(id)?.takeIf { it.optString("kind") == KIND && it.optInt("contract") == 1 }) { "No stored scene $id" }
             val names = entry.getJSONObject("names")
             val language = talk.takeIf { names.has(it) && validAppLanguageTag(it) } ?: "en"
@@ -100,7 +102,12 @@ internal data class StoredScene(val id: String, val hash: String, val textures: 
                 val one = textureList.getJSONObject(index)
                 val json = one.getJSONObject("file")
                 val slot = one.getString("slot")
-                Texture(slot, import(file(json), "$slot.webp"), json.getInt("width"), json.getInt("height"))
+                Texture(slot, import(file(json), "$slot.webp", "image/webp"), json.getInt("width"), json.getInt("height"))
+            }
+            val dataList = entry.optJSONArray("data") ?: JSONArray()
+            val data = List(dataList.length()) { index ->
+                val json = dataList.getJSONObject(index).getJSONObject("file")
+                import(file(json), json.getString("path").substringAfterLast('/'), ThreeSceneAssets.JSON)
             }
             val actionList = entry.getJSONArray("actions")
             val actions = List(actionList.length()) { index ->
@@ -118,7 +125,7 @@ internal data class StoredScene(val id: String, val hash: String, val textures: 
                 .put("source", source)
                 .put("runtime", JSONObject().put("kind", "threejs-worker").put("version", 1))
                 .put("threeLibrary", ToolSpec.THREE_LIBRARY)
-                .put("sceneAssets", JSONArray(textures.map { it.asset.json() }.distinctBy { it.getString("id") }))
+                .put("sceneAssets", JSONArray((textures.map { it.asset } + data).map { it.json() }.distinctBy { it.getString("id") }))
                 .put("appLanguage", language)
                 .put(FIELD, scene.json())
             return ToolSpec.parsePersisted(definition.toString())
