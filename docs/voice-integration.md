@@ -292,7 +292,7 @@ The voice session runs the GPT-Live Decisions classifier beside the voice (plan 
 The stage shows the subject of the talk now (plan "one scene", decision 21, `ui/DialogueStage.kt`):
 
 - A plan card that waits for the person (`REVIEW`, or a selection or a permission) leaves the stage at a follow `screen` or `clear`, or when a later hand-off ends with no plan. The plan stays in the chat and on its card there (`LiveVoiceBridge.hiddenPlan`).
-- A hand-off that searches the web with no app takes the old scene off the stage. The chat keeps the card of that scene.
+- A hand-off that searches the web with no app takes the old scene off the stage. A hand-off whose answer has a generated image and no app takes it off too, so the image stands in place of the old scene and not above it. On the stage that image fits the stage height with the text of its card, and the character does not show beside it. The chat keeps the card of that scene.
 - While the hand-off of the stage card searches, the stage shows the work card «Ищу: » and the subject (`stage_work_search`). While its screen builds with no preview frame, it shows «Собираю экран: » and the subject (`stage_work_build`). The subject is the words of the person, cut at a word end to at most 48 characters (`WORK_SUBJECT_MAX`). The work card comes before the old app, and the first preview frame replaces it.
 
 ### Template screens and the stage preview

@@ -64,6 +64,7 @@ import com.alpha.assistant.agent.AgentPlanCard
 import com.alpha.assistant.data.Conversation
 import com.alpha.assistant.data.Message
 import com.alpha.assistant.images.GeneratedImage
+import com.alpha.assistant.images.LocalGeneratedImageMaxHeight
 import com.alpha.assistant.tools.ArtifactSnapshot
 import com.alpha.assistant.tools.CoveredToolSurface
 import com.alpha.assistant.tools.DIALOGUE_WIDE_DP
@@ -122,6 +123,8 @@ private val STAGE_TEXT_HEIGHT = 276.dp
 
 /** The side padding of a stage item that is not an app column, such as a chat card or a 3D scene: the column padding «medium» of an app (F1). */
 private val STAGE_ITEM_INSET = Modifier.padding(horizontal = 12.dp)
+/** The height that the image of a stage card leaves for its text, its padding, and the padding of the stage. */
+private val CARD_TEXT_ROOM = 140.dp
 
 /** The canvas height of an app on a stage of [maxHeight]. The stage preview and its cost test use the same height. */
 internal fun stageCanvasHeight(maxHeight: Dp, fold: Boolean): Dp = (if (fold) maxHeight - STAGE_TEXT_HEIGHT else maxHeight * 0.65f).coerceIn(120.dp, 560.dp)
@@ -262,8 +265,12 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
         // The large picture card has a side padding of 8 dp, or 16 dp on a wide stage (AH2): each stage app has that gutter, and the card reaches
         // past the padding of its app column, which stays around the other parts. So a title or a control keeps its place when a side part comes (F1).
         val gutter = if (maxWidth >= 600.dp) 16.dp else 8.dp
+        // The card of the voice mode on the stage. A card with a generated image stands in place of the scene, so the character goes too.
+        val card = chat?.messages?.find { it.id == model.liveVoiceCardId }?.takeIf(::showsOnTheStage)
+        val picture = card?.attachments?.any { it.mime == GeneratedImage.ATTACHMENT } == true
         // In a short space, such as landscape with the keyboard, the decorative character goes.
-        val character = minOf(160.dp, maxHeight / 4).takeIf { it >= 48.dp }
+        val character = minOf(160.dp, maxHeight / 4).takeIf { it >= 48.dp && !picture }
+        val pictureHeight = (maxHeight - CARD_TEXT_ROOM).coerceAtLeast(120.dp)
         // The canvas height of an open mini-app (FocusedToolPane), less at the fold size so the first control fits above the strip (Da2 ruling 1).
         val canvasHeight = stageCanvasHeight(maxHeight, fold)
         val photoSlot: (@Composable (Dp) -> Unit)? = remember(photos, uriHandler) {
@@ -280,12 +287,13 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
             .padding(start = gutter, end = gutter, top = 12.dp, bottom = if (large) 8.dp else 12.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(15.dp, if (stageShowsApp(model)) Alignment.Top else Alignment.CenterVertically)) {
             if (chat != null) {
-                chat.messages.find { it.id == model.liveVoiceCardId }?.takeIf(::showsOnTheStage)?.let { message ->
-                    Box(STAGE_ITEM_INSET) {
+                card?.let { message ->
+                    // The image of the card fits the stage with the text of the card: on a wide stage a square image is taller than the stage.
+                    Box(STAGE_ITEM_INSET) { CompositionLocalProvider(LocalGeneratedImageMaxHeight provides pictureHeight) {
                         ChatMessageItem(model, chat, message, cardActions, openTool, openAutomation, showLivePreviews = true,
                             pairedToolId = null, pairedDraftId = null, share = { shareText = it }, settings = settings,
                             linkError = { linkError = true }, errorText = stringResource(stageError(message.errorCode)))
-                    }
+                    } }
                 }
                 // The plan of the chat, as the chat list shows it. A later hand-off keeps it while it waits for a tap.
                 // A waiting plan card of an earlier subject leaves the stage, and the chat keeps it (plan "one scene", decision 21).

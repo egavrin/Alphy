@@ -5,6 +5,7 @@ import android.content.res.Resources
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.SemanticsConfiguration
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ActivityScenario
@@ -24,6 +25,7 @@ import com.alpha.assistant.tools.STAGE_PICTURE_TAG
 import com.alpha.assistant.tools.Scripted
 import com.alpha.assistant.tools.agentFixtureFinish
 import com.alpha.assistant.tools.agentWrite
+import com.alpha.assistant.tools.withPlanStep
 import com.alpha.assistant.tools.appfile.plan as appFilePlan
 import org.json.JSONObject
 import org.junit.After
@@ -64,10 +66,39 @@ class DialogueStageContentTest {
             robot.waitUntil(60_000) { stage.socket.commentary().any { it.first == "d1" } }
             val answer = checkNotNull(model.snapshot.selected?.messages?.last())
             assertTrue("${answer.status} ${answer.error}", answer.attachments.any { it.mime == GeneratedImage.ATTACHMENT })
-            robot.waitUntil { robot.composedIn(scenario, STAGE) { it.getOrNull(SemanticsProperties.ContentDescription)?.contains(ALT) == true } }
+            robot.waitUntil { pictureShows(scenario) }
             stage.socket.say("Какая погода", "d2", 2_000)
             robot.waitUntil(60_000) { stage.socket.commentary().any { it.first == "d2" } }
-            robot.waitUntil { !robot.composedIn(scenario, STAGE) { it.getOrNull(SemanticsProperties.ContentDescription)?.contains(ALT) == true } }
+            robot.waitUntil { !pictureShows(scenario) }
+        }
+    }
+
+    /**
+     * The owner's phone (2026-12-02): the generated picture of «как выглядит жираф» stood above the weather chart before it, and the owner
+     * wanted it «вместо». A finished answer with a generated picture and no app takes the old app off the stage, as a searched answer does.
+     * The square picture stands alone, with no character, and fits the stage at the phone and the fold width (his fold cut its top).
+     */
+    @Test fun aPictureAnswerTakesTheOldAppOffTheStage() = withPlanStep(stage.fixture.context, AiProvider.OPENAI, true) {
+        val app = stage.provider(appFilePlan("calc"))
+        installWithPictures(object : ChatProvider {
+            override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) =
+                if (request.decisionContext?.originalUserTurn?.text == PICTURE_REQUEST) emit(CloudEvent.RoundComplete(PICTURE_ANSWER, false))
+                else app.respond(key, request, session, emit)
+        })
+        stage.live { scenario, model ->
+            scenario.onActivity { check(model.imageGeneration.settings.setEnabled(true).isSuccess) }
+            stage.socket.say(StageShell.APP_REQUEST, "d1", 100)
+            robot.waitUntil(60_000) { model.stageToolId != null && robot.composedTextIn(scenario, STAGE, CALC_LABEL) }
+            stage.socket.say(PICTURE_REQUEST, "d2", 2_000)
+            robot.waitUntil(60_000) { pictureShows(scenario) }
+            robot.waitUntil { model.stageToolId == null }
+            assertFalse("the old app under the picture", robot.composedTextIn(scenario, STAGE, CALC_LABEL))
+            assertFalse("the character beside the picture", robot.composedIn(scenario, STAGE) { it.getOrNull(SemanticsProperties.TestTag) == CHARACTER })
+            val stageBounds = robot.composedBounds(scenario, STAGE).first
+            val picture = checkNotNull(robot.composedBoundsIn(scenario, STAGE, ::isPicture))
+            val size = if (stage.smallestWidth < 600) "phone" else "fold"
+            robot.saveScreen(File(File(stage.fixture.context.getExternalFilesDir(null), "look").apply { mkdirs() }, "stage-picture-$size.png"))
+            assertTrue("the picture $picture in the stage $stageBounds", picture.top >= stageBounds.top && picture.bottom <= stageBounds.bottom)
         }
     }
 
@@ -181,6 +212,11 @@ class DialogueStageContentTest {
     private fun near(a: Int, b: Int) = listOf(16, 8, 0).all { shift -> abs((a shr shift and 0xFF) - (b shr shift and 0xFF)) <= 2 }
 
     /** The shell with an image provider of OpenAI that returns a 16 px picture with no network. */
+    /** True when the stage shows the generated picture of [PICTURE_ANSWER]. */
+    private fun pictureShows(scenario: ActivityScenario<CloudTestActivity>) = robot.composedIn(scenario, STAGE, ::isPicture)
+
+    private fun isPicture(node: SemanticsConfiguration) = node.getOrNull(SemanticsProperties.ContentDescription)?.contains(ALT) == true
+
     private fun installWithPictures(chat: ChatProvider) {
         val pictures = ImageProvider { _, _, _ ->
             val bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.RED) }

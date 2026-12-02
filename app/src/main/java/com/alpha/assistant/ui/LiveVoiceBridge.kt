@@ -17,6 +17,7 @@ import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.FollowDecision
 import com.alpha.assistant.data.Draft
 import com.alpha.assistant.data.Message
+import com.alpha.assistant.images.GeneratedImage
 import com.alpha.assistant.surfaces.AssistCapture
 import com.alpha.assistant.surfaces.AssistantCapture
 import com.alpha.assistant.tools.SceneAction
@@ -822,8 +823,10 @@ internal class LiveVoiceBridge(
             // The person needs a full silence time to see the screen, and a screen that the voice announced at its start sends no text.
             if (message.status == "complete") message.toolId?.let { stageToolId = it; session.countSilence() }
             // Decision 21: a hand-off that searched and gave no app takes the old scene off the stage, and a later completed hand-off takes a
-            // waiting plan card off it. The hand-off of the plan itself keeps it.
-            if (message.status == "complete" && message.toolId == null && message.searchStatus.isNotEmpty()) stageToolId = null
+            // waiting plan card off it. The hand-off of the plan itself keeps it. A generated picture with no app takes the old scene off too, so
+            // the picture stands in its place and not above it (the owner's phone, 2026-12-02).
+            if (message.status == "complete" && message.toolId == null &&
+                (message.searchStatus.isNotEmpty() || message.attachments.any { it.mime == GeneratedImage.ATTACHMENT })) stageToolId = null
             if (message.status == "complete" && message.text != planReady) planLeaves()
             val full = message.status !in unfinishedStatuses && fulls.remove(id)
             // The voice said the answer of a screen at its start. A stop or a failure still goes on to the failure text.
