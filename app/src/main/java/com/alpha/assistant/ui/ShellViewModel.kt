@@ -131,6 +131,8 @@ internal typealias LiveVoiceFactory = (Application, CoroutineScope) -> LiveVoice
 private val okHttpLive by lazy { OkHttpLiveTransport() }
 /** The photo card goes when no photo came within this time of the start of its call (photo card plan, R2). */
 private const val PHOTO_WAIT_MS = 8_000L
+/** The photo card goes when its request shows no screen of photos within this time, such as after a failed build (Alpha 39). */
+private const val PHOTO_SCREEN_WAIT_MS = 90_000L
 
 /** The first assistant hand-off waits this long for a screen capture in progress (spec 5.11.2). */
 private const val ASSIST_CAPTURE_WAIT_MS = 2_000L
@@ -349,9 +351,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
 
     /**
      * The photo card of a spoken screen (spec 7.6, photo card plan R1, photo skip R1): with a saved Exa key and a request that names no picture of
-     * the base, the card has the grant, and one Exa search of the request text and the download of each photo run beside the routing call. No
-     * call of the screen waits for the photos. Only a screen of the template photos shows them (photo skip, R3): «Ищу фото…» first, then the
-     * photos as they arrive. With no grant, a failure, or no photo within [PHOTO_WAIT_MS] of the call, the card goes.
+     * the base, the card has the grant. One Exa search of the request text and the download of each photo start when the screen is a screen of
+     * the template photos: the first line of its template call on the stage, or its stored screen (Alpha 39). A drawn screen drops the card first,
+     * so it asks Exa nothing. No call of the screen waits for the photos. The screen shows «Ищу фото…» first, then the photos as they arrive.
+     * With no grant, no screen of photos within [PHOTO_SCREEN_WAIT_MS], a failure, or no photo within [PHOTO_WAIT_MS] of the search, the card goes.
      */
     private fun startPhotos(request: Active, text: String, key: String, operationId: String) {
         val search = provider as? CloudSearchProvider ?: return
@@ -363,6 +366,14 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 card.granted.complete(granted)
                 if (!granted) { card.gone = true; return@launch }
                 requestPhotos = card
+                val shown = launch {
+                    snapshotFlow { tools.stagePreviews.current }.first { preview ->
+                        preview != null && card.owns(preview.operationId) && AppFilePrompt.isPhotos(preview.frame.spec.appFile)
+                    }
+                    card.wanted.complete(Unit)
+                }
+                val screen = try { withTimeoutOrNull(PHOTO_SCREEN_WAIT_MS) { card.wanted.await() } } finally { shown.cancel() }
+                if (screen == null) { card.gone = true; return@launch }
                 val run = launch {
                     try {
                         photoStore.downloads(withContext(Dispatchers.IO) { search.pictures(key, text, request.session) }).collect { photo ->
@@ -396,6 +407,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     private fun bindPhotos(request: Active, tool: ToolRecord) {
         val card = request.photos ?: return
         if (!AppFilePrompt.isPhotos(ToolSpec.availablePersisted(tool)?.appFile)) return dropPhotos(request)
+        card.wanted.complete(Unit)
         card.toolId = tool.id
         screenPhotos = card
         keepPhotos(card, request.conversationId, request.assistantId)

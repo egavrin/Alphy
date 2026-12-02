@@ -462,7 +462,7 @@ Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in
 
 ## Template photos
 
-Web photos: the app finds photos of this request on the web and shows them in the place of the picture. When the person asks what a thing looks like, reply with these three lines only and draw nothing, with no svg, no shapes, and no picture line. This rule comes before outside("other") and before show.
+Web photos: the app finds photos of this request on the web and shows them in the place of the picture. When the person asks what a thing looks like or asks to see a real thing, such as «Покажи вомбата», reply with these three lines only and draw nothing, with no svg, no shapes, and no picture line. This rule comes before outside("other") and before show.
 photos(TITLE, lang=CODE, palette=PALETTE)
 caption = TEXT
 say = TEXT

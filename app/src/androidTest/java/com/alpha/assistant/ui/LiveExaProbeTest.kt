@@ -118,6 +118,15 @@ class LiveExaProbeTest {
     /** The release check of Alpha 38: spoken why and how questions, whose drawings explain and show no photo card (photo skip, R3). Each picture is looked at. */
     @Test fun spokenWhyHow() = spoken("spokenWhyHow", WHY_HOW_QUESTIONS, chatCap = 30, exaCap = 12)
 
+    /**
+     * The release check of Alpha 39: «Покажи …» of a real thing gets a screen of photos, a why or how screen asks Exa for no photo (each
+     * PICTURES line of probe.log is one Exa photo call), and «Нарисуй» keeps the generated image.
+     */
+    @Test fun spokenShowRequests() = spoken("spokenShowRequests", SHOW_QUESTIONS, chatCap = 24, exaCap = 6)
+
+    /** The first request of [spokenShowRequests] alone: its spoken sentence was Bulgarian, because the request was read as Bulgarian. */
+    @Test fun spokenShowWombat() = spoken("spokenShowWombat", SHOW_QUESTIONS.take(1), chatCap = 3, exaCap = 1)
+
     /** The dated query of the scheduled agent with the real Exa: the count of dated results. */
     @Test fun datedAgent() = paid("datedAgent", chatCap = 6, exaCap = 3) { account, model ->
         val provider = cloud(account, model, 6, 3)
@@ -234,6 +243,9 @@ class LiveExaProbeTest {
             "Как работает лифт?", "Почему небо голубое?")
         val PHOTO_QUESTIONS = listOf("Как выглядит вомбат?", "Как выглядит Эйфелева башня?", "Как выглядит гепард?", "Как выглядит коала?",
             "Как выглядит маяк?", "Как выглядит вулкан?")
+        /** Alpha 39: three requests to see a real thing, two why and how questions, and a request to draw, last. */
+        val SHOW_QUESTIONS = listOf("Покажи вомбата", "Покажи гепарда в прыжке", "Покажи Эйфелеву башню", "Почему корабль не тонет?",
+            "Как устроен велосипед?", "Нарисуй вомбата")
         /** Requests for another search after a searched turn (Exa review, owner direction). */
         val SEARCH_AGAIN = listOf("Поищи ещё", "Попробуй ещё раз", "А другие сайты есть?", "Найди ещё источники")
         /** His first two turns with their answers, sources, and queries, as the live check of 2026-12-01 gave them (typedSearchAgain). */

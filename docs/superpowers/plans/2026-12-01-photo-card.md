@@ -21,6 +21,8 @@ Implementation choices that the owner saw with the target:
   - Then («зачем рисовать? Просто подождем, пока картинка придет»): the card waits with «Ищу фото…» in the place of the plain picture, and the drawing shows only when no photo comes.
   - Then (photo skip, «Рисованные изображения нужно пропускать, когда мы картинку ожидаем. Бэкап в виде картинки не нужен»): photos show only on a screen about how a thing looks. With the grant of the host (search on, a saved Exa key, and no base picture in the request), the template call offers the template `photos`, which draws nothing. The model chooses it for a request about appearance, and a drawn template for each other request. Only a screen of the template `photos` shows the card, in the place of the picture. A drawn screen shows no card, and its photos give no stored set and no chip. With no photo, the screen of photos shows its title and its caption. The chat card and the app pane show the stored set of a screen of photos.
 
+  - Then (Alpha 39, the owner's choice of faults 2 and 3 on 2026-12-02): the Exa search starts only when the screen is a screen of photos (the first line of its template call on the stage, or its stored screen), so a why or how screen sends nothing to Exa. With search on and an Exa key, the routing call of a spoken request sends a request to see a real thing, such as «Покажи вомбата», to a screen and not to a generated image, and the template line «Web photos» names that request too.
+
 Base: commit 28ca4145 (Exa search, `webPicturesOn = false`, `WebPictures`, `ExaSearch.pictures`, `smallerPicture`).
 
 ## Requirements

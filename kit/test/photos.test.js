@@ -48,4 +48,6 @@ test("photos: only the host line offers the template, and it asks for no drawing
   expect(line).toBe(SECTIONS["Template photos"]);
   expect(line).toContain("photos(TITLE, lang=CODE, palette=PALETTE)\ncaption = TEXT\nsay = TEXT");
   expect([/looks like/.test(line), /no svg, no shapes/.test(line), /why, how a thing works/.test(line)]).toEqual([true, true, true]);
+  // Alpha 39: «Покажи вомбата» asks to see a real thing, so it gets the photos too.
+  expect(line).toMatch(/asks to see a real thing, such as «Покажи вомбата»/);
 });

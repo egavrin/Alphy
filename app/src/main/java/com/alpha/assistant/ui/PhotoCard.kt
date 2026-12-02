@@ -69,6 +69,8 @@ internal class PhotoCard(val operationId: String) {
     var job: Job? = null
     /** True when the screen may show photos: a saved Exa key and no picture of the base in the request (photo skip, R1). The template call reads it. */
     val granted = CompletableDeferred<Boolean>()
+    /** Complete when the screen of the request is a screen of photos: the Exa search waits for it, so a drawn screen asks Exa nothing (Alpha 39). */
+    val wanted = CompletableDeferred<Unit>()
 
     /** True for a preview of the request of this card: its key is the operation id, or the operation id and a suffix (ToolController). */
     fun owns(previewKey: String) = previewKey == operationId || previewKey.startsWith("$operationId:")

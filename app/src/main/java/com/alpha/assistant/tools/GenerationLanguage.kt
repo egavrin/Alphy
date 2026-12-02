@@ -79,8 +79,10 @@ internal object GenerationLanguage {
         return try {
             val result = languageId.identifyPossibleLanguages(sample).awaitResult()
                 .maxByOrNull { it.confidence } ?: return null
+            // Each Bulgarian letter is also a Russian letter, and the identifier read the short Russian «Покажи вомбата» as Bulgarian (Alpha 39
+            // paid check), so the voice said a Bulgarian sentence. Such a text gets no statement, and the model reads its language itself.
             Locale.forLanguageTag(result.languageTag).language.takeIf {
-                it.isNotEmpty() && it != "und" && result.confidence >= confidence
+                it.isNotEmpty() && it != "und" && it != "bg" && result.confidence >= confidence
             }
         } catch (canceled: CancellationException) {
             throw canceled

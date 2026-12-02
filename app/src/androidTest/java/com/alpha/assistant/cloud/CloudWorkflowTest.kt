@@ -383,6 +383,12 @@ class CloudWorkflowTest {
                         ChatToolReply.instructions(), chatDecision = true), CloudSession()) {}
                 assertTrue("$text: $system", "The latest request is in English (en)." in system)
             }
+            // Failure case (Alpha 39 paid check): the spoken «Покажи вомбата» was read as Bulgarian, and the voice said a Bulgarian sentence.
+            for (text in listOf("Покажи вомбата", "Покажи гепарда в прыжке")) {
+                CloudChatProvider(deepSeek, Endpoints { server.url }, exaKey = { EXA_TEST_KEY }).respond("alpha-test-only",
+                    CloudRequest(listOf(CloudTurn("user", text)), false, ChatToolReply.instructions(), chatDecision = true), CloudSession()) {}
+                assertFalse("$text: $system", "The latest request is in Bulgarian" in system)
+            }
             assertTrue(server.failures.toString(), server.failures.isEmpty())
         }
     }
@@ -1708,6 +1714,27 @@ class CloudWorkflowTest {
     }
 
     /**
+     * Alpha 39, the owner's «Покажи вомбата»: a spoken request to see a real thing is a screen of web photos, not a generated image. The spoken
+     * routing body gets that rule only when the screen can show web photos: with search on and a saved Exa key.
+     */
+    @Test fun aSpokenRequestToSeeAThingGoesToPhotosOnlyWithExa() = kotlinx.coroutines.runBlocking {
+        val bodies = mutableListOf<JSONObject>()
+        Server { request, output ->
+            bodies += request.json
+            output.classification(decision("Which part should I show?", kind = "clarify"))
+        }.use { server ->
+            for ((search, exa) in listOf(true to EXA_TEST_KEY, false to EXA_TEST_KEY, true to null))
+                CloudChatProvider(deepSeek, Endpoints { server.url }, exaKey = { exa }).respond("alpha-test-only",
+                    cleanChatRequest("Покажи вомбата").copy(voiceScreen = true, search = search, allowChatImage = true), CloudSession()) {}
+            assertTrue(server.failures.toString(), server.failures.isEmpty())
+        }
+        val system = bodies.map { it.getJSONArray("messages").getJSONObject(0).getString("content") }
+        assertEquals(listOf(true, false, false), system.map { ChatToolReply.PHOTO_SCREEN_RULE in it })
+        // The rule comes after the image text, so it decides over «For a direct image request».
+        assertTrue(system[0], system[0].indexOf("For a direct image request") in 0 until system[0].indexOf(ChatToolReply.PHOTO_SCREEN_RULE))
+    }
+
+    /**
      * Task Db1: only a spoken request gets the kind screen. Its body differs from the typed body only by that kind, its text,
      * and the field show of task Db2.
      */
@@ -1731,9 +1758,12 @@ class CloudWorkflowTest {
         assertFalse("screen" in kinds(typed).toString())
         assertFalse(ChatToolReply.voiceScreenInstructions in system(typed).getString("content"))
         assertTrue(ChatToolReply.voiceScreenInstructions in system(voice).getString("content"))
-        // Without the kind, its text, and show, the spoken body is the typed body, byte for byte.
+        assertFalse(ChatToolReply.PHOTO_SCREEN_RULE in system(typed).getString("content"))
+        assertTrue(ChatToolReply.PHOTO_SCREEN_RULE in system(voice).getString("content"))
+        // Without the kind, its texts, and show, the spoken body is the typed body, byte for byte.
         assertEquals("screen", kinds(voice).remove(kinds(voice).length() - 1))
-        system(voice).put("content", system(voice).getString("content").replace("\n" + ChatToolReply.voiceScreenInstructions, ""))
+        system(voice).put("content", system(voice).getString("content").replace("\n" + ChatToolReply.voiceScreenInstructions, "")
+            .replace("\n" + ChatToolReply.PHOTO_SCREEN_RULE, ""))
         val parameters = voice.getJSONArray("tools").getJSONObject(0).getJSONObject("function").getJSONObject("parameters")
         assertNotNull(parameters.getJSONObject("properties").remove("show"))
         assertNotNull(parameters.getJSONObject("properties").remove("family"))

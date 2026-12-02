@@ -881,7 +881,9 @@ The user reviews and approves the plan before any device action.
                 ChatToolReply.shownScreenInstructions.takeIf { allowPress }.orEmpty(),
                 weatherInstructions, repairInstructions, memoryInstructions, devicePlanInstructions,
                 if (inventory != null) "Call $DISCOVER_CAPABILITIES only for a direct question about what Alphy can do on this phone. Requests to perform an action use their normal tool." else "",
-                classificationInstructions, imageInstructions, screenHint, contextHint, earlierSearch,
+                classificationInstructions, imageInstructions,
+                ChatToolReply.PHOTO_SCREEN_RULE.takeIf { allowScreen && request.search && canSearchPictures() }.orEmpty(),
+                screenHint, contextHint, earlierSearch,
                 ChatToolReply.SPOKEN_ADDRESS.takeIf { request.spokenContext != null }.orEmpty(),
                 "For a local mini-app, limit the brief to $localBriefAllowance characters.".takeIf { localBriefAllowance > 0 }.orEmpty(),
                 requestLanguage, notice)

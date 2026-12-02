@@ -170,10 +170,10 @@ class PhotoCardWorkflowTest {
     }
 
     /**
-     * R3: the model may draw a screen for a request that has the grant. A drawn screen shows no card, even when its photos arrive before it,
-     * and its photos give no stored set and no chip.
+     * R3: the model may draw a screen for a request that has the grant. The search waits for a screen of photos (Alpha 39), so a drawn screen
+     * asks Exa for nothing, shows no card, and has no stored set and no chip.
      */
-    @Test fun aDrawnScreenShowsNoCardWhenPhotosArrive() {
+    @Test fun aDrawnScreenAsksExaForNoPhoto() {
         val talk = PhotoTalk(shipTemplate()) { WOMBAT_PHOTOS }
         serve()
         shell.live(talk) { scenario, model, _ ->
@@ -188,7 +188,8 @@ class PhotoCardWorkflowTest {
             val app = shell.shown(model)
             robot.waitUntil(15_000) { robot.composed(scenario, STAGE_PICTURE_TAG) }
             robot.awaitFrames(30)
-            assertEquals(listOf(WOMBAT), talk.asked)
+            assertEquals(emptyList<String>(), talk.asked)
+            assertEquals(0, downloads.get())
             assertTrue(talk.templateInputs().first().contains(photosLine()))
             assertFalse("a card showed", card || robot.composed(scenario, PHOTO_CARD_TAG))
             assertNull(model.requestPhotos)
@@ -246,7 +247,7 @@ class PhotoCardWorkflowTest {
         }
     }
 
-    /** A data screen gets no photo card, and its photos give no stored set and no chip (photo card fix list, item 2). Its Exa call may finish. */
+    /** A data screen gets no photo card, asks Exa for no photo, and has no stored set and no chip (photo card fix list, item 2, and Alpha 39). */
     @Test fun aDataScreenShowsNoCard() {
         val talk = DataPhotoTalk()
         serve()
@@ -255,7 +256,7 @@ class PhotoCardWorkflowTest {
             val app = shell.shown(model)
             robot.waitUntil { model.stageToolId == app.id }
             robot.awaitFrames(30)
-            assertEquals(listOf(DataTalk.CHART_REQUEST), talk.asked)
+            assertEquals(emptyList<String>(), talk.asked)
             assertFalse(robot.composed(scenario, PHOTO_CARD_TAG))
             assertNull(storedSet(app.id))
             assertTrue(shell.messages(model).last().sources.none { source -> WOMBAT_PHOTOS.any { it.page == source.url } })
