@@ -109,6 +109,9 @@ class PhotoCardWorkflowTest {
             // The photos fill the waiting card: it does not move, and the caption stays under it.
             val card = cardBounds(scenario)
             assertEquals(waiting, card)
+            // Finding 7: the card decodes the shown photo at its own size, and the middle of the card has the color of that photo.
+            val order = checkNotNull(model.screenPhotos).photos.map { WOMBAT_PHOTOS.indexOf(it.picture) }
+            robot.waitUntil(5_000) { showsPhoto(card, order[0]) }
             assertTrue("the caption is under the card", captionBounds(scenario).top >= card.bottom)
             assertFalse(robot.composed(scenario, STAGE_PICTURE_TAG))
             // TalkBack reads each photo as «Фото N из M, <site>».
@@ -120,6 +123,7 @@ class PhotoCardWorkflowTest {
             assertTrue(robot.composedNode(scenario) { it.getOrNull(SemanticsProperties.CollectionInfo)?.columnCount == 5 })
             swipe(card, 0.8f, 0.2f)
             robot.waitUntil { shownDot(scenario) == 1 }
+            robot.waitUntil(5_000) { showsPhoto(card, order[1]) }
             // A swipe back to the first photo moves the pager, not the drawer.
             swipe(card, 0.2f, 0.8f)
             robot.waitUntil { shownDot(scenario) == 0 }
@@ -448,6 +452,19 @@ class PhotoCardWorkflowTest {
     }
 
     private fun cardBounds(scenario: ActivityScenario<CloudTestActivity>) = robot.composedBounds(scenario, PHOTO_CARD_TAG).first
+
+    /** True when the middle of [card] on the screen has the color of the test photo [index] (testJpeg), within the loss of the JPEG. */
+    private fun showsPhoto(card: Rect, index: Int): Boolean {
+        val shot = checkNotNull(robot.instrumentation.uiAutomation.takeScreenshot())
+        val screen = if (shot.config == Bitmap.Config.HARDWARE) shot.copy(Bitmap.Config.ARGB_8888, false).also { shot.recycle() } else shot
+        try {
+            // The card is the photo and the row of its dots under it.
+            val dots = PHOTO_DOTS_HEIGHT.value * robot.instrumentation.targetContext.resources.displayMetrics.density
+            val seen = screen.getPixel(card.centerX(), (card.top + (card.height() - dots) / 2).toInt())
+            val color = android.graphics.Color.HSVToColor(floatArrayOf(index * 70f, 0.5f, 0.7f))
+            return listOf(16, 8, 0).all { kotlin.math.abs((seen shr it and 255) - (color shr it and 255)) <= 12 }
+        } finally { screen.recycle() }
+    }
 
     /** A drag across the middle of [card], from [from] to [to] of its width. */
     private fun swipe(card: Rect, from: Float, to: Float) {

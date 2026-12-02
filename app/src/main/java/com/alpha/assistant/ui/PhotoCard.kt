@@ -26,16 +26,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
@@ -49,12 +51,16 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
 import com.alpha.assistant.tools.DIALOGUE_WIDE_DP
 import com.alpha.assistant.tools.WebPhoto
+import com.alpha.assistant.tools.photoBitmap
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 
 /**
  * The photo card of one spoken screen request (photo card plan, R2): the web photos in the order in which they arrive, the shown photo, and
@@ -106,7 +112,7 @@ internal fun photoDotTag(index: Int) = "photo_dot_$index"
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.width(width).aspectRatio(ratio)
                 .clip(AlphaStyle.photo).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                if (card.photos.isEmpty()) Waiting() else Photos(card, openPage)
+                if (card.photos.isEmpty()) Waiting() else Photos(card, with(LocalDensity.current) { IntSize(width.roundToPx(), (width / ratio).roundToPx()) }, openPage)
             }
             // The row keeps its height while the card waits, so nothing moves when the photos come.
             Row(Modifier.height(PHOTO_DOTS_HEIGHT).padding(top = 6.dp).semantics { hideFromAccessibility() }, horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -136,8 +142,11 @@ internal fun photoDotTag(index: Int) = "photo_dot_$index"
     }
 }
 
-/** The pager of the photos: one photo at a time, read as a list, with its site pill. The photos that arrive later join its end. */
-@Composable private fun Photos(card: PhotoCard, openPage: (String) -> Unit) {
+/**
+ * The pager of the photos: one photo at a time, read as a list, with its site pill. The photos that arrive later join its end. Only the shown
+ * photo and the page that the pager composes ahead for a swipe decode, each at the [size] of the card in pixels: the others hold their JPEG only.
+ */
+@Composable private fun Photos(card: PhotoCard, size: IntSize, openPage: (String) -> Unit) {
     val count = card.photos.size
     val pager = rememberPagerState(initialPage = card.page.coerceIn(0, count - 1)) { card.photos.size }
     LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { card.page = it } }
@@ -148,7 +157,8 @@ internal fun photoDotTag(index: Int) = "photo_dot_$index"
             contentDescription = description
             collectionItemInfo = CollectionItemInfo(rowIndex = 0, rowSpan = 1, columnIndex = index, columnSpan = 1)
         }) {
-            Image(remember(photo) { photo.bitmap.asImageBitmap() }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            val picture by produceState<ImageBitmap?>(null, photo, size) { value = withContext(Dispatchers.IO) { photoBitmap(photo, size.width, size.height)?.asImageBitmap() } }
+            picture?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             SitePill(photo.picture.site, Modifier.align(Alignment.BottomStart)) { openPage(photo.picture.page) }
         }
     }

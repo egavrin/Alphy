@@ -1,7 +1,9 @@
 package com.alpha.assistant.tools
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.os.Debug
 import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.cloud.LoopbackServer
 import com.alpha.assistant.cloud.WebPicture
@@ -34,7 +36,11 @@ class WebPicturesTest {
     private fun photo(name: String, site: String = "commons.wikimedia.org") =
         WebPicture("https://upload.wikimedia.org/$name", "https://$site/wiki/$name", site, "A photo of $name")
 
-    private fun webPhoto(name: String) = WebPhoto(photo(name), Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888), image(240, 240))
+    private fun webPhoto(name: String, width: Int = 240, height: Int = 240) = WebPhoto(photo(name), image(width, height))
+
+    /** The width and the height of the picture of [bytes]. */
+    private fun size(bytes: ByteArray) = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it) }
+        .let { it.outWidth to it.outHeight }
 
     private fun <T> inDir(name: String, block: (File) -> T): T {
         val dir = File(context.cacheDir, "$name-${System.nanoTime()}")
@@ -58,7 +64,7 @@ class WebPicturesTest {
             assertEquals(5, server.requests.size)
             // The repeated URL is not downloaded again, and the redirect is not followed.
             assertEquals(1, server.requests.count { it.path == "/large.jpg" })
-            assertEquals(1024 to 768, photos.single().bitmap.width to photos.single().bitmap.height)
+            assertEquals(1024 to 768, size(photos.single().jpeg))
             // A download writes nothing: only the set of a stored screen goes to the disk.
             assertFalse(dir.exists())
         }
@@ -100,13 +106,39 @@ class WebPicturesTest {
         }
     }
 
+    /**
+     * Finding 7 of the review of Alpha 35 to 39: a card held each of its 8 photos decoded at 1024 px, about 25 MB for one card on the screen.
+     * A loaded set now holds its JPEG files only, so it takes less native memory than one decoded photo of 1024 x 768 px.
+     */
+    @Test fun aLoadedSetHoldsNoDecodedPhoto() = inDir("web-pictures-memory") { dir ->
+        val store = WebPictures(dir) { error("No download") }
+        runBlocking {
+            store.save("tool-1", (1..8).map { webPhoto("p$it.jpg", 1024, 768) })
+            Runtime.getRuntime().gc()
+            val before = Debug.getNativeHeapAllocatedSize()
+            val loaded = checkNotNull(store.load("tool-1"))
+            val grown = Debug.getNativeHeapAllocatedSize() - before
+            assertEquals(8, loaded.size)
+            assertTrue("the set of 8 photos took $grown bytes of native memory", grown < 1024 * 768 * 4)
+        }
+    }
+
+    /** The card decodes a photo for its own box: the smallest picture of a power-of-two step that still covers the box (Crop). */
+    @Test fun aPhotoDecodesAtTheSizeOfItsCard() {
+        val photo = webPhoto("wide.jpg", 1024, 768)
+        assertEquals(512 to 384, checkNotNull(photoBitmap(photo, 300, 300)).let { it.width to it.height })
+        // A box taller than half of the picture keeps the whole picture, and a box of no size takes the smallest step.
+        assertEquals(1024 to 768, checkNotNull(photoBitmap(photo, 300, 400)).let { it.width to it.height })
+        assertNotNull(photoBitmap(photo, 0, 0))
+    }
+
     @Test fun aSetIsStoredLoadedAndDeleted() = inDir("web-pictures-set") { dir ->
         val store = WebPictures(dir) { error("No download") }
         runBlocking {
             store.save("tool-1", listOf(webPhoto("a.jpg"), webPhoto("b.jpg")))
             val loaded = checkNotNull(store.load("tool-1"))
             assertEquals(listOf(photo("a.jpg"), photo("b.jpg")), loaded.map { it.picture })
-            assertEquals(240, loaded.first().bitmap.width)
+            assertEquals(240 to 240, size(loaded.first().jpeg))
             // A later photo of the same screen gives one set with all photos.
             store.save("tool-1", listOf(webPhoto("a.jpg"), webPhoto("b.jpg"), webPhoto("c.jpg")))
             assertEquals(3, store.load("tool-1")?.size)

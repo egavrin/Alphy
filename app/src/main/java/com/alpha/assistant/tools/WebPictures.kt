@@ -43,8 +43,11 @@ private const val INDEX = "index.json"
 private val pictureClient = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
     .callTimeout(6_000, TimeUnit.MILLISECONDS).build()
 
-/** One web photo of a photo card: its source, its picture, and the JPEG that its set stores. */
-internal class WebPhoto(val picture: WebPicture, val bitmap: Bitmap, val jpeg: ByteArray)
+/**
+ * One web photo of a photo card: its source and its JPEG, at most 1024 px on its long side, which its set stores. It holds no decoded picture:
+ * the card decodes the shown photo and the next one at its own size (photoBitmap), so a card of 8 photos does not hold 8 pictures of 3 MB.
+ */
+internal class WebPhoto(val picture: WebPicture, val jpeg: ByteArray)
 
 /** The folder of the photo sets of the tool store [toolStore] (photo card plan, R3): one set for each screen, named by its tool id. */
 internal fun photoDir(context: Context, toolStore: String) = File(context.filesDir, "web-photos/$toolStore")
@@ -104,8 +107,9 @@ internal class WebPictures(private val dir: File, private val open: suspend (Str
         val index = try { JSONArray(File(folder, INDEX).readText()) } catch (_: Exception) { return@withContext null }
         List(index.length(), index::getJSONObject).mapNotNull { item ->
             val bytes = try { File(folder, item.getString("file")).readBytes() } catch (_: IOException) { return@mapNotNull null }
-            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@mapNotNull null
-            WebPhoto(WebPicture(item.getString("url"), item.getString("page"), item.getString("site"), item.optString("alt")), bitmap, bytes)
+            // The bounds tell a picture from a broken file with no decode of its pixels.
+            if (BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it) }.outWidth <= 0) return@mapNotNull null
+            WebPhoto(WebPicture(item.getString("url"), item.getString("page"), item.getString("site"), item.optString("alt")), bytes)
         }.ifEmpty { null }
     }
 
@@ -126,7 +130,7 @@ internal class WebPictures(private val dir: File, private val open: suspend (Str
                     type?.type != "image" || type.subtype.startsWith("svg") -> "type $type"
                     body.contentLength() > MAX_PICTURE_BYTES || body.source().request(MAX_PICTURE_BYTES + 1) -> "over 2 MiB"
                     else -> return decoded(body.source().readByteArray())?.let { bitmap ->
-                        WebPhoto(picture, bitmap, ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray())
+                        WebPhoto(picture, ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()).also { bitmap.recycle() }
                     } ?: logFailure(picture, "under 200 px or no decode")
                 }
             } ?: "no public HTTPS address, or no reply"
@@ -152,6 +156,20 @@ internal fun decoded(bytes: ByteArray): Bitmap? {
     val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
     val scale = MAX_PICTURE_SIDE.toFloat() / maxOf(bitmap.width, bitmap.height)
     return if (scale >= 1f) bitmap else Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true)
+        .also { if (it !== bitmap) bitmap.recycle() }
+}
+
+/**
+ * The picture of [photo] for a box of [width] x [height] px that it covers (a crop): the smallest power-of-two step down of the JPEG that
+ * still covers the box on both sides, or null when it does not decode.
+ */
+internal fun photoBitmap(photo: WebPhoto, width: Int, height: Int): Bitmap? {
+    val bytes = photo.jpeg
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    var sample = 1
+    while (bounds.outWidth / (sample * 2) >= width.coerceAtLeast(1) && bounds.outHeight / (sample * 2) >= height.coerceAtLeast(1)) sample *= 2
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
 }
 
 /** The reply of [url] from a public HTTPS address with no redirect, or null (SourceIcon rules). */
