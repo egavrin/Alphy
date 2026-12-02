@@ -67,7 +67,28 @@ class VoiceModeProtocolTest {
         val lines = LiveProtocol.instructions(LiveVoice.FEMALE).lines()
         val mark = lines.indexOfFirst { it.startsWith("Если в тексте есть метка «Дословно:»") }
         assertTrue(LiveProtocol.instructions(LiveVoice.FEMALE), mark >= 0)
-        assertEquals("После этого текста замолчи и жди: не объясняй и не продолжай сама, даже если ответ кажется неполным.", lines.getOrNull(mark + 1))
+        assertEquals("После этого текста замолчи и жди: не объясняй и не продолжай сама, даже если ответ кажется неполным. " +
+            "Ничего не добавляй: ни концовки, ни прощания, ни совета посмотреть что-то в другом месте.", lines.getOrNull(mark + 1))
+    }
+
+    /**
+     * Voice fix 1 of the next-step job: in the explanation of a 3D scene, the voice said an advertisement of another product inside its own
+     * speech. The instructions keep the voice on the topic and on the given texts, add nothing after a given text, forbid the speech of a video
+     * channel and the name of another product, and keep the noise rule short. S1: a calm, a little slower pace with short pauses, and the
+     * explanation of the question first.
+     */
+    @Test fun theInstructionsKeepTheVoiceOnTheTopicAndCalm() {
+        for (voice in LiveVoice.entries) {
+            val lines = LiveProtocol.instructions(voice).lines()
+            assertEquals("Говори спокойно и чуть медленнее обычного разговора, с короткими паузами между мыслями. Сначала объясни то, о чём спросил человек.", lines[1])
+            assertEquals("Говори только о теме разговора и о текстах, которые тебе дают. На шум, музыку и неразборчивые звуки ничего не отвечай.", lines[2])
+            assertTrue(lines.any { it.endsWith("Ничего не добавляй: ни концовки, ни прощания, ни совета посмотреть что-то в другом месте.") })
+            assertTrue(lines.contains("Никогда не говори как ведущий видео или канала: никаких ссылок в описании, подписок и рекламы. " +
+                "Никогда не называй другие продукты, сервисы и ассистентов."))
+            val text = lines.joinToString("\n")
+            for (name in listOf("ChatGPT", "OpenAI", "Siri", "Алиса")) assertFalse(name, name in text)
+            assertEquals(1, lines.count { "шум" in it })
+        }
     }
 
     /** Mark fix (live record live-2b-uxHeart): the voice said the mark word aloud and began own sentences with it, so the line after the stop line forbids both. */
@@ -91,7 +112,7 @@ class VoiceModeProtocolTest {
             "Простой вопрос с коротким ответом (факт, определение, совет, разговор) отвечай сама сразу и ничего не передавай. " +
                 "Примеры: «сколько планет в Солнечной системе», «кто написал „Войну и мир“», «как дела».",
             "Просьбу изменить экран, продолжить урок или проверить себя передавай через делегирование.",
-        ), sent.lines().subList(2, 5))
+        ), sent.lines().subList(4, 7))
         assertTrue(listOf("сердце", "Луна", "японски").none { it in sent })
     }
 
@@ -193,6 +214,32 @@ class VoiceModeProtocolTest {
     }
 
     /** Plan "one scene", K1: the start holds one trigger for each transcript side with the questions of the decisions probe. */
+    /**
+     * F3 of the next-step plan: while a hint waits, the command question has accept with the hint text beside it and refuse for clear words, and
+     * an offer of two adds the question of the pick. With no hint, neither value nor the pick question is there.
+     */
+    @Test fun aWaitingHintGoesToTheClassifier() {
+        fun questions(triggers: JSONArray) = triggers.getJSONObject(0).getJSONObject("decisions").getJSONArray("questions")
+            .let { list -> List(list.length()) { list.getJSONObject(it) } }
+        fun choices(question: JSONObject) = question.getJSONArray("choices").let { list -> List(list.length()) { list.getJSONObject(it).getString("value") } }
+        val hint = "Кстати, у пчелы целых пять глаз, и их можно разглядеть поближе."
+        val one = questions(LiveProtocol.triggers(hint))
+        assertEquals(listOf("user_command", "user_step", "user_view"), one.map { it.getString("name") })
+        assertEquals(listOf("next", "continue", "back", "repeat", "go_to", "accept", "refuse", "none"), choices(one[0]))
+        val text = one[0].getString("instructions")
+        assertTrue(text, "accept: the assistant just said this hint about a next thing to see: «$hint» The user follows the hint with any words" in text)
+        assertTrue(text, "refuse: the user declines the hint, asks to stop it or its topic, or asks for something else with no name for it " +
+            "(не надо, не хочу, нет, хватит, давай другое)." in text)
+        val two = questions(LiveProtocol.triggers("$hint А мёд пчёлы делают из нектара, и это тоже можно показать.", listOf("глаза пчелы", "мёд")))
+        assertEquals(listOf("user_command", "user_step", "user_view", "user_pick"), two.map { it.getString("name") })
+        assertEquals(listOf("1", "2", "none"), choices(two[3]))
+        assertTrue("1: глаза пчелы. 2: мёд." in two[3].getString("instructions"))
+        val none = questions(LiveProtocol.triggers())
+        assertEquals(3, none.size)
+        assertFalse(choices(none[0]).any { it == "accept" || it == "refuse" })
+        assertFalse("hint" in none[0].getString("instructions"))
+    }
+
     @Test fun theStartHoldsTheTwoTriggers() {
         assertFalse(JSONObject(LiveProtocol.start(emptyList())).getJSONObject("session").has("triggers"))
         val triggers = JSONObject(LiveProtocol.start(emptyList(), LiveProtocol.triggers())).getJSONObject("session").getJSONArray("triggers")

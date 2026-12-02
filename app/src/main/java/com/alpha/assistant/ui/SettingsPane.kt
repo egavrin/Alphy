@@ -98,6 +98,9 @@ import com.alpha.assistant.cloud.SpeechModel
 import com.alpha.assistant.cloud.detectProvider
 import com.alpha.assistant.images.ImageModel
 import com.alpha.assistant.memory.MemoryScreen
+import com.alpha.assistant.next.Event
+import com.alpha.assistant.next.EventKind
+import com.alpha.assistant.next.InterestProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -114,13 +117,14 @@ internal enum class SettingsSection(@StringRes val label: Int, val glyph: Glyph)
     Access(R.string.access, Glyph.Shield),
     Health(R.string.health_title, Glyph.Bolt),
     Memory(R.string.memory_title, Glyph.Notebook),
+    Interests(R.string.interests_title, Glyph.Spark),
     Updates(R.string.update_title, Glyph.Refresh),
     Licenses(R.string.settings_licenses, Glyph.Info),
 }
 
 private val settingsGroups = listOf(
     R.string.settings_group_app to listOf(SettingsSection.Ai, SettingsSection.Voice, SettingsSection.Appearance),
-    R.string.settings_group_data to listOf(SettingsSection.Access, SettingsSection.Health, SettingsSection.Memory),
+    R.string.settings_group_data to listOf(SettingsSection.Access, SettingsSection.Health, SettingsSection.Memory, SettingsSection.Interests),
     R.string.settings_group_maintenance to listOf(SettingsSection.Updates, SettingsSection.Licenses),
 )
 
@@ -179,6 +183,7 @@ private fun SettingsLayout(
                             SettingsSection.Access -> SettingsDetail(section) { AccessSettings(model.tools.networkAccessHost) }
                             SettingsSection.Health -> SettingsDetail(section) { HealthSettings() }
                             SettingsSection.Memory -> MemoryScreen(model.memoryPage, settingsPage = true, profile = { NameSettings(model) })
+                            SettingsSection.Interests -> SettingsDetail(section) { InterestsSettings(model.interests) }
                             SettingsSection.Updates -> SettingsDetail(section) { SettingsPanel { UpdateSettings(model.updates, openUpdateInstaller) } }
                             SettingsSection.Licenses -> SettingsDetail(section) { LicenseSettings() }
                         }
@@ -245,6 +250,41 @@ private fun SettingsDetail(
             content()
         }
     }
+}
+
+/** P3 of the next-step plan: the events of the profile of interests, newest first, and the delete of all of them. */
+@Composable
+private fun InterestsSettings(profile: InterestProfile) {
+    val scope = rememberCoroutineScope()
+    var version by remember { mutableStateOf(0) }
+    val events by produceState<List<Event>?>(null, version) { value = profile.events(renew = false).asReversed() }
+    var confirm by remember { mutableStateOf(false) }
+    Text(stringResource(R.string.interests_intro))
+    val list = events ?: return
+    if (list.isEmpty()) Text(stringResource(R.string.interests_empty))
+    for (event in list.take(INTEREST_ROWS)) Text(stringResource(R.string.interests_event, stringResource(kindLabel(event.kind)), event.text))
+    if (list.isNotEmpty()) TextButton({ confirm = true }) { Text(stringResource(R.string.interests_delete)) }
+    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text(stringResource(R.string.interests_delete_title)) },
+        text = { Text(stringResource(R.string.interests_delete_text)) },
+        confirmButton = {
+            TextButton(onClick = { confirm = false; scope.launch { profile.clear(); version++ } }) { Text(stringResource(R.string.delete)) }
+        },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) } })
+}
+
+/** The newest events that the page lists. */
+private const val INTEREST_ROWS = 200
+
+@StringRes
+private fun kindLabel(kind: EventKind) = when (kind) {
+    EventKind.QUESTION -> R.string.interests_question
+    EventKind.OFFER -> R.string.interests_offer
+    EventKind.TAKEN -> R.string.interests_taken
+    EventKind.REFUSED -> R.string.interests_refused
+    EventKind.NO_ANSWER -> R.string.interests_no_answer
+    EventKind.LOST -> R.string.interests_lost
+    EventKind.VIEW -> R.string.interests_view
+    EventKind.ACTION -> R.string.interests_action
 }
 
 /**

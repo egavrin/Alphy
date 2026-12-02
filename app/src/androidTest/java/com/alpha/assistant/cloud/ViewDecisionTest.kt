@@ -45,25 +45,20 @@ class ViewDecisionTest {
         assertTrue((0 until withViews.getJSONArray("required").length()).any { withViews.getJSONArray("required").getString(it) == "view" })
         assertFalse(ChatToolReply.decisionSchema(false, false, allowScreen = false, allowView = true).getJSONObject("properties").has("view"))
         val text = ChatToolReply.viewInstructions(listOf(ChatToolReply.StoredView(earth, "- $earth (scene): The Earth in 3D. Actions: Night side.")))
-        assertTrue(text.endsWith("STORED_VIEWS:\n- $earth (scene): The Earth in 3D. Actions: Night side.\nOFFERED_IN_THIS_TALK: none\nOFFER_WAITING: none"))
+        assertTrue(text.endsWith("STORED_VIEWS:\n- $earth (scene): The Earth in 3D. Actions: Night side."))
     }
 
-    /** Views plan O1: an offer names a listed view that the reply does not show. A stop of a path can offer with no sentence (paths 6.2). */
-    @Test fun anOfferNamesAListedViewThatTheReplyDoesNotShow() {
-        val moon = "space.screens.moon_phases"
-        fun offer(kind: String, view: String, offer: String, text: String) =
-            ChatToolReply.decode(JSONObject(decision(kind, view)).put("offer", offer).put("offer_text", text).toString(), allowScreen = true, views = listed)
-        val made = offer("answer", "", moon, "Хочешь посмотреть фазы Луны?")
-        assertEquals(moon to "Хочешь посмотреть фазы Луны?", made.offer to made.offerText)
-        assertEquals(made, ChatToolReply.decode(ChatToolReply.encode(made), allowScreen = true, views = listed))
-        // The view of this reply and an unlisted id are no offer. A sentence over the limit leaves the offer with no sentence.
-        assertEquals("" to "", offer("screen", earth, earth, "Хочешь?").let { it.offer to it.offerText })
-        assertEquals("" to "", offer("answer", "", "space.scenes.mars", "Хочешь?").let { it.offer to it.offerText })
-        assertEquals(moon to "", offer("answer", "", moon, "x".repeat(ChatToolReply.MAX_OFFER + 1)).let { it.offer to it.offerText })
+    /**
+     * R1 of the next-step plan: the routing step and the follow call decide no offer. Their schemas have no keys offer and offer_text, a reply
+     * with them is refused, and their texts have no offer rules.
+     */
+    @Test fun noRoutingReplyOrFollowCallOffers() {
         val schema = ChatToolReply.decisionSchema(false, false, allowScreen = true, allowView = true)
-        val required = schema.getJSONArray("required").let { list -> List(list.length(), list::getString) }
-        assertTrue(listOf("offer", "offer_text").all { it in required && schema.getJSONObject("properties").has(it) })
-        val text = ChatToolReply.viewInstructions(listOf(ChatToolReply.StoredView(moon, "- $moon (screen): Moon phases.")), listOf(earth), moon)
-        assertTrue(text.endsWith("OFFERED_IN_THIS_TALK: $earth\nOFFER_WAITING: $moon"))
+        assertFalse(listOf("offer", "offer_text").any { schema.getJSONObject("properties").has(it) })
+        assertFalse(listOf("offer", "offer_text").any { ChatToolReply.followSchema(views = true).getJSONObject("properties").has(it) })
+        val withOffer = JSONObject(decision("answer", "")).put("offer", "space.screens.moon_phases").put("offer_text", "Хочешь?").toString()
+        assertTrue(runCatching { ChatToolReply.decode(withOffer, allowScreen = true, views = listed) }.isFailure)
+        val texts = ChatToolReply.viewInstructions(emptyList()) + ChatToolReply.followViewInstructions(emptyList())
+        assertFalse(texts, listOf("offer_text", "OFFERED_IN_THIS_TALK", "OFFER_WAITING").any { it in texts })
     }
 }

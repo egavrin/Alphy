@@ -8,7 +8,7 @@
  "topics": ["test.screens"],
  "ages": [4, 9],
  "file": "screen.plan",
- "opener": {"ru": "Хочешь проследить за Солнцем?", "en": "Do you want to follow the Sun?"},
+ "opener": {"ru": "Вот путь Солнца по небу за один день.", "en": "This is the path of the Sun across the sky in one day."},
  "source": {"made": "written", "credit": "", "link": ""},
  "recipe": "Draw the sky, the ground, and the Sun at three points on its path."
 }

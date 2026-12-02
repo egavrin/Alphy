@@ -232,7 +232,7 @@ internal class SemanticRuntime private constructor(private val context: Context)
     }
 }
 
-private fun cosine(left: FloatArray, right: FloatArray): Float {
+internal fun cosine(left: FloatArray, right: FloatArray): Float {
     check(left.size == right.size)
     var dot = 0.0
     var leftSquared = 0.0

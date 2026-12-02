@@ -30,7 +30,6 @@ Written by `bun content/build.js`. Do not edit.
 | body.heart_lungs | picture | 0 | 0 | 1 |
 | body.heart_lungs | scene | 0 | 0 | 2 |
 | body.heart_lungs | screen | 0 | 0 | 1 |
-| body.human | path | 0 | 0 | 1 |
 | body.human | picture | 0 | 0 | 11 |
 | body.my_body | picture | 0 | 0 | 4 |
 | body.my_body | screen | 0 | 0 | 1 |
@@ -191,7 +190,6 @@ Written by `bun content/build.js`. Do not edit.
 | people.transport | sound | 0 | 0 | 7 |
 | people.world_cultures | picture | 0 | 0 | 2 |
 | space.craft | picture | 0 | 0 | 2 |
-| space.sky | path | 0 | 0 | 1 |
 | space.sky | picture | 0 | 0 | 3 |
 | space.sky | scene | 0 | 0 | 4 |
 | world.adaptation_endangered | picture | 0 | 0 | 4 |
@@ -308,4 +306,4 @@ Written by `bun content/build.js`. Do not edit.
 | world.wild_animals | sound | 0 | 0 | 2 |
 | world.young_and_parents | picture | 0 | 0 | 1 |
 | world.young_and_parents | screen | 0 | 0 | 1 |
-| All | | 4 | 0 | 1017 |
+| All | | 4 | 0 | 1015 |

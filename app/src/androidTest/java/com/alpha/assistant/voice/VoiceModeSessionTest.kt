@@ -64,6 +64,9 @@ class VoiceModeSessionTest {
         val offs = CopyOnWriteArrayList<Boolean>()
         override fun decision(decision: LiveEvent.Decision) { decisions += decision }
         override fun classifierOff(appRun: Boolean) { offs += appRun }
+        /** The turns that nothing answered (voice fix 3 of the next-step job). */
+        val unanswered = AtomicInteger()
+        override fun unanswered() { unanswered.incrementAndGet() }
     }
 
     private inner class Rig(timing: LiveTiming = TIMING, account: suspend () -> AiAccount? = { OPENAI }, transport: LiveTransport? = null,
@@ -633,6 +636,63 @@ class VoiceModeSessionTest {
         assertEquals(listOf(1_000, 4_000), rig.markers())
         assertEquals(1, rig.audio.flushes.get())
         assertEquals(listOf("turn:Стоп:100:400:true", "turn:Да:1600:1900:false"), rig.turns())
+    }
+
+    /**
+     * Voice fix 2 of the next-step job (review I3): after a barge-in that GPT-Live did not take as the end of its reply, the reply stays open.
+     * The end of the turn of the person by its gap ends the drop, so the answer that follows inside the reply gap plays. A turn that an output
+     * piece ends keeps the drop ([bargeInInADryPauseFlushesTheReply]).
+     */
+    @Test fun theEndOfTheTurnEndsTheDropOfABargeIn() {
+        val rig = Rig(TIMING.copy(replyGapMs = 800, turnGapMs = 300)).started()
+        rig.audio.playbackActive = true
+        rig.socket.emit(outputAudio(1))
+        waitUntil("first reply") { rig.audio.played.size == 1 }
+        repeat(15) { rig.audio.capture(quiet()) }
+        repeat(10) { rig.audio.capture(loud()) }
+        waitUntil("flush") { rig.audio.flushes.get() == 1 }
+        rig.audio.playbackActive = false
+        repeat(5) { rig.audio.capture(loud()) }
+        waitUntil("user speaking") { rig.session.userSpeaking }
+        rig.socket.emit(inputDelta("Подожди", 100, 400))
+        // The rest of the old reply streams on, so the reply stays open, and it is dropped.
+        rig.socket.emit(outputAudio(2))
+        rig.audio.capture(quiet())
+        waitUntil("user stopped") { !rig.session.userSpeaking }
+        waitUntil("gap turn") { rig.turns().size == 1 }
+        // The answer starts inside the reply gap of the old reply.
+        rig.socket.emit(outputAudio(3))
+        waitUntil("answer after the turn") { rig.audio.played.size == 2 }
+        assertEquals(listOf(1_000, 3_000), rig.markers())
+        assertEquals(listOf("turn:Подожди:100:400:true"), rig.turns())
+    }
+
+    /**
+     * Voice fix 3 of the next-step job: a turn that ends by its gap and gets no output and no hand-off in [LiveTiming.unansweredMs] reaches the
+     * host once. A reply of the voice or a hand-off after the turn stops the timer, and a hand-off before the end of the turn starts none.
+     */
+    @Test fun aTurnThatNothingAnswersReachesTheHostOnce() {
+        val rig = Rig(TIMING.copy(turnGapMs = 300, unansweredMs = 400)).started()
+        rig.socket.emit(inputDelta("Эй", 0, 300))
+        waitUntil("unanswered", 2_000) { rig.host.unanswered.get() == 1 }
+        SystemClock.sleep(800)
+        assertEquals(1, rig.host.unanswered.get())
+        rig.socket.emit(inputDelta("Как дела", 2_000, 2_400))
+        waitUntil("second turn") { rig.turns().size == 2 }
+        rig.socket.emit(outputDelta("Хорошо.", 2_800, 3_000))
+        rig.socket.emit(inputDelta("Поставь таймер", 4_000, 4_400))
+        waitUntil("third turn") { rig.turns().size == 3 }
+        rig.socket.emit(liveDelegation("d1", 4_600))
+        waitUntil("delegation") { rig.host.calls.any { it.startsWith("delegation:d1") } }
+        SystemClock.sleep(800)
+        assertEquals(1, rig.host.unanswered.get())
+        assertEquals(listOf("turn:Эй:0:300:false", "turn:Как дела:2000:2400:false", "turn:Поставь таймер:4000:4400:false"), rig.turns())
+        // GPT-Live can hand a turn over before its gap ends: that turn is answered too.
+        rig.socket.emit(inputDelta("Покажи Луну", 6_000, 6_400))
+        rig.socket.emit(liveDelegation("d2", 6_500))
+        waitUntil("fourth turn") { rig.turns().size == 4 }
+        SystemClock.sleep(800)
+        assertEquals(1, rig.host.unanswered.get())
     }
 
     @Test fun muteSendsEventsAndStopsCapture() {

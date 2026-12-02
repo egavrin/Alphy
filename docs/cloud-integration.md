@@ -73,6 +73,8 @@ The history, message, and attachment limits are the same for every provider. The
 
 A saved mini-app can call `ai.ask` from an explicit action in a visible, focused window. The active provider receives the text supplied by that action. The host uses the existing key consent, independently of the mini-app network grant. The host cancels the request when the last eligible window loses focus. A widget layout request sends the user's instruction and allowed binding and action names. The host reads saved values locally to show the preview.
 
+The next step of the voice mode (`docs/voice-integration.md`, section "The next step after an answer, and the fast open") adds two calls with the OpenAI key of the account. The idea call (`cloud/NextIdeas.kt`) is one text call of the first chat model with a JSON object reply: the last spoken turns, the topic on the stage, the interest lines of the profile, and the lines of at most two liked entries. The decision call (`cloud/NextStepDecider.kt`) is one direct call of the Decisions API on the transport of `cloud/ViewDecider.kt`: the last words, the topic on the stage, the rhythm of the last offer results, and the short list. The routing decision and the follow decision have no offer keys.
+
 Reference contracts of each provider:
 
 - [OpenAI API reference](https://platform.openai.com/docs/api-reference)

@@ -19,3 +19,9 @@ Derive each scenario from the request and bind its steps to real controls and ob
 Keep expected results and acceptance decisions in the host.
 Keep named apps, games, and scenario presets in regression fixtures.
 Test the shared generation path with an app workflow and a game workflow.
+
+## Tests
+
+Never write unit tests after you write code.
+Highly prefer E2E tests as the sole testing mechanism. Use them to verify that complex features work.
+At the end of E2E tests, produce a verifiable and repeatable artifact.

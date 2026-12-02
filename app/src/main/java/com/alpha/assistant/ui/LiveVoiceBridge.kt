@@ -17,9 +17,13 @@ import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.ChatToolReply
 import com.alpha.assistant.cloud.FollowDecision
 import com.alpha.assistant.cloud.LiveVoice
+import com.alpha.assistant.cloud.NextIdeas
 import com.alpha.assistant.data.Draft
 import com.alpha.assistant.data.Message
 import com.alpha.assistant.images.GeneratedImage
+import com.alpha.assistant.next.Candidate
+import com.alpha.assistant.next.EventKind
+import com.alpha.assistant.next.NextCandidates
 import com.alpha.assistant.surfaces.AssistCapture
 import com.alpha.assistant.surfaces.AssistantCapture
 import com.alpha.assistant.tools.SceneAction
@@ -40,6 +44,7 @@ import com.alpha.assistant.voice.SpokenAnswer
 import com.alpha.assistant.voice.UserTurn
 import com.alpha.assistant.voice.spokenAnswer
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -187,6 +192,10 @@ internal class LiveVoiceBridge(
         /** The hand-off of this turn, and whether its words asked for web photos (E2). */
         var delegation: String? = null
         var photos = false
+        /** The request of a taken option with no ready view (I2): its hand-off sends it in place of the words of the person. */
+        var request: String? = null
+        /** The idea call of a voice-only reply, started at the reply start (fix list 1). */
+        var ideas: Deferred<List<Pair<NextIdeas.Idea, String?>>>? = null
     }
     private var personTurn: PersonTurn? = null
     /** The input answers of the classifier by the event id of their caption piece, for the turn that runs (K3). */
@@ -215,25 +224,37 @@ internal class LiveVoiceBridge(
         onsetAfter = session::onsetAfter, cancelOnset = session::cancelOnset, skip = session::skip, skipAfterSpeech = true,
         scope = model.viewModelScope, pieces = { pieceCount })
 
-    /** An offer of the assistant (views plan O1): the offered view, its sentence, and whether it is a stop of a path, which «дальше» opens too. */
-    internal data class Offer(val view: String, val text: String, val stop: Boolean)
+    /** An offer that the voice said (next-step design 5a, 6): its one or two options and its sentence, a hint as a rule. */
+    private class Offer(val options: List<Candidate>, val sentence: String)
     /**
-     * The offer of a routing reply until its answer is visible (O3). [afterSpeech]: the voice speaks the answer of this pass first. [host]: the
-     * host offers the next stop after a stop that opened with no model call (paths design 6.2), and a spoken command on that stop keeps it.
+     * The next step of one answer (design 6) until its offer goes out: the message whose answer must be visible, the words of the person, and the
+     * idea call, which started when the turn of the person ended (fix list 1). The decision runs when the answer is visible, and [picked] goes out as a second text when the
+     * voice is silent. An answer of the same pass is spoken first ([afterSpeech]).
      */
-    private class Due(val messageId: String, val offer: Offer, val host: Boolean = false) { var visible = false; var afterSpeech = false }
-    /** The views that the assistant offered in this talk (O2): a view is offered once. The end of the mode clears them. */
-    val offered = LinkedHashSet<String>()
-    /** The offer that waits for a yes (O2): a new routing reply, a voice-only turn off its stop (O9), a yes, and the end of the mode remove it. */
-    var waiting: Offer? = null; private set
-    /** The stage app when [waiting] went out (O9): a voice-only turn keeps the offer of a stop while that stop shows. */
-    private var waitingOn: String? = null
+    private class Due(val messageId: String, val words: String, val ideas: Deferred<List<Pair<NextIdeas.Idea, String?>>>) {
+        var visible = false
+        var afterSpeech = false
+        var job: Job? = null
+        var picked: List<Candidate>? = null
+    }
+    /** The offer that waits for the person (design 5a): a taken, refused, or passed hint, a voice-only turn off it, and the end of the mode end it. */
+    private var waiting: Offer? = null
+    /** The offer that a turn with a hand-off passed: its routing reply can still open a hinted view, which then counts as taken. */
+    private var passed: Offer? = null
     private var due: Due? = null
-    /** The classifier has the value accept now (M2). */
-    private var acceptOn = false
-    /** The next change of the stage is a move along a path (paths design 6.3): the stage animates it and calls [pathMoved]. */
-    var pathMove by mutableStateOf(false); private set
-    fun pathMoved() { pathMove = false }
+    /** The hint that the classifier has now (F3). */
+    private var hintOn: String? = null
+    /** F4: the last answer ended with an offer. F1: the last offer was a question. D2: a refusal came, and no answer since had its decision. */
+    private var lastHadOffer = false
+    private var lastQuestion = false
+    private var refusedTurn = false
+    /** D3: the results of the offers of this talk since the last pause, and the answers that still get no offer. */
+    private val results = ArrayList<EventKind>()
+    private var pause = 0
+    /** The start of the talk in the time of the profile: the offers since then are no candidates (C2). */
+    private var talkStart = 0L
+    /** The stage app, its title, and the uptime when it came on the stage, for the event of its time on the stage (P1). */
+    private var viewOn: Triple<String, String, Long>? = null
 
     /** A walk goes on: the strip keeps the speaking status, and a reply end opens no approval window (decision 17). */
     val walking: Boolean get() = narrator.walking
@@ -362,6 +383,7 @@ internal class LiveVoiceBridge(
      * narration changes no state version, so it says nothing.
      */
     private fun observe(record: ToolRecord?) {
+        viewChanged(record)
         syncSceneItem()
         changeWalks()
         if (record == null) return
@@ -382,6 +404,14 @@ internal class LiveVoiceBridge(
         changedBy = null
         for ((label, value) in values) if (previous.containsKey(label) && previous[label] != value) changed(record, screen, label, value)
         if (committed) feedback(caption.takeIf { it != said && !it.isNullOrBlank() }, values.keys)
+    }
+
+    /** P1: the view that leaves the stage gets its event with its time on the stage, and the new one starts its time. */
+    private fun viewChanged(record: ToolRecord?) {
+        if (viewOn?.first == record?.id) return
+        val now = SystemClock.uptimeMillis()
+        viewOn?.let { (id, title, since) -> model.interests.add(EventKind.VIEW, title, model.viewEntry(id).orEmpty(), ((now - since) / 1000).toInt()) }
+        viewOn = record?.let { Triple(it.id, ShownScreen.of(it)?.title.orEmpty(), now) }
     }
 
     /**
@@ -421,6 +451,7 @@ internal class LiveVoiceBridge(
         changedBy = who
         if (who == "tap" && now - lastTapMs < TAP_MERGE_MS && recent.lastOrNull()?.let { it.who == "tap" && it.control == label } == true) recent.removeLast()
         recent.addLast(SceneAction(who, label, value, own?.first?.cause))
+        if (who == "voice") model.interests.add(EventKind.ACTION, "$label: $value", model.viewEntry(record.id).orEmpty())
         while (recent.size > ShownScreen.MAX_ACTIONS) recent.removeFirst()
         if (who != "tap") return
         lastTapMs = now
@@ -469,6 +500,7 @@ internal class LiveVoiceBridge(
     fun stageSound(ms: Long) = session.sound(ms)
 
     fun start(firstSpeech: Boolean) {
+        talkStart = model.interests.clock()
         session.start(this, firstSpeech, LiveProtocol.triggers().takeUnless { classifierOffForApp })
         model.tools.narrationEnded = { toolId -> beginScene(toolId); syncSceneItem() }
         watch = model.viewModelScope.launch {
@@ -483,7 +515,7 @@ internal class LiveVoiceBridge(
             // The stage app that the person and the voice change (plan "one scene", decision 10).
             launch { snapshotFlow { model.stageToolId?.let { id -> model.tools.tools.find { it.id == id } } }.collect(::observe) }
             launch { snapshotFlow { session.phase }.collect { sayHeldFeedback(); sendDue() } }
-            // No offer during a walk through steps (views design 7.3): a held offer goes out when the walk ends.
+            // No offer during a walk through steps (D2): the decision of a held next step runs when the walk ends.
             launch { snapshotFlow { narrator.walking }.collect { if (!it) sendDue() } }
             snapshotFlow { model.snapshot to model.agent.plan }.collect { report() }
         }
@@ -572,6 +604,8 @@ internal class LiveVoiceBridge(
         val turn = personTurn?.takeIf { !it.handOff && !it.acted && session.texts == it.texts } ?: return
         if (turn.pair == null) {
             if (!replyStart || turn.words.isBlank()) return
+            // The ideas start before the pair is in the chat, so the earlier turns hold no empty pair.
+            turn.ideas = earlyIdeas(turn.words.toString())
             turn.pair = model.startSpokenPair(turn.words.toString())
             // A later turn closes this one, so the timer starts no call for it then.
             model.viewModelScope.launch { delay(FOLLOW_START_MS); if (personTurn === turn) follow(turn) }
@@ -587,25 +621,19 @@ internal class LiveVoiceBridge(
         if (turn.followed || turn.handOff || turn.acted || session.texts != turn.texts) return
         if (!turn.ended && phraseJob?.isActive == true) { turn.followDue = true; return }
         turn.followed = true
+        dropDue()
+        if (turn.request == null) model.interests.add(EventKind.QUESTION, turn.words.toString())
         model.followTurn(turn.words.toString().trim(), pair)
     }
 
     /**
      * The follow decision of a voice-only turn (decision 18). Mark and press select the option quietly. After a classifier move, no screen and no
-     * clear (K7). On a stop of a path, the stop stays (views plan O9): a screen only opens a listed view, and a clear changes nothing. The offer
-     * of the call, else the next stop of the stop that this talk did not offer, goes out after the voice (O8).
+     * clear (K7). The answer then gets its next step (next-step design 6): a new view after it is visible, else the answer of the voice at once.
      */
-    fun followed(given: FollowDecision, pair: SpokenPair, toolId: String?, views: List<ChatToolReply.StoredView> = emptyList(),
-        offer: String = "", offerText: String = "") {
+    fun followed(decision: FollowDecision, pair: SpokenPair, toolId: String?) {
         val turn = personTurn?.takeIf { it.pair == pair } ?: return
-        val stop = model.stopEntry(stageToolId)
-        val decision = if (stop != null && (given is FollowDecision.Clear || given is FollowDecision.Screen && given.view.isEmpty()))
-            FollowDecision.None(given.answered) else given
         model.tools.traceFollow(decision.kind)
-        val view = (decision as? FollowDecision.Screen)?.view.orEmpty()
-        if (waiting?.let { it.stop && it.view == view } == true) startPathMove()
-        // O2: a turn that the voice answered alone was not about the offer. O9: the offer of a stop waits while the stage shows that stop.
-        if (stop == null || waitingOn != stageToolId || decision is FollowDecision.Screen) dropWaiting()
+        resolvePassed((decision as? FollowDecision.Screen)?.view)
         var opened: String? = null
         when (decision) {
             is FollowDecision.None -> Unit
@@ -624,21 +652,16 @@ internal class LiveVoiceBridge(
             is FollowDecision.Clear -> if (!turn.moved) { stageToolId = null; planLeaves() }
         }
         if (decision is FollowDecision.Screen && opened == null) return
-        val language = talkLanguage(turn.said.toString())
-        fun bridged(next: ChatToolReply.StoredView, text: String) = text.ifEmpty { next.bridge[language] ?: next.bridge["en"].orEmpty() }
-            .takeIf { it.isNotBlank() && next.id !in offered && next.id != waiting?.view }?.let { Offer(next.id, it, next.bridge.isNotEmpty()) }
-        val made = views.find { it.id == offer && it.id != view }?.let { bridged(it, offerText) }
-            ?: (if (opened != null) view else stop)?.takeIf { it.isNotEmpty() }?.let(model::nextStop)?.let { bridged(it, "") }
-            ?: return
-        // A new view offers after it is visible, as an answer of a hand-off does. Else the answer of the voice is the visible answer.
-        due = Due(opened ?: pair.assistantId, made).also { it.visible = opened == null }
-        sendDue()
+        val topic = (decision as? FollowDecision.Screen)?.brief ?: stageScreen()?.title
+        newDue(opened ?: pair.assistantId, turn.words.toString(), topic, visible = opened == null, early = turn.ideas.also { turn.ideas = null })
     }
 
     override fun inputStarted() {
         narrator.stop(WalkStop.SPEECH)
-        // O3: a new turn before the answer is visible drops its offer, which does not count as made. A routing reply replaces a host offer.
-        if (due?.host != true) due = null
+        // A new turn before the answer is visible drops its next step, which does not count as made. A visible one (held by a walk, or waiting for
+        // silence) stays for a spoken command, and a new answer replaces it.
+        if (due?.visible != true) dropDue()
+        resolvePassed(null)
         closeTurn()
         personTurn = PersonTurn(session.texts, pieceCount)
         inputAnswers.clear()
@@ -667,6 +690,7 @@ internal class LiveVoiceBridge(
         phraseJob?.cancel(); phraseJob = null
         val turn = personTurn ?: return
         personTurn = null
+        turn.ideas?.cancel()
         turn.pair?.let(model::persistSpokenPair)
         model.cancelFollow()
     }
@@ -676,7 +700,7 @@ internal class LiveVoiceBridge(
         narrator.stop(WalkStop.ANSWER)
         // A hand-off drops the spoken pair of its turn and stops the follow call (decisions 19 and 20, review focus 3).
         val turn = personTurn
-        turn?.let { it.handOff = true; it.pair?.let(model::dropSpokenPair); it.pair = null }
+        turn?.let { it.handOff = true; it.pair?.let(model::dropSpokenPair); it.pair = null; it.ideas?.cancel(); it.ideas = null }
         model.cancelFollow()
         // K3: the hand-off is the end of the phrase, so the 1000 ms timer stops, and the hand-off gets the one answer.
         phraseJob?.cancel(); phraseJob = null
@@ -697,9 +721,14 @@ internal class LiveVoiceBridge(
         handOff(id, request, turn)
     }
 
-    private fun handOff(id: String, request: String, turn: PersonTurn?) {
-        if (turn != null && phraseEnd(turn, id, request)) return
+    private fun handOff(id: String, words: String, turn: PersonTurn?) {
+        if (turn != null && phraseEnd(turn, id, words)) return
         turn?.let { it.delegation = id; photoCheck(it) }
+        // A taken option with no ready view goes the way of a spoken request with its own request text (I2).
+        val request = turn?.request ?: words
+        dropDue()
+        if (turn?.request == null) model.interests.add(EventKind.QUESTION, words)
+        earlyIdeas(request)?.let { handOffIdeas[id] = it }
         if (assistantInvocation == null) { track(id, model.submitDraft(Draft(request), search = true, spoken = true)); return }
         val first = takeFirstCapture()
         model.viewModelScope.launch { track(id, handOffOrder.withLock { model.submitLiveRequest(request, assistantInvocation, first) }) }
@@ -714,7 +743,7 @@ internal class LiveVoiceBridge(
         turn.ended = true
         phraseJob?.cancel()
         if (turn !== personTurn) return false
-        if (acceptWaiting(turn, handOff, words)) return true
+        if (answerOffer(turn, handOff, words)) return true
         val screen = classifiedScreen() ?: return false
         val present = screen.step?.index ?: return false
         val answer = turn.pieces.lastOrNull()?.let(inputAnswers::get) ?: return false
@@ -746,71 +775,185 @@ internal class LiveVoiceBridge(
     }
 
     /**
-     * The fast yes (views plan M3, M4, paths design 6.2): with the offer that waits, a short yes (accept), or «дальше» (next) to a stop of a path
-     * when no stepped scene takes it, at [COMMAND_MIN] or more opens the offered view with no routing call, and the voice says the opener of its
-     * entry. A turn of more than [ACCEPT_WORDS] words goes to the routing step.
+     * The answer to the offer that waits (next-step design 5a, F3), by the newest input answer of the turn, for a turn of at most [ACCEPT_WORDS]
+     * words. Taken: accept for one option, or the named option of two ([LiveProtocol.USER_PICK]). A ready option opens with no routing call (true),
+     * and an option with no ready view sends its request on the hand-off. Refused: clear words only, and the turn goes on to the routing step or
+     * the voice. A command of the steps keeps the offer, and each other turn passes it. True when the turn is answered here.
      */
-    private fun acceptWaiting(turn: PersonTurn, handOff: String?, words: String): Boolean {
+    private fun answerOffer(turn: PersonTurn, handOff: String?, words: String): Boolean {
         val offer = waiting ?: return false
-        val command = turn.pieces.lastOrNull()?.let(inputAnswers::get)?.answers?.find { it.name == LiveProtocol.USER_COMMAND } ?: return false
-        if (command.confidence < COMMAND_MIN || words.split(' ', ',', '.', '!').count { word -> word.any(Char::isLetterOrDigit) } > ACCEPT_WORDS) return false
-        val stepsLeft = classifiedScreen()?.let { screen -> (screen.step?.index ?: 0) < screen.steps.size } == true
-        if (command.choice != LiveProtocol.ACCEPT && !(command.choice == "next" && offer.stop && !stepsLeft)) return false
+        val answers = turn.pieces.lastOrNull()?.let(inputAnswers::get)?.answers.orEmpty()
+        fun sure(name: String, min: Double = COMMAND_MIN) = answers.find { it.name == name }?.takeIf { it.confidence >= min }?.choice
+        val command = sure(LiveProtocol.USER_COMMAND)
+        val short = words.split(' ', ',', '.', '!', '?').count { word -> word.any(Char::isLetterOrDigit) } <= ACCEPT_WORDS
+        val chosen = when {
+            !short -> null
+            offer.options.size == 2 -> sure(LiveProtocol.USER_PICK)?.toIntOrNull()?.let { offer.options.getOrNull(it - 1) }
+            sure(LiveProtocol.USER_COMMAND, ACCEPT_MIN) == LiveProtocol.ACCEPT -> offer.options[0]
+            else -> null
+        }
+        if (chosen != null) return take(turn, offer, chosen, handOff, words)
+        if (command == LiveProtocol.REFUSE) {
+            // The app says no fixed line: the routing step, or the voice of a voice-only turn, answers the refusal.
+            dropWaiting()
+            record(offer, EventKind.REFUSED)
+            refusedTurn = true
+            return false
+        }
+        // A command of the steps of the scene keeps the hint. Going on with another thing passes it (a small minus).
+        if (command in COMMANDS && classifiedScreen() != null) return false
         dropWaiting()
+        passed = offer
+        return false
+    }
+
+    /**
+     * The person took [chosen] of [offer]. A ready option opens with no routing call, and the voice says the opener of its entry: then true. An
+     * option with no ready view sends its request on the hand-off of this turn, or after [TAKE_WAIT_MS] with no hand-off: then false.
+     */
+    private fun take(turn: PersonTurn, offer: Offer, chosen: Candidate, handOff: String?, words: String): Boolean {
+        dropWaiting()
+        recordTaken(offer, chosen)
+        val entry = chosen.entry
+        if (entry == null) {
+            turn.request = chosen.request
+            if (handOff == null) model.viewModelScope.launch {
+                delay(TAKE_WAIT_MS)
+                if (turn.delegation != null || turn.handOff || turn.acted) return@launch
+                turn.acted = true
+                turn.pair?.let(model::dropSpokenPair); turn.pair = null
+                model.cancelFollow()
+                model.submitDraft(Draft(chosen.request), search = true, spoken = true)?.let { id -> follows[id] = true; tracked += id }
+            }
+            return false
+        }
         turn.acted = true
         turn.pair?.let(model::dropSpokenPair); turn.pair = null
         model.cancelFollow()
         narrator.stop(WalkStop.ANSWER)
-        val language = talkLanguage(offer.text)
-        val opener = model.viewOpener(offer.view, language)
+        val language = talkLanguage(offer.sentence)
+        val opener = model.viewOpener(entry, language)
         when {
             handOff != null && opener != null -> session.commentary(handOff, spoken(LiveProtocol.MARK, opener))
             handOff != null -> session.thinking("", handOff)
             opener != null -> session.thinking(spoken(LiveProtocol.MARK, opener))
         }
-        if (offer.stop) startPathMove()
-        val id = model.openStoredView(words, offer.view, opener.orEmpty(), language) ?: return true
+        val id = model.openStoredView(words, entry, opener.orEmpty(), language) ?: return true
         follows[id] = false
         tracked += id
-        // Paths design 6.2: no model call ran, so the host offers the next stop with its bridge sentence when the view is visible.
-        model.nextStop(offer.view)?.let { next ->
-            val text = next.bridge[language] ?: next.bridge["en"]
-            if (next.id !in offered && text != null) due = Due(id, Offer(next.id, text, true), host = true)
-        }
+        // F4: this answer followed an offer, so it ends with no offer.
+        newDue(id, words, chosen.topic)
         return true
     }
 
-    /**
-     * The routing decision of the hand-off [messageId] (O1, O2): it ends the offer that waits, and its offer waits until its answer is visible.
-     * Only a listed view that this talk did not offer can be offered. A stop of a path with no sentence takes its bridge sentence (paths 6.2).
-     */
-    fun decided(messageId: String, decision: ChatToolReply.Decision, views: List<ChatToolReply.StoredView>) {
-        if (messageId !in handOffs.values) return
-        if (waiting?.let { it.stop && it.view == decision.view } == true) startPathMove()
-        // The routing step offers the view that waits again: it keeps waiting, and the voice does not say it again.
-        if (decision.offer.isNotEmpty() && decision.offer == waiting?.view) { due = null; return }
-        dropWaiting()
-        due = null
-        // Paths 6.2 (views job, fix 1): a decision that opens a stop with no offer gets the offer of the next stop with its bridge sentence.
-        val view = views.find { it.id == decision.offer }?.takeIf { it.id !in offered }
-            ?: decision.view.takeIf { decision.offer.isEmpty() && it.isNotEmpty() }?.let(model::nextStop)?.takeIf { it.id !in offered } ?: return
-        val text = decision.offerText.ifEmpty { view.bridge[talkLanguage(decision.text)] ?: view.bridge["en"].orEmpty() }
-        if (text.isNotBlank()) due = Due(messageId, Offer(view.id, text, view.bridge.isNotEmpty()))
+    /** The profile events of a result of [offer]: one for each option, with the same time, so the offer counts once (M1). D3 counts the result. */
+    private fun record(offer: Offer, kind: EventKind) {
+        val at = model.interests.clock()
+        offer.options.forEach { model.interests.add(kind, it.topic, it.entry.orEmpty(), at = at) }
+        results += kind
+        if (results.size >= 2 && results.takeLast(2).all { it == EventKind.REFUSED || it == EventKind.NO_ANSWER }) { pause = PAUSE_TURNS; results.clear() }
     }
 
-    /** O3: the offer of a visible answer goes out as a second text when the voice is silent. An answer of the same pass is spoken first. */
+    /** [chosen] is taken, and the other option of an offer of two is lost (P2). */
+    private fun recordTaken(offer: Offer, chosen: Candidate) {
+        val at = model.interests.clock()
+        model.interests.add(EventKind.TAKEN, chosen.topic, chosen.entry.orEmpty(), at = at)
+        offer.options.filter { it !== chosen }.forEach { model.interests.add(EventKind.LOST, it.topic, it.entry.orEmpty(), at = at) }
+        results += EventKind.TAKEN
+    }
+
+    /** The offer that a turn passed: a reply that opens one of its ready views ([view]) took it, and each other reply passed it (no answer). */
+    private fun resolvePassed(view: String?) {
+        val offer = passed ?: return
+        passed = null
+        val taken = offer.options.find { it.entry != null && it.entry == view }
+        if (taken == null) record(offer, EventKind.NO_ANSWER) else recordTaken(offer, taken)
+    }
+
+    /**
+     * The routing decision of the hand-off [messageId] to [words] (next-step design 6): a passed offer whose view it opens counts as taken, and its
+     * answer gets its next step when it is visible. Its idea call started at the hand-off.
+     */
+    fun decided(messageId: String, decision: ChatToolReply.Decision, words: String) {
+        if (messageId !in handOffs.values) return
+        resolvePassed(decision.view)
+        val early = handOffs.entries.firstOrNull { it.value == messageId }?.key?.let(handOffIdeas::remove)
+        newDue(messageId, words, decision.brief.takeIf { decision.isScreen && it.isNotBlank() } ?: stageScreen()?.title, early = early)
+    }
+
+    /** The idea calls that started at a hand-off (fix list 1), by the hand-off id, until its routing decision comes. */
+    private val handOffIdeas = HashMap<String, Deferred<List<Pair<NextIdeas.Idea, String?>>>>()
+
+    /**
+     * The idea call of a turn that ends now (fix list 1): it starts when the turn of the person ends, so the ideas are ready when the voice ends
+     * the answer. Null for a turn whose answer gets no offer (F4, D2, D3), as [newDue] decides later.
+     */
+    private fun earlyIdeas(words: String) =
+        if (lastHadOffer || refusedTurn || pause > 0) null else model.startIdeas(words, stageScreen()?.title, lastQuestion, talkStart)
+
+    /** The ready views of the offer that waits, or that the turn of a running hand-off passed: the routing step lists them. */
+    fun hintedViews(): List<String> = listOfNotNull(waiting, passed).flatMap { it.options }.mapNotNull { it.entry }
+
+    /**
+     * A next step for the answer [messageId]. With [visible], the answer is visible now, as the words of the voice of a voice-only turn. These
+     * answers get none, with no idea call and no decision call: an answer after an answer with an offer (F4), the answer after a refusal (D2),
+     * and the answers of a pause after two bad results (D3).
+     */
+    private fun newDue(messageId: String, words: String, topic: String?, visible: Boolean = false,
+        early: Deferred<List<Pair<NextIdeas.Idea, String?>>>? = null) {
+        dropDue()
+        if (lastHadOffer) { lastHadOffer = false; early?.cancel(); return }
+        if (refusedTurn || pause > 0) { refusedTurn = false; if (pause > 0) pause--; early?.cancel(); return }
+        due = Due(messageId, words, early ?: model.startIdeas(words, topic, lastQuestion, talkStart)).also { it.visible = visible }
+        if (visible) sendDue()
+    }
+
+    private fun dropDue() {
+        due?.let { it.job?.cancel(); it.ideas.cancel() }
+        due = null
+    }
+
+    /**
+     * The decision of the visible next step (D2): the hard rules first, with no call. A walk through steps or a new scene holds it until it ends.
+     * A task screen and an offer that waits give no offer ([newDue] has the other rules).
+     */
+    private fun decideDue(pending: Due) {
+        if (pending.job != null || narrator.walking || sceneWaits != null) return
+        val task = model.stageToolId?.let { id -> model.tools.tools.find { it.id == id } }
+            ?.let { runCatching { taskCaption(JSONObject(it.ui), JSONObject(it.state)) }.getOrNull() } != null
+        if (task || waiting != null) {
+            lastHadOffer = false
+            dropDue()
+            return
+        }
+        pending.job = model.viewModelScope.launch {
+            // The idea call can end while the voice says the answer: its wait of IDEAS_WAIT_MS counts from the end of the answer (design 6).
+            while (!pending.ideas.isCompleted && (pending.afterSpeech || session.speaksNow)) delay(SPEECH_POLL_MS)
+            val picks = model.nextOffer(pending.words, pending.ideas, talkStart)
+            if (due !== pending) return@launch
+            if (picks.isEmpty()) { lastHadOffer = false; due = null; return@launch }
+            pending.picked = picks
+            sendDue()
+        }
+    }
+
+    /** The offer of a visible answer goes out as a second text when the voice is silent (V1). An answer of the same pass is spoken first. */
     private fun sendDue() {
         val pending = due?.takeIf { it.visible } ?: return
-        // A new scene first begins (its narration call), and its walk through steps runs with no offer (views design 7.3).
+        val picks = pending.picked ?: return decideDue(pending)
+        // A new scene first begins (its narration call), and its walk through steps runs with no offer.
         if (narrator.walking || sceneWaits != null) return
         if (session.speaksNow) { pending.afterSpeech = false; return }
         if (pending.afterSpeech) return
         due = null
-        offered += pending.offer.view
-        session.thinking(spoken(LiveProtocol.MARK, pending.offer.text))
-        waiting = pending.offer
-        waitingOn = stageToolId
-        setAccept(true)
+        val sentence = NextCandidates.sentence(picks)
+        session.thinking(spoken(LiveProtocol.MARK, sentence))
+        model.endAnswerWith(pending.messageId, sentence)
+        val at = model.interests.clock()
+        picks.forEach { model.interests.add(EventKind.OFFER, it.topic, it.entry.orEmpty(), at = at) }
+        lastHadOffer = true
+        lastQuestion = NextIdeas.isQuestion(sentence)
+        Offer(picks, sentence).let { waiting = it; setHint(it) }
     }
 
     /** The answer of [messageId] is visible: its offer goes out when the voice is silent, at the latest [OFFER_SPEECH_WAIT_MS] later. */
@@ -822,9 +965,10 @@ internal class LiveVoiceBridge(
             delay(OFFER_SPEECH_WAIT_MS)
             if (due === pending && pending.afterSpeech) { pending.afterSpeech = false; sendDue() }
         }
+        sendDue()
     }
 
-    private fun dropWaiting() { waiting = null; setAccept(false) }
+    private fun dropWaiting() { waiting = null; setHint(null) }
 
     /** E2: the hand-offs that asked for web photos before their request had its message. */
     private val photoHandOffs = HashSet<String>()
@@ -841,19 +985,14 @@ internal class LiveVoiceBridge(
         handOffs[delegation]?.let(model::photosEarly) ?: photoHandOffs.add(delegation)
     }
 
-    /** M2: the classifier gets the value accept while an offer waits, and loses it after. */
-    private fun setAccept(on: Boolean) {
-        if (acceptOn == on) return
-        acceptOn = on
-        session.updateTriggers(on)
+    /** F3: the classifier gets the hint and the values accept and refuse while an offer waits, with the two options of an offer of two. */
+    private fun setHint(offer: Offer?) {
+        if (hintOn == offer?.sentence) return
+        hintOn = offer?.sentence
+        session.updateTriggers(offer?.sentence, offer?.options?.takeIf { it.size == 2 }?.map { it.topic }.orEmpty())
     }
 
-    private fun startPathMove() {
-        pathMove = true
-        model.viewModelScope.launch { delay(PATH_MOVE_WAIT_MS); pathMove = false }
-    }
-
-    /** The language of the talk for an opener or a bridge sentence: Russian for a Russian text, else English. */
+    /** The language of the talk for an opener: Russian for a Russian text, else English. */
     private fun talkLanguage(text: String) = if (text.any { Character.UnicodeBlock.of(it) == Character.UnicodeBlock.CYRILLIC }) "ru" else "en"
 
     /** A spoken command (K3): the step moves with who voice, and the voice says its sentence. The chat keeps the words and the sentence. */
@@ -990,6 +1129,13 @@ internal class LiveVoiceBridge(
 
     // Until report() reads the end of each message, so a silence check between the commit and report() cannot close the talk. Only the
     // ids that report() reads: a repeated delegation id replaces its entry, and its first message would never reach done.
+    /** Fix 3 of the next-step job: a person turn that nothing answered gets the line [NOT_HEARD], unless a command answered it. */
+    override fun unanswered() {
+        if (personTurn?.acted == true) return
+        // A host line goes with no mark, as the hand-off of an empty request sends it.
+        session.thinking(NOT_HEARD)
+    }
+
     override fun handOffRunning() = working || handOffs.values.any { it !in done } || typed.keys.any { it !in done }
     override fun appended(eventId: String) { approval?.takeIf { it.proposal == eventId }?.acknowledged = true }
 
@@ -1009,7 +1155,12 @@ internal class LiveVoiceBridge(
         narrator.stop(WalkStop.END)
         closeTurn()
         inputAnswers.clear(); outputPieces.clear(); follows.clear(); changedFromSteps.clear(); changeWalk = null; moving = null
-        offered.clear(); waiting = null; due = null; acceptOn = false; pathMove = false
+        resolvePassed(null)
+        waiting?.let { passed = it; resolvePassed(null) }
+        dropDue(); waiting = null; hintOn = null
+        handOffIdeas.values.forEach { it.cancel() }; handOffIdeas.clear()
+        results.clear(); pause = 0; refusedTurn = false; lastHadOffer = false; lastQuestion = false
+        viewChanged(null)
         sceneItem = null; sceneItemText = null; sceneItemCreate = null
         watch?.cancel(); watch = null; capture = null; stageToolId = null
         model.tools.stopNarrations()
@@ -1022,9 +1173,10 @@ internal class LiveVoiceBridge(
         val planReady = string(R.string.agent_plan_ready)
         for ((delegation, id) in handOffs) {
             val message = changed(id) ?: continue
-            // O3: the answer of a screen was said at its start, and each other answer goes out in this pass. A failure drops the offer.
-            if (message.status == "complete") answerVisible(id, answerSaidNow = id !in screens)
-            else if (message.status !in unfinishedStatuses) due?.takeIf { it.messageId == id }?.let { due = null }
+            // O3: the answer of a screen was said at its start, and each other answer goes out in this pass. A failure drops the offer. A screen
+            // is visible after its scene came (below), so the walk of a new stepped scene holds the decision call (D2).
+            if (message.status == "complete") { if (id !in screens) answerVisible(id, answerSaidNow = true) }
+            else if (message.status !in unfinishedStatuses && due?.messageId == id) dropDue()
             // The person needs a full silence time to see the screen, and a screen that the voice announced at its start sends no text.
             if (message.status == "complete") message.toolId?.let { stageToolId = it; session.countSilence() }
             // Decision 21: a hand-off that searched and gave no app takes the old scene off the stage, and a later completed hand-off takes a
@@ -1039,7 +1191,11 @@ internal class LiveVoiceBridge(
                 if (message.status == "generating") continue
                 screens -= id
                 // A new scene of this screen can walk its steps or say its narration line (plan "one scene", decision 14).
-                if (message.status == "complete") { message.toolId?.takeIf { message.toolRevision == 1 }?.let(::sceneCame); continue }
+                if (message.status == "complete") {
+                    message.toolId?.takeIf { message.toolRevision == 1 }?.let(::sceneCame)
+                    answerVisible(id, answerSaidNow = false)
+                    continue
+                }
             }
             // The words of a change never come before its screen. A stop or a failure still goes on to the failure text.
             if (id in changes) {
@@ -1197,12 +1353,24 @@ internal class LiveVoiceBridge(
         const val COMMAND_MIN = 0.6
         /** E2: the least confidence of the answer photos that starts the photo search before the routing reply. */
         const val PHOTOS_MIN = 0.75
-        /** M4: a yes of more words than this goes to the routing step (Implementation choice: «да, давай, покажи её» still opens). */
-        const val ACCEPT_WORDS = 4
+        /**
+         * F3: an answer to a hint of more words than this goes to the routing step (Implementation choice: «а зачем ей столько глаз?» and
+         * «давай посмотрим поближе» still take the hint).
+         */
+        const val ACCEPT_WORDS = 6
+        /**
+         * The least confidence of accept while a hint waits (fix list 3). In the paid check of 12 new phrases with this wording, no other
+         * question or refusal got accept, and no accept fell between 0.5 and 0.6, so the lower minimum is shown as harmless, not as a gain.
+         */
+        const val ACCEPT_MIN = 0.5
+        /** I2: a taken option with no ready view waits this long for its hand-off before it sends its request with no hand-off. */
+        const val TAKE_WAIT_MS = 2_000L
+        /** D3: the answers with no offer after two refused or passed offers in a row. */
+        const val PAUSE_TURNS = 3
         /** O3: the longest wait of an offer for the voice to start the answer of its pass. */
         const val OFFER_SPEECH_WAIT_MS = 4_000L
-        /** Paths 6.3: a move along a path that brings no new stage app in this time animates nothing. */
-        const val PATH_MOVE_WAIT_MS = 10_000L
+        /** The step of the check whether the voice still says the answer, while the idea call runs. */
+        const val SPEECH_POLL_MS = 100L
         const val GO_TO_STEP_MIN = 0.6
         const val QUESTION_MIN = 0.8
         const val WALK_MIN = 0.5

@@ -50,6 +50,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -405,9 +406,13 @@ internal class TemplateTalk(private val templates: ChatProvider = AgentScriptPro
 /** The voice mode of the shell of [fixture] with a [TemplateTalk], for the template tests of the stage. */
 internal class TemplateShell(private val fixture: ShellFixture, private val robot: ShellRobot, private val socket: FakeLiveTransport) {
     fun remove() {
+        // A profile write of this test that outlives it would run with the embedding model of the app after the test gives back its own, and
+        // make the deleted store again for the next test (fix list 5).
+        fixture.model?.interests?.let { profile -> runBlocking { withTimeoutOrNull(10_000) { profile.idle() } } }
         fixture.remove()
         fixture.context.deleteDatabase("${fixture.store.databaseName}-memory.db")
         fixture.context.deleteDatabase("${fixture.store.databaseName}-agent.db")
+        fixture.context.deleteDatabase("${fixture.store.databaseName}-interests.db")
     }
 
     /**

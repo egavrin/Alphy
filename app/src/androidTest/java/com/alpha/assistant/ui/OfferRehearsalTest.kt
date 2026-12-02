@@ -6,18 +6,25 @@ import com.alpha.assistant.cloud.CloudEvent
 import com.alpha.assistant.cloud.CloudGenerationStage.APP_FILE_TEMPLATE
 import com.alpha.assistant.cloud.CloudRequest
 import com.alpha.assistant.cloud.CloudSession
+import com.alpha.assistant.cloud.NextIdeas
+import com.alpha.assistant.cloud.NextStepDecider
 import com.alpha.assistant.cloud.ViewDecider
+import com.alpha.assistant.next.Event
+import com.alpha.assistant.next.EventKind
+import com.alpha.assistant.next.InterestProfile
 import com.alpha.assistant.semantic.ContentBase
 import com.alpha.assistant.semantic.LibraryEntry
 import com.alpha.assistant.semantic.LibrarySearch
 import com.alpha.assistant.semantic.testContentBase
 import com.alpha.assistant.tools.AgentScriptProvider
-import com.alpha.assistant.tools.ShownScreen
 import com.alpha.assistant.tools.appfile.plan as appFilePlan
+import com.alpha.assistant.voice.FakeLiveAudio
 import com.alpha.assistant.voice.FakeLiveTransport
 import com.alpha.assistant.voice.LiveProtocol.ACCEPT
 import com.alpha.assistant.voice.LiveProtocol.MARK
+import com.alpha.assistant.voice.LiveProtocol.REFUSE
 import com.alpha.assistant.voice.LiveProtocol.USER_COMMAND
+import com.alpha.assistant.voice.LiveProtocol.USER_PICK
 import com.alpha.assistant.voice.LiveProtocol.USER_STEP
 import com.alpha.assistant.voice.classified
 import com.alpha.assistant.voice.inputDelta
@@ -27,8 +34,12 @@ import com.alpha.assistant.voice.LIVE_RATE
 import com.alpha.assistant.voice.outputAudio
 import com.alpha.assistant.voice.outputDelta
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -39,9 +50,10 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The voice job of 2026-12-02 with scripted replies on the test base: offers (views plan O1 to O4, O7), the fast yes (M2 to M4), the stops of a
- * path (paths design 6.2), and the fast open of a stored view (F1 to F4). Each part has its main case and one refusal. The views are ready
- * screens of the test base, because the test emulators have no WebView that runs a 3D scene.
+ * The next step after an answer (next-step design 5, 5a, 6) with scripted replies on the test base: the idea call and the decision call are
+ * fakes, and the voice is scripted. Each row of the plan (V1, V2, I2, F3, F4, D2, D3, V3) has its case. The fast open of a stored view (F1 to
+ * F4 of the views job) and the follow screen with a listed view stay here too. The views are ready screens of the test base, because the test
+ * emulators have no WebView that runs a 3D scene.
  */
 class OfferRehearsalTest {
     private val fixture = ShellFixture("offer")
@@ -49,8 +61,25 @@ class OfferRehearsalTest {
     private val socket = FakeLiveTransport()
     private val shell = TemplateShell(fixture, robot, socket)
     private val decide = ViewDecider.decide
+    private val ask = NextIdeas.ask
+    private val decideNext = NextStepDecider.decide
+    private val vectors = InterestProfile.vectors
 
-    @Before fun base() = use(testContentBase())
+    /** The requests of the idea call and the inputs of the decision call, in their order. */
+    private val ideaCalls = CopyOnWriteArrayList<CloudRequest>()
+    private val decisions = CopyOnWriteArrayList<String>()
+    /** The scripted answer of the idea call, and the topics that the decision call picks from its input. */
+    @Volatile private var ideas: () -> String = { ideasOf(SKY_IDEA, BEE_IDEA) }
+    /** The time that the scripted idea call takes. */
+    @Volatile private var ideaDelayMs = 0L
+    @Volatile private var pick: (String) -> List<String> = { input -> listOfNotNull(idOf(input, SKY_TOPIC)) }
+
+    @Before fun base() {
+        use(testContentBase())
+        InterestProfile.vectors = { _, texts -> texts.map { floatArrayOf(1f, 0f) } }
+        NextIdeas.ask = { _, request, _ -> ideaCalls += request; delay(ideaDelayMs); ideas() }
+        NextStepDecider.decide = { _, input, _, _ -> decisions += input; pick(input) }
+    }
 
     private fun use(base: ContentBase) {
         ContentBase.use(base)
@@ -60,26 +89,33 @@ class OfferRehearsalTest {
     @After fun remove() {
         try { shell.remove() } finally {
             ViewDecider.decide = decide
+            NextIdeas.ask = ask
+            NextStepDecider.decide = decideNext
+            InterestProfile.vectors = vectors
             ContentBase.use(null)
             LibrarySearch.use(null)
             LibrarySearch.failedScenes.clear()
         }
     }
 
-    /** The scripted chat: [route] gives the routing decision of each request text. With [held], the first routing reply waits for [release]. */
-    private class OfferTalk(held: Boolean = false, private val route: (String, CloudRequest) -> JSONObject) : ChatProvider {
+    /**
+     * The scripted chat: [route] gives the routing decision of each request text. With [held], the first routing reply waits for [release].
+     * [template] is the reply of each template call.
+     */
+    private class OfferTalk(held: Boolean = false, template: String = NO_TEMPLATE, private val route: (String, CloudRequest) -> JSONObject) : ChatProvider {
         val calls = CopyOnWriteArrayList<CloudRequest>()
         val routed = CopyOnWriteArrayList<CloudRequest>()
         /** The follow calls of voice-only turns, and the scripted decision that each one gets, or nothing. */
         val follows = CopyOnWriteArrayList<CloudRequest>()
         @Volatile var follow: CloudEvent.Follow? = null
         val release = if (held) CompletableDeferred() else CompletableDeferred(Unit)
-        private val templates = AgentScriptProvider(NO_TEMPLATE)
+        private val templates = AgentScriptProvider(template)
         private val plans = AgentScriptProvider(appFilePlan("calc"))
         override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
             val stage = request.generationStage
             if (stage != null) {
-                if (TemplateTalk.EARLY_BRIEF in request.turns.last().text) awaitCancellation()
+                // The early call of the task request goes on, as the template rehearsal lets its screen request go on: an explain screen uses it.
+                if (TemplateTalk.EARLY_BRIEF in request.turns.last().text && TASK !in request.turns.last().text) awaitCancellation()
                 calls += request
                 return (if (stage == APP_FILE_TEMPLATE) templates else plans).respond(key, request, session, emit)
             }
@@ -90,16 +126,17 @@ class OfferRehearsalTest {
         }
     }
 
-    /** A routing decision of [kind]. The view keys go only with listed views, as the schema of the routing step sends them. */
-    private fun decision(request: CloudRequest, kind: String, text: String, view: String = "", offer: String = "", offerText: String = "") =
+    /** A routing decision of [kind]. The view key goes only with listed views, as the schema of the routing step sends it. */
+    private fun decision(request: CloudRequest, kind: String, text: String, view: String = "") =
         JSONObject(chatDecision(kind, text, if (kind == "answer") "" else "The view")).put("show", kind == "screen").put("family", "explain").apply {
-            if (request.views.isNotEmpty()) put("view", view).put("offer", offer).put("offer_text", offerText)
+            if (request.views.isNotEmpty()) put("view", view)
         }
 
-    /** The first turn of each test: the kite screen with an offer of the sky screen. */
-    private fun kiteThenSky(text: String, request: CloudRequest) = when (text) {
-        KITE -> decision(request, "screen", KITE_ANSWER, KITE_ID, SKY_ID, OFFER)
-        else -> decision(request, "screen", SKY_ANSWER, request.waitingOffer.orEmpty())
+    /** The kite screen and the sky screen open as listed views, and each other request gets a spoken answer. */
+    private fun route(text: String, request: CloudRequest) = when (text) {
+        KITE -> decision(request, "screen", KITE_ANSWER, KITE_ID)
+        SKY_REQUEST -> decision(request, "screen", SKY_ANSWER, SKY_ID)
+        else -> decision(request, "answer", OTHER_ANSWER)
     }
 
     private var at = 100L
@@ -126,6 +163,17 @@ class OfferRehearsalTest {
         shell.waitForTheAnswer(model, count)
     }
 
+    /** The kite screen opens, and the offer [sentence] goes out after it. */
+    private fun kiteWithOffer(model: ShellViewModel, sentence: String) {
+        spoken(model, KITE, "d1")
+        assertEquals(KITE_HEAD, shownHead(model))
+        try { robot.waitUntil(10_000) { "" to MARK + sentence in socket.thinking() } }
+        catch (failure: AssertionError) {
+            throw AssertionError("ideas ${ideaCalls.size}, decisions ${decisions.size} ${decisions.lastOrNull()}, " +
+                "thinking ${socket.thinking().takeLast(3)}", failure)
+        }
+    }
+
     /** The first line of the stored app file of the latest answer. A pair of the fast yes is complete before its request starts, so this waits for the app. */
     private fun shownHead(model: ShellViewModel): String {
         try { robot.waitUntil(20_000) { shell.messages(model).last().toolId != null } }
@@ -135,252 +183,294 @@ class OfferRehearsalTest {
         return checkNotNull(shell.finalFile(model, app)).lineSequence().first()
     }
 
-    private fun acceptInTriggers() = socket.sentOf("session.update").lastOrNull()?.getJSONObject("session")?.getJSONArray("triggers")
-        ?.toString()?.contains("\"$ACCEPT\"") == true
+    private fun triggers() = socket.sentOf("session.update").lastOrNull()?.getJSONObject("session")?.getJSONArray("triggers")?.toString().orEmpty()
 
-    /** O1 to O4: the offer goes out after its view is visible, the next routing step gets the offers of the talk, and «да» opens the view. */
-    @Test fun anOfferWaitsForItsViewAndYesOpensIt() {
-        val talk = OfferTalk(route = ::kiteThenSky)
-        shell.live(talk) { _, model, _ ->
-            spoken(model, KITE, "d1")
-            assertEquals(KITE_HEAD, shownHead(model))
-            robot.waitUntil(10_000) { "" to MARK + OFFER in socket.thinking() }
-            // The answer of the screen went on the hand-off at its start, and the offer is a second text after it (O3).
-            assertTrue(socket.sent.indexOfFirst { OFFER in it } > socket.sent.indexOfFirst { KITE_ANSWER in it })
+    private fun acceptInTriggers() = "\"$ACCEPT\"" in triggers()
+
+    private fun events(model: ShellViewModel): List<Event> = runBlocking { model.interests.events(renew = false) }
+
+    private fun waitForEvent(model: ShellViewModel, kind: EventKind, ref: String, text: String? = null) =
+        robot.waitUntil(10_000) { events(model).any { it.kind == kind && it.ref == ref && (text == null || it.text == text) } }
+
+    /**
+     * V1, I1, C1, C3, F3: the decision call gets both ideas by neutral ids, and the voice says the sentence of the pick word for word after the
+     * answer. The idea call gets the words and no answer (fix list 1) and no entry of the base, the classifier gets the hint beside accept, and
+     * the chat answer ends with it.
+     */
+    @Test fun theOfferSentenceComesWordForWordAfterTheAnswer() {
+        shell.live(OfferTalk(route = ::route)) { _, model, _ ->
+            kiteWithOffer(model, SKY_SENTENCE)
+            assertTrue(socket.sent.indexOfFirst { SKY_SENTENCE in it } > socket.sent.indexOfFirst { KITE_ANSWER in it })
+            val request = ideaCalls.single()
+            val sent = request.systemInstructions + request.turns.joinToString("\n") { it.text }
+            assertTrue(KITE in sent)
+            assertFalse(sent, KITE_ANSWER in sent)
+            assertFalse(sent, "test.screens" in sent)
+            val input = decisions.single()
+            assertTrue(input, SKY_TOPIC in input && BEE_TOPIC in input && SKY_SENTENCE in input)
+            assertFalse(input, "test.screens" in input)
             assertTrue(acceptInTriggers())
-            spoken(model, YES, "d2")
-            val routed = talk.routed.last()
-            assertEquals(listOf(SKY_ID), routed.offered)
-            assertEquals(SKY_ID, routed.waitingOffer)
-            assertTrue(routed.views.any { it.id == SKY_ID })
-            assertEquals(SKY_HEAD, shownHead(model))
-            assertEquals(emptyList<CloudRequest>(), talk.calls)
-            assertFalse(acceptInTriggers())
+            assertTrue(SKY_SENTENCE in triggers())
+            robot.waitUntil(10_000) { shell.messages(model).last().text.endsWith(SKY_SENTENCE) }
+            waitForEvent(model, EventKind.OFFER, SKY_ID, SKY_TOPIC)
         }
     }
 
     /**
-     * O1, the refusal: an offer of a view that the routing step did not list reaches no voice. The decision then offers nothing, so the open
-     * stop gets the offer of its next stop (fix 1).
+     * V2, I2, V3: «да» to a ready option opens its entry with no routing call, and the voice says the opener of the entry. The entry is a former
+     * stop of a test path: the idea named it, and the app found it by its name.
      */
-    @Test fun anUnlistedOfferReachesNoVoice() {
-        val talk = OfferTalk { _, request -> decision(request, "screen", KITE_ANSWER, KITE_ID, "test.screens.gone", OFFER) }
-        shell.live(talk) { _, model, _ ->
-            spoken(model, KITE, "d1")
-            assertEquals(KITE_HEAD, shownHead(model))
-            during(1_000) { assertFalse(socket.sent.any { OFFER in it }) }
-            robot.waitUntil(10_000) { "" to MARK + WALK_BRIDGE in socket.thinking() }
-        }
-    }
+    @Test fun aYesTakesTheHintAndOpensItsReadyEntry() = takes(YES)
 
-    /** M2, M3: with an offer that waits, a short yes at 0.6 or more opens the view with no routing call, and the voice says its opener. */
-    @Test fun aYesOpensTheOfferWithNoRoutingCall() {
-        val talk = OfferTalk(route = ::kiteThenSky)
+    /** F3: a follow word takes the hint when the classifier hears it as accept. */
+    @Test fun aFollowWordTakesTheHint() = takes(SHOW)
+
+    /** Fix list 3: while a hint waits, accept counts from 0.5. */
+    @Test fun aYesAtHalfConfidenceTakesTheHint() = takes(YES, 0.55)
+
+    /** F3: a short question about the hinted thing takes the hint when the classifier hears it as accept. */
+    @Test fun aQuestionAboutTheHintedThingTakesIt() = takes(HOW_SUN)
+
+    private fun takes(words: String, confidence: Double = 0.9) {
+        val talk = OfferTalk(route = ::route)
         shell.live(talk) { _, model, _ ->
-            spoken(model, KITE, "d1")
-            robot.waitUntil(10_000) { "" to MARK + OFFER in socket.thinking() }
+            kiteWithOffer(model, SKY_SENTENCE)
             val routed = talk.routed.size
-            spoken(model, YES, "d2", classified(USER_COMMAND, ACCEPT, 0.9))
+            spoken(model, words, "d2", classified(USER_COMMAND, ACCEPT, confidence))
             robot.waitUntil(10_000) { "d2" to MARK + SKY_OPENER in socket.commentary() }
             assertEquals(SKY_HEAD, shownHead(model))
             assertEquals(routed, talk.routed.size)
-            assertEquals(listOf("user" to YES, "assistant" to SKY_OPENER), shell.messages(model).takeLast(2).map { it.role to it.text })
+            assertEquals(emptyList<CloudRequest>(), talk.calls)
+            assertEquals(listOf("user" to words, "assistant" to SKY_OPENER), shell.messages(model).takeLast(2).map { it.role to it.text })
             assertFalse(acceptInTriggers())
+            waitForEvent(model, EventKind.TAKEN, SKY_ID)
         }
     }
 
-    /** M3, the refusal, and M4: a yes at 0.4, and a yes with a question at 0.9, go to the routing step. */
-    @Test fun aWeakYesAndAYesWithAQuestionGoToTheRoutingStep() {
+    /** V2: with an offer of two, the classifier picks the named option, which opens with no routing call. The other option is lost. */
+    @Test fun aPickOfTwoOpensTheNamedOption() {
+        pick = { input -> listOfNotNull(idOf(input, BEE_TOPIC), idOf(input, SKY_TOPIC)) }
+        val talk = OfferTalk(route = ::route)
+        shell.live(talk) { _, model, _ ->
+            kiteWithOffer(model, "$BEE_SENTENCE $SKY_SENTENCE")
+            assertTrue(triggers(), "1: $BEE_TOPIC. 2: $SKY_TOPIC." in triggers())
+            val routed = talk.routed.size
+            spoken(model, "Про Солнце", "d2", classified(USER_PICK, "2", 0.9))
+            robot.waitUntil(10_000) { "d2" to MARK + SKY_OPENER in socket.commentary() }
+            assertEquals(SKY_HEAD, shownHead(model))
+            assertEquals(routed, talk.routed.size)
+            waitForEvent(model, EventKind.TAKEN, SKY_ID)
+            waitForEvent(model, EventKind.LOST, "", BEE_TOPIC)
+        }
+    }
+
+    /** V2, I2: a taken idea with no entry of the base sends its request text the way of a spoken request. */
+    @Test fun aTakenIdeaWithNoEntrySendsItsRequest() {
+        pick = { input -> listOfNotNull(idOf(input, BEE_TOPIC)) }
+        val talk = OfferTalk(route = ::route)
+        shell.live(talk) { _, model, _ ->
+            kiteWithOffer(model, BEE_SENTENCE)
+            say("Давай", "d2", classified(USER_COMMAND, ACCEPT, 0.9))
+            robot.waitUntil(10_000) { talk.routed.size == 2 }
+            assertEquals(BEE_REQUEST, talk.routed.last().decisionContext?.originalUserTurn?.text)
+            waitForEvent(model, EventKind.TAKEN, "", BEE_TOPIC)
+        }
+    }
+
+    /**
+     * V2, F3, D2: clear words refuse the hint, and the turn goes on to the routing step with no fixed line of the app. The answer of the refusal
+     * ends with no offer (F4), and the answer after it makes no idea call and no decision call (D2).
+     */
+    @Test fun aNoRefusesTheHintAndTheNextAnswerMakesNoDecisionCall() {
+        val talk = OfferTalk(route = ::route)
+        shell.live(talk) { _, model, _ ->
+            kiteWithOffer(model, SKY_SENTENCE)
+            spoken(model, NO, "d2", classified(USER_COMMAND, REFUSE, 0.9))
+            assertEquals(NO, talk.routed.last().decisionContext?.originalUserTurn?.text)
+            assertFalse(acceptInTriggers())
+            waitForEvent(model, EventKind.REFUSED, SKY_ID)
+            spoken(model, QUESTIONS[0], "d3")
+            during(1_500) { assertEquals(1, ideaCalls.size); assertEquals(1, decisions.size) }
+        }
+    }
+
+    /** V2, F3: another question passes the hint: the routing step answers it, and the offer has no answer. */
+    @Test fun aNewQuestionPassesTheHint() {
+        val talk = OfferTalk(route = ::route)
+        shell.live(talk) { _, model, _ ->
+            kiteWithOffer(model, SKY_SENTENCE)
+            spoken(model, QUESTIONS[0], "d2", classified(USER_COMMAND, "none", 0.9))
+            assertEquals(QUESTIONS[0], talk.routed.last().decisionContext?.originalUserTurn?.text)
+            assertFalse(acceptInTriggers())
+            waitForEvent(model, EventKind.NO_ANSWER, SKY_ID)
+        }
+    }
+
+    /**
+     * F4 and D3: the answer after an answer with an offer makes no idea call and no decision call. Two offers in a row with no answer stop the
+     * next step for the next 3 answers, with no idea call, and the answer after them makes both calls again.
+     */
+    @Test fun noTwoOffersInARowAndTwoMissesPauseThem() {
+        val count = AtomicInteger()
+        ideas = { count.incrementAndGet().let { ideasOf(Triple("тема $it", sentence(it), "Покажи тему $it")) } }
+        pick = { listOf("c1") }
+        val talk = OfferTalk(route = ::route)
+        shell.live(talk) { _, model, _ ->
+            kiteWithOffer(model, sentence(1))
+            spoken(model, QUESTIONS[0], "d2")
+            during(1_500) { assertEquals(1, ideaCalls.size); assertEquals(1, decisions.size) }
+            spoken(model, QUESTIONS[1], "d3")
+            robot.waitUntil(15_000) { "" to MARK + sentence(2) in socket.thinking() }
+            spoken(model, QUESTIONS[2], "d4")
+            waitForEvent(model, EventKind.NO_ANSWER, "", "тема 2")
+            for (index in 3..5) spoken(model, QUESTIONS[index], "d${index + 2}")
+            during(1_500) { assertEquals(2, ideaCalls.size); assertEquals(2, decisions.size) }
+            spoken(model, QUESTIONS[6], "d8")
+            robot.waitUntil(10_000) { ideaCalls.size == 3 && decisions.size == 3 }
+        }
+    }
+
+    /** D2: an empty short list makes no decision call, and no offer goes out. */
+    @Test fun anEmptyShortListMakesNoDecisionCall() {
+        ideas = { """{"ideas": []}""" }
+        shell.live(OfferTalk(route = ::route)) { _, model, _ ->
+            spoken(model, KITE, "d1")
+            assertEquals(KITE_HEAD, shownHead(model))
+            robot.waitUntil(10_000) { ideaCalls.size == 1 }
+            during(1_500) { assertEquals(0, decisions.size); assertFalse(acceptInTriggers()) }
+        }
+    }
+
+    /**
+     * I1, design 6: the wait of 3 s for the ideas counts from the end of the spoken answer, so an idea call that ends while the voice still says
+     * the answer makes its offer (the paid walk of the next-step job found an offer lost to a wait from the start of the answer).
+     */
+    @Test fun ideasThatComeWhileTheVoiceSpeaksMakeTheOffer() {
+        ideaDelayMs = 4_500
+        val microphone = FakeLiveAudio(realTime = true)
+        shell.live(OfferTalk(route = ::route), audio = microphone) { _, model, _ ->
+            spoken(model, QUESTIONS[0], "d1")
+            robot.waitUntil(10_000) { socket.commentary().any { it.first == "d1" } }
+            // The voice says the answer for 6 s.
+            socket.emit(outputDelta(OTHER_ANSWER, at, at + 6_000))
+            repeat(6) { socket.emit(outputAudio(1, LIVE_RATE)) }
+            at += 7_000
+            // The microphone sends a quiet block at each look, as on a phone, so the session sees the end of the playback.
+            try { robot.waitUntil(20_000) { microphone.capture(ShortArray(LIVE_RATE / 50)); "" to MARK + SKY_SENTENCE in socket.thinking() } }
+            catch (failure: AssertionError) {
+                throw AssertionError("ideas ${ideaCalls.size}, decisions ${decisions.size}, thinking ${socket.thinking().takeLast(3)}, " +
+                    "commentary ${socket.commentary().takeLast(2)}", failure)
+            }
+            assertEquals(1, decisions.size)
+        }
+    }
+
+    /**
+     * Fix list 1: the idea call starts when the turn of the person ends, before the routing reply, with the words of the person and no answer.
+     * Ideas that come 5 s after the end of the turn still make the offer of an answer of 3 s of speech. The stage is empty, and the idea with no
+     * entry is the offer (fix list 2: the paid walk got no candidate on a stage with no stored view).
+     */
+    @Test fun theIdeaCallStartsWhenTheTurnEnds() {
+        ideaDelayMs = 5_000
+        pick = { input -> listOfNotNull(idOf(input, BEE_TOPIC)) }
+        val microphone = FakeLiveAudio(realTime = true)
+        val talk = OfferTalk(held = true, route = ::route)
+        shell.live(talk, audio = microphone) { _, _, _ ->
+            say(QUESTIONS[0], "d1")
+            robot.waitUntil(5_000) { ideaCalls.size == 1 && talk.routed.size == 1 }
+            assertEquals(listOf("user" to QUESTIONS[0], "user" to NextIdeas.TASK), ideaCalls[0].turns.map { it.role to it.text })
+            talk.release.complete(Unit)
+            robot.waitUntil(10_000) { socket.commentary().any { it.first == "d1" } }
+            // The voice says the answer for 3 s.
+            socket.emit(outputDelta(OTHER_ANSWER, at, at + 3_000))
+            repeat(3) { socket.emit(outputAudio(1, LIVE_RATE)) }
+            at += 4_000
+            robot.waitUntil(15_000) { microphone.capture(ShortArray(LIVE_RATE / 50)); "" to MARK + BEE_SENTENCE in socket.thinking() }
+            assertEquals(1, decisions.size)
+        }
+    }
+
+    /**
+     * Fix list 4: an idea whose words name a view of another subject gets no entry (the paid idea check bound an idea about tides to the Moon
+     * scene). Here the request of a solar battery idea names the sky screen, whose line is far from the idea: a yes sends the request of the idea.
+     */
+    @Test fun anIdeaNearAViewOfAnotherSubjectSendsItsRequest() {
+        ideas = { ideasOf(POWER_IDEA) }
+        pick = { input -> listOfNotNull(idOf(input, POWER_TOPIC)) }
+        InterestProfile.vectors = { _, texts -> texts.map { if (it == SKY_LINE) floatArrayOf(0f, 1f) else floatArrayOf(1f, 0f) } }
+        val talk = OfferTalk(route = ::route)
+        shell.live(talk) { _, model, _ ->
+            kiteWithOffer(model, POWER_SENTENCE)
+            say("Давай", "d2", classified(USER_COMMAND, ACCEPT, 0.9))
+            robot.waitUntil(10_000) { talk.routed.size == 2 }
+            assertEquals(POWER_REQUEST, talk.routed.last().decisionContext?.originalUserTurn?.text)
+            waitForEvent(model, EventKind.TAKEN, "", POWER_TOPIC)
+        }
+    }
+
+    /** D2: a task screen on the stage makes no decision call. */
+    @Test fun aTaskScreenMakesNoDecisionCall() {
+        val talk = OfferTalk(template = appFilePlan("template/collect-stones")) { _, request -> decision(request, "screen", TASK_ANSWER) }
+        shell.live(talk) { _, model, _ ->
+            spoken(model, TASK, "d1")
+            assertEquals(TASK_HEAD, shownHead(model))
+            robot.waitUntil(10_000) { ideaCalls.size == 1 }
+            during(1_500) { assertEquals(0, decisions.size); assertFalse(acceptInTriggers()) }
+        }
+    }
+
+    /** D2: the walk through the steps of a new scene holds the decision call, and the offer goes out when the walk ends. */
+    @Test fun aWalkHoldsTheDecisionUntilItEnds() {
+        pick = { input -> listOfNotNull(idOf(input, BEE_TOPIC)) }
+        shell.live(OfferTalk(route = ::route)) { _, model, _ ->
+            spoken(model, SKY_REQUEST, "d1")
+            robot.waitUntil(20_000) { model.liveWalking }
+            robot.waitUntil(10_000) { ideaCalls.size == 1 }
+            during(1_500) { assertEquals(0, decisions.size) }
+            say(LAST_STEP, "d2", classified(USER_COMMAND, "go_to", 0.9), classified(USER_STEP, "3", 0.8))
+            robot.waitUntil(15_000) { "" to MARK + BEE_SENTENCE in socket.thinking() }
+            assertEquals(1, decisions.size)
+        }
+    }
+
+    /**
+     * M3, M4: with an offer that waits, a yes at 0.4, and a yes with a long question at 0.9, go to the routing step. The routing call lists the
+     * ready view of the hint, so it can still open it.
+     */
+    @Test fun aWeakYesAndAYesWithALongQuestionGoToTheRoutingStep() {
         for ((index, words) in listOf(YES to 0.4, YES_AND_QUESTION to 0.9).withIndex()) {
             val socket = FakeLiveTransport()
             val shell = TemplateShell(ShellFixture("offer-weak-$index"), robot, socket)
-            val talk = OfferTalk(route = ::kiteThenSky)
+            val talk = OfferTalk(route = ::route)
             try {
-                shell.live(talk) { _, model, _ ->
+                shell.live(talk) { _, _, _ ->
                     socket.say(KITE, "d1", 100)
-                    robot.waitUntil(30_000) { "" to MARK + OFFER in socket.thinking() }
+                    robot.waitUntil(30_000) { "" to MARK + SKY_SENTENCE in socket.thinking() }
                     socket.emit(inputDelta(words.first, 3_000, 3_500, "p2"))
                     socket.emit(liveDecision("p2", true, classified(USER_COMMAND, ACCEPT, words.second)))
                     socket.emit(liveDelegation("d2", 3_600))
                     robot.waitUntil(10_000) { talk.routed.size == 2 }
                     assertEquals(words.first, talk.routed.last().decisionContext?.originalUserTurn?.text)
+                    assertTrue(talk.routed.last().views.any { it.id == SKY_ID })
                 }
             } finally { shell.remove() }
         }
     }
 
-    /**
-     * Paths design 6.2 and O7: with a stop on the stage, the search text holds the title of the shown screen, the routing step gets the next stop
-     * with its bridge sentence, an offer with no sentence takes it, and «дальше» opens the stop with no routing call.
-     */
-    @Test fun aStopOffersTheNextStopAndNextOpensIt() {
-        val talk = OfferTalk { text, request ->
-            if (text == KITE) decision(request, "screen", KITE_ANSWER, KITE_ID) else decision(request, "answer", MORE_ANSWER, offer = SKY_ID)
-        }
-        shell.live(talk) { _, model, _ ->
-            spoken(model, KITE, "d1")
-            // The next hand-off reads the stage app, which the bridge sets when the answer completes.
-            robot.waitUntil(10_000) { model.stageToolId != null }
-            spoken(model, MORE, "d2")
-            val views = talk.routed.last().views
-            // O7: «А ещё что есть?» names nothing, and the title «Ветер и змей» of the stage finds the kite screen.
-            assertTrue(views.map { it.id }.toString(), views.any { it.id == KITE_ID })
-            val next = views.single { it.id == SKY_ID }
-            assertTrue(next.line.endsWith("The next stop after the shown screen, on the path test.paths.walk."))
-            robot.waitUntil(10_000) { "" to MARK + WALK_BRIDGE in socket.thinking() }
-            val routed = talk.routed.size
-            spoken(model, NEXT, "d3", classified(USER_COMMAND, "next", 0.9))
-            robot.waitUntil(10_000) { "d3" to MARK + SKY_OPENER in socket.commentary() }
-            assertEquals(SKY_HEAD, shownHead(model))
-            assertEquals(routed, talk.routed.size)
-        }
-    }
-
-    /**
-     * Paths design 6.2, views job fix 1: a routing decision that opens a stop and gives no offer gets the offer of the next stop with its bridge
-     * sentence when the view is visible, and «да» then opens the next stop with no routing call.
-     */
-    @Test fun aDirectOpenOfAStopOffersTheNextStop() {
-        val talk = OfferTalk { _, request -> decision(request, "screen", KITE_ANSWER, KITE_ID) }
-        shell.live(talk) { _, model, _ ->
-            spoken(model, KITE, "d1")
-            robot.waitUntil(10_000) { "" to MARK + WALK_BRIDGE in socket.thinking() }
-            assertTrue(acceptInTriggers())
-            val routed = talk.routed.size
-            spoken(model, YES, "d2", classified(USER_COMMAND, ACCEPT, 0.9))
-            robot.waitUntil(10_000) { "d2" to MARK + SKY_OPENER in socket.commentary() }
-            assertEquals(SKY_HEAD, shownHead(model))
-            assertEquals(routed, talk.routed.size)
-        }
-    }
-
-    /** Paths design 6.1, the refusal: a stop whose entry the base does not have is no view of the routing step. */
-    @Test fun aStopWithAnUnknownEntryIsNoView() {
-        useWithPath("test.paths.broken", KITE_ID to GONE_BRIDGE, "test.screens.gone" to null)
-        val talk = OfferTalk { text, request ->
-            if (text == KITE) decision(request, "screen", KITE_ANSWER, KITE_ID) else decision(request, "answer", MORE_ANSWER, offer = "test.screens.gone")
-        }
-        shell.live(talk) { _, model, _ ->
-            spoken(model, KITE, "d1")
-            // The next hand-off reads the stage app, which the bridge sets when the answer completes.
-            robot.waitUntil(10_000) { model.stageToolId != null }
-            spoken(model, MORE, "d2")
-            val views = talk.routed.last().views
-            assertTrue(views.any { it.id == SKY_ID })
-            assertFalse(views.any { it.id == "test.screens.gone" })
-            during(1_000) { assertFalse(socket.sent.any { GONE_BRIDGE in it }) }
-        }
-    }
-
-    /**
-     * Paths design 6.2 with a stepped stop (the paid walk of 2026-12-02): the host holds its offer of the next stop while the walk through steps
-     * runs (views design 7.3), a spoken command on the stop keeps it, and «дальше» then opens the next stop with no routing call.
-     */
-    @Test fun aWalkThroughStepsHoldsTheOfferOfTheNextStop() {
-        useWithPath("test.paths.sky_walk", KITE_ID to WALK_BRIDGE, SKY_ID to DAY_BRIDGE, DAY_ID to null)
-        val talk = OfferTalk { text, request ->
-            if (text == KITE) decision(request, "screen", KITE_ANSWER, KITE_ID) else decision(request, "answer", MORE_ANSWER, offer = SKY_ID)
-        }
-        shell.live(talk) { _, model, _ ->
-            spoken(model, KITE, "d1")
-            // The next hand-off reads the stage app, which the bridge sets when the answer completes.
-            robot.waitUntil(10_000) { model.stageToolId != null }
-            spoken(model, MORE, "d2")
-            robot.waitUntil(10_000) { "" to MARK + WALK_BRIDGE in socket.thinking() }
-            spoken(model, YES, "d3", classified(USER_COMMAND, ACCEPT, 0.9))
-            assertEquals(SKY_HEAD, shownHead(model))
-            robot.waitUntil(10_000) { model.liveWalking }
-            during(1_000) { assertFalse("" to MARK + DAY_BRIDGE in socket.thinking()) }
-            say(LAST_STEP, "d4", classified(USER_COMMAND, "go_to", 0.9), classified(USER_STEP, "3", 0.8))
-            robot.waitUntil(10_000) { "" to MARK + DAY_BRIDGE in socket.thinking() }
-            // «Дальше» opens the next stop only at the last step: the press of the command stores the step a moment after its sentence, and
-            // the controller refuses a new view while that press runs (widget_busy).
-            robot.waitUntil(10_000) { model.stageToolId?.let { ShownScreen.of(shell.stored(model, it))?.step?.index } == 3 && !model.tools.busy }
-            val routed = talk.routed.size
-            spoken(model, NEXT, "d5", classified(USER_COMMAND, "next", 0.9))
-            assertEquals(DAY_HEAD, shownHead(model))
-            assertEquals(routed, talk.routed.size)
-        }
-    }
-
-    /**
-     * O8, O9 (views job, part 1): on a stop of a path, the follow call of a voice-only turn gets the views of the turn with the next stop, and the
-     * offer of the next stop that the direct open gave (fix 1). A drawn follow screen keeps the stop and the offer that waits, and the host does
-     * not offer the stop again. A second voice-only turn keeps that offer, and «дальше» then opens the next stop with no routing call.
-     */
-    @Test fun aVoiceOnlyTurnOnAStopKeepsThePathAndOffersTheNextStop() {
-        val talk = OfferTalk { _, request -> decision(request, "screen", KITE_ANSWER, KITE_ID) }
-        talk.follow = CloudEvent.Follow("screen", "Змей и ветер", "")
-        shell.live(talk) { _, model, phases ->
-            spoken(model, KITE, "d1")
-            robot.waitUntil(10_000) { model.stageToolId != null }
-            val stop = model.stageToolId
-            robot.waitUntil(10_000) { "" to MARK + WALK_BRIDGE in socket.thinking() }
-            voiceOnly(WHY, WHY_ANSWER)
-            robot.waitUntil(10_000) { talk.follows.size == 1 }
-            val request = talk.follows.single()
-            assertTrue(request.views.map { it.id }.toString(),
-                request.views.singleOrNull { it.id == SKY_ID }?.line?.endsWith("The next stop after the shown screen, on the path test.paths.walk.") == true)
-            assertEquals(listOf(SKY_ID), request.offered)
-            assertEquals(SKY_ID, request.waitingOffer)
-            // The drawn screen of the follow call counts as none, because the stop stays.
-            robot.waitUntil(10_000) { phases.count { it == "follow:none" } == 1 }
-            assertEquals(stop, model.stageToolId)
-            assertEquals(1, socket.thinking().count { it.second == MARK + WALK_BRIDGE })
-            assertEquals(emptyList<CloudRequest>(), talk.calls)
-            talk.follow = CloudEvent.Follow("none", "", "")
-            voiceOnly(WHY_AGAIN, WHY_ANSWER)
-            robot.waitUntil(10_000) { phases.count { it == "follow:none" } == 2 }
-            assertEquals(SKY_ID, talk.follows.last().waitingOffer)
-            assertEquals(listOf(SKY_ID), talk.follows.last().offered)
-            val routed = talk.routed.size
-            spoken(model, NEXT, "d2", classified(USER_COMMAND, "next", 0.9))
-            assertEquals(SKY_HEAD, shownHead(model))
-            assertEquals(routed, talk.routed.size)
-            assertEquals(emptyList<CloudRequest>(), talk.calls)
-        }
-    }
-
-    /** O8: a follow screen that names a listed view opens that view with no routing call and no screen call. */
+    /** O8: a follow screen that names a listed view opens that view with no routing call and no screen call. The hinted view is listed. */
     @Test fun aFollowScreenWithAListedViewOpensIt() {
-        val talk = OfferTalk { _, request -> decision(request, "screen", KITE_ANSWER, KITE_ID) }
+        val talk = OfferTalk(route = ::route)
         talk.follow = CloudEvent.Follow("screen", "Солнце в небе", "", view = SKY_ID)
         shell.live(talk) { _, model, _ ->
-            spoken(model, KITE, "d1")
-            robot.waitUntil(10_000) { model.stageToolId != null }
+            kiteWithOffer(model, SKY_SENTENCE)
             val routed = talk.routed.size
             voiceOnly(WHY, WHY_ANSWER)
             robot.waitUntil(20_000) { model.stageToolId?.let { id -> appFileOf(model.tools.tools.first { it.id == id })?.startsWith(SKY_HEAD) } == true }
+            assertTrue(talk.follows.single().views.any { it.id == SKY_ID })
             assertEquals(routed, talk.routed.size)
             assertEquals(emptyList<CloudRequest>(), talk.calls)
+            waitForEvent(model, EventKind.TAKEN, SKY_ID)
         }
-    }
-
-    /** O8, the refusal: an offer of the follow call that the turn did not list reaches no voice, and the host offers the next stop instead. */
-    @Test fun anUnlistedFollowOfferReachesNoVoice() {
-        val talk = OfferTalk { _, request -> decision(request, "screen", KITE_ANSWER, KITE_ID) }
-        talk.follow = CloudEvent.Follow("none", "", "", offer = "test.screens.gone", offerText = OFFER)
-        shell.live(talk) { _, model, _ ->
-            spoken(model, KITE, "d1")
-            robot.waitUntil(10_000) { model.stageToolId != null }
-            voiceOnly(WHY, WHY_ANSWER)
-            robot.waitUntil(10_000) { "" to MARK + WALK_BRIDGE in socket.thinking() }
-            during(1_000) { assertFalse(socket.sent.any { OFFER in it }) }
-        }
-    }
-
-    /** The test base with a path [id] of [stops]: each stop is an entry and the bridge sentence to the next stop, or null. */
-    private fun useWithPath(id: String, vararg stops: Pair<String, String?>) {
-        val test = testContentBase()
-        val catalog = JSONObject(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().context.assets
-            .open("content/catalog.json").use { it.readBytes().decodeToString() })
-        catalog.getJSONArray("entries").put(JSONObject().put("id", id).put("kind", "path")
-            .put("names", JSONObject().put("en", org.json.JSONArray().put(id))).put("line", JSONObject().put("en", "A test path"))
-            .put("stops", org.json.JSONArray(stops.mapIndexed { index, (entry, bridge) ->
-                JSONObject().put("id", "s$index").put("entry", entry).put("domain", "physics")
-                    .apply { bridge?.let { put("bridge", JSONObject().put("ru", it).put("en", "Next?")) } }
-            })))
-        use(ContentBase(catalog.toString()) { path -> checkNotNull(test.open(path)) { path } })
     }
 
     /** F1 to F3: a direct answer at 0.7 or more opens the view before the routing reply, and the same view of the routing step keeps it. */
@@ -418,7 +508,7 @@ class OfferRehearsalTest {
     /** F3: when the routing step gives no screen, the early view leaves the stage, and the chat keeps no card of it. */
     @Test fun anEarlyViewLeavesWhenTheRoutingStepGivesNoScreen() {
         ViewDecider.decide = { _, _, _, _ -> KITE_ID to 0.95 }
-        val talk = OfferTalk(held = true) { _, request -> decision(request, "answer", MORE_ANSWER) }
+        val talk = OfferTalk(held = true) { _, request -> decision(request, "answer", OTHER_ANSWER) }
         shell.live(talk) { _, model, _ ->
             socket.say(KITE, "d1", 100)
             robot.waitUntil(20_000) { model.stageToolId != null }
@@ -435,29 +525,50 @@ class OfferRehearsalTest {
     }
 
     private companion object {
-        // The word search of the test base lists the sky screen for «солнцу в небе», so the routing step can offer it (O1 refuses an unlisted offer).
-        const val KITE = "Покажи, как ветер поднимает змея к солнцу в небе"
+        const val KITE = "Покажи, как ветер поднимает змея"
         const val KITE_ID = "test.screens.kite_wind"
         const val KITE_HEAD = "scene(\"Ветер и змей\", lang=\"ru\", palette=\"blue\")"
         const val KITE_ANSWER = "Вот змей на ветру."
         const val SKY_ID = "test.screens.sky_steps"
         const val SKY_HEAD = "picture(\"Солнце в небе\", lang=\"ru\")"
         const val SKY_ANSWER = "Вот Солнце в небе."
-        const val SKY_OPENER = "Хочешь проследить за Солнцем?"
-        const val OFFER = "Хочешь посмотреть, как Солнце идёт по небу?"
+        const val SKY_OPENER = "Вот путь Солнца по небу за один день."
+        const val SKY_TOPIC = "солнце в небе"
+        const val SKY_SENTENCE = "Кстати, Солнце за день проходит по небу целую дугу, и это можно проследить."
+        const val SKY_REQUEST = "Покажи солнце в небе"
+        val SKY_IDEA = Triple(SKY_TOPIC, SKY_SENTENCE, SKY_REQUEST)
+        const val BEE_TOPIC = "глаза пчелы"
+        const val BEE_SENTENCE = "А у пчелы целых пять глаз, и их можно разглядеть поближе."
+        const val BEE_REQUEST = "Покажи глаза пчелы"
+        val BEE_IDEA = Triple(BEE_TOPIC, BEE_SENTENCE, BEE_REQUEST)
+        const val SKY_LINE = "Три шага показывают путь Солнца по небу"
+        const val POWER_TOPIC = "солнечные батареи"
+        const val POWER_SENTENCE = "Солнечные батареи на крышах превращают солнечный свет в электричество."
+        const val POWER_REQUEST = "Покажи, как Солнце в небе заряжает солнечные батареи"
+        val POWER_IDEA = Triple(POWER_TOPIC, POWER_SENTENCE, POWER_REQUEST)
+        const val TASK = "Дай задачку про камешки"
+        const val TASK_ANSWER = "Вот задачка."
+        const val TASK_HEAD = "collect(\"Собери 5\", lang=\"ru\", palette=\"green\")"
+        const val OTHER_ANSWER = "Хороший вопрос, вот ответ."
         const val YES = "Да"
-        const val YES_AND_QUESTION = "Да, а почему небо синее?"
-        const val MORE = "А ещё что есть?"
-        const val MORE_ANSWER = "Есть ещё путь Солнца по небу."
-        const val NEXT = "Дальше"
-        const val WALK_BRIDGE = "Хочешь проследить путь Солнца по небу?"
-        const val GONE_BRIDGE = "Хочешь посмотреть то, чего нет?"
-        const val DAY_ID = "space.sky.day_parts"
-        const val DAY_HEAD = "scene(\"Части суток\", lang=\"ru\", palette=\"blue\")"
-        const val DAY_BRIDGE = "Хочешь посмотреть, как меняется небо от утра до ночи?"
+        const val SHOW = "Покажи"
+        const val HOW_SUN = "А как оно идёт по небу?"
+        const val NO = "Не надо"
+        const val YES_AND_QUESTION = "Да, а почему небо синее днём и красное вечером?"
         const val LAST_STEP = "Покажи третий шаг"
         const val WHY = "А почему змей не падает?"
-        const val WHY_AGAIN = "А если ветер стихнет?"
         const val WHY_ANSWER = "Ветер давит на змея снизу и держит его."
+        val QUESTIONS = listOf("А почему змей не падает?", "А из чего делают змея?", "А как высоко он летит?", "А почему дует ветер?",
+            "А где самый сильный ветер?", "А что такое ураган?", "А как летает птица?")
+
+        fun sentence(index: Int) = "Кстати, про тему $index есть кое-что интересное."
+
+        /** The answer of the idea call with the ideas (topic, sentence, request), each an own idea of the call. */
+        fun ideasOf(vararg ideas: Triple<String, String, String>) = JSONObject().put("ideas", JSONArray(ideas.map { (topic, sentence, request) ->
+            JSONObject().put("topic", topic).put("sentence", sentence).put("request", request).put("liked", 0)
+        })).toString()
+
+        /** The neutral id of the line of [topic] in the input of the decision call, or null. */
+        fun idOf(input: String, topic: String) = input.lines().firstOrNull { it.substringAfter(": ").startsWith("$topic. ") }?.substringBefore(':')
     }
 }

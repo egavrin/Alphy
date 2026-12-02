@@ -364,7 +364,7 @@ test("R1: a checked scene goes to the catalog with its actions, its textures, an
   expect([row.faults, status]).toEqual([[], "checked"]);
   const bytes = (name) => readFileSync(join(TEST, GLOBE, name)), hash = (data) => createHash("sha256").update(data).digest("hex");
   const item = catalogEntries(list.find(([path]) => path === join(root, "index/catalog.json"))[1])[0];
-  expect(item).toMatchObject({ id: "test.scenes.globe", kind: "scene", contract: 1, opener: { en: "Do you want to turn the globe?" },
+  expect(item).toMatchObject({ id: "test.scenes.globe", kind: "scene", contract: 1, opener: { en: "This is a globe. Turn it with your finger." },
     actions: [{ id: "tilt", names: { ru: "Наклонить", en: "Tilt" } }],
     file: { path: "entries/test/scenes/globe/scene.js", bytes: bytes("scene.js").length, sha256: hash(bytes("scene.js")) },
     textures: [{ slot: "surface", source: { made: "drawn", credit: "Alphy test drawing", link: "" },
@@ -419,8 +419,7 @@ test("R2: the example scene of content/GUIDE.md is the test globe, byte for byte
   expect(section).toContain(JSON.stringify(read(join(TEST, GLOBE, "entry.json")).textures[0].slot));
 });
 
-const TWIN = "scenes/globe_twin", SKY = "screens/sky_steps", WALK = "paths/walk", SHORT = "paths/short";
-const PATH_VIEWS = [GLOBE, TWIN, "things/kite", "screens/kite_wind", SKY];
+const TWIN = "scenes/globe_twin", SKY = "screens/sky_steps";
 
 test("a scene shares the checked code and copies its own texture and data", async () => {
   const { root, assets } = base(GLOBE, TWIN);
@@ -477,65 +476,15 @@ test("a shared scene with bad code or data stays filled and names the fault", as
   }
 });
 
-test("checked paths keep their stops and crosses in the catalog and copy no file", async () => {
-  const { root, assets, at } = base(...PATH_VIEWS, WALK, SHORT);
+test("a misfiled entry cannot replace a scene with the same id", async () => {
+  const { root, at } = base(GLOBE, TWIN);
   try {
-    const results = await checkBase(root), list = outputs(results, root, assets);
-    const items = catalogEntries(list.find(([path]) => path === join(root, "index/catalog.json"))[1]);
-    for (const dir of [WALK, SHORT]) {
-      const { status, recipe, file, ...entry } = read(at(dir));
-      const row = results.find((one) => one.entry.id === entry.id);
-      expect([row.faults, statusOf(row)]).toEqual([[], "checked"]);
-      expect(items.find((one) => one.id === entry.id)).toEqual({ ...entry, ...read(join(root, "entries/test", dir, "path.json")) });
-    }
-    expect(list.filter(([path]) => path.startsWith(join(assets, "entries/test/paths")))).toEqual([]);
-  } finally { rmSync(root, { recursive: true }); }
-});
-
-test("a path with a bad stop or cross stays filled and names the fault", async () => {
-  const cases = [
-    [WALK, "stops.globe: the base has no checked view test.scenes.missing", (path) => { path.stops[0].entry = "test.scenes.missing"; }],
-    [WALK, "stops.globe: it needs a bridge to the next stop", (path) => { delete path.stops[0].bridge; }],
-    [WALK, "stops.twin: the last stop has no bridge", (path) => { path.stops.at(-1).bridge = path.stops[0].bridge; }],
-    [SHORT, "crosses.0: the path test.paths.walk has no stop missing", (path) => { path.crosses[0].stop = "missing"; }],
-  ];
-  for (const [dir, fault, change] of cases) {
-    const { root } = base(...PATH_VIEWS, WALK, SHORT);
-    try {
-      const file = join(root, "entries/test", dir, "path.json"), path = read(file);
-      change(path);
-      write(file, path);
-      const row = (await checkBase(root)).find((one) => one.dir === `test/${dir}`);
-      expect([statusOf(row), row.index, row.faults]).toEqual(["filled", null, [fault]]);
-    } finally { rmSync(root, { recursive: true }); }
-  }
-});
-
-test("a path with only scene stops is checked without screens", async () => {
-  const { root } = base(GLOBE, TWIN, WALK);
-  try {
-    const file = join(root, "entries/test", WALK, "path.json"), { stops } = read(file);
-    write(file, { stops: [stops[0], stops[3]] });
-    const row = (await checkBase(root)).find((one) => one.dir === `test/${WALK}`);
-    expect([row.faults, statusOf(row), row.index?.stops]).toEqual([[], "checked", [stops[0], stops[3]]]);
-  } finally { rmSync(root, { recursive: true }); }
-});
-
-test("a misfiled entry cannot replace a scene or path with the same id", async () => {
-  const { root, at } = base(GLOBE, TWIN, WALK);
-  try {
-    const file = join(root, "entries/test", WALK, "path.json"), { stops } = read(file);
-    write(file, { stops: [stops[0], stops[3]] });
-    for (const [dir, id] of [[GLOBE, "test.scenes.wrong"], [WALK, "test.paths.wrong"]]) {
-      const entry = read(at(dir)), folder = copyEntry(root, dir, { id });
-      write(join(folder, "entry.json"), entry);
-      const [area, topic, name] = entry.id.split(".");
-      cpSync(join(TEST, dir), join(root, "entries", `${area}.${topic}`, name), { recursive: true });
-    }
-    const results = await checkBase(root);
-    const twin = results.find((one) => one.dir === `test/${TWIN}`), walk = results.find((one) => one.dir === `test/${WALK}`);
+    const entry = read(at(GLOBE)), folder = copyEntry(root, GLOBE, { id: "test.scenes.wrong" });
+    write(join(folder, "entry.json"), entry);
+    const [area, topic, name] = entry.id.split(".");
+    cpSync(join(TEST, GLOBE), join(root, "entries", `${area}.${topic}`, name), { recursive: true });
+    const twin = (await checkBase(root)).find((one) => one.dir === `test/${TWIN}`);
     expect(twin.index?.file.path).toBe("entries/test/scenes/globe/scene.js");
-    expect(walk.index?.stops).toEqual([stops[0], stops[3]]);
   } finally { rmSync(root, { recursive: true }); }
 });
 

@@ -674,7 +674,7 @@ internal class PhotoTalk(private val template: String = photosFile(), private va
         val photosListed = photosView && request.views.any { it.id == ChatToolReply.PHOTOS }
         emit(CloudEvent.RoundComplete(when (request.decisionContext?.originalUserTurn?.text) {
             WOMBAT, HEART -> JSONObject(chatDecision("screen", "У вомбата коренастое тело.", "What a wombat looks like")).put("show", false)
-                .apply { if (photosListed) put("view", ChatToolReply.PHOTOS).put("offer", "").put("offer_text", "") }.toString()
+                .apply { if (photosListed) put("view", ChatToolReply.PHOTOS) }.toString()
             TemplateTalk.CHANGE_REQUEST -> chatDecision("refine", "Готово.", TemplateTalk.CHANGE_BRIEF)
             else -> chatDecision("answer", "Fixture response")
         }, false))

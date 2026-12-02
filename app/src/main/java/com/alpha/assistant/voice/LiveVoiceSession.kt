@@ -74,10 +74,12 @@ internal fun afterCovered(heard: String, sentence: String): String =
  * The timers of spec 5.8 and 5.4.5. A user turn also ends after [turnGapMs] without input transcript deltas. A reply of Alphy ends
  * after [replyGapMs] of silent stream audio after its last voiced chunk, counted in samples, or after [replyGapMs] without any chunk
  * (rulings R24 and R27). The live check heard 600 ms silent runs inside a reply and a 900 ms run between two replies. A running
- * hand-off holds off the [silenceMs] end for at most [handOffHoldMs] after the last user speech or Alphy output (ruling R38).
+ * hand-off holds off the [silenceMs] end for at most [handOffHoldMs] after the last user speech or Alphy output (ruling R38). A user turn that
+ * ends by its gap and gets no output and no hand-off within [unansweredMs] is unanswered ([LiveVoiceHost.unanswered]).
  */
 internal data class LiveTiming(val startedMs: Long = 10_000, val silenceMs: Long = 60_000, val firstSpeechMs: Long = 10_000,
-    val requestWaitMs: Long = 500, val turnGapMs: Long = 1_200, val replyGapMs: Long = 800, val handOffHoldMs: Long = 180_000)
+    val requestWaitMs: Long = 500, val turnGapMs: Long = 1_200, val replyGapMs: Long = 800, val handOffHoldMs: Long = 180_000,
+    val unansweredMs: Long = 8_000)
 
 /** The chat side of the voice mode. The session calls it on the main thread only. */
 internal interface LiveVoiceHost {
@@ -109,6 +111,8 @@ internal interface LiveVoiceHost {
     fun appended(eventId: String)
     /** Once at the end of each reply, as [LiveTiming] defines it. [endMs] is [LiveTranscript.outputEndMs]. */
     fun outputEnded(endMs: Long)
+    /** Once for a user turn that ended by its gap and got no output and no hand-off within [LiveTiming.unansweredMs]. */
+    fun unanswered() {}
     fun ended(status: String, settingsRequired: Boolean)
 }
 
@@ -222,6 +226,10 @@ internal class LiveVoiceSession(
     private var silenceJob: Job? = null
     private var firstJob: Job? = null
     private var gapJob: Job? = null
+    /** The timer of a user turn that nothing answers yet ([LiveTiming.unansweredMs]). */
+    private var unansweredJob: Job? = null
+    /** The present user turn has a hand-off: GPT-Live can hand a turn over before its gap ends, and such a turn is answered. */
+    private var handedOff = false
     private var replyJob: Job? = null
     // The playback worker reads it: a flush or an end drops the chunks that still wait for play().
     @Volatile private var playback = 0
@@ -241,7 +249,7 @@ internal class LiveVoiceSession(
         transcript = LiveTranscript(); detector = BargeInDetector(); waiting = null; tolerated.clear()
         started = false; userMuted = false; awayMuted = false; captureMuted = false; dropping = false; interrupted = false
         playbackSeenMs = Long.MIN_VALUE; held.clear(); touchDownMs = null; touchOpenMs = 0L
-        inputOpen = false; lastInputEndMs = null; endedByOutput = false; received.clear(); queuedFrames = 0; skippedFrames.set(0); quietMs = 0; lastChunkNanos = 0; lastChunkMs = 0
+        inputOpen = false; lastInputEndMs = null; endedByOutput = false; handedOff = false; received.clear(); queuedFrames = 0; skippedFrames.set(0); quietMs = 0; lastChunkNanos = 0; lastChunkMs = 0
         skipSentence = null; endSkip(); sinceSentence = ""
         active = true; status = ""; phase = LivePhase.CONNECTING
         scope.launch {
@@ -409,12 +417,15 @@ internal class LiveVoiceSession(
         return id
     }
 
-    /** Replaces the classifier triggers of the session: with accept while an offer waits (views plan M2). Nothing when the classifier is off. */
-    fun updateTriggers(accept: Boolean) {
+    /**
+     * Replaces the classifier triggers of the session: with the [hint] that waits, and the two [options] of an offer of two (next-step design 5a, 6).
+     * Nothing when the classifier is off.
+     */
+    fun updateTriggers(hint: String?, options: List<String> = emptyList()) {
         if (!started || !classifierOn) return
         val id = LiveProtocol.newId()
         classifierIds += id
-        send(LiveProtocol.triggersUpdate(id, LiveProtocol.triggers(accept)))
+        send(LiveProtocol.triggersUpdate(id, LiveProtocol.triggers(hint, options)))
     }
 
     fun deleteItem(itemId: String) {
@@ -455,6 +466,7 @@ internal class LiveVoiceSession(
         generation++
         active = false; started = false; this.status = status; this.settingsRequired = settingsRequired; userSpeaking = false; level = 0f; waiting = null; tolerated.clear()
         speech = ""
+        unansweredJob?.cancel(); unansweredJob = null
         // An open reply of this session must not count as open in the next one.
         replyJob?.cancel(); held.clear()
         cancelOnset(); skipSentence = null; endSkip()
@@ -494,7 +506,7 @@ internal class LiveVoiceSession(
                 // The voice can begin its reply, or go on with a narration, before the last caption piece of a phrase comes. A piece of
                 // the same speech run (SPEECH_RUN_GAP_MS) is no new turn of the host.
                 val joins = endedByOutput && lastInputEndMs?.let { event.startMs - it <= SPEECH_RUN_GAP_MS } == true
-                if (!inputOpen && event.delta.isNotBlank()) { inputOpen = true; endedByOutput = false; if (!joins) host?.inputStarted() }
+                if (!inputOpen && event.delta.isNotBlank()) { inputOpen = true; endedByOutput = false; if (!joins) { handedOff = false; host?.inputStarted() } }
                 if (event.delta.isNotBlank()) lastInputEndMs = event.endMs
                 host?.inputText(event.delta, event.eventId)
                 refresh()
@@ -502,8 +514,19 @@ internal class LiveVoiceSession(
                 val began = SystemClock.uptimeMillis() - (event.endMs - event.startMs)
                 transcript.input(event.delta, event.startMs, event.endMs, playbackSeenMs >= began || interrupted)
                 interrupted = false
+                unansweredJob?.cancel()
                 gapJob?.cancel()
-                gapJob = after(timing.turnGapMs) { inputOpen = false; endedByOutput = false; turn(transcript.endTurn()) }
+                gapJob = after(timing.turnGapMs) {
+                    inputOpen = false; endedByOutput = false
+                    val ended = transcript.endTurn()
+                    // Fix 2 (review I3): a barge-in that GPT-Live did not take as speech keeps its reply open, so with no end of the drop here
+                    // the answer, which starts inside the reply gap, would be dropped whole. A turn that an output piece ends keeps the drop:
+                    // the audio after that piece can be the rest of the interrupted reply (ruling R34).
+                    if (ended != null) dropping = false
+                    turn(ended)
+                    // Fix 3 of the next-step job: a turn that nothing answers gets one host line.
+                    if (ended != null && !handedOff) unansweredJob = after(timing.unansweredMs) { unansweredJob = null; host?.unanswered() }
+                }
             }
             is LiveEvent.OutputTranscript -> {
                 host?.outputPiece(event.eventId)
@@ -527,6 +550,7 @@ internal class LiveVoiceSession(
                 sinceSentence = afterSentenceEnd(sinceSentence + event.delta)
                 // An empty delta must not empty the line, or the strip would lose its place.
                 if (event.delta.isNotEmpty()) {
+                    unansweredJob?.cancel()
                     replyEnded = false
                     if (skipText) skipPiece(event.delta, event.startMs, event.endMs, replyStart) else said(event.delta, event.startMs, event.endMs, replyStart)
                 }
@@ -608,6 +632,7 @@ internal class LiveVoiceSession(
             refresh()
             return
         }
+        unansweredJob?.cancel()
         // The next reply starts at a voiced chunk after the last reply has ended, once the user has stopped (spec 5.4.5).
         if (dropping && !open && !detector.userSpeaking) { dropping = false; interrupted = false }
         val onset = quietMs + gapMs >= ONSET_QUIET_MS
@@ -677,6 +702,8 @@ internal class LiveVoiceSession(
     private fun speaking() = replyJob?.isActive == true || live?.playbackActive == true
 
     private fun delegation(event: LiveEvent.Delegation) {
+        unansweredJob?.cancel()
+        handedOff = true
         waiting?.let { handOff(it, transcript.request(it.offsetMs)) }
         val request = transcript.request(event.offsetMs)
         if (request.isNotEmpty()) { handOff(event, request); return }

@@ -59,6 +59,12 @@ import com.alpha.assistant.semantic.LibraryEntry
 import com.alpha.assistant.tools.three.ThreeSceneWebView
 import com.alpha.assistant.cloud.FollowDecision
 import com.alpha.assistant.cloud.ViewDecider
+import com.alpha.assistant.next.Candidate
+import com.alpha.assistant.next.Event
+import com.alpha.assistant.next.EventKind
+import com.alpha.assistant.next.InterestProfile
+import com.alpha.assistant.next.Interests
+import com.alpha.assistant.next.NextCandidates
 import com.alpha.assistant.semantic.LibraryQuery
 import com.alpha.assistant.semantic.LibrarySearch
 import com.alpha.assistant.semantic.ContentBase
@@ -90,6 +96,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -138,6 +145,13 @@ internal typealias LiveVoiceFactory = (Application, CoroutineScope) -> LiveVoice
 private val okHttpLive by lazy { OkHttpLiveTransport() }
 /** The photo card goes when no photo came within this time of the start of its call (photo card plan, R2). */
 private const val PHOTO_WAIT_MS = 8_000L
+/** The idea call of a next step gives nothing after this time (next-step design 11). */
+private const val IDEAS_MS = 15_000L
+/** The decision of a next step waits at most this long for the idea call, then goes on with no ideas (review focus of the plan). */
+private const val IDEAS_WAIT_MS = 3_000L
+/** The earlier spoken turns of the idea call, and the strongest interests and the views of each that are interest candidates. */
+private const val IDEA_TURNS = 4
+private const val INTEREST_SOURCES = 2
 /** The photo card goes when its request shows no screen of photos within this time, such as after a failed build (Alpha 39). */
 private const val PHOTO_SCREEN_WAIT_MS = 90_000L
 
@@ -219,9 +233,6 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     /** The work card of the stage and the plan card that left it (plan "one scene", decision 21). */
     internal val liveWorkCard: String? get() = liveBridge?.workCard
     internal val liveHiddenPlan: String? get() = liveBridge?.hiddenPlan
-    /** The next change of the stage is a move along a path (paths design 6.3). */
-    internal val livePathMove: Boolean get() = liveBridge?.pathMove == true
-    internal fun livePathMoved() { liveBridge?.pathMoved() }
     /** The uptime until which a screen or an app that Alphy opens is expected in front (spec 5.8.1, [expectAlphyScreen]). */
     internal var alphyScreenUntil = 0L
     /** The activity class that started the voice mode. The shell and the assistant sheet share this model ([ownsLiveVoice]). */
@@ -360,31 +371,109 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * The views of a spoken request for its routing call (views spec 7.2): the stored scenes and the ready screens that its search found, each as
      * one line with its id, its kind, its line, and the actions of a scene. The routing step can open one with no screen call.
      */
-    private suspend fun storedViews(library: LibraryQuery?, stageId: String?, photos: Boolean = false): List<ChatToolReply.StoredView> {
+    private suspend fun storedViews(library: LibraryQuery?, photos: Boolean = false): List<ChatToolReply.StoredView> {
         val found = LibrarySearch.within(library)
         val (base, scenes) = withContext(Dispatchers.IO) { ContentBase.get(getApplication()) to ThreeSceneWebView.available() }
-        // O2 and paths design 6.2: the offer that waits, and the next stop and the cross links of the stop on the stage with their bridge sentences.
-        val links = stageId?.let(viewEntries::get)?.let { base.nextStops(it, scenes) + base.crossLinks(it, scenes) }.orEmpty()
         val listed = found.viewLines(base)
-        val waiting = liveBridge?.takeIf { liveVoice.active }?.waiting?.view?.let { id -> (links + listed).find { it.id == id } ?: base.storedView(id, scenes) }
+        // The ready options of the hint that waits or that this turn passed, so a yes that the classifier missed opens the hinted view.
+        val hinted = liveBridge?.takeIf { liveVoice.active }?.hintedViews().orEmpty()
+            .mapNotNull { id -> listed.find { it.id == id } ?: base.storedView(id, scenes) }
         // O6: the screen of web photos is a view when the photo search of the request is ready.
-        return (listOfNotNull(waiting) + links + listed + listOfNotNull(ChatToolReply.photosView.takeIf { photos })).distinctBy { it.id }
+        return (hinted + listed + listOfNotNull(ChatToolReply.photosView.takeIf { photos })).distinctBy { it.id }
     }
 
-    /** The entry of each stored view that this app run opened, by its app id (paths design 6.2): a stop on the stage gets the links of its path. */
+    /** The entry of each stored view that this app run opened, by its app id: the view on the stage is no candidate of the next step (C2). */
     private val viewEntries = HashMap<String, String>()
+
+    /** The entry of the stored view [toolId] that this app run opened, or null. */
+    internal fun viewEntry(toolId: String?): String? = toolId?.let(viewEntries::get)
+
+    /** The profile of the person (next-step design 4): one private store of events on the phone. */
+    internal val interests = InterestProfile(application,
+        if (store.databaseName == "alpha.db") "alpha-interests.db" else "${store.databaseName}-interests.db")
+
+    /**
+     * I1, I2, C3: starts the idea call when the turn of the person ends (fix list 1), beside the routing step or the voice, so the ideas are ready
+     * when the voice ends its answer. The call gets the earlier spoken turns, the [words] of the person, the [topic] on the stage, the interest
+     * lines of the profile, and the lines of the interest entries as liked topics, and no answer text. It runs on the fast tier of the voice path.
+     * [lastQuestion]: the last offer of the talk was a question (F1). [since]: the start of the talk, whose offers are no candidates. Each idea comes
+     * with its ready entry: the entry of its liked topic, else the entry that its words name in the base, each only when the entry shows what the
+     * idea promises ([NextCandidates.shown]), else null. A failure or a late call gives no ideas.
+     */
+    internal fun startIdeas(words: String, topic: String?, lastQuestion: Boolean, since: Long): Deferred<List<Pair<NextIdeas.Idea, String?>>> {
+        // The turns before this one: the turn of the person is not in the chat yet.
+        val before = ChatToolReply.spokenContext(snapshot.selected?.messages.orEmpty()).takeLast(IDEA_TURNS)
+        val started = android.os.SystemClock.elapsedRealtime()
+        return viewModelScope.async {
+            try {
+                withTimeoutOrNull(IDEAS_MS) {
+                    val events = interests.events()
+                    val now = interests.clock()
+                    val language = if (words.any { Character.UnicodeBlock.of(it) == Character.UnicodeBlock.CYRILLIC }) "ru" else "en"
+                    val base = withContext(Dispatchers.IO) { ContentBase.get(getApplication()) }
+                    val search = LibrarySearch.get(getApplication())
+                    val interest = Interests.strongest(events, now, INTEREST_SOURCES)
+                        .flatMap { event -> search.found(event.text, scenes = true).views.take(INTEREST_SOURCES).map { it.id } }
+                    val liked = NextCandidates.liked(base, interest, language, viewEntry(stageToolId), offered(events, since), Interests.seen(events, now),
+                        INTEREST_SOURCES)
+                    val key = withContext(Dispatchers.IO) { keys.cloudKey(getApplication()) }
+                    val request = NextIdeas.request(before + CloudTurn("user", words.trim()), topic, Interests.lines(events, now), liked.map { it.second })
+                    NextIdeas.parse(NextIdeas.ask(key, request, CloudSession(priority = true)), lastQuestion, liked.size).map { idea ->
+                        val entry = liked.getOrNull(idea.liked - 1)?.first ?: search.named("${idea.topic}. ${idea.request}").firstOrNull()?.id
+                        idea to NextCandidates.shown(getApplication(), base, entry, idea, language)
+                    }
+                }.orEmpty().also { android.util.Log.i("AlphyNext", "ideas ${it.size} in ${android.os.SystemClock.elapsedRealtime() - started} ms") }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (failure: Exception) {
+                android.util.Log.w("AlphyNext", "idea call failed: ${(failure as? CloudFailure)?.code ?: failure.javaClass.simpleName}")
+                emptyList()
+            }
+        }
+    }
+
+    /** The entries and the topic keys of the offers of this talk, since [since] (C2). */
+    private fun offered(events: List<Event>, since: Long): Set<String> =
+        events.filter { it.kind == EventKind.OFFER && it.at >= since }.flatMap { listOf(it.ref, NextCandidates.key(it.text)) }.filterTo(HashSet()) { it.isNotEmpty() }
+
+    /**
+     * The next step after an answer to [words] (next-step design 5 and 6): the short list of the [ideas], then one decision call. [since]: the
+     * start of the talk, whose offers are no candidates. Empty for no offer: an empty list makes no call (D2), and a failed or late call gives none.
+     */
+    internal suspend fun nextOffer(words: String, ideas: Deferred<List<Pair<NextIdeas.Idea, String?>>>?, since: Long): List<Candidate> = try {
+        val stage = stageToolId
+        val events = interests.events()
+        val found = withTimeoutOrNull(IDEAS_WAIT_MS) { ideas?.await() }.orEmpty()
+        val candidates = NextCandidates.build(found, viewEntry(stage), offered(events, since), Interests.seen(events, interests.clock()))
+        android.util.Log.i("AlphyNext", "next step: ideas ${found.size}, candidates ${candidates.size}")
+        if (candidates.isEmpty()) emptyList() else {
+            val topic = stage?.let { id -> tools.tools.find { it.id == id } }?.let { ShownScreen.of(it)?.title }
+            val input = NextStepDecider.input(words, topic, Interests.rhythm(events).map { it.name.lowercase() }, NextCandidates.lines(candidates))
+            val key = withContext(Dispatchers.IO) { keys.cloudKey(getApplication()) }
+            val picks = withTimeoutOrNull(NextStepDecider.WAIT_MS) { NextStepDecider.decide(key, input, candidates.map { it.id }, CloudSession()) }.orEmpty()
+            picks.mapNotNull { id -> candidates.find { it.id == id } }
+        }
+    } catch (cancel: CancellationException) {
+        throw cancel
+    } catch (failure: Exception) {
+        android.util.Log.w("AlphyNext", "next step failed: ${(failure as? CloudFailure)?.code ?: failure.javaClass.simpleName}")
+        emptyList()
+    }
+
+    /** The hint [sentence] ends the answer [messageId] in the chat too, so the routing step of the next turn reads what the voice offered. */
+    internal fun endAnswerWith(messageId: String, sentence: String) {
+        val conversation = snapshot.conversations.find { c -> c.messages.any { it.id == messageId } } ?: return
+        val updated = conversation.copy(messages = conversation.messages.map {
+            if (it.id == messageId) it.copy(text = "${it.text.trimEnd()} $sentence".trim()) else it
+        })
+        replace(updated)
+        if (conversation.id !in unsavedPairChats) persist { store.updateConversation(updated) }
+    }
 
     /** The opener of the entry [view] in [language], else in English (views plan M3), or null. */
     internal fun viewOpener(view: String, language: String): String? = ContentBase.get(getApplication()).entry(view)?.optJSONObject("opener")
         ?.let { it.optString(language).ifBlank { it.optString("en") } }?.takeIf { it.isNotBlank() }
 
-    /** The entry of the stored view [toolId] when it is a stop of a path (views plan O9), else null. */
-    internal fun stopEntry(toolId: String?): String? =
-        toolId?.let(viewEntries::get)?.takeIf { entry -> ContentBase.get(getApplication()).isStop(entry) }
-
-    /** The next stop of the path of the stop [view], with its bridge sentence, or null (paths design 6.2). */
-    internal fun nextStop(view: String): ChatToolReply.StoredView? =
-        ContentBase.get(getApplication()).nextStops(view, ThreeSceneWebView.available()).firstOrNull()
 
     /**
      * Opens the offered view [view] with no routing call (views plan M3): the chat keeps [words] and [opener] as one turn, and its message builds
@@ -611,17 +700,17 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 val screen = stage?.let { ShownScreen.of(it, tools.privateResults(it.id), liveActions, text(R.string.stage_continue_steps)) }
                 val conversation = snapshot.conversations.find { it.id == pair.conversationId } ?: return@launch
                 val said = conversation.messages.find { it.id == pair.assistantId }?.text?.trim().orEmpty()
-                // O8: the views of the turn, as for a routing call: the search of the words with the title of the stage, and the links of a stop.
-                val views = storedViews(LibrarySearch.start(getApplication(), listOfNotNull(userText, screen?.title).joinToString(". ")), stage?.id)
+                // O8: the views of the turn, as for a routing call: the search of the words with the title of the stage.
+                val views = storedViews(LibrarySearch.start(getApplication(), listOfNotNull(userText, screen?.title).joinToString(". ")))
                 val request = CloudRequest(listOfNotNull(CloudTurn("user", userText), said.takeIf { it.isNotEmpty() }?.let { CloudTurn("assistant", it) }),
                     false, "", shownScreen = screen?.line(), spokenContext = ChatToolReply.spokenContext(conversation.messages.takeWhile { it.id != pair.userId }),
-                    views = views, offered = bridge.offered.toList(), waitingOffer = bridge.waiting?.view, follow = true, voice = voice.settings.liveVoice)
+                    views = views, follow = true, voice = voice.settings.liveVoice)
                 val key = withContext(Dispatchers.IO) { keys.cloudKey(getApplication()) }
                 var follow: CloudEvent.Follow? = null
                 withContext(Dispatchers.IO) { provider.respond(key, request, session) { if (it is CloudEvent.Follow) follow = it } }
                 val event = follow ?: return@launch
                 val decision = FollowDecision.decode(event, screen?.controls?.map { control -> control.label }.orEmpty(), views.mapTo(HashSet()) { it.id })
-                if (followSession === session && liveBridge === bridge && liveVoice.active) bridge.followed(decision, pair, stage?.id, views, event.offer, event.offerText)
+                if (followSession === session && liveBridge === bridge && liveVoice.active) bridge.followed(decision, pair, stage?.id)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (failure: Exception) {
@@ -2175,7 +2264,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 }
                 // The views of a spoken request go to its routing call (views spec 7.2). A follow screen gets none.
                 val photosReady = request.photosNow != null && withContext(Dispatchers.IO) { (provider as? CloudSearchProvider)?.canSearchPictures() == true }
-                val views = if (voiceScreen && follow == null) storedViews(request.library, stage?.id, photosReady) else emptyList()
+                val views = if (voiceScreen && follow == null) storedViews(request.library, photosReady) else emptyList()
                 val talk = liveBridge?.takeIf { liveVoice.active && views.isNotEmpty() }
                 val viewIds = views.mapTo(HashSet()) { it.id }
                 // The fast open is for the stored views: the routing step judges web photos.
@@ -2214,7 +2303,6 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         chatDecision = true,selectedText = selectedText,weatherLocation = { resolveWeatherPlace(request) },
                         validateOperation = ::validateOperation, allowCourseDecision = courseHost != null && !next.voice,
                         voiceScreen = voiceScreen, shownScreen = shownScreen, views = views,
-                        offered = talk?.offered?.toList().orEmpty(), waitingOffer = talk?.waiting?.view,
                         spokenContext = if (next.voice) ChatToolReply.spokenContext(before) else null, voice = voice.settings.liveVoice,
                         allowChatImage = !assistant.requiresRefinement, chatImageEnabled = chatImageSelection != null,
                         decisionContext = ChatDecisionContext(originalTurn, turns(cleanHistory), toolInstructions, inputProvenance, memoryStore,
@@ -2339,8 +2427,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     testFix != null -> ChatToolReply.Decision("test_fix", "", "", "none")
                     else -> ChatToolReply.decode(completed.text, allowScreen = voiceScreen, allowPress = shownScreen != null, views = viewIds)
                 }
-                // O1, O2: the offer of a routing reply waits in the bridge until its answer is visible.
-                if (follow == null) liveBridge?.takeIf { liveVoice.active }?.decided(assistant.id, decoded, views)
+                // The next step of a routing reply waits in the bridge until its answer is visible (next-step design 6).
+                if (follow == null) liveBridge?.takeIf { liveVoice.active }?.decided(assistant.id, decoded, user.text)
                 // F3: the routing step judges the early view. No screen: it leaves the stage now, and the stage shows the app before it again.
                 val earlyView = request.early?.takeIf { it.record != null }
                 if (earlyView != null && !decoded.isScreen) liveBridge?.earlyLeft(assistant.id, checkNotNull(earlyView.record).id, earlyView.before)
@@ -2823,6 +2911,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         cancelCourseRequests()
         courseStore.beginClose()
         memoryStore.beginClose()
+        interests.close()
         CoroutineScope(Dispatchers.IO).launch { courseStore.close() }
         CoroutineScope(Dispatchers.IO).launch { memoryStore.close() }
         weatherPermission?.cancel()
@@ -3031,42 +3120,18 @@ internal data class SpokenPair(val conversationId: String, val userId: String, v
 internal fun LibraryFound.viewLines(base: ContentBase): List<ChatToolReply.StoredView> =
     views.map { view -> base.viewLine(view.id, view.kind, view.line, names = view.names) }
 
-private fun ContentBase.viewLine(id: String, kind: String, line: String, note: String = "", bridge: Map<String, String> = emptyMap(),
-    names: List<String> = emptyList()): ChatToolReply.StoredView {
+private fun ContentBase.viewLine(id: String, kind: String, line: String, names: List<String> = emptyList()): ChatToolReply.StoredView {
     val actions = entry(id)?.optJSONArray("actions")?.let { list ->
         List(list.length()) { list.getJSONObject(it).getJSONObject("names").optString("en") }
     }.orEmpty()
-    return ChatToolReply.StoredView(id, "- $id ($kind): $line" + (if (actions.isEmpty()) "" else " Actions: ${actions.joinToString(", ")}.") + note, bridge, names)
+    return ChatToolReply.StoredView(id, "- $id ($kind): $line" + (if (actions.isEmpty()) "" else " Actions: ${actions.joinToString(", ")}."), names)
 }
 
 /** The entry [id] as a view of the routing step: a ready screen, or a scene when [scenes] (the device runs a scene). Else null. */
-internal fun ContentBase.storedView(id: String, scenes: Boolean, note: String = "", bridge: Map<String, String> = emptyMap()): ChatToolReply.StoredView? {
+internal fun ContentBase.storedView(id: String, scenes: Boolean): ChatToolReply.StoredView? {
     val item = entry(id) ?: return null
     val kind = item.optString("kind")
     if (kind != "screen" && !(kind == LibraryFound.SCENE && scenes)) return null
     val entry = LibraryEntry.of(item)
-    return viewLine(entry.id, kind, entry.line, note, bridge, entry.names)
-}
-
-private fun JSONObject.list(name: String): List<JSONObject> = optJSONArray(name)?.let { List(it.length(), it::getJSONObject) }.orEmpty()
-private fun JSONObject.bridge(): Map<String, String> = optJSONObject("bridge")?.let { b -> b.keys().asSequence().associateWith(b::getString) }.orEmpty()
-private val ContentBase.paths: List<JSONObject> get() = entries.filter { it.optString("kind") == "path" }
-
-/** Whether a stop of a path of the base shows [entry]. */
-internal fun ContentBase.isStop(entry: String): Boolean = paths.any { path -> path.list("stops").any { it.optString("entry") == entry } }
-
-/** The next stop after each stop that shows [entry] on a path of the base, with the bridge sentence of that stop (paths design 6.1, 6.2). */
-internal fun ContentBase.nextStops(entry: String, scenes: Boolean): List<ChatToolReply.StoredView> = paths.mapNotNull { path ->
-    val stops = path.list("stops")
-    val at = stops.indexOfFirst { it.optString("entry") == entry }.takeIf { it >= 0 } ?: return@mapNotNull null
-    stops.getOrNull(at + 1)?.let { storedView(it.optString("entry"), scenes, " The next stop after the shown screen, on the path ${path.optString("id")}.", stops[at].bridge()) }
-}
-
-/** The stops that the cross links of each stop that shows [entry] lead to, each with the bridge sentence of its link (paths design 6.1). */
-internal fun ContentBase.crossLinks(entry: String, scenes: Boolean): List<ChatToolReply.StoredView> = paths.flatMap { path ->
-    val from = path.list("stops").filter { it.optString("entry") == entry }.map { it.optString("id") }.toSet()
-    path.list("crosses").filter { it.optString("from") in from }.mapNotNull { cross ->
-        val target = paths.find { it.optString("id") == cross.optString("path") }?.list("stops")?.find { it.optString("id") == cross.optString("stop") }
-        target?.let { storedView(it.optString("entry"), scenes, " A cross link from the shown screen to the path ${cross.optString("path")}.", cross.bridge()) }
-    }
+    return viewLine(entry.id, kind, entry.line, entry.names)
 }

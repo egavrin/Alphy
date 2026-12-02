@@ -15,6 +15,10 @@ import androidx.test.core.app.ActivityScenario
 import com.alpha.assistant.CloudTestActivity
 import com.alpha.assistant.R
 import com.alpha.assistant.memory.MemoryStore
+import com.alpha.assistant.next.EventKind
+import com.alpha.assistant.next.InterestProfile
+import com.alpha.assistant.next.Interests
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -160,6 +164,44 @@ class MemoryShellWorkflowTest {
         assertEquals(0, fixture.provider.calls)
     }
 
+    /**
+     * P3 of the next-step plan: the person reads the profile of interests in Settings and deletes it. After the delete, the profile has no event,
+     * so the short list has no interest source.
+     */
+    @Test fun theInterestsPageReadsAndDeletesTheProfile() = withFixture { fixture ->
+        val vectors = InterestProfile.vectors
+        InterestProfile.vectors = { _, texts -> texts.map { floatArrayOf(1f, 0f) } }
+        try {
+            fixture.install()
+            fixture.launch().use { scenario ->
+                robot.waitUntil { robot.composed(scenario, "desktop") }
+                val model = checkNotNull(fixture.model)
+                runBlocking {
+                    model.interests.record(EventKind.QUESTION, QUESTION)
+                    model.interests.record(EventKind.VIEW, "Небо", "world.weather.sky_blue_scene", seconds = 12)
+                }
+                val title = robot.text(R.string.interests_title)
+                robot.openDrawer(scenario)
+                robot.click(robot.text(R.string.settings))
+                robot.awaitDrawerClosed(scenario)
+                robot.reveal(title)
+                robot.click(title)
+                robot.waitFor(robot.text(R.string.interests_event, robot.text(R.string.interests_question), QUESTION))
+                robot.waitFor(robot.text(R.string.interests_event, robot.text(R.string.interests_view), "Небо"))
+                robot.click(robot.text(R.string.interests_delete))
+                robot.click(robot.text(R.string.delete))
+                robot.waitFor(robot.text(R.string.interests_empty))
+                val events = runBlocking { model.interests.events() }
+                assertEquals(emptyList<Any>(), events)
+                assertEquals(emptyList<Any>(), Interests.strongest(events, model.interests.clock()))
+            }
+            assertEquals(0, fixture.provider.calls)
+        } finally {
+            InterestProfile.vectors = vectors
+            fixture.context.deleteDatabase("${fixture.store.databaseName}-interests.db")
+        }
+    }
+
     private fun openMemory(scenario: ActivityScenario<CloudTestActivity>) {
         val title = robot.text(R.string.memory_title)
         robot.openDrawer(scenario)
@@ -183,5 +225,6 @@ class MemoryShellWorkflowTest {
 
     private companion object {
         const val UPDATED_FACT = "Revised local memory fact"
+        const val QUESTION = "Почему небо голубое?"
     }
 }

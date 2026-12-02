@@ -3,7 +3,7 @@
 //                                   the checked entries to app/src/main/assets/content/, and writes the review sheets of the new and changed
 //                                   entries to evidence/content/sheets/ (outside Git). It exits 1 when an entry has a fault.
 //   bun content/build.js --check    writes nothing, and exits 1 when an entry has a fault or a file that the build writes differs.
-// The build checks pictures, Ogg sounds, screen templates, 3D scenes, and guided paths. Sound checks need ffmpeg on the path.
+// The build checks pictures, Ogg sounds, screen templates, and 3D scenes. Sound checks need ffmpeg on the path.
 // A second run with no change writes the same bytes: the index holds no time, loudness, or peak, and each list follows id order.
 
 import { spawnSync } from "node:child_process";
@@ -38,7 +38,6 @@ const SCENE_NAMES = ["fetch", "document", "window", "self", "globalThis", "local
   "EventSource", "navigator", "location", "importScripts", "postMessage", "Worker", "eval", "Function"];
 export const TOTAL = 500 * 1024 * 1024;
 export const SCHEMA = JSON.parse(readFileSync(at("schema/entry.schema.json"), "utf8"));
-const PATH_SCHEMA = JSON.parse(readFileSync(at("schema/path.schema.json"), "utf8"));
 const COUNTRY_CODES = new Set(SCHEMA.properties.country.enum);
 
 /**
@@ -299,7 +298,7 @@ function checkScene(one, module, sharedFile) {
 
 /**
  * The check of each entry file: the JSON, the schema, the id against its folder, the alias, and the limits of its kind. Returns [{dir, entry, faults,
- * index}]. A screen with no fault gets screen true for checkBase. checkBase also checks paths after screens.
+ * index}]. A screen with no fault gets screen true for checkBase.
  * A picture keeps its sound reference only when the sound has an index item.
  */
 export function checkEntries(root = ROOT) {
@@ -326,7 +325,7 @@ export function checkEntries(root = ROOT) {
     }
     if (faults.length || entry.status === "planned") return { dir, path, text, entry, faults, index: null };
     if (entry.kind === "screen") return { dir, path, text, entry, faults: [], index: null, screen: true };
-    if (entry.kind === "scene" || entry.kind === "path") return { dir, path, text, entry, faults, index: null };
+    if (entry.kind === "scene") return { dir, path, text, entry, faults, index: null };
     const { status, recipe, file, ...kept } = entry;
     if (entry.kind === "sound") {
       const sound = soundFaults(entry, dirname(path));
@@ -416,55 +415,13 @@ async function checkScreens(results, screens, extra) {
   }
 }
 
-/** Reads the path document so a cross can name a stop before that path is checked. */
-function readPath(one) {
-  const file = join(dirname(one.path), "path.json");
-  if (!statSync(file, { throwIfNoEntry: false })?.isFile()) return { fault: "path.json: the folder has no path.json" };
-  try { return { path: JSON.parse(readFileSync(file, "utf8")) }; } catch (failure) { return { fault: `path.json: ${failure.message}` }; }
-}
-
-/** Checks each path against the checked views and the parsed path documents. */
-function checkPaths(results) {
-  const paths = results.filter((one) => one.entry?.kind === "path" && hasFolderId(one));
-  const ready = paths.filter((one) => !one.faults.length && one.entry.status !== "planned");
-  if (!ready.length) return;
-  const docs = new Map(paths.map((one) => [one.entry.id, readPath(one)]));
-  const views = new Set(results.filter((one) => ["scene", "screen"].includes(one.index?.kind)).map((one) => one.index.id));
-  for (const one of ready) {
-    const { path, fault } = docs.get(one.entry.id), { faults } = one;
-    if (fault) { faults.push(fault); continue; }
-    faults.push(...validate(PATH_SCHEMA, path, "path.json"));
-    if (faults.length) continue;
-    const { stops, crosses } = path, ids = new Set();
-    for (const [index, stop] of stops.entries()) {
-      const name = `stops.${stop.id}`, last = index === stops.length - 1;
-      if (ids.has(stop.id)) faults.push(`${name}: two stops have this id`);
-      ids.add(stop.id);
-      if (!views.has(stop.entry)) faults.push(`${name}: the base has no checked view ${stop.entry}`);
-      if (!last && !stop.bridge) faults.push(`${name}: it needs a bridge to the next stop`);
-      if (last && stop.bridge) faults.push(`${name}: the last stop has no bridge`);
-    }
-    for (const [index, cross] of (crosses ?? []).entries()) {
-      const name = `crosses.${index}`, target = docs.get(cross.path);
-      if (!ids.has(cross.from)) faults.push(`${name}: this path has no stop ${cross.from}`);
-      if (cross.path === one.entry.id) faults.push(`${name}: it leads into this path`);
-      else if (!target || target.fault) faults.push(`${name}: the base has no path ${cross.path}`);
-      else if (!Array.isArray(target.path?.stops) || !target.path.stops.some((stop) => stop?.id === cross.stop)) faults.push(`${name}: the path ${cross.path} has no stop ${cross.stop}`);
-    }
-    if (faults.length) continue;
-    const { status, recipe, file, ...kept } = one.entry;
-    one.index = { ...kept, ...path };
-  }
-}
-
-/** Checks entries, then screens, then paths. extra gives screens more catalog items that they can name. */
+/** Checks entries, then screens. extra gives screens more catalog items that they can name. */
 export async function checkBase(root = ROOT, extra = []) {
   const results = checkEntries(root), screens = results.filter((one) => one.screen).sort((a, b) => (a.entry.id < b.entry.id ? -1 : 1));
   if (screens.length) {
     await checkScreens(results, screens, extra);
     capped(results);
   }
-  checkPaths(results);
   return results;
 }
 

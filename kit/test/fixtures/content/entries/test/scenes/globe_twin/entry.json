@@ -18,7 +18,7 @@
  "actions": [
   {"id": "tilt", "names": {"ru": "Наклонить", "en": "Tilt"}, "line": {"ru": "Наклоняет глобус и ставит его обратно", "en": "Tilts the globe and sets it back"}}
  ],
- "opener": {"ru": "Хочешь покрутить второй глобус?", "en": "Do you want to turn the second globe?"},
+ "opener": {"ru": "Это второй глобус. Крути его пальцем.", "en": "This is a second globe. Turn it with your finger."},
  "source": {"made": "written", "credit": "Alphy test scene", "link": ""},
  "recipe": "Use the code of the test globe with a local texture and a molecule data file."
 }

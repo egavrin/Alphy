@@ -66,7 +66,7 @@ class LiveViewDeciderCheckTest {
         var right = 0
         var judged = 0
         for (accept in accepts) {
-            val all = LiveProtocol.triggers(accept).getJSONObject(0).getJSONObject("decisions").getJSONArray("questions")
+            val all = LiveProtocol.triggers(HINT.takeIf { accept }).getJSONObject(0).getJSONObject("decisions").getJSONArray("questions")
             val questions = JSONArray(List(all.length(), all::getJSONObject).filter { withView || it.getString("name") != LiveProtocol.USER_VIEW })
             for (case in cases) {
                 if (calls >= WORDING_CAP) break
@@ -90,6 +90,8 @@ class LiveViewDeciderCheckTest {
 
     private companion object {
         const val WORDING_CAP = 24
+        /** The hint that waits in the triggers with the value accept (next-step design 5a). */
+        const val HINT = "Кстати, у пчелы целых пять глаз, и их можно разглядеть поближе."
         val WORDING = listOf(
             Wording("Дальше", "next", "none"),
             Wording("Назад", "back", "none"),

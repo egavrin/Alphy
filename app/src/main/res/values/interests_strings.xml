@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="interests_title">Интересы</string>
+    <string name="interests_intro">Здесь то, что ты спрашивал и открывал в голосовом режиме. По этим событиям Alphy выбирает, что предложить дальше. События хранятся только на этом телефоне.</string>
+    <string name="interests_empty">Событий пока нет.</string>
+    <string name="interests_event">%1$s: %2$s</string>
+    <string name="interests_delete">Удалить всё</string>
+    <string name="interests_delete_title">Удалить все события?</string>
+    <string name="interests_delete_text">Alphy забудет, что ты спрашивал и открывал. Это нельзя отменить.</string>
+    <string name="interests_question">Вопрос</string>
+    <string name="interests_offer">Предложено</string>
+    <string name="interests_taken">Принято</string>
+    <string name="interests_refused">Отказ</string>
+    <string name="interests_no_answer">Без ответа</string>
+    <string name="interests_lost">Не выбрано</string>
+    <string name="interests_view">Открыто</string>
+    <string name="interests_action">Действие</string>
+</resources>

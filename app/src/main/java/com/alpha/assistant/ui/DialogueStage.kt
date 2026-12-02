@@ -1,14 +1,6 @@
 package com.alpha.assistant.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -134,24 +126,10 @@ private val STAGE_ITEM_INSET = Modifier.padding(horizontal = 12.dp)
 /** The height that the image of a stage card leaves for its text, its padding, and the padding of the stage. */
 private val CARD_TEXT_ROOM = 140.dp
 
-/** The canvas height of an app on a stage of [maxHeight]. The stage preview and its cost test use the same height. */
-/** What the stage shows under its cards: a preview frame, the work card, the stage app, or the character. Paths design 6.3 animates a change of [key]. */
-private data class StageShow(val preview: StagePreview?, val work: String?, val tool: ToolRecord?) {
-    val key: String get() = when {
-        preview != null -> "preview:${preview.operationId}"
-        work != null -> "work"
-        tool != null -> "app:${tool.id}"
-        else -> "character"
-    }
-}
-
-/** The move between two stops of a path (paths design 6.3, Implementation choice): its time, and the scale of the old view at its end. */
-private const val PATH_MOVE_MS = 400
-private const val PATH_MOVE_SCALE = 1.3f
-
 /** The room of a stored 3D scene that is not the scene: the paddings of the stage, its title, and the gap under the title. */
 private val STORED_SCENE_ROOM = 72.dp
 
+/** The canvas height of an app on a stage of [maxHeight]. The stage preview and its cost test use the same height. */
 internal fun stageCanvasHeight(maxHeight: Dp, fold: Boolean): Dp = (if (fold) maxHeight - STAGE_TEXT_HEIGHT else maxHeight * 0.65f).coerceIn(120.dp, 560.dp)
 
 /**
@@ -330,36 +308,22 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
             // The frame of a searched data form shows under the work card (move A).
             if (preview != null && work != null) Box(STAGE_ITEM_INSET) { StageWorkCard(work) }
             // The photo card of a screen of photos stands in the place of its picture (photo skip, R4).
-            // Paths design 6.3: a move along a path animates the next change of the stage in 400 ms. The old view grows and fades, and the new
-            // view fades in. Each other change of the stage is at once, as before.
-            val pathMove = model.livePathMove
-            CompositionLocalProvider(LocalStagePhotos provides photoSlot) { AnimatedContent(StageShow(preview, work, tool),
-                contentKey = StageShow::key, contentAlignment = Alignment.TopCenter, label = "stage",
-                transitionSpec = {
-                    if (pathMove && initialState.key != targetState.key) fadeIn(tween(PATH_MOVE_MS)) togetherWith
-                        (fadeOut(tween(PATH_MOVE_MS)) + scaleOut(tween(PATH_MOVE_MS), targetScale = PATH_MOVE_SCALE))
-                    else EnterTransition.None togetherWith ExitTransition.None
-                }) { show ->
-                // The move ends the path move, so a later change of the stage is at once again.
-                if (pathMove && show.key == StageShow(preview, work, tool).key) LaunchedEffect(show.key) { model.livePathMoved() }
-                val shownTool = show.tool
-                when {
-                show.preview != null -> StagePreviewContent(show.preview.frame, canvasHeight)
-                show.work != null -> Box(STAGE_ITEM_INSET) { StageWorkCard(show.work) }
+            CompositionLocalProvider(LocalStagePhotos provides photoSlot) { when {
+                preview != null -> StagePreviewContent(preview.frame, canvasHeight)
+                work != null -> Box(STAGE_ITEM_INSET) { StageWorkCard(work) }
                 // One layer that stays while the change runs, so the app keeps its frames and timers (ToolEngine.acceptDraft).
-                shownTool != null -> Column(Modifier.graphicsLayer { alpha = if (changing && shownTool.id == tool?.id) CHANGING_ALPHA else 1f }
-                    .then(if (changing && shownTool.id == tool?.id) Modifier.testTag("stage_dimmed") else Modifier),
+                tool != null -> Column(Modifier.graphicsLayer { alpha = if (changing) CHANGING_ALPHA else 1f }
+                    .then(if (changing) Modifier.testTag("stage_dimmed") else Modifier),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(15.dp)) {
                     val mark: (@Composable (JSONObject) -> Modifier)? = remember(parts) {
                         if (parts.isEmpty()) null else { node -> if (node.toString() in parts) newPartMark() else Modifier }
                     }
                     CompositionLocalProvider(LocalNodeMark provides mark, LocalSoundGate provides model::liveSound) {
-                        StageApp(model.tools, shownTool, cardActions, canvasHeight, model.livePresses, seed?.takeIf { shownTool.id == tool?.id },
-                            changing && shownTool.id == tool?.id, sceneHeight)
+                        StageApp(model.tools, tool, cardActions, canvasHeight, model.livePresses, seed, changing, sceneHeight)
                     }
                 }
                 else -> character?.let { AlphyCharacter(model.liveVoice, it, Modifier.testTag("live_voice_character")) }
-            } } }
+            } }
         }
     }
     shareText?.let { ShareTextToNotes(it) { shareText = null } }

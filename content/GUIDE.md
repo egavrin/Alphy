@@ -1,6 +1,6 @@
 # The content base: a guide for a fill agent
 
-The content base is the folder `content/`. It holds pictures, sounds, ready screens, 3D scenes, and guided paths for Alphy.
+The content base is the folder `content/`. It holds pictures, sounds, ready screens, and 3D scenes for Alphy.
 Each entry has a description.
 A fill agent adds an entry, makes its file, and runs one build command. The agent needs no knowledge of the app code.
 
@@ -17,14 +17,12 @@ content/
   GUIDE.md                         this guide
   build.js                         the build command
   schema/entry.schema.json         the fields of an entry
-  schema/path.schema.json          the fields of a path
   entries/AREA/TOPIC/NAME/
     entry.json                     the description
     picture.webp                   the file of a picture
     sound.ogg                      the file of a sound, instead of picture.webp
     screen.plan                    the file of a screen, instead of picture.webp
     scene.js, NAME.webp, NAME.json the code, textures, and data of a scene
-    path.json                      the stops and cross links of a path
   index/catalog.json               written by the build: each checked entry
   index/coverage.md                written by the build: the count of each status by topic and kind
 ```
@@ -53,14 +51,14 @@ The build changes only the value of `status` in `entry.json`. A `filled` or `che
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `id` | yes | `AREA.TOPIC.NAME`, equal to the path of the folder. |
-| `kind` | yes | `picture`, `sound`, `screen`, `scene`, or `path`. |
+| `kind` | yes | `picture`, `sound`, `screen`, or `scene`. |
 | `status` | yes | `planned`, `filled`, or `checked`. |
 | `names` | yes | The names of the thing in each language, such as `{"ru": ["кошка", "кот"], "en": ["cat"]}`. The search reads them first. |
 | `line` | yes | One line about the thing in each language, 3 to 160 characters. The model reads it in the list under the request. |
 | `words` | no | Other words of the search in each language: parts, actions, and close words. |
 | `topics` | yes | The plan topics of the entry, with `_` in place of `-`, such as `world.pets` and `world.farm_animals`. |
 | `ages` | yes | The youngest and the oldest age of the person, from 3 to 18. |
-| `file` | after the fill | `picture.webp`, `sound.ogg`, `screen.plan`, `scene.js`, or `path.json`, according to the kind. A vector picture or a scene with shared code omits it. A planned entry has no file. |
+| `file` | after the fill | `picture.webp`, `sound.ogg`, `screen.plan`, or `scene.js`, according to the kind. A vector picture or a scene with shared code omits it. A planned entry has no file. |
 | `sound` | no | A picture only: the id of its sound entry. The screen shows a sound button when that sound passes the build checks. |
 | `seconds` | no | A sound only: its length in seconds. The stated length must stay within 0.1 s of the file length. |
 | `source` | yes | `made`, `credit` (the author and the licence, at most 80 characters), and `link` (empty or `https://...`). Use `image model`, `drawn`, `photo`, or `vector` for a picture. Use `sound model` or `recorded` for a sound, and `written` for a screen. |
@@ -530,37 +528,6 @@ const data = JSON.parse(new TextDecoder().decode(await context.readAsset(file.id
 | `the scene has N bytes in its files, and its cap is 1048576` | Reduce the size of the code, textures, or data. |
 | `actions.ID: scene.js has no string "ID"` | Handle the action in `event`, or remove it. |
 
-## A path
-
-A path guides the person through a sequence of views. Each stop can have a different domain.
-In `entries/AREA/TOPIC/NAME/`, set `kind` to `path` and `file` to `path.json` in the filled `entry.json`.
-Use the common entry fields for names, search words, topics, ages, status, source, and recipe.
-The build adds the stops and crosses to the catalog. A path has no copied asset.
-
-Write 2 to 20 `stops` in order in `path.json`. Give each stop a unique `id`, a checked scene or screen id in `entry`, and a `domain` of 1 to 40 characters.
-Use 1 to 40 lowercase letters, digits, or underscores for each stop id. Start the id with a lowercase letter.
-Each stop except the last needs a `bridge` that offers the next stop in one sentence. Omit `bridge` from the last stop.
-Each bridge has `ru` and `en` text of 3 to 160 characters each.
-
-Add up to eight optional `crosses`. Each cross names a local stop in `from`, another path id in `path`, and a stop in that path in `stop`.
-Give each cross its own bilingual `bridge`. A cross can start at the last stop.
-The build checks paths after scenes and screens. It checks the JSON, the schema, the stop ids, and the bridges.
-Each stop needs a checked view. Each cross needs a valid local stop and a stop in another path's parseable `path.json`.
-
-```json
-{
- "stops": [
-  {"id": "galaxy", "entry": "space.scenes.milky_way_scene", "domain": "astronomy",
-   "bridge": {"ru": "Хочешь спуститься ближе, к Солнечной системе?", "en": "Do you want to go closer, to the Solar System?"}},
-  {"id": "solar", "entry": "space.scenes.solar_system", "domain": "astronomy"}
- ],
- "crosses": [
-  {"from": "solar", "path": "body.paths.breath", "stop": "lungs",
-   "bridge": {"ru": "Хочешь узнать, как работают лёгкие?", "en": "Do you want to see how lungs work?"}}
- ]
-}
-```
-
 ## The build command
 
 Run `bun content/build.js` from the root of the repository. It does these steps:
@@ -569,7 +536,7 @@ Run `bun content/build.js` from the root of the repository. It does these steps:
 2. It checks the file of each `filled` or `checked` picture: the format, the pixels, the bytes, the parts, and the box.
 3. It checks each sound file: the Ogg codec, channels, bytes, length, integrated loudness, and true peak.
 4. It checks each picture sound reference. A faulty or planned sound leaves the picture with no sound button.
-5. It checks each filled or checked scene, then each screen, then each path. It checks scenes with local code before scenes with shared code.
+5. It checks each filled or checked scene, then each screen. It checks scenes with local code before scenes with shared code.
 6. It sets `checked` or `filled` in each entry, and prints each fault with the path of its entry.
 7. It writes `index/catalog.json` (format version 1, the hash and the bytes of each file) and `index/coverage.md`.
 8. It copies the index and each checked file to `app/src/main/assets/content/`, and removes the copy of an entry that is gone.

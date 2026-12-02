@@ -105,9 +105,6 @@ data class CloudRequest(
     val spokenContext: List<CloudTurn>? = null,
     /** The stored views of a spoken request with [voiceScreen] (views spec 7.3): the routing step can open one with the key view. */
     val views: List<ChatToolReply.StoredView> = emptyList(),
-    /** The views that the assistant offered in this talk, and the offer that waits (views plan O2). Only with [views]. */
-    val offered: List<String> = emptyList(),
-    val waitingOffer: String? = null,
     /** The follow call of a voice-only turn (plan "one scene", decision 18): one forced tool, and the provider emits [CloudEvent.Follow]. */
     val follow: Boolean = false,
     /** The chosen voice of a spoken request: Alphy speaks of itself in its form (views job, part 3). */
@@ -145,10 +142,10 @@ sealed interface CloudEvent {
         val done: Boolean = false, val query: String = "") : CloudEvent
     /**
      * The decision of a follow call ([CloudRequest.follow]). [answered]: the voice gave an answer, not only a promise (requirement C5). With listed
-     * views (views plan O8): [view] is the listed view of a screen, and [offer] with [offerText] is the offer of a listed view, else "".
+     * views (views plan O8): [view] is the listed view of a screen, else "".
      */
     data class Follow(val kind: String, val brief: String, val target: String, val answered: Boolean = true, val family: String = "explain",
-        val view: String = "", val offer: String = "", val offerText: String = "") : CloudEvent
+        val view: String = "") : CloudEvent
 }
 /**
  * Each request owns its connection. A canceled request cannot cancel a later request. [priority]: a spoken request of the voice mode, whose
@@ -645,7 +642,7 @@ class CloudChatProvider internal constructor(
         if (request.turns.isEmpty() || turns.size > 41 || turns.sumOf { it.text.length } > 100_000)
             throw CloudFailure("decision_context", "The request and conversation context exceed the decision limit. Shorten the request.")
         val views = request.views.isNotEmpty()
-        val system = ChatToolReply.followInstructions + if (views) "\n" + ChatToolReply.followViewInstructions(request.views, request.offered, request.waitingOffer, request.voice) else ""
+        val system = ChatToolReply.followInstructions + if (views) "\n" + ChatToolReply.followViewInstructions(request.views, request.voice) else ""
         val messages = JSONArray().put(message(CloudTurn("system", system))).apply { turns.forEach { put(message(it)) } }
         val tool = strictTool(ChatToolReply.SUBMIT_FOLLOW_DECISION, "Submit what the stage does after the latest spoken turn.", ChatToolReply.followSchema(views))
         val body = completionBody(messages).put("tools", JSONArray().put(tool)).put("tool_choice",
@@ -668,11 +665,9 @@ class CloudChatProvider internal constructor(
         session.checkActive(currentCoroutineContext())
         val family = text("family").takeIf { it in ChatToolReply.screenFamilies } ?: invalid()
         val ids = request.views.mapTo(HashSet()) { it.id }
-        // O8: the host opens only a listed view of a screen, and offers only another listed view in one short sentence.
+        // O8: the host opens only a listed view of a screen.
         val view = if (views && kind == "screen") text("view").trim().takeIf { it in ids }.orEmpty() else ""
-        val offer = if (views) text("offer").trim().takeIf { it in ids && it != view }.orEmpty() else ""
-        val offerText = if (offer.isEmpty()) "" else text("offer_text").trim().takeIf { it.length <= ChatToolReply.MAX_OFFER }.orEmpty()
-        emit(CloudEvent.Follow(kind, text("brief").trim(), text("target").trim(), answered, family, view, offer, offerText))
+        emit(CloudEvent.Follow(kind, text("brief").trim(), text("target").trim(), answered, family, view))
     }
 
     /** The links of the person are read in [kotlinx.coroutines.CoroutineScope.async] beside the decision call, on their own session (spec 7.5). */
@@ -903,7 +898,7 @@ The user reviews and approves the plan before any device action.
                 if (inventory != null) "Call $DISCOVER_CAPABILITIES only for a direct question about what Alphy can do on this phone. Requests to perform an action use their normal tool." else "",
                 classificationInstructions, imageInstructions,
                 ChatToolReply.PHOTO_SCREEN_RULE.takeIf { allowScreen && request.search && canSearchPictures() }.orEmpty(),
-                if (views.isEmpty()) "" else ChatToolReply.viewInstructions(views, request.offered, request.waitingOffer),
+                if (views.isEmpty()) "" else ChatToolReply.viewInstructions(views),
                 screenHint, contextHint, earlierSearch,
                 ChatToolReply.spokenAddress(request.voice).takeIf { request.spokenContext != null }.orEmpty(),
                 "For a local mini-app, limit the brief to $localBriefAllowance characters.".takeIf { localBriefAllowance > 0 }.orEmpty(),
@@ -1404,8 +1399,7 @@ The user reviews and approves the plan before any device action.
                 missing = facts.isNotEmpty() && moreRound
                 // The routing call reads the words of the request for show and family, so a grounded screen keeps them from the routing decision.
                 // A grounded refine keeps its family too, so a searched change to a chart stays a data change (stage 5 live check, L2).
-                accept(candidate.copy(show = decision.show && candidate.isScreen, family = decision.family, view = decision.view.takeIf { candidate.isScreen }.orEmpty(),
-                    offer = decision.offer, offerText = decision.offerText))
+                accept(candidate.copy(show = decision.show && candidate.isScreen, family = decision.family, view = decision.view.takeIf { candidate.isScreen }.orEmpty()))
             }
             if (!missing) break
             // A second missing in the same turn stays the clarify "no fitting source".

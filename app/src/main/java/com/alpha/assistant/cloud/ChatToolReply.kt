@@ -69,11 +69,7 @@ object ChatToolReply {
         /** The family of a screen (block 2 plan, decision 1). Each other kind has explain. */
         internal val family: String = "explain",
         /** The id of a listed view that a screen opens with no screen call (views spec 7.3), else "". */
-        internal val view: String = "",
-        /** The id of a listed view that the assistant offers, other than [view], else "" (views plan O1). */
-        internal val offer: String = "",
-        /** The one sentence of the offer, or "": the host then uses the bridge sentence of a stop of a path (paths design 6.2). */
-        internal val offerText: String = "") {
+        internal val view: String = "") {
         internal val requiresCleanPreparation: Boolean get() = kind != "answer" && kind != "clarify"
         internal val isMiniApp: Boolean get() = kind in miniAppKinds
         internal val isScreen: Boolean get() = kind == "screen"
@@ -144,36 +140,30 @@ A request to learn a subject gets a screen with one lesson, not a course.
      * The routing text of a spoken request with stored views (views spec 7.3, stage 1), and the views as host lines: one line for each, with its
      * id, its kind, its line, and the names of the actions of a scene. The lines come from the content base of the app.
      */
-    internal fun viewInstructions(views: List<StoredView>, offered: List<String> = emptyList(), waiting: String? = null): String = """
+    internal fun viewInstructions(views: List<StoredView>): String = """
 STORED_VIEWS are ready views of the content base for this request: a 3D scene that the finger turns, or a ready lesson screen.
 Pick the view that fits what the person wants. To turn a thing, to see it from each side, in space, or in 3D: a listed scene. A lesson that a listed screen teaches: that screen. A real look of a thing: the view photos when it is listed, also for a thing that has a ready picture, else web photos as before. Else a drawn screen, as before.
 Set view to the id of the listed view only with kind screen and only when it fits the request. A direct request for a listed view, such as «Покажи Землю в 3D», gets kind screen with that view at once. Set view to an empty string for each other decision, and when no listed view fits.
-With a scene in view, text can name at most two actions of the scene, such as «Крути пальцем. Могу показать ночную сторону.». The brief still names the main thing.
+With a scene in view, text can name at most two actions of the scene by their names in STORED_VIEWS, as statements and never as an offer. The brief still names the main thing.
 A request to change a shown stored scene gets one of its actions (kind press), an answer, or a new screen. It never gets refine.
-With each kind, the key offer can hold the id of one listed view other than photos that adds something to what the person gets now, such as the 3D scene after a talk about a planet. Then the key offer_text is one short sentence with a light question in the language of text, such as «Хочешь покрутить её в 3D?». The key text never holds the offer. Else offer and offer_text are empty strings.
-Never offer the view of this reply, a view that OFFERED_IN_THIS_TALK names for the same topic, or anything after a refusal in the turn before, during a task screen, during a walk through steps, or during a phone action.
-A listed view whose line says «The next stop after the shown screen» continues SHOWN_SCREEN on a path. When this reply is about SHOWN_SCREEN (an answer, a press, or what the screen shows), set offer to the id of that view: it is a new topic. Set offer_text to an empty string, and the host says the bridge sentence of the path.
-A yes to the offer that waits, such as «да», «давай», or «дальше», gets kind screen with view set to OFFER_WAITING.
-${viewLists(views, offered, waiting)}
+The host decides the next step after the answer. The key text never offers or hints at a next thing to see.
+A yes or a follow-up to the hint at the end of the last answer of the assistant, such as «да», «давай», or «покажи», gets kind screen with the listed view of that hint, else a drawn screen of it.
+${viewLists(views)}
 """.trimIndent()
 
-    /** The lists that end both view instruction texts: the views of the turn, the offers of the talk, and the offer that waits. */
-    private fun viewLists(views: List<StoredView>, offered: List<String>, waiting: String?): String = """
+    /** The list that ends both view instruction texts: the views of the turn. */
+    private fun viewLists(views: List<StoredView>): String = """
 STORED_VIEWS:
 ${views.joinToString("\n") { it.line }}
-OFFERED_IN_THIS_TALK: ${offered.joinToString(", ").ifEmpty { "none" }}
-OFFER_WAITING: ${waiting ?: "none"}
 """.trimIndent()
 
-    /** The pseudo view of the screen of web photos (views plan O6): the host lists it when the photo search is ready. It is never offered. */
+    /** The pseudo view of the screen of web photos (views plan O6): the host lists it when the photo search is ready. */
     internal const val PHOTOS = "photos"
     internal val photosView = StoredView(PHOTOS, "- $PHOTOS (web photos): Real photos of the thing of the request from the web: what a real animal, " +
         "plant, place, building, object, or natural event looks like.")
 
     /** One view of [viewInstructions]: its id, and its line for the routing step. */
     data class StoredView(val id: String, val line: String,
-        /** The bridge sentence of a next stop or a cross link of a path, by language (paths design 6.2), else empty. */
-        val bridge: Map<String, String> = emptyMap(),
         /** The names of its entry, which the direct question of the fast open lists (views job, part 2). */
         val names: List<String> = emptyList())
 
@@ -253,29 +243,22 @@ Set answered to true when these words give the answer. Set it to false when they
 Words that begin the answer count as the answer, also when they stop in the middle of a sentence.
 """.trimIndent()
 
-    /**
-     * The views of a follow call (views plan O8, O9): a screen can open a listed view, and each kind can offer one. The host keeps a stop of a
-     * path on the stage, so on a stop a screen opens only a listed view.
-     */
-    internal fun followViewInstructions(views: List<StoredView>, offered: List<String> = emptyList(), waiting: String? = null,
-        voice: LiveVoice = LiveVoice.FEMALE): String = """
+    /** The views of a follow call (views plan O8): a screen can open a listed view. */
+    internal fun followViewInstructions(views: List<StoredView>, voice: LiveVoice = LiveVoice.FEMALE): String = """
 STORED_VIEWS are ready views of the content base for this turn: a 3D scene that the finger turns, or a ready lesson screen.
 For kind screen, set view to the id of a listed view when that view shows what the turn asks to see, such as «Покажи Землю в 3D». Then the brief names the main thing of that view. Set view to an empty string for each other decision.
-With each kind, the key offer can hold the id of one listed view that adds something to what the person gets now. Then offer_text is one short sentence with a light question in the language of the latest spoken turn, such as «Хочешь покрутить её в 3D?». Else offer and offer_text are empty strings.
-Never offer the view of this decision, OFFER_WAITING, a view that OFFERED_IN_THIS_TALK names for the same topic, or anything after a refusal in the turn before.
-A listed view whose line says «The next stop after the shown screen» continues SHOWN_SCREEN on a path. Then SHOWN_SCREEN stays: choose screen only with a listed view, and never choose clear. When the turn is about SHOWN_SCREEN, set offer to the id of that next stop and offer_text to an empty string, and the host says the bridge sentence of the path.
 ${spokenAddress(voice)}
-${viewLists(views, offered, waiting)}
+${viewLists(views)}
 """.trimIndent()
 
     internal const val SUBMIT_FOLLOW_DECISION = "submit_follow_decision"
     internal val followKinds = listOf("none", "screen", "mark", "press", "clear")
-    /** The keys of a decision with listed views (views plan M1, O1, O8). */
-    internal val VIEW_KEYS = setOf("view", "offer", "offer_text")
+    /** The keys of a decision with listed views (views plan M1, O8). */
+    internal val VIEW_KEYS = setOf("view")
 
     /**
      * The strict schema of [SUBMIT_FOLLOW_DECISION] (decision 18), with the boolean of requirement C5 and the family of a screen (stage 5 live
-     * check, L1). With [views], it has the keys of a listed view and of an offer (O8).
+     * check, L1). With [views], it has the key of a listed view (O8).
      */
     internal fun followSchema(views: Boolean = false): JSONObject {
         val properties = JSONObject().put("kind", JSONObject().put("type", "string").put("enum", JSONArray(followKinds)))
@@ -385,8 +368,6 @@ ${viewLists(views, offered, waiting)}
             .let { if (allowScreen && "show" in json) it + "show" else it }
             .let { if (allowScreen && "family" in json) it + "family" else it }
             .let { if (allowScreen && views.isNotEmpty() && "view" in json) it + "view" else it }
-            .let { if (allowScreen && views.isNotEmpty() && "offer" in json) it + "offer" else it }
-            .let { if (allowScreen && views.isNotEmpty() && "offer_text" in json) it + "offer_text" else it }
         if (json.keys != decisionKeys) {
             val value = json["kind"]
             val kind = when {
@@ -428,11 +409,8 @@ ${viewLists(views, offered, waiting)}
         val named = if ("view" in json) string("view").trim() else ""
         if (named.isNotEmpty() && named !in views) unlistedViews.incrementAndGet()
         val view = named.takeIf { kind == "screen" && it in views }.orEmpty()
-        // O1: only a listed view that this reply does not show can be offered. A long sentence reads as none, so a stop can use its bridge sentence.
-        val offer = (if ("offer" in json) string("offer").trim() else "").takeIf { it in views && it != view && it != PHOTOS }.orEmpty()
-        val offerText = (if ("offer_text" in json) string("offer_text").trim() else "").takeIf { offer.isNotEmpty() && it.length <= MAX_OFFER }.orEmpty()
         if (image.isBlank()) return Decision(kind, text, brief, search, show = show, family = if (kind == "screen" || kind == "refine") family else "explain",
-            view = view, offer = offer, offerText = offerText)
+            view = view)
         if (kind != "answer" || image.length > 4096) invalidDecision("decision.image", "$.image", "string")
         val intent = try {
             val fields = JSONObject(image)
@@ -443,11 +421,8 @@ ${viewLists(views, offered, waiting)}
         } catch (_: Exception) {
             invalidDecision("decision.image", "$.image", "string")
         }
-        return Decision(kind, text, brief, search, image = intent.first, imageRequired = intent.second, offer = offer, offerText = offerText)
+        return Decision(kind, text, brief, search, image = intent.first, imageRequired = intent.second)
     }
-
-    /** The longest offer sentence (views plan O1): one short sentence with a light question. */
-    internal const val MAX_OFFER = 200
 
     private fun jsonType(value: JsonElement?): String = when (value) {
         null -> "missing"
@@ -513,8 +488,6 @@ ${viewLists(views, offered, waiting)}
             if (decision.show) put("show", true)
             if (decision.family != "explain") put("family", decision.family)
             if (decision.view.isNotEmpty()) put("view", decision.view)
-            if (decision.offer.isNotEmpty()) put("offer", decision.offer)
-            if (decision.offerText.isNotEmpty()) put("offer_text", decision.offerText)
         }.toString()
 
     /**
