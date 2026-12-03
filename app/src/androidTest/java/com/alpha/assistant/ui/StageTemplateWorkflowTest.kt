@@ -251,13 +251,13 @@ class StageTemplateWorkflowTest {
             val before = shell.messages(model).size
             socket.say(WOMBAT, "d1", 100)
             shell.waitForTheAnswer(model, before)
-            assertEquals(listOf(WOMBAT), asked)
+            assertEquals(listOf(WOMBAT_TITLE), asked)
             val waited = times.getValue("library_candidates") - times.getValue("early_plan_start")
             assertTrue("the template task waited $waited ms", waited < 300)
             // Search off: no request goes to Exa.
             robot.instrumentation.runOnMainSync { model.submitDraft(Draft(CHEETAH), search = false, spoken = true) }
             shell.waitForTheAnswer(model, before + 2)
-            assertEquals(listOf(WOMBAT), asked)
+            assertEquals(listOf(WOMBAT_TITLE), asked)
         }
     }
 

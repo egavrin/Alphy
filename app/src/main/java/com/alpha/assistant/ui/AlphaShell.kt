@@ -361,6 +361,8 @@ private data class MiniAppOrigin(
                         openSettings(SettingsSection.Updates)
                     }
                     if (model.saveFailed && !immersive && !compact && !pairedChat) SaveFailure()
+                    // The mark has its own row above the content, so no card covers it (a screenshot of the owner's phone, 2026-12-03).
+                    AppKeyWordListening(model, chatVisible, Modifier.align(Alignment.CenterHorizontally))
                     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
                         // A recording of the composer microphone continues while the shell shows a composer.
                         val voiceShown = chatVisible || pairedChat
@@ -371,7 +373,6 @@ private data class MiniAppOrigin(
                         LaunchedEffect(chatVisible) {
                             if (!chatVisible && (!model.liveVoice.active || model.ownsLiveVoice(shellActivity))) model.endLiveVoice()
                         }
-                        AppKeyWordListening(model, chatVisible, Modifier.align(Alignment.TopCenter))
                         // Navigation 3 retains each entry by content key when the scene changes.
                         val currentLayout by rememberUpdatedState(paneLayout)
                         val currentSnapshot by rememberUpdatedState(snapshot)

@@ -551,35 +551,36 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
 
     /**
      * The photo card of a spoken screen (spec 7.6, photo card plan R1, photo skip R1): with a saved Exa key and a request that names no picture of
-     * the base, the card has the grant. One Exa search of the request text and the download of each photo start when the screen is a screen of
-     * the template photos: the first line of its template call on the stage, or its stored screen (Alpha 39). A drawn screen drops the card first,
+     * the base, the card has the grant. One Exa search and the download of each photo start when the screen is a screen of the template photos:
+     * the first line of its template call on the stage, or its stored screen (Alpha 39). The search asks with the title of that line, the thing
+     * that the model understood, and never with the raw words of the request, which the recognizer can mishear (2026-12-03). A forced grant waits
+     * for that title too. A drawn screen drops the card first,
      * so it asks Exa nothing. An early template call that starts a screen of photos before the routing call ends can make one search for a
      * request that then gets no screen of photos: the card goes. No call of the screen waits for the photos. The screen shows «Ищу фото…» first, then the photos as they arrive.
      * With no grant, no screen of photos within [PHOTO_SCREEN_WAIT_MS], a failure, or no photo within [PHOTO_WAIT_MS] of the search, the card goes.
      */
     private fun startPhotos(request: Active, text: String, key: String, operationId: String, forced: Boolean = false) {
         val search = provider as? CloudSearchProvider ?: return
-        val card = PhotoCard(operationId)
+        val card = PhotoCard(operationId, forced)
         request.photos = card
         card.job = viewModelScope.launch {
             try {
+                // O6 and E2: a request for web photos gets the grant also for a base picture. Its search still waits for the title.
                 val granted = withContext(Dispatchers.IO) { search.canSearchPictures() && (forced || !LibrarySearch.get(getApplication()).hasPicture(text)) }
                 card.granted.complete(granted)
                 if (!granted) { card.gone = true; return@launch }
                 requestPhotos = card
-                // O6 and E2: a request for web photos gets the grant also for a base picture, and its search starts now.
-                if (forced) card.wanted.complete(Unit)
                 val shown = launch {
-                    snapshotFlow { tools.stagePreviews.current }.first { preview ->
-                        preview != null && card.owns(preview.operationId) && AppFilePrompt.isPhotos(preview.frame.spec.appFile)
+                    val preview = snapshotFlow { tools.stagePreviews.current }.first { preview ->
+                        preview != null && card.owns(preview.operationId) && AppFilePrompt.photosTitle(preview.frame.spec.appFile) != null
                     }
-                    card.wanted.complete(Unit)
+                    AppFilePrompt.photosTitle(preview?.frame?.spec?.appFile)?.let(card.wanted::complete)
                 }
-                val screen = try { withTimeoutOrNull(PHOTO_SCREEN_WAIT_MS) { card.wanted.await() } } finally { shown.cancel() }
-                if (screen == null) { card.gone = true; return@launch }
+                val subject = try { withTimeoutOrNull(PHOTO_SCREEN_WAIT_MS) { card.wanted.await() } } finally { shown.cancel() }
+                if (subject == null) { card.gone = true; return@launch }
                 val run = launch {
                     try {
-                        photoStore.downloads(withContext(Dispatchers.IO) { search.pictures(key, text, request.session) }).collect { photo ->
+                        photoStore.downloads(withContext(Dispatchers.IO) { search.pictures(key, subject, request.session) }).collect { photo ->
                             card.photos += photo
                             keepPhotos(card, request.conversationId, request.assistantId)
                         }
@@ -596,11 +597,12 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     }
 
     /**
-     * The photo card of [request] gets the grant, also for a thing that the base has as a picture, and its one search starts now (views plan O6,
-     * E2). A card whose search already started keeps it, so the search never runs two times. True when a new card started.
+     * The photo card of [request] gets the grant, also for a thing that the base has as a picture (views plan O6, E2). Its one search starts at
+     * the title of the screen of photos. A card that has this grant, or whose search already started, stays, so the search never runs two times.
+     * True when a new card started.
      */
     private fun forcePhotos(request: Active, text: String, key: String, operationId: String): Boolean {
-        if (request.photos?.wanted?.isCompleted == true) return false
+        if (request.photos?.let { it.forced || it.wanted.isCompleted } == true) return false
         dropPhotos(request)
         startPhotos(request, text, key, operationId, forced = true)
         return true
@@ -611,7 +613,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
 
     /**
      * E2 (views job, part 5): the classifier heard a request for web photos in the words of the hand-off [messageId]. Until its routing reply,
-     * its request gets the photo grant, and its one search starts. After that reply, the routing step has judged, and nothing changes (E3).
+     * its request gets the photo grant, and its card waits for the title of a screen of photos to start its one search. After that reply, the
+     * routing step has judged, and nothing changes (E3).
      */
     internal fun photosEarly(messageId: String) {
         val now = active?.takeIf { it.assistantId == messageId && !it.cancelled }?.photosNow
@@ -632,8 +635,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      */
     private fun bindPhotos(request: Active, tool: ToolRecord) {
         val card = request.photos ?: return
-        if (!AppFilePrompt.isPhotos(ToolSpec.availablePersisted(tool)?.appFile)) return dropPhotos(request)
-        card.wanted.complete(Unit)
+        val appFile = ToolSpec.availablePersisted(tool)?.appFile
+        if (!AppFilePrompt.isPhotos(appFile)) return dropPhotos(request)
+        AppFilePrompt.photosTitle(appFile)?.let(card.wanted::complete)
         card.toolId = tool.id
         screenPhotos = card
         keepPhotos(card, request.conversationId, request.assistantId)
@@ -2514,7 +2518,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 // The frame and the data call of a search serve only a data screen. Each other decision drops them, and the frame leaves with the
                 // work card (moves A and B, the rule of the owner).
                 if (decoded.isData) request.frame?.use() else stopSearchCalls(request)
-                // O6: the view photos gives the photo screen with the grant and its search now. A template call with no photos line stops, and the
+                // O6: the view photos gives the photo screen with the grant, and its search starts at the title of its photos line. A template call with no photos line stops, and the
                 // screen call after this reply gets the line. The classifier gives no grant after this reply (E3).
                 val photosNow = request.photosNow.also { request.photosNow = null }
                 if (decoded.isScreen && !decoded.isData && decoded.view == ChatToolReply.PHOTOS) {

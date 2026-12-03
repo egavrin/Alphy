@@ -27,6 +27,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.math.roundToInt
 
 /**
  * The voice mode on the phone (split voice design, sections 2 to 7 and 9; plan stage 1, T2 to T4, T6, T9, T10): the real shell and bridge,
@@ -461,6 +462,46 @@ class PhoneVoiceWorkflowTest {
             note("switch off: no mark, recognizer released")
         }
         phoneRecord("name-in-the-app", log + voiceLog())
+    }
+
+    /**
+     * T4, a screenshot of the owner's phone (2026-12-03): the greeting card hid half of the mark «Слушаю «Альфи»». At 360 dp and at 760 dp the
+     * mark is fully on the screen and does not overlap the greeting card. The microphone gives silence, so the name never comes.
+     */
+    @Test fun theNameMarkStandsClearOfTheGreetingCard() {
+        val parts = ScriptedParts()
+        robot.instrumentation.uiAutomation.grantRuntimePermission(fixture.context.packageName, Manifest.permission.RECORD_AUDIO)
+        val setup = PhoneVoiceSetup({ audio }, { voice -> if (voice) parts else ModelParts(fixture.context, false) }, decisions,
+            PhoneTiming(followMs = 2_000, listenMs = 2_000))
+        install(parts, setup = setup, voice = { app, scope, transcript ->
+            VoiceSession(app, scope, transcript, VoiceSettings(app, fixture.voiceStore), microphone = pacedMicrophone(ShortArray(0)))
+        })
+        VoiceSettings(fixture.context, fixture.voiceStore).engine = VoiceEngineKind.PHONE
+        val density = fixture.context.resources.displayMetrics.density
+        val before = Regex("""Override size: (\S+)""").find(robot.shell("wm size"))?.groupValues?.get(1)
+        val lines = ArrayList<String>()
+        val faults = ArrayList<String>()
+        try {
+            for (dp in listOf(360, 760)) {
+                robot.shell("wm size ${(dp * density).roundToInt()}x${(800 * density).roundToInt()}")
+                robot.waitUntil { kotlin.math.abs(robot.instrumentation.targetContext.resources.configuration.screenWidthDp - dp) <= 1 }
+                fixture.launch().use { scenario ->
+                    val model = checkNotNull(fixture.model)
+                    robot.waitUntil { !model.loading }
+                    robot.waitUntil(30_000) { robot.composed(scenario, "app_keyword_mark") && robot.composed(scenario, "desktop_greeting") }
+                    robot.awaitFrames(20)
+                    val (mark, width) = robot.composedBounds(scenario, "app_keyword_mark")
+                    val card = robot.composedBounds(scenario, "desktop_greeting").first
+                    lines += "$dp dp: mark $mark, greeting card $card, window width $width"
+                    if (mark.left < 0 || mark.top < 0 || mark.right > width) faults += "$dp dp: the mark $mark is not inside the window width $width"
+                    if (android.graphics.Rect.intersects(mark, card)) faults += "$dp dp: the mark $mark overlaps the greeting card $card"
+                    // The switch is stored, so only the last launch turns the listening off.
+                    if (dp == 760) scenario.onActivity { model.chooseAppListening(false) }
+                }
+            }
+        } finally { robot.shell("wm size ${before ?: "reset"}") }
+        photoRecord("name-mark-bounds", lines + "Faults: $faults")
+        assertEquals(emptyList<String>(), faults)
     }
 
     /**

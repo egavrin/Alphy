@@ -86,6 +86,10 @@ internal class AppFilePrompt(val system: String,
         private val PHOTOS_HEAD=Regex("""^\s*photos\s*\(""")
         /** True for a screen of web photos: [appFile] is a template file of the template photos. */
         fun isPhotos(appFile: String?)=appFile?.lineSequence()?.firstOrNull {it.isNotBlank()}?.let(PHOTOS_HEAD::containsMatchIn)==true
+        private val PHOTOS_TITLE=Regex("""^\s*photos\s*\(\s*"((?:[^"\\]|\\.)*)"""")
+        /** The title of a screen of web photos, the thing that the model understood, such as «Вомбат»; null for another file or a blank title. */
+        fun photosTitle(appFile: String?)=appFile?.lineSequence()?.firstOrNull {it.isNotBlank()}?.let(PHOTOS_TITLE::find)
+            ?.groupValues?.get(1)?.replace(Regex("""\\(.)"""),"$1")?.trim()?.takeIf {it.isNotEmpty()}
         /** The host lines of a task text, one on each line, with no empty line. */
         fun hostLines(vararg lines: String)=lines.filter {it.isNotEmpty()}.joinToString("\n")
         // One pass, so a placeholder text inside a request or a plan is not filled again. The text of the lambda is no replacement pattern, so $/x stays.

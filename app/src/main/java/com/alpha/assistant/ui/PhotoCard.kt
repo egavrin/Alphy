@@ -66,8 +66,9 @@ import kotlinx.coroutines.withContext
  * The photo card of one spoken screen request (photo card plan, R2): the web photos in the order in which they arrive, the shown photo, and
  * gone after a failed call or 8 s with no photo. [operationId] names the request; [toolId] names the screen once it is stored. Main thread only.
  * The state lives here, not in the composition, so the change from the preview to the stored screen keeps the photos and the shown photo.
+ * [forced]: the card has the grant also for a thing of the base, by the view photos or the classifier (views plan O6, E2).
  */
-internal class PhotoCard(val operationId: String) {
+internal class PhotoCard(val operationId: String, val forced: Boolean = false) {
     val photos = mutableStateListOf<WebPhoto>()
     var gone by mutableStateOf(false)
     var page by mutableIntStateOf(0)
@@ -75,8 +76,11 @@ internal class PhotoCard(val operationId: String) {
     var job: Job? = null
     /** True when the screen may show photos: a saved Exa key and no picture of the base in the request (photo skip, R1). The template call reads it. */
     val granted = CompletableDeferred<Boolean>()
-    /** Complete when the screen of the request is a screen of photos: the Exa search waits for it, so a drawn screen asks Exa nothing (Alpha 39). */
-    val wanted = CompletableDeferred<Unit>()
+    /**
+     * The title of the screen of photos of the request, the thing that the model understood: the one Exa search waits for it and asks with it, so a
+     * drawn screen asks Exa nothing (Alpha 39), and a misheard request asks with the understood thing, not with its raw words (2026-12-03).
+     */
+    val wanted = CompletableDeferred<String>()
 
     /** True for a preview of the request of this card: its key is the operation id, or the operation id and a suffix (ToolController). */
     fun owns(previewKey: String) = previewKey == operationId || previewKey.startsWith("$operationId:")

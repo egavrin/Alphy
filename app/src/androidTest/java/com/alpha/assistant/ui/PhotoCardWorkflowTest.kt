@@ -100,7 +100,7 @@ class PhotoCardWorkflowTest {
             val app = shell.shown(model)
             assertTrue("the card still waits", robot.composed(scenario, PHOTO_WAIT_TAG))
             assertFalse(robot.composed(scenario, STAGE_PICTURE_TAG))
-            assertEquals(listOf(WOMBAT), talk.asked)
+            assertEquals(listOf(WOMBAT_TITLE), talk.asked)
             // R1 and R2: the grant gives the template call the line of the template photos, and its trace mark says so.
             assertTrue(talk.templateInputs().toString(), talk.templateInputs().first().contains(photosLine()))
             assertTrue(phases.toString(), phases.any { it.startsWith("library_candidates:") && it.endsWith(" photos") })
@@ -180,7 +180,7 @@ class PhotoCardWorkflowTest {
             assertFalse("the caption has not come", robot.composedTextIn(scenario, STAGE, WOMBAT_CAPTION))
             assertTrue(robot.composedTextIn(scenario, STAGE, WOMBAT_TITLE))
             robot.waitUntil(30_000) { robot.composedTextIn(scenario, STAGE, WOMBAT_CAPTION) && dots(scenario) == 5 }
-            assertEquals(listOf(WOMBAT), talk.asked)
+            assertEquals(listOf(WOMBAT_TITLE), talk.asked)
             shell.shown(model)
         }
     }
@@ -251,7 +251,7 @@ class PhotoCardWorkflowTest {
             shell.waitForTheAnswer(model, before)
             robot.waitUntil { model.requestPhotos == null && !robot.composed(scenario, PHOTO_CARD_TAG) }
             assertNull(model.screenPhotos)
-            assertEquals(listOf(NO_SCREEN), talk.asked)
+            assertEquals(listOf(WOMBAT_TITLE), talk.asked)
         }
     }
 
@@ -320,7 +320,7 @@ class PhotoCardWorkflowTest {
             assertTrue(robot.composedNode(scenario) { node -> node.getOrNull(SemanticsProperties.Text)?.any { it.text == WOMBAT_CAPTION } == true })
             assertFalse(robot.composed(scenario, PHOTO_WAIT_TAG))
             assertEquals(fetched, downloads.get())
-            assertEquals(listOf(WOMBAT), talk.asked)
+            assertEquals(listOf(WOMBAT_TITLE), talk.asked)
         }
     }
 
@@ -391,7 +391,7 @@ class PhotoCardWorkflowTest {
             socket.say(HEART, "d1", 100)
             shell.shown(model)
             robot.waitUntil(15_000) { dots(scenario) == 5 }
-            assertEquals(listOf(HEART), talk.asked)
+            assertEquals(listOf(WOMBAT_TITLE), talk.asked)
             assertTrue(talk.templateInputs().toString(), talk.templateInputs().last().contains(photosLine()))
             assertTrue(robot.composed(scenario, PHOTO_CARD_TAG))
         }
@@ -399,20 +399,23 @@ class PhotoCardWorkflowTest {
 
     /**
      * E1 to E3 (views job, part 5): at the hand-off, the classifier answer photos at 0.75 or more gives the request the photo grant, also for a
-     * base picture, and its one Exa search starts before the routing reply. The routing reply then gives the screen of photos, with no second search.
+     * base picture, before the routing reply. Its one Exa search waits for the title of a photos line (2026-12-03): the template call here gives
+     * its whole file at once, so no frame shows before the routing reply, and the search starts after it, with the title and no second search.
      */
-    @Test fun aSurePhotosAnswerStartsTheSearchBeforeTheRoutingReply() {
+    @Test fun aSurePhotosAnswerGivesTheGrantAndTheSearchWaitsForTheTitle() {
         val route = CompletableDeferred<Unit>()
         val talk = PhotoTalk(routeGate = route) { WOMBAT_PHOTOS }
         serve()
         shell.live(talk) { scenario, model, _ ->
             photosTurn(0.9)
-            // The routing reply waits at the gate, so the search started before it.
-            robot.waitUntil(10_000) { talk.asked == listOf(HEART) && talk.routed.size == 1 }
+            // The routing reply waits at the gate: the grant came before it, and no search with the raw words started.
+            robot.waitUntil(10_000) { model.requestPhotos != null && talk.routed.size == 1 }
+            SystemClock.sleep(1_500)
+            assertEquals(emptyList<String>(), talk.asked)
             route.complete(Unit)
             shell.shown(model)
             robot.waitUntil(15_000) { dots(scenario) == 5 }
-            assertEquals(listOf(HEART), talk.asked)
+            assertEquals(listOf(WOMBAT_TITLE), talk.asked)
         }
     }
 
@@ -434,9 +437,77 @@ class PhotoCardWorkflowTest {
         }
     }
 
-    /** The spoken [HEART] with the classifier answer photos at [confidence] for its caption piece, and its hand-off. */
-    private fun photosTurn(confidence: Double) {
-        socket.emit(inputDelta(HEART, 100, 600, "p1"))
+    /**
+     * T1, the owner's phone of 2026-12-03: the recognizer wrote «Покажи вам бата.» for «покажи вомбата», and the chat model understood a wombat.
+     * The one Exa search asks with the title of the screen of photos, the subject that the model understood, and not with the raw words.
+     */
+    @Test fun thePhotoSearchAsksWithTheUnderstoodSubject() {
+        val talk = PhotoTalk(photosView = true) { WOMBAT_PHOTOS }
+        serve()
+        shell.live(talk) { scenario, model, _ ->
+            val said = SystemClock.elapsedRealtime()
+            socket.say(MISHEARD, "d1", 100)
+            shell.shown(model)
+            robot.waitUntil(15_000) { dots(scenario) == 5 }
+            photoRecord("subject-not-raw-words", listOf("Spoken (raw): $MISHEARD", "Expected query: [$WOMBAT_TITLE]", "Observed queries: ${talk.asked}",
+                "Search start after the hand-off: ${talk.askedAt.get() - said} ms (scripted replies)"))
+            assertEquals(listOf(WOMBAT_TITLE), talk.asked)
+        }
+    }
+
+    /**
+     * T2: the classifier grant before the routing reply shows the card «Ищу фото…» at the first photos frame of the early template call, and the
+     * one search asks with the title of that frame, still before the routing reply.
+     */
+    @Test fun anEarlyGrantSearchesWithTheSubjectOfTheFrame() {
+        val route = CompletableDeferred<Unit>()
+        // The template call streams its first line first, as a model does, so its frame shows before the routing reply.
+        // The photos wait for the release, so the card keeps «Ищу фото…» while the routing reply waits.
+        val release = CompletableDeferred<Unit>()
+        val talk = PhotoTalk(templateReply = firstLineFirst(), routeGate = route) { release.await(); WOMBAT_PHOTOS }
+        serve()
+        shell.live(talk) { scenario, model, _ ->
+            val said = SystemClock.elapsedRealtime()
+            photosTurn(0.9, MISHEARD)
+            robot.waitUntil(10_000) { talk.routed.size == 1 && talk.asked.isNotEmpty() && robot.composed(scenario, PHOTO_WAIT_TAG) }
+            val early = talk.asked.toList()
+            release.complete(Unit)
+            route.complete(Unit)
+            shell.shown(model)
+            robot.waitUntil(15_000) { dots(scenario) == 5 }
+            photoRecord("early-grant-subject", listOf("Spoken (raw): $MISHEARD", "Expected query: [$WOMBAT_TITLE] before the routing reply",
+                "Observed before the routing reply: $early", "Observed at the end: ${talk.asked}",
+                "Search start after the hand-off: ${talk.askedAt.get() - said} ms (scripted replies)"))
+            assertEquals(listOf(WOMBAT_TITLE), early)
+            assertEquals(listOf(WOMBAT_TITLE), talk.asked)
+        }
+    }
+
+    /** T3: the classifier grant, then a routing reply with no screen and a drawn early frame: no photo screen comes, so no search runs. */
+    @Test fun anEarlyGrantWithNoPhotoScreenSearchesNothing() {
+        val route = CompletableDeferred<Unit>()
+        val talk = PhotoTalk(shipTemplate(), routeGate = route) { WOMBAT_PHOTOS }
+        serve()
+        shell.live(talk) { scenario, model, _ ->
+            val before = shell.messages(model).size
+            photosTurn(0.9, NO_SCREEN)
+            robot.waitUntil(10_000) { talk.routed.size == 1 && model.requestPhotos != null }
+            SystemClock.sleep(1_500)
+            val early = talk.asked.toList()
+            route.complete(Unit)
+            shell.waitForTheAnswer(model, before)
+            robot.waitUntil { model.requestPhotos == null }
+            robot.awaitFrames(20)
+            photoRecord("no-photo-screen-no-search", listOf("Spoken: $NO_SCREEN with the classifier grant", "Expected queries: []",
+                "Observed before the routing reply: $early", "Observed at the end: ${talk.asked}"))
+            assertEquals(emptyList<String>(), talk.asked)
+            assertFalse(robot.composed(scenario, PHOTO_CARD_TAG))
+        }
+    }
+
+    /** The spoken [text] with the classifier answer photos at [confidence] for its caption piece, and its hand-off. */
+    private fun photosTurn(confidence: Double, text: String = HEART) {
+        socket.emit(inputDelta(text, 100, 600, "p1"))
         socket.emit(liveDecision("p1", true, classified(LiveProtocol.USER_VIEW, LiveProtocol.PHOTOS, confidence)))
         socket.emit(liveDelegation("d1", 700))
     }
@@ -619,6 +690,12 @@ private fun firstLineFirst(): Scripted {
 /** A spoken request that the routing call answers with no screen. It names no picture of the base, so it gets the grant of a photo search. */
 private const val NO_SCREEN = "Сколько лет живут вомбаты?"
 
+/** The words that the recognizer of the owner's phone wrote for «покажи вомбата» (2026-12-03). The chat model understands a wombat. */
+internal const val MISHEARD = "Покажи вам бата."
+
+/** A record of a photo query test in the log tag AlphyPhotoQuery, which stays after the test app goes: `adb logcat -d -s AlphyPhotoQuery`. */
+internal fun photoRecord(name: String, lines: List<String>) = (listOf("Test: $name") + lines).forEach { android.util.Log.i("AlphyPhotoQuery", "$name | $it") }
+
 /** A spoken request that names a picture of the base (body.human.heart). */
 private const val HEART = "Покажи сердце человека"
 
@@ -673,7 +750,7 @@ internal class PhotoTalk(private val template: String = photosFile(), private va
         if (request.decisionContext != null) { routed += request; routeGate?.await() }
         val photosListed = photosView && request.views.any { it.id == ChatToolReply.PHOTOS }
         emit(CloudEvent.RoundComplete(when (request.decisionContext?.originalUserTurn?.text) {
-            WOMBAT, HEART -> JSONObject(chatDecision("screen", "У вомбата коренастое тело.", "What a wombat looks like")).put("show", false)
+            WOMBAT, HEART, MISHEARD -> JSONObject(chatDecision("screen", "У вомбата коренастое тело.", "What a wombat looks like")).put("show", false)
                 .apply { if (photosListed) put("view", ChatToolReply.PHOTOS) }.toString()
             TemplateTalk.CHANGE_REQUEST -> chatDecision("refine", "Готово.", TemplateTalk.CHANGE_BRIEF)
             else -> chatDecision("answer", "Fixture response")
