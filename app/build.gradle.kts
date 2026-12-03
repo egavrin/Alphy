@@ -80,7 +80,7 @@ val modelFiles = mapOf(
     "vad/silero_vad.onnx" to (2_204_103L to "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31"),
     // The local decision model (tools/decisions/MODEL_JSON.md): the trained graph of stage D3 (4-bit weight blocks, id map inside) and the
     // unchanged tokenizer.json of jhu-clsp/mmBERT-small.
-    "decisions/model.onnx" to (39_311_839L to "d0a2c1265e8913d02761ff722101dd52393a2159edaaec65a7868a128eed98dc"),
+    "decisions/model.onnx" to (39_311_842L to "873e1feeebea0813509f079f571ec7e35538416429f2d595c7ec9ff72f9a0cbc"),
     "decisions/tokenizer.json" to (17_525_329L to "197d4cc5406ee12cc50c8b5511f2393cc32d9db321545979ce041c1199178356"),
 ).mapKeys { layout.projectDirectory.file("src/main/assets/${it.key}") }
 val verifyModels by tasks.registering {

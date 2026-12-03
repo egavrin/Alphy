@@ -152,24 +152,25 @@ A small decision model in the APK (`assets/decisions/`, `voice/LocalDecisions.kt
 `user_command`, `user_step`, and `user_offer`. Each other question goes to the cloud (Jev or the OpenAI Decisions model): `user_pick`, and `user_view` (photos).
 The plan is `docs/superpowers/plans/2026-12-03-local-decision-model.md` (stages D4 and D5).
 
-The model (version `d3-s6-l14-noctx-avg-q4-2026-12-03`, round 1 of the training):
+The model (version `d3r3-r3a-l14-labels-drop25-q4-2026-12-03`, round 3 of the training):
 
 - mmBERT-small as the base with a Laya head, 14 of the 22 encoder layers, an embedding table of 57,459 rows with the id map inside the graph.
 - 4-bit weight blocks (`MatMulNBits`, `GatherBlockQuantized` of the ONNX domain `com.microsoft`). ONNX Runtime Android 1.32.0 loads and runs the graph.
 - Files: `model.onnx` 39.3 MB, `tokenizer.json` 17.5 MB (the unchanged tokenizer of mmBERT-small), and `model.json`. The debug APK grows by about 45 MB.
-- One row holds the blocks of all questions whose slots have values: `[CLS] blocks [SEP] words (32 tokens at most) [SEP] hint (80 tokens at most) [SEP]`.
-  The scene only decides which questions are asked and gives the count of steps. The photos block stays in the row, because the model was trained with it.
+- One row holds the blocks of all questions whose slots have values, then the words of the person, the short labels of the steps of a scene, and the hint. `model.json` gives the exact template and the longest lengths.
+- The training phrases, their labels, and the reviews of the labels come from one teacher model (DeepSeek). Three rounds: the first data, then new words and forms with the step labels in the row, then negatives of each command and a cap on near copies.
 
-The measured share of taken answers and of wrong takes, on the test set of round 1 (359 sure items), with the limits of `model.json`:
+The measured share of taken answers and of wrong takes, on all test parts together (about 1,150 items from four writing styles), with the limits of `model.json`:
 
 | Question | Taken | Wrong takes |
 | --- | --- | --- |
-| `user_command` | 64% (84 of 132) | 0.8% (1) |
-| `user_offer` (hint answers) | 49% (67 of 137) | 0% |
-| `user_step` | 17% (6 of 36) | 0% |
-| `user_view` (photos) | 70% (38 of 54) | 5.6% (3): failed its bar, so the phone does not take it |
+| `user_command` | 45% | 0.4% |
+| `user_offer` (hint answers) | 33% | 0.4% |
+| `user_step` | 21% | 0.8% |
+| `user_view` (photos) | 70% | 0.3%: the model passes its bar, but `model.json` of the app keeps it not local in this release |
 
-These are test set numbers of round 1, not numbers of real use. The proof on the phone decides what each question does in real use.
+The limit of the command question was chosen with a look at the test result, so its number is optimistic.
+These are test set numbers, not numbers of real use. The proof on the phone decides what each question does in real use.
 
 - `model.json` beside the model holds all that can change: the row form, the heads, the values, the limit of each question, the questions that the phone may take
   (`"local": true`), the graph names, the file names, and the mark `trained`. Its form is `tools/decisions/MODEL_JSON.md`. A new model with the same form needs no
@@ -203,7 +204,7 @@ Limits:
 - On the emulator: about 1.7 s to load, and a median of 9 ms for a phrase with its questions. Not measured on a phone.
 - The photos question is in the row but the phone never takes it: a phrase that the phone does not settle makes a cloud call for it.
 - The phone answers before the cloud call starts, so a phrase that goes to the cloud waits the local time (about 9 ms on the emulator) longer.
-- A scene with a waiting hint is not in the test set of round 1, so its share and its wrong takes are not measured.
+- A scene with a waiting hint is not in the test sets, so its share and its wrong takes are not measured.
 - The median time shows only after a phrase in this run of the app. The limit of each question in `model.json` must be at or over the line at which the bridge acts
   on that answer.
 

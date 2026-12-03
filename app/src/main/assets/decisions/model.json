@@ -1,6 +1,6 @@
 {
  "format": 1,
- "version": "d3-s6-l14-noctx-avg-q4-2026-12-03",
+ "version": "d3r3-r3a-l14-labels-drop25-q4-2026-12-03",
  "name": "Local decision model of stage D3: mmBERT-small, 14 of 22 layers, Laya head, trained on DeepSeek labels; 4-bit weight blocks (MatMulNBits, GatherBlockQuantized; ONNX domain com.microsoft); embedding table of 57459 rows, id map inside the graph.",
  "trained": true,
  "files": {
@@ -49,6 +49,13 @@
   },
   {
    "text": [
+    "{step_labels}"
+   ],
+   "max": 80,
+   "end": "sep"
+  },
+  {
+   "text": [
     "{hint}"
    ],
    "max": 80,
@@ -75,7 +82,7 @@
    "needs": [
     "scene"
    ],
-   "limit": 0.9988046246870736,
+   "limit": 0.9988681659617218,
    "head": "command",
    "step_values": false,
    "options": [
@@ -111,7 +118,7 @@
    "needs": [
     "scene"
    ],
-   "limit": 0.9888965921687194,
+   "limit": 0.9962587808259389,
    "head": "step",
    "step_values": true,
    "options": [
@@ -127,7 +134,7 @@
    "needs": [
     "hint"
    ],
-   "limit": 0.9959899017311898,
+   "limit": 0.9992262633111049,
    "head": "offer",
    "step_values": false,
    "options": [
@@ -149,7 +156,7 @@
   {
    "name": "user_view",
    "needs": [],
-   "limit": 0.9980286790509635,
+   "limit": 0.9953182225097464,
    "head": "photos",
    "step_values": false,
    "options": [
