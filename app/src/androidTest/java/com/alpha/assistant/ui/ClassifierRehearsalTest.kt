@@ -2,6 +2,7 @@ package com.alpha.assistant.ui
 
 import android.os.SystemClock
 import com.alpha.assistant.cloud.CloudEvent
+import com.alpha.assistant.tools.ShownScreen
 import com.alpha.assistant.tools.ToolRecord
 import com.alpha.assistant.ui.LiveStageRig.Companion.SAID
 import com.alpha.assistant.ui.LiveStageRig.Companion.stepped
@@ -344,6 +345,46 @@ class ClassifierRehearsalTest {
             assertEquals(STEPS[0], shipSubject(shell.stored(model, scene.id)))
         }
 
+    /**
+     * Alpha 51, R1 (scenario test of 2026-12-03, fault 3): an items screen with a steps control walks as the other step screens do. Its walk
+     * shows step 1 with the sentence of step 1, and next, go_to, and back move the shown item. No press fails.
+     */
+    @Test fun anItemsSceneWalksFromTheFirstStepAndMovesByCommands() =
+        live(StreamTalk(listOf(Streamed(halves(ITEMS) + halves(ITEM_LINES.joinToString("\n")), gapMs = 30)))) { model, _ ->
+            val scene = rig.steppedScene(model)
+            fun shown() = ShownScreen.of(shell.stored(model, scene.id))?.step?.label
+            assertEquals(MARK + ITEM_SAYS[0], rig.thinkings().first())
+            robot.waitUntil(30_000) { socket.itemCreates().isNotEmpty() }
+            // Alpha 51, F6: the stored answer is the last item (kit decision 3), and a screen that the voice walks opens on step 1 before the
+            // voice says a word.
+            robot.waitUntil(3_000) { shown() == ITEM_LABELS[0] }
+            rig.speak(ITEM_SAYS[0], marker = 1, atMs = 2_000)
+            robot.waitUntil(10_000) { rig.thinkings().size == 2 }
+            assertEquals(ITEM_LABELS[0], shown())
+            // The walk goes on by itself only after the voice says the sentence, so the person moves the steps here.
+            command(NEXT_REQUEST, "p1", "d2", 4_000, classified(USER_COMMAND, "next", 0.9), classified(USER_STEP, "none", 0.5))
+            robot.waitUntil(10_000) { shown() == ITEM_LABELS[1] }
+            command(GO_TO, "p2", "d3", 6_000, classified(USER_COMMAND, "go_to", 0.9), classified(USER_STEP, "3", 0.7))
+            robot.waitUntil(10_000) { shown() == ITEM_LABELS[2] }
+            command(BACK, "p3", "d4", 8_000, classified(USER_COMMAND, "back", 0.8))
+            robot.waitUntil(10_000) { shown() == ITEM_LABELS[1] }
+            robot.waitUntil(10_000) { "d4" to MARK + ITEM_SAYS[1] in socket.commentary() }
+            val texts = socket.commentary().map { it.second } + rig.thinkings()
+            assertTrue(texts.toString(), texts.none { LiveVoiceBridge.PRESS_FAILED in it })
+        }
+
+    /**
+     * Alpha 51, F6 (live check of 2026-12-03, pictures 05 and 06): a scene that the voice walks opens on its first step, not on the stored
+     * answer (the last step) until the voice says the first sentence. No transcript piece comes in this test.
+     */
+    @Test fun aWalkedSceneOpensOnItsFirstStep() = live(StreamTalk(listOf(Streamed(halves(STEPPED.replace("], \"Корабль\")", "], \"Лодка\")")) +
+        halves(NARRATION_LINES.joinToString("\n")), gapMs = 30)))) { model, _ ->
+        val scene = rig.steppedScene(model)
+        robot.waitUntil(3_000) { shipSubject(shell.stored(model, scene.id)) == STEPS[0] }
+        during(1_000) { assertEquals(STEPS[0], shipSubject(shell.stored(model, scene.id))) }
+        assertEquals(listOf(MARK + SAYS[0]), rig.thinkings())
+    }
+
     private fun live(talk: StreamTalk = StreamTalk(listOf(stepped())), test: (ShellViewModel, StreamTalk) -> Unit) =
         rig.live(talk) { model, _, _ -> test(model, talk) }
 
@@ -373,7 +414,14 @@ class ClassifierRehearsalTest {
         const val BACK = "Назад"
         const val REPEAT = "Повтори"
         const val SOME_NEXT = "Следующий"
-        const val STEPS_CONTROL = "control = steps(\"$STEP_CONTROL\", [\"Корабль\", \"$NAIL\", \"Лодка\"], \"Корабль\")"
+        /** An items screen with a steps control and no answer, so its start is the last item (kit/README.md, section "Template files"). */
+        val ITEM_LABELS = listOf("Ядро", "Митохондрия", "Оболочка")
+        val ITEM_SAYS = listOf("Ядро хранит ДНК клетки.", "Митохондрия даёт клетке энергию.", "Оболочка пропускает в клетку нужное.")
+        val ITEMS = listOf("items(\"Части клетки\", lang=\"ru\", palette=\"green\")", "control = steps(\"Часть\")",
+            "i1 = item(\"Ядро\", \"ДНК\", \"Ядро хранит ДНК клетки.\")", "i2 = item(\"Митохондрия\", \"энергия\", \"Митохондрия даёт клетке энергию.\")",
+            "i3 = item(\"Оболочка\", \"граница\", \"Оболочка пропускает в клетку нужное.\")").joinToString("\n")
+        val ITEM_LINES = ITEM_SAYS.mapIndexed { index, say -> "say${index + 1} = \"$say\"" }
+        const val STEPS_CONTROL ="control = steps(\"$STEP_CONTROL\", [\"Корабль\", \"$NAIL\", \"Лодка\"], \"Корабль\")"
         val OTHER_SAYS = listOf("Корабль лёгкий для своего размера.", "$NAIL тяжёлый для своего размера.", "Лодка лёгкая и плавает.")
         val OTHER_LINES = OTHER_SAYS.mapIndexed { index, say -> "say${index + 1} = \"$say\"" }
         /** A table of the data family with its narration line (block 2 plan, D3). */

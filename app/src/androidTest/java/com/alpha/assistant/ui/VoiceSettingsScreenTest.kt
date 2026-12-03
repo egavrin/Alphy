@@ -36,7 +36,8 @@ class VoiceSettingsScreenTest {
     }
 
     private val common = listOf("Голосовой режим", PHONE, GPT_LIVE, "Голос ассистента", "Женский", "Мужской")
-    private val listeners = listOf("Кто слушает", "Ребёнок 4–6 лет", "Ребёнок 7–10 лет", "Подросток", "Взрослый")
+    /** «Кто слушает» is one drop-down row (Alpha 51, R5): its label and the chosen value. The other values are in its menu. */
+    private val listeners = listOf("Кто слушает", "Ребёнок 7–10 лет")
     private val phoneRows = common + "Прослушать" + listeners + listOf("Когда слушать", "По слову «Альфи»", "Всегда",
         "Слушать «Альфи» на экране чата", "Проверка")
     private val gptLiveRows = common + listeners + "Проверка"
@@ -50,6 +51,8 @@ class VoiceSettingsScreenTest {
             fun visit(node: SemanticsNode) {
                 node.config.getOrNull(SemanticsProperties.Text)?.forEach { texts += it.text.trimEnd() }
                 node.children.forEach(::visit)
+                // The value of a read-only field comes after its label.
+                node.config.getOrNull(SemanticsProperties.EditableText)?.let { texts += it.text.trimEnd() }
             }
             robot.nodes(activity).filter { it.config.getOrNull(SemanticsProperties.TestTag) == "settings-detail" }.forEach(::visit)
         }
@@ -77,6 +80,62 @@ class VoiceSettingsScreenTest {
                 "scroll max ${range?.maxValue?.invoke() ?: 0f} px"
         }
         return line
+    }
+
+    /** The largest scroll value of the detail column in pixels. */
+    private fun scrollMax(scenario: ActivityScenario<*>): Float {
+        var max = 0f
+        scenario.onActivity { activity ->
+            max = robot.nodes(activity).firstNotNullOfOrNull { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+                ?.takeIf { _ -> generateSequence(it) { node -> node.parent }.any { p -> p.config.getOrNull(SemanticsProperties.TestTag) == "settings-detail" } } }
+                ?.maxValue?.invoke() ?: 0f
+        }
+        return max
+    }
+
+    /**
+     * Alpha 51, R5: «Кто слушает» is one row with its label and the chosen value. A tap opens the menu of the four values, and a choice changes
+     * the stored listener and the row. The row is a drop-down list for a screen reader, with the chosen value as its state. The screen of the
+     * phone engine needs less scroll than with four rows ([SCROLL_BEFORE_PX], measured on the same emulator before the change).
+     */
+    @Test fun theListenerChoiceIsOneDropDownRow() {
+        robot.shell("cmd uimode night no")
+        fixture.install()
+        val lines = ArrayList<String>()
+        try {
+            fixture.launch().use { scenario ->
+                openVoice(scenario)
+                robot.waitUntil { rows(scenario).contains("Проверка") }
+                robot.awaitFrames(30)
+                robot.saveScreen(evidence("listener-closed.png"))
+                val scroll = scrollMax(scenario)
+                lines += "Phone: ${scrollRange(scenario)}"
+                lines += "Rows: ${rows(scenario)}"
+                val values = listOf("Ребёнок 4–6 лет", "Ребёнок 7–10 лет", "Подросток", "Взрослый")
+                assertEquals(listOf("Ребёнок 7–10 лет"), rows(scenario).filter { it in values })
+                assertTrue("scroll $scroll px, before $SCROLL_BEFORE_PX px", scroll < SCROLL_BEFORE_PX)
+                fun field(read: (androidx.compose.ui.semantics.SemanticsConfiguration) -> Any?): Any? {
+                    var result: Any? = null
+                    scenario.onActivity { activity ->
+                        result = robot.nodes(activity).firstOrNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Кто слушает") == true }
+                            ?.config?.let(read)
+                    }
+                    return result
+                }
+                assertEquals(androidx.compose.ui.semantics.Role.DropdownList, field { it.getOrNull(SemanticsProperties.Role) })
+                assertEquals("Ребёнок 7–10 лет", field { it.getOrNull(SemanticsProperties.StateDescription) })
+                robot.reveal("Кто слушает")
+                robot.click("Кто слушает")
+                robot.waitFor("Взрослый")
+                robot.awaitFrames(20)
+                robot.saveScreen(evidence("listener-open.png"))
+                robot.click("Взрослый")
+                robot.waitUntil { VoiceSettings(fixture.context, fixture.voiceStore).listener == com.alpha.assistant.voice.Listener.ADULT }
+                robot.waitUntil { rows(scenario).filter { it in values } == listOf("Взрослый") }
+                assertEquals("Взрослый", field { it.getOrNull(SemanticsProperties.StateDescription) })
+                lines += "Chosen: Взрослый"
+            }
+        } finally { evidence("listener.txt").writeText(lines.joinToString("\n", postfix = "\n")) }
     }
 
     private fun openVoice(scenario: ActivityScenario<CloudTestActivity>) {
@@ -237,5 +296,7 @@ class VoiceSettingsScreenTest {
         const val DECISIONS = "Решения на телефоне"
         const val PHONE = "На телефоне · русский и английский"
         const val GPT_LIVE = "GPT-Live · другие языки, платно"
+        /** The scroll range of the screen of the phone engine with four listener rows (red run of Alpha 51 on emulator-5594). */
+        const val SCROLL_BEFORE_PX = 198f
     }
 }

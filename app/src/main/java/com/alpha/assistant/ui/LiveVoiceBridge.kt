@@ -478,7 +478,12 @@ internal class LiveVoiceBridge(
         sceneWaits = null
         val narration = SceneNarration.of(appFileOf(record))
         val screen = ShownScreen.of(record) ?: return
-        if (narration.stepped && screen.steps.isNotEmpty()) narrator.start(toolId, screen.steps, narration)
+        if (narration.stepped && screen.steps.isNotEmpty()) {
+            narrator.start(toolId, screen.steps, narration)
+            // A stored scene holds its answer (the last step, kit decision 3), so the screen opens on step 1 before the voice says the
+            // first sentence (Alpha 51, F6). The sync fire of step 1 then finds it shown and keeps its own cause.
+            model.viewModelScope.launch { if (narrator.walking && narrator.scene == toolId && narrator.step == 0) pressStep(screen.steps[0], null) }
+        }
         else if (!sceneWalkOnly) narration.say?.let { session.thinking(LiveProtocol.MARK + it) }
         // An offer that waited for the scene to begin goes out now, unless its walk through steps began.
         sendDue()
@@ -515,6 +520,8 @@ internal class LiveVoiceBridge(
             // The stage app that the person and the voice change (plan "one scene", decision 10).
             launch { snapshotFlow { model.stageToolId?.let { id -> model.tools.tools.find { it.id == id } } }.collect(::observe) }
             launch { snapshotFlow { session.phase }.collect { sayHeldFeedback(); sendDue() } }
+            // The wait phrase of a search comes when the search starts (Alpha 51, F4). The hand-off list is no state, so the flow reads the snapshot.
+            launch { snapshotFlow { model.snapshot.let { searching() } }.collect { if (it) session.searchStarted() } }
             // No offer during a walk through steps (D2): the decision of a held next step runs when the walk ends.
             launch { snapshotFlow { narrator.walking }.collect { if (!it) sendDue() } }
             snapshotFlow { model.snapshot to model.agent.plan }.collect { report() }
@@ -1139,6 +1146,10 @@ internal class LiveVoiceBridge(
     }
 
     override fun handOffRunning() = working || handOffs.values.any { it !in done } || typed.keys.any { it !in done }
+    /** The voice says [text] now, as a host sentence of the turn (Alpha 51, F3). */
+    fun sayNow(text: String) = session.thinking(LiveProtocol.MARK + text)
+
+    override fun searching() = (handOffs.values + typed.keys).any { it !in done && message(it)?.searchStatus == "searching" }
     override fun appended(eventId: String) { approval?.takeIf { it.proposal == eventId }?.acknowledged = true }
 
     // shortcut: the window opens at the first output end after the acknowledgment (rule 3), which can be the tail of an earlier
@@ -1351,8 +1362,7 @@ internal class LiveVoiceBridge(
         /** The failure codes of a request or a reply that does not fit a limit. */
         val TOO_BIG_CODES = setOf("widget_size", "widget_response_size", "response_size", "response_length", "tool_limit")
         /** The thresholds of the classifier rules K3 to K6 (plan "one scene"). */
-        // «Дальше» came at 0.61 to 0.83 in the live check of stage 5, and no other last piece came above 0.3 (L3).
-        const val COMMAND_MIN = 0.6
+        const val COMMAND_MIN = LiveProtocol.COMMAND_MIN
         /** E2: the least confidence of the answer photos that starts the photo search before the routing reply. */
         const val PHOTOS_MIN = 0.75
         /**

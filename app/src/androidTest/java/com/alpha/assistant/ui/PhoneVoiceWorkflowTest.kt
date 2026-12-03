@@ -27,6 +27,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 import kotlin.math.roundToInt
 
 /**
@@ -344,34 +345,203 @@ class PhoneVoiceWorkflowTest {
         assertTrue(provider.asked.last().contains("атом", ignoreCase = true))
     }
 
-    /** Own speech, item 2: the wait sound at a low level in the microphone while a turn waits is no turn and no stop. */
-    @Test fun theWaitSoundIsNoTurn() {
-        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
-        provider.hold = { if (it.contains("киты", ignoreCase = true)) gate else null }
-        echo("wait-sound-in-the-microphone") { model, feeder, ears ->
-            robot.waitUntil { model.phone.state == TalkState.THINK }
-            ears.fixed = "Какая погода?"
-            val before = ears.recognized.size
-            val wait = fixture.context.assets.open("voice/wait.wav").use { it.readBytes() }.let { bytes ->
-                val buffer = java.nio.ByteBuffer.wrap(bytes, 44, bytes.size - 44).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-                ShortArray(buffer.remaining() / 2) { (buffer.short * 0.3).toInt().toShort() }
+    /**
+     * Alpha 51, R4: the voice makes the wait phrases ahead. A reply with no sound 1500 ms after the phrase end gets one phrase of the first
+     * set, and 6 s later one phrase of the second set, never a third. A running web search gives the phrase of the search. The first set
+     * goes in turn, so two turns in a row get two other phrases. No wait phrase goes into the chat or the speech line.
+     */
+    @Test fun aSlowReplyGetsWaitPhrasesThenTheReply() {
+        val parts = ScriptedParts()
+        val gates = HashMap<String, kotlinx.coroutines.CompletableDeferred<Unit>>()
+        provider.hold = { text -> synchronized(gates) { gates.getOrPut(text) { kotlinx.coroutines.CompletableDeferred() } } }
+        provider.searching = { it.contains("курс") }
+        provider.reply = { "Ответ готов." }
+        install(parts, timing = PhoneTiming(followMs = 4_000, listenMs = 4_000))
+        val times = ArrayList<Long>()
+        phone(parts) { _, model ->
+            robot.waitUntil(20_000) { parts.made.toSet() == WAIT_PHRASES.toSet() }
+            note("made ahead: ${parts.made}")
+            fun turn(text: String, phrases: Int, holdMs: Long) {
+                val before = audio.waitPhrases().size
+                audio.say(parts, text)
+                val endAt = SystemClock.uptimeMillis()
+                repeat(phrases) { index ->
+                    robot.waitUntil(10_000) { audio.waitPhrases().size == before + index + 1 }
+                    times += SystemClock.uptimeMillis() - endAt
+                    assertFalse(model.phone.speech, WAIT_PHRASES.any { it.trimEnd('.') in model.phone.speech })
+                }
+                SystemClock.sleep(holdMs)
+                assertEquals("Wait phrases of «$text»", before + phrases, audio.waitPhrases().size)
+                synchronized(gates) { gates.getValue(text) }.complete(Unit)
+                robot.waitUntil(15_000) { model.phone.state == TalkState.FOLLOW && parts.spoken.size == provider.asked.size }
+                SystemClock.sleep(AFTER_REPLY_MS)
             }
-            repeat(4) { feeder.say(wait) }
-            robot.waitUntil(15_000) { feeder.idle }
-            note("wait sound fed: ${4 * wait.size} samples at 0.3 level, stretches read: ${ears.recognized.size - before}")
-            gate.complete(Unit)
-            robot.waitUntil(15_000) { model.phone.state == TalkState.FOLLOW }
-            SystemClock.sleep(1_500)
-            assertEquals(1, provider.asked.size)
+            turn("Сколько звёзд на небе?", 2, 7_000)
+            turn("Найди курс доллара.", 1, 500)
+            turn("А сколько планет?", 1, 500)
         }
+        val said = audio.waitPhrases()
+        phoneRecord("wait-phrases", log + "Wait phrases: $said" + "Times from the phrase end: $times" + "Spoken: ${parts.spoken}" + voiceLog())
+        assertEquals(4, said.size)
+        assertTrue(said.toString(), said[0] in WAIT_FIRST && said[1] in WAIT_SECOND && said[2] == WAIT_SEARCH && said[3] in WAIT_FIRST)
+        assertTrue(said.toString(), said[3] != said[0])
+        assertTrue(times.toString(), times[0] in 1_100L..2_300L && times[1] in 6_900L..8_300L)
+        assertEquals(List(3) { "Ответ готов." }, parts.spoken.toList())
+        val texts = model().messages().map { it.text }
+        assertTrue(texts.toString(), texts.none { text -> WAIT_PHRASES.any { it.trimEnd('.') in text } })
+    }
+
+    private fun model() = checkNotNull(fixture.model)
+
+    /** Alpha 51, R4: a fast reply (under 1500 ms) gets no wait phrase. */
+    @Test fun aFastReplyGetsNoWaitPhrase() {
+        val parts = ScriptedParts()
+        provider.reply = { "Сейчас десять часов." }
+        install(parts)
+        phone(parts) { _, model ->
+            audio.say(parts, "Сколько времени?")
+            robot.waitUntil(15_000) { model.phone.state == TalkState.FOLLOW }
+            SystemClock.sleep(2_000)
+        }
+        phoneRecord("no-wait-phrase", listOf("Wait phrases: ${audio.waitPhrases()}", "Spoken: ${parts.spoken}"))
+        assertEquals(emptyList<String>(), audio.waitPhrases())
+        assertEquals(listOf("Сейчас десять часов."), parts.spoken.toList())
+    }
+
+    /** Alpha 51, R4: a stop word while a wait phrase sounds stops it, and no later wait phrase comes. */
+    @Test fun aStopWordStopsTheWaitPhrase() {
+        val parts = ScriptedParts()
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        provider.hold = { gate }
+        provider.reply = { "Ответ готов." }
+        install(parts)
+        phone(parts) { _, model ->
+            audio.say(parts, "Сколько звёзд на небе?")
+            robot.waitUntil(10_000) { audio.waitPhrases().size == 1 }
+            val flushes = audio.flushes.get()
+            audio.say(parts, "Стоп.")
+            robot.waitUntil(5_000) { model.phone.state == TalkState.STOPPED }
+            assertTrue(audio.flushes.get() > flushes)
+            SystemClock.sleep(7_000)
+            assertEquals(1, audio.waitPhrases().size)
+            gate.complete(Unit)
+        }
+        phoneRecord("stop-wait-phrase", log + "Wait phrases: ${audio.waitPhrases()}" + voiceLog())
+    }
+
+    /**
+     * Alpha 51, R4 and R2: a wait phrase is own speech. Its echo in the microphone, which starts while it sounds, is no turn, also when the
+     * reply that came meanwhile has no sentence that the voice can say, so the engine already listens.
+     */
+    @Test fun theEchoOfAWaitPhraseIsNoTurn() {
+        val parts = ScriptedParts().apply { modelText = true }
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        provider.hold = { gate }
+        provider.reply = { "It is sunny." }
+        install(parts)
+        phone(parts) { _, model ->
+            audio.say(parts, "Какая погода?")
+            robot.waitUntil(10_000) { audio.waitPhrases().size == 1 }
+            gate.complete(Unit)
+            robot.waitUntil(1_500) { model.phone.state == TalkState.FOLLOW }
+            audio.say(parts, audio.waitPhrases().single())
+            robot.waitUntil { parts.heard.isEmpty() }
+            SystemClock.sleep(1_500)
+            assertEquals(listOf("Какая погода?"), provider.asked.toList())
+        }
+        phoneRecord("wait-phrase-echo", log + "Turns: ${provider.asked}" + voiceLog())
+    }
+
+    /**
+     * Alpha 51, R2 (scenario test of 2026-12-03, fault 4): a reply with no sentence that the Silero voice can say. The engine leaves THINK
+     * within 2 s, the chat keeps the text, the strip says that the phone voice speaks only Russian, and the status is not «Alphy говорит».
+     */
+    @Test fun anEnglishReplyLeavesThinkAtOnce() {
+        val parts = ScriptedParts().apply { modelText = true }
+        provider.reply = { "The weather is fine today. It is sunny." }
+        install(parts)
+        var leftMs = -1L
+        phone(parts) { scenario, model ->
+            audio.say(parts, "What is the weather?")
+            robot.waitUntil(15_000) { model.messages().lastOrNull()?.let { it.role == "assistant" && it.status == "complete" } == true }
+            val doneAt = SystemClock.uptimeMillis()
+            robot.waitUntil(2_000) { model.phone.state != TalkState.THINK }
+            leftMs = SystemClock.uptimeMillis() - doneAt
+            assertEquals("The weather is fine today. It is sunny.", model.messages().last().text)
+            robot.waitUntil(5_000) { robot.composedText(scenario, ONLY_RUSSIAN) }
+            assertFalse(robot.composedText(scenario, "Alphy говорит"))
+            // Alpha 51, F7: the person sees the text of the reply in the caption line beside the note.
+            assertEquals("The weather is fine today. It is sunny.", model.phone.speech)
+            robot.awaitFrames(20)
+            robot.saveScreen(File(fixture.context.getExternalFilesDir(null), "split-voice-engine/only-russian.png"))
+        }
+        phoneRecord("english-reply", listOf("Left THINK ${leftMs} ms after the reply", "Spoken: ${parts.spoken}"))
+        assertTrue(parts.spoken.isEmpty())
+    }
+
+    /**
+     * Alpha 51, F7: in a reply of two languages, the voice says only the Russian sentences, and the caption line keeps each sentence in its
+     * order, also the sentence with no Russian.
+     */
+    @Test fun aMixedReplyKeepsEachSentenceInTheCaption() {
+        val parts = ScriptedParts().apply { modelText = true }
+        provider.reply = { MIXED }
+        install(parts)
+        phone(parts) { _, model ->
+            audio.say(parts, "Как будет кот по-английски?")
+            robot.waitUntil(15_000) { parts.spoken.size == 2 && model.phone.state == TalkState.FOLLOW }
+            assertEquals(MIXED, model.phone.speech)
+        }
+        phoneRecord("mixed-reply", listOf("Spoken: ${parts.spoken}"))
+        assertEquals(2, parts.spoken.size)
+        assertTrue(parts.spoken.toString(), parts.spoken.none { "cat" in it })
+    }
+
+    /**
+     * Alpha 51, F4 (live check of 2026-12-03: «Ищу в интернете» 0 times in 5 searched turns): a web search that starts between the two
+     * check times gives the phrase of the search at its start, when the first phrase ended at least 1500 ms before. The limit of two stays.
+     */
+    @Test fun theSearchPhraseComesWhenTheSearchStarts() {
+        val parts = ScriptedParts()
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        provider.hold = { gate }
+        provider.searching = { true }
+        provider.searchAfterMs = SEARCH_AFTER_MS
+        provider.reply = { "Ответ готов." }
+        install(parts)
+        val times = ArrayList<Long>()
+        phone(parts) { _, model ->
+            robot.waitUntil(20_000) { parts.made.toSet() == WAIT_PHRASES.toSet() }
+            audio.say(parts, "Найди курс доллара.")
+            val endAt = SystemClock.uptimeMillis()
+            robot.waitUntil(10_000) { audio.waitPhrases().size == 1 }
+            times += SystemClock.uptimeMillis() - endAt
+            robot.waitUntil(10_000) { audio.waitPhrases().size == 2 }
+            times += SystemClock.uptimeMillis() - endAt
+            // Past the second check time (7.5 s): no third phrase.
+            SystemClock.sleep(3_000)
+            assertEquals(2, audio.waitPhrases().size)
+            gate.complete(Unit)
+            robot.waitUntil(15_000) { model.phone.state == TalkState.FOLLOW && parts.spoken.isNotEmpty() }
+        }
+        val said = audio.waitPhrases()
+        phoneRecord("search-phrase", listOf("Wait phrases: $said", "Times from the phrase end: $times") + voiceLog())
+        assertTrue(said.toString(), said[0] in WAIT_FIRST && said[1] == WAIT_SEARCH)
+        assertTrue(times.toString(), times[1] in SEARCH_AFTER_MS..SEARCH_AFTER_MS + 1_500)
     }
 
     private companion object {
+        /** The search of [theSearchPhraseComesWhenTheSearchStarts] starts this long after its routing call, after the end of the first phrase. */
+        const val SEARCH_AFTER_MS = 5_500L
+        /** A reply of two languages (Alpha 51, F7). */
+        const val MIXED = "Кот по-английски звучит так. The cat sits on the mat. Так говорят в Лондоне."
         /** A person answers after the end of a reply, past the own-speech margin of the engine. */
         const val AFTER_REPLY_MS = 600L
         /** The text of the recording [OWN_WAV], used as the reply of Alphy, so the recording is Alphy's own sentence in the microphone. */
         const val OWN_TEXT = "Какая планета самая большая в Солнечной системе?"
         const val OWN_WAV = "voice/ask-largest-planet.wav"
+        /** The note of a reply that the phone voice cannot say (Alpha 51, R2). */
+        const val ONLY_RUSSIAN = "Голос на телефоне говорит только по-русски. Другие языки говорит GPT-Live: «Голос» → «Голосовой режим»."
     }
 
     /** T6 and E3: mute and a touch close the microphone gate. */

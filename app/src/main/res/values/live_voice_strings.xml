@@ -87,4 +87,19 @@
     <string name="local_decisions_time">Время модели на фразу (медиана): %d мс</string>
     <string name="local_decisions_no_time">Время модели: замеров ещё нет.</string>
     <string name="local_decisions_reset">Начать проверку заново</string>
+    <!-- Alpha 51, R2: the note of a reply that the phone voice cannot say. -->
+    <string name="live_voice_phone_only_russian">Голос на телефоне говорит только по-русски. Другие языки говорит GPT-Live: «Голос» → «Голосовой режим».</string>
+    <!-- Alpha 51, R4: the wait phrases of the phone voice, said in turn. No phrase holds a stop word or the name. -->
+    <string-array name="voice_wait_first">
+        <item>Секунду.</item>
+        <item>Сейчас посмотрю.</item>
+        <item>Дай подумать.</item>
+    </string-array>
+    <string-array name="voice_wait_second">
+        <item>Ещё немного.</item>
+        <item>Почти готово.</item>
+    </string-array>
+    <!-- Alpha 51, F3: the voice while the location dialog of a spoken weather request waits. -->
+    <string name="voice_weather_place">Разреши геопозицию на экране или назови город.</string>
+    <string name="voice_wait_search">Ищу в интернете.</string>
 </resources>

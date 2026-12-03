@@ -528,7 +528,7 @@ n1 = note(X, Y, TEXT), and so on to n6: a label of at most 16 characters at a po
 card = card(TITLE, TEXT)
 XTITLE and YTITLE name each axis with its unit, at most 24 characters. Add scale="log" to the first line when the values span 1000 times or more. NAME has at most 16 characters. X and Y are numbers with no quotes and no unit. A date inside a year is X as the year with its passed share: September 2001 is 2001.67.
 FORMULA uses x, pi, numbers, + - * /, pow, sqrt, exp, ln, log10, sin, and cos. Write pow(x, 2), never x^2. sin and cos take degrees, so one period of a sine goes from 0 to 360. A sine, an exponent, a root, a decay, and a bell curve are curves, never lists of points.
-Choose chart for at most 8 labeled things or moments, and plot for each request above. One value of named things, such as the mass of each planet, is a chart with bars: its values draw on a log scale by themselves when they span 1000 times or more. A request that fits plot is never outside("other").
+Choose chart for at most 8 labeled things or moments, and plot for each request above. Values of one measure over the hours of a day or over days, such as a weather forecast, are a chart with kind="line" in the order of time, and the card gives the present conditions. The values of one moment, such as the weather now, are a short table of one row with the time, the values, and the conditions: never a chart of one point. One value of named things, such as the mass of each planet, is a chart with bars: its values draw on a log scale by themselves when they span 1000 times or more. A request that fits plot is never outside("other").
 
 Form nodata: a short card when the values are missing.
 card = card(TITLE, TEXT)

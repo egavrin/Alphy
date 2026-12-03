@@ -99,6 +99,8 @@ internal interface LiveVoiceHost {
     fun delegation(id: String, request: String)
     fun turn(turn: UserTurn)
     fun handOffRunning(): Boolean
+    /** A hand-off searches the web now, so the wait phrase of the phone voice names the search (Alpha 51, R4). */
+    fun searching(): Boolean = false
     /**
      * Each output transcript piece of a reply with its server times, true for the first piece of a reply, and the uptime of its arrival in
      * nanoseconds (plan "one scene", decision 12). A skipped sentence gives none ([LiveVoiceSession.skip]).

@@ -101,6 +101,53 @@ class PhoneDecisionsWorkflowTest {
         assertTrue(lines.any { "took=user_command+user_step cloud=false" in it })
     }
 
+    /**
+     * Alpha 51, F5 (live check of 2026-12-03: «Алфи, дальше» at the last step got «Сейчас посмотрю.» 5 of 5): a sure command goes to the
+     * routing call at the last step, and its slow answer gets no wait phrase. A plain question after it still gets its phrase at about 1500 ms.
+     */
+    @Test fun aCommandAtTheLastStepGetsNoWaitPhrase() {
+        val decisions = ScriptedDecisions(answers = { questions ->
+            listOf(answer(USER_COMMAND, if (questions.words == LAST_NEXT) "next" else "none", 0.9), answer(USER_STEP, "none", 0.9), answer(USER_VIEW, "none", 0.9))
+        })
+        val routes = List(3) { kotlinx.coroutines.CompletableDeferred<Unit>() }.also { it[0].complete(Unit) }
+        val parts = ScriptedParts()
+        val talk = StreamTalk(listOf(LiveStageRig.stepped()), routes = routes)
+        val shell = TemplateShell(fixture, robot, FakeLiveTransport())
+        val log = ArrayList<String>()
+        withPlanStep(fixture.context, AiProvider.OPENAI, true) {
+            fixture.install(chat = talk, phoneVoice = phoneSetup(audio, parts, decisions))
+            fixture.launch().use { scenario ->
+                val model = checkNotNull(fixture.model)
+                robot.startPhone(scenario, model, audio)
+                audio.say(parts, "Алфи.")
+                robot.waitUntil { model.phone.state == TalkState.LISTEN }
+                audio.say(parts, SCREEN_REQUEST)
+                val scene = shell.shown(model)
+                robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW && shipSubject(shell.stored(model, scene.id)) == STEPS.last() }
+                SystemClock.sleep(AFTER_REPLY_MS)
+                val before = audio.waitPhrases().size
+                audio.say(parts, LAST_NEXT)
+                robot.waitUntil(10_000) { talk.routed.any { it.decisionContext?.originalUserTurn?.text == LAST_NEXT } }
+                SystemClock.sleep(SLOW_MS)
+                routes[1].complete(Unit)
+                robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW }
+                assertEquals("Wait phrases of the command", before, audio.waitPhrases().size)
+                log += "command at the last step: routing call held $SLOW_MS ms, no wait phrase"
+                SystemClock.sleep(AFTER_REPLY_MS)
+                audio.say(parts, UNSURE)
+                val endAt = SystemClock.uptimeMillis()
+                robot.waitUntil(10_000) { audio.waitPhrases().size == before + 1 }
+                val phraseMs = SystemClock.uptimeMillis() - endAt
+                routes[2].complete(Unit)
+                robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW }
+                log += "plain question: wait phrase after $phraseMs ms"
+                assertTrue("phrase at $phraseMs ms", phraseMs in 1_100L..2_300L)
+                scenario.onActivity { model.endLiveVoice() }
+            }
+        }
+        localRecord("f5-command-no-wait-phrase", log)
+    }
+
     /** T5 and L5: the block shows the state and the counts of each question and the trial mark; the switch and the reset change the proof. */
     @Test fun theSettingsBlockShowsTheProof() {
         val local = ScriptedLocal(trained = false) { listOf(answer(USER_COMMAND, "next", 0.9), answer(USER_STEP, "2", 0.9), answer(USER_VIEW, "none", 0.9)) }
@@ -150,6 +197,10 @@ class PhoneDecisionsWorkflowTest {
     private companion object {
         const val UNSURE = "А почему так получается?"
         const val BACK = "Назад"
+        /** «Дальше» at the last step in other words than the fixture press request, so the routing call answers it in words. */
+        const val LAST_NEXT = "Дальше, пожалуйста."
+        /** The routing call of the command at the last step takes this long, as on the phone (1.5 to 2.7 s). */
+        const val SLOW_MS = 2_500L
         /** A person answers after the end of a reply, past the own-speech margin of the engine. */
         const val AFTER_REPLY_MS = 600L
     }

@@ -34,10 +34,11 @@ internal const val FOLLOW_MS = 8_000L
 /**
  * The times of the engine on the phone. [listenMs]: the wait for the phrase after the name alone. [idleMs]: the battery guard, the end
  * after this long with no phrase and no speech of Alphy. [decisionWaitMs]: the longest hold of a hand-off for the decisions while the bridge
- * has a scene or a hint, below the phrase end of the bridge (1000 ms). [waitSoundMs]: the longest wait sound.
+ * has a scene or a hint, below the phrase end of the bridge (1000 ms). [waitFirstMs]: the first wait phrase comes this long after the phrase
+ * end when no sentence of the reply sounds, and [waitSecondMs]: the second one this long after the first (Alpha 51, R4).
  */
 internal data class PhoneTiming(val followMs: Long = FOLLOW_MS, val listenMs: Long = FOLLOW_MS, val idleMs: Long = 30 * 60_000L,
-    val decisionWaitMs: Long = 900L, val waitSoundMs: Long = 15_000L)
+    val decisionWaitMs: Long = 900L, val waitFirstMs: Long = 1_500L, val waitSecondMs: Long = 6_000L)
 
 /**
  * Own speech (the echo canceler of a phone leaves a part of Alphy's voice in the microphone): a stretch that started before the end of
@@ -94,7 +95,6 @@ internal class PhoneVoiceEngine(
     private var host: LiveVoiceHost? = null
     private var live: LiveAudio? = null
     private var models: PhoneParts? = null
-    private var waitPcm = ShortArray(0)
     private var blocks = Channel<ShortArray>(Channel.UNLIMITED)
     private var listenJob: Job? = null
     private var playJob: Job? = null
@@ -133,10 +133,32 @@ internal class PhoneVoiceEngine(
     private val written = AtomicLong()
     private val epoch = AtomicInteger()
     @Volatile private var making = false
-    /** The wait sound plays while true (E7), and the frames of it that the speaker holds. */
-    @Volatile private var waitOn = false
-    @Volatile private var waitFrames = 0L
+    /** A sentence gave no sound (the voice failed on it), so the clock ends a turn that has nothing else to say. */
+    @Volatile private var silent = false
+    /**
+     * The wait phrases (Alpha 51, R4): the first set, the second set, and the phrase of a web search, from the resources; the next phrase of
+     * each set; the sound of each phrase by speaker, made ahead on the worker of the voice; the phrase that waits for the worker; and the
+     * written frame where the sound of the last phrase ends. The forms of the phrases of this turn stay own words.
+     */
+    private var waitFirst = emptyList<String>()
+    private var waitSecond = emptyList<String>()
+    private var waitSearch = ""
+    private var firstAt = 0
+    private var secondAt = 0
+    private var searchSaid = false
+    /** The wait phrases of this turn (at most two), the last uptime when a wait phrase sounded, and a turn of a command that gets none. */
+    private var waitSaid = 0
+    @Volatile private var waitSoundAt = 0L
+    private var noWait = false
+    /** The caption of each sentence of the reply: the sentence with the sentences next to it that the voice skips (Alpha 51, F7). */
+    private val captions = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val waitSounds = java.util.concurrent.ConcurrentHashMap<Pair<SileroSpeaker, String>, ShortArray>()
+    private val waitQueue = ConcurrentLinkedDeque<String>()
+    @Volatile private var waitEnd = -1L
+    private val waitForms = ArrayList<String>()
     private var waitJob: Job? = null
+    /** The note of a reply that the voice cannot say (Alpha 51, R2), until the next turn. */
+    override var note by mutableStateOf(""); private set
     /** A sentence sounds now, its text, and the next report starts a reply. */
     private var sounding = false
     /**
@@ -168,8 +190,12 @@ internal class PhoneVoiceEngine(
         this.host = host
         classifierOn = triggers != null; texts = 0; scene = null; sceneItem = null; hint = null; options = emptyList()
         userMuted = false; awayMuted = false; captureMuted = false; touchDownMs = null; touchOpenMs = 0L
-        pending.clear(); scheduled.clear(); cut.clear(); written.set(0); waitOn = false; waitFrames = 0; sounding = false
-        ownForms.clear(); soundAt = 0L
+        pending.clear(); scheduled.clear(); cut.clear(); written.set(0); waitQueue.clear(); waitEnd = -1L; silent = false; sounding = false
+        ownForms.clear(); waitForms.clear(); soundAt = 0L; note = ""
+        // A phrase with a stop word or the name would stop the reply or start a turn, so such a phrase of a translation is left out.
+        fun phrases(id: Int) = context.resources.getStringArray(id).filter { SpokenWords.heard(it, SpokenWords.STOPS + SpokenWords.NAMES) == null }
+        waitFirst = phrases(R.array.voice_wait_first); waitSecond = phrases(R.array.voice_wait_second)
+        waitSearch = string(R.string.voice_wait_search).takeIf { SpokenWords.heard(it, SpokenWords.STOPS + SpokenWords.NAMES) == null }.orEmpty()
         replyOpen = false; onset = null; stops = 0; clock = null; speech = ""; newest = null
         blocks = Channel(Channel.UNLIMITED)
         active = true; status = ""; phase = LivePhase.CONNECTING
@@ -180,7 +206,6 @@ internal class PhoneVoiceEngine(
                 val loaded = withContext(Dispatchers.IO) { parts().also { it.open() } }
                 if (token != generation) { withContext(Dispatchers.IO) { loaded.close() }; return@launch }
                 models = loaded
-                waitPcm = withContext(Dispatchers.IO) { waitSound(context) }
                 val device = audio().also { live = it }
                 if (captureMuted) device.setCaptureMuted(true)
                 if (!device.open({ block -> captured(token, block) }, { onMain(token) { end(string(R.string.live_voice_focus_lost)) } })) {
@@ -250,7 +275,7 @@ internal class PhoneVoiceEngine(
         if (forms.isEmpty()) return
         val busy = sounding || state == TalkState.THINK
         // While Alphy speaks and for a short time after, a name or a stop word that Alphy said in the reply does not count (E8).
-        val own = if (busy || startedAt < soundAt + OWN_WINDOW_MS) ownForms else emptyList()
+        val own = if (busy || startedAt < soundAt + OWN_WINDOW_MS) ownForms + waitForms else emptyList()
         val named = SpokenWords.heard(text, SpokenWords.NAMES, own) != null
         val stopWord = SpokenWords.heard(text, SpokenWords.STOPS, own) != null
         if (busy || startedAt < soundAt + OWN_MARGIN_MS) {
@@ -265,7 +290,7 @@ internal class PhoneVoiceEngine(
             return
         }
         if (!named && startedAt < soundAt + OWN_WINDOW_MS && forms.size >= OWN_MIN_WORDS &&
-            forms.count { it in ownForms } >= OWN_SHARE * forms.size) return
+            forms.count { it in ownForms || it in waitForms } >= OWN_SHARE * forms.size) return
         val after = SpokenWords.afterName(text)?.takeIf { named }
         if (state == TalkState.WAIT_NAME && after == null) return
         if (after != null && SpokenWords.words(after).isEmpty()) { listenFor(timing.listenMs); return }
@@ -279,8 +304,10 @@ internal class PhoneVoiceEngine(
     private fun turn(words: String, endedAt: Long, textAt: Long) {
         val host = host ?: return
         cut.clear()
+        note = ""
+        captions.clear()
         moveTo(TalkState.THINK)
-        startWait()
+        startWait(endedAt)
         val turnClock = TurnClock(endedAt, textAt).also { clock = it }
         val piece = LiveProtocol.newId()
         val delegation = LiveProtocol.newId().also { newest = it }
@@ -299,6 +326,9 @@ internal class PhoneVoiceEngine(
                 if (delivered || answers == null || token != generation) return
                 delivered = true
                 turnClock.decisionAt = SystemClock.uptimeMillis()
+                // A command of the shown scene gets its answer from the host or a short routing call, and never a wait phrase (Alpha 51, F5).
+                if (asked.scene != null && answers.any { it.name == LiveProtocol.USER_COMMAND && it.choice != "none" &&
+                        it.confidence >= LiveProtocol.COMMAND_MIN }) { noWait = true; stopWait() }
                 if (turnClock.logged) Log.i(VOICE_LOG, "turn decision_ms=${turnClock.decisionAt - turnClock.endedAt}")
                 this@PhoneVoiceEngine.host?.decision(LiveEvent.Decision(piece, true, answers, 0))
             }
@@ -323,33 +353,62 @@ internal class PhoneVoiceEngine(
     /** The voice says the text after the mark, or a text with no mark whole (E6). While a reply is stopped, the text waits for «Продолжай». */
     private fun say(text: String) {
         val spoken = if (LiveProtocol.MARK in text) text.substringAfter(LiveProtocol.MARK) else text
-        val sentences = SileroText.sentences(spoken, words = false).filter { SpokenWords.words(it).isNotEmpty() }
+        val worded = SileroText.sentences(spoken, words = false).filter { SpokenWords.words(it).isNotEmpty() }
+        // The Silero voice reads only Russian letters: a sentence with none, such as an English one, is left out (Alpha 51, R2).
+        val sentences = worded.filter { SileroText.prepare(SileroText.numbers(it)) != null }
+        // The caption keeps each skipped sentence beside the sentence before it, or the first one (Alpha 51, F7).
+        if (sentences.size < worded.size) {
+            var said: String? = null
+            var lead = ""
+            for (sentence in worded) when {
+                sentence in sentences -> { captions[sentence] = (lead + " " + sentence).trim(); lead = ""; said = sentence }
+                said != null -> captions[checkNotNull(said)] = captions.getValue(checkNotNull(said)) + " " + sentence
+                else -> lead = (lead + " " + sentence).trim()
+            }
+        }
         if (sentences.isEmpty()) {
+            val idle = pending.isEmpty() && scheduled.isEmpty() && !sounding
+            // A text with words and no sentence to say counts as said, so the chat pair and the follow call go on, and a note says why.
+            if (worded.isNotEmpty() && idle && state != TalkState.STOPPED) {
+                note = string(R.string.live_voice_phone_only_russian)
+                speech = spoken.trim()
+                host?.outputText(spoken.trim(), 0, 0, true, SystemClock.elapsedRealtimeNanos())
+                host?.outputEnded(0)
+            }
             // A turn that the bridge answered with no words (a ready view, a command with no sentence) ends its wait here.
-            if (pending.isEmpty() && scheduled.isEmpty() && !sounding) { stopWait(); if (state == TalkState.THINK) listenFor(timing.followMs, TalkState.FOLLOW) }
+            if (idle) { stopWait(); if (state == TalkState.THINK) listenFor(timing.followMs, TalkState.FOLLOW) }
             return
         }
         if (state == TalkState.STOPPED) { cut += sentences; return }
+        // A wait phrase that has not started yet stays unsaid after the reply. A phrase that sounds ends first (Alpha 51, R4).
+        stopWait()
         pending += sentences
         countSilence()
         refresh()
     }
 
-    /** The worker of the voice: each sentence in order, and the wait sound while no sentence waits (E6, E7). */
+    /**
+     * The worker of the voice: each sentence in order, a wait phrase while no sentence waits, and the sound of each wait phrase ahead while
+     * it has nothing else to do (E6, Alpha 51, R4). A wait phrase goes to the speaker whole, so a sentence after it starts at its end.
+     */
     private fun play(token: Int, device: LiveAudio, parts: PhoneParts): Job = player.launch {
-        var waitAt = 0
         while (isActive && token == generation) {
+            making = true
             val sentence = pending.pollFirst()
             if (sentence == null) {
-                if (waitOn && waitPcm.isNotEmpty() && written.get() - device.playedFrames() < parts.voiceRate / 4) {
-                    val piece = ShortArray(minOf(parts.voiceRate / 10, waitPcm.size - waitAt)) { waitPcm[waitAt + it] }
-                    waitAt = (waitAt + piece.size) % waitPcm.size
-                    device.play(piece); written.addAndGet(piece.size.toLong()); waitFrames += piece.size
-                } else delay(10)
+                making = false
+                val phrase = waitQueue.pollFirst()
+                if (phrase != null) {
+                    val stamp = epoch.get()
+                    val sound = waitSound(phrase, parts)
+                    if (sound.isNotEmpty() && pending.isEmpty() && stamp == epoch.get()) {
+                        waitEnd = written.get() + sound.size
+                        device.play(sound); written.addAndGet(sound.size.toLong())
+                    }
+                } else if ((waitFirst + waitSecond + waitSearch).firstOrNull { it.isNotEmpty() && !waitSounds.containsKey(speaker() to it) }
+                        ?.let { waitSound(it, parts) } == null) delay(10)
                 continue
             }
-            making = true
-            if (waitFrames > 0) { waitOn = false; waitFrames = 0; device.flushPlayback() }
             val stamp = epoch.get()
             val item = Spoken(sentence, written.get())
             try {
@@ -365,8 +424,20 @@ internal class PhoneVoiceEngine(
                 // A sentence that the voice cannot make is left out, and the rest goes on.
                 Log.w(VOICE_LOG, "voice failed: ${error.javaClass.simpleName}")
                 item.endFrame = written.get()
-            } finally { making = false }
+            } finally {
+                if (item.readyAt == 0L && stamp == epoch.get()) silent = true
+                making = false
+            }
         }
+    }
+
+    /** The sound of the wait phrase [phrase] in the voice of now: made once on this worker, or empty when the voice cannot make it. */
+    private fun waitSound(phrase: String, parts: PhoneParts): ShortArray = waitSounds.getOrPut(speaker() to phrase) {
+        val pieces = ArrayList<ShortArray>()
+        try { parts.speak(phrase, speaker()) { pieces += it } } catch (error: Exception) {
+            Log.w(VOICE_LOG, "wait phrase failed: ${error.javaClass.simpleName}")
+        }
+        ShortArray(pieces.sumOf { it.size }).also { sound -> var at = 0; for (piece in pieces) { piece.copyInto(sound, at); at += piece.size } }
     }
 
     private class StopSpeech : RuntimeException()
@@ -384,15 +455,23 @@ internal class PhoneVoiceEngine(
             replyOpen = true; sounding = true
             if (start) ownForms.clear()
             ownForms += SpokenWords.forms(item.text)
-            speech = if (start) item.text else "$speech ${item.text}"
+            val caption = captions[item.text] ?: item.text
+            speech = if (start) caption else "$speech $caption"
             if (state != TalkState.STOPPED) moveTo(TalkState.SPEAK)
             logTurn(item)
             host?.outputText(item.text, 0, 0, start, nanos)
             onset?.takeIf { it.first <= nanos }?.let { (_, fire) -> onset = null; fire() }
         }
-        if (sounding || waitOn) soundAt = SystemClock.uptimeMillis()
+        // A wait phrase is own speech too (Alpha 51, R4).
+        if (sounding || played < waitEnd) soundAt = SystemClock.uptimeMillis()
+        if (played < waitEnd) waitSoundAt = SystemClock.uptimeMillis()
         while (scheduled.peekFirst()?.let { it.reported && it.endFrame >= 0 && played >= it.endFrame } == true) scheduled.pollFirst()
         if (replyOpen && scheduled.isEmpty() && pending.isEmpty() && !making) endReply()
+        // A turn whose sentences gave no sound ends here, so the engine never stays in THINK (Alpha 51, R2).
+        else if (silent && !replyOpen && scheduled.isEmpty() && pending.isEmpty() && !making) {
+            silent = false
+            if (state == TalkState.THINK) { stopWait(); listenFor(timing.followMs, TalkState.FOLLOW) }
+        }
         refresh()
     }
 
@@ -418,10 +497,12 @@ internal class PhoneVoiceEngine(
         val rest = scheduled.filter { it.endFrame < 0 || (live?.playedFrames() ?: 0L) < it.endFrame }.map { it.text } + pending
         pending.clear(); scheduled.clear(); onset = null
         stopWait()
+        val phrase = (live?.playedFrames() ?: 0L) < waitEnd
         live?.flushPlayback()
+        waitEnd = -1L
         cut.clear(); cut += rest
         val wasOpen = replyOpen
-        if (sounding) soundAt = SystemClock.uptimeMillis()
+        if (sounding || phrase) soundAt = SystemClock.uptimeMillis()
         replyOpen = false; sounding = false
         if (wasOpen) host?.outputEnded(0)
         if (cause != null) {
@@ -461,18 +542,60 @@ internal class PhoneVoiceEngine(
         refresh()
     }
 
-    private fun startWait() {
-        if (waitPcm.isEmpty()) return
-        waitOn = true
-        waitJob?.cancel()
+    /**
+     * The wait of a turn whose phrase ended at [endedAt] (Alpha 51, R4): with no sentence of the reply on its way [PhoneTiming.waitFirstMs]
+     * after the phrase end, the voice says one phrase of the first set, and [PhoneTiming.waitSecondMs] later one of the second set. While a
+     * hand-off searches the web, the phrase names the search, once in a turn. A fast reply gets none.
+     */
+    private fun startWait(endedAt: Long) {
+        stopWait()
+        waitForms.clear(); searchSaid = false; waitSaid = 0; noWait = false; waitEndedAt = endedAt
         val token = generation
-        waitJob = scope.launch { delay(timing.waitSoundMs); if (token == generation) stopWait() }
+        waitJob = scope.launch {
+            delay(maxOf(0L, endedAt + timing.waitFirstMs - SystemClock.uptimeMillis()))
+            // A phrase of the search before this time counts as the first phrase.
+            if (!waiting(token) || waitSaid > 0) return@launch
+            sayWait(1)
+            delay(timing.waitSecondMs)
+            if (waiting(token) && waitSaid < 2) sayWait(2)
+        }
     }
 
+    /** The end of the phrase of the person in this turn, for the log of each wait phrase. */
+    private var waitEndedAt = 0L
+
+    /** The turn still waits for its reply: no sentence is on its way, and no command answered it (Alpha 51, F5). */
+    private fun waiting(token: Int = generation) = token == generation && state == TalkState.THINK && !noWait && !replyOpen &&
+        pending.isEmpty() && scheduled.isEmpty() && !making
+
+    private fun sayWait(number: Int) {
+        val search = !searchSaid && waitSearch.isNotEmpty() && host?.searching() == true
+        val phrase = when {
+            search -> waitSearch.also { searchSaid = true }
+            number == 1 -> waitFirst.getOrNull(firstAt++ % maxOf(1, waitFirst.size))
+            else -> waitSecond.getOrNull(secondAt++ % maxOf(1, waitSecond.size))
+        } ?: return
+        waitSaid++
+        waitForms += SpokenWords.forms(phrase)
+        waitQueue += phrase
+        Log.i(VOICE_LOG, "wait phrase=$number ms=${SystemClock.uptimeMillis() - waitEndedAt}")
+    }
+
+    /**
+     * A hand-off started its web search (Alpha 51, F4): the phrase of the search comes now while the turn waits, fewer than two phrases were
+     * said, and no wait phrase sounds or sounded in the last [PhoneTiming.waitFirstMs]. Else a later check time can still say it.
+     */
+    override fun searchStarted() {
+        if (!active || searchSaid || waitSearch.isEmpty() || waitSaid >= 2 || !waiting()) return
+        if (waitQueue.isNotEmpty() || (live?.playedFrames() ?: 0L) < waitEnd) return
+        if (waitSaid > 0 && SystemClock.uptimeMillis() - waitSoundAt < timing.waitFirstMs) return
+        sayWait(0)
+    }
+
+    /** No more wait phrase in this turn. A phrase that sounds ends by itself, and only a stop cuts it, with the flush of the reply. */
     private fun stopWait() {
-        waitOn = false
         waitJob?.cancel(); waitJob = null
-        if (waitFrames > 0) { waitFrames = 0; if (!sounding) live?.flushPlayback() }
+        waitQueue.clear()
     }
 
     override fun onsetAfter(armedNanos: Long, fire: () -> Unit) {
@@ -543,7 +666,7 @@ internal class PhoneVoiceEngine(
         generation++
         epoch.incrementAndGet()
         active = false; this.status = status; userSpeaking = false; level = 0f; speech = ""
-        pending.clear(); scheduled.clear(); cut.clear(); onset = null; waitOn = false; sounding = false; replyOpen = false
+        pending.clear(); scheduled.clear(); cut.clear(); onset = null; waitQueue.clear(); sounding = false; replyOpen = false
         stateJob?.cancel(); idleJob?.cancel(); waitJob?.cancel(); tickJob?.cancel()
         blocks.close()
         val device = live; live = null
@@ -580,10 +703,3 @@ internal class PhoneVoiceEngine(
 
     private fun string(id: Int) = context.getString(id)
 }
-
-/** The wait sound of the assets (tools/voice/wait_sound.py): 24 kHz mono PCM16 after a 44-byte header. */
-private fun waitSound(context: Context): ShortArray = runCatching {
-    val bytes = context.assets.open("voice/wait.wav").use { it.readBytes() }
-    val buffer = java.nio.ByteBuffer.wrap(bytes, 44, bytes.size - 44).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-    ShortArray(buffer.remaining() / 2) { buffer.short }
-}.getOrDefault(ShortArray(0))

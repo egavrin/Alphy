@@ -13,6 +13,10 @@ internal interface VoiceEngine {
     val level: Float
     /** The end status. It is empty while the mode runs. */
     val status: String
+    /** A short note while the mode runs, such as a reply that the voice cannot say (Alpha 51, R2), or empty. */
+    val note: String get() = ""
+    /** A hand-off of the newest turn started its web search (Alpha 51, F4). */
+    fun searchStarted() {}
     /** The end status is a key error, so the chat offers «Сервис ИИ». */
     val settingsRequired: Boolean
     val userSpeaking: Boolean

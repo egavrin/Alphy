@@ -361,7 +361,8 @@ private fun ListenerChoice(model: ShellViewModel) {
     val settings = model.voice.settings
     var chosen by remember(settings) { mutableStateOf(settings.listener) }
     val labels = listOf(R.string.listener_child_4_6, R.string.listener_child_7_10, R.string.listener_teen, R.string.listener_adult).map { stringResource(it) }
-    SettingsChoice(R.string.listener, Listener.entries, chosen, { labels[it.ordinal] }) {
+    // One drop-down row in place of four radio rows, so the screen needs less scroll (Alpha 51, R5).
+    MenuChoice(stringResource(R.string.listener), Listener.entries, chosen, { labels[it.ordinal] }, enabled = true, tag = "listener") {
         settings.listener = it
         chosen = it
     }

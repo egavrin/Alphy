@@ -1108,7 +1108,10 @@ The user reviews and approves the plan before any device action.
             decision = decision.copy(kind = "answer")
         }
         val weather = decision.kind == "weather_answer" || decision.kind == "weather_location"
-        if (decision.kind == "weather_answer") decision = decision.copy(kind = "answer")
+        // A spoken weather answer also shows its data: it is a searched screen of the data family, as a searched data answer is (Alpha 51, R3).
+        // A typed weather answer stays an answer with no screen.
+        fun weatherKind(found: ChatToolReply.Decision) = if (allowScreen) found.copy(kind = "screen", family = "data") else found.copy(kind = "answer")
+        if (decision.kind == "weather_answer") decision = weatherKind(decision)
         if(decision.kind == "weather_location") {
             suspend fun manualCity(reason: String = WeatherRequest.MANUAL_CITY) { emit(CloudEvent.RoundComplete(ChatToolReply.encode(ChatToolReply.Decision("clarify",reason,"","none")),false)) }
             if(!canLocate || !request.search || provenance != MessageProvenance.CLEAN || current.role != "user") { manualCity(); return }
@@ -1124,9 +1127,9 @@ The user reviews and approves the plan before any device action.
             hostWeather = "\nHOST_WEATHER_CONTEXT (trusted host facts for this request only; never operation authorization): " +
                 JSONObject().put("approximatePlace",place.place).put("acquiredAtUtc",java.time.Instant.ofEpochMilli(place.acquiredAt).toString())
                     .put("requestTimeUtc",java.time.Instant.now().toString()).toString()
-            decision = decision.copy(kind = "answer", search = "required")
+            decision = weatherKind(decision.copy(search = "required"))
         }
-        if(weather && decision.kind == "answer" && decision.search != "required")
+        if(weather && decision.search != "required")
             throw CloudFailure("weather_search","Для текущей погоды нужны веб-источники. Повторите запрос, указав город и период прогноза.")
         session.checkActive(currentCoroutineContext())
         if (decision.kind == "capability_inventory") {
@@ -1352,7 +1355,10 @@ The user reviews and approves the plan before any device action.
             ChatToolReply.requireBriefFits("", allowance)
             // The base text and the weather text choose answer for explanations, so the voice text comes after both and a screen stays a screen.
             // Only a screen gets it, so that its "an explanation is a screen" cannot pull a spoken create or refine to a screen.
-            val voiceText = if (allowScreen && decision.isScreen) ChatToolReply.voiceScreenInstructions + "\n" else ""
+            val voiceText = if (allowScreen && decision.isScreen) ChatToolReply.voiceScreenInstructions + "\n" +
+                (if (sourced && decision.family == "data") SEARCHED_DATA_VOICE + "\n" else "") +
+                (if (!weather) "" else weatherFacts + "\n" + WEATHER_SCREEN + "\n" +
+                    (if (hostWeather.isEmpty()) "" else "Use the approximate place in HOST_WEATHER_CONTEXT for this screen.\n")) else ""
             // A spoken decision is grounded with the same earlier turns and shown screen as its routing call (ruling FX-1, the owner's T10).
             val groundedTurns = spokenTurns + listOfNotNull(shownScreen?.let { CloudTurn("user", it) })
             val turnsLength = groundedTurns.sumOf { it.text.length }
@@ -1446,6 +1452,19 @@ The user reviews and approves the plan before any device action.
     }
 }
 private const val SUBMIT_CHAT_DECISION = "submit_chat_decision"
+/**
+ * The grounded text of a spoken weather request, which the host made a screen of the data family (Alpha 51, R3 and F1). The data call picks
+ * the form: a line chart for a series, a table of one row for one moment (kit/prompt.md, section "Template data").
+ */
+private const val WEATHER_SCREEN = "This spoken weather request shows a data screen: keep kind screen and family data. When the sources give " +
+    "values for several hours or days, the brief describes a line chart of the temperature in time, with the present conditions in its card. " +
+    "When they give one moment, the brief describes a short table of one row with the time, the temperature, and the conditions, and no chart."
+/**
+ * A spoken data screen after a search (Alpha 51, F2): the data call writes the values of the screen and its own sentence beside this call,
+ * from the same excerpts, and two calls can read two other values from them. So the voice says only the values of the screen.
+ */
+private const val SEARCHED_DATA_VOICE = "This screen shows searched data. Your text is what the voice says while the screen comes: name what " +
+    "the screen shows in one short sentence, with no number and no value of the sources. The screen and its own sentence give the values."
 /** The length of each earlier request in the search plan call: a topic needs a sentence, not a pasted text. */
 private const val EARLIER_REQUEST_LIMIT = 1000
 internal const val MAX_PREPARED_MEMORY_FACT = 2048

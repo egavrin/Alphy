@@ -53,8 +53,8 @@ class VoiceInputWorkflowTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         java.util.zip.ZipFile(context.applicationInfo.sourceDir).use { apk ->
             val names = apk.entries().asSequence().map { it.name }.toList()
-            // The wait sound of the voice mode is the one file under assets/voice/.
-            assertEquals(listOf("assets/voice/wait.wav"), names.filter { it.startsWith("assets/voice/") })
+            // The wait sound of the voice mode is gone (Alpha 51, R4): the voice says wait phrases, so no file is under assets/voice/.
+            assertEquals(emptyList<String>(), names.filter { it.startsWith("assets/voice/") })
             assertFalse(names.any { it.contains("sherpa", ignoreCase = true) })
             assertEquals(1, names.count { it.endsWith("/libonnxruntime.so") })
         }

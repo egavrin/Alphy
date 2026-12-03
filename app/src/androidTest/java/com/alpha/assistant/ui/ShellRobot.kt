@@ -266,13 +266,14 @@ internal class ShellFixture(prefix: String, freshVoice: Boolean = false) {
     /** A loopback test passes a [chat] provider that reads [models], and [imageProviders] with no network. */
     fun install(saveKey: Boolean = true, voice: VoiceFactory? = null, onboarding: Boolean = false, chat: ChatProvider = provider,
         liveVoice: LiveVoiceFactory? = null, imageProviders: Map<String, ImageProvider> = imageProviders(Endpoints.PRODUCTION),
-        phoneVoice: PhoneVoiceSetup? = null, microphone: com.alpha.assistant.voice.PcmSource = com.alpha.assistant.voice.Microphone) {
+        phoneVoice: PhoneVoiceSetup? = null, microphone: com.alpha.assistant.voice.PcmSource = com.alpha.assistant.voice.Microphone,
+        weatherLocator: com.alpha.assistant.weather.WeatherLocator? = null) {
         if (saveKey) check(keys.save("alpha-test-only", AiProvider.OPENAI).isSuccess)
         CloudTestActivity.factory = { app ->
             ShellViewModel(app, chat, store, keys, voiceFactory = voice, liveVoiceFactory = liveVoice, offerOnboarding = onboarding, keyCheck = { keyCheck(it) }, legacy = legacy, models = models, imageStore = imageStore, voiceStore = voiceStore,
                 imageProviders = imageProviders, exaKeys = exa, exaCheck = { exaCheck(it) }, photoOpen = photoOpen,
                 typesafeKeys = typesafe, typesafeCheck = { typesafeCheck(it) }, phoneVoice = phoneVoice,
-                microphone = microphone)
+                microphone = microphone, weatherLocator = weatherLocator ?: com.alpha.assistant.weather.AndroidWeatherLocator(app))
                 .openSeededChat(store).also { model = it }
         }
     }

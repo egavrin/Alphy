@@ -78,10 +78,10 @@ class ListenerChoiceTest {
                 robot.awaitDrawerClosed(scenario)
                 robot.waitUntil { robot.composed(scenario, "settings-pane") }
                 robot.click(robot.text(R.string.settings_voice))
-                listOf(R.string.listener, R.string.listener_child_4_6, R.string.listener_child_7_10, R.string.listener_teen).forEach { robot.reveal(robot.text(it)) }
-                val adult = robot.text(R.string.listener_adult)
-                robot.reveal(adult)
-                robot.click(adult)
+                // «Кто слушает» is one drop-down row (Alpha 51, R5): a tap opens the menu of the values.
+                robot.reveal(robot.text(R.string.listener))
+                robot.click(robot.text(R.string.listener))
+                robot.click(robot.text(R.string.listener_adult))
                 robot.waitUntil { settings.listener == Listener.ADULT }
             }
             scenario.onActivity { model.startLiveVoice(voiceApproval = false) }

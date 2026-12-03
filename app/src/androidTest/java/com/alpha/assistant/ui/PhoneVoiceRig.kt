@@ -59,6 +59,10 @@ internal class ScriptedPhraseEnd : PhraseEnd {
 internal class ScriptedParts(private val sentenceMs: Int = 600, private val pieceMs: Long = 10) : PhoneParts {
     val heard = LinkedBlockingQueue<String>()
     val spoken = CopyOnWriteArrayList<String>()
+    /** Each wait phrase of [WAIT_PHRASES] that the voice made, in order. Its sound is [WAIT_PHRASE_MS] of [waitMark] samples. */
+    val made = CopyOnWriteArrayList<String>()
+    /** With [modelText], a sentence that the Silero model cannot read ([SileroText.prepare]) gives no sound, as [ModelParts] does. */
+    @Volatile var modelText = false
     val speakers = CopyOnWriteArrayList<com.alpha.assistant.voice.SileroSpeaker>()
     val opens = AtomicInteger()
     val closes = AtomicInteger()
@@ -67,12 +71,31 @@ internal class ScriptedParts(private val sentenceMs: Int = 600, private val piec
     override fun phraseEnd(): PhraseEnd = ScriptedPhraseEnd()
     override fun recognize(samples: ShortArray): String = heard.poll(5, TimeUnit.SECONDS) ?: ""
     override fun speak(sentence: String, speaker: com.alpha.assistant.voice.SileroSpeaker, chunk: (ShortArray) -> Unit) {
+        if (sentence in WAIT_PHRASES) {
+            made += sentence
+            repeat(WAIT_PHRASE_MS / 100) { chunk(ShortArray(voiceRate / 10) { waitMark(sentence) }) }
+            return
+        }
+        if (modelText && com.alpha.assistant.voice.SileroText.prepare(com.alpha.assistant.voice.SileroText.numbers(sentence)) == null) return
         spoken += sentence
         speakers += speaker
         repeat(sentenceMs / 100) { Thread.sleep(pieceMs); chunk(ShortArray(voiceRate / 10) { 1_000 }) }
     }
     override fun close() { closes.incrementAndGet() }
 }
+
+/** The wait phrases of the engine on the phone (Alpha 51, R4): the first set, the second set, and the phrase of a web search. */
+internal val WAIT_FIRST = listOf("Секунду.", "Сейчас посмотрю.", "Дай подумать.")
+internal val WAIT_SECOND = listOf("Ещё немного.", "Почти готово.")
+internal const val WAIT_SEARCH = "Ищу в интернете."
+internal val WAIT_PHRASES = WAIT_FIRST + WAIT_SECOND + WAIT_SEARCH
+/** The scripted sound of a wait phrase is long, so a stop and an echo can come while it sounds. */
+internal const val WAIT_PHRASE_MS = 2_000
+/** The sample value of the scripted sound of [phrase]: each wait phrase has its own, and a sentence of a reply has 1000. */
+internal fun waitMark(phrase: String): Short = (2_000 + WAIT_PHRASES.indexOf(phrase)).toShort()
+/** The wait phrases that the speaker got, in order: the engine writes each one whole. */
+internal fun FakeLiveAudio.waitPhrases(): List<String> =
+    played.mapNotNull { pcm -> pcm.firstOrNull()?.let { first -> WAIT_PHRASES.firstOrNull { waitMark(it) == first } } }
 
 /** Scripted decisions: each call goes to [asked], and the answer is [answers] of the questions, after [delayMs]. */
 internal class ScriptedDecisions(@Volatile var delayMs: Long = 0,
@@ -92,12 +115,17 @@ internal class ScriptedDecisions(@Volatile var delayMs: Long = 0,
 internal class ReplyProvider(@Volatile var reply: (String) -> String = { "Fixture response" }) : ChatProvider {
     /** The routing call of a user text waits for its gate here, when one is set. */
     @Volatile var hold: (String) -> kotlinx.coroutines.CompletableDeferred<Unit>? = { null }
+    /** A user text for which this is true searches the web while it waits for its gate: the chat shows the search as running. */
+    @Volatile var searching: (String) -> Boolean = { false }
+    /** The search of [searching] starts this long after the routing call starts (Alpha 51, F4). */
+    @Volatile var searchAfterMs = 0L
     val asked = CopyOnWriteArrayList<String>()
     override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
         if (answerNoTemplate(request, emit)) return
         if (request.generationStage != null && "\nWidget brief: \n" in request.turns.last().text) awaitCancellation()
         val text = request.decisionContext?.originalUserTurn?.text ?: request.turns.last().text
         if (request.chatDecision) asked += text
+        if (request.chatDecision && searching(text)) { kotlinx.coroutines.delay(searchAfterMs); emit(CloudEvent.Search("searching")) }
         hold(text)?.await()
         emit(CloudEvent.RoundComplete(chatDecision("answer", reply(text)), false))
     }

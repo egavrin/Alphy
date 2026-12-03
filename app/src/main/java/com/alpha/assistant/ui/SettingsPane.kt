@@ -74,6 +74,7 @@ import androidx.compose.ui.semantics.Role
 import com.alpha.assistant.tools.agent.GenerationSettings
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.LinkAnnotation
@@ -673,19 +674,33 @@ internal fun LegacyKeyCard(model: ShellViewModel) {
 }
 
 @Composable
-private fun ProviderChoice(selected: AiProvider?, enabled: Boolean, select: (AiProvider) -> Unit) {
+private fun ProviderChoice(selected: AiProvider?, enabled: Boolean, select: (AiProvider) -> Unit) =
     // Four segments wrap their labels at 360 dp, so the control is a menu (spec 18).
+    MenuChoice(stringResource(R.string.key_provider), AiProvider.entries, selected, { it.displayName }, enabled, "ai-provider",
+        stringResource(R.string.key_provider_choose).takeIf { selected == null }, select)
+
+/**
+ * One settings row that shows its [label] and the chosen value, and opens a Material 3 menu of [options]. A screen reader hears the label,
+ * the role of a drop-down list, and the value as its state (Alpha 51, R5).
+ */
+@Composable
+internal fun <T> MenuChoice(label: String, options: List<T>, selected: T?, text: (T) -> String, enabled: Boolean, tag: String,
+    supporting: String? = null, select: (T) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    val label = stringResource(R.string.key_provider)
+    val value = selected?.let(text).orEmpty()
     ExposedDropdownMenuBox(expanded = expanded && enabled, onExpandedChange = { expanded = it }) {
-        AlphaField(value = selected?.displayName.orEmpty(), onValueChange = {}, readOnly = true, enabled = enabled, singleLine = true,
+        AlphaField(value = value, onValueChange = {}, readOnly = true, enabled = enabled, singleLine = true,
             label = { Text(label) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded && enabled) },
-            supportingText = if (selected == null) { { Text(stringResource(R.string.key_provider_choose)) } } else null,
-            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled).fillMaxWidth()
-                .testTag("ai-provider").semantics { contentDescription = label })
+            supportingText = supporting?.let { { Text(it) } },
+            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled).fillMaxWidth().testTag(tag)
+                .semantics {
+                    contentDescription = label
+                    role = Role.DropdownList
+                    if (value.isNotEmpty()) stateDescription = value
+                })
         ExposedDropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
-            AiProvider.entries.forEach { option ->
-                DropdownMenuItem(text = { Text(option.displayName) }, contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding, onClick = {
+            options.forEach { option ->
+                DropdownMenuItem(text = { Text(text(option)) }, contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding, onClick = {
                     select(option)
                     expanded = false
                 })

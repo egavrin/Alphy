@@ -170,6 +170,8 @@ internal class PhoneVoiceSetup(val audio: () -> LiveAudio, val parts: (voice: Bo
 private val okHttpLive by lazy { OkHttpLiveTransport() }
 /** The photo card goes when no photo came within this time of the start of its call (photo card plan, R2). */
 private const val PHOTO_WAIT_MS = 8_000L
+/** A spoken weather request waits this long for the location permission, so the voice mode has no silent minute (Alpha 51, F3). */
+private const val VOICE_PERMISSION_WAIT_MS = 20_000L
 /** The idea call of a next step gives nothing after this time (next-step design 11). */
 private const val IDEAS_MS = 15_000L
 /** The decision of a next step waits at most this long for the idea call, then goes on with no ideas (review focus of the plan). */
@@ -1306,7 +1308,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         /** A template call of this request got the line of the template photos (views plan O6). */
         var photosOffered: Boolean = false,
         /** Gives the photo card the grant and starts its search (O6, E2), until the routing reply. True when a new card started. */
-        var photosNow: (() -> Boolean)? = null)
+        var photosNow: (() -> Boolean)? = null,
+        /** A spoken request of the voice mode (Alpha 51, F3). */
+        val voice: Boolean = false)
     private var active: Active? = null
     /** [voice]: a spoken request of the voice mode. A retry is not spoken. [voiceTarget]: the stage app when the person spoke (plan D, Dc1). */
     private data class QueuedRequest(val conversationId: String, val assistantId: String, val originDraft: Draft,
@@ -1364,7 +1368,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     weatherPermission = permission
                     weatherPermissionId = request.assistantId
                 }
-                val allowed = try { withTimeout(60000) { permission.await() } }
+                // In the voice mode the voice asks at once, a spoken city answers instead (submitDraft), and the wait is short (Alpha 51, F3).
+                val spoken = request.voice && liveBridge != null
+                if (spoken) withContext(Dispatchers.Main) { liveBridge?.sayNow(getApplication<Application>().getString(R.string.voice_weather_place)) }
+                val allowed = try { withTimeout(if (spoken) VOICE_PERMISSION_WAIT_MS else 60000) { permission.await() } }
                     catch(timeout: TimeoutCancellationException) { throw CloudFailure("weather_location", "Время ожидания разрешения на геопозицию истекло. Укажите город для прогноза.") }
                 if(!allowed || !weatherLocator.hasPermission()) throw CloudFailure("weather_location", "Нет разрешения на примерную геопозицию. Укажите город для прогноза.")
             }
@@ -2094,6 +2101,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             return null
         }
         if (!queueHasRoom()) return null
+        // A spoken turn while a spoken weather request waits for the location permission answers that request, such as with a city (Alpha 51, F3).
+        if (spoken && weatherPermission != null && active?.voice == true) cancelRequest()
         if (voiceBelongsTo(null)) voice.submitted()
         requestError = null
         val now = System.currentTimeMillis()
@@ -2175,7 +2184,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     private fun startRequest(next: QueuedRequest, user: Message, assistant: Message) {
         val conversationId = next.conversationId
         // Each call of a spoken request goes on the fast tier, and a typed one on the default tier (F1: «Чат без Фаст, голос с фаст»).
-        val request = Active(conversationId, assistant.id, next.originDraft, CloudSession(priority = next.voice))
+        val request = Active(conversationId, assistant.id, next.originDraft, CloudSession(priority = next.voice), voice = next.voice)
         val courseHost = courseChatHost.takeUnless { assistant.requiresRefinement }
         active = request; activeConversationId = conversationId
         request.job = viewModelScope.launch {

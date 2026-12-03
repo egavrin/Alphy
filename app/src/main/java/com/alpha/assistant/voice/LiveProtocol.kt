@@ -96,6 +96,11 @@ internal object LiveProtocol {
      */
     const val MAX_STEPS = 8
     const val USER_COMMAND = "user_command"
+    /**
+     * The least confidence of a command of [USER_COMMAND] that acts (plan "one scene"): «Дальше» came at 0.61 to 0.83 in the live check of
+     * stage 5, and no other last piece came above 0.3 (L3).
+     */
+    const val COMMAND_MIN = 0.6
     /** Alpha 46, B: the question of the offer that waits, with the values [ACCEPT], [REFUSE], and none. */
     const val USER_OFFER = "user_offer"
     const val USER_STEP = "user_step"

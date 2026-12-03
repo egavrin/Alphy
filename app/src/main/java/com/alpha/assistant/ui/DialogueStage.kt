@@ -439,6 +439,10 @@ private val EndInView = Alignment.Vertical { size, space -> minOf(0, space - siz
                 Modifier.then(PoliteLiveRegion), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
         }
         SpeechLine(voice)
+        // A note of the engine, such as a reply that the voice cannot say (Alpha 51, R2), is read by a screen reader as a new status.
+        if (voice.note.isNotEmpty()) Text(voice.note, Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 6.dp)
+            .testTag("live_voice_note").then(PoliteLiveRegion), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium)
         Composer(model, openContext, compact = compact, onContextAnchorChanged = onContextAnchorChanged, settings = settings) { hasInput ->
             // Implementation choice: typed text goes as a normal message with its own send button (spec 5.7.1).
             if (hasInput) {

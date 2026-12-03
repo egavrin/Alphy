@@ -98,8 +98,10 @@ internal data class ShownScreen(val toolId: String, val title: String, val appFi
                         controls += ShownControl(node.optString("text"), action, null)
                         if (scene) when (node.optString("icon")) { "Pause" -> running = true; "Play" -> running = false }
                     }
-                    // Of the single choices, only the speeds and the stepper of a kit scene are controls of the line.
-                    "segmented", "select", "singleChoice" -> if (type != "singleChoice" || scene && node.opt("variant") in setOf("inline", "stepper")) node.getJSONArray("options").let { options ->
+                    // Of the single choices, only the speeds and the stepper of a kit scene, and the steps control of each stepped template
+                    // outside a play row (Alpha 51, R1: the items template), are controls of the line.
+                    "segmented", "select", "singleChoice" -> if (type != "singleChoice" || scene && node.opt("variant") in setOf("inline", "stepper") ||
+                        stepped && !play) node.getJSONArray("options").let { options ->
                         repeat(options.length()) { index ->
                             val option = options.getJSONObject(index)
                             controls += ShownControl(node.optString("text") + ": " + option.getString("text"), action, option.get("value"))
