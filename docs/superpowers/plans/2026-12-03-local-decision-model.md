@@ -8,6 +8,12 @@ Date: 2026-12-03. Status: plan for the owner's approval. Nothing is built.
 
 **Depends on:** the new voice engine (`2026-12-03-split-voice-pipeline.md`, requirement E5), which gives one decision call for each finished phrase. Stages D1 to D3 need no file of the app and can run before it.
 
+## Teacher
+
+The one teacher is DeepSeek (the owner's decision of 2026-12-03, for license reasons). No answer of Jev or of the OpenAI Decisions model becomes a training label, a calibration label, or a label of the test set.
+Jev and the Decisions model are only measured on the test set, as the baselines that the local model replaces.
+DeepSeek is a chat model: it gives a choice as text, with no probability. So each item gets three DeepSeek answers, and an item is "sure" when the three agree.
+
 ## 1. What changes for the person
 
 | Point | With Jev in the cloud (after the new engine) | With the local model | How sure |
@@ -51,24 +57,24 @@ Each stage is one job with one result that the owner sees.
 ### D1. Test set and base table (no app change)
 
 - A checked test set of about 400 items: the 66 recorded phrases, and new ones for each question (command, step, hint answer, photos). Each item has the phrase in the form that the recognizer gives, its context, and the answer.
-- Both teachers (Jev, OpenAI Decisions) answer each item. The owner checks the items where they differ, and a random 50 of the others. About 1 hour of the owner's time.
+- DeepSeek answers each item three times. The owner checks the items where the three answers differ, and a random 50 of the others. About 1 hour of the owner's time. The owner's answer is the label.
 - The base table on that set: Jev, Decisions, the open Laya model with no training, the owner's earlier student, and a match by the embedding model that the app has.
 - Result: one table with right answers and time for each. It fixes the baseline of M3.
-- Paid: at most 1,000 calls for each teacher (about $1).
+- Paid: at most 1,500 DeepSeek calls, and one run of each baseline on the set (about 400 calls each). About $1.
 - Needs: the owner's word on the download of the open Laya model and its base model.
 
 ### D2. Training data (no app change)
 
 - 5,000 to 10,000 items for the local questions, written by a chat model on many subjects, in Russian and English, in recognizer form (short, with and without punctuation, with digits, with recognition errors).
 - Real contexts: scene lines, hints, and step lists from the fixed screens and the recorded talks.
-- Both teachers label each item. Agreement is the label. A large model decides the others, and the owner checks a sample of 100.
+- DeepSeek labels each item three times. An item whose three answers agree keeps that label. Each other item is dropped from the training data. The owner checks a sample of 100 of the kept items.
 - No item of the test set and no near copy of one is in the training data.
-- Paid: at most 10,000 calls for each teacher and 400 chat calls (about $5).
+- Paid: at most 30,000 DeepSeek calls for the labels and 400 chat calls for the phrases (about $5).
 
 ### D3. The student (no app change)
 
 - Fine-tune a small multilingual encoder with the Laya tool on the data of D2. Try at most three settings.
-- Calibrate one limit for each question on a part of the data that is not the test set.
+- Calibrate one limit for each question on a part of the data that is not the test set. The labels have no probability, so the limits come from the student's own scores against the labels.
 - Quantize and export for the runtime of the app.
 - Result: M1, M2, M3 on the test set, and the time on the computer. The stop rule of D3 applies.
 

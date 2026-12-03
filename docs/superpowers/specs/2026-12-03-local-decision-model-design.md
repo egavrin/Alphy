@@ -41,7 +41,7 @@ Test of 2026-12-03: 66 recorded phrases, the app's own question texts, one run f
 
 - Jev is better on short answers («Угу.», «Ок.», «Пропустим») and surer on a ready view.
 - Decisions is better on a follow question after a hint. The question texts were tuned for it.
-- Both are good enough as a teacher.
+- Both are baselines only. The owner decided on 2026-12-03 that the one teacher is DeepSeek, for license reasons: no answer of Jev or of the OpenAI Decisions model becomes a label.
 
 The owner has an earlier student of Jev from another project: an mmBERT-small encoder trained with the open tool Laya (Apache-2.0), 49 MB after quantization, 365 ms for a request on a desktop computer.
 It agrees with Jev on 71% of the decisions of that project: 90% on the questions with few fixed values, and about 51% on the hardest kind.
@@ -65,7 +65,7 @@ Anti-goal: a local model that takes a command wrongly. A false "next" or a false
 
 | Approach | What | Good | Bad |
 | --- | --- | --- | --- |
-| A. Student encoder | A small multilingual encoder (mmBERT-small class), trained on Alphy's questions with answers of a cloud teacher. The method of the owner's earlier student. | Reads the phrase with its context (the scene, the hint). One pass for all questions. | Needs training data and a new runtime on the phone. About 50 MB. |
+| A. Student encoder | A small multilingual encoder (mmBERT-small class), trained on Alphy's questions with answers of the teacher (DeepSeek). The method of the owner's earlier student. | Reads the phrase with its context (the scene, the hint). One pass for all questions. | Needs training data and a new runtime on the phone. About 50 MB. |
 | B. Prototype match | The embedding model that the app already has compares the phrase with example phrases of each value. | No new model, no new runtime, no training. | Reads no context. Weak on a negative and on a follow question. Only for fixed values. |
 | C. Small writing model | A small language model answers in text. | Flexible. | Slow on a phone (a recorded proxy: about 1 s for 512 input tokens). No calibrated probability. |
 
@@ -103,9 +103,9 @@ After the voice replacement, each finished phrase gets one call through `Decisio
 | --- | --- |
 | Phrases | Recorded phrases of the live checks (some hundreds). New phrases written by a chat model for each kind of question, on many subjects, in Russian and English, in the forms of a speech recognizer: short, with and without punctuation, with recognition errors. Target: 5,000 to 10,000 phrases. |
 | Contexts | Real scene lines, hints, and step lists from the fixed screens and from recorded talks. |
-| Teacher answers | Jev and the Decisions model answer each item. Where they agree, the answer is the label. Where they differ, a large model or a person decides. |
+| Teacher answers | DeepSeek answers each item three times. Where the three agree, the answer is the label. Each other item is dropped, or a person decides it. |
 | Checked test set | About 400 items with labels that a person checked: the 66 present cases and new ones. This set is never used for training. It is the first set of this work with human labels. |
-| Teacher cost | 20,000 calls for each teacher: about $1 for Jev and about $2 for Decisions. |
+| Teacher cost | About 30,000 DeepSeek calls: about $5. |
 
 The questions of the student are the app's present questions. A change of a question text in the app later needs new teacher answers for that question.
 
