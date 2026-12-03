@@ -4,6 +4,7 @@ import android.content.Context
 import com.alpha.assistant.cloud.NextIdeas
 import com.alpha.assistant.cloud.NextStepDecider
 import com.alpha.assistant.semantic.ContentBase
+import com.alpha.assistant.semantic.LibrarySearch
 import kotlinx.coroutines.CancellationException
 import org.json.JSONObject
 
@@ -55,6 +56,19 @@ internal object NextCandidates {
     fun key(topic: String) = topic.trim().lowercase()
 
     /**
+     * The ready entry of [idea] (Alpha 46, C): its [liked] entry when [shown] keeps it, else the nearest of the first [NEAR_VIEWS] views that the
+     * search finds for its topic and request, when the cosine of the idea and the line of that view is [ENTRY_MIN] or more. Before Alpha 46 a
+     * view also needed its name in the words of the idea: 5 of 35 ideas that a view shows named it in other words and got no entry.
+     */
+    suspend fun bind(context: Context, base: ContentBase, search: LibrarySearch, idea: NextIdeas.Idea, liked: String?, language: String): String? {
+        if (liked != null) return shown(context, base, liked, idea, language)
+        val views = search.found("${idea.topic}. ${idea.request}", scenes = true).views.take(NEAR_VIEWS)
+            .mapNotNull { view -> text(base.entry(view.id)?.opt("line"), language)?.let { view.id to it } }
+        val (index, cosine) = nearest(context, "${idea.sentence} ${idea.request}", views.map { it.second }) ?: return null
+        return views[index].first.takeIf { cosine >= ENTRY_MIN }
+    }
+
+    /**
      * [id] when its entry shows what [idea] promises (fix list 4), else null: the cosine of the sentence and the request of the idea and the line
      * of the entry in [language] is [ENTRY_MIN] or more. The vectors are the embedding of the profile, so a test gives its own. With no line in
      * [language] or no model, no entry: the idea then goes the way of a request, and a wrong entry is worse than none.
@@ -65,8 +79,12 @@ internal object NextCandidates {
     }
 
     /** The cosine of the vectors of [text] and [line], or null with no model. */
-    suspend fun closeness(context: Context, text: String, line: String): Double? = try {
-        InterestProfile.vectors(context, listOf(text.trim(), line.trim())).takeIf { it.size == 2 }?.let { (a, b) -> Interests.cosine(a, b) }
+    suspend fun closeness(context: Context, text: String, line: String): Double? = nearest(context, text, listOf(line))?.second
+
+    /** The place in [lines] of the line nearest to [text] and its cosine, or null with no line or no model. */
+    private suspend fun nearest(context: Context, text: String, lines: List<String>): Pair<Int, Double>? = if (lines.isEmpty()) null else try {
+        InterestProfile.vectors(context, listOf(text.trim()) + lines.map(String::trim)).takeIf { it.size == lines.size + 1 }
+            ?.let { vectors -> lines.indices.map { it to Interests.cosine(vectors[0], vectors[it + 1]) }.maxByOrNull { it.second } }
     } catch (cancel: CancellationException) {
         throw cancel
     } catch (_: Exception) {
@@ -79,6 +97,12 @@ internal object NextCandidates {
      * 0.86 or more. The limit keeps a margin above the highest wrong pair and also drops a few right pairs under it (0.827 to 0.841).
      */
     const val ENTRY_MIN = 0.85
+
+    /**
+     * The views of the search that an idea can bind (Alpha 46, C). On 35 ideas that a view of the shipped base shows, the right view was among the
+     * first 3, and on 25 ideas with a near view or no view, no view of the first 3 came to [ENTRY_MIN] (the highest was 0.836).
+     */
+    const val NEAR_VIEWS = 3
 
     /** The text of a field by language ({ru, en}), or null when it has none in [language]. */
     fun text(value: Any?, language: String): String? = (value as? JSONObject)?.optString(language)?.takeIf { it.isNotBlank() }

@@ -93,8 +93,8 @@ class LiveVoiceDialogTest {
         val open = dialog.appends(up + TAIL_MS + MARGIN_MS, up + 2_000)
         assertTrue("sound after the gate: $open", open.size >= 50 && open.all { it.second })
         assertTrue("Alphy's voice streamed during the gate", dialog.voiced.any { it in down..up + TAIL_MS })
-        assertTrue("no flush until the gate opens: ${dialog.flushes}", dialog.flushes.none { it <= up + TAIL_MS })
-        assertTrue("the voice file flushes the reply after the gate: ${dialog.flushes}", dialog.flushes.any { it > up + TAIL_MS })
+        assertTrue("no stop until the gate opens: ${dialog.stops}", dialog.stops.none { it <= up + TAIL_MS })
+        assertTrue("the voice file stops the reply after the gate: ${dialog.stops}", dialog.stops.any { it > up + TAIL_MS })
     }
 
     /** Plan "one scene", Task 6: a touch that stays down opens the microphone 1000 ms after its down. Its end closes it for 300 ms. */
@@ -160,6 +160,7 @@ class LiveVoiceDialogTest {
             val after = feed(20, 0.009)
             assertTrue("the touch sent zero samples: $touched", touched.none { it })
             assertTrue("the echo after the touch went out: $after", after.all { it })
+            assertEquals("stops by the echo after the touch", 0, audio.pauses.get())
             assertEquals("flushes by the echo after the touch", 0, audio.flushes.get())
         } finally {
             instrumentation.runOnMainSync { session.stop() }
@@ -254,6 +255,8 @@ internal class LiveDialog(transport: LiveTransport, endpoints: Endpoints, accoun
     /** (dialog ms, voiced) of each chunk that the session wrote to the speaker. */
     private val plays = CopyOnWriteArrayList<Pair<Long, Boolean>>()
     val flushes = CopyOnWriteArrayList<Long>()
+    /** The dialog ms of each local barge-in: the speaker stops and holds the reply until GPT-Live confirms it (Alpha 46, V1). */
+    val stops = CopyOnWriteArrayList<Long>()
     /** (dialog ms of the send, a sample is not zero) of each input audio append. The sender worker sends it after the main thread made it. */
     val appends = CopyOnWriteArrayList<Pair<Long, Boolean>>()
     /** The changes of `playbackActive` and of the phase, as the feeder sees them every 20 ms. */
@@ -284,10 +287,12 @@ internal class LiveDialog(transport: LiveTransport, endpoints: Endpoints, accoun
         override fun ended(status: String, settingsRequired: Boolean) { note("host ended «$status» settings=$settingsRequired"); ended = status }
     }
 
-    /** Records what the session writes to the speaker and each local flush. */
+    /** Records what the session writes to the speaker, each local stop of a barge-in, and each local flush. */
     private inner class Speaker(private val inner: FakeLiveAudio) : LiveAudio by inner {
         override fun play(samples: ShortArray) { plays += now() to (rms(samples) > LIVE_VOICED_RMS); inner.play(samples) }
         override fun flushPlayback() { flushes += now(); note("local flush"); inner.flushPlayback() }
+        override fun pausePlayback() { stops += now(); note("local stop"); inner.pausePlayback() }
+        override fun resumePlayback() { note("local resume"); inner.resumePlayback() }
     }
 
     /** Logs each event and send before the session gets it. */
@@ -392,8 +397,9 @@ internal class LiveDialog(transport: LiveTransport, endpoints: Endpoints, accoun
         val userEnd = turn.maxOfOrNull { it.endMs ?: 0 }
         val speaking = userStart != null && reply.any { (it.endMs ?: 0) >= userStart }
         val stopped = userEnd != null && reply.all { (it.startMs ?: 0) <= userEnd + 1_000 }
-        expect("the session flushed its playback at the interruption (spec 5.4.5)", flushes.any { it in interruptAt..interruptAt + 4_000 },
-            "local flushes at ${flushes.joinToString()}; the long answer was ${if (replying) "playing" else "not heard"}")
+        expect("the session stopped its playback at the interruption and flushed it at the input transcript (spec 5.4.5, Alpha 46 V1)",
+            stops.any { it in interruptAt..interruptAt + 4_000 } && flushes.any { it in interruptAt..interruptAt + 8_000 },
+            "local stops at ${stops.joinToString()}; local flushes at ${flushes.joinToString()}; the long answer was ${if (replying) "playing" else "not heard"}")
         expect("the output transcript stops at an interruption (spec 5.4.5)", replying && speaking && stopped,
             "reply «${text(reply)}» ends at ${reply.maxOfOrNull { it.endMs ?: 0 }}; user turn «${text(turn)}» $userStart..$userEnd " +
                 "(fixture onset at session audio $onset)")

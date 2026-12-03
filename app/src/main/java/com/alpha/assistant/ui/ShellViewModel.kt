@@ -404,8 +404,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * lines of the profile, the lines of the interest entries as liked topics, and the rules of telling of the listener, and no answer text. It
      * runs on the fast tier of the voice path.
      * [lastQuestion]: the last offer of the talk was a question (F1). [since]: the start of the talk, whose offers are no candidates. Each idea comes
-     * with its ready entry: the entry of its liked topic, else the entry that its words name in the base, each only when the entry shows what the
-     * idea promises ([NextCandidates.shown]), else null. A failure or a late call gives no ideas.
+     * with its ready entry ([NextCandidates.bind]): the entry of its liked topic, else the nearest of the first views that the search finds for
+     * it, each only when the entry shows what the idea promises, else null. A failure or a late call gives no ideas.
      */
     internal fun startIdeas(words: String, topic: String?, lastQuestion: Boolean, since: Long): Deferred<List<Pair<NextIdeas.Idea, String?>>> {
         // The turns before this one: the turn of the person is not in the chat yet.
@@ -427,8 +427,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     val telling = withContext(Dispatchers.IO) { telling() }
                     val request = NextIdeas.request(before + CloudTurn("user", words.trim()), topic, Interests.lines(events, now), liked.map { it.second }, telling)
                     NextIdeas.parse(NextIdeas.ask(key, request, CloudSession(priority = true)), lastQuestion, liked.size).map { idea ->
-                        val entry = liked.getOrNull(idea.liked - 1)?.first ?: search.named("${idea.topic}. ${idea.request}").firstOrNull()?.id
-                        idea to NextCandidates.shown(getApplication(), base, entry, idea, language)
+                        idea to NextCandidates.bind(getApplication(), base, search, idea, liked.getOrNull(idea.liked - 1)?.first, language)
                     }
                 }.orEmpty().also { android.util.Log.i("AlphyNext", "ideas ${it.size} in ${android.os.SystemClock.elapsedRealtime() - started} ms") }
             } catch (cancel: CancellationException) {

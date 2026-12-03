@@ -778,32 +778,32 @@ internal class LiveVoiceBridge(
 
     /**
      * The answer to the offer that waits (next-step design 5a, F3), by the newest input answer of the turn, for a turn of at most [ACCEPT_WORDS]
-     * words. Taken: accept for one option, or the named option of two ([LiveProtocol.USER_PICK]). A ready option opens with no routing call (true),
-     * and an option with no ready view sends its request on the hand-off. Refused: clear words only, and the turn goes on to the routing step or
-     * the voice. A command of the steps keeps the offer, and each other turn passes it. True when the turn is answered here.
+     * words. A command of the steps of the scene keeps the offer, also when the offer question hears a yes in it (Alpha 46, B). Taken: accept of
+     * [LiveProtocol.USER_OFFER] for one option, or the named option of two ([LiveProtocol.USER_PICK]). A ready option opens with no routing call
+     * (true), and an option with no ready view sends its request on the hand-off. Refused: refuse of the offer question, and the turn goes on to
+     * the routing step or the voice. Each other turn passes the offer. True when the turn is answered here.
      */
     private fun answerOffer(turn: PersonTurn, handOff: String?, words: String): Boolean {
         val offer = waiting ?: return false
         val answers = turn.pieces.lastOrNull()?.let(inputAnswers::get)?.answers.orEmpty()
         fun sure(name: String, min: Double = COMMAND_MIN) = answers.find { it.name == name }?.takeIf { it.confidence >= min }?.choice
-        val command = sure(LiveProtocol.USER_COMMAND)
+        if (sure(LiveProtocol.USER_COMMAND) in COMMANDS && classifiedScreen() != null) return false
         val short = words.split(' ', ',', '.', '!', '?').count { word -> word.any(Char::isLetterOrDigit) } <= ACCEPT_WORDS
         val chosen = when {
             !short -> null
             offer.options.size == 2 -> sure(LiveProtocol.USER_PICK)?.toIntOrNull()?.let { offer.options.getOrNull(it - 1) }
-            sure(LiveProtocol.USER_COMMAND, ACCEPT_MIN) == LiveProtocol.ACCEPT -> offer.options[0]
+            sure(LiveProtocol.USER_OFFER, ACCEPT_MIN) == LiveProtocol.ACCEPT -> offer.options[0]
             else -> null
         }
         if (chosen != null) return take(turn, offer, chosen, handOff, words)
-        if (command == LiveProtocol.REFUSE) {
+        if (sure(LiveProtocol.USER_OFFER, ACCEPT_MIN) == LiveProtocol.REFUSE) {
             // The app says no fixed line: the routing step, or the voice of a voice-only turn, answers the refusal.
             dropWaiting()
             record(offer, EventKind.REFUSED)
             refusedTurn = true
             return false
         }
-        // A command of the steps of the scene keeps the hint. Going on with another thing passes it (a small minus).
-        if (command in COMMANDS && classifiedScreen() != null) return false
+        // Going on with another thing passes the hint (a small minus).
         dropWaiting()
         passed = offer
         return false
@@ -1361,8 +1361,10 @@ internal class LiveVoiceBridge(
          */
         const val ACCEPT_WORDS = 6
         /**
-         * The least confidence of accept while a hint waits (fix list 3). In the paid check of 12 new phrases with this wording, no other
-         * question or refusal got accept, and no accept fell between 0.5 and 0.6, so the lower minimum is shown as harmless, not as a gain.
+         * The least confidence of accept (fix list 3) and, since Alpha 46, of refuse of the offer question while a hint waits. In the paid
+         * checks of Alpha 46 (108 answers to hints of 12 subjects, 36 with this text), no other phrase and no refusal got accept at 0.5 or
+         * more, and no follow and no other phrase got refuse at all. With this text, 3 taken follows came at 0.52 to 0.53, and refuse at 0.5
+         * recorded the same 10 of 12 refusals as at 0.6: the lower limit is shown as harmless, not as a gain.
          */
         const val ACCEPT_MIN = 0.5
         /** I2: a taken option with no ready view waits this long for its hand-off before it sends its request with no hand-off. */

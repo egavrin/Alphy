@@ -215,8 +215,9 @@ class VoiceModeProtocolTest {
 
     /** Plan "one scene", K1: the start holds one trigger for each transcript side with the questions of the decisions probe. */
     /**
-     * F3 of the next-step plan: while a hint waits, the command question has accept with the hint text beside it and refuse for clear words, and
-     * an offer of two adds the question of the pick. With no hint, neither value nor the pick question is there.
+     * F3 of the next-step plan and Alpha 46, B: while a hint waits, the question of the offer has accept, refuse, and none, with the hint text in
+     * it, and an offer of two adds the question of the pick. The command question is the same with and with no hint. The text of the offer
+     * question tells the answers by their sense, with no list of words (B2): it has no letter of the language of the talk outside the hint.
      */
     @Test fun aWaitingHintGoesToTheClassifier() {
         fun questions(triggers: JSONArray) = triggers.getJSONObject(0).getJSONObject("decisions").getJSONArray("questions")
@@ -224,20 +225,21 @@ class VoiceModeProtocolTest {
         fun choices(question: JSONObject) = question.getJSONArray("choices").let { list -> List(list.length()) { list.getJSONObject(it).getString("value") } }
         val hint = "Кстати, у пчелы целых пять глаз, и их можно разглядеть поближе."
         val one = questions(LiveProtocol.triggers(hint))
-        assertEquals(listOf("user_command", "user_step", "user_view"), one.map { it.getString("name") })
-        assertEquals(listOf("next", "continue", "back", "repeat", "go_to", "accept", "refuse", "none"), choices(one[0]))
-        val text = one[0].getString("instructions")
-        assertTrue(text, "accept: the assistant just said this hint about a next thing to see: «$hint» The user follows the hint with any words" in text)
-        assertTrue(text, "refuse: the user declines the hint, asks to stop it or its topic, or asks for something else with no name for it " +
-            "(не надо, не хочу, нет, хватит, давай другое)." in text)
-        val two = questions(LiveProtocol.triggers("$hint А мёд пчёлы делают из нектара, и это тоже можно показать.", listOf("глаза пчелы", "мёд")))
-        assertEquals(listOf("user_command", "user_step", "user_view", "user_pick"), two.map { it.getString("name") })
-        assertEquals(listOf("1", "2", "none"), choices(two[3]))
-        assertTrue("1: глаза пчелы. 2: мёд." in two[3].getString("instructions"))
+        assertEquals(listOf("user_command", "user_step", "user_view", "user_offer"), one.map { it.getString("name") })
+        assertEquals(listOf("next", "continue", "back", "repeat", "go_to", "none"), choices(one[0]))
+        assertEquals(listOf("accept", "refuse", "none"), choices(one[3]))
+        val offer = one[3].getString("instructions")
+        assertTrue(offer, "«$hint»" in offer)
+        assertFalse(offer, offer.replace(hint, "").any { Character.UnicodeBlock.of(it) == Character.UnicodeBlock.CYRILLIC })
         val none = questions(LiveProtocol.triggers())
         assertEquals(3, none.size)
+        assertEquals(none[0].toString(), one[0].toString())
         assertFalse(choices(none[0]).any { it == "accept" || it == "refuse" })
         assertFalse("hint" in none[0].getString("instructions"))
+        val two = questions(LiveProtocol.triggers("$hint А мёд пчёлы делают из нектара, и это тоже можно показать.", listOf("глаза пчелы", "мёд")))
+        assertEquals(listOf("user_command", "user_step", "user_view", "user_offer", "user_pick"), two.map { it.getString("name") })
+        assertEquals(listOf("1", "2", "none"), choices(two[4]))
+        assertTrue("1: глаза пчелы. 2: мёд." in two[4].getString("instructions"))
     }
 
     @Test fun theStartHoldsTheTwoTriggers() {

@@ -17,15 +17,22 @@ internal fun Random.pcmBlock(rms: Double) = ShortArray(LIVE_BLOCK) { ((if (nextB
 internal class FakeLiveAudio(private val realTime: Boolean = false, @Volatile var lagMs: Long = 0) : LiveAudio {
     val played = CopyOnWriteArrayList<ShortArray>()
     val flushes = AtomicInteger()
+    val pauses = AtomicInteger()
+    val resumes = AtomicInteger()
     val closes = AtomicInteger()
     @Volatile var captureMuted = false; private set
     @Volatile private var held = false
     /** The uptime at which the written samples have played. [play] runs on the playback worker and [flushPlayback] on the main thread. */
     private var playEnd = 0L
+    /** The uptime of the pause while the speaker is paused: the clocks of [playEnd] and [playedFrames] stand still. */
+    private var pausedAt: Long? = null
     private val lock = Any()
+    /** The present time of the speaker clock: it stands at the pause while the speaker is paused. */
+    private fun clockNow() = pausedAt ?: SystemClock.uptimeMillis()
     override var playbackActive: Boolean
-        get() = held || synchronized(lock) { SystemClock.uptimeMillis() < playEnd }
+        get() = held || synchronized(lock) { clockNow() < playEnd }
         set(value) { held = value }
+    val paused get() = synchronized(lock) { pausedAt != null }
     @Volatile override var level = 0f
     /** False answers [open] as a denied audio focus does. */
     @Volatile var focusGranted = true
@@ -50,8 +57,8 @@ internal class FakeLiveAudio(private val realTime: Boolean = false, @Volatile va
 
     override fun play(samples: ShortArray) {
         played += samples
-        val now = SystemClock.uptimeMillis()
         synchronized(lock) {
+            val now = clockNow()
             if (realTime) playEnd = maxOf(playEnd, now) + samples.size * 1000L / LIVE_RATE
             // A run that starts after the speaker played all earlier frames starts lagMs after its write.
             if (clockAt + (writtenFrames - clockFrames) * 1000L / LIVE_RATE <= now + lagMs) {
@@ -62,15 +69,29 @@ internal class FakeLiveAudio(private val realTime: Boolean = false, @Volatile va
         }
     }
     override fun playedFrames(): Long = synchronized(lock) {
-        val now = SystemClock.uptimeMillis()
+        val now = clockNow()
         val clock = if (now < clockAt) clockFrames else clockFrames + (now - clockAt) * LIVE_RATE / 1000
         maxOf(flushedFrames, minOf(writtenFrames, clock))
     }
     /** The written frames, for a check that [playedFrames] stays at or below them. */
     fun writtenFrames(): Long = synchronized(lock) { writtenFrames }
     override fun flushPlayback() {
-        synchronized(lock) { playEnd = 0; flushedFrames = writtenFrames; clockFrames = writtenFrames; clockAt = 0 }
+        synchronized(lock) { playEnd = 0; flushedFrames = writtenFrames; clockFrames = writtenFrames; clockAt = 0; pausedAt = null }
         flushes.incrementAndGet()
+    }
+    override fun pausePlayback() {
+        synchronized(lock) { if (pausedAt == null) pausedAt = SystemClock.uptimeMillis() }
+        pauses.incrementAndGet()
+    }
+    /** The clocks go on from where the pause stopped them. */
+    override fun resumePlayback() {
+        synchronized(lock) {
+            val stood = SystemClock.uptimeMillis() - (pausedAt ?: return@synchronized)
+            pausedAt = null
+            if (playEnd > 0) playEnd += stood
+            if (clockAt > 0) clockAt += stood
+        }
+        resumes.incrementAndGet()
     }
     override fun close() { closes.incrementAndGet() }
 

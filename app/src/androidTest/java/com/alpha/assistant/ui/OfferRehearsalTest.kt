@@ -24,6 +24,7 @@ import com.alpha.assistant.voice.LiveProtocol.ACCEPT
 import com.alpha.assistant.voice.LiveProtocol.MARK
 import com.alpha.assistant.voice.LiveProtocol.REFUSE
 import com.alpha.assistant.voice.LiveProtocol.USER_COMMAND
+import com.alpha.assistant.voice.LiveProtocol.USER_OFFER
 import com.alpha.assistant.voice.LiveProtocol.USER_PICK
 import com.alpha.assistant.voice.LiveProtocol.USER_STEP
 import com.alpha.assistant.voice.classified
@@ -76,7 +77,8 @@ class OfferRehearsalTest {
 
     @Before fun base() {
         use(testContentBase())
-        InterestProfile.vectors = { _, texts -> texts.map { floatArrayOf(1f, 0f) } }
+        // Each text is near each other, but the line of a view is far from all, except the line of the sky screen (Alpha 46, C).
+        InterestProfile.vectors = { _, texts -> texts.map { if (it in VIEW_LINES && it != SKY_LINE) floatArrayOf(0f, 1f) else floatArrayOf(1f, 0f) } }
         NextIdeas.ask = { _, request, _ -> ideaCalls += request; delay(ideaDelayMs); ideas() }
         NextStepDecider.decide = { _, input, _, _ -> decisions += input; pick(input) }
     }
@@ -189,6 +191,10 @@ class OfferRehearsalTest {
 
     private fun events(model: ShellViewModel): List<Event> = runBlocking { model.interests.events(renew = false) }
 
+    /** The number of the present step of the scene on the stage, or null. */
+    private fun stepOf(model: ShellViewModel) = model.stageToolId?.let { id -> model.tools.tools.find { it.id == id } }
+        ?.let { com.alpha.assistant.tools.ShownScreen.of(it) }?.step?.index
+
     private fun waitForEvent(model: ShellViewModel, kind: EventKind, ref: String, text: String? = null) =
         robot.waitUntil(10_000) { events(model).any { it.kind == kind && it.ref == ref && (text == null || it.text == text) } }
 
@@ -236,7 +242,7 @@ class OfferRehearsalTest {
         shell.live(talk) { _, model, _ ->
             kiteWithOffer(model, SKY_SENTENCE)
             val routed = talk.routed.size
-            spoken(model, words, "d2", classified(USER_COMMAND, ACCEPT, confidence))
+            spoken(model, words, "d2", classified(USER_OFFER, ACCEPT, confidence))
             robot.waitUntil(10_000) { "d2" to MARK + SKY_OPENER in socket.commentary() }
             assertEquals(SKY_HEAD, shownHead(model))
             assertEquals(routed, talk.routed.size)
@@ -270,7 +276,7 @@ class OfferRehearsalTest {
         val talk = OfferTalk(route = ::route)
         shell.live(talk) { _, model, _ ->
             kiteWithOffer(model, BEE_SENTENCE)
-            say("Давай", "d2", classified(USER_COMMAND, ACCEPT, 0.9))
+            say("Давай", "d2", classified(USER_OFFER, ACCEPT, 0.9))
             robot.waitUntil(10_000) { talk.routed.size == 2 }
             assertEquals(BEE_REQUEST, talk.routed.last().decisionContext?.originalUserTurn?.text)
             waitForEvent(model, EventKind.TAKEN, "", BEE_TOPIC)
@@ -279,13 +285,14 @@ class OfferRehearsalTest {
 
     /**
      * V2, F3, D2: clear words refuse the hint, and the turn goes on to the routing step with no fixed line of the app. The answer of the refusal
-     * ends with no offer (F4), and the answer after it makes no idea call and no decision call (D2).
+     * ends with no offer (F4), and the answer after it makes no idea call and no decision call (D2). Since Alpha 46, B, refuse counts from 0.5
+     * ([LiveVoiceBridge.ACCEPT_MIN]), as accept does.
      */
     @Test fun aNoRefusesTheHintAndTheNextAnswerMakesNoDecisionCall() {
         val talk = OfferTalk(route = ::route)
         shell.live(talk) { _, model, _ ->
             kiteWithOffer(model, SKY_SENTENCE)
-            spoken(model, NO, "d2", classified(USER_COMMAND, REFUSE, 0.9))
+            spoken(model, NO, "d2", classified(USER_OFFER, REFUSE, 0.55))
             assertEquals(NO, talk.routed.last().decisionContext?.originalUserTurn?.text)
             assertFalse(acceptInTriggers())
             waitForEvent(model, EventKind.REFUSED, SKY_ID)
@@ -299,7 +306,7 @@ class OfferRehearsalTest {
         val talk = OfferTalk(route = ::route)
         shell.live(talk) { _, model, _ ->
             kiteWithOffer(model, SKY_SENTENCE)
-            spoken(model, QUESTIONS[0], "d2", classified(USER_COMMAND, "none", 0.9))
+            spoken(model, QUESTIONS[0], "d2", classified(USER_COMMAND, "none", 0.9), classified(USER_OFFER, "none", 0.9))
             assertEquals(QUESTIONS[0], talk.routed.last().decisionContext?.originalUserTurn?.text)
             assertFalse(acceptInTriggers())
             waitForEvent(model, EventKind.NO_ANSWER, SKY_ID)
@@ -397,11 +404,11 @@ class OfferRehearsalTest {
     @Test fun anIdeaNearAViewOfAnotherSubjectSendsItsRequest() {
         ideas = { ideasOf(POWER_IDEA) }
         pick = { input -> listOfNotNull(idOf(input, POWER_TOPIC)) }
-        InterestProfile.vectors = { _, texts -> texts.map { if (it == SKY_LINE) floatArrayOf(0f, 1f) else floatArrayOf(1f, 0f) } }
+        InterestProfile.vectors = { _, texts -> texts.map { if (it in VIEW_LINES) floatArrayOf(0f, 1f) else floatArrayOf(1f, 0f) } }
         val talk = OfferTalk(route = ::route)
         shell.live(talk) { _, model, _ ->
             kiteWithOffer(model, POWER_SENTENCE)
-            say("Давай", "d2", classified(USER_COMMAND, ACCEPT, 0.9))
+            say("Давай", "d2", classified(USER_OFFER, ACCEPT, 0.9))
             robot.waitUntil(10_000) { talk.routed.size == 2 }
             assertEquals(POWER_REQUEST, talk.routed.last().decisionContext?.originalUserTurn?.text)
             waitForEvent(model, EventKind.TAKEN, "", POWER_TOPIC)
@@ -434,6 +441,34 @@ class OfferRehearsalTest {
     }
 
     /**
+     * Alpha 46, B: with a stepped scene on the stage, a step word moves the step and keeps the offer that waits, also when the offer question
+     * hears it as a yes. The yes after it takes the offer.
+     */
+    @Test fun aStepWordOfTheSceneKeepsTheOffer() {
+        pick = { input -> listOfNotNull(idOf(input, BEE_TOPIC)) }
+        val talk = OfferTalk(route = ::route)
+        shell.live(talk) { _, model, _ ->
+            spoken(model, SKY_REQUEST, "d1")
+            robot.waitUntil(20_000) { model.liveWalking }
+            say(LAST_STEP, "d2", classified(USER_COMMAND, "go_to", 0.9), classified(USER_STEP, "3", 0.8))
+            robot.waitUntil(15_000) { "" to MARK + BEE_SENTENCE in socket.thinking() }
+            val routed = talk.routed.size
+            // The press of the go_to tries for at most 4 s, so the step word goes from the step that shows after it.
+            runCatching { robot.waitUntil(6_000) { stepOf(model) == 3 } }
+            val before = checkNotNull(stepOf(model))
+            val (words, command) = if (before > 1) "Назад" to "back" else "Дальше" to "next"
+            say(words, "d3", classified(USER_COMMAND, command, 0.9), classified(USER_OFFER, ACCEPT, 0.9))
+            robot.waitUntil(10_000) { stepOf(model) == if (before > 1) before - 1 else 2 }
+            during(1_000) { assertTrue(acceptInTriggers()); assertEquals(routed, talk.routed.size) }
+            assertFalse(events(model).any { it.kind == EventKind.TAKEN })
+            say("Давай", "d4", classified(USER_OFFER, ACCEPT, 0.9))
+            robot.waitUntil(10_000) { talk.routed.size == routed + 1 }
+            assertEquals(BEE_REQUEST, talk.routed.last().decisionContext?.originalUserTurn?.text)
+            waitForEvent(model, EventKind.TAKEN, "", BEE_TOPIC)
+        }
+    }
+
+    /**
      * M3, M4: with an offer that waits, a yes at 0.4, and a yes with a long question at 0.9, go to the routing step. The routing call lists the
      * ready view of the hint, so it can still open it.
      */
@@ -447,7 +482,7 @@ class OfferRehearsalTest {
                     socket.say(KITE, "d1", 100)
                     robot.waitUntil(30_000) { "" to MARK + SKY_SENTENCE in socket.thinking() }
                     socket.emit(inputDelta(words.first, 3_000, 3_500, "p2"))
-                    socket.emit(liveDecision("p2", true, classified(USER_COMMAND, ACCEPT, words.second)))
+                    socket.emit(liveDecision("p2", true, classified(USER_OFFER, ACCEPT, words.second)))
                     socket.emit(liveDelegation("d2", 3_600))
                     robot.waitUntil(10_000) { talk.routed.size == 2 }
                     assertEquals(words.first, talk.routed.last().decisionContext?.originalUserTurn?.text)
@@ -542,6 +577,11 @@ class OfferRehearsalTest {
         const val BEE_REQUEST = "Покажи глаза пчелы"
         val BEE_IDEA = Triple(BEE_TOPIC, BEE_SENTENCE, BEE_REQUEST)
         const val SKY_LINE = "Три шага показывают путь Солнца по небу"
+        /** The Russian lines of the views of the test base. */
+        val VIEW_LINES: Set<String> by lazy {
+            testContentBase().entries.filter { it.optString("kind") in setOf("screen", "scene") }
+                .mapNotNull { it.optJSONObject("line")?.optString("ru")?.takeIf(String::isNotEmpty) }.toSet()
+        }
         const val POWER_TOPIC = "солнечные батареи"
         const val POWER_SENTENCE = "Солнечные батареи на крышах превращают солнечный свет в электричество."
         const val POWER_REQUEST = "Покажи, как Солнце в небе заряжает солнечные батареи"

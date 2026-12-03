@@ -2,6 +2,7 @@ package com.alpha.assistant.voice
 
 import android.content.Context
 import android.os.SystemClock
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -22,6 +23,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
 internal enum class LivePhase { IDLE, CONNECTING, LISTENING, SPEAKING, MUTED }
@@ -38,6 +40,8 @@ private const val ONSET_WAIT_MS = 1_500L
 /** The received chunks that a later arm can still find: the chunks of the last 3 s. */
 private const val RECEIVED_KEEP_MS = 3_000L
 private const val SENTENCE_ENDS = ".!?…"
+/** The log tag of the record of each local barge-in (Alpha 46, V5). */
+private const val LOG_TAG = "AlphyVoice"
 
 /** [text] with no letter case, no punctuation, and single spaces, for the match of a spoken text with a sentence. */
 private fun plain(text: String) = text.lowercase().replace(Regex("""[^\p{L}\p{N}]+"""), " ").trim()
@@ -75,11 +79,13 @@ internal fun afterCovered(heard: String, sentence: String): String =
  * after [replyGapMs] of silent stream audio after its last voiced chunk, counted in samples, or after [replyGapMs] without any chunk
  * (rulings R24 and R27). The live check heard 600 ms silent runs inside a reply and a 900 ms run between two replies. A running
  * hand-off holds off the [silenceMs] end for at most [handOffHoldMs] after the last user speech or Alphy output (ruling R38). A user turn that
- * ends by its gap and gets no output and no hand-off within [unansweredMs] is unanswered ([LiveVoiceHost.unanswered]).
+ * ends by its gap and gets no output and no hand-off within [unansweredMs] is unanswered ([LiveVoiceHost.unanswered]). A local barge-in
+ * holds the playback until an input transcript piece confirms it, or until [confirmMs] after the end of the sound with no piece, or
+ * [holdMaxMs] after the fire (Alpha 46, V1). The first piece came at most 1.2 s after the end of the speech in 362 turns of the records.
  */
 internal data class LiveTiming(val startedMs: Long = 10_000, val silenceMs: Long = 60_000, val firstSpeechMs: Long = 10_000,
     val requestWaitMs: Long = 500, val turnGapMs: Long = 1_200, val replyGapMs: Long = 800, val handOffHoldMs: Long = 180_000,
-    val unansweredMs: Long = 8_000)
+    val unansweredMs: Long = 8_000, val confirmMs: Long = 1_500, val holdMaxMs: Long = 8_000)
 
 /** The chat side of the voice mode. The session calls it on the main thread only. */
 internal interface LiveVoiceHost {
@@ -164,10 +170,22 @@ internal class LiveVoiceSession(
     private var firstSpeech = false
     private var awayMuted = false
     private var captureMuted = false
-    /** After a barge-in or a flush, the rest of the current reply is dropped (spec 5.4.5). */
+    /** After a confirmed barge-in or a flush, the rest of the current reply is dropped (spec 5.4.5). */
     private var dropping = false
-    /** A barge-in emptied the playback, so the next user turn still started over Alphy's voice. */
+    /** A barge-in stopped the playback, so the next user turn still started over Alphy's voice. */
     private var interrupted = false
+    /**
+     * A local barge-in that waits for GPT-Live (Alpha 46, V1): the speaker stopped at the fire and keeps the reply. An input transcript piece
+     * confirms it, and the rest of the reply is dropped. With no piece within [LiveTiming.confirmMs] after the end of the sound, or
+     * [LiveTiming.holdMaxMs] after the fire, the playback goes on. The fire keeps its levels for the record of V5.
+     */
+    private class Hold(val firedMs: Long, val level: Double, val limit: Double, val echo: Double)
+    private var hold: Hold? = null
+    private var holdCap: Job? = null
+    private var holdWindow: Job? = null
+    /** The local fires of this session, and the fires that GPT-Live confirmed, for the record of V5. */
+    private var fires = 0
+    private var confirmedFires = 0
     /** The next output transcript delta starts [speech] again. */
     private var replyEnded = true
     /**
@@ -250,6 +268,7 @@ internal class LiveVoiceSession(
         this.triggers = triggers; classifierOn = triggers != null; classifierIds.clear(); texts = 0; retried = false
         transcript = LiveTranscript(); detector = BargeInDetector(); waiting = null; tolerated.clear()
         started = false; userMuted = false; awayMuted = false; captureMuted = false; dropping = false; interrupted = false
+        endHold(); fires = 0; confirmedFires = 0
         playbackSeenMs = Long.MIN_VALUE; held.clear(); touchDownMs = null; touchOpenMs = 0L
         inputOpen = false; lastInputEndMs = null; endedByOutput = false; handedOff = false; received.clear(); queuedFrames = 0; skippedFrames.set(0); quietMs = 0; lastChunkNanos = 0; lastChunkMs = 0
         skipSentence = null; endSkip(); sinceSentence = ""
@@ -316,7 +335,10 @@ internal class LiveVoiceSession(
         return id
     }
 
-    /** Alphy speaks now: a reply is open or the speaker plays, and the reply is not dropped (plan "one scene", decision 11). */
+    /**
+     * Alphy speaks now: a reply is open or the speaker plays, and the reply is not dropped (plan "one scene", decision 11). A held reply
+     * counts, as it can go on.
+     */
     val speaksNow: Boolean get() = active && speaking() && !dropping
 
     /**
@@ -471,7 +493,7 @@ internal class LiveVoiceSession(
         unansweredJob?.cancel(); unansweredJob = null
         // An open reply of this session must not count as open in the next one.
         replyJob?.cancel(); held.clear()
-        cancelOnset(); skipSentence = null; endSkip()
+        cancelOnset(); skipSentence = null; endSkip(); endHold()
         playback++
         connection?.let { if (socketOpen) it.send(LiveProtocol.close()); it.close() }
         connection = null
@@ -505,6 +527,9 @@ internal class LiveVoiceSession(
             }
             is LiveEvent.OutputAudio -> output(event.samples)
             is LiveEvent.InputTranscript -> {
+                // GPT-Live took the sound of a held barge-in as speech, so the rest of the reply is dropped (V1).
+                // shortcut: a late piece of an earlier turn also confirms a hold; compare the piece time with the fire if a phone shows it.
+                hold?.takeIf { event.delta.isNotBlank() }?.let { confirmedFires++; record(it, confirmed = true); flush() }
                 // The voice can begin its reply, or go on with a narration, before the last caption piece of a phrase comes. A piece of
                 // the same speech run (SPEECH_RUN_GAP_MS) is no new turn of the host.
                 val joins = endedByOutput && lastInputEndMs?.let { event.startMs - it <= SPEECH_RUN_GAP_MS } == true
@@ -590,17 +615,23 @@ internal class LiveVoiceSession(
         val playing = speaking()
         val plays = device.playbackActive
         // Barge-in: the user's voice over the playback stops it at once (spec 5.4.5). Only the device flag teaches the echo (R35), and
-        // the zero samples of a touch hold no echo, so they teach nothing: Alphy's echo after the touch stays under the threshold.
-        if (detector.accept(heard, playing, plays && !touched) && playing) {
+        // the zero samples of a touch hold no echo, so they teach nothing: Alphy's echo after the touch stays under the threshold. A held
+        // speaker plays nothing, so it teaches nothing either.
+        if (detector.accept(heard, playing, plays && !touched && hold == null) && playing && hold == null) {
             // A barge-in in a dry pause did not start over Alphy's voice, so only the device flag marks the next turn (R11).
             if (plays) interrupted = true
-            flush()
+            fires++
+            hold = Hold(SystemClock.uptimeMillis(), detector.level, detector.threshold, detector.echoLevel)
+            device.pausePlayback()
+            holdCap = after(timing.holdMaxMs) { resume() }
         }
         if (detector.userSpeaking != userSpeaking) {
             userSpeaking = detector.userSpeaking
             if (userSpeaking) { firstSpeech = false; firstJob?.cancel() }
             heardMs = SystemClock.uptimeMillis()
             countSilence()
+            // The wait for the confirm of a hold counts from the end of the sound.
+            if (hold != null) holdFrom(userSpeaking)
         }
         level = device.level
         // GPT-Live hears the user also during a barge-in. Nothing goes out before session.started (spec 5.3.2).
@@ -724,13 +755,49 @@ internal class LiveVoiceSession(
 
     private fun turn(turn: UserTurn?) { if (turn != null) { inputOpen = false; host?.turn(turn) } }
 
-    /** Stops the playback at once and drops the rest of the current reply. */
+    /** Stops the playback at once and drops the rest of the current reply. It also ends a hold. */
     private fun flush() {
         // shortcut: the frames of a write that the flush cuts short count in full; the target of a later onset can be one chunk early.
+        endHold()
         playback++
         dropping = true
         held.clear()
         live?.flushPlayback()
+    }
+
+    /** The person speaks again in a hold, so the wait for the confirm stops, or the sound ended, so it starts. */
+    private fun holdFrom(speaking: Boolean) {
+        holdWindow?.cancel()
+        holdWindow = if (speaking) null else after(timing.confirmMs) { resume() }
+    }
+
+    private fun endHold() {
+        hold = null
+        holdCap?.cancel(); holdCap = null
+        holdWindow?.cancel(); holdWindow = null
+    }
+
+    /** No input transcript piece confirmed the hold: the playback goes on from where it stopped, and the sound teaches the echo level (V1). */
+    private fun resume() {
+        val held = hold ?: return
+        record(held, confirmed = false)
+        endHold()
+        interrupted = false
+        detector.rejected()
+        live?.resumePlayback()
+        refresh()
+    }
+
+    /**
+     * The record of each local fire on the phone (V5), in the log of the app: the levels, the result, the time of the hold, and the queued
+     * audio that the flush dropped or that plays again. It holds no audio and no text. Read it with `adb logcat -s AlphyVoice`.
+     */
+    private fun record(held: Hold, confirmed: Boolean) {
+        val heldMs = SystemClock.uptimeMillis() - held.firedMs
+        val audioMs = maxOf(0L, queuedFrames - playedFrames()) * 1000 / LIVE_RATE
+        Log.i(LOG_TAG, String.format(Locale.ROOT, "barge-in %s: level %.4f, limit %.4f, echo %.4f; held %d ms; %s %d ms; fires %d, confirmed %d",
+            if (confirmed) "confirmed" else "not confirmed", held.level, held.limit, held.echo, heldMs, if (confirmed) "dropped" else "played again",
+            audioMs, fires, confirmedFires))
     }
 
     private fun applyMute() {
@@ -746,6 +813,8 @@ internal class LiveVoiceSession(
             detector = BargeInDetector()
             level = 0f
             if (userSpeaking) { userSpeaking = false; countSilence() }
+            // A muted microphone hears nothing more, so the wait for the confirm of a hold starts.
+            if (hold != null) holdFrom(speaking = false)
         }
         refresh()
     }
@@ -775,13 +844,14 @@ internal class LiveVoiceSession(
     }
 
     private fun refresh() {
-        if (live?.playbackActive == true) playbackSeenMs = SystemClock.uptimeMillis()
+        // A held speaker plays nothing, so a turn in a hold did not start over Alphy's voice (R11).
+        if (live?.playbackActive == true && hold == null) playbackSeenMs = SystemClock.uptimeMillis()
         phase = when {
             !active -> LivePhase.IDLE
             !started -> LivePhase.CONNECTING
             captureMuted -> LivePhase.MUTED
-            // The user hears nothing of a dropped reply (review m4).
-            speaking() && !dropping -> LivePhase.SPEAKING
+            // The user hears nothing of a dropped or a held reply (review m4).
+            speaking() && !dropping && hold == null -> LivePhase.SPEAKING
             else -> LivePhase.LISTENING
         }
     }

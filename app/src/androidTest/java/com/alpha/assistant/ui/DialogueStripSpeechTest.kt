@@ -99,8 +99,8 @@ class DialogueStripSpeechTest {
     }
 
     /**
-     * A barge-in drops the rest of the reply (spec 5.4.5), and the reply ends at its silent count. The line keeps the text of the
-     * interrupted reply, also the deltas after the barge-in, until the first delta of the next reply.
+     * A barge-in stops the voice (spec 5.4.5), and the reply ends at its silent count. The line keeps the text of the interrupted reply, also
+     * the deltas after the barge-in, until the first delta of the next reply.
      */
     @Test fun anInterruptionKeepsTheLineUntilTheNextReply() = live(LiveTiming(replyGapMs = LONG_GAP_MS)) { scenario, model ->
         val audio = stage.audio
@@ -112,7 +112,7 @@ class DialogueStripSpeechTest {
         // The detector learns the echo level in its 240 ms grace, then 200 ms of loud blocks are the person.
         repeat(15) { audio.capture(voice.pcmBlock(0.002)) }
         repeat(10) { audio.capture(voice.pcmBlock(0.15)) }
-        robot.waitUntil { audio.flushes.get() == 1 }
+        robot.waitUntil { audio.pauses.get() == 1 }
         audio.playbackActive = false
         audio.capture(voice.pcmBlock(0.002))
         robot.waitUntil { !model.liveVoice.userSpeaking }

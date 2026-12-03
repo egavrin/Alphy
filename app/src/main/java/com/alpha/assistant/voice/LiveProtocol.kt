@@ -96,6 +96,8 @@ internal object LiveProtocol {
      */
     const val MAX_STEPS = 8
     const val USER_COMMAND = "user_command"
+    /** Alpha 46, B: the question of the offer that waits, with the values [ACCEPT], [REFUSE], and none. */
+    const val USER_OFFER = "user_offer"
     const val USER_STEP = "user_step"
     /** E1 (views job, part 5): the question of web photos on the words of the person, with the values [PHOTOS] and none. */
     const val USER_VIEW = "user_view"
@@ -107,19 +109,16 @@ internal object LiveProtocol {
     /**
      * The classifier triggers (plan "one scene", K1), with the questions of the decisions probe of 2026-11-22. The choice continue and the
      * wording of next and continue are those of the wording check of block 2 plan, V1 (evidence/one-scene/continue-check, wording b). With
-     * [hint] (an offer of the assistant waits, next-step design 5a, F3), [USER_COMMAND] has the values accept, with the hint beside it, and
-     * refuse. With two [options], the question [USER_PICK] chooses one of them.
+     * [hint] (an offer of the assistant waits, next-step design 5a, F3), the question [USER_OFFER] tells how the words answer it (Alpha 46, B:
+     * in the command question, short yeses and put-offs came as none). With two [options], the question [USER_PICK] chooses one of them.
      */
     fun triggers(hint: String? = null, options: List<String> = emptyList()): JSONArray {
-        val accept = hint != null
         val steps = JSONArray().apply { (1..MAX_STEPS).forEach { put(JSONObject().put("value", "$it")) }; put(JSONObject().put("value", "none")) }
         fun question(name: String, instructions: String, choices: JSONArray) =
             JSONObject().put("type", "choice").put("name", name).put("instructions", instructions).put("choices", choices)
         fun trigger(event: String, vararg questions: JSONObject) = JSONObject().put("type", "decisions").put("event_type", event)
             .put("decisions", JSONObject().put("questions", JSONArray(questions.toList())))
-        val commands = JSONArray().apply {
-            (listOf("next", "continue", "back", "repeat", "go_to") + (if (accept) listOf(ACCEPT, REFUSE) else emptyList()) + "none").forEach { put(JSONObject().put("value", it)) }
-        }
+        fun values(vararg names: String) = JSONArray().apply { names.forEach { put(JSONObject().put("value", it)) } }
         return JSONArray()
             .put(trigger(INPUT_DELTA,
                 question(USER_COMMAND, "The user speaks to the assistant about the scene. Choose what the user's latest words ask the screen to do. " +
@@ -127,15 +126,8 @@ internal object LiveProtocol {
                     "continue: the user asks to continue or to go on (продолжай, продолжи): show all the remaining steps one after another to the end. " +
                     "back: show the previous step. repeat: say the present step again. " +
                     "go_to: show a step that the user names by its number, its label, or its place (the first, the last, the start). " +
-                    (if (accept) "accept: the assistant just said this hint about a next thing to see: «${spoken(checkNotNull(hint), HINT_MAX)}» The user follows " +
-                        "the hint with any words: agrees, asks to see or to show it, also with no object (покажи), or asks about the thing of the hint " +
-                        "or a detail of it. The thing of the hint is what the hint offers to see, not the whole topic of the talk: after a hint about " +
-                        "the wheels of a car, «а зачем ей такие колёса?» is accept, and «а сколько стоит машина?» is none. " +
-                        "refuse: the user declines the hint, asks to stop it or its topic, or asks for something else with no name for it " +
-                        "(не надо, не хочу, нет, хватит, давай другое). A question or a request about another thing is none, and so " +
-                        "is a yes with another request after it, such as «Да, а почему небо синее?». " else "") +
-                    "none: everything else, such as a question about ${if (accept) "another thing of " else ""}the subject, a new topic, small talk, " +
-                    "or unfinished words.", commands),
+                    "none: everything else, such as a question about the subject, a new topic, small talk, or unfinished words.",
+                    values("next", "continue", "back", "repeat", "go_to", "none")),
                 question(USER_STEP, "Choose the number of the scene step that the user's latest words are about: a step that the user names, " +
                     "or the step that the user's question concerns. Choose none when no step fits.", steps),
                 // The text of VIEW of the decisions probe of 2026-12-02 (evidence of the views job).
@@ -145,7 +137,18 @@ internal object LiveProtocol {
                     "none: everything else: a question why or how something works or happens, a chart, a table, numbers or data, a scheme or diagram, " +
                     "a picture to be drawn (нарисуй), a game, an app or a timer, a command about the screen (дальше, назад, покажи шаг), small talk, " +
                     "or unfinished words.", JSONArray().put(JSONObject().put("value", PHOTOS)).put(JSONObject().put("value", "none"))),
-                *listOfNotNull(options.takeIf { it.size == 2 }?.let { (first, second) ->
+                *listOfNotNull(hint?.let { offer ->
+                    // Alpha 46, B2: the answers by their sense, with no list of words, so that no phrase of one language or one subject decides.
+                    question(USER_OFFER, "The assistant just offered the user a next thing to see: «${spoken(offer, HINT_MAX)}» Choose how the user's " +
+                        "latest words answer this offer. The offered thing is what the offer names, not the whole topic of the talk. " +
+                        "accept: the user takes the offer: agrees, says yes in any form, shows interest or joy, asks to see or to show it, also with " +
+                        "no object, or asks a short question about the offered thing or a part of it. " +
+                        "refuse: the user declines the offer: says no in any form, shows no interest, says it is boring or already known, puts it " +
+                        "off to a later time, or asks to stop or to end. " +
+                        "none: the words do not answer the offer: a question or a request about another thing, also about another part of the " +
+                        "same topic or after a yes, a command about the steps of the screen, small talk, or unfinished words.",
+                        values(ACCEPT, REFUSE, "none"))
+                }, options.takeIf { it.size == 2 }?.let { (first, second) ->
                     question(USER_PICK, "The assistant just named two next things to see: 1: $first. 2: $second. Choose the one that the user's " +
                         "latest words choose, name, or ask about. Choose none when the words choose neither.",
                         JSONArray().put(JSONObject().put("value", "1")).put(JSONObject().put("value", "2")).put(JSONObject().put("value", "none")))
@@ -155,7 +158,7 @@ internal object LiveProtocol {
                     "Choose none when the latest words describe no step of the scene, or when the words are too few to tell.", steps)))
     }
 
-    /** The values of [USER_COMMAND] for words that follow the hint that waits, and for clear words that decline it (F3). */
+    /** The values of [USER_OFFER] for words that follow the hint that waits, and for words that decline it (F3). */
     const val ACCEPT = "accept"
     const val REFUSE = "refuse"
     /** The question of the choice of one of two offered next things (next-step design 6). */

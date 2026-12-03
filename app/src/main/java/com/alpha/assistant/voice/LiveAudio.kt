@@ -46,8 +46,12 @@ internal interface LiveAudio {
     fun setCaptureMuted(muted: Boolean)
     /** Queues [samples] for playback. It blocks while the playback buffer (5 s) is full, so call it from a playback thread. */
     fun play(samples: ShortArray)
-    /** Drops the queued audio at once. It also ends a blocked [play]. */
+    /** Drops the queued audio at once. It also ends a blocked [play] and a pause. */
     fun flushPlayback()
+    /** Stops the speaker at once and keeps the queued audio. A [play] keeps its samples until [resumePlayback] or a flush. */
+    fun pausePlayback()
+    /** Plays the audio that [pausePlayback] kept, from where the speaker stopped. */
+    fun resumePlayback()
     /** The playback buffer still holds audio that the speaker has not played. */
     val playbackActive: Boolean
     /** The level of the last captured block, 0 to 1. */
@@ -82,6 +86,7 @@ internal class AndroidLiveAudio(context: Context) : LiveAudio {
     private var opened = false
     private var routed = false
     @Volatile private var muted = false
+    @Volatile private var paused = false
     @Volatile private var running = false
     @Volatile override var level = 0f; private set
     /** The start threshold in frames that the playback track accepted. A device can clamp the requested [LIVE_BLOCK]. */
@@ -135,14 +140,33 @@ internal class AndroidLiveAudio(context: Context) : LiveAudio {
         val output = track ?: return
         // shortcut: a write that a flush cuts short counts its whole chunk as given, as the session counts it; the difference is one chunk.
         val before = synchronized(written) { given += samples.size; generation }
-        val count = output.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
-        if (count > 0) synchronized(written) { if (generation == before) written.addAndGet(count.toLong()) }
+        var offset = 0
+        while (offset < samples.size) {
+            // A pause cuts a blocked write short and keeps the buffer, so the rest of the chunk waits for the resume. A flush drops it.
+            while (paused && synchronized(written) { generation } == before) Thread.sleep(PAUSE_POLL_MS)
+            if (synchronized(written) { generation } != before) return
+            val count = output.write(samples, offset, samples.size - offset, AudioTrack.WRITE_BLOCKING)
+            if (count < 0 || count == 0 && !paused) return
+            synchronized(written) { if (generation == before) written.addAndGet(count.toLong()) }
+            offset += count
+        }
+    }
+
+    override fun pausePlayback() {
+        val output = track ?: return
+        synchronized(written) { paused = true; output.pause() }
+    }
+
+    override fun resumePlayback() {
+        val output = track ?: return
+        synchronized(written) { if (paused) { paused = false; output.play() } }
     }
 
     override fun flushPlayback() {
         val output = track ?: return
         synchronized(written) {
             generation++
+            paused = false
             output.pause()
             output.flush()
             output.play()
@@ -167,6 +191,7 @@ internal class AndroidLiveAudio(context: Context) : LiveAudio {
     /** Frees everything that [open] acquired. It is safe after a partial [open] and after a close. */
     private fun release() {
         running = false
+        paused = false
         record?.let { runCatching { it.stop() } }
         thread?.let { if (it !== Thread.currentThread()) runCatching { it.join(500) } }
         thread = null
@@ -219,6 +244,7 @@ internal class AndroidLiveAudio(context: Context) : LiveAudio {
         .setSampleRate(LIVE_RATE).setChannelMask(channels).build()
 
     private companion object {
+        const val PAUSE_POLL_MS = 10L
         val HEADSETS = setOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_USB_HEADSET,
             AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_HEARING_AID)
     }

@@ -157,16 +157,6 @@ internal class LibrarySearch(
         return entries.any { it.kind == "picture" && it.nameStems.any(stems::matchesPhrase) }
     }
 
-    /**
-     * The views whose name stands in [request], in the order of [found] (next-step design 5, I2): an idea of a next step opens a ready view only
-     * when it names that view.
-     */
-    suspend fun named(request: String): List<LibraryEntry> {
-        val stems = stems(request)
-        val ids = entries.filter { it.nameStems.any(stems::matchesPhrase) }.mapTo(HashSet()) { it.id }
-        return if (ids.isEmpty()) emptyList() else found(request, scenes = true).views.filter { it.id in ids }
-    }
-
     /** Starts the search of [request] in [scope] and its word match beside it: the caller waits for them with [within]. */
     fun query(request: String, scope: CoroutineScope): LibraryQuery =
         LibraryQuery(scope.async { found(request, scenes = true) }, scope.async { LibraryFound(words(request, scenes = true), LibraryFound.WORDS) })

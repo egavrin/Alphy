@@ -128,14 +128,20 @@ class VoiceModeSessionTest {
         fun silent(count: Int) = repeat(count) { queued.incrementAndGet(); queue += silentAudio() }
         /** Queues [count] 100 ms slots without a chunk, so the next chunk comes late. */
         fun skip(count: Int) = repeat(count) { queued.incrementAndGet(); queue += "" }
-        /** The user speaks over the playback until it flushes, then stops. The detector first learns the echo level in its 240 ms grace. */
+        /**
+         * The user speaks over the playback until it stops, then stops. The detector first learns the echo level in its 240 ms grace. GPT-Live
+         * then confirms the speech with an input transcript piece, so the session drops the rest of the reply (Alpha 46, V1).
+         */
         fun bargeIn() {
             val flushes = rig.audio.flushes.get()
+            val pauses = rig.audio.pauses.get()
             SystemClock.sleep(300)
             loud = true
-            waitUntil("barge-in") { rig.audio.flushes.get() == flushes + 1 }
+            waitUntil("barge-in") { rig.audio.pauses.get() == pauses + 1 }
             loud = false
             waitUntil("user stopped") { !rig.session.userSpeaking }
+            rig.socket.emit(inputDelta("Стоп", 0, 300))
+            waitUntil("confirmed barge-in") { rig.audio.flushes.get() == flushes + 1 }
         }
         /** Waits until every queued chunk has gone out and the main thread has taken it. */
         fun drain() = waitUntil("queued output") { sent.get() == queued.get() }
@@ -498,6 +504,8 @@ class VoiceModeSessionTest {
         waitUntil("first reply") { rig.audio.played.size == 1 }
         repeat(15) { rig.audio.capture(quiet()) }
         repeat(10) { rig.audio.capture(loud()) }
+        waitUntil("hold") { rig.audio.pauses.get() == 1 }
+        rig.socket.emit(inputDelta("Стоп", 0, 300))
         waitUntil("flush") { rig.audio.flushes.get() == 1 }
         rig.audio.playbackActive = false
         rig.audio.capture(quiet())
@@ -611,14 +619,15 @@ class VoiceModeSessionTest {
         rig.audio.playbackActive = true
         rig.socket.emit(outputAudio(1))
         waitUntil("first reply") { rig.audio.played.size == 1 }
-        // The detector learns the echo level in its 240 ms grace, then 200 ms of loud blocks are the user.
+        // The detector learns the echo level in its 240 ms grace, then 200 ms of loud blocks are the user: the playback stops and holds.
         repeat(15) { rig.audio.capture(quiet()) }
         repeat(10) { rig.audio.capture(loud()) }
-        waitUntil("flush") { rig.audio.flushes.get() == 1 }
+        waitUntil("hold") { rig.audio.pauses.get() == 1 }
+        assertEquals(0, rig.audio.flushes.get())
         rig.audio.playbackActive = false
         repeat(5) { rig.audio.capture(loud()) }
         waitUntil("user speaking") { rig.session.userSpeaking }
-        // The flush emptied the playback, but this turn still started over Alphy's voice.
+        // The input transcript confirms the barge-in, so the flush empties the playback, but this turn still started over Alphy's voice.
         rig.socket.emit(inputDelta("Стоп", 100, 400))
         rig.socket.emit(outputAudio(2))
         rig.audio.capture(quiet())
@@ -650,11 +659,12 @@ class VoiceModeSessionTest {
         waitUntil("first reply") { rig.audio.played.size == 1 }
         repeat(15) { rig.audio.capture(quiet()) }
         repeat(10) { rig.audio.capture(loud()) }
-        waitUntil("flush") { rig.audio.flushes.get() == 1 }
+        waitUntil("hold") { rig.audio.pauses.get() == 1 }
         rig.audio.playbackActive = false
         repeat(5) { rig.audio.capture(loud()) }
         waitUntil("user speaking") { rig.session.userSpeaking }
         rig.socket.emit(inputDelta("Подожди", 100, 400))
+        waitUntil("flush") { rig.audio.flushes.get() == 1 }
         // The rest of the old reply streams on, so the reply stays open, and it is dropped.
         rig.socket.emit(outputAudio(2))
         rig.audio.capture(quiet())
@@ -665,6 +675,72 @@ class VoiceModeSessionTest {
         waitUntil("answer after the turn") { rig.audio.played.size == 2 }
         assertEquals(listOf(1_000, 3_000), rig.markers())
         assertEquals(listOf("turn:Подожди:100:400:true"), rig.turns())
+    }
+
+    /**
+     * Alpha 46, V1 (suspect 1): a local barge-in that GPT-Live does not confirm with an input transcript piece loses no part of the reply.
+     * The playback stops at the fire and keeps the audio that follows. With no piece within [LiveTiming.confirmMs] after the end of the sound,
+     * it goes on from where it stopped. Alpha 45 flushed the reply here and dropped the rest of it until the reply ended.
+     */
+    @Test fun anUnconfirmedBargeInPlaysTheRestOfTheReply() {
+        val rig = Rig(STREAM, realTime = true).started()
+        Stream(rig).use { stream ->
+            stream.voiced(1, 10); stream.voiced(2, 10)
+            waitUntil("speaking") { rig.session.phase == LivePhase.SPEAKING }
+            SystemClock.sleep(300)
+            stream.loud = true
+            waitUntil("the stop") { rig.audio.pauses.get() == 1 }
+            assertTrue("the speaker stops at the fire", rig.audio.paused)
+            stream.loud = false
+            waitUntil("user stopped") { !rig.session.userSpeaking }
+            assertEquals(LivePhase.LISTENING, main { rig.session.phase })
+            val stopped = SystemClock.uptimeMillis()
+            waitUntil("the resume", 3_000) { rig.audio.resumes.get() == 1 }
+            val held = SystemClock.uptimeMillis() - stopped
+            assertTrue("the playback went on $held ms after the end of the sound", held in STREAM.confirmMs - 100..STREAM.confirmMs + 500)
+            assertEquals(LivePhase.SPEAKING, main { rig.session.phase })
+            stream.drain()
+            waitUntil("output end", 8_000) { rig.outputEnds() == 1 }
+            waitUntil("the whole reply played", 8_000) { !rig.audio.playbackActive }
+            assertEquals(0, rig.audio.flushes.get())
+            assertEquals(List(10) { 1_000 } + List(10) { 2_000 }, rig.markers())
+            assertEquals(rig.audio.writtenFrames(), rig.audio.playedFrames())
+            assertTrue(rig.turns().isEmpty())
+        }
+    }
+
+    /** V1, the case of refusal: an input transcript piece in the hold confirms the barge-in, so the rest of the reply is dropped as in Alpha 45. */
+    @Test fun aConfirmedBargeInDropsTheRestOfTheReply() {
+        val rig = Rig(STREAM, realTime = true).started()
+        Stream(rig).use { stream ->
+            stream.voiced(1, 10); stream.voiced(2, 10)
+            waitUntil("speaking") { rig.session.phase == LivePhase.SPEAKING }
+            stream.bargeIn()
+            stream.drain()
+            waitUntil("output end", 8_000) { rig.outputEnds() == 1 }
+            assertEquals(0, rig.audio.resumes.get())
+            assertEquals(1, rig.audio.flushes.get())
+            assertTrue("the rest of the reply is dropped: ${rig.markers()}", rig.markers().count { it == 2_000 } < 10)
+        }
+    }
+
+    /**
+     * V3: the voice of the person over Alphy's voice stops the speaker at its 10th block, 200 ms, as in Alpha 45. The cases of refusal are
+     * [echoAfterADryPauseIsNoBargeIn] and [BargeInDetectorTest.theEchoOfARealReplyWithPausesDoesNotFire].
+     */
+    @Test fun theVoiceOfThePersonStopsTheSpeakerAt200Ms() {
+        val rig = Rig(TIMING.copy(replyGapMs = 1_500)).started()
+        rig.audio.playbackActive = true
+        rig.socket.emit(outputAudio(1))
+        waitUntil("first reply") { rig.audio.played.size == 1 }
+        repeat(15) { rig.audio.capture(quiet()) }
+        repeat(9) { rig.audio.capture(loud()) }
+        main { }
+        assertEquals(0, rig.audio.pauses.get())
+        assertEquals(LivePhase.SPEAKING, main { rig.session.phase })
+        rig.audio.capture(loud())
+        waitUntil("the stop") { rig.audio.pauses.get() == 1 }
+        assertEquals(LivePhase.LISTENING, main { rig.session.phase })
     }
 
     /**
@@ -972,11 +1048,13 @@ class VoiceModeSessionTest {
             // The device runs dry about 100 ms into the 700 ms pause, and the user starts to speak.
             waitUntil("dry pause") { rig.markers().count { it == 1_000 } == 5 && !rig.audio.playbackActive }
             stream.loud = true
-            waitUntil("barge-in", 1_500) { rig.audio.flushes.get() == 1 }
+            waitUntil("barge-in", 1_500) { rig.audio.pauses.get() == 1 }
             stream.loud = false
             waitUntil("user stopped") { !rig.session.userSpeaking }
-            // The device was dry at the flush, so the turn did not start over Alphy's voice (R11 keeps the device flag).
+            // The device was dry at the stop, and a held playback is no voice, so the turn did not start over Alphy's voice (R11 keeps the
+            // device flag). The input transcript confirms the barge-in.
             rig.socket.emit(inputDelta("Стоп", 1_000, 1_100))
+            waitUntil("flush") { rig.audio.flushes.get() == 1 }
             rig.socket.emit(outputDelta("Хорошо", 1_200, 1_400))
             stream.drain()
             waitUntil("turn") { rig.turns().isNotEmpty() }
@@ -1000,7 +1078,7 @@ class VoiceModeSessionTest {
             rig.audio.playbackActive = false
             SystemClock.sleep(60)
             rig.audio.playbackActive = true
-            waitUntil("barge-in", 1_500) { rig.audio.flushes.get() == 1 }
+            waitUntil("barge-in", 1_500) { rig.audio.pauses.get() == 1 }
             stream.loud = false
         }
     }
@@ -1031,6 +1109,7 @@ class VoiceModeSessionTest {
             waitUntil("dry pause", 3_000) { rig.markers().count { it == 1_000 } == 5 && !rig.audio.playbackActive }
             stream.drain()
             waitUntil("output end", 5_000) { rig.outputEnds() == 1 }
+            assertEquals("The echo after the pause stopped the reply", 0, rig.audio.pauses.get())
             assertEquals("The echo after the pause flushed the reply", 0, rig.audio.flushes.get())
             assertEquals(5, rig.markers().count { it == 2_000 })
         }

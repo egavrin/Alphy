@@ -5,6 +5,7 @@ import com.alpha.assistant.semantic.ContentBase
 import com.alpha.assistant.semantic.LibrarySearch
 import com.alpha.assistant.tools.liveCheck
 import com.alpha.assistant.tools.three.ThreeSceneWebView
+import com.alpha.assistant.ui.LiveVoiceBridge
 import com.alpha.assistant.ui.viewLines
 import com.alpha.assistant.voice.LiveProtocol
 import kotlinx.coroutines.runBlocking
@@ -56,8 +57,11 @@ class LiveViewDeciderCheckTest {
     /** The same check of «Дальше» and «Назад» with no question user_view: the triggers before part 5, for a comparison. */
     @Test fun triggerWordingBefore() = wording(WORDING.take(2), withView = false)
 
-    /** Fix 2 of the views job: the step words and the yes with the value accept only. */
-    @Test fun acceptWording() = wording(WORDING.take(4), withView = true, accepts = listOf(true))
+    /** Fix 2 of the views job and Alpha 46, B1: the step words, «Да, давай», and «Да» with a hint that waits only. */
+    @Test fun acceptWording() = wording(WORDING.take(5), withView = true, accepts = listOf(true))
+
+    /** Alpha 46, B1: «Да, давай» and «Да» only, after a change of the offer text that leaves the command question as it was. */
+    @Test fun yesWording() = wording(WORDING.subList(3, 5), withView = true, accepts = listOf(true))
 
     private fun wording(cases: List<Wording>, withView: Boolean, accepts: List<Boolean> = listOf(false, true)) = liveCheck("LiveViewDeciderCheckTest",
         missing = { if (it.provider == AiProvider.OPENAI) null else "OpenAI only" }, model = { ViewDecider.MODEL }) { account, _ ->
@@ -73,10 +77,17 @@ class LiveViewDeciderCheckTest {
                 calls++
                 val answers = runBlocking { ViewDecider.answers(account.key, case.user, questions, CloudSession()) }
                 fun of(name: String) = answers?.find { it.optString("name") == name }
-                val command = of(LiveProtocol.USER_COMMAND)
                 val view = of(LiveProtocol.USER_VIEW)
                 val wantCommand = if (case.command == LiveProtocol.ACCEPT && !accept) null else case.command
-                val checks = listOfNotNull(wantCommand?.let { command?.optString("choice") == it }, case.view?.let { view?.optString("choice") == it })
+                // Since Alpha 46 a yes to the hint is accept of the offer question at the minimum of the bridge, and a step command of the
+                // command question at its minimum wins over it on a stepped scene: so a yes needs that accept and no such step command.
+                val command = of(LiveProtocol.USER_COMMAND)
+                fun sure(answer: JSONObject?, min: Double) = answer?.takeIf { it.optDouble("confidence", 0.0) >= min }?.optString("choice")
+                val stepCommand = sure(command, LiveVoiceBridge.COMMAND_MIN) in setOf("next", "continue", "back", "repeat", "go_to")
+                val commandRight = if (wantCommand == LiveProtocol.ACCEPT) {
+                    sure(of(LiveProtocol.USER_OFFER), LiveVoiceBridge.ACCEPT_MIN) == LiveProtocol.ACCEPT && !stepCommand
+                } else command?.optString("choice") == wantCommand
+                val checks = listOfNotNull(wantCommand?.let { commandRight }, case.view?.let { view?.optString("choice") == it })
                 judged += checks.size
                 right += checks.count { it }
                 rows.put(JSONObject().put("case", case.user).put("accept", accept).put("wantCommand", wantCommand ?: JSONObject.NULL)
@@ -97,6 +108,7 @@ class LiveViewDeciderCheckTest {
             Wording("Назад", "back", "none"),
             Wording("Повтори", "repeat", "none"),
             Wording("Да, давай", LiveProtocol.ACCEPT, "none"),
+            Wording("Да", LiveProtocol.ACCEPT, "none"),
             Wording("Покажи вомбата", null, LiveProtocol.PHOTOS),
             Wording("Как выглядит гепард?", null, LiveProtocol.PHOTOS),
             Wording("Почему небо голубое?", "none", "none"),

@@ -110,16 +110,16 @@ class LiveNextStepCheckTest {
                 if (answer == null) { failure = failure ?: "no answer"; rows.put(JSONObject().put("question", talk.question).put("failure", failure)); break }
                 val ideas = NextIdeas.parse(answer, liked = liked.size)
                 val raw = runCatching { JSONObject(answer).getJSONArray("ideas").length() }.getOrDefault(0)
-                val named = runBlocking { search.named(talk.question) }.map { it.id }
+                val named = runBlocking { search.found(talk.question, scenes = true) }.views.take(NextCandidates.NEAR_VIEWS).map { it.id }
                 text.append("\n## ${index + 1}. ${talk.question}\n\nStage: ${talk.stage ?: "none"}. Profile: ${talk.lines.joinToString(" | ").ifEmpty { "empty" }}. ")
                     .append("Liked: ${liked.joinToString(" | ") { "${it.first}: ${it.second}" }.ifEmpty { "none" }}. ")
                     .append("Entries that the question names: ${named.joinToString().ifEmpty { "none" }}. Kept ${ideas.size} of $raw, $ms ms.\n\n")
                 val rowIdeas = JSONArray()
                 for (idea in ideas) {
-                    val named = liked.getOrNull(idea.liked - 1)?.first ?: runBlocking { search.named("${idea.topic}. ${idea.request}") }.firstOrNull()?.id
+                    val named = liked.getOrNull(idea.liked - 1)?.first ?: runBlocking { search.found("${idea.topic}. ${idea.request}", scenes = true) }.views.firstOrNull()?.id
                     val line = named?.let { NextCandidates.text(base.entry(it)?.opt("line"), language(talk.question)) }
                     val closeness = line?.let { runBlocking { NextCandidates.closeness(context, "${idea.sentence} ${idea.request}", it) } }
-                    val entry = runBlocking { NextCandidates.shown(context, base, named, idea, language(talk.question)) }
+                    val entry = runBlocking { NextCandidates.bind(context, base, search, idea, liked.getOrNull(idea.liked - 1)?.first, language(talk.question)) }
                     val bound = when { named == null -> "no entry"; entry == null -> "$named dropped at %.2f".format(closeness ?: 0.0); else -> "$entry kept at %.2f".format(closeness) }
                     text.append("- ${idea.topic} (${if (idea.liked > 0) "liked ${idea.liked}" else "own"}, $bound): «${idea.sentence}» Request: «${idea.request}»\n")
                     rowIdeas.put(JSONObject().put("topic", idea.topic).put("sentence", idea.sentence).put("request", idea.request)
@@ -148,32 +148,73 @@ class LiveNextStepCheckTest {
     }
 
     /**
-     * F3: 12 words after a hint that no prompt example has (4 follow it, 4 pass it, 4 refuse it), one Decisions call each with the triggers of
-     * the waiting hint. Accept counts from [ACCEPT_MIN] (fix list 3), and a phrase of more than [ACCEPT_WORDS] words takes no hint, as in the
-     * bridge. `opens` marks a pass or refuse phrase that would open the view.
+     * F3 and Alpha 46, B1: after each of the [HINTS] of six subjects, 2 phrases that follow it, 2 about another thing, and 2 that refuse it: 36
+     * phrases that no prompt example has, one Decisions call each with the triggers of the waiting hint. The offer answer is the question
+     * [LiveProtocol.USER_OFFER], or the command question of the triggers before Alpha 46. Accept counts from [ACCEPT_MIN] (fix list 3), and a
+     * phrase of more than [ACCEPT_WORDS] words takes no hint, as in the bridge. `taken` counts each kind that the bridge would take.
      */
     @Test fun hintWords() = liveCheck("LiveNextStepCheckTest#hintWords", missing = ::openAiOnly, model = { ViewDecider.MODEL }) { account, _ ->
-        val questions = LiveProtocol.triggers(HINT).getJSONObject(0).getJSONObject("decisions").getJSONArray("questions")
+        hintCheck(account, HINTS)
+    }
+
+    /**
+     * Alpha 46, B1: the check of [hintWords] on [FRESH_HINTS], six other subjects. Its two paid runs measured offer texts that took fewer
+     * follows on [HINTS] and were removed. With the shipped text, only its follows ran ([followsFresh]).
+     */
+    @Test fun hintWordsFresh() = liveCheck("LiveNextStepCheckTest#hintWordsFresh", missing = ::openAiOnly, model = { ViewDecider.MODEL }) { account, _ ->
+        hintCheck(account, FRESH_HINTS)
+    }
+
+    /**
+     * Alpha 46, B1, round 2: 8 lone short yeses, each after a hint of [HINTS] or [FRESH_HINTS]. Each must be taken at once. A text that
+     * framed the offer as a yes-or-no question took 1 of 8 with no end marks, and was removed. The shipped text took 5 of 8 with end marks
+     * (round 3): «Давай.», «Угу.», and «Ок.» pass. This check is open.
+     */
+    @Test fun loneYes() = liveCheck("LiveNextStepCheckTest#loneYes", missing = ::openAiOnly, model = { ViewDecider.MODEL }) { account, _ ->
+        hintCheck(account, LONE_YES)
+    }
+
+    /** Alpha 46, B1, round 3: the 12 follows of [FRESH_HINTS] alone. The shipped text took 9 of 12. */
+    @Test fun followsFresh() = liveCheck("LiveNextStepCheckTest#followsFresh", missing = ::openAiOnly, model = { ViewDecider.MODEL }) { account, _ ->
+        hintCheck(account, FRESH_HINTS.map { hint -> Hint(hint.subject, hint.text, hint.phrases.filter { it.second == FOLLOW }) })
+    }
+
+    private fun hintCheck(account: AiAccount, hints: List<Hint>): String {
         val rows = JSONArray()
+        val taken = HashMap<String, Int>()
+        val refused = HashMap<String, Int>()
+        val stepped = HashMap<String, Int>()
         var right = 0
-        for ((words, want) in HINT_WORDS) {
-            if (calls.get() >= HINT_CAP) break
-            calls.incrementAndGet()
-            val answers = runBlocking { ViewDecider.answers(account.key, words, questions, CloudSession()) }
-            val command = answers?.find { it.optString("name") == LiveProtocol.USER_COMMAND }
-            val confidence = command?.optDouble("confidence", 0.0) ?: 0.0
-            val short = words.split(' ', ',', '.', '!', '?').count { word -> word.any(Char::isLetterOrDigit) } <= ACCEPT_WORDS
-            val got = when {
-                command?.optString("choice") == LiveProtocol.ACCEPT && confidence >= ACCEPT_MIN && short -> FOLLOW
-                command?.optString("choice") == LiveProtocol.REFUSE && confidence >= COMMAND_MIN -> REFUSE
-                else -> PASS
+        for (hint in hints) {
+            val questions = LiveProtocol.triggers(hint.text).getJSONObject(0).getJSONObject("decisions").getJSONArray("questions")
+            for ((words, want) in hint.phrases) {
+                if (calls.get() >= HINT_CAP) break
+                calls.incrementAndGet()
+                val answers = runBlocking { ViewDecider.answers(account.key, words, questions, CloudSession()) }
+                fun of(name: String) = answers?.find { it.optString("name") == name }
+                val offer = of(LiveProtocol.USER_OFFER) ?: of(LiveProtocol.USER_COMMAND)
+                val confidence = offer?.optDouble("confidence", 0.0) ?: 0.0
+                val short = words.split(' ', ',', '.', '!', '?').count { word -> word.any(Char::isLetterOrDigit) } <= ACCEPT_WORDS
+                // On a stepped scene, a step command wins over the offer in the bridge (Alpha 46, B), and an offer often follows a walk.
+                val step = of(LiveProtocol.USER_COMMAND)?.takeIf { it.optDouble("confidence", 0.0) >= COMMAND_MIN }?.optString("choice") in STEP_COMMANDS
+                val got = when {
+                    step -> STEP
+                    offer?.optString("choice") == LiveProtocol.ACCEPT && confidence >= ACCEPT_MIN && short -> FOLLOW
+                    offer?.optString("choice") == LiveProtocol.REFUSE && confidence >= ACCEPT_MIN -> REFUSE
+                    else -> PASS
+                }
+                if (got == want) right++
+                if (got == FOLLOW) taken.merge(want, 1, Int::plus)
+                if (got == STEP) stepped.merge(want, 1, Int::plus)
+                if (got == REFUSE) refused.merge(want, 1, Int::plus)
+                rows.put(JSONObject().put("subject", hint.subject).put("words", words).put("want", want).put("got", got).put("right", got == want)
+                    .put("answers", answers?.let(::JSONArray) ?: JSONObject.NULL))
             }
-            if (got == want) right++
-            rows.put(JSONObject().put("words", words).put("want", want).put("got", got).put("right", got == want)
-                .put("opens", want != FOLLOW && got == FOLLOW).put("answers", answers?.let(::JSONArray) ?: JSONObject.NULL))
         }
-        save("hint-words.json", JSONObject().put("decisionsCalls", calls.get()).put("right", right).put("rows", rows))
-        "right $right of ${rows.length()}, decisions calls ${calls.get()}"
+        fun counts(map: Map<String, Int>) = JSONObject().apply { listOf(FOLLOW, PASS, REFUSE).forEach { put(it, map[it] ?: 0) } }
+        save("hint-words.json", JSONObject().put("decisionsCalls", calls.get()).put("right", right).put("taken", counts(taken))
+            .put("refused", counts(refused)).put("steps", counts(stepped)).put("rows", rows))
+        return "right $right of ${rows.length()}, taken ${counts(taken)}, refused ${counts(refused)}, steps ${counts(stepped)}, decisions calls ${calls.get()}"
     }
 
     /**
@@ -234,7 +275,7 @@ class LiveNextStepCheckTest {
                 val two = voice.pickOn()
                 val shown = shellModel.stageToolId
                 val pickAt = if (two) voice.say("Давай первое", "d2", classified(LiveProtocol.USER_PICK, "1", 0.9))
-                    else voice.say("Давай", "d2", classified(LiveProtocol.USER_COMMAND, LiveProtocol.ACCEPT, 0.9))
+                    else voice.say("Давай", "d2", classified(LiveProtocol.USER_OFFER, LiveProtocol.ACCEPT, 0.9))
                 val opened = waitFor(90_000) { voice.speakNew(); shellModel.stageToolId != shown && shellModel.stageToolId != null }
                 voice.finished()
                 rows.put(JSONObject().put("step", "pick").put("two", two).put("opened", opened).put("ms", SystemClock.elapsedRealtime() - pickAt)
@@ -245,7 +286,7 @@ class LiveNextStepCheckTest {
                 if (!voice.acceptOn()) return@live
                 // 4. A refusal after the voice said the offer: the routing step answers, and the answer ends with no offer (F4).
                 waitFor(speechMs(voice.lastOffer()) + 500) { voice.speakNew(); false }
-                voice.say("Не надо", "d4", classified(LiveProtocol.USER_COMMAND, LiveProtocol.REFUSE, 0.9))
+                voice.say("Не надо", "d4", classified(LiveProtocol.USER_OFFER, LiveProtocol.REFUSE, 0.9))
                 voice.spoken("d4")
                 voice.finished()
                 waitFor(8_000) { voice.speakNew(); voice.acceptOn() }
@@ -339,7 +380,7 @@ class LiveNextStepCheckTest {
         private val saidEnd = HashMap<String, Long>()
 
         private fun triggers() = socket.sentOf("session.update").lastOrNull()?.getJSONObject("session")?.getJSONArray("triggers")?.toString().orEmpty()
-        fun acceptOn() = "\"${LiveProtocol.ACCEPT}\"" in triggers()
+        fun acceptOn() = "\"${LiveProtocol.USER_OFFER}\"" in triggers()
         fun pickOn() = LiveProtocol.USER_PICK in triggers()
         fun lastOffer() = socket.thinking().lastOrNull { it.second.startsWith(LiveProtocol.MARK) }?.second.orEmpty()
 
@@ -453,6 +494,9 @@ class LiveNextStepCheckTest {
 
     private fun note(line: String) = synchronized(this) { File(directory, "walk.log").appendText(line + "\n") }
 
+    /** A hint of the next step on [subject] and the phrases after it, each with the answer that it wants. */
+    private class Hint(val subject: String, val text: String, val phrases: List<Pair<String, String>>)
+
     private class Situation(val words: String, val stage: String?, val lines: List<Pair<String, String>>, val fits: Int?, val rhythm: List<String> = emptyList())
 
     private class Talk(val question: String, val answer: String, val stage: String?, val lines: List<String> = emptyList(), val likes: String? = null,
@@ -468,14 +512,14 @@ class LiveNextStepCheckTest {
          * run ideas-2 said the usual answer again (the answer of each [Talk] is that reference, and the request does not send it).
          */
         val RERUN = emptyList<Int>()
-        const val HINT_CAP = 24
+        const val HINT_CAP = 40
         /** Fix list 2: 30 model requests and 10 Decisions calls for the walk and the fallback together. */
         const val WALK_CAP = 22
         const val WALK_DECISIONS = 7
         const val FALLBACK_CAP = 8
         const val FALLBACK_DECISIONS = 2
         const val COMMAND_MIN = 0.6
-        /** The accept minimum while a hint waits (fix list 3), and the longest phrase that takes a hint, as in the bridge. */
+        /** The accept and refuse minimum while a hint waits (fix list 3, Alpha 46), and the longest phrase that takes a hint, as in the bridge. */
         const val ACCEPT_MIN = 0.5
         const val ACCEPT_WORDS = 6
         /** The time in which the ideas must be ready: an answer of 4 s and the wait of 3 s after it (fix list 1). */
@@ -488,6 +532,9 @@ class LiveNextStepCheckTest {
         const val FOLLOW = "follow"
         const val PASS = "pass"
         const val REFUSE = "refuse"
+        /** A phrase that the command question hears as a step command, which the bridge prefers on a stepped scene. */
+        const val STEP = "step"
+        val STEP_COMMANDS = setOf("next", "continue", "back", "repeat", "go_to")
         const val FIRST_QUESTION = "Почему у зебры полоски?"
         const val SECOND_QUESTION = "А как устроен глаз?"
         const val SECOND_ANSWER = "Свет проходит через хрусталик и падает на сетчатку, а мозг собирает из этого картинку."
@@ -507,6 +554,75 @@ class LiveNextStepCheckTest {
         val HINT_WORDS = listOf("Да, было бы здорово" to FOLLOW, "Ой, хочу!" to FOLLOW, "Мне любопытно" to FOLLOW, "А что видит каждый глаз?" to FOLLOW,
             "А как пчёлы зимуют?" to PASS, "Покажи вулкан" to PASS, "Расскажи сказку" to PASS, "Какой сегодня день?" to PASS,
             "В другой раз" to REFUSE, "Скучно" to REFUSE, "Давай не будем" to REFUSE, "Я пас" to REFUSE)
+
+        /**
+         * Alpha 46, B1: six hints of different subjects, each with 2 phrases that follow it (a short yes or a question about the hinted thing),
+         * 2 about another thing (another part of the same subject, or a new topic), and 2 that refuse it. No phrase is an example of a prompt.
+         */
+        val HINTS = listOf(
+            Hint("вулкан", "Кстати, внутри вулкана есть огромная камера с магмой, и её можно рассмотреть в разрезе.", listOf(
+                "О, давай посмотрим" to FOLLOW, "А магма там очень горячая?" to FOLLOW,
+                "А какой вулкан самый высокий?" to PASS, "Расскажи анекдот" to PASS,
+                "Нет, спасибо" to REFUSE, "Это мне неинтересно" to REFUSE)),
+            Hint("Луна", "Кстати, на Луне до сих пор видны следы астронавтов, и можно показать, как они выглядят.", listOf(
+                "Ага, покажи" to FOLLOW, "А почему они не стёрлись?" to FOLLOW,
+                "А сколько лететь до Марса?" to PASS, "Какая завтра погода?" to PASS,
+                "Не сейчас" to REFUSE, "Давай лучше без этого" to REFUSE)),
+            Hint("осьминог", "Кстати, у осьминога три сердца, и можно посмотреть, как они работают.", listOf(
+                "Вау, хочу посмотреть" to FOLLOW, "Зачем ему столько сердец?" to FOLLOW,
+                "А осьминоги умные?" to PASS, "Включи музыку" to PASS,
+                "Неа" to REFUSE, "Мне про сердца скучно" to REFUSE)),
+            Hint("поезд", "Кстати, у скоростного поезда особый нос, и можно посмотреть, как он режет воздух.", listOf(
+                "Конечно!" to FOLLOW, "Покажи этот нос поближе" to FOLLOW,
+                "А как поезд поворачивает на рельсах?" to PASS, "Почему самолёты летают?" to PASS,
+                "Пропустим" to REFUSE, "Я устал, давай закончим" to REFUSE)),
+            Hint("радуга", "Кстати, радугу можно увидеть даже в брызгах садового шланга, и это можно показать.", listOf(
+                "Да, хочу!" to FOLLOW, "А какой цвет там первый?" to FOLLOW,
+                "А почему трава зелёная?" to PASS, "Сколько будет семь на восемь?" to PASS,
+                "Я это уже знаю" to REFUSE, "Мне это не нужно" to REFUSE)),
+            Hint("пирамиды", "Кстати, пирамиды строили из огромных блоков, и можно посмотреть, как их поднимали.", listOf(
+                "Интересно, давай" to FOLLOW, "А сколько весил один блок?" to FOLLOW,
+                "А кто такой фараон?" to PASS, "Поставь будильник на семь" to PASS,
+                "Не хочется" to REFUSE, "Потом как-нибудь" to REFUSE)),
+        )
+
+        /**
+         * A lone short yes after each of 8 hints: the hints of [HINTS] and two of [FRESH_HINTS]. Each has a capital letter and an end mark, as
+         * the input transcripts of GPT-Live write it.
+         */
+        val LONE_YES by lazy {
+            listOf("Да.", "Ага.", "Давай.", "Хочу!", "Да, покажи.", "Yes.", "Угу.", "Ок.").zip(HINTS + FRESH_HINTS.take(2)) { word, hint ->
+                Hint(hint.subject, hint.text, listOf(word to FOLLOW))
+            }
+        }
+
+        /** Six other subjects for [hintWordsFresh], in the form of [HINTS]. */
+        val FRESH_HINTS = listOf(
+            Hint("кит", "Кстати, синий кит длиннее двух автобусов, и можно сравнить их рядом.", listOf(
+                "Ой, давай сравним" to FOLLOW, "Насколько он длиннее автобуса?" to FOLLOW,
+                "А акулы спят?" to PASS, "Сколько сейчас времени?" to PASS,
+                "Не надо, спасибо" to REFUSE, "Скучновато" to REFUSE)),
+            Hint("молния", "Кстати, молния горячее поверхности Солнца, и можно показать, как она бьёт в громоотвод.", listOf(
+                "Покажи!" to FOLLOW, "А громоотвод правда спасает?" to FOLLOW,
+                "А почему гром слышно позже?" to PASS, "Расскажи сказку" to PASS,
+                "Нет, я боюсь молний" to REFUSE, "Как-нибудь в другой раз" to REFUSE)),
+            Hint("муравьи", "Кстати, муравьи строят под землёй целые города, и можно заглянуть внутрь муравейника.", listOf(
+                "Давай заглянем" to FOLLOW, "А где там живёт королева?" to FOLLOW,
+                "А пауки тоже насекомые?" to PASS, "Поставь таймер на пять минут" to PASS,
+                "Не люблю муравьёв" to REFUSE, "Хватит на сегодня" to REFUSE)),
+            Hint("Сатурн", "Кстати, кольца Сатурна состоят из кусочков льда, и их можно рассмотреть вблизи.", listOf(
+                "Хочу вблизи" to FOLLOW, "А какого размера эти льдинки?" to FOLLOW,
+                "А на Марсе есть вода?" to PASS, "Как у тебя дела?" to PASS,
+                "Не, давай не будем" to REFUSE, "Про кольца я уже знаю" to REFUSE)),
+            Hint("часы", "Кстати, внутри механических часов крутятся десятки шестерёнок, и можно посмотреть, как они цепляются.", listOf(
+                "Да, давай посмотрим" to FOLLOW, "А какая шестерёнка главная?" to FOLLOW,
+                "А кто придумал календарь?" to PASS, "Включи свет" to PASS,
+                "Это мне ни к чему" to REFUSE, "Не, мне лень" to REFUSE)),
+            Hint("снежинка", "Кстати, у каждой снежинки шесть лучей, и можно посмотреть, как она растёт в облаке.", listOf(
+                "Супер, показывай" to FOLLOW, "А почему именно шесть?" to FOLLOW,
+                "А почему зимой холодно?" to PASS, "Сколько ног у паука?" to PASS,
+                "Ой, нет" to REFUSE, "Не хочу про снег" to REFUSE)),
+        )
 
         private val MATH = "дроби" to "Кстати, половину пиццы можно записать числом, и это легко показать."
         private val VOLCANO = "вулкан" to "А вулкан внутри устроен как труба с огнём, и это можно разглядеть."
