@@ -28,7 +28,6 @@ class LiveEchoTranscriptTest {
 
     private fun capture(name: String) = wavSamples(assets.open("voice/echo/$name.wav").use { it.readBytes() })
 
-    private fun words(text: String) = text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
 
     /** One session: the capture at real-time pace, 3 s of silence, then the close. Returns the input transcript. */
     private fun transcribe(key: String, samples: ShortArray): String {
@@ -93,14 +92,14 @@ class LiveEchoTranscriptTest {
             }
         },
         model = { OPENAI_LIVE_MODEL }) { account, _ ->
-        val replyTriples = words(REPLY_TEXT).windowed(3).toSet()
+        val replyTriples = spokenWords(REPLY_TEXT).windowed(3).toSet()
         val lines = ArrayList<String>()
         val problems = ArrayList<String>()
         for (model in models()) {
             val replyText = transcribe(account.key, capture("$model-reply"))
             val proposalText = transcribe(account.key, capture("$model-proposal"))
-            val copied = words(replyText).windowed(3).count { it in replyTriples }
-            val said = "да" in words(proposalText)
+            val copied = spokenWords(replyText).windowed(3).count { it in replyTriples }
+            val said = "да" in spokenWords(proposalText)
             if (copied > 0) problems += "$model: the reply echo gave $copied reply word triples."
             if (said) problems += "$model: the proposal echo gave «да»."
             lines += "$model: reply transcript «$replyText»; proposal transcript «$proposalText»; " +
@@ -118,3 +117,6 @@ class LiveEchoTranscriptTest {
             "За Нептуном лежит пояс Койпера с карликовыми планетами, включая Плутон."
     }
 }
+
+/** The words of a text: its letters and digits in lower case, with no punctuation. */
+internal fun spokenWords(text: String) = text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }

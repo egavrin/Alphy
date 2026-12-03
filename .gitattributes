@@ -3,3 +3,9 @@ app/src/main/assets/silero/acoustic.onnx filter=lfs diff=lfs merge=lfs -text
 app/src/main/assets/silero/vocoder.onnx filter=lfs diff=lfs merge=lfs -text
 app/src/main/assets/silero/accentor.bin filter=lfs diff=lfs merge=lfs -text
 app/src/main/assets/silero/accentor_ngrams.txt filter=lfs diff=lfs merge=lfs -text
+app/src/main/assets/gigaam/encoder.int8.onnx filter=lfs diff=lfs merge=lfs -text
+app/src/main/assets/gigaam/decoder.onnx filter=lfs diff=lfs merge=lfs -text
+app/src/main/assets/gigaam/joiner.onnx filter=lfs diff=lfs merge=lfs -text
+app/src/main/assets/gigaam/tokens.txt filter=lfs diff=lfs merge=lfs -text
+app/src/main/assets/gigaam/features.onnx filter=lfs diff=lfs merge=lfs -text
+app/src/main/assets/vad/silero_vad.onnx filter=lfs diff=lfs merge=lfs -text

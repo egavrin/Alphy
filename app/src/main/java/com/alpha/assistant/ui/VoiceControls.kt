@@ -34,6 +34,9 @@ import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.LiveVoice
 import com.alpha.assistant.surfaces.AssistCapture
 import com.alpha.assistant.voice.Listener
+import com.alpha.assistant.voice.LocalRun
+import com.alpha.assistant.voice.LocalSpeechInput
+import com.alpha.assistant.voice.Recognition
 import com.alpha.assistant.voice.SileroRun
 import com.alpha.assistant.voice.SileroSpeaker
 import com.alpha.assistant.voice.SpeechSource
@@ -187,12 +190,14 @@ import com.alpha.assistant.voice.speechSources
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 12.dp)) {
         Text(stringResource(R.string.voice_session), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.voice_session_text))
-        VoiceNote(model.accountProvider)
+        var recognition by remember(voice.settings) { mutableStateOf(voice.settings.recognition) }
+        VoiceNote(model.accountProvider, recognition)
         if (inSettings) {
             ReadAloudSwitch(voice.settings)
             SpeechSourceChoice(voice.settings, model.accountProvider)
             LiveVoiceChoice(voice.settings)
             ListenerChoice(voice.settings)
+            RecognitionChoice(model, recognition) { voice.settings.recognition = it; recognition = it }
         }
         if (voice.permissionRequired) MicrophonePermissionGuidance(voice, start)
         else VoiceStatus(voice, settings)
@@ -203,9 +208,13 @@ import com.alpha.assistant.voice.speechSources
     }
 }
 
-/** The microphone note names the path of the account (spec 12A.8). Without an account, voice input does not start, so no note shows. */
+/**
+ * The microphone note names the path of the speech (spec 12A.8): GigaAM on the phone, or the way of the account. Without an account,
+ * that way does not start, so no note shows.
+ */
 @Composable
-private fun VoiceNote(provider: AiProvider?) {
+private fun VoiceNote(provider: AiProvider?, recognition: Recognition) {
+    if (recognition == Recognition.GIGAAM) { Text(stringResource(R.string.voice_note_local)); return }
     if (provider == null) return
     Text(if (provider.profile.transcription == null) stringResource(R.string.voice_note_phone)
         else stringResource(R.string.voice_note_cloud, provider.displayName))
@@ -273,6 +282,57 @@ private fun SileroChoices(settings: VoiceSettings) {
                 Text(stringResource(R.string.voice_silero_result, index + 1, timing.firstSoundMs, timing.wholeMs, timing.audioMs))
             }
             Text(stringResource(R.string.voice_silero_load, result.loadMs))
+        }
+    }
+}
+
+/** «Распознавание речи»: the way of the account or GigaAM on the phone. With GigaAM, «Проба распознавания» shows under it. */
+@Composable
+private fun RecognitionChoice(model: ShellViewModel, chosen: Recognition, choose: (Recognition) -> Unit) {
+    val labels = listOf(R.string.voice_recognition_default, R.string.voice_recognition_gigaam).map { stringResource(it) }
+    SettingsChoice(R.string.voice_recognition, Recognition.entries, chosen, { labels[it.ordinal] }, choose)
+    if (chosen == Recognition.GIGAAM) RecognitionSample(model)
+}
+
+/**
+ * «Проба распознавания»: «Записать фразу» records one phrase to its end and shows the text and the measures. The models load at the
+ * first press and stay until the block leaves the screen.
+ */
+@Composable
+private fun RecognitionSample(model: ShellViewModel) {
+    val context = LocalContext.current
+    val voice = model.voice
+    val scope = rememberCoroutineScope()
+    val input = remember(voice) { LocalSpeechInput(context.applicationContext, voice.microphone) }
+    DisposableEffect(input) { onDispose { input.cancel() } }
+    var recording by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<Pair<String, LocalRun>?>(null) }
+    var failure by remember { mutableStateOf<Int?>(null) }
+    val start = rememberMicrophoneStart(model, listOf(input), { "" }, denied = { model.denyVoicePermission(null) }, start = {
+        recording = true; result = null; failure = null
+        scope.launch {
+            try {
+                val text = input.capture(false, {}, {})
+                val run = input.lastRun
+                if (text == null || run == null) failure = R.string.voice_local_none else result = text to run
+            }
+            catch (stop: CancellationException) { throw stop }
+            catch (_: Exception) { failure = R.string.voice_local_failed }
+            finally { recording = false }
+        }
+    })
+    Text(stringResource(R.string.voice_local_sample), style = MaterialTheme.typography.titleSmall)
+    Button(onClick = start, enabled = !recording, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.voice_local_record)) }
+    if (recording) Text(stringResource(R.string.voice_local_recording), Modifier.then(PoliteLiveRegion))
+    failure?.let { Text(stringResource(it), Modifier.then(PoliteLiveRegion)) }
+    result?.let { (text, run) ->
+        Column(Modifier.then(PoliteLiveRegion)) {
+            Text(stringResource(R.string.voice_local_text, text))
+            Text(stringResource(R.string.voice_local_end_to_text, run.endToTextMs))
+            Text(stringResource(R.string.voice_local_pause, run.pauseMs))
+            Text(stringResource(R.string.voice_local_decode, run.decodeMs))
+            Text(stringResource(R.string.voice_local_audio, run.audioMs))
+            Text(stringResource(R.string.voice_local_load, run.loadMs))
         }
     }
 }

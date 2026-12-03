@@ -51,12 +51,14 @@ class VoiceInputWorkflowTest {
         }
     }
 
-    @Test fun apkHasNoLocalSpeechModel() {
+    /** The removed T-one and Whisper speech and the sherpa-onnx library stay out. GigaAM runs on the ONNX Runtime of the app. */
+    @Test fun apkHasNoRemovedSpeechModel() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         java.util.zip.ZipFile(context.applicationInfo.sourceDir).use { apk ->
             val names = apk.entries().asSequence().map { it.name }.toList()
             assertFalse(names.any { it.startsWith("assets/voice/") })
-            assertFalse(names.any { it.contains("sherpa", ignoreCase = true) || it.contains("onnxruntime", ignoreCase = true) })
+            assertFalse(names.any { it.contains("sherpa", ignoreCase = true) })
+            assertEquals(1, names.count { it.endsWith("/libonnxruntime.so") })
         }
         assertTrue(runCatching { Class.forName("com.offlineassistant.app.asr.TOneStreamingTranscriber") }.isFailure)
         assertTrue(runCatching { Class.forName("com.k2fsa.sherpa.onnx.OnlineRecognizer") }.isFailure)

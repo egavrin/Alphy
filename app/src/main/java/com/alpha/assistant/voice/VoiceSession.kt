@@ -20,6 +20,8 @@ class VoiceSession internal constructor(
     internal val settings: VoiceSettings,
     // Null never reads aloud. Only the app passes the real voices (CloudSpeech with the phone engine), so no test reaches them by omission.
     private val output: SpeechOutput? = null,
+    /** The microphone of «Проба распознавания». A test passes a scripted one. */
+    internal val microphone: PcmSource = Microphone,
     // Null without an account, so voice input does not start (spec 12A.6). A failure of the account read gets the
     // normal failure status. It can read the key store, so it runs on IO.
     private val inputs: () -> SpeechInput?,

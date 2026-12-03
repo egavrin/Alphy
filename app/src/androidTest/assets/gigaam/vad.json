@@ -1,0 +1,57 @@
+{
+ "pause_ms": 500,
+ "tail_samples": 24000,
+ "cases": [
+  {
+   "parts": [
+    "explain-moon"
+   ],
+   "pause_ms": 0,
+   "lead_ms": 0,
+   "start": 0,
+   "end": 62464,
+   "ended_at": 71168
+  },
+  {
+   "parts": [
+    "show-rainbow"
+   ],
+   "pause_ms": 0,
+   "lead_ms": 0,
+   "start": 0,
+   "end": 32768,
+   "ended_at": 41472
+  },
+  {
+   "parts": [
+    "teach-japanese"
+   ],
+   "pause_ms": 0,
+   "lead_ms": 700,
+   "start": 11264,
+   "end": 48640,
+   "ended_at": 57344
+  },
+  {
+   "parts": [
+    "ask-seven-times-eight"
+   ],
+   "pause_ms": 0,
+   "lead_ms": 0,
+   "start": 0,
+   "end": 27136,
+   "ended_at": 35840
+  },
+  {
+   "parts": [
+    "explain-atom",
+    "explain-heart"
+   ],
+   "pause_ms": 300,
+   "lead_ms": 0,
+   "start": 0,
+   "end": 72704,
+   "ended_at": 81408
+  }
+ ]
+}

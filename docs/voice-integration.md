@@ -1,6 +1,6 @@
 # Voice integration
 
-Voice input uses the AI key of the user, or the speech services of the phone. Voice output also has one on-phone voice model, Silero (see «Силеро (на телефоне)»).
+Voice input uses the AI key of the user, the speech services of the phone, or the GigaAM model on the phone (see «GigaAM (на телефоне)»). Voice output also has one on-phone voice model, Silero (see «Силеро (на телефоне)»).
 The spec is `docs/superpowers/specs/2026-11-16-unified-ai-provider-design.md` (sections 12 and 12A).
 
 ## Voice input
@@ -15,7 +15,16 @@ A draft edit, conversation change, pause, screen lock, interruption, or error ca
 A late result cannot replace a changed draft.
 Microphone denial shows a retry action and an Android settings link.
 
-Without an account, voice input does not start. The status asks for a key and shows «Открыть настройки», which opens «Сервис ИИ».
+Without an account, voice input does not start, unless «Распознавание речи» is «GigaAM (на телефоне)». The status asks for a key and shows «Открыть настройки», which opens «Сервис ИИ».
+
+«Настройки» → «Голос» → «Распознавание речи» selects the way of voice input:
+
+| Choice | Accounts | Way |
+| --- | --- | --- |
+| «Сервис ИИ или телефон» (default) | all four | The provider transcription or the phone recognizer, as the account gives (the next two sections). |
+| «GigaAM (на телефоне)» | all four, and no account | The GigaAM model on the phone (section "GigaAM on the phone"). |
+
+The choice changes no other stored setting.
 
 ### Provider transcription
 
@@ -40,11 +49,59 @@ The audio stays on the phone. The microphone note says «Речь распозн
 If the phone cannot recognize Russian on the device, the status says so and the microphone does not start.
 If `ru-RU` is supported but not installed, the status offers «Скачать русский язык».
 
+### GigaAM on the phone
+
+With «GigaAM (на телефоне)», the composer microphone and the continuous session use `voice/LocalSpeechInput.kt` for every provider and with no account. The audio stays on the phone. The microphone note says «Речь распознаёт GigaAM на телефоне, запись никуда не уходит · проверяйте текст перед отправкой».
+
+Two parts do the work, each behind an interface that a later voice engine can use again:
+
+- `PhraseEnd` (`voice/PhraseEnd.kt`) finds the speech start and the end of a phrase in 16 kHz blocks. `SileroPhraseEnd` runs the Silero VAD model (`assets/vad/silero_vad.onnx`, MIT, 2,204,103 bytes, the file of the silero-vad repository) with the rules of `VADIterator` of the silero-vad package: 512-sample windows with 64 samples of context, speech from a probability of 0.5, silence below 0.35. A phrase ends after `SileroPhraseEnd.PAUSE_MS` (500 ms) of silence.
+- `PhraseRecognizer` (`voice/GigaamRecognizer.kt`) turns one whole phrase into text. `GigaamRecognizer` runs GigaAM v4 (MIT) in the sherpa-onnx build `sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28`: an offline RNN-T model with punctuation, capitals, and digits.
+
+The app runs the graphs with the ONNX Runtime that it has already. It does not use the sherpa-onnx library. The graphs load from the mapped APK, with no copy on disk.
+
+| Part | Where |
+| --- | --- |
+| Frames: 400 samples every 160, centered as Kaldi `snip_edges=false`, mirrored at the edges | Kotlin |
+| Log-mel features: periodic Hann window, 400-point DFT, power, 64 Kaldi mel bins from 0 to 8000 Hz, `log(max(x, FLT_EPSILON))` (the options that sherpa-onnx sets for GigaAM) | `assets/gigaam/features.onnx` from `tools/gigaam/features.py` |
+| Encoder | `assets/gigaam/encoder.int8.onnx` (240,077,125 bytes) |
+| Greedy RNN-T loop of sherpa-onnx: blank 1024 is last, at most 10 tokens in one encoder frame | Kotlin, with `decoder.onnx` and `joiner.onnx` |
+| Tokens to text: the pieces joined, `▁` as a space | Kotlin, with `tokens.txt` |
+
+The model files are in Git LFS. `verifyModels` in `app/build.gradle.kts` checks their sizes and SHA-256 before a release build. The APK stores them uncompressed.
+
+The phrase end loads before the first recording of a voice session, and the recognizer loads during that recording. Both stay loaded until the session stops. «Проба распознавания» loads its own copy at its first press and releases it when the block leaves the screen.
+
+Measured on the emulator `AlphyAppFile2` (Android 17, arm64) by `LocalSpeechTest`:
+
+- Memory: the proportional set size (PSS) of the app was 143,896 KB before the load, 693,844 KB right after the load of the recognizer, and 423,084 KB after 13 decodes. So the loaded recognizer takes about 280 to 550 MB.
+- Load: 778 ms for the recognizer alone. «Проба распознавания» showed 524 ms to 792 ms for the VAD and the recognizer, and the recognizer loads during the recording.
+- Decode: 39 ms to 86 ms for the 10 short requests (1.7 s to 3.9 s of audio), 103 ms for 7.1 s. From the end of speech to the text: 700 ms to 721 ms, of which the pause wait was 628 ms to 642 ms.
+
+«Проба распознавания» under the choice records one phrase to its end and shows the text and these measures in ms:
+
+- «От конца речи до текста»: from the end of the last speech window of the VAD to the text.
+- «Ожидание паузы»: the pause wait inside it.
+- «Распознавание»: the decode time.
+- «Длина записи»: the length of the audio.
+- «Загрузка модели»: the load time of the VAD and the recognizer.
+
+The log gets the same numbers with the tag `AlphyVoice`, and never the text or the audio.
+
+Limits of GigaAM on the phone:
+
+- The model writes numbers in digits («до 10», «семью 8»), with punctuation and capitals.
+- No partial text shows. The text comes after the end of the phrase.
+- The tests use synthetic speech only. No test used a child's voice. The accuracy for a child is unknown.
+- The model is Russian and English only.
+
 ### End of an utterance
 
 - One-shot recording ends at «Завершить запись», at «Отправить голосовой текст», or at 60 s.
 - In the continuous session, the utterance ends after 1.2 s of silence that follows speech. The threshold adapts to the background noise.
-- Without speech in the first 8 s, the session stops with «Не удалось распознать речь».
+- With «GigaAM (на телефоне)», the Silero VAD ends the continuous utterance after 500 ms of silence, in place of the 1.2 s rule. One-shot recording keeps the rules above.
+- Without speech in the first 8 s, the session stops with «Не удалось распознать речь». With GigaAM, speech is what the VAD finds.
+- One-shot recording counts any sound above the fixed floor as speech, also with GigaAM.
 - The phone recognizer ends the utterance by its own end of speech in both modes.
 
 ## Continuous voice session
@@ -635,9 +692,27 @@ python3 tools/compose_acceptance/run.py suite --serial emulator-5556 --label voi
   com.alpha.assistant.voice.CloudSpeechTest \
   com.alpha.assistant.voice.SileroVoiceTest \
   com.alpha.assistant.voice.SileroSettingsTest \
+  com.alpha.assistant.voice.LocalSpeechTest \
+  com.alpha.assistant.voice.LocalSpeechSettingsTest \
   com.alpha.assistant.voice.PhoneSpeechInputTest \
   com.alpha.assistant.voice.VoiceOutputWorkflowTest \
   com.alpha.assistant.ui.ShellVoiceWorkflowTest
+```
+
+### GigaAM tests
+
+`LocalSpeechTest` compares the phone with references that `tools/gigaam/references.py` makes on a computer with the same model files:
+
+- T1: the text of the 10 short requests in `voice/` and of 3 longer synthetic recordings (`gigaam/long-1.wav` to `long-3.wav`) against sherpa-onnx (`gigaam/parity.json`), and the features of `voice/explain-atom.wav` against kaldi-native-fbank (`gigaam/features.f32`) within 0.01.
+- T2: the speech start and the phrase end within 150 ms of `VADIterator` of the silero-vad package with the same limit (`gigaam/vad.json`). One case has a 300 ms pause inside the phrase, and one case starts with 700 ms of silence.
+
+`LocalSpeechSettingsTest` has the settings workflow with a scripted microphone in real time, the choice of the input for each account, and one continuous session utterance with the real model. The tests read the model from the APK, so they need no setup step. The tests write their values to the log with the tag `GigaamEvidence`.
+
+Run the references script with sherpa-onnx, kaldi-native-fbank, onnxruntime, soundfile, torch, and silero-vad installed:
+
+```sh
+python tools/gigaam/features.py app/src/main/assets/gigaam/features.onnx
+python tools/gigaam/references.py <sherpa model dir> app/src/main/assets/gigaam/features.onnx app/src/androidTest/assets <long 1> <long 2> <long 3>
 ```
 
 ## Limits
@@ -645,4 +720,5 @@ python3 tools/compose_acceptance/run.py suite --serial emulator-5556 --label voi
 Voice capture runs only in the foreground on an unlocked device.
 Cloud voice and provider transcription send audio or reply text to the provider, and can incur charges.
 The Silero voice is for use that is not commercial only (CC BY-NC-SA 4.0).
+GigaAM and Silero VAD are MIT. They add 254,127,677 bytes to the debug APK (385,057,707 before, 639,185,384 after).
 Assumption: `gpt-transcribe`, `openai/whisper-large-v3`, and the OpenRouter voice `elevenlabs/eleven-v4-turbo` handle Russian. No checked provider page lists their languages. The live voice check tests this assumption.

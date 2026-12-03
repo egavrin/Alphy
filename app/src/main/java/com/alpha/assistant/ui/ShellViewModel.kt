@@ -206,7 +206,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val output = com.alpha.assistant.voice.CloudSpeech(application, settings, { keys.voiceAccount(application) }, models::speech,
             Endpoints.PRODUCTION, com.alpha.assistant.voice.DeviceSpeech(application), com.alpha.assistant.voice.SileroSpeech(application, settings))
         com.alpha.assistant.voice.VoiceSession(application, viewModelScope, ::receiveTranscript, settings, output) {
-            keys.voiceAccount(application)?.let { com.alpha.assistant.voice.speechInputFor(it, application, Endpoints.PRODUCTION) }
+            com.alpha.assistant.voice.voiceInputFor(settings, application, { keys.voiceAccount(application) }, Endpoints.PRODUCTION)
         }
     }
     /** The GPT-Live voice mode (spec 5). */

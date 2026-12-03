@@ -1,0 +1,69 @@
+{
+ "items": [
+  {
+   "file": "voice/explain-moon.wav",
+   "text": "Объясни, почему Луна всегда повёрнута к Земле одной стороной?",
+   "samples": 62180
+  },
+  {
+   "file": "voice/teach-japanese.wav",
+   "text": "Научи меня считать до 10 по-японски.",
+   "samples": 37471
+  },
+  {
+   "file": "voice/show-rainbow.wav",
+   "text": "Покажи, как работает радуга.",
+   "samples": 32714
+  },
+  {
+   "file": "voice/explain-atom.wav",
+   "text": "Объясни, как устроен атом.",
+   "samples": 31715
+  },
+  {
+   "file": "voice/teach-times-seven.wav",
+   "text": "Научи меня таблице умножения на 7.",
+   "samples": 36542
+  },
+  {
+   "file": "voice/ask-largest-planet.wav",
+   "text": "Какая планета самая большая в Солнечной системе?",
+   "samples": 49501
+  },
+  {
+   "file": "voice/ask-photosynthesis.wav",
+   "text": "Что такое фотосинтез в двух словах?",
+   "samples": 43959
+  },
+  {
+   "file": "voice/ask-seven-times-eight.wav",
+   "text": "Сколько будет семью 8?",
+   "samples": 26876
+  },
+  {
+   "file": "voice/ask-fall-asleep.wav",
+   "text": "Посоветуй, как быстрее заснуть.",
+   "samples": 34943
+  },
+  {
+   "file": "voice/explain-heart.wav",
+   "text": "Объясни, как работает сердце.",
+   "samples": 35802
+  },
+  {
+   "file": "gigaam/long-1.wav",
+   "text": "Смотри, вода в луже нагревается на солнце, маленькие капельки становятся лёгкими и улетают вверх. Так лужа высыхает.",
+   "samples": 113800
+  },
+  {
+   "file": "gigaam/long-2.wav",
+   "text": "Потому что Земля вращается, мы поворачиваемся к Солнцу то одной стороной, то другой.",
+   "samples": 90200
+  },
+  {
+   "file": "gigaam/long-3.wav",
+   "text": "Смотри вода в луже нагревается на солнце, маленькие капельки становятся лёгкими и улетают вверх — так лужа высыхает.",
+   "samples": 147200
+  }
+ ]
+}

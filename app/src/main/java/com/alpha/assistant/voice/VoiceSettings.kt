@@ -8,6 +8,9 @@ import com.alpha.assistant.cloud.LiveVoice
 /** «Источник голоса» (spec 12.2): the phone engine, the cloud voice of the provider, or the Silero voice on the phone. */
 internal enum class SpeechSource { PHONE, CLOUD, SILERO }
 
+/** «Распознавание речи»: the provider or the phone recognizer as for the account, or GigaAM on the phone for every account. */
+internal enum class Recognition { DEFAULT, GIGAAM }
+
 /**
  * «Кто слушает» (the telling plan of 2026-12-02, T1): the listener whose rules of telling each spoken explanation follows. [key] names its part
  * of the rules in kit/prompt.md, section "Telling listeners", and its walk in kit/src/form-base.js WALKS.
@@ -41,6 +44,10 @@ internal class VoiceSettings(context: Context, name: String = STORE) {
     var sileroSpeaker: SileroSpeaker
         get() = SileroSpeaker.entries.firstOrNull { it.name == prefs.getString("silero_speaker", null) } ?: SileroSpeaker.XENIA
         set(value) { prefs.edit().putString("silero_speaker", value.name).apply() }
+    /** «Распознавание речи». The way of the account by default. */
+    var recognition: Recognition
+        get() = Recognition.entries.firstOrNull { it.name == prefs.getString("recognition", null) } ?: Recognition.DEFAULT
+        set(value) { prefs.edit().putString("recognition", value.name).apply() }
     /** The source for an account of [provider]: «Телефон» when [provider] does not offer the stored source, which stays stored. */
     fun sourceFor(provider: AiProvider?): SpeechSource = source.takeIf { it in speechSources(provider) } ?: SpeechSource.PHONE
 }

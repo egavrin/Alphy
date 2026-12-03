@@ -11,6 +11,13 @@ import java.nio.FloatBuffer
 import java.nio.LongBuffer
 import java.nio.channels.FileChannel
 
+/** A session of the graph at [path] in the assets. The APK stores the graph uncompressed, so ONNX Runtime reads it from the mapped APK with no copy on disk. */
+internal fun OrtEnvironment.assetSession(context: Context, path: String, options: OrtSession.SessionOptions): OrtSession =
+    context.assets.openFd(path).use { fd ->
+        val map: ByteBuffer = FileInputStream(fd.fileDescriptor).channel.use { it.map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength) }
+        createSession(map, options)
+    }
+
 /** The five Russian speakers of Silero v5_6_ru, with their speaker ids in the model. */
 internal enum class SileroSpeaker(val id: Long) { AIDAR(0), BAYA(1), KSENIYA(2), EUGENE(3), XENIA(4) }
 
@@ -51,13 +58,8 @@ internal class SileroVoice(context: Context) : AutoCloseable {
             setIntraOpNumThreads(4)
             setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
         }
-        fun graph(name: String): OrtSession = context.assets.openFd("silero/$name").use { fd ->
-            // The APK stores the graph uncompressed, so ONNX Runtime reads it from the mapped APK with no copy on disk.
-            val map: ByteBuffer = FileInputStream(fd.fileDescriptor).channel.use { it.map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength) }
-            env.createSession(map, options)
-        }
-        acoustic = graph("acoustic.onnx")
-        vocoder = graph("vocoder.onnx")
+        acoustic = env.assetSession(context, "silero/acoustic.onnx", options)
+        vocoder = env.assetSession(context, "silero/vocoder.onnx", options)
         accentor = SileroAccentor(context.assets)
         options.close()
         loadMs = SystemClock.elapsedRealtime() - start

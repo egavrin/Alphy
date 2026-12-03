@@ -61,13 +61,23 @@ dependencies {
     androidTestImplementation("com.squareup.okhttp3:mockwebserver3:5.5.1")
 }
 
-/** The model files in Git LFS: the size and SHA-256 of each. The Silero files come from tools/silero/export.py and fp16.py. */
+/**
+ * The model files in Git LFS: the size and SHA-256 of each. The Silero files come from tools/silero/export.py and fp16.py. The GigaAM
+ * graphs and tokens.txt are the sherpa-onnx build sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28, features.onnx comes
+ * from tools/gigaam/features.py, and vad/silero_vad.onnx is the file of the silero-vad repository.
+ */
 val modelFiles = mapOf(
     "semantic/embeddinggemma-2-text-270m.litertlm" to (164_626_432L to "2d079ee2f6f066b1f368e8d7c819f55214eaef1d0513b312321901f30ab286fb"),
     "silero/acoustic.onnx" to (31_834_106L to "170cf9a5f10ba92706e183d7ffe68535256b38af55576ea61f2d9e5ab17b3ba0"),
     "silero/vocoder.onnx" to (29_476_683L to "48c5caaf9197358420ce44021811778fecc2cc5889bbfee29d31b741a16c2905"),
     "silero/accentor.bin" to (2_790_608L to "60a1a210127fbdf0c0a6007f6ed71944894d3731b1e76005f967b7948d39036b"),
     "silero/accentor_ngrams.txt" to (1_087_501L to "dc298d0c05a79d4f7d6f013e5093e23d26d154b82409ce274a080c1d448f702b"),
+    "gigaam/encoder.int8.onnx" to (240_077_125L to "fb46dc31e87e4984dae9a2505dceb2cb9bf7b45dc12992dd09425dc0a773ce9d"),
+    "gigaam/decoder.onnx" to (4_600_143L to "af4b2b18119edd8886f7f1707e425fdf6d33b04fecee10694946c097b75073d2"),
+    "gigaam/joiner.onnx" to (2_712_927L to "5dd00da87105cefba92ee239a04d6e1fdb8b22c3e8240223aa435da732828aee"),
+    "gigaam/tokens.txt" to (9_982L to "4af4f59269ff664ea6a55838b12fa0cb5e07bd5e019202b4d38b3fbc9275e923"),
+    "gigaam/features.onnx" to (695_117L to "f6f070c0c6c9cc6ffe35088b900e8b7b0e4e121897c4f2c2d567d3911033137e"),
+    "vad/silero_vad.onnx" to (2_204_103L to "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31"),
 ).mapKeys { layout.projectDirectory.file("src/main/assets/${it.key}") }
 val verifyModels by tasks.registering {
     inputs.files(modelFiles.keys)
