@@ -16,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The stage lifetime and the work card of plan "one scene" (Task 45, decision 21): the real shell, kit, stage, bridge, and session with a
+ * The stage lifetime and the work card of plan "one scene" (Task 45, decision 21, and Alpha 52, K1): the real shell, kit, stage, bridge, and session with a
  * scripted chat and a scripted voice. The two tests of a waiting plan card are in [ShellLiveVoiceWorkflowTest], which has the plan fixture.
  */
 class StageLifetimeRehearsalTest {
@@ -28,8 +28,8 @@ class StageLifetimeRehearsalTest {
     @After fun remove() = shell.remove()
 
     /**
-     * While a hand-off searches, the stage shows «Ищу: » and the subject, cut at a word end to at most 48 characters, and no old scene. After
-     * the answer with no app, the old scene does not come back, and the chat still holds it.
+     * While a hand-off searches, the stage shows «Ищу: » and the subject, cut at a word end to at most 48 characters, and no old scene. The
+     * answer has no app of its own, so the old scene comes back and stays (the owner's decision of 2026-12-04, "keep shown", Alpha 52, K1).
      */
     @Test fun aSearchShowsTheWorkCard() {
         val gate = CompletableDeferred<Unit>()
@@ -46,8 +46,8 @@ class StageLifetimeRehearsalTest {
             gate.complete(Unit)
             robot.waitUntil(30_000) { "d2" to "${com.alpha.assistant.voice.LiveProtocol.MARK}$FOUND" in socket.commentary() }
             robot.waitUntil { model.liveWorkCard == null }
-            during(1_500) { assertNull(model.stageToolId); assertNull(shipCanvasTexts(robot)) }
-            assertTrue(shell.messages(model).any { it.toolId == scene.id })
+            robot.waitUntil { shipCanvasTexts(robot) != null }
+            during(1_500) { assertEquals(scene.id, model.stageToolId) }
         }
     }
 
@@ -67,14 +67,14 @@ class StageLifetimeRehearsalTest {
         }
     }
 
-    /** A scene that left the stage at a follow clear stays in the chat, and its card still opens it from there. */
+    /** A scene that left the stage at a follow clear (the person asks to remove the screen) stays in the chat, and its card still opens it from there. */
     @Test fun aSceneThatLeftStaysInTheChat() {
         val talk = StreamTalk(listOf(Streamed(halves(SAID), gapMs = 30)))
         talk.follow = CloudEvent.Follow("clear", "", "")
         shell.live(talk, audio = audio) { _, model, _ ->
             socket.say(SCREEN_REQUEST, "d1", 100)
             val scene = shell.shown(model)
-            socket.emit(com.alpha.assistant.voice.inputDelta("Хватит про корабли", 3_000, 3_500))
+            socket.emit(com.alpha.assistant.voice.inputDelta("Убери экран", 3_000, 3_500))
             socket.emit(com.alpha.assistant.voice.outputDelta("Хорошо.", 3_700, 4_000))
             robot.waitUntil(10_000) { model.stageToolId == null }
             val message = shell.messages(model).single { it.toolId == scene.id }

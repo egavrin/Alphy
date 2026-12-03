@@ -2225,6 +2225,7 @@ class CloudWorkflowTest {
         assertFalse("press" in kinds(voice).toString() || ShownScreen.PREFIX.trim() in voice.toString())
         assertFalse(ChatToolReply.shownScreenInstructions in messages(voice).getJSONObject(0).getString("content"))
         // Without the kind, its text, and the shown turn, the body with a shown screen is the spoken body, byte for byte.
+        assertEquals("close", kinds(voiceShown).remove(kinds(voiceShown).length() - 1))
         assertEquals("press", kinds(voiceShown).remove(kinds(voiceShown).length() - 1))
         val system = messages(voiceShown).getJSONObject(0)
         assertTrue(ChatToolReply.shownScreenInstructions in system.getString("content"))

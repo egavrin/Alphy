@@ -91,11 +91,12 @@ export const SHAPES = { name: "s", count: BUDGET.shapes, part: true, fault: (tre
 
 /**
  * The value that $/v keeps when the control is left out: the start of a slider or a choice, the answer of a steps control (by default its last
- * step, decision 3), the first part of a diagram (C2), or 0. tree is the control line, also one with a fault. cells takes it too.
+ * step, decision 3), the first part of a diagram (C2), or 0. tree is the control line, also one with a fault. cells takes it too. A preview
+ * (a stream on the stage of the voice mode) starts a steps control at its first step, because the voice walks it from there (Alpha 52, K3).
  */
-export function controlStart({ tree, parts, lang }) {
+export function controlStart({ tree, parts, lang, preview }) {
   const start = tree?.k !== "call" ? tree : tree.name === "slider" ? tree.args[4] : tree.name === "choice" ? tree.args[2] ?? tree.args[1]?.items?.[0]
-    : tree.name === "steps" ? tree.args[2] ?? tree.args[1]?.items?.at(-1)
+    : tree.name === "steps" ? (preview ? tree.args[1]?.items?.[0] : tree.args[2] ?? tree.args[1]?.items?.at(-1))
       : tree.name === "parts" ? tree.args[2] ?? { k: "lit", v: diagramOf(parts, tree, lang).steps?.[0] ?? "" } : null;
   return isText(start) || numberOf(start) !== undefined ? start : { k: "lit", v: 0 };
 }

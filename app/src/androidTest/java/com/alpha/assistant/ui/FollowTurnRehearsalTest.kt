@@ -194,11 +194,11 @@ class FollowTurnRehearsalTest {
         assertTrue(model.liveWalking)
     }
 
-    /** Kind clear empties the stage, and the chat still holds the card of the scene. */
+    /** Kind clear (the person asks to remove the screen, Alpha 52, K1) empties the stage, and the chat still holds the card of the scene. */
     @Test fun followClearEmptiesTheStage() = live { model, talk, _ ->
         talk.follow = CloudEvent.Follow("clear", "", "")
         val scene = said(model)
-        voiceOnly("Хватит про корабли", "Хорошо.", 3_000)
+        voiceOnly("Убери экран", "Хорошо.", 3_000)
         robot.waitUntil(10_000) { model.stageToolId == null }
         assertTrue(shell.messages(model).any { it.toolId == scene.id })
     }

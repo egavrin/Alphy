@@ -27,6 +27,7 @@ import kotlinx.coroutines.awaitCancellation
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -68,9 +69,9 @@ class VoiceWeatherScreenTest {
     }
 
     /**
-     * F3 (live check: about 55 s of silence under the permission dialog, then the timeout text): a spoken weather request with no place and no
-     * location permission. The voice says at once that the person can allow the location on the screen or name the city, and no wait phrase
-     * sounds. A spoken city in that time is a new turn, and the waiting request ends.
+     * F3 and Alpha 52, L3 (live check: the dialog covered the screen, and the voice asked during it): a spoken weather request with no place
+     * and no location permission opens no permission dialog. The request ends at once with the question of the voice for the city, and no
+     * wait phrase sounds. The spoken city is a new turn that continues the request.
      */
     @Test fun aSpokenWeatherWithNoPlaceAsksAndHearsTheCity() {
         robot.shell("pm clear-permission-flags com.alpha.assistant android.permission.ACCESS_COARSE_LOCATION user-set user-fixed")
@@ -88,23 +89,30 @@ class VoiceWeatherScreenTest {
                 robot.startPhone(scenario, model, audio)
                 audio.say(parts, NO_PLACE)
                 val endAt = SystemClock.uptimeMillis()
-                robot.waitUntil(10_000) { model.weatherPermissionId != null }
-                robot.waitUntil(5_000) { ASK in parts.spoken }
-                log += "ask said ${SystemClock.uptimeMillis() - endAt} ms after the phrase end"
-                robot.waitUntil(10_000) { model.phone.state == TalkState.FOLLOW }
+                // Alpha 52, L3: no permission dialog in the voice mode. The voice asks for the city only.
+                robot.waitUntil(10_000) { assertEquals(null, model.weatherPermissionId); ASK in parts.spoken }
+                log += "ask said ${SystemClock.uptimeMillis() - endAt} ms after the phrase end, no permission dialog"
+                robot.waitUntil(10_000) { assertEquals(null, model.weatherPermissionId); model.phone.state == TalkState.FOLLOW }
+                assertEquals(null, model.weatherPermissionId)
                 assertTrue(audio.waitPhrases().toString(), audio.waitPhrases().isEmpty())
                 // Speech that starts within the own-speech margin after the ask is no turn, so the person answers after it.
                 SystemClock.sleep(OWN_MARGIN_MS + 200)
                 audio.say(parts, CITY)
-                robot.waitUntil(10_000) { CITY_ANSWER in parts.spoken }
-                log += "city turn answered ${SystemClock.uptimeMillis() - endAt} ms after the first phrase end"
+                // Alpha 52, K2: the city continues the weather request. Its routing call holds the request and the question of the voice.
+                val app = shell.shown(model)
+                log += "city screen shown ${SystemClock.uptimeMillis() - endAt} ms after the first phrase end"
                 assertTrue(talk.asked.toString(), talk.asked == listOf(NO_PLACE, CITY))
+                val turns = checkNotNull(talk.cityTurns).map { it.role to it.text }
+                assertEquals(turns.toString(), listOf("user" to NO_PLACE, "assistant" to ASK), turns.dropLast(1))
+                assertTrue(turns.toString(), turns.last().first == "user" && CITY in turns.last().second)
+                assertTrue(checkNotNull(shell.finalFile(model, app.id)).startsWith("table(\"$CITY_TITLE\""))
+                robot.awaitFrames(30)
+                robot.saveScreen(File(fixture.context.getExternalFilesDir(null), "voice-weather").apply { mkdirs() }.let { File(it, "city-screen.png") })
                 assertTrue(audio.waitPhrases().toString(), audio.waitPhrases().isEmpty())
                 scenario.onActivity { model.chooseAppListening(false); model.endLiveVoice() }
                 robot.waitUntil { parts.closes.get() == parts.opens.get() }
             }
         } finally {
-            robot.shell("input keyevent KEYCODE_BACK")
             robot.shell("pm clear-permission-flags com.alpha.assistant android.permission.ACCESS_COARSE_LOCATION user-set user-fixed")
             File(fixture.context.getExternalFilesDir(null), "voice-weather").apply { mkdirs() }.let { File(it, "no-place.txt") }
                 .writeText((log + "Spoken: ${parts.spoken}" + "Wait phrases: ${audio.waitPhrases()}").joinToString("\n", postfix = "\n"))
@@ -190,13 +198,24 @@ class VoiceWeatherScreenTest {
      */
     private class PlaceTalk : ChatProvider {
         val asked = CopyOnWriteArrayList<String>()
+        /** The turns of the routing call of [CITY]. */
+        @Volatile var cityTurns: List<com.alpha.assistant.cloud.CloudTurn>? = null
         override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
             if (request.follow) return emit(CloudEvent.Follow("none", "", ""))
-            if (request.generationStage != null) awaitCancellation()
+            if (request.generationStage != null) {
+                if (CITY !in request.turns.last().text) awaitCancellation()
+                return AgentScriptProvider(CITY_SCREEN).respond(key, request, session, emit)
+            }
             val text = request.decisionContext?.originalUserTurn?.text ?: request.turns.last().text
             if (request.chatDecision) asked += text
-            if (text == NO_PLACE) request.weatherLocation!!.invoke()
-            emit(CloudEvent.RoundComplete(chatDecision("answer", if (text == CITY) CITY_ANSWER else "Fixture response"), false))
+            // The host gives no place at once, and the chat provider asks for the city with its text, as CloudProvider does (Alpha 52, L3).
+            if (text == NO_PLACE) try { request.weatherLocation!!.invoke() } catch (failure: com.alpha.assistant.cloud.CloudFailure) {
+                assertEquals("weather_location", failure.code)
+                return emit(CloudEvent.RoundComplete(chatDecision("clarify", failure.message), false))
+            }
+            if (text == CITY) cityTurns = request.turns
+            emit(CloudEvent.RoundComplete(if (text == CITY) JSONObject(chatDecision("screen", CITY_ANSWER, "The weather in Kazan now."))
+                .put("show", true).toString() else chatDecision("answer", "Fixture response"), false))
         }
     }
 
@@ -233,7 +252,12 @@ class VoiceWeatherScreenTest {
         const val NO_PLACE = "Покажи погоду."
         const val CITY = "Казань."
         const val CITY_ANSWER = "В Казани минус пять."
+        const val CITY_TITLE = "Погода в Казани"
+        /** The weather screen of the city: the present weather as a table of one row. */
+        val CITY_SCREEN = listOf("table(\"$CITY_TITLE\", lang=\"ru\")", "head = head([\"Время\", \"Сейчас, °C\", \"Небо\"])",
+            "r1 = row(\"3 декабря\", [-5, \"облачно\"])", "card = card(\"Казань, 3 декабря\", \"Облачно.\")",
+            "say = \"Смотри: в Казани облачно.\"").joinToString("\n", postfix = "\n")
         /** The sentence of the voice while the permission dialog waits (R.string.voice_weather_place). */
-        const val ASK = "Разреши геопозицию на экране или назови город."
+        const val ASK = "Назови город или разреши геопозицию в настройках."
     }
 }

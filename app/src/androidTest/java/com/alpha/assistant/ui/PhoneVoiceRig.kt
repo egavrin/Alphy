@@ -119,6 +119,8 @@ internal class ReplyProvider(@Volatile var reply: (String) -> String = { "Fixtur
     @Volatile var searching: (String) -> Boolean = { false }
     /** The search of [searching] starts this long after the routing call starts (Alpha 51, F4). */
     @Volatile var searchAfterMs = 0L
+    /** The kind of the routing decision of a user text: answer, or clarify for a question back to the person (Alpha 52, L2). */
+    @Volatile var kind: (String) -> String = { "answer" }
     val asked = CopyOnWriteArrayList<String>()
     override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
         if (answerNoTemplate(request, emit)) return
@@ -127,7 +129,7 @@ internal class ReplyProvider(@Volatile var reply: (String) -> String = { "Fixtur
         if (request.chatDecision) asked += text
         if (request.chatDecision && searching(text)) { kotlinx.coroutines.delay(searchAfterMs); emit(CloudEvent.Search("searching")) }
         hold(text)?.await()
-        emit(CloudEvent.RoundComplete(chatDecision("answer", reply(text)), false))
+        emit(CloudEvent.RoundComplete(chatDecision(kind(text), reply(text)), false))
     }
 }
 

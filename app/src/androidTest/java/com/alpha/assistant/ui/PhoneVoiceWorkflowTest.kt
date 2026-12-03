@@ -391,6 +391,38 @@ class PhoneVoiceWorkflowTest {
         assertTrue(texts.toString(), texts.none { text -> WAIT_PHRASES.any { it.trimEnd('.') in text } })
     }
 
+    /**
+     * Alpha 52, L2 (live check: «Секунду.» before the question for the city, then «Сейчас посмотрю.» and «Ищу в интернете.» after the city):
+     * a turn that answers a question of Alphy (a clarify) continues its request, so the two turns get at most two wait phrases together. The
+     * turn after it is a new request and gets its own phrases.
+     */
+    @Test fun anAnswerToAQuestionSharesTheWaitPhrasesOfItsRequest() {
+        val parts = ScriptedParts()
+        val gates = HashMap<String, kotlinx.coroutines.CompletableDeferred<Unit>>()
+        provider.hold = { text -> synchronized(gates) { gates.getOrPut(text) { kotlinx.coroutines.CompletableDeferred() } } }
+        provider.kind = { if (it == WEATHER) "clarify" else "answer" }
+        provider.reply = { if (it == WEATHER) "Назови город." else "Ответ готов." }
+        install(parts, timing = PhoneTiming(followMs = 4_000, listenMs = 4_000))
+        val counts = ArrayList<Int>()
+        phone(parts) { _, model ->
+            robot.waitUntil(20_000) { parts.made.toSet() == WAIT_PHRASES.toSet() }
+            fun turn(text: String, holdMs: Long) {
+                val before = audio.waitPhrases().size
+                audio.say(parts, text)
+                SystemClock.sleep(holdMs)
+                synchronized(gates) { gates.getOrPut(text) { kotlinx.coroutines.CompletableDeferred() } }.complete(Unit)
+                robot.waitUntil(15_000) { model.phone.state == TalkState.FOLLOW && parts.spoken.size == provider.asked.size }
+                counts += audio.waitPhrases().size - before
+                SystemClock.sleep(AFTER_REPLY_MS)
+            }
+            turn(WEATHER, 2_800)
+            turn("Казань.", 9_000)
+            turn("Сколько звёзд на небе?", 2_800)
+        }
+        phoneRecord("wait-phrases-of-a-request", log + "Wait phrases by turn: $counts" + "Wait phrases: ${audio.waitPhrases()}" + voiceLog())
+        assertEquals(listOf(1, 1, 1), counts)
+    }
+
     private fun model() = checkNotNull(fixture.model)
 
     /** Alpha 51, R4: a fast reply (under 1500 ms) gets no wait phrase. */
@@ -530,13 +562,68 @@ class PhoneVoiceWorkflowTest {
         assertTrue(times.toString(), times[1] in SEARCH_AFTER_MS..SEARCH_AFTER_MS + 1_500)
     }
 
+    /**
+     * Alpha 52, K4 (live check: «Ищу в интернете» in 1 of 7 searched turns): a search that starts while the first phrase sounds and ends
+     * 0.5 s later gets no second phrase. The reply comes before the search runs [SEARCH_HOLD_MS] more.
+     */
+    @Test fun aShortSearchDuringTheFirstPhraseGetsNoSecondPhrase() {
+        val said = searchDuringTheFirstPhrase("short-search", gateAtMs = 2_600)
+        assertEquals(said.toString(), 1, said.size)
+    }
+
+    /** Alpha 52, K4: a search that starts while the first phrase sounds and runs on gets «Ищу в интернете» as phrase 2, [SEARCH_HOLD_MS] after its start. */
+    @Test fun aLongSearchDuringTheFirstPhraseGetsTheSearchPhraseSecond() {
+        val times = ArrayList<Long>()
+        val said = searchDuringTheFirstPhrase("long-search", gateAtMs = 8_000, times)
+        assertTrue(said.toString(), said.size == 2 && said[0] in WAIT_FIRST && said[1] == WAIT_SEARCH)
+        assertTrue(times.toString(), times[1] in EARLY_SEARCH_MS + SEARCH_HOLD_MS..EARLY_SEARCH_MS + SEARCH_HOLD_MS + 600)
+    }
+
+    /**
+     * A turn whose search starts [EARLY_SEARCH_MS] after the routing call, while the first phrase sounds, and whose reply comes [gateAtMs] after
+     * the phrase end. Gives the wait phrases, and fills [times] with the arrival of each phrase after the phrase end.
+     */
+    private fun searchDuringTheFirstPhrase(name: String, gateAtMs: Long, times: MutableList<Long> = ArrayList()): List<String> {
+        val parts = ScriptedParts()
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        provider.hold = { gate }
+        provider.searching = { true }
+        provider.searchAfterMs = EARLY_SEARCH_MS
+        provider.reply = { "Ответ готов." }
+        install(parts)
+        phone(parts) { _, model ->
+            robot.waitUntil(20_000) { parts.made.toSet() == WAIT_PHRASES.toSet() }
+            audio.say(parts, "Найди курс доллара.")
+            val endAt = SystemClock.uptimeMillis()
+            var seen = 0
+            while (SystemClock.uptimeMillis() - endAt < gateAtMs) {
+                val count = audio.waitPhrases().size
+                if (count > seen) { repeat(count - seen) { times += SystemClock.uptimeMillis() - endAt }; seen = count }
+                SystemClock.sleep(20)
+            }
+            gate.complete(Unit)
+            robot.waitUntil(15_000) { model.phone.state == TalkState.FOLLOW && parts.spoken.isNotEmpty() }
+            // Past the second check time (7.5 s) of a short turn: no later phrase.
+            SystemClock.sleep(maxOf(0L, 8_000 - (SystemClock.uptimeMillis() - endAt)))
+        }
+        val said = audio.waitPhrases()
+        phoneRecord(name, listOf("Wait phrases: $said", "Times from the phrase end: $times") + voiceLog())
+        return said
+    }
+
     private companion object {
         /** The search of [theSearchPhraseComesWhenTheSearchStarts] starts this long after its routing call, after the end of the first phrase. */
         const val SEARCH_AFTER_MS = 5_500L
+        /** The search of the K4 tests starts while the first phrase («Секунду.», 1.5 s to 2.4 s) sounds. */
+        const val EARLY_SEARCH_MS = 2_100L
+        /** A search that started during the first phrase gets its phrase this long after its start (Alpha 52, K4). */
+        const val SEARCH_HOLD_MS = 2_000L
         /** A reply of two languages (Alpha 51, F7). */
         const val MIXED = "Кот по-английски звучит так. The cat sits on the mat. Так говорят в Лондоне."
         /** A person answers after the end of a reply, past the own-speech margin of the engine. */
         const val AFTER_REPLY_MS = 600L
+        /** A request that the routing call answers with a question back (Alpha 52, L2). */
+        const val WEATHER = "Покажи погоду."
         /** The text of the recording [OWN_WAV], used as the reply of Alphy, so the recording is Alphy's own sentence in the microphone. */
         const val OWN_TEXT = "Какая планета самая большая в Солнечной системе?"
         const val OWN_WAV = "voice/ask-largest-planet.wav"

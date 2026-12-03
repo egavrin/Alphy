@@ -20,6 +20,7 @@ import com.alpha.assistant.voice.outputDelta
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -385,6 +386,77 @@ class ClassifierRehearsalTest {
         assertEquals(listOf(MARK + SAYS[0]), rig.thinkings())
     }
 
+    /**
+     * Alpha 52, K1 (the owner's decision of 2026-12-04, "keep shown"): a searched answer with no screen of its own keeps the shown scene on the
+     * stage. The walk of the scene stops at the new turn, and «Дальше» after the answer still moves the step of the shown scene.
+     */
+    @Test fun aSearchedAnswerKeepsTheShownScene() = shell.live(SearchedAnswer(StreamTalk(listOf(stepped()))), audio = rig.audio) { _, model, _ ->
+        val scene = scene(model)
+        socket.say(SEARCH_REQUEST, "d2", 3_000)
+        robot.waitUntil(30_000) { "d2" to MARK + FOUND in socket.commentary() }
+        assertFalse(model.liveWalking)
+        robot.waitUntil { model.liveWorkCard == null }
+        during(1_500) { assertEquals(scene.id, model.stageToolId) }
+        robot.saveScreen(picture("keep-shown.png"))
+        val step = shipSubject(shell.stored(model, scene.id))
+        socket.say(NEXT_REQUEST, "d3", 6_000)
+        robot.waitUntil(10_000) { shipSubject(shell.stored(model, scene.id)) == STEPS[STEPS.indexOf(step) + 1] }
+        assertEquals(scene.id, model.stageToolId)
+    }
+
+    /**
+     * Alpha 52, K3 (live check of 2026-12-03, picture 05): a drawn stepped scene whose stored answer is its last step shows step 1 in each
+     * frame that shows it: no frame of the stage holds the stored answer before the press of step 1.
+     */
+    @Test fun aWalkedPictureShowsStepOneInItsFirstFrame() = live(StreamTalk(listOf(Streamed(halves(STEPPED.replace("], \"Корабль\")", "], \"Лодка\")")) +
+        halves(NARRATION_LINES.joinToString("\n")), gapMs = 30)))) { model, _ ->
+        val frames = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val recording = java.util.concurrent.atomic.AtomicBoolean(true)
+        val callback = object : android.view.Choreographer.FrameCallback {
+            override fun doFrame(frameTimeNanos: Long) {
+                if (!recording.get()) return
+                val preview = model.tools.stagePreviews.current
+                val tool = model.stageToolId?.let { id -> model.tools.tools.find { it.id == id } }
+                when {
+                    preview != null -> frames += "preview " + stateSubject(preview.frame.state)
+                    tool != null && model.liveOpening != tool.id -> frames += "scene " + stateSubject(tool.state)
+                }
+                android.view.Choreographer.getInstance().postFrameCallback(this)
+            }
+        }
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            android.view.Choreographer.getInstance().postFrameCallback(callback)
+        }
+        val scene = rig.steppedScene(model)
+        robot.waitUntil(3_000) { shipSubject(shell.stored(model, scene.id)) == STEPS[0] }
+        robot.awaitFrames(10)
+        recording.set(false)
+        robot.saveScreen(picture("first-frame-step-1.png"))
+        picture("first-frame-step-1.txt").writeText(frames.joinToString("\n", postfix = "\n"))
+        assertTrue(frames.toString(), frames.any { it.startsWith("scene ") })
+        assertTrue(frames.distinct().toString(), frames.all { it.endsWith(" " + STEPS[0]) || it.endsWith(" -") })
+    }
+
+    /** A file of the pictures of Alpha 52 in the files of the app. */
+    private fun picture(name: String) = java.io.File(checkNotNull(rig.fixture.context.getExternalFilesDir(null)), "alpha-52").apply { mkdirs() }.let { java.io.File(it, name) }
+
+    /** The single text value of a stored or previewed state, such as the subject of the ship scene, else "-". */
+    private fun stateSubject(state: String) = runCatching { JSONObject(state).let { json ->
+        json.keys().asSequence().map { json.get(it) }.filterIsInstance<String>().single() } }.getOrDefault("-")
+
+    /** A routing call of [SEARCH_REQUEST] reports a search, then a found source and a spoken answer with no screen. Each other call goes to [inner]. */
+    private class SearchedAnswer(private val inner: StreamTalk) : com.alpha.assistant.cloud.ChatProvider {
+        override suspend fun respond(key: String, request: com.alpha.assistant.cloud.CloudRequest, session: com.alpha.assistant.cloud.CloudSession,
+            emit: suspend (CloudEvent) -> Unit) {
+            if (request.follow || request.generationStage != null || request.decisionContext?.originalUserTurn?.text != SEARCH_REQUEST)
+                return inner.respond(key, request, session, emit)
+            emit(CloudEvent.Search("searching", emptyList()))
+            kotlinx.coroutines.delay(500)
+            emit(CloudEvent.Search("found", listOf(TemplateTalk.FRESH_SOURCE)))
+            emit(CloudEvent.RoundComplete(chatDecision("answer", FOUND), false))
+        }
+    }
+
     private fun live(talk: StreamTalk = StreamTalk(listOf(stepped())), test: (ShellViewModel, StreamTalk) -> Unit) =
         rig.live(talk) { model, _, _ -> test(model, talk) }
 
@@ -411,6 +483,8 @@ class ClassifierRehearsalTest {
 
     private companion object {
         const val GO_TO = "Покажи лодку"
+        const val SEARCH_REQUEST = "Найди свежие новости о кораблях"
+        const val FOUND = "Корабли выдерживают шторм."
         const val BACK = "Назад"
         const val REPEAT = "Повтори"
         const val SOME_NEXT = "Следующий"

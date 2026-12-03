@@ -46,7 +46,7 @@ export const ITEMS = {
   },
   /**
    * The start of $/v: the answer of a steps control, by default the label of the last item (decision 3), else the label of the first item,
-   * or 0 with no item.
+   * or 0 with no item. A preview starts a steps control at its first item, as controlStart does (Alpha 52, K3).
    */
-  start: ({ parts, call }) => (call?.name === "steps" ? call.args[1] ?? parts.at(-1)?.tree.args[0] : parts[0]?.tree.args[0]) ?? { k: "lit", v: 0 },
+  start: ({ parts, call, preview }) => (call?.name === "steps" && !preview ? call.args[1] ?? parts.at(-1)?.tree.args[0] : parts[0]?.tree.args[0]) ?? { k: "lit", v: 0 },
 };

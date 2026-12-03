@@ -17,6 +17,10 @@ internal interface VoiceEngine {
     val note: String get() = ""
     /** A hand-off of the newest turn started its web search (Alpha 51, F4). */
     fun searchStarted() {}
+    /** The reply of the newest turn asks the person back (a clarify), so the next turn continues the same request (Alpha 52, L2). */
+    fun replyAsks() {}
+    /** The voice can say [text]. A walk of a scene goes on only with a sentence that it can say (Alpha 52, L4). */
+    fun sayable(text: String): Boolean = true
     /** The end status is a key error, so the chat offers «Сервис ИИ». */
     val settingsRequired: Boolean
     val userSpeaking: Boolean

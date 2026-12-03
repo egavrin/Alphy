@@ -148,6 +148,99 @@ class PhoneDecisionsWorkflowTest {
         localRecord("f5-command-no-wait-phrase", log)
     }
 
+    /**
+     * Alpha 52, L1 (live check: «Убери экран» kept the screen 3 of 3, the routing call answered in words): on the phone each turn goes to the
+     * routing call, and its decision close clears the stage. The scene stays in the list of tools and in its message.
+     */
+    @Test fun aSpokenCloseClearsTheStage() {
+        val parts = ScriptedParts()
+        val talk = StreamTalk(listOf(LiveStageRig.stepped()))
+        val shell = TemplateShell(fixture, robot, FakeLiveTransport())
+        val log = ArrayList<String>()
+        withPlanStep(fixture.context, AiProvider.OPENAI, true) {
+            fixture.install(chat = talk, phoneVoice = phoneSetup(audio, parts, noCommand()))
+            fixture.launch().use { scenario ->
+                val model = checkNotNull(fixture.model)
+                robot.startPhone(scenario, model, audio)
+                audio.say(parts, "Алфи.")
+                robot.waitUntil { model.phone.state == TalkState.LISTEN }
+                audio.say(parts, SCREEN_REQUEST)
+                val scene = shell.shown(model)
+                robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW && shipSubject(shell.stored(model, scene.id)) == STEPS.last() }
+                SystemClock.sleep(AFTER_REPLY_MS)
+                audio.say(parts, CLOSE_REQUEST)
+                robot.waitUntil(10_000) { model.stageToolId == null }
+                robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW && CLOSE_TEXT in parts.spoken }
+                assertTrue(talk.routed.single { it.decisionContext?.originalUserTurn?.text == CLOSE_REQUEST }.shownScreen != null)
+                assertTrue(model.tools.tools.any { it.id == scene.id && !it.archived })
+                assertTrue(shell.messages(model).any { it.toolId == scene.id })
+                robot.awaitFrames(30)
+                robot.saveScreen(picture("close-cleared.png"))
+                log += "«$CLOSE_REQUEST»: one routing call with the shown screen, decision close, stage cleared, scene kept; spoken: ${parts.spoken}"
+                scenario.onActivity { model.endLiveVoice() }
+            }
+        }
+        localRecord("l1-spoken-close", log)
+    }
+
+    /**
+     * Alpha 52, L4 (live check: an English narration walked with no sound for about 7 s under «Alphy говорит»): a stepped scene whose
+     * sentences the phone voice cannot say gets no walk. It stays on step 1, «Продолжай» walks nothing, and «Дальше» moves one step.
+     */
+    @Test fun aNarrationTheVoiceCannotSayGetsNoWalk() {
+        val parts = ScriptedParts()
+        val english = SAYS_EN.mapIndexed { index, say -> "say${index + 1} = \"$say\"" }.joinToString("\n")
+        val talk = StreamTalk(listOf(Streamed(halves(STEPPED) + halves(english), gapMs = 30)))
+        val shell = TemplateShell(fixture, robot, FakeLiveTransport())
+        val log = ArrayList<String>()
+        withPlanStep(fixture.context, AiProvider.OPENAI, true) {
+            fixture.install(chat = talk, phoneVoice = phoneSetup(audio, parts, noCommand()))
+            fixture.launch().use { scenario ->
+                val model = checkNotNull(fixture.model)
+                robot.startPhone(scenario, model, audio)
+                audio.say(parts, "Алфи.")
+                robot.waitUntil { model.phone.state == TalkState.LISTEN }
+                audio.say(parts, SCREEN_REQUEST)
+                val scene = shell.shown(model)
+                robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW }
+                val until = SystemClock.uptimeMillis() + 4_000
+                while (SystemClock.uptimeMillis() < until) {
+                    assertFalse("a walk with no speech", model.liveWalking)
+                    assertEquals(STEPS.first(), shipSubject(shell.stored(model, scene.id)))
+                    SystemClock.sleep(50)
+                }
+                robot.saveScreen(picture("english-step-1.png"))
+                log += "English narration: no walk, step ${STEPS.first()} for 4 s; spoken: ${parts.spoken}"
+                // The follow window is over, so each request starts with the name.
+                audio.say(parts, "Алфи.")
+                robot.waitUntil { model.phone.state == TalkState.LISTEN }
+                audio.say(parts, CONTINUE_REQUEST)
+                robot.waitUntil(10_000) { talk.routed.any { it.decisionContext?.originalUserTurn?.text == CONTINUE_REQUEST } }
+                robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW }
+                SystemClock.sleep(2_000)
+                assertFalse("«$CONTINUE_REQUEST» walked with no speech", model.liveWalking)
+                assertEquals(STEPS.first(), shipSubject(shell.stored(model, scene.id)))
+                log += "«$CONTINUE_REQUEST»: no walk, step ${STEPS.first()}"
+                audio.say(parts, "Алфи.")
+                robot.waitUntil { model.phone.state == TalkState.LISTEN }
+                audio.say(parts, NEXT_REQUEST)
+                robot.waitUntil(10_000) { shipSubject(shell.stored(model, scene.id)) == STEPS[1] }
+                robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW }
+                SystemClock.sleep(2_000)
+                assertFalse(model.liveWalking)
+                assertEquals(STEPS[1], shipSubject(shell.stored(model, scene.id)))
+                log += "«$NEXT_REQUEST»: step ${STEPS[1]}, no walk"
+                scenario.onActivity { model.endLiveVoice() }
+            }
+        }
+        localRecord("l4-no-silent-walk", log)
+    }
+
+    /** The cloud decisions of a phone test in which no phrase is a command, so each turn goes to the routing call. */
+    private fun noCommand() = ScriptedDecisions(answers = { listOf(answer(USER_COMMAND, "none", 0.9), answer(USER_STEP, "none", 0.9), answer(USER_VIEW, "none", 0.9)) })
+
+    private fun picture(name: String) = java.io.File(checkNotNull(fixture.context.getExternalFilesDir(null)), "alpha-52").apply { mkdirs() }.let { java.io.File(it, name) }
+
     /** T5 and L5: the block shows the state and the counts of each question and the trial mark; the switch and the reset change the proof. */
     @Test fun theSettingsBlockShowsTheProof() {
         val local = ScriptedLocal(trained = false) { listOf(answer(USER_COMMAND, "next", 0.9), answer(USER_STEP, "2", 0.9), answer(USER_VIEW, "none", 0.9)) }
@@ -203,5 +296,7 @@ class PhoneDecisionsWorkflowTest {
         const val SLOW_MS = 2_500L
         /** A person answers after the end of a reply, past the own-speech margin of the engine. */
         const val AFTER_REPLY_MS = 600L
+        /** Sentences of each step of [STEPPED] in English, which the Silero voice cannot say. */
+        val SAYS_EN = listOf("The ship is hollow, so water holds it.", "The nail is solid and sinks.", "The boat is hollow too and floats.")
     }
 }

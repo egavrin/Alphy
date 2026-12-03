@@ -49,6 +49,8 @@ internal const val OWN_MARGIN_MS = 400L
 internal const val OWN_SHARE = 0.6
 internal const val OWN_MIN_WORDS = 3
 internal const val OWN_WINDOW_MS = 3_000L
+/** A search that starts while the first wait phrase sounds, or within 1500 ms after it, gets its phrase after it ran this long (Alpha 52, K4). */
+internal const val SEARCH_PHRASE_HOLD_MS = 2_000L
 
 /** The gate of a touch, as in [LiveVoiceSession]: closed until this long after the end of a touch, and at most this long after its down. */
 private const val TOUCH_TAIL_MS = 300L
@@ -148,6 +150,12 @@ internal class PhoneVoiceEngine(
     private var searchSaid = false
     /** The wait phrases of this turn (at most two), the last uptime when a wait phrase sounded, and a turn of a command that gets none. */
     private var waitSaid = 0
+    /**
+     * The wait phrases of the earlier turns of the same request: a turn that answers a question of Alphy continues its request, and the limit
+     * of two phrases is for the whole request (Alpha 52, L2). [asks] marks that the reply of this turn asked back.
+     */
+    private var waitCarried = 0
+    @Volatile private var asks = false
     @Volatile private var waitSoundAt = 0L
     private var noWait = false
     /** The caption of each sentence of the reply: the sentence with the sentences next to it that the voice skips (Alpha 51, F7). */
@@ -157,6 +165,8 @@ internal class PhoneVoiceEngine(
     @Volatile private var waitEnd = -1L
     private val waitForms = ArrayList<String>()
     private var waitJob: Job? = null
+    /** The phrase of a search that started while the first phrase sounded or just after it (Alpha 52, K4). */
+    private var searchJob: Job? = null
     /** The note of a reply that the voice cannot say (Alpha 51, R2), until the next turn. */
     override var note by mutableStateOf(""); private set
     /** A sentence sounds now, its text, and the next report starts a reply. */
@@ -549,17 +559,24 @@ internal class PhoneVoiceEngine(
      */
     private fun startWait(endedAt: Long) {
         stopWait()
+        waitCarried = if (asks) waitCarried + waitSaid else 0
+        asks = false
         waitForms.clear(); searchSaid = false; waitSaid = 0; noWait = false; waitEndedAt = endedAt
         val token = generation
         waitJob = scope.launch {
             delay(maxOf(0L, endedAt + timing.waitFirstMs - SystemClock.uptimeMillis()))
             // A phrase of the search before this time counts as the first phrase.
-            if (!waiting(token) || waitSaid > 0) return@launch
+            if (!waiting(token) || waitSaid > 0 || waitCarried >= 2) return@launch
             sayWait(1)
             delay(timing.waitSecondMs)
-            if (waiting(token) && waitSaid < 2) sayWait(2)
+            if (waiting(token) && waitCarried + waitSaid < 2) sayWait(2)
         }
     }
+
+    override fun replyAsks() { asks = true }
+
+    override fun sayable(text: String) = SileroText.sentences(text, words = false)
+        .any { SpokenWords.words(it).isNotEmpty() && SileroText.prepare(SileroText.numbers(it)) != null }
 
     /** The end of the phrase of the person in this turn, for the log of each wait phrase. */
     private var waitEndedAt = 0L
@@ -582,19 +599,27 @@ internal class PhoneVoiceEngine(
     }
 
     /**
-     * A hand-off started its web search (Alpha 51, F4): the phrase of the search comes now while the turn waits, fewer than two phrases were
-     * said, and no wait phrase sounds or sounded in the last [PhoneTiming.waitFirstMs]. Else a later check time can still say it.
+     * A hand-off started its web search (Alpha 51, F4, and Alpha 52, K4). Before the first check time, the first phrase is the phrase of the
+     * search (startWait). After the first phrase, the phrase of the search is phrase 2: now when the first phrase ended at least
+     * [PhoneTiming.waitFirstMs] ago, else when the search ran [SEARCH_PHRASE_HOLD_MS] more and the turn still waits, so a short search gets no
+     * second phrase. The limit of two phrases stays.
      */
     override fun searchStarted() {
-        if (!active || searchSaid || waitSearch.isEmpty() || waitSaid >= 2 || !waiting()) return
-        if (waitQueue.isNotEmpty() || (live?.playedFrames() ?: 0L) < waitEnd) return
-        if (waitSaid > 0 && SystemClock.uptimeMillis() - waitSoundAt < timing.waitFirstMs) return
-        sayWait(0)
+        if (!active || searchSaid || waitSearch.isEmpty() || waitSaid != 1 || waitCarried > 0 || !waiting()) return
+        val sounds = waitQueue.isNotEmpty() || (live?.playedFrames() ?: 0L) < waitEnd
+        if (!sounds && SystemClock.uptimeMillis() - waitSoundAt >= timing.waitFirstMs) { sayWait(2); return }
+        val token = generation
+        searchJob?.cancel()
+        searchJob = scope.launch {
+            delay(SEARCH_PHRASE_HOLD_MS)
+            if (waiting(token) && waitCarried + waitSaid < 2 && !searchSaid && host?.searching() == true) sayWait(2)
+        }
     }
 
     /** No more wait phrase in this turn. A phrase that sounds ends by itself, and only a stop cuts it, with the flush of the reply. */
     private fun stopWait() {
         waitJob?.cancel(); waitJob = null
+        searchJob?.cancel(); searchJob = null
         waitQueue.clear()
     }
 

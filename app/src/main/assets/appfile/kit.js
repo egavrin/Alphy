@@ -6165,11 +6165,12 @@ const SHAPES = { name: "s", count: BUDGET.shapes, part: true, fault: (tree) => p
 
 /**
  * The value that $/v keeps when the control is left out: the start of a slider or a choice, the answer of a steps control (by default its last
- * step, decision 3), the first part of a diagram (C2), or 0. tree is the control line, also one with a fault. cells takes it too.
+ * step, decision 3), the first part of a diagram (C2), or 0. tree is the control line, also one with a fault. cells takes it too. A preview
+ * (a stream on the stage of the voice mode) starts a steps control at its first step, because the voice walks it from there (Alpha 52, K3).
  */
-function controlStart({ tree, parts, lang }) {
+function controlStart({ tree, parts, lang, preview }) {
   const start = tree?.k !== "call" ? tree : tree.name === "slider" ? tree.args[4] : tree.name === "choice" ? tree.args[2] ?? tree.args[1]?.items?.[0]
-    : tree.name === "steps" ? tree.args[2] ?? tree.args[1]?.items?.at(-1)
+    : tree.name === "steps" ? (preview ? tree.args[1]?.items?.[0] : tree.args[2] ?? tree.args[1]?.items?.at(-1))
       : tree.name === "parts" ? tree.args[2] ?? { k: "lit", v: diagramOf(parts, tree, lang).steps?.[0] ?? "" } : null;
   return isText(start) || numberOf(start) !== undefined ? start : { k: "lit", v: 0 };
 }
@@ -6402,9 +6403,9 @@ const ITEMS = {
   },
   /**
    * The start of $/v: the answer of a steps control, by default the label of the last item (decision 3), else the label of the first item,
-   * or 0 with no item.
+   * or 0 with no item. A preview starts a steps control at its first item, as controlStart does (Alpha 52, K3).
    */
-  start: ({ parts, call }) => (call?.name === "steps" ? call.args[1] ?? parts.at(-1)?.tree.args[0] : parts[0]?.tree.args[0]) ?? { k: "lit", v: 0 },
+  start: ({ parts, call, preview }) => (call?.name === "steps" && !preview ? call.args[1] ?? parts.at(-1)?.tree.args[0] : parts[0]?.tree.args[0]) ?? { k: "lit", v: 0 },
 };
 
 return { ITEMS };
@@ -7895,7 +7896,11 @@ async function compileAppFile(text, previous, preview = false, check = false, li
     const walk = Object.hasOwn(WALKS, listener ?? "") ? WALKS[listener] : { steps: BUDGET.steps, say: BUDGET.say };
     result.faults = [...result.faults, ...walkFaults(template.kept, walk)];
   }
-  const framed = (out) => (out.definition ? { ...out, frame: frameOf(out.definition, out.state ?? out.definition.initialState, preview && template ? template.holds : "whole") } : out);
+  // The frame of a new template screen with a steps control starts at step 1, as its preview does: the stage of the voice mode shows it while
+  // the host check runs and seeds the live drawing with it, and the voice walks from step 1 (Alpha 52, K3). The stored state keeps the answer.
+  const opening = template && !preview && !stored && result.definition && /= steps\(/.test(template.kept)
+    ? build(expandTemplate(readTemplate(template.kept), new Set(), true)).definition?.initialState : null;
+  const framed = (out) => (out.definition ? { ...out, frame: frameOf(out.definition, out.state ?? opening ?? out.definition.initialState, preview && template ? template.holds : "whole") } : out);
   if (!stored || !result.definition) return framed({ ...result, state: null });
   try {
     // A change adds its own notes to the notes of the report.

@@ -8,7 +8,8 @@ import { compileAppFile, compileStep, previewStep } from "../src/compile.js";
 import { readTemplate } from "../src/template.js";
 import { GAP } from "../templates/scene.js";
 import { NEAT, NEAT_SHEET } from "../src/neat.js";
-import { flat } from "./helpers.js";
+import { dataOf } from "../src/emit.js";
+import { every, flat, press as pressed } from "./helpers.js";
 
 const neat = (name) => readFileSync(new URL(`./fixtures/neat/${name}.plan`, import.meta.url), "utf8");
 const scene = (...lines) => ['scene("A test", lang="en", palette="green")', ...lines, 'caption = "A test."', 'say = "Look."'].join("\n") + "\n";
@@ -77,7 +78,10 @@ test("color: a text on a box with a gradient of the model reads the plain color 
   expect([commands(press).find((one) => one.type === "text" && one.text === "А Б В Г Д").color, press.neat]).toEqual(["surface", []]);
   // The language model of the stage 2 prompt: "ink" on a light "accent+2" box stays the ink, and "surface" on the "accent" box stays light. The
   // host has the last word in each theme (SurfaceStyleWorkflowTest aTextOnAShapeOfARoleReadsInBothThemes).
-  const llm = commands(await checked(neat("llm-new")));
+  // Its texts show at its answer step "Прогноз", and the frame of a stepped screen starts at step 1 (Alpha 52, K3), so the test presses the answer.
+  const llmResult = await checked(neat("llm-new")), llmApp = dataOf(llmResult.definition);
+  const llmChoice = every(llmResult.definition.ui).find((node) => node.type === "singleChoice");
+  const llm = flat(Object.values(pressed(llmResult.definition.initialState, llmApp, llmChoice.action, "Прогноз").surfaces)[0].commands);
   expect(["Кошка сидит на", "Вероятности продолжений", "ковре · полу · диване"].map((text) => llm.find((one) => one.text === text).color)).toEqual(["default", "surface", "default"]);
   // The surface role on a light box gives no fault to the model: the host draws it in the ink of the theme.
   const light = await checked(scene('s1 = rect(60, 40, 120, 40, "accent+2", 8)', 's2 = text(120, 60, "Step", "surface", 14)'));

@@ -314,7 +314,8 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
                 preview != null -> StagePreviewContent(preview.frame, canvasHeight)
                 work != null -> Box(STAGE_ITEM_INSET) { StageWorkCard(work) }
                 // One layer that stays while the change runs, so the app keeps its frames and timers (ToolEngine.acceptDraft).
-                tool != null -> Column(Modifier.graphicsLayer { alpha = if (changing) CHANGING_ALPHA else 1f }
+                // A new stepped scene stays hidden until it shows step 1, so no frame shows its stored answer first (Alpha 52, K3).
+                tool != null -> Column(Modifier.graphicsLayer { alpha = if (model.liveOpening == tool.id) 0f else if (changing) CHANGING_ALPHA else 1f }
                     .then(if (changing) Modifier.testTag("stage_dimmed") else Modifier),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(15.dp)) {
                     val mark: (@Composable (JSONObject) -> Modifier)? = remember(parts) {

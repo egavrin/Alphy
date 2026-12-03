@@ -123,7 +123,11 @@ internal class LiveVoiceBridge(
     var cardId by mutableStateOf<String?>(null); private set
     /** The app of the latest tracked message that made or changed one, for the stage (plan D, Da1). The end of the mode clears it. */
     var stageToolId by mutableStateOf<String?>(null); private set
+    /** The new stepped scene on the stage until it shows step 1: the stage keeps it hidden, so its first frame holds step 1 (Alpha 52, K3). */
+    var opening by mutableStateOf<String?>(null); private set
     private var watch: Job? = null
+    /** The press of step 1 of the scene of [opening]. */
+    private var openJob: Job? = null
     /** The delegation id of the hand-off that proposed the phone plan, and the plan id (spec 5.5.8). */
     private var planHandOff: Pair<String, String>? = null
     /** Each plan state goes out once: plan id, revision, and phase. */
@@ -222,7 +226,7 @@ internal class LiveVoiceBridge(
     /** The walk of a new stepped scene (plan "one scene", decisions 14 to 17). Branch (b) of Task 24, by ruling 1 of stage 2. */
     private val narrator = StageNarrator(send = { session.thinking(it) }, press = ::pressStep, stepText = ::stepText,
         onsetAfter = session::onsetAfter, cancelOnset = session::cancelOnset, skip = session::skip, skipAfterSpeech = true,
-        scope = model.viewModelScope, pieces = { pieceCount })
+        scope = model.viewModelScope, pieces = { pieceCount }, sayable = session::sayable)
 
     /** An offer that the voice said (next-step design 5a, 6): its one or two options and its sentence, a hint as a rule. */
     private class Offer(val options: List<Candidate>, val sentence: String)
@@ -320,6 +324,16 @@ internal class LiveVoiceBridge(
         return ran
     }
 
+    /** The routing decision of the newest turn asks the person back, so the next turn continues its request (Alpha 52, L2). */
+    fun replyAsks() = session.replyAsks()
+
+    /** The routing decision close (Alpha 52, L1): the stage shows nothing, as after the follow decision clear. The scene stays in its message. */
+    fun closeScreen() {
+        narrator.stop(WalkStop.ANSWER)
+        stageToolId = null
+        planLeaves()
+    }
+
     /**
      * Runs the spoken press [control] of the stage app [toolId] ([press]), and gives the words of the voice for it: [PRESS_FAILED] when no stage
      * ran it, the sentence of a step ([stepSentence]), the caption of a task that the press changed (stage B, B4), or null for the routing
@@ -370,6 +384,27 @@ internal class LiveVoiceBridge(
         return press(toolId, control, "narrator", cause)
     }
 
+    /**
+     * A new scene on the stage (revision 1) stays hidden while the stage opens it: a stepped scene holds its answer, the last step (kit decision
+     * 3), so the stage first presses step 1, and its first visible frame holds step 1 (Alpha 52, K3). Each other scene shows at once.
+     */
+    private fun open(toolId: String, revision: Int?) {
+        if (toolId == stageToolId || revision != 1) return
+        opening = toolId
+        openSteps()
+    }
+
+    /** Presses step 1 of the scene of [opening] once the list of tools holds it, then shows the scene. A press that fails shows it too. */
+    private fun openSteps() {
+        val id = opening ?: return
+        if (openJob?.isActive == true) return
+        val screen = model.tools.tools.find { it.id == id }?.let { ShownScreen.of(it) } ?: return
+        val first = screen.steps.firstOrNull()?.takeIf { screen.step?.label != it }
+        val control = first?.let { step -> screen.controls.find { it.label == "${screen.stepControl}: $step" } }
+            ?: run { opening = null; return }
+        openJob = model.viewModelScope.launch { try { press(id, control, "narrator") } finally { if (opening == id) opening = null } }
+    }
+
     /** The text of the step of the scene of the walk now ([stepText]). */
     private fun stepText(): String? {
         val record = narrator.scene?.let { id -> model.tools.tools.find { it.id == id } } ?: return null
@@ -383,6 +418,7 @@ internal class LiveVoiceBridge(
      * narration changes no state version, so it says nothing.
      */
     private fun observe(record: ToolRecord?) {
+        openSteps()
         viewChanged(record)
         syncSceneItem()
         changeWalks()
@@ -482,7 +518,8 @@ internal class LiveVoiceBridge(
             narrator.start(toolId, screen.steps, narration)
             // A stored scene holds its answer (the last step, kit decision 3), so the screen opens on step 1 before the voice says the
             // first sentence (Alpha 51, F6). The sync fire of step 1 then finds it shown and keeps its own cause.
-            model.viewModelScope.launch { if (narrator.walking && narrator.scene == toolId && narrator.step == 0) pressStep(screen.steps[0], null) }
+            // A walk that ended at once on a sentence that the voice cannot say keeps step 1 too (Alpha 52, L4).
+            model.viewModelScope.launch { if (narrator.scene == toolId && narrator.step == 0) pressStep(screen.steps[0], null) }
         }
         else if (!sceneWalkOnly) narration.say?.let { session.thinking(LiveProtocol.MARK + it) }
         // An offer that waited for the scene to begin goes out now, unless its walk through steps began.
@@ -1146,8 +1183,6 @@ internal class LiveVoiceBridge(
     }
 
     override fun handOffRunning() = working || handOffs.values.any { it !in done } || typed.keys.any { it !in done }
-    /** The voice says [text] now, as a host sentence of the turn (Alpha 51, F3). */
-    fun sayNow(text: String) = session.thinking(LiveProtocol.MARK + text)
 
     override fun searching() = (handOffs.values + typed.keys).any { it !in done && message(it)?.searchStatus == "searching" }
     override fun appended(eventId: String) { approval?.takeIf { it.proposal == eventId }?.acknowledged = true }
@@ -1176,6 +1211,7 @@ internal class LiveVoiceBridge(
         viewChanged(null)
         sceneItem = null; sceneItemText = null; sceneItemCreate = null
         watch?.cancel(); watch = null; capture = null; stageToolId = null
+        openJob?.cancel(); openJob = null; opening = null
         model.tools.stopNarrations()
         model.tools.narrationEnded = null
         sceneWaits = null
@@ -1191,12 +1227,11 @@ internal class LiveVoiceBridge(
             if (message.status == "complete") { if (id !in screens) answerVisible(id, answerSaidNow = true) }
             else if (message.status !in unfinishedStatuses && due?.messageId == id) dropDue()
             // The person needs a full silence time to see the screen, and a screen that the voice announced at its start sends no text.
-            if (message.status == "complete") message.toolId?.let { stageToolId = it; session.countSilence() }
-            // Decision 21: a hand-off that searched and gave no app takes the old scene off the stage, and a later completed hand-off takes a
-            // waiting plan card off it. The hand-off of the plan itself keeps it. A generated picture with no app takes the old scene off too, so
-            // the picture stands in its place and not above it (the owner's phone, 2026-12-02).
-            if (message.status == "complete" && message.toolId == null &&
-                (message.searchStatus.isNotEmpty() || message.attachments.any { it.mime == GeneratedImage.ATTACHMENT })) stageToolId = null
+            if (message.status == "complete") message.toolId?.let { open(it, message.toolRevision); stageToolId = it; session.countSilence() }
+            // An answer with no screen of its own keeps the shown scene (the owner's decision of 2026-12-04, "keep shown", Alpha 52, K1). A
+            // generated picture is a new view: it takes the old scene off, so the picture stands in its place and not above it (the owner's
+            // phone, 2026-12-02). A later completed hand-off takes a waiting plan card off the stage, and the hand-off of the plan keeps it.
+            if (message.status == "complete" && message.toolId == null && message.attachments.any { it.mime == GeneratedImage.ATTACHMENT }) stageToolId = null
             if (message.status == "complete" && message.text != planReady) planLeaves()
             val full = message.status !in unfinishedStatuses && fulls.remove(id)
             // The voice said the answer of a screen at its start. A stop or a failure still goes on to the failure text.

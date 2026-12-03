@@ -170,8 +170,6 @@ internal class PhoneVoiceSetup(val audio: () -> LiveAudio, val parts: (voice: Bo
 private val okHttpLive by lazy { OkHttpLiveTransport() }
 /** The photo card goes when no photo came within this time of the start of its call (photo card plan, R2). */
 private const val PHOTO_WAIT_MS = 8_000L
-/** A spoken weather request waits this long for the location permission, so the voice mode has no silent minute (Alpha 51, F3). */
-private const val VOICE_PERMISSION_WAIT_MS = 20_000L
 /** The idea call of a next step gives nothing after this time (next-step design 11). */
 private const val IDEAS_MS = 15_000L
 /** The decision of a next step waits at most this long for the idea call, then goes on with no ideas (review focus of the plan). */
@@ -278,6 +276,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     internal fun liveSound(ms: Long): Boolean = liveBridge?.stageSound(ms) != null
     /** The voice walks the steps of a scene (plan "one scene", decision 17). */
     internal val liveWalking: Boolean get() = liveBridge?.walking == true
+    /** The new stepped scene that the stage keeps hidden until it shows step 1 (Alpha 52, K3). */
+    internal val liveOpening: String? get() = liveBridge?.opening
     /** The last actions on the stage app for the routing line (plan "one scene", decision 10). */
     internal val liveActions: List<com.alpha.assistant.tools.SceneAction> get() = liveBridge?.actions.orEmpty()
     /** The work card of the stage and the plan card that left it (plan "one scene", decision 21). */
@@ -1361,6 +1361,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         }
         try {
             if(!weatherLocator.hasPermission()) {
+                // In the voice mode no dialog covers the screen: the request ends at once with the question of the voice for the city (Alpha 52, L3).
+                if (request.voice) throw CloudFailure("weather_location", getApplication<Application>().getString(R.string.voice_weather_place))
                 val permission = CompletableDeferred<Boolean>()
                 withContext(Dispatchers.Main) {
                     currentCoroutineContext().ensureActive()
@@ -1368,10 +1370,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     weatherPermission = permission
                     weatherPermissionId = request.assistantId
                 }
-                // In the voice mode the voice asks at once, a spoken city answers instead (submitDraft), and the wait is short (Alpha 51, F3).
-                val spoken = request.voice && liveBridge != null
-                if (spoken) withContext(Dispatchers.Main) { liveBridge?.sayNow(getApplication<Application>().getString(R.string.voice_weather_place)) }
-                val allowed = try { withTimeout(if (spoken) VOICE_PERMISSION_WAIT_MS else 60000) { permission.await() } }
+                val allowed = try { withTimeout(60000) { permission.await() } }
                     catch(timeout: TimeoutCancellationException) { throw CloudFailure("weather_location", "Время ожидания разрешения на геопозицию истекло. Укажите город для прогноза.") }
                 if(!allowed || !weatherLocator.hasPermission()) throw CloudFailure("weather_location", "Нет разрешения на примерную геопозицию. Укажите город для прогноза.")
             }
@@ -2101,8 +2100,6 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             return null
         }
         if (!queueHasRoom()) return null
-        // A spoken turn while a spoken weather request waits for the location permission answers that request, such as with a city (Alpha 51, F3).
-        if (spoken && weatherPermission != null && active?.voice == true) cancelRequest()
         if (voiceBelongsTo(null)) voice.submitted()
         requestError = null
         val now = System.currentTimeMillis()
@@ -2648,7 +2645,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         else -> bridge.answerPress(checkNotNull(record).id, control) ?: decoded.text
                     }
                     updateMessage(request, assistant.id) { it.copy(text = text, status = "complete", provenance = replyProvenance) }
+                } else if (decoded.kind == "close") {
+                    liveBridge?.takeIf { liveVoice.active }?.closeScreen()
+                    updateMessage(request, assistant.id) { it.copy(text = decoded.text, status = "complete", provenance = replyProvenance) }
                 } else if (!decoded.isMiniApp) {
+                    if (decoded.kind == "clarify") liveBridge?.takeIf { liveVoice.active }?.replyAsks()
                     val intent = decoded.image
                     if (intent == null || !decoded.imageRequired && chatImageSelection == null) {
                         updateMessage(request, assistant.id) { it.copy(text = decoded.text, status = "complete", provenance = replyProvenance) }

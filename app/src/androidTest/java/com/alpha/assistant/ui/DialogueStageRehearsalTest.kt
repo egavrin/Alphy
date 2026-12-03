@@ -125,7 +125,7 @@ class DialogueStageRehearsalTest {
      */
     @Test fun aSearchedDataScreenTakesItsEarlyCalls() {
         val words = listOf("Найди длину года планет и покажи таблицей.", "Найди длину года Венеры.")
-        // A searched answer takes the old scene off the stage (decision 21), so step 2 ends with no screen.
+        // Step 2 is a searched answer with no screen of its own: it makes no new screen, and the stage keeps the scene of step 1 (Alpha 52, K1).
         val (shown, answered) = words.map { ask("volcano-search", it, "search") }
         val dialogue = Dialogue("searched-data", listOf(shown, DialogueStep(answered.speech, handOff = true, screen = false, goal = "search")), maxCalls = 30)
         val data = JSONObject(screen("Год Марса почти вдвое длиннее земного.")).put("family", "data").put("search", "required").toString()

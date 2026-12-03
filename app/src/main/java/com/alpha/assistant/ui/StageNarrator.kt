@@ -35,6 +35,8 @@ internal class StageNarrator(
     private val scope: CoroutineScope,
     /** The count of output transcript pieces so far, so a classifier answer can tell a piece after the send of a sentence (K5). */
     private val pieces: () -> Long = { 0L },
+    /** The voice can say a text. A sentence that it cannot say ends the walk at the present step, so no step moves with no sound (Alpha 52, L4). */
+    private val sayable: (String) -> Boolean = { true },
 ) {
     var walking by mutableStateOf(false); private set
     /** The scene of the last walk. */
@@ -75,7 +77,7 @@ internal class StageNarrator(
         if (present >= steps.size) return null
         walk(toolId, steps, narration, present + 1)
         sendStep(present + 1, send = false)
-        return waitingText
+        return waitingText.takeIf { walking }
     }
 
     private fun walk(toolId: String, steps: List<String>, narration: SceneNarration, from: Int) {
@@ -88,6 +90,7 @@ internal class StageNarrator(
     private fun sendStep(k: Int, send: Boolean) {
         val sentence = narration.sentence(k)
         when {
+            sentence != null && !sayable(sentence) -> walking = false
             sentence != null -> { wait(k, sentence, pressed = false); if (send) send(LiveProtocol.MARK + sentence) }
             k == 1 || !send -> pressCard(k)
             else -> cardStep = k
@@ -107,6 +110,7 @@ internal class StageNarrator(
             val card = stepText()?.takeIf { it.isNotBlank() }
             if (!walking || scene != walkOf) return@launch
             if (card == null) { if (k < steps.size) sendStep(k + 1, send = true) else walking = false; return@launch }
+            if (!sayable(card)) { walking = false; return@launch }
             wait(k, card, pressed = true)
             send(LiveProtocol.MARK + card)
         }

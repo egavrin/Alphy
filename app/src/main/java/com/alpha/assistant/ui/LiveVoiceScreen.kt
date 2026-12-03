@@ -83,8 +83,7 @@ internal fun ShellViewModel.ownsLiveVoice(activity: Activity?): Boolean = liveVo
             if (!model.ownsLiveVoice(activity)) return@LifecycleEventObserver
             when (event) {
                 // A configuration change keeps Alphy's reply and the microphone (ruling R20).
-                // The location dialog of a spoken weather request keeps the voice: the person can name the city instead (Alpha 51, F3).
-                Lifecycle.Event.ON_PAUSE -> if (activity?.isChangingConfigurations != true && model.weatherPermissionId == null) voice.away(true)
+                Lifecycle.Event.ON_PAUSE -> if (activity?.isChangingConfigurations != true) voice.away(true)
                 Lifecycle.Event.ON_RESUME -> { model.alphyScreenUntil = 0; voice.away(false) }
                 Lifecycle.Event.ON_STOP -> if (activity?.isChangingConfigurations != true &&
                     SystemClock.uptimeMillis() >= model.alphyScreenUntil) model.endLiveVoice()

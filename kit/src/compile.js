@@ -75,7 +75,11 @@ export async function compileAppFile(text, previous, preview = false, check = fa
     const walk = Object.hasOwn(WALKS, listener ?? "") ? WALKS[listener] : { steps: BUDGET.steps, say: BUDGET.say };
     result.faults = [...result.faults, ...walkFaults(template.kept, walk)];
   }
-  const framed = (out) => (out.definition ? { ...out, frame: frameOf(out.definition, out.state ?? out.definition.initialState, preview && template ? template.holds : "whole") } : out);
+  // The frame of a new template screen with a steps control starts at step 1, as its preview does: the stage of the voice mode shows it while
+  // the host check runs and seeds the live drawing with it, and the voice walks from step 1 (Alpha 52, K3). The stored state keeps the answer.
+  const opening = template && !preview && !stored && result.definition && /= steps\(/.test(template.kept)
+    ? build(expandTemplate(readTemplate(template.kept), new Set(), true)).definition?.initialState : null;
+  const framed = (out) => (out.definition ? { ...out, frame: frameOf(out.definition, out.state ?? opening ?? out.definition.initialState, preview && template ? template.holds : "whole") } : out);
   if (!stored || !result.definition) return framed({ ...result, state: null });
   try {
     // A change adds its own notes to the notes of the report.

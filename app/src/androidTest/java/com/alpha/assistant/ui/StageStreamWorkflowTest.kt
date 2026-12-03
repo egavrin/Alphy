@@ -672,6 +672,9 @@ internal const val MORE_REQUEST = "Добавь ещё один"
 internal const val CHECK_REQUEST = "Проверь"
 /** A spoken press of the sound button of a screen (content base plan, C2.2): the routing model reads it as a press of «Послушать». */
 internal const val LISTEN_REQUEST = "Включи звук"
+/** A spoken close of the shown screen (Alpha 52, L1): the routing model reads it as the decision close, with [CLOSE_TEXT]. */
+internal const val CLOSE_REQUEST = "Убери экран"
+internal const val CLOSE_TEXT = "Убираю экран."
 /** The sentence of each step of [STEPPED]. */
 internal val SAYS = listOf("Корабль полый, и вода держит его.", "$NAIL сплошной, и он тонет.", "Лодка тоже полая и плавает.")
 internal val NARRATION_LINES: List<String> get() = SAYS.mapIndexed { index, say -> "say${index + 1} = \"$say\"" }
@@ -818,6 +821,7 @@ internal class StreamTalk(private val templates: List<Streamed>, private val pla
             MORE_REQUEST -> chatDecision("press", "Готово.", "Больше")
             CHECK_REQUEST -> chatDecision("press", "Готово.", "Проверить")
             LISTEN_REQUEST -> chatDecision("press", "Готово.", "Послушать")
+            CLOSE_REQUEST -> chatDecision("close", CLOSE_TEXT)
             AS_TABLE_REQUEST -> JSONObject(chatDecision("refine", "Показываю таблицей.", "The planets as a table")).put("family", "data").toString()
             else -> chatDecision("answer", "Fixture response")
         }, false))

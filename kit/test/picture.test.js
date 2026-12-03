@@ -84,10 +84,13 @@ test("svg S4: data-step shows a group at its step only, data-from from its step 
   expect(at("Воздух")).toEqual(["roundRect", "path", "circle", "arc"]);
   expect(at("Нагрев")).toEqual(["roundRect", "path", "circle", "arc"]);
   expect(at("Поток")).toEqual(["roundRect", "path", "text:Поток", "circle", "arc"]);
-  // The start is the answer step, and the caption is the narration of the step (the walk of scene).
-  expect(commands(result.frame).map((command) => command.type)).toEqual(["roundRect", "path", "circle", "arc"]);
-  expect(commands(result.frame)[1].color).toBe("#e4572e");
-  expect(valueAt(result.frame.state, every(result.frame.ui).find((node) => node.type === "text").bind)).toBe("Спираль нагревает воздух.");
+  // The stored start is the answer step (decision 3), and the caption is the narration of the step (the walk of scene).
+  const caption = every(result.frame.ui).find((node) => node.type === "text").bind;
+  expect(valueAt(press(result.definition.initialState, app, choice.action, "Нагрев").state, caption)).toBe("Спираль нагревает воздух.");
+  expect(Object.values(result.definition.initialState).filter((value) => typeof value === "string")).toContain("Нагрев");
+  // The frame of the stage starts at step 1, because the voice walks the steps from there (Alpha 52, K3).
+  expect(commands(result.frame)).toEqual(Object.values(press(result.definition.initialState, app, choice.action, "Воздух").surfaces).flatMap((surface) => surface.commands));
+  expect(valueAt(result.frame.state, caption)).toBe("Холодный воздух входит сзади.");
   // A step past the count of steps never shows, and with no control each group shows.
   const late = await compileAppFile(STEPS.replace('<g data-from="3">', '<g data-step="4">'));
   expect(press(late.definition.initialState, dataOf(late.definition), choice.action, "Поток").surfaces).toBeDefined();

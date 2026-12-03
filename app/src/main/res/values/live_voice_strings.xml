@@ -99,7 +99,7 @@
         <item>Ещё немного.</item>
         <item>Почти готово.</item>
     </string-array>
-    <!-- Alpha 51, F3: the voice while the location dialog of a spoken weather request waits. -->
-    <string name="voice_weather_place">Разреши геопозицию на экране или назови город.</string>
+    <!-- Alpha 52, L3: the question of the voice for the city of a spoken weather request with no location permission. -->
+    <string name="voice_weather_place">Назови город или разреши геопозицию в настройках.</string>
     <string name="voice_wait_search">Ищу в интернете.</string>
 </resources>
