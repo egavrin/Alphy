@@ -186,4 +186,21 @@ class WebPicturesTest {
         assertEquals(listOf(v4, v6), client.dns.lookup("upload.wikimedia.org"))
         assertTrue("A failed connect must go on to the next address", client.retryOnConnectionFailure)
     }
+
+    /**
+     * With a VPN on the phone, the resolver of one network can give no answer at once, while the normal lookup of the system works. Then
+     * the client takes the addresses of the normal lookup, and they pass the same public address check.
+     */
+    @Test fun anEmptyAnswerFallsBackToTheSystemLookup() = runBlocking {
+        val base = OkHttpClient()
+        val url = "https://upload.wikimedia.org/a.jpg".toHttpUrl()
+        val v4 = InetAddress.getByName("185.15.59.240")
+        val client = publicHttpsClient(url, base, resolve = { emptyList() }, system = { listOf(v4) })
+        assertEquals(listOf(v4), client!!.dns.lookup("upload.wikimedia.org"))
+        assertNull("A private address of the system lookup must not pass",
+            publicHttpsClient(url, base, resolve = { emptyList() }, system = { listOf(InetAddress.getByName("192.168.1.2")) }))
+        val first = InetAddress.getByName("93.184.215.14")
+        assertEquals("An answer of the resolver needs no system lookup", listOf(first),
+            publicHttpsClient(url, base, resolve = { listOf(first) }, system = { error("not asked") })!!.dns.lookup("upload.wikimedia.org"))
+    }
 }

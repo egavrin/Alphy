@@ -62,18 +62,26 @@ private val iconClient = OkHttpClient.Builder()
  * A client of [base] that connects only to the checked public addresses of the host of [url], or null: the URL must be HTTPS on port 443 with
  * a DNS name, and the host must resolve to a public address. TLS is checked against the original host. A source icon and a web photo use it.
  */
-internal suspend fun publicHttpsClient(url: HttpUrl, base: OkHttpClient, resolve: suspend (String) -> List<InetAddress> = ::resolveIconHost): OkHttpClient? {
+internal suspend fun publicHttpsClient(url: HttpUrl, base: OkHttpClient, system: suspend (String) -> List<InetAddress> = ::systemAddresses,
+    resolve: suspend (String) -> List<InetAddress> = ::resolveIconHost): OkHttpClient? {
     // OkHttp can bypass custom DNS for numeric addresses, so only DNS names pass.
     val host = url.host.trimEnd('.')
     if (!url.isHttps || url.port != 443 || '.' !in host || host.lastOrNull()?.isLetter() != true ||
         host.endsWith(".local") || host.endsWith(".localhost") || host.endsWith(".home.arpa")) return null
     // IPv4 first: a network can give the phone an IPv6 address with no IPv6 route, and a connect to an IPv6 address then fails at once.
-    val addresses = resolve(host).filter(::isPublicIconAddress).sortedBy { it.address.size }
+    // With a VPN, the resolver of one network can give no answer at once, while the lookup of the system works (seen on a phone on
+    // 2026-12-03). The addresses of that lookup pass the same check.
+    // Only an empty answer asks the system: an answer with only private addresses stays refused.
+    val addresses = resolve(host).ifEmpty { system(host) }.filter(::isPublicIconAddress).sortedBy { it.address.size }
     if (addresses.isEmpty()) return null
     // A failed connect goes on to the next checked address. Each address of the list has passed the public address check.
     return base.newBuilder().retryOnConnectionFailure(true)
         .dns { name -> if (name == url.host) addresses else throw UnknownHostException(name) }.build()
 }
+
+/** The addresses of [host] by the normal lookup of the system, or none on a failure. */
+private suspend fun systemAddresses(host: String): List<InetAddress> =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { InetAddress.getAllByName(host).toList() }.getOrDefault(emptyList()) }
 
 private suspend fun resolveIconHost(host: String): List<InetAddress> = suspendCancellableCoroutine { continuation ->
     val cancellation = CancellationSignal()
