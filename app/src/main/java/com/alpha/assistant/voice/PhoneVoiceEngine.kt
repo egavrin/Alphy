@@ -103,7 +103,6 @@ internal class PhoneVoiceEngine(
     private val player = CoroutineScope(Dispatchers.IO.limitedParallelism(1))
     /** The phrase of the name that opened the mode (E16): "" for the name alone, null for a start by hand. */
     private var opening: String? = null
-    private var firstSpeech = false
 
     /** The scene item text of the classifier, its item id, and the hint and the options of an offer that waits (E5). */
     /** A live check reads the scene and the offer that waits. */
@@ -162,7 +161,6 @@ internal class PhoneVoiceEngine(
         if (active) return
         val token = ++generation
         this.host = host
-        this.firstSpeech = firstSpeech
         classifierOn = triggers != null; texts = 0; scene = null; sceneItem = null; hint = null; options = emptyList()
         userMuted = false; awayMuted = false; captureMuted = false; touchDownMs = null; touchOpenMs = 0L
         pending.clear(); scheduled.clear(); cut.clear(); written.set(0); waitOn = false; waitFrames = 0; sounding = false
@@ -188,7 +186,8 @@ internal class PhoneVoiceEngine(
                 val opened = opening.also { opening = null }
                 when {
                     !opened.isNullOrBlank() -> turn(opened, SystemClock.uptimeMillis(), SystemClock.uptimeMillis())
-                    opened != null || this@PhoneVoiceEngine.firstSpeech -> listenFor(timing.listenMs)
+                    // A start by the button, by the assistant button, or by the name alone listens to a phrase at once, with no name.
+                    else -> listenFor(timing.listenMs)
                 }
                 countSilence()
                 refresh()

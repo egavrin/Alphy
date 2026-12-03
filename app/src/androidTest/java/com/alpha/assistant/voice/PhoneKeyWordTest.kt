@@ -78,6 +78,11 @@ class PhoneKeyWordTest {
         assertEquals("Как дела", SpokenWords.afterName("Слушай, алфи, как дела?")?.trimEnd('?'))
         assertEquals("", SpokenWords.afterName("Alphi!"))
         assertNull(SpokenWords.afterName("Алфавит и алфизм"))
+        // The person also calls the assistant «Альфа», as the app is named: each of these forms is the name.
+        for (form in listOf("Альфа", "альфа", "Alpha", "Альфи", "Алфа", "Alfa")) {
+            assertEquals(form, "Как дела", SpokenWords.afterName("$form, как дела?")?.trimEnd('?'))
+        }
+        assertNull(SpokenWords.afterName("Альфавит и альфарий"))
         assertEquals(null, SpokenWords.heard("Тише едешь", SpokenWords.STOPS, own = SpokenWords.forms("Тише едешь, дальше будешь.").toSet()))
         assertEquals("стоп", SpokenWords.heard("Стоп!", SpokenWords.STOPS, own = SpokenWords.forms("Тише едешь.").toSet()))
         // GigaAM writes the words of an echo in other letters («stop», «Alfi»): they are still words of the sentence that sounds.

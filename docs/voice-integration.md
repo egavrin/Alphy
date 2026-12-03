@@ -172,7 +172,8 @@ The bridge, the stage, the chat, and the hand-offs stay the same for both engine
 
 - `PhoneVoiceEngine` (`voice/PhoneVoiceEngine.kt`) takes the capture of `AndroidLiveAudio` with the echo canceler at 16 kHz, so no resample is necessary.
   The Silero VAD phrase end cuts each stretch of speech, and GigaAM reads it. The Silero voice speaks each sentence at 24 kHz on the playback track.
-- The name «Алфи» (also «алфе», «alfi», «alphi», «alphe») matches as a whole word at any place and in any letter case.
+- The name is «Алфи» or «Альфа» (the forms of `SpokenWords.NAMES`: «алфи», «альфи», «альфа», «алфа», «алфе», «альфе», «alfi», «alphi», «alphe», «alpha», «alfa», «alfie», «alphie»). It matches as a whole word at any place and in any letter case. «альфа» and «alpha» are also common words, so a talk about them can open a phrase.
+- A start of the voice mode by the button listens to a phrase at once, with no name, for 8 s. After that time the mode waits for the name.
   The words after the name are the phrase. The name alone opens recognition for the next phrase.
 - «Когда слушать»: «По слову „Алфи“» (the default) waits for the name. After each answer, a phrase with no name is accepted for 8 s (`FOLLOW_MS`).
   «Всегда» accepts each phrase.

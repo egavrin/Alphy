@@ -133,8 +133,11 @@ internal class Stretches(private val phraseEnd: PhraseEnd) {
  * writes punctuation, capitals, and digits, so the match uses the words of a text with no punctuation.
  */
 internal object SpokenWords {
-    /** The forms of the name «Алфи». */
-    val NAMES = setOf("алфи", "alfi", "alphi", "алфе", "alphe")
+    /**
+     * The forms of the name: «Алфи», and «Альфа» as the app is named, in the ways that the recognizer writes them. «альфа» and «alpha» are
+     * also common words, so a talk about them can open a phrase: the person calls the assistant by that word, which decides it.
+     */
+    val NAMES = setOf("алфи", "alfi", "alphi", "алфе", "alphe", "альфи", "альфа", "алфа", "альфе", "alpha", "alfa", "alfie", "alphie")
     /** The stop words: the one list of the engine. */
     val STOPS = setOf("стоп", "подожди", "подождите", "погоди", "хватит", "остановись", "остановитесь", "тихо", "тише", "stop")
     /** «Продолжай» after a stop. */

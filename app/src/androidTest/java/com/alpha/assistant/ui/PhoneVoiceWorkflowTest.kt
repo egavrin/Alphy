@@ -122,22 +122,28 @@ class PhoneVoiceWorkflowTest {
         val parts = ScriptedParts()
         install(parts)
         phone(parts) { scenario, model ->
-            assertEquals(TalkState.WAIT_NAME, model.phone.state)
+            // A start by the button listens at once: the first phrase needs no name.
+            robot.waitUntil { model.phone.state == TalkState.LISTEN }
+            audio.say(parts, "Сколько времени?")
+            robot.waitUntil { provider.asked == listOf("Сколько времени?") }
+            note("start by hand: a phrase with no name is a turn")
+            robot.waitUntil { model.phone.state == TalkState.FOLLOW }
+            robot.waitUntil { model.phone.state == TalkState.WAIT_NAME }
             assertEquals(LivePhase.WAITING, model.liveVoice.phase)
             audio.say(parts, "Какая погода?")
             robot.waitUntil { parts.heard.isEmpty() }
             SystemClock.sleep(500)
-            assertTrue("A phrase with no name started a turn", provider.asked.isEmpty())
+            assertEquals("A phrase with no name started a turn", 1, provider.asked.size)
             note("no name in WAIT_NAME: no turn")
-            audio.say(parts, "Алфи.")
+            audio.say(parts, "Альфа.")
             robot.waitUntil { model.phone.state == TalkState.LISTEN }
             audio.say(parts, "Какая погода?")
-            robot.waitUntil { provider.asked == listOf("Какая погода?") }
-            note("name alone, then a phrase: one turn")
+            robot.waitUntil { provider.asked == listOf("Сколько времени?", "Какая погода?") }
+            note("name alone (the form «Альфа»), then a phrase: one turn")
             robot.waitUntil { model.phone.state == TalkState.FOLLOW }
             SystemClock.sleep(AFTER_REPLY_MS)
             audio.say(parts, "А завтра?")
-            robot.waitUntil { provider.asked.size == 2 }
+            robot.waitUntil { provider.asked.size == 3 }
             note("phrase in the follow time: one turn")
             robot.waitUntil { model.phone.state == TalkState.FOLLOW }
             val followAt = SystemClock.uptimeMillis()
@@ -146,14 +152,14 @@ class PhoneVoiceWorkflowTest {
             audio.say(parts, "А послезавтра?")
             robot.waitUntil { parts.heard.isEmpty() }
             SystemClock.sleep(500)
-            assertEquals(2, provider.asked.size)
+            assertEquals(3, provider.asked.size)
             scenario.onActivity { model.voice.settings.listenWay = ListenWay.ALWAYS }
             audio.say(parts, "Алфи.")
             robot.waitUntil { model.phone.state == TalkState.LISTEN }
             SystemClock.sleep(2_500)
             assertEquals("«Всегда» keeps recognition open", TalkState.LISTEN, model.phone.state)
             audio.say(parts, "А послезавтра?")
-            robot.waitUntil { provider.asked.size == 3 }
+            robot.waitUntil { provider.asked.size == 4 }
             note("ALWAYS: a phrase with no name after the follow time: one turn")
             assertEquals(provider.asked, decisions.asked.map { it.words })
         }
