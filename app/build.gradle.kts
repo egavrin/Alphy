@@ -78,6 +78,10 @@ val modelFiles = mapOf(
     "gigaam/tokens.txt" to (9_982L to "4af4f59269ff664ea6a55838b12fa0cb5e07bd5e019202b4d38b3fbc9275e923"),
     "gigaam/features.onnx" to (695_117L to "f6f070c0c6c9cc6ffe35088b900e8b7b0e4e121897c4f2c2d567d3911033137e"),
     "vad/silero_vad.onnx" to (2_204_103L to "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31"),
+    // The local decision model (tools/decisions/MODEL_JSON.md): the trained graph of stage D3 (4-bit weight blocks, id map inside) and the
+    // unchanged tokenizer.json of jhu-clsp/mmBERT-small.
+    "decisions/model.onnx" to (39_311_839L to "d0a2c1265e8913d02761ff722101dd52393a2159edaaec65a7868a128eed98dc"),
+    "decisions/tokenizer.json" to (17_525_329L to "197d4cc5406ee12cc50c8b5511f2393cc32d9db321545979ce041c1199178356"),
 ).mapKeys { layout.projectDirectory.file("src/main/assets/${it.key}") }
 val verifyModels by tasks.registering {
     inputs.files(modelFiles.keys)

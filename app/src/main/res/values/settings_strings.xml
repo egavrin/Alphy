@@ -18,6 +18,8 @@
     <string name="settings_licenses_gigaam">Распознавание речи GigaAM</string>
     <string name="settings_licenses_silero_vad">Конец фразы Silero VAD</string>
     <string name="settings_licenses_onnx">ONNX Runtime</string>
+    <string name="settings_licenses_mmbert">Модель решений: mmBERT-small</string>
+    <string name="settings_licenses_laya">Модель решений: Laya</string>
     <string name="ai_disclosure">Что получает %1$s</string>
     <string name="ai_available">Что доступно</string>
     <string name="ai_feature_chat">Ответы и мини-приложения</string>

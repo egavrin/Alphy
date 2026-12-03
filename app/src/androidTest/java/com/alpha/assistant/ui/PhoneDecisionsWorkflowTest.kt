@@ -1,0 +1,156 @@
+package com.alpha.assistant.ui
+
+import android.os.SystemClock
+import com.alpha.assistant.R
+import com.alpha.assistant.cloud.AiProvider
+import com.alpha.assistant.tools.withPlanStep
+import com.alpha.assistant.ui.TemplateTalk.Companion.SCREEN_REQUEST
+import com.alpha.assistant.voice.DecisionProof
+import com.alpha.assistant.voice.DecisionState
+import com.alpha.assistant.voice.FakeLiveTransport
+import com.alpha.assistant.voice.LiveProtocol.USER_COMMAND
+import com.alpha.assistant.voice.LiveProtocol.USER_STEP
+import com.alpha.assistant.voice.LiveProtocol.USER_VIEW
+import com.alpha.assistant.voice.PhoneDecisions
+import com.alpha.assistant.voice.ScriptedLocal
+import com.alpha.assistant.voice.TalkState
+import com.alpha.assistant.voice.VoiceEngineKind
+import com.alpha.assistant.voice.VoiceSettings
+import com.alpha.assistant.voice.answer
+import com.alpha.assistant.voice.localRecord
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * The local decision model in the voice mode on the phone (plan of the local decision model, D4 and D5): T4 a spoken command with no
+ * network, and T5 the block «Решения на телефоне» of «Голос». The shell, the bridge, and the stage are real; the audio, the recognizer,
+ * the voice, the chat, the local model, and the cloud decisions are scripted. No test reaches a paid service.
+ */
+class PhoneDecisionsWorkflowTest {
+    private val fixture = ShellFixture("phone-decisions")
+    private val robot = ShellRobot("phone-decisions")
+    private val audio = phoneAudio()
+    private val store = "phone-decisions-proof"
+
+    @Before fun clean() {
+        LiveVoiceBridge.classifierOffForApp = false
+        fixture.context.deleteSharedPreferences(store)
+        robot.shell("logcat -c")
+    }
+    @After fun remove() { fixture.remove(); fixture.context.deleteSharedPreferences(store) }
+
+    /**
+     * T4 and L5, L6: every local question is LOCAL after 300 agreeing answers, and the cloud fails as with no network. «Назад» on a stepped
+     * scene moves the step with no routing call and no cloud decision call (a sure command settles the phrase). A phrase
+     * under the limits gives no decision, and its turn goes on to the routing call. The model opens with the engine and closes at its end.
+     */
+    @Test fun aCommandActsWithNoNetwork() {
+        val local = ScriptedLocal { questions -> when (questions.words) {
+            BACK -> listOf(answer(USER_COMMAND, "back", 0.95), answer(USER_STEP, "none", 0.9), answer(USER_VIEW, "none", 0.9))
+            UNSURE -> listOf(answer(USER_COMMAND, "none", 0.4), answer(USER_STEP, "none", 0.3), answer(USER_VIEW, "none", 0.5))
+            else -> listOf(answer(USER_COMMAND, "none", 0.9), answer(USER_STEP, "none", 0.9), answer(USER_VIEW, "none", 0.9))
+        } }
+        val cloud = ScriptedDecisions(answers = { questions -> local.answers(questions)?.map { it.copy(confidence = 0.8) } })
+        val decisions = PhoneDecisions(local, cloud, DecisionProof(fixture.context, store, local.version))
+        repeat(DecisionProof.PROOF_ANSWERS) { runBlocking { decisions.decide(com.alpha.assistant.voice.PhraseQuestions(null, "x", null, emptyList())) } }
+        assertEquals(List(2) { DecisionState.LOCAL }, listOf(USER_COMMAND, USER_STEP).map { decisions.state(it) })
+        cloud.answers = { null }
+        local.calls.set(0)
+        val parts = ScriptedParts()
+        val talk = StreamTalk(listOf(LiveStageRig.stepped()))
+        val shell = TemplateShell(fixture, robot, FakeLiveTransport())
+        val log = ArrayList<String>()
+        withPlanStep(fixture.context, AiProvider.OPENAI, true) {
+            fixture.install(chat = talk, phoneVoice = phoneSetup(audio, parts, decisions))
+            fixture.launch().use { scenario ->
+                val model = checkNotNull(fixture.model)
+                robot.startPhone(scenario, model, audio)
+                assertEquals(1, local.opens.get())
+                audio.say(parts, "Алфи.")
+                robot.waitUntil { model.phone.state == TalkState.LISTEN }
+                audio.say(parts, SCREEN_REQUEST)
+                val scene = shell.shown(model)
+                // On the phone the voice walks the whole scene: the step is the last one when the reply ends.
+                robot.waitUntil(30_000) { model.phone.scene != null && parts.spoken.size >= STEPS.size }
+                robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW && shipSubject(shell.stored(model, scene.id)) == STEPS.last() }
+                SystemClock.sleep(AFTER_REPLY_MS)
+                assertEquals(STEPS.last(), shipSubject(shell.stored(model, scene.id)))
+                log += "scene shown and walked: ${parts.spoken}"
+                audio.say(parts, BACK)
+                robot.waitUntil(10_000) { shipSubject(shell.stored(model, scene.id)) == NAIL }
+                robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW }
+                assertEquals("«Назад» made a routing call", 0, talk.routed.count { it.decisionContext?.originalUserTurn?.text == BACK })
+                assertEquals("«Назад» made a cloud decision call", 0, cloud.asked.count { it.words == BACK })
+                log += "«Назад» with no network: step $NAIL, no routing call, no cloud decision call"
+                SystemClock.sleep(AFTER_REPLY_MS)
+                audio.say(parts, UNSURE)
+                robot.waitUntil(10_000) { talk.routed.any { it.decisionContext?.originalUserTurn?.text == UNSURE } }
+                assertEquals(1, cloud.asked.count { it.words == UNSURE })
+                log += "a phrase under the limits: the cloud call failed, the turn went on to the routing call"
+                scenario.onActivity { model.chooseAppListening(false); model.endLiveVoice() }
+                robot.waitUntil { local.closes.get() == 1 }
+            }
+        }
+        val lines = robot.shell("logcat -d -s AlphyVoice:I").lines().filter { "decisions " in it }.takeLast(4)
+        localRecord("t4-command-with-no-network", log + "Local calls: ${local.calls.get()}" + lines)
+        assertTrue(lines.any { "took=user_command+user_step cloud=false" in it })
+    }
+
+    /** T5 and L5: the block shows the state and the counts of each question and the trial mark; the switch and the reset change the proof. */
+    @Test fun theSettingsBlockShowsTheProof() {
+        val local = ScriptedLocal(trained = false) { listOf(answer(USER_COMMAND, "next", 0.9), answer(USER_STEP, "2", 0.9), answer(USER_VIEW, "none", 0.9)) }
+        var turn = 0
+        val cloud = ScriptedDecisions(answers = { listOf(answer(USER_COMMAND, "next", 0.8), answer(USER_STEP, if (turn % 2 == 0) "2" else "1", 0.8),
+            answer(USER_VIEW, "none", 0.8)) })
+        val decisions = PhoneDecisions(local, cloud, DecisionProof(fixture.context, store, local.version))
+        repeat(5) { turn = it; runBlocking { decisions.decide(com.alpha.assistant.voice.PhraseQuestions("scene", "x", null, emptyList())) } }
+        fixture.install(phoneVoice = phoneSetup(audio, ScriptedParts(), decisions))
+        VoiceSettings(fixture.context, fixture.voiceStore).engine = VoiceEngineKind.PHONE
+        fixture.launch().use { scenario ->
+            val model = checkNotNull(fixture.model)
+            robot.waitUntil { !model.loading }
+            robot.openDrawer(scenario)
+            robot.click(robot.text(R.string.settings))
+            robot.awaitDrawerClosed(scenario)
+            robot.waitUntil { robot.composed(scenario, "settings-pane") }
+            robot.click(robot.text(R.string.settings_voice))
+            // The block is inside the closed block «Проверка».
+            robot.reveal(robot.text(R.string.voice_check))
+            robot.click(robot.text(R.string.voice_check))
+            robot.reveal(robot.text(R.string.local_decisions))
+            val shadow = robot.text(R.string.local_decisions_shadow)
+            val command = robot.text(R.string.local_decisions_question, robot.text(R.string.local_decisions_user_command), shadow, 5, 5)
+            val step = robot.text(R.string.local_decisions_question, robot.text(R.string.local_decisions_user_step), shadow, 5, 3)
+            robot.reveal(command)
+            assertTrue(robot.composedText(scenario, command))
+            assertTrue(robot.composedText(scenario, step))
+            assertTrue(robot.composedText(scenario, robot.text(R.string.local_decisions_trial)))
+            robot.reveal(robot.text(R.string.local_decisions_switch))
+            robot.click(robot.text(R.string.local_decisions_switch))
+            robot.waitUntil { !DecisionProof(fixture.context, store, local.version).on }
+            robot.waitUntil { robot.composedText(scenario, robot.text(R.string.local_decisions_off)) }
+            robot.click(robot.text(R.string.local_decisions_switch))
+            robot.waitUntil { DecisionProof(fixture.context, store, local.version).on }
+            robot.reveal(robot.text(R.string.local_decisions_reset))
+            robot.click(robot.text(R.string.local_decisions_reset))
+            robot.waitUntil { DecisionProof(fixture.context, store, local.version).compared(USER_STEP) == 0 }
+            val reset = robot.text(R.string.local_decisions_question, robot.text(R.string.local_decisions_user_step), shadow, 0, 0)
+            robot.waitUntil { robot.composedText(scenario, reset) }
+            assertFalse(robot.composedText(scenario, step))
+        }
+        localRecord("t5-settings-block", listOf("Shown: «${robot.text(R.string.local_decisions_question, robot.text(R.string.local_decisions_user_command),
+            robot.text(R.string.local_decisions_shadow), 5, 5)}», the trial mark; the switch stored off and on; the reset showed 0 of 0"))
+    }
+
+    private companion object {
+        const val UNSURE = "А почему так получается?"
+        const val BACK = "Назад"
+        /** A person answers after the end of a reply, past the own-speech margin of the engine. */
+        const val AFTER_REPLY_MS = 600L
+    }
+}

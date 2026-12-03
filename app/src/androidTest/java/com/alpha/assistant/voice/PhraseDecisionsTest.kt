@@ -53,6 +53,21 @@ class PhraseDecisionsTest {
         }
     }
 
+    /** L3: a phrase with [PhraseQuestions.only] sends only those questions, to Jev and to the OpenAI Decisions model. */
+    @Test fun onlyTheNamedQuestionsGoToTheCloud() {
+        val only = offer.only(setOf(LiveProtocol.USER_OFFER, LiveProtocol.USER_PICK))
+        LoopbackServer { _, output -> output.jsonResponse(JSONObject().put("answers", JSONObject())) }.use { server ->
+            runBlocking { CloudDecisions({ "ts-test-only" }, { null }, Endpoints { server.url }).decide(only) }
+            assertEquals(setOf(LiveProtocol.USER_OFFER, LiveProtocol.USER_PICK), JSONObject(server.requests.single().body).getJSONObject("questions").keys().asSequence().toSet())
+        }
+        LoopbackServer { _, output -> output.jsonResponse(JSONObject().put("answers", JSONArray())) }.use { server ->
+            runBlocking { CloudDecisions({ null }, { "sk-test-only" }, Endpoints { server.url }).decide(only) }
+            val asked = JSONObject(server.requests.single().body).getJSONArray("questions")
+            assertEquals(setOf(LiveProtocol.USER_OFFER, LiveProtocol.USER_PICK), (0 until asked.length()).map { asked.getJSONObject(it).getString("name") }.toSet())
+        }
+        assertEquals(setOf(LiveProtocol.USER_COMMAND, LiveProtocol.USER_STEP, LiveProtocol.USER_VIEW, LiveProtocol.USER_OFFER, LiveProtocol.USER_PICK), offer.names)
+    }
+
     /** A failed Jev call gives no decisions: the turn goes on with the routing call alone. With no key, no call goes out. */
     @Test fun failureAndNoKeyGiveNoDecisions() {
         LoopbackServer { _, output -> output.jsonResponse(JSONObject(), 500) }.use { server ->

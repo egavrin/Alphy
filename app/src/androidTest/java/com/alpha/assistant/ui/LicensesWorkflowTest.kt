@@ -28,6 +28,9 @@ class LicensesWorkflowTest {
             robot.waitFor("three.js")
             robot.waitUntil { robot.texts().any { it.contains("Permission is hereby granted, free of charge") } }
             assertTrue(robot.texts().none { it.contains("Alphy test drawing") })
+            // The base model and the head of the local decision model.
+            // The licence texts are taller than the screen, so the check reads the composition, not the visible nodes.
+            for (title in listOf("Модель решений: mmBERT-small", "Модель решений: Laya")) robot.waitUntil { robot.composedText(scenario, title) }
         }
     }
 }

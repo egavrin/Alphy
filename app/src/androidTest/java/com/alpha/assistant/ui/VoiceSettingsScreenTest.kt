@@ -204,7 +204,37 @@ class VoiceSettingsScreenTest {
         evidence("check-block.txt").writeText(lines.joinToString("\n", postfix = "\n"))
     }
 
+    /**
+     * «Решения на телефоне» is inside the closed block «Проверка», after the other check tools, only with the engine on the phone. It lists
+     * the questions that the phone may answer, with the real model.json: no «Поиск фото».
+     */
+    @Test fun decisionsBlockIsInsideTheCheck() {
+        fixture.install()
+        val lines = ArrayList<String>()
+        fixture.launch().use { scenario ->
+            openVoice(scenario)
+            assertFalse(robot.composedText(scenario, DECISIONS))
+            robot.reveal("Проверка")
+            robot.click("Проверка")
+            robot.reveal(DECISIONS)
+            robot.waitUntil { DECISIONS in rows(scenario) }
+            val texts = rows(scenario)
+            lines += "Phone, «Проверка» open: $texts"
+            assertTrue("after the voice sample", texts.indexOf(DECISIONS) > texts.indexOf("Нажмите «Прослушать», и здесь появится время голоса."))
+            assertEquals(listOf("Команды шагов", "Номер шага", "Ответ на подсказку"),
+                texts.filter { it.matches(Regex("^[^:]+: (проверка|на телефоне|в облаке)\\. Сравнено \\d+, совпало \\d+\\.$")) }.map { it.substringBefore(":") })
+            assertFalse(texts.any { it.startsWith("Поиск фото") })
+            robot.reveal(GPT_LIVE, forward = false)
+            robot.click(GPT_LIVE)
+            robot.waitUntil { VoiceSettings(fixture.context, fixture.voiceStore).engine == VoiceEngineKind.GPT_LIVE }
+            robot.waitUntil { DECISIONS !in rows(scenario) }
+            lines += "GPT-Live, «Проверка» open: ${rows(scenario)}"
+        }
+        evidence("decisions-block.txt").writeText(lines.joinToString("\n", postfix = "\n"))
+    }
+
     private companion object {
+        const val DECISIONS = "Решения на телефоне"
         const val PHONE = "На телефоне · русский и английский"
         const val GPT_LIVE = "GPT-Live · другие языки, платно"
     }

@@ -1,0 +1,174 @@
+{
+ "format": 1,
+ "version": "d3-s6-l14-noctx-avg-q4-2026-12-03",
+ "name": "Local decision model of stage D3: mmBERT-small, 14 of 22 layers, Laya head, trained on DeepSeek labels; 4-bit weight blocks (MatMulNBits, GatherBlockQuantized; ONNX domain com.microsoft); embedding table of 57459 rows, id map inside the graph.",
+ "trained": true,
+ "files": {
+  "graph": "model.onnx",
+  "tokenizer": "tokenizer.json",
+  "id_map": null
+ },
+ "tokens": {
+  "cls": "<bos>",
+  "sep": "<eos>",
+  "mask": "<mask>",
+  "pad": "<pad>",
+  "unk": "<unk>"
+ },
+ "text_replace": {
+  "<mask>": " "
+ },
+ "temperature": 1.0,
+ "packing": "one_row",
+ "lengths": {
+  "row": 512
+ },
+ "slots": {
+  "hint": {
+   "max_chars": 200
+  }
+ },
+ "row": [
+  {
+   "token": "cls"
+  },
+  {
+   "questions": true
+  },
+  {
+   "token": "sep"
+  },
+  {
+   "text": [
+    "{words}"
+   ],
+   "max": 32
+  },
+  {
+   "token": "sep"
+  },
+  {
+   "text": [
+    "{hint}"
+   ],
+   "max": 80,
+   "end": "sep"
+  }
+ ],
+ "block": {
+  "head_end": null,
+  "option": "{value}",
+  "described_option": "{text}"
+ },
+ "graph": {
+  "input_ids": "input_ids",
+  "attention_mask": "attention_mask",
+  "marker_pos": "marker_pos",
+  "marker_mask": "marker_mask",
+  "qtype": "qtype",
+  "logits": "logits",
+  "qtype_value": 0
+ },
+ "questions": [
+  {
+   "name": "user_command",
+   "needs": [
+    "scene"
+   ],
+   "limit": 0.9988046246870736,
+   "head": "command",
+   "step_values": false,
+   "options": [
+    {
+     "value": "next",
+     "text": null
+    },
+    {
+     "value": "continue",
+     "text": null
+    },
+    {
+     "value": "back",
+     "text": null
+    },
+    {
+     "value": "repeat",
+     "text": null
+    },
+    {
+     "value": "go_to",
+     "text": "go to"
+    },
+    {
+     "value": "none",
+     "text": null
+    }
+   ],
+   "local": true
+  },
+  {
+   "name": "user_step",
+   "needs": [
+    "scene"
+   ],
+   "limit": 0.9888965921687194,
+   "head": "step",
+   "step_values": true,
+   "options": [
+    {
+     "value": "none",
+     "text": null
+    }
+   ],
+   "local": true
+  },
+  {
+   "name": "user_offer",
+   "needs": [
+    "hint"
+   ],
+   "limit": 0.9959899017311898,
+   "head": "offer",
+   "step_values": false,
+   "options": [
+    {
+     "value": "accept",
+     "text": null
+    },
+    {
+     "value": "refuse",
+     "text": null
+    },
+    {
+     "value": "none",
+     "text": null
+    }
+   ],
+   "local": true
+  },
+  {
+   "name": "user_view",
+   "needs": [],
+   "limit": 0.9980286790509635,
+   "head": "photos",
+   "step_values": false,
+   "options": [
+    {
+     "value": "photos",
+     "text": null
+    },
+    {
+     "value": "none",
+     "text": null
+    }
+   ],
+   "local": false
+  }
+ ],
+ "embedding": {
+  "rows": 57459,
+  "kept": "ids 0-4, byte tokens, Cyrillic-only tokens, ASCII-only tokens with id < 50000",
+  "other_ids": "the row of <unk>",
+  "id_map": "inside the graph (Gather of an int32 table): input_ids are tokenizer ids"
+ }
+}

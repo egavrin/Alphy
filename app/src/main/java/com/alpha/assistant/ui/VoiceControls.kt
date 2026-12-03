@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.testTag
 import com.alpha.assistant.voice.VoiceEngineKind
 import com.alpha.assistant.voice.LocalRun
 import com.alpha.assistant.voice.silero
+import com.alpha.assistant.voice.PhoneDecisions
 
 @Composable fun VoiceVisibility(voice: VoiceSession) {
     val context = LocalContext.current
@@ -184,8 +185,8 @@ import com.alpha.assistant.voice.silero
 
 /**
  * «Настройки» → «Голос» (the screen that the owner approved on 2026-12-03): «Голосовой режим», «Голос ассистента» with «Прослушать» for the
- * engine on the phone, «Кто слушает», «Когда слушать» with its switch for the engine on the phone, and the closed block «Проверка». The next
- * start of the voice mode takes each choice.
+ * engine on the phone, «Кто слушает», «Когда слушать» with its switch for the engine on the phone, and the closed block «Проверка» (with
+ * «Решения на телефоне» last for the engine on the phone). The next start of the voice mode takes each choice.
  */
 @Composable
 internal fun VoiceSettingsScreen(model: ShellViewModel) {
@@ -247,6 +248,7 @@ internal fun VoiceSettingsScreen(model: ShellViewModel) {
                     }
                     Text(stringResource(R.string.voice_silero_load, run.loadMs))
                 }
+                model.phoneDecisions?.let { LocalDecisionsBlock(it) }
             }
         }
     }
@@ -292,6 +294,38 @@ private fun RecognitionSample(model: ShellViewModel) {
             Text(stringResource(R.string.voice_local_audio, run.audioMs))
             Text(stringResource(R.string.voice_local_load, run.loadMs))
         }
+    }
+}
+
+/**
+ * «Решения на телефоне» (local decision model, L5): the state and the counts of each question of the local model, the median time of the
+ * model, the trial mark, the switch that sends all to the cloud, and the reset of the proof. The values are read when the block shows.
+ */
+@Composable
+private fun LocalDecisionsBlock(decisions: PhoneDecisions) {
+    var shown by remember(decisions) { mutableIntStateOf(0) }
+    var on by remember(decisions) { mutableStateOf(decisions.proof.on) }
+    Text(stringResource(R.string.local_decisions), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.local_decisions_note), style = MaterialTheme.typography.bodySmall)
+    if (!decisions.trained) Text(stringResource(R.string.local_decisions_trial), style = MaterialTheme.typography.bodySmall)
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(on, role = Role.Switch) { decisions.proof.on = it; on = it },
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.local_decisions_switch), Modifier.weight(1f))
+        Switch(on, onCheckedChange = null)
+    }
+    if (!on) Text(stringResource(R.string.local_decisions_off), Modifier.then(PoliteLiveRegion), style = MaterialTheme.typography.bodySmall)
+    val names = mapOf("user_command" to R.string.local_decisions_user_command, "user_step" to R.string.local_decisions_user_step,
+        "user_offer" to R.string.local_decisions_user_offer).mapValues { stringResource(it.value) }
+    val states = listOf(R.string.local_decisions_shadow, R.string.local_decisions_local, R.string.local_decisions_cloud).map { stringResource(it) }
+    key(shown) {
+        Column(Modifier.then(PoliteLiveRegion)) {
+            for (name in decisions.questions) Text(stringResource(R.string.local_decisions_question, names[name] ?: name,
+                states[decisions.state(name).ordinal], decisions.proof.compared(name), decisions.proof.agreed(name)))
+            Text(decisions.medianMs?.let { stringResource(R.string.local_decisions_time, it) } ?: stringResource(R.string.local_decisions_no_time))
+        }
+    }
+    OutlinedButton(onClick = { decisions.proof.reset(); shown++ }, shape = MaterialTheme.shapes.small) {
+        Text(stringResource(R.string.local_decisions_reset))
     }
 }
 

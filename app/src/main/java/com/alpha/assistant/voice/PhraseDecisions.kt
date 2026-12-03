@@ -17,13 +17,28 @@ import java.util.concurrent.TimeUnit
 
 /**
  * The open questions of one finished phrase (E5): the scene item text of the bridge, the words, and the hint and the two options of an
- * offer that waits. They are the questions of the input trigger of [LiveProtocol.triggers].
+ * offer that waits. They are the questions of the input trigger of [LiveProtocol.triggers]. With [only], a source asks only those questions.
  */
-internal class PhraseQuestions(val scene: String?, val words: String, val hint: String?, val options: List<String>)
+internal class PhraseQuestions(val scene: String?, val words: String, val hint: String?, val options: List<String>,
+    val only: Set<String>? = null) {
+    fun only(names: Set<String>) = PhraseQuestions(scene, words, hint, options, names)
+    /** The names of the questions of this phrase: those of the input trigger, or [only]. */
+    val names: Set<String> get() = inputQuestions(hint, options).let { asked -> (0 until asked.length()).map { asked.getJSONObject(it).getString("name") } }
+        .filter { only == null || it in only }.toSet()
+}
 
-/** The decisions on one finished phrase (split voice design, section 9). Null for a failure or with no service. */
+/** The questions of the input trigger of [LiveProtocol.triggers]: the words of the person. */
+internal fun inputQuestions(hint: String?, options: List<String>): JSONArray =
+    LiveProtocol.triggers(hint, options).getJSONObject(0).getJSONObject("decisions").getJSONArray("questions")
+
+/**
+ * The decisions on one finished phrase (split voice design, section 9). Null for a failure or with no service. The engine on the phone
+ * calls [open] when it starts and [close] when it ends, so a source with a model on the phone holds it only while the mode runs.
+ */
 internal fun interface DecisionSource {
     suspend fun decide(questions: PhraseQuestions): List<ClassifierAnswer>?
+    fun open() {}
+    fun close() {}
 }
 
 /**
@@ -46,7 +61,9 @@ internal class CloudDecisions(private val typesafeKey: suspend () -> String?, pr
             questions.scene?.let { put(message(it)) }
             put(message(questions.words))
         }
-        val asked = inputQuestions(questions.hint, questions.options)
+        val asked = inputQuestions(questions.hint, questions.options).let { all ->
+            JSONArray((0 until all.length()).map { all.getJSONObject(it) }.filter { questions.only == null || it.getString("name") in questions.only })
+        }
         runCatching {
             typesafeKey()?.let { key -> return@runCatching jev(key, state, asked, questions.hint) }
             openAiKey()?.let { key -> openAi(key, state, asked) }
@@ -54,10 +71,6 @@ internal class CloudDecisions(private val typesafeKey: suspend () -> String?, pr
     }
 
     private fun message(text: String) = JSONObject().put("type", "message").put("role", "user").put("content", text)
-
-    /** The questions of the input trigger of [LiveProtocol.triggers]: the words of the person. */
-    private fun inputQuestions(hint: String?, options: List<String>): JSONArray =
-        LiveProtocol.triggers(hint, options).getJSONObject(0).getJSONObject("decisions").getJSONArray("questions")
 
     /**
      * The Jev form of [asked]: each value is a criterion. The offer question and the value continue take the tuned wording v3 of stage 0

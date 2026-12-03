@@ -146,6 +146,67 @@ The name with a question opens the voice mode with that question as its first tu
 Data of the engine on the phone: no microphone audio leaves the phone. The text of each phrase goes to the chat model of the account, as a typed request does,
 and to Jev (or to the OpenAI Decisions model) with the scene text of the stage. The Typesafe key has its own consent line. GPT-Live has no cost with this engine.
 
+### Decisions on the phone
+
+A small decision model in the APK (`assets/decisions/`, `voice/LocalDecisions.kt`) can answer three questions of a phrase of the engine on the phone:
+`user_command`, `user_step`, and `user_offer`. Each other question goes to the cloud (Jev or the OpenAI Decisions model): `user_pick`, and `user_view` (photos).
+The plan is `docs/superpowers/plans/2026-12-03-local-decision-model.md` (stages D4 and D5).
+
+The model (version `d3-s6-l14-noctx-avg-q4-2026-12-03`, round 1 of the training):
+
+- mmBERT-small as the base with a Laya head, 14 of the 22 encoder layers, an embedding table of 57,459 rows with the id map inside the graph.
+- 4-bit weight blocks (`MatMulNBits`, `GatherBlockQuantized` of the ONNX domain `com.microsoft`). ONNX Runtime Android 1.32.0 loads and runs the graph.
+- Files: `model.onnx` 39.3 MB, `tokenizer.json` 17.5 MB (the unchanged tokenizer of mmBERT-small), and `model.json`. The debug APK grows by about 45 MB.
+- One row holds the blocks of all questions whose slots have values: `[CLS] blocks [SEP] words (32 tokens at most) [SEP] hint (80 tokens at most) [SEP]`.
+  The scene only decides which questions are asked and gives the count of steps. The photos block stays in the row, because the model was trained with it.
+
+The measured share of taken answers and of wrong takes, on the test set of round 1 (359 sure items), with the limits of `model.json`:
+
+| Question | Taken | Wrong takes |
+| --- | --- | --- |
+| `user_command` | 64% (84 of 132) | 0.8% (1) |
+| `user_offer` (hint answers) | 49% (67 of 137) | 0% |
+| `user_step` | 17% (6 of 36) | 0% |
+| `user_view` (photos) | 70% (38 of 54) | 5.6% (3): failed its bar, so the phone does not take it |
+
+These are test set numbers of round 1, not numbers of real use. The proof on the phone decides what each question does in real use.
+
+- `model.json` beside the model holds all that can change: the row form, the heads, the values, the limit of each question, the questions that the phone may take
+  (`"local": true`), the graph names, the file names, and the mark `trained`. Its form is `tools/decisions/MODEL_JSON.md`. A new model with the same form needs no
+  Kotlin change, only new files and their size and SHA-256 in `verifyModels`.
+- The tokenizer (`voice/BpeTokenizer.kt`) reads `tokenizer.json` and gives the ids of the Python `tokenizers` library.
+- The model loads on its own worker when the engine starts and goes when the engine ends. Until it is ready, the cloud answers alone.
+- Each question that the phone may take has a state (`voice/PhoneDecisions.kt`):
+  - SHADOW (the start): both answer, the cloud answer acts. Each local answer at or over its limit is compared with the cloud answer.
+  - LOCAL: the phone answers at or over the limit, the cloud under it.
+  - CLOUD: the question failed the proof and stays in the cloud.
+- The proof: after 300 compared answers (`DecisionProof.PROOF_ANSWERS`), a question with at least 97% agreement (`PROOF_PERCENT`) moves to LOCAL, else to CLOUD.
+  The counts and the states are in the preferences file `alpha_local_decisions` under the `version` of `model.json`, so a new model starts its proof again. They hold numbers only.
+- A `go_to` command of the phone acts only when the phone also takes the step answer (LOCAL, at or over its limit) and that answer is not `none`.
+  Else the command question of that phrase goes to the cloud. In SHADOW, such a `go_to` is not compared.
+- A taken LOCAL answer that settles the phrase (a command other than `none`, or `accept` or `refuse` to a hint) acts at once with no cloud decision call, and the other open questions (photos too) get no answer for that phrase.
+- When every open question that the phone may take is LOCAL, the phone answers first. The cloud then gets only the photos question and the questions under their limits.
+  Else the phone and the cloud run at once. With no network, the sure LOCAL answers still act. With none, the phrase has no decision and the turn goes on.
+- A LOCAL question whose slots a phrase does not have (for example a question that needs a scene) is asked of no one for that phrase.
+- `trained: false` marks a trial model: every question stays in SHADOW.
+- «Голос» → «Проверка» → «Решения на телефоне» (last in the closed block, only with the engine on the phone): the state and the counts of each question, the median
+  time of the model in this run of the app, the trial mark, the switch «Решать на телефоне» (off: every question goes to the cloud), and «Начать проверку заново».
+- The log tag `AlphyVoice` gets one line for each phrase: `decisions local_ms=… took=… cloud=… agree=… differ=…` (the local time, the questions that the phone took,
+  whether a cloud call ran, and the compared answers). No text of the phrase.
+- The licenses of mmBERT-small and of Laya are on the screen «Лицензии».
+
+Limits:
+
+- The 4-bit graph gives other numbers with other CPU kernels. On the arm64 emulator and on an Apple M4, ONNX Runtime uses the KleidiAI kernels, and the app equals
+  the reference within 0.0001. Without KleidiAI, the same graph differs by up to 0.22 in a probability, and 19 of 892 takes differ on the test inputs.
+  The limits sit at a probability of about 0.99 or more, so a phone with other kernels can take other answers. Not checked on a phone.
+- On the emulator: about 1.7 s to load, and a median of 9 ms for a phrase with its questions. Not measured on a phone.
+- The photos question is in the row but the phone never takes it: a phrase that the phone does not settle makes a cloud call for it.
+- The phone answers before the cloud call starts, so a phrase that goes to the cloud waits the local time (about 9 ms on the emulator) longer.
+- A scene with a waiting hint is not in the test set of round 1, so its share and its wrong takes are not measured.
+- The median time shows only after a phrase in this run of the app. The limit of each question in `model.json` must be at or over the line at which the bridge acts
+  on that answer.
+
 ### Availability
 
 - The voice mode exists only when the account provider is OpenAI, for both engines: the composer shows «Голосовой режим» only for an OpenAI account (`ui/Composer.kt`).

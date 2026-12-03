@@ -91,7 +91,11 @@ import com.alpha.assistant.voice.LiveTransport
 import com.alpha.assistant.voice.LiveVoiceSession
 import com.alpha.assistant.voice.AppKeyWord
 import com.alpha.assistant.voice.CloudDecisions
+import com.alpha.assistant.voice.DecisionProof
 import com.alpha.assistant.voice.DecisionSource
+import com.alpha.assistant.voice.LocalDecisions
+import com.alpha.assistant.voice.ModelSpec
+import com.alpha.assistant.voice.PhoneDecisions
 import com.alpha.assistant.voice.GigaamModel
 import com.alpha.assistant.voice.LiveAudio
 import com.alpha.assistant.voice.LivePhase
@@ -237,10 +241,17 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         { AndroidLiveAudio(application) }, { keys.account().getOrNull() }, Endpoints.PRODUCTION)
     private val phoneSetup = phoneVoice ?: PhoneVoiceSetup({ AndroidLiveAudio(application, SileroVoice.SAMPLE_RATE) },
         { withVoice -> ModelParts(application, withVoice) },
-        CloudDecisions({ typesafeKeys.serviceKey() }, { keys.account().getOrNull()?.takeIf { it.provider == AiProvider.OPENAI }?.key }, Endpoints.PRODUCTION))
+        CloudDecisions({ typesafeKeys.serviceKey() }, { keys.account().getOrNull()?.takeIf { it.provider == AiProvider.OPENAI }?.key }, Endpoints.PRODUCTION)
+            .let { cloud ->
+                // The local decision model of the assets beside the cloud (local decision model, L3); with no readable model.json, the cloud alone.
+                ModelSpec.read(application)?.let { spec ->
+                    PhoneDecisions(LocalDecisions(application, spec), cloud, DecisionProof(application, DecisionProof.STORE, spec.version)) } ?: cloud
+            })
     /** The voice mode on the phone (split voice design): no GPT-Live, the models of the phone, and Jev for the decisions. */
     private val phoneEngine = PhoneVoiceEngine(application, viewModelScope, phoneSetup.audio, { phoneSetup.parts(true) }, phoneSetup.decisions,
         { voice.settings.listenWay }, { voice.settings.liveVoice.silero }, phoneSetup.timing)
+    /** The decisions of the engine on the phone with the local model, for «Решения на телефоне» of «Голос». */
+    internal val phoneDecisions: PhoneDecisions? get() = phoneSetup.decisions as? PhoneDecisions
     /** The engine of the voice mode: «Голосовой режим» at the last start (E2). */
     internal var liveVoice: VoiceEngine by mutableStateOf(gptLive); private set
     /** «Голосовой режим» and «Слушать «Альфи» на экране чата», as state for the screens (E2, E16). */

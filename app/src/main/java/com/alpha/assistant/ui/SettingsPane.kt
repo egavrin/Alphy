@@ -286,7 +286,7 @@ private fun kindLabel(kind: EventKind) = when (kind) {
 
 /**
  * The licences of the content of the app (views plan R8): the credit of the textures of the stored scenes of the content base, and the
- * licence of three.js (assets/threejs/THREE-LICENSE.txt), the Silero voice, GigaAM, Silero VAD, and ONNX Runtime (assets/licenses). CC BY 4.0 and CC BY-NC-SA 4.0
+ * licence of three.js (assets/threejs/THREE-LICENSE.txt), the Silero voice, GigaAM, Silero VAD, ONNX Runtime, mmBERT-small, and Laya (assets/licenses). CC BY 4.0 and CC BY-NC-SA 4.0
  * need a visible credit.
  */
 @Composable
@@ -309,7 +309,8 @@ private fun LicenseSettings() {
     }
     // The Silero voice (CC BY-NC-SA 4.0 needs the credit and the licence), the speech recognition models (MIT), and their runtime.
     for ((title, file) in listOf(R.string.settings_licenses_silero to "licenses/silero-models.txt", R.string.settings_licenses_gigaam to "licenses/gigaam.txt",
-        R.string.settings_licenses_silero_vad to "licenses/silero-vad.txt", R.string.settings_licenses_onnx to "licenses/onnxruntime.txt")) {
+        R.string.settings_licenses_silero_vad to "licenses/silero-vad.txt", R.string.settings_licenses_onnx to "licenses/onnxruntime.txt",
+        R.string.settings_licenses_mmbert to "licenses/mmbert.txt", R.string.settings_licenses_laya to "licenses/laya.txt")) {
         val license by produceState("", file) {
             value = withContext(Dispatchers.IO) { context.assets.open(file).use { it.readBytes().decodeToString() } }
         }

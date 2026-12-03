@@ -71,4 +71,20 @@
     <!-- The work card of the stage while a hand-off searches or builds a screen, with its subject (plan "one scene", decision 21). -->
     <string name="stage_work_search">Ищу: %s</string>
     <string name="stage_work_build">Собираю экран: %s</string>
+    <!-- «Решения на телефоне» of «Голос»: the local decision model of the engine on the phone and the proof of each question. -->
+    <string name="local_decisions">Решения на телефоне</string>
+    <string name="local_decisions_note">Небольшая модель на телефоне отвечает на простые вопросы голосового режима: команды шагов, номер шага, ответ на подсказку. Поиск фото всегда решает облако. Сначала она только сравнивает свои ответы с облаком. Вопрос переходит на телефон после 300 уверенных ответов, из которых не меньше 97% совпали с облаком. Текст фраз не сохраняется.</string>
+    <string name="local_decisions_trial">Сейчас стоит пробная модель: она не обучена, поэтому все вопросы остаются в проверке.</string>
+    <string name="local_decisions_switch">Решать на телефоне</string>
+    <string name="local_decisions_off">Модель выключена: все вопросы решает облако.</string>
+    <string name="local_decisions_question">%1$s: %2$s. Сравнено %3$d, совпало %4$d.</string>
+    <string name="local_decisions_shadow">проверка</string>
+    <string name="local_decisions_local">на телефоне</string>
+    <string name="local_decisions_cloud">в облаке</string>
+    <string name="local_decisions_user_command">Команды шагов</string>
+    <string name="local_decisions_user_step">Номер шага</string>
+    <string name="local_decisions_user_offer">Ответ на подсказку</string>
+    <string name="local_decisions_time">Время модели на фразу (медиана): %d мс</string>
+    <string name="local_decisions_no_time">Время модели: замеров ещё нет.</string>
+    <string name="local_decisions_reset">Начать проверку заново</string>
 </resources>

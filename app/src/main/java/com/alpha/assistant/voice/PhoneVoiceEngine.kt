@@ -173,6 +173,8 @@ internal class PhoneVoiceEngine(
         replyOpen = false; onset = null; stops = 0; clock = null; speech = ""; newest = null
         blocks = Channel(Channel.UNLIMITED)
         active = true; status = ""; phase = LivePhase.CONNECTING
+        // A local decision model loads beside the models of the mode and gives no answer until it is ready.
+        decisions.open()
         scope.launch {
             try {
                 val loaded = withContext(Dispatchers.IO) { parts().also { it.open() } }
@@ -549,6 +551,7 @@ internal class PhoneVoiceEngine(
         val jobs = listOfNotNull(listenJob, playJob)
         listenJob = null; playJob = null
         device?.close()
+        decisions.close()
         // The models go when both workers stopped, as a recognition or a sentence can still run on them.
         if (loaded != null) scope.launch(Dispatchers.IO) { jobs.forEach { it.cancelAndJoin() }; loaded.close() }
         refresh()
