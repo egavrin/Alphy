@@ -15,6 +15,13 @@ It does not add a medical diagnosis, medicine, dose, date, or claimed source ret
 
 The single-scenario runner fixes every ADB command to `emulator-5556`.
 For the instrumentation suite, use `run.py suite --serial SERIAL --label LABEL` to select an owned emulator explicitly.
+A full suite run leaves out each test with `@SeparateDeviceSet`.
+`run.py suite` sets the suite device state also for named targets, so it cannot run these tests.
+Run each of them with `adb -s SERIAL shell am instrument -w -e class CLASS#METHOD` after its device setup:
+
+- A camera (`DeviceCapabilityUiWorkflowTest`, `ToolVideoPlaybackWorkflowTest`, and `PhoneCameraWorkflowTest`): run `pm grant com.alpha.assistant android.permission.CAMERA` before the tests. Run `pm revoke com.alpha.assistant android.permission.CAMERA` after them.
+- The network off (`AgentAutomationWorkflowTest`): run `svc wifi disable` and `svc data disable`. Wait until `dumpsys connectivity` shows `Active default network: none`. Run `appops set com.alpha.assistant SCHEDULE_EXACT_ALARM allow`. The app must have no saved AI key. After the test, run `appops set com.alpha.assistant SCHEDULE_EXACT_ALARM default`, `svc wifi enable`, and `svc data enable`.
+
 The runner has no clear, uninstall, unqualified ADB, or connected-device Gradle command.
 The pre-existing emulator `emulator-5554` must remain untouched.
 Build and explicitly replace-install the APKs before a run:

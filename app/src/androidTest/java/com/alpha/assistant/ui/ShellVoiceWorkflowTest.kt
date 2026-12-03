@@ -33,6 +33,8 @@ class ShellVoiceWorkflowTest {
             robot.click(robot.text(R.string.settings))
             robot.awaitDrawerClosed(scenario)
             robot.click(robot.text(R.string.settings_voice))
+            // The voice and listener choices (Alpha 43, 45) put the start button below the first screen.
+            robot.reveal(robot.text(R.string.voice_start))
             robot.click(robot.text(R.string.voice_start))
             val model = checkNotNull(fixture.model)
             robot.waitFor(robot.text(R.string.voice_stop))

@@ -110,7 +110,7 @@ class SurfaceStyleWorkflowTest {
      * A text on a filled shape reads in both themes (the dark scheme sheets of 2026-11-30: the light label of a darker accent box was dark on
      * dark). The kit gives such a text one role for both themes (draw.js commandsOf), and a role changes its lightness with the theme. When the
      * text or the shape has a role color and their contrast is under 4.5 to 1, the drawer takes the ink or the surface of the theme, whichever
-     * reads better. A hex text on a hex shape is the choice of its producer and stays.
+     * reads better. A faint hex text on a hex shape takes a color that reads too (S4 of docs/superpowers/plans/2026-12-01-system-fixes.md).
      */
     @Test fun aTextOnAShapeOfARoleReadsInBothThemes() {
         val night = com.alpha.assistant.ui.AlphaStyle.dark.stage
@@ -136,9 +136,8 @@ class SurfaceStyleWorkflowTest {
         for (fill in listOf("accent", "accent-1", "default")) assertTrue("light, surface on $fill stays", keeps(light, fill, "surface"))
         assertTrue("light, default on accent+2 stays", keeps(light, "accent+2", "default"))
         assertTrue("dark, surface on accent stays", keeps(dark, "accent", "surface"))
-        // Hex on hex is the choice of the producer.
-        val own = drawn(box("#444444"), word("#555555"), roles = dark)
-        assertTrue("hex on hex stays", pixels(own, 30 until 170).any { it == 0xFF555555.toInt() })
+        // S4: a faint label gets a color that reads, hex on hex too (the host moves each faint model label).
+        assertTrue("hex on hex reads: ${reads(dark, "#444444", "#555555")}", reads(dark, "#444444", "#555555") >= 4.5)
         // A word beside a disk, in the corner of its bounding box, does not stand on the disk: it keeps the ink that reads on the card.
         val disk = """{"type":"circle","x":100,"y":100,"radius":80,"color":"accent+2"}"""
         val beside = drawn(disk, word("default", 36, 36, 30), roles = dark, background = night.toArgb())

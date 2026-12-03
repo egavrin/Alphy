@@ -154,7 +154,7 @@ class StageTemplateWorkflowTest {
         shell.live(talk) { _, model, phases ->
             val app = shell.screen(model)
             assertEquals(List(2) { APP_FILE_TEMPLATE }, talk.stages)
-            assertEquals(prompt.telling("child4"), talk.decisions.first().telling)
+            assertEquals(prompt.telling("child4"), talk.tellings.first())
             assertTrue(prompt.templateTelling("child4") in talk.calls[0].turns.single().text)
             val repair = talk.calls[1].turns.single().text
             assertTrue(repair, "say1: the line has 110 characters, and its cap for this listener is 90" in repair)
@@ -225,10 +225,12 @@ class StageTemplateWorkflowTest {
     /**
      * Exa review, fix list items 1 and 2: the photo call of a spoken screen never delays its template call, and a message with search off makes
      * no photo call (photo card plan, R4). The fake photo source answers after 5 s, so a wait for it would start the template call late. Alpha 37 started the template task after the library wait of at most 150 ms, and it still does: the test allows 150 ms more.
+     * Since Alpha 39 only a screen of the template photos makes the photo call, so the talk of the photo card tests routes the request to a
+     * screen and answers its template call with a screen of photos.
      */
     @Test fun webPhotosNeverDelayTheTemplateCall() {
         val asked = CopyOnWriteArrayList<String>()
-        val inner = TemplateTalk(AgentScriptProvider(ship))
+        val inner = PhotoTalk { emptyList() }
         val talk = object : ChatProvider, CloudSearchProvider {
             override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
                 // The routing call answers after 3 s, so the early template task is made before the request ends, as with a real model.
@@ -393,12 +395,15 @@ internal class TemplateTalk(private val templates: ChatProvider = AgentScriptPro
     private val plans: AgentScriptProvider = AgentScriptProvider(appFilePlan("calc")), private val show: Boolean = false,
     private val hold: Pair<Int, CompletableDeferred<Unit>>? = null) : ChatProvider {
     val calls = CopyOnWriteArrayList<CloudRequest>()
-    /** The requests of the routing step, in their order. */
-    val decisions = CopyOnWriteArrayList<CloudRequest>()
+    /**
+     * The telling of each request of the routing step, in their order. Not the request: its operation check holds the spec of each screen of
+     * the talk, so a launch of 40 screens kept about 800 specs and ran out of memory (TextCheckTest).
+     */
+    val tellings = CopyOnWriteArrayList<String>()
     val stages get() = calls.map { it.generationStage }
     override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
         val stage = request.generationStage
-        if (stage == null) decisions += request
+        if (stage == null) tellings += request.telling
         if (stage != null) {
             if (EARLY_BRIEF in request.turns.last().text && SCREEN_REQUEST !in request.turns.last().text) awaitCancellation()
             if (stage == APP_FILE_TEMPLATE) { calls += request; return templates.respond(key, request, session, emit) }

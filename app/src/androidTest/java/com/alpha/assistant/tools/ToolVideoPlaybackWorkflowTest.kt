@@ -10,6 +10,7 @@ import android.os.ParcelFileDescriptor
 import android.view.Surface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.alpha.assistant.SeparateDeviceSet
 import com.alpha.assistant.capabilities.CapabilityBroker
 import com.alpha.assistant.capabilities.CapabilityRequest
 import com.alpha.assistant.capabilities.CapabilityResource
@@ -90,6 +91,8 @@ class ToolVideoPlaybackWorkflowTest {
         }
     }
 
+    // The camera capture starts only with CAMERA granted, and the suite revokes it (run.py SUITE_SETUP).
+    @SeparateDeviceSet("a camera")
     @Test fun privateCameraClipCanBeResolvedAndOpenedForPlayback(): Unit = runBlocking {
         withFixture { fixture ->
             val base = fixture.save(capture = true)

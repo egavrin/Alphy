@@ -259,7 +259,11 @@ class SurfaceStyleRulesTest {
         val onCard = ColorUtils.calculateContrast(ink(0.0), darkCard)
         assertTrue("on the card $onCard", onCard >= 4.45 && onCard < 5.0)
         val lightestGround = backdropMix(Color.WHITE, darkCard, 0.4f)
-        val onGround = ColorUtils.calculateContrast(ink(0.4), lightestGround)
+        // The text of a ground stands on that ground: since S4 a text on the bare card takes the color that reads on the card. The drawer mixes
+        // a white ground of the same mark into the lightest ground, and no card pixel reads at 4.45 on it, so the most distinct pixel is the word.
+        val ground = """{"type":"rect","x":10,"y":10,"width":180,"height":180,"color":"#FFFFFF","backdrop":0.4}"""
+        val onGround = ColorUtils.calculateContrast(pixels(drawn(AlphaDarkColors, word(0.4).replace("[{", "[$ground,{")))
+            .maxBy { ColorUtils.calculateContrast(it, lightestGround) }, lightestGround)
         assertTrue("on a ground $onGround", onGround >= 4.45)
         assertTrue("the light theme changes nothing", pixels(drawn(AlphaLightColors, word(0.4))).any { it == Color.BLACK })
     }

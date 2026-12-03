@@ -46,18 +46,21 @@ class LiveProviderFunctionsTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     /** The paid check [method] on a provider with [capability]. [run] uses the [model] that the report names. */
-    private fun live(method: String, capability: Capability, model: (AiAccount) -> String, run: (AiAccount, String) -> String) =
+    private fun live(method: String, capability: Capability, model: (AiAccount) -> String, exa: ((String) -> Unit)? = null, run: (AiAccount, String) -> String) =
         liveCheck("LiveProviderFunctionsTest#$method",
             missing = { account -> "${account.provider.displayName} has no $capability.".takeIf { capability !in account.provider.profile.capabilities } },
-            model = model) { account, chosen -> run(account, checkNotNull(chosen)) }
+            model = model, exa = exa) { account, chosen -> run(account, checkNotNull(chosen)) }
 
     @Test fun chatAnswers() = live("chatAnswers", Capability.CHAT, { it.liveChatModel() }) { account, model ->
         chat(account, Endpoints.PRODUCTION, model)
     }
 
-    // DeepSeek search calls no model, so its report names a chat model that the search does not use.
-    @Test fun searchCitesSources() = live("searchCitesSources", Capability.SEARCH, { it.liveChatModel() }) { account, model ->
-        search(account, Endpoints.PRODUCTION, model)
+    // The search goes to Exa with the Exa key of the run and calls no model, so its report names a chat model that the search does not use.
+    @Test fun searchCitesSources() {
+        var exa: String? = null
+        live("searchCitesSources", Capability.SEARCH, { it.liveChatModel() }, exa = { exa = it }) { account, model ->
+            search(account, Endpoints.PRODUCTION, model) { exa }
+        }
     }
 
     @Test fun photoQuestion() = live("photoQuestion", Capability.VISION, { it.liveChatModel() }) { account, model ->
@@ -87,9 +90,9 @@ class LiveProviderFunctionsTest {
             assertTrue("The answer names neither «Париж» nor Paris: $it", it.lowercase().let { text -> "париж" in text || "paris" in text })
         }
 
-    private fun search(account: AiAccount, endpoints: Endpoints, model: String): String {
+    private fun search(account: AiAccount, endpoints: Endpoints, model: String, exaKey: () -> String?): String {
         val sources = runBlocking {
-            CloudChatProvider({ account }, endpoints, chatModel = { model }).search(account.key, "столица Франции", CloudSession())
+            CloudChatProvider({ account }, endpoints, chatModel = { model }, exaKey = exaKey).search(account.key, "столица Франции", CloudSession())
         }
         val secure = sources.map { it.url }.filter { it.startsWith("https://") }
         assertTrue("No source has an https URL: ${sources.map { it.url }}", secure.isNotEmpty())
@@ -180,14 +183,14 @@ class LiveProviderFunctionsTest {
 
     @Test fun searchCitesSourcesOnLoopback() {
         val deepSeek = AiAccount(AiProvider.DEEPSEEK, TEST_KEY)
+        // Exa does the search of each provider (3db8dfa2), and a loopback base makes Exa loopback too.
         fun results(url: String): (LoopbackRequest, OutputStream) -> Unit = { _, output ->
-            output.jsonResponse(JSONObject().put("results", JSONArray().put(JSONObject().put("url", url)
-                .put("title", "Париж").put("content", "Париж — столица Франции."))))
+            output.jsonResponse(exaReply(exaResult(url, "Париж", "Париж — столица Франции.")))
         }
-        val (sources, requests) = served(results("https://example.org/paris")) { search(deepSeek, it, "deepseek-flash") }
+        val (sources, requests) = served(results("https://example.org/paris")) { search(deepSeek, it, "deepseek-flash") { EXA_TEST_KEY } }
         assertTrue(sources.getOrThrow(), "https://example.org/paris" in sources.getOrThrow())
-        assertEquals(listOf("/v1/tools/search"), requests.map { it.path })
-        served(results("http://example.org/paris")) { search(deepSeek, it, "deepseek-flash") }.first.assertRejected("No source has an https URL")
+        assertEquals(listOf("/search"), requests.map { it.path })
+        served(results("http://example.org/paris")) { search(deepSeek, it, "deepseek-flash") { EXA_TEST_KEY } }.first.assertRejected("No source has an https URL")
     }
 
     @Test fun photoQuestionOnLoopback() {

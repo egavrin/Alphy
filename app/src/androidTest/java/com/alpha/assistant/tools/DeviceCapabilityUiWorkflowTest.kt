@@ -159,7 +159,9 @@ class DeviceCapabilityUiWorkflowTest {
         robot.click("Сделать снимок")
         robot.waitFor(robot.text(R.string.tool_camera_keep))
         tools.setArchived(checkNotNull(tools.tool(record.id)), true)
-        if (robot.find(robot.text(R.string.tool_camera_keep)) != null) robot.click(robot.text(R.string.tool_camera_keep))
+        // The archive closes the camera sheet, so the keep button can go between the check and the tap. A tap on a gone node does nothing.
+        generateSequence(robot.find(robot.text(R.string.tool_camera_keep))) { it.parent }.firstOrNull { it.isClickable }
+            ?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
         robot.waitGone(robot.text(R.string.tool_camera_keep))
         assertEquals("cancelled", tools.effects(record.id).single().result.status)
         assertEquals("", JSONObject(checkNotNull(tools.tool(record.id)).state).getString("photo"))

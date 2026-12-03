@@ -52,6 +52,12 @@ class SettingsConsentWorkflowTest {
         robot.waitUntil { robot.composed(scenario, "settings-pane") }
         if (section != null) robot.click(robot.text(section))
     }
+    /** The key guide of a device with no key. The guide comes with the status «missing»: a scroll during the key check went past its later place. */
+    private fun openGuide(scenario: ActivityScenario<*>) {
+        openSettings(scenario)
+        robot.waitFor(robot.text(R.string.key_missing))
+        robot.reveal(robot.text(R.string.key_help))
+    }
     private fun typeKey(value: String) {
         // A second key starts below the field, so the search goes both ways.
         robot.reveal(robot.text(R.string.key_label), forward = null)
@@ -606,8 +612,7 @@ class SettingsConsentWorkflowTest {
     @Test fun guideListsProvidersByCapability() {
         fixture.install(saveKey = false)
         fixture.launch().use { scenario ->
-            openSettings(scenario)
-            robot.reveal(robot.text(R.string.key_help))
+            openGuide(scenario)
             for (p in listOf(AiProvider.OPENROUTER, AiProvider.OPENAI, AiProvider.DEEPSEEK, AiProvider.ANTHROPIC))
                 assertTrue(robot.composedLink(scenario, p.displayName, p.profile.keyPage))
             // Each row is the touch target of its link (decision 5), and its gap text stays a separate text.
@@ -637,8 +642,7 @@ class SettingsConsentWorkflowTest {
     @Test fun guideHiddenOnceKeySaved() {
         fixture.install(saveKey = false)
         fixture.launch().use { scenario ->
-            openSettings(scenario)
-            robot.reveal(robot.text(R.string.key_help))
+            openGuide(scenario)
             saveKey(OPENROUTER_KEY)
             robot.waitUntil { !robot.composedText(scenario, robot.text(R.string.key_help)) }
             robot.reveal(robot.text(R.string.key_delete))
