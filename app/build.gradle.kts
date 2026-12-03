@@ -23,7 +23,7 @@ android {
     buildFeatures { compose = true }
     packaging { jniLibs { excludes += setOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**") } }
     androidResources {
-        noCompress += setOf("litertlm", "glb", "wav")
+        noCompress += setOf("litertlm", "glb", "wav", "onnx")
         ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:CVS:thumbs.db:picasa.ini:*~"
     }
 }
@@ -53,6 +53,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("com.google.mlkit:language-id:17.0.6")
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
@@ -60,25 +61,32 @@ dependencies {
     androidTestImplementation("com.squareup.okhttp3:mockwebserver3:5.5.1")
 }
 
-val embeddingModel = layout.projectDirectory.file("src/main/assets/semantic/embeddinggemma-2-text-270m.litertlm")
-val verifyEmbeddingModel by tasks.registering {
-    inputs.file(embeddingModel)
+/** The model files in Git LFS: the size and SHA-256 of each. The Silero files come from tools/silero/export.py and fp16.py. */
+val modelFiles = mapOf(
+    "semantic/embeddinggemma-2-text-270m.litertlm" to (164_626_432L to "2d079ee2f6f066b1f368e8d7c819f55214eaef1d0513b312321901f30ab286fb"),
+    "silero/acoustic.onnx" to (31_834_106L to "170cf9a5f10ba92706e183d7ffe68535256b38af55576ea61f2d9e5ab17b3ba0"),
+    "silero/vocoder.onnx" to (29_476_683L to "48c5caaf9197358420ce44021811778fecc2cc5889bbfee29d31b741a16c2905"),
+    "silero/accentor.bin" to (2_790_608L to "60a1a210127fbdf0c0a6007f6ed71944894d3731b1e76005f967b7948d39036b"),
+    "silero/accentor_ngrams.txt" to (1_087_501L to "dc298d0c05a79d4f7d6f013e5093e23d26d154b82409ce274a080c1d448f702b"),
+).mapKeys { layout.projectDirectory.file("src/main/assets/${it.key}") }
+val verifyModels by tasks.registering {
+    inputs.files(modelFiles.keys)
     doLast {
-        val model = embeddingModel.asFile
-        check(model.length() == 164_626_432L) { "Invalid embedding model size. Run git lfs pull." }
-        val digest = MessageDigest.getInstance("SHA-256")
-        model.inputStream().use { input ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val count = input.read(buffer)
-                if (count == -1) break
-                digest.update(buffer, 0, count)
+        for ((file, expected) in modelFiles) {
+            val model = file.asFile
+            check(model.length() == expected.first) { "Invalid size of ${model.name}. Run git lfs pull." }
+            val digest = MessageDigest.getInstance("SHA-256")
+            model.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count == -1) break
+                    digest.update(buffer, 0, count)
+                }
             }
-        }
-        val hash = digest.digest().joinToString("") { "%02x".format(it) }
-        check(hash == "2d079ee2f6f066b1f368e8d7c819f55214eaef1d0513b312321901f30ab286fb") {
-            "Invalid embedding model checksum. Run git lfs pull."
+            val hash = digest.digest().joinToString("") { "%02x".format(it) }
+            check(hash == expected.second) { "Invalid checksum of ${model.name}. Run git lfs pull." }
         }
     }
 }
-tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyEmbeddingModel) }
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyModels) }

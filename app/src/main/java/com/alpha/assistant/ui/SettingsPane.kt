@@ -289,7 +289,8 @@ private fun kindLabel(kind: EventKind) = when (kind) {
 
 /**
  * The licences of the content of the app (views plan R8): the credit of the textures of the stored scenes of the content base, and the
- * licence of three.js (assets/threejs/THREE-LICENSE.txt). CC BY 4.0 needs a visible credit.
+ * licence of three.js (assets/threejs/THREE-LICENSE.txt), the Silero voice, and ONNX Runtime (assets/licenses). CC BY 4.0 and CC BY-NC-SA 4.0
+ * need a visible credit.
  */
 @Composable
 private fun LicenseSettings() {
@@ -308,6 +309,16 @@ private fun LicenseSettings() {
     SettingsPanel {
         Text(stringResource(R.string.settings_licenses_three), style = MaterialTheme.typography.titleSmall)
         Text(three, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    // The Silero voice (CC BY-NC-SA 4.0 needs the credit and the licence) and its runtime.
+    for ((title, file) in listOf(R.string.settings_licenses_silero to "licenses/silero-models.txt", R.string.settings_licenses_onnx to "licenses/onnxruntime.txt")) {
+        val license by produceState("", file) {
+            value = withContext(Dispatchers.IO) { context.assets.open(file).use { it.readBytes().decodeToString() } }
+        }
+        SettingsPanel {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+            Text(license, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

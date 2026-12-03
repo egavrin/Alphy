@@ -102,6 +102,8 @@ class VoiceOutputWorkflowTest {
         assertFalse(switchOn())
         robot.click(readAloud)
         robot.waitUntil { settings.readAloud && switchOn() }
+        // «Силеро (на телефоне)» puts the button lower in «Голос», so a small screen scrolls to it.
+        robot.reveal(robot.text(R.string.voice_start))
         robot.click(robot.text(R.string.voice_start))
         robot.waitUntil { model.voice.phase == "review" && model.snapshot.draft.text == question }
         scenario.onActivity { model.send() }

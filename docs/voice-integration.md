@@ -1,6 +1,6 @@
 # Voice integration
 
-Alphy has no speech model in its APK. Voice input and voice output use the AI key of the user, or the speech services of the phone.
+Voice input uses the AI key of the user, or the speech services of the phone. Voice output also has one on-phone voice model, Silero (see «Силеро (на телефоне)»).
 The spec is `docs/superpowers/specs/2026-11-16-unified-ai-provider-design.md` (sections 12 and 12A).
 
 ## Voice input
@@ -66,12 +66,41 @@ Voice output runs under the one audio focus request of the voice session and req
 | --- | --- | --- |
 | «Телефон» (default) | all four | Android `TextToSpeech` with the Russian voice of the system engine. Without that voice, «Голос» shows a status and a link to the system speech settings. |
 | «Облако» | OpenRouter | OpenRouter: `POST /api/v1/audio/speech`, MP3, model `elevenlabs/eleven-v4-turbo` (voice `george`). |
+| «Силеро (на телефоне)» | all four, and no account | The Silero TTS v5 Russian model (`v5_6_ru`) runs on the phone with ONNX Runtime. No request leaves the phone. |
 
 The reply text goes to the provider for cloud voice. The consent text names it.
 A failed cloud voice request falls back to the phone voice for that reply and shows a status.
 OpenAI offers no cloud voice. Its `/v1/audio/speech` models shut down on 2027-01-06.
 Anthropic offers no speech endpoint.
 DeepSeek has no cloud voice (user decision, 2026-11-17). An account with a stored «Облако» choice reads replies with the phone voice, and the stored choice stays.
+
+### «Силеро (на телефоне)»
+
+The Silero model is licensed under CC BY-NC-SA 4.0, so this voice is for use that is not commercial only.
+The license text and the credit are in `app/src/main/assets/licenses/silero-models.txt`, and «Лицензии» shows them.
+
+`voice/SileroSpeech.kt` implements `SpeechOutput`. It makes and plays one sentence at a time. Each sentence plays from its first audio chunk, before the rest of the sentence is made.
+The choice of a speaker is «Голос Силеро»: Айдар, Бая, Ксения 1, Евгений, Ксения 2 (Ксения 2 by default).
+«Проба голоса» has a text field and «Прослушать». After the play, one line for each sentence shows the time to the first sound, the time to make the whole sentence, and the audio length. One more line shows the model load time of this run.
+The same numbers, with no text, go to the log with the tag `AlphyVoice`.
+
+Two ONNX graphs in `app/src/main/assets/silero/` give PCM directly:
+
+- `acoustic.onnx`: token ids, speaker, and sentence types in, mel frames out. It holds the duration and pitch predictors (float32), the duration and pitch rules of the package, the encoder, the length regulator, and the decoder.
+- `vocoder.onnx`: mel frames in, 24 kHz PCM out. It holds the vocoder, the inverse Fourier transform, the overlap-add, the trim, the band filter, and the final `tanh`. Its weights are stored as float16 (SNR 37.7 to 52.9 dB against float32, same length).
+
+Kotlin keeps the text front end (`voice/SileroText.kt`, `voice/SileroAccentor.kt`): sentences, whole numbers in Russian words, removal of unknown symbols, stress marks and ё by a port of the package accentor, and the sentence type ids.
+Alphy runs the vocoder on chunks of mel frames (40 frames first, then 200, with 32 frames of context on each side), so the first sound comes before the whole sentence is made.
+`tools/silero/` has the export, the float16 conversion, and the reference scripts. `app/build.gradle.kts` checks the size and the SHA-256 hash of each model file before a release build.
+
+Limits:
+
+- The homograph model of the package is not included. A word with two stress places (such as «замок») gets the stress of the accentor only.
+- Numbers: only whole numbers up to 999 999 999 999 are read as words, in the nominative case. A decimal point or comma is a pause between two numbers. A number of 13 or more digits is read digit by digit. Dates, ordinals, and units are not changed.
+- Latin letters, digits of other scripts, and other symbols that the model does not know are dropped. A text with no Russian letter gives no sound.
+- The vocoder applies `tanh` to each chunk, not to the whole sentence. The parity test measured a correlation of at least 0.98 against the package.
+- Each press of «Прослушать» loads the model again, so its load time is the real cold load. The session voice loads the model at its first reply and releases it at Stop.
+- The debug APK grew from 284,842,473 to 385,057,707 bytes: about 65 MB of model files and about 37 MB of ONNX Runtime.
 
 ## Voice mode («Голосовой режим»)
 
@@ -604,6 +633,8 @@ Run the voice tests on an owned ARM64 emulator. Replace the example serial with 
 python3 tools/compose_acceptance/run.py suite --serial emulator-5556 --label voice \
   com.alpha.assistant.voice.CloudSpeechInputTest \
   com.alpha.assistant.voice.CloudSpeechTest \
+  com.alpha.assistant.voice.SileroVoiceTest \
+  com.alpha.assistant.voice.SileroSettingsTest \
   com.alpha.assistant.voice.PhoneSpeechInputTest \
   com.alpha.assistant.voice.VoiceOutputWorkflowTest \
   com.alpha.assistant.ui.ShellVoiceWorkflowTest
@@ -613,4 +644,5 @@ python3 tools/compose_acceptance/run.py suite --serial emulator-5556 --label voi
 
 Voice capture runs only in the foreground on an unlocked device.
 Cloud voice and provider transcription send audio or reply text to the provider, and can incur charges.
+The Silero voice is for use that is not commercial only (CC BY-NC-SA 4.0).
 Assumption: `gpt-transcribe`, `openai/whisper-large-v3`, and the OpenRouter voice `elevenlabs/eleven-v4-turbo` handle Russian. No checked provider page lists their languages. The live voice check tests this assumption.

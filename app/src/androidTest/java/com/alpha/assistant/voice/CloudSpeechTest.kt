@@ -74,7 +74,7 @@ class CloudSpeechTest {
         LoopbackServer(handler).use(block)
 
     private fun cloud(server: LoopbackServer, account: () -> AiAccount?) =
-        CloudSpeech(context, settings, account, { modelReads.incrementAndGet(); models.speech(it) }, Endpoints { server.url }, phone)
+        CloudSpeech(context, settings, account, { modelReads.incrementAndGet(); models.speech(it) }, Endpoints { server.url }, phone, FakeSpeechOutput())
 
     private fun speak(server: LoopbackServer, provider: AiProvider, text: String) =
         runBlocking { cloud(server) { AiAccount(provider, keyOf(provider)) }.speak(text) }
@@ -301,7 +301,7 @@ class CloudSpeechTest {
             fixture.install(saveKey = false, chat = FixtureProvider(reply), voice = { app, scope, transcript ->
                 val voice = VoiceSettings(app, fixture.voiceStore).apply { readAloud = true; source = SpeechSource.CLOUD }
                 // The consent-gated account read of the app.
-                val output = CloudSpeech(app, voice, { fixture.keys.voiceAccount(app) }, fixture.models::speech, Endpoints { server.url }, phone)
+                val output = CloudSpeech(app, voice, { fixture.keys.voiceAccount(app) }, fixture.models::speech, Endpoints { server.url }, phone, FakeSpeechOutput())
                 VoiceSession(app, scope, transcript, voice, output) {
                     FakeSpeechInput { if (captures.incrementAndGet() == 1) QUESTION else awaitCancellation() }
                 }

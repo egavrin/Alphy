@@ -34,7 +34,12 @@ import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.LiveVoice
 import com.alpha.assistant.surfaces.AssistCapture
 import com.alpha.assistant.voice.Listener
+import com.alpha.assistant.voice.SileroRun
+import com.alpha.assistant.voice.SileroSpeaker
 import com.alpha.assistant.voice.SpeechSource
+import com.alpha.assistant.voice.sileroSample
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import com.alpha.assistant.voice.VoiceSession
 import com.alpha.assistant.voice.VoiceSettings
 import com.alpha.assistant.voice.speechSources
@@ -224,11 +229,51 @@ private fun ReadAloudSwitch(settings: VoiceSettings) {
 @Composable
 private fun SpeechSourceChoice(settings: VoiceSettings, provider: AiProvider?) {
     var source by remember(settings, provider) { mutableStateOf(settings.sourceFor(provider)) }
-    val phone = stringResource(R.string.voice_source_phone)
-    val cloud = stringResource(R.string.voice_source_cloud)
-    SettingsChoice(R.string.voice_source, speechSources(provider), source, { if (it == SpeechSource.CLOUD) cloud else phone }) {
+    val labels = mapOf(SpeechSource.PHONE to R.string.voice_source_phone, SpeechSource.CLOUD to R.string.voice_source_cloud,
+        SpeechSource.SILERO to R.string.voice_source_silero).mapValues { stringResource(it.value) }
+    SettingsChoice(R.string.voice_source, speechSources(provider), source, labels::getValue) {
         settings.source = it
         source = it
+    }
+    if (source == SpeechSource.SILERO) SileroChoices(settings)
+}
+
+/** «Голос Силеро» and «Проба голоса»: «Прослушать» loads the model for this run, reads the text, and shows the measures of the phone. */
+@Composable
+private fun SileroChoices(settings: VoiceSettings) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var speaker by remember(settings) { mutableStateOf(settings.sileroSpeaker) }
+    val names = listOf(R.string.voice_silero_aidar, R.string.voice_silero_baya, R.string.voice_silero_kseniya, R.string.voice_silero_eugene,
+        R.string.voice_silero_xenia).map { stringResource(it) }
+    SettingsChoice(R.string.voice_silero_speaker, SileroSpeaker.entries, speaker, { names[it.ordinal] }) {
+        settings.sileroSpeaker = it
+        speaker = it
+    }
+    val sampleText = stringResource(R.string.voice_silero_sample_text)
+    var text by remember { mutableStateOf(sampleText) }
+    var playing by remember { mutableStateOf(false) }
+    var run by remember { mutableStateOf<SileroRun?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.voice_silero_sample)) })
+    Button(onClick = {
+        playing = true; run = null; failed = false
+        scope.launch {
+            try { run = sileroSample(context, text, speaker) }
+            catch (stop: CancellationException) { throw stop }
+            catch (_: Exception) { failed = true }
+            finally { playing = false }
+        }
+    }, enabled = !playing, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.voice_silero_listen)) }
+    if (playing) Text(stringResource(R.string.voice_silero_playing), Modifier.then(PoliteLiveRegion))
+    if (failed) Text(stringResource(R.string.voice_silero_failed), Modifier.then(PoliteLiveRegion))
+    run?.let { result ->
+        Column(Modifier.then(PoliteLiveRegion)) {
+            result.sentences.forEachIndexed { index, timing ->
+                Text(stringResource(R.string.voice_silero_result, index + 1, timing.firstSoundMs, timing.wholeMs, timing.audioMs))
+            }
+            Text(stringResource(R.string.voice_silero_load, result.loadMs))
+        }
     }
 }
 

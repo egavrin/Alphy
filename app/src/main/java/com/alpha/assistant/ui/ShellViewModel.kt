@@ -204,7 +204,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val settings = com.alpha.assistant.voice.VoiceSettings(application, voiceStore)
         // The output chooses the cloud or the phone voice for each reply (spec 12.2).
         val output = com.alpha.assistant.voice.CloudSpeech(application, settings, { keys.voiceAccount(application) }, models::speech,
-            Endpoints.PRODUCTION, com.alpha.assistant.voice.DeviceSpeech(application))
+            Endpoints.PRODUCTION, com.alpha.assistant.voice.DeviceSpeech(application), com.alpha.assistant.voice.SileroSpeech(application, settings))
         com.alpha.assistant.voice.VoiceSession(application, viewModelScope, ::receiveTranscript, settings, output) {
             keys.voiceAccount(application)?.let { com.alpha.assistant.voice.speechInputFor(it, application, Endpoints.PRODUCTION) }
         }

@@ -150,7 +150,7 @@ internal suspend fun cloudSpeechAudio(account: AiAccount, endpoints: Endpoints, 
 
 /**
  * Reads each reply with the cloud voice of the account when «Источник голоса» is «Облако» and the provider has cloud voice
- * (spec 12.5, 12.7). Otherwise [phone] reads it. Each chunk goes to `cacheDir/speech` as one file, which is deleted after its
+ * (spec 12.5, 12.7). «Силеро (на телефоне)» gives each reply to [silero]. Otherwise [phone] reads it. Each chunk goes to `cacheDir/speech` as one file, which is deleted after its
  * playback, a Stop, or a failure. A failure lets [phone] read the rest of the reply, then throws [CloudVoiceFailed]. The
  * playback runs under the audio focus of the session and requests none. Nothing logs the key, the text, or the audio (spec 3.4).
  */
@@ -161,11 +161,13 @@ internal class CloudSpeech(
     private val model: (AiProvider) -> SpeechModel,
     private val endpoints: Endpoints,
     private val phone: SpeechOutput,
+    private val silero: SpeechOutput,
 ) : SpeechOutput {
     // Only the main thread uses the player.
     private var player: MediaPlayer? = null
 
     override suspend fun speak(text: String) {
+        if (settings.source == SpeechSource.SILERO) return silero.speak(text)
         if (settings.source != SpeechSource.CLOUD) return phone.speak(text)
         var chunks = listOf(text)
         var played = 0
@@ -226,6 +228,7 @@ internal class CloudSpeech(
         player?.release()
         player = null
         phone.stop()
+        silero.stop()
     }
 }
 

@@ -14,6 +14,8 @@
     <string name="settings_licenses_credit">%1$s, %2$s</string>
     <string name="settings_licenses_credit_invented">%1$s, %2$s. Некоторые области некоторых планет — придуманный рельеф.</string>
     <string name="settings_licenses_three">three.js</string>
+    <string name="settings_licenses_silero">Голос Силеро</string>
+    <string name="settings_licenses_onnx">ONNX Runtime</string>
     <string name="ai_disclosure">Что получает %1$s</string>
     <string name="ai_available">Что доступно</string>
     <string name="ai_feature_chat">Ответы и мини-приложения</string>

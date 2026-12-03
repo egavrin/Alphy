@@ -5,8 +5,8 @@ import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.Capability
 import com.alpha.assistant.cloud.LiveVoice
 
-/** «Источник голоса» (spec 12.2): the phone engine, or the cloud voice of the provider. */
-internal enum class SpeechSource { PHONE, CLOUD }
+/** «Источник голоса» (spec 12.2): the phone engine, the cloud voice of the provider, or the Silero voice on the phone. */
+internal enum class SpeechSource { PHONE, CLOUD, SILERO }
 
 /**
  * «Кто слушает» (the telling plan of 2026-12-02, T1): the listener whose rules of telling each spoken explanation follows. [key] names its part
@@ -37,10 +37,14 @@ internal class VoiceSettings(context: Context, name: String = STORE) {
     var listener: Listener
         get() = Listener.entries.firstOrNull { it.name == prefs.getString("listener", null) } ?: Listener.CHILD_7_10
         set(value) { prefs.edit().putString("listener", value.name).apply() }
+    /** «Голос Силеро»: the speaker of the Silero source. Xenia by default. */
+    var sileroSpeaker: SileroSpeaker
+        get() = SileroSpeaker.entries.firstOrNull { it.name == prefs.getString("silero_speaker", null) } ?: SileroSpeaker.XENIA
+        set(value) { prefs.edit().putString("silero_speaker", value.name).apply() }
     /** The source for an account of [provider]: «Телефон» when [provider] does not offer the stored source, which stays stored. */
     fun sourceFor(provider: AiProvider?): SpeechSource = source.takeIf { it in speechSources(provider) } ?: SpeechSource.PHONE
 }
 
-/** The sources that an account of [provider] offers: «Облако» only with cloud voice (spec 12.2). */
-internal fun speechSources(provider: AiProvider?): List<SpeechSource> =
-    if (provider != null && Capability.CLOUD_VOICE in provider.profile.capabilities) SpeechSource.entries else listOf(SpeechSource.PHONE)
+/** The sources that an account of [provider] offers: «Облако» only with cloud voice (spec 12.2). «Силеро» needs no account. */
+internal fun speechSources(provider: AiProvider?): List<SpeechSource> = listOfNotNull(SpeechSource.PHONE,
+    SpeechSource.CLOUD.takeIf { provider != null && Capability.CLOUD_VOICE in provider.profile.capabilities }, SpeechSource.SILERO)
