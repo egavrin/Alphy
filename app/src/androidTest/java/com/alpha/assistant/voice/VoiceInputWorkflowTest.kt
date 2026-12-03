@@ -13,10 +13,7 @@ class VoiceInputWorkflowTest {
         android.util.Log.i("AlphaVoiceFixture", value)
         InstrumentationRegistry.getInstrumentation().sendStatus(0, android.os.Bundle().apply { putString("alpha_voice_result", value) })
     }
-    @Test fun microphoneStopsWhenActivityPauses() = microphoneStopsOnPause(oneShot = false)
-    @Test fun oneShotMicrophoneStopsWhenActivityPauses() = microphoneStopsOnPause(oneShot = true)
-
-    private fun microphoneStopsOnPause(oneShot: Boolean) {
+    @Test fun microphoneStopsWhenActivityPauses() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         var voice: VoiceSession? = null
@@ -33,7 +30,7 @@ class VoiceInputWorkflowTest {
                 android.os.SystemClock.sleep(100)
             }
             assertEquals(android.content.pm.PackageManager.PERMISSION_GRANTED, context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO))
-            scenario.onActivity { activity -> voice = activity.voice; activity.voice.start(true, false, oneShot) }
+            scenario.onActivity { activity -> voice = activity.voice; activity.voice.start(busy = false) }
             val deadline = android.os.SystemClock.uptimeMillis() + 20000
             var listening = false
             while (android.os.SystemClock.uptimeMillis() < deadline) {
@@ -47,7 +44,7 @@ class VoiceInputWorkflowTest {
             android.os.SystemClock.sleep(300)
             val manager = context.getSystemService(android.media.AudioManager::class.java)
             assertTrue("Microphone remains active", manager.activeRecordingConfigurations.isEmpty())
-            report("Activity pause: oneShot=$oneShot, idle, microphone released")
+            report("Activity pause: idle, microphone released")
         }
     }
 
@@ -56,7 +53,8 @@ class VoiceInputWorkflowTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         java.util.zip.ZipFile(context.applicationInfo.sourceDir).use { apk ->
             val names = apk.entries().asSequence().map { it.name }.toList()
-            assertFalse(names.any { it.startsWith("assets/voice/") })
+            // The wait sound of the voice mode is the one file under assets/voice/.
+            assertEquals(listOf("assets/voice/wait.wav"), names.filter { it.startsWith("assets/voice/") })
             assertFalse(names.any { it.contains("sherpa", ignoreCase = true) })
             assertEquals(1, names.count { it.endsWith("/libonnxruntime.so") })
         }

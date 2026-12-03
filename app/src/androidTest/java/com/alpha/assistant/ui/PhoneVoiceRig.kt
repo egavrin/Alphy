@@ -54,19 +54,21 @@ internal class ScriptedPhraseEnd : PhraseEnd {
 /**
  * Scripted parts of the engine on the phone: the recognizer gives the next text of [heard] for each stretch, and the voice makes
  * [sentenceMs] of 24 kHz sound for each sentence in 100 ms pieces, one piece each [pieceMs]. [spoken] keeps each sentence that the voice
- * started, in order.
+ * started, in order, and [speakers] the Silero speaker of each.
  */
 internal class ScriptedParts(private val sentenceMs: Int = 600, private val pieceMs: Long = 10) : PhoneParts {
     val heard = LinkedBlockingQueue<String>()
     val spoken = CopyOnWriteArrayList<String>()
+    val speakers = CopyOnWriteArrayList<com.alpha.assistant.voice.SileroSpeaker>()
     val opens = AtomicInteger()
     val closes = AtomicInteger()
     override val voiceRate = 24_000
     override fun open() { opens.incrementAndGet() }
     override fun phraseEnd(): PhraseEnd = ScriptedPhraseEnd()
     override fun recognize(samples: ShortArray): String = heard.poll(5, TimeUnit.SECONDS) ?: ""
-    override fun speak(sentence: String, chunk: (ShortArray) -> Unit) {
+    override fun speak(sentence: String, speaker: com.alpha.assistant.voice.SileroSpeaker, chunk: (ShortArray) -> Unit) {
         spoken += sentence
+        speakers += speaker
         repeat(sentenceMs / 100) { Thread.sleep(pieceMs); chunk(ShortArray(voiceRate / 10) { 1_000 }) }
     }
     override fun close() { closes.incrementAndGet() }
@@ -119,7 +121,7 @@ internal fun FakeLiveAudio.say(parts: ScriptedParts, text: String, speechMs: Int
  * set, each stretch reads as that text. [recognized] keeps each text in order.
  */
 internal class EarsParts(context: android.content.Context, val voice: ScriptedParts) : PhoneParts by voice {
-    private val real = com.alpha.assistant.voice.ModelParts(context, null, false)
+    private val real = com.alpha.assistant.voice.ModelParts(context, false)
     @Volatile var fixed: String? = null
     val recognized = CopyOnWriteArrayList<String>()
     override fun open() { real.open(); voice.open() }

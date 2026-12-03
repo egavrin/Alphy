@@ -18,8 +18,8 @@ internal fun OrtEnvironment.assetSession(context: Context, path: String, options
         createSession(map, options)
     }
 
-/** The five Russian speakers of Silero v5_6_ru, with their speaker ids in the model. */
-internal enum class SileroSpeaker(val id: Long) { AIDAR(0), BAYA(1), KSENIYA(2), EUGENE(3), XENIA(4) }
+/** The two speakers of Silero v5_6_ru that «Голос ассистента» uses ([silero]), with their speaker ids in the model. */
+internal enum class SileroSpeaker(val id: Long) { EUGENE(3), XENIA(4) }
 
 /** One sentence for the model: its model text with stress marks, its token ids, and the sentence type id of each token. */
 internal class SileroInput(val text: String, val accented: String, val ids: LongArray, val types: LongArray)

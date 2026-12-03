@@ -1,59 +1,40 @@
 # Voice integration
 
-Voice input uses the AI key of the user, the speech services of the phone, or the GigaAM model on the phone (see «GigaAM (на телефоне)»). Voice output also has one on-phone voice model, Silero (see «Силеро (на телефоне)»).
-The spec is `docs/superpowers/specs/2026-11-16-unified-ai-provider-design.md` (sections 12 and 12A).
+Voice input uses the GigaAM model on the phone (section "GigaAM on the phone"). The voice mode has two engines: the engine on the phone (GigaAM and the Silero voice) and OpenAI GPT-Live.
+The spec of the first voice input is `docs/superpowers/specs/2026-11-16-unified-ai-provider-design.md` (sections 12 and 12A). Its provider transcription, phone recognizer, continuous session, and reply voice are removed.
+
+## The «Голос» screen
+
+«Настройки» → «Голос» (`VoiceSettingsScreen` in `ui/VoiceControls.kt`) holds these rows, in this order:
+
+1. «Голосовой режим»: «На телефоне · русский и английский» (the default of a new install) or «GPT-Live · другие языки, платно». The choice is the engine of the next start of the voice mode.
+2. «Голос ассистента»: «Женский» (the default) or «Мужской». One choice serves both engines (`VoiceSettings.liveVoice`). «Женский» is the Silero speaker `XENIA` and the GPT-Live voice `bossa`. «Мужской» is the Silero speaker `EUGENE` and the GPT-Live voice `flitz`. With the engine on the phone, «Прослушать» speaks a sample with the chosen Silero voice.
+3. «Кто слушает» (section "The listener and the rules of telling").
+4. Only with the engine on the phone: «Когда слушать» («По слову «Альфи»» or «Всегда»), then the switch «Слушать «Альфи» на экране чата».
+5. «Проверка», closed by default. It holds «Проба распознавания» and, with the engine on the phone, the times of the last voice sample («Проба голоса»).
+
+A stored choice stays when the app updates. The screen has no migration code.
 
 ## Voice input
 
 The composer microphone starts one recording in both the full chat and the compact assistant.
+It uses `voice/LocalSpeechInput.kt` (GigaAM and the Silero VAD) with every provider and with no account. The audio stays on the phone.
+«Сервис ИИ» → «Голосовой ввод» says «на телефоне, запись не уходит с телефона».
 Grant Android microphone permission when requested.
 The inline waveform shows bounded root mean square (RMS) levels.
-Text appears only after the user stops speaking. No partial text shows while the user speaks.
+Text appears only after the recording ends. No partial text shows while the user speaks.
 Review or edit the transcript, then press Send.
 Cancel discards the recording or review and preserves the original draft and attachments.
-A draft edit, conversation change, pause, screen lock, interruption, or error cancels the session.
+A draft edit, conversation change, pause, screen lock, interruption, or error cancels the recording.
 A late result cannot replace a changed draft.
 Microphone denial shows a retry action and an Android settings link.
 
-Without an account, voice input does not start, unless «Распознавание речи» is «GigaAM (на телефоне)». The status asks for a key and shows «Открыть настройки», which opens «Сервис ИИ».
-
-«Настройки» → «Голос» → «Распознавание речи» selects the way of voice input:
-
-| Choice | Accounts | Way |
-| --- | --- | --- |
-| «Сервис ИИ или телефон» (default) | all four | The provider transcription or the phone recognizer, as the account gives (the next two sections). |
-| «GigaAM (на телефоне)» | all four, and no account | The GigaAM model on the phone (section "GigaAM on the phone"). |
-
-The choice changes no other stored setting.
-
-### Provider transcription
-
-OpenAI, OpenRouter, and DeepSeek recognize the speech. `voice/CloudSpeechInput.kt` sends the recording through the key of the account.
-
-| Provider | Request | Model |
-| --- | --- | --- |
-| OpenAI | `POST /v1/audio/transcriptions` | `gpt-transcribe` |
-| OpenRouter | `POST /api/v1/audio/transcriptions` | `openai/whisper-large-v3` |
-| DeepSeek | `POST /v1/tools/asr` | none (the request has no `model` part) |
-
-Alphy records with `AudioRecord` at 16 kHz, mono, 16-bit PCM. It keeps the samples in memory, for at most 60 s.
-It sends one WAV file in one multipart request. The `file` part is `voice.wav` with type `audio/wav`.
-Alphy sends no `language` part, so the provider detects the language. The `text` field of the JSON response is the transcript.
-Alphy does not keep the recording. A failed request stops the session with «Не удалось распознать речь:» and the text of its failure code (`cloud/FailureText.kt`).
-The microphone note says «Запись уходит в <provider> для распознавания · проверяйте текст перед отправкой».
-
-### Phone recognizer
-
-Anthropic offers no transcription, so `voice/PhoneSpeechInput.kt` uses `SpeechRecognizer.createOnDeviceSpeechRecognizer` with language `ru-RU` and no partial results.
-The audio stays on the phone. The microphone note says «Речь распознаёт телефон · проверяйте текст перед отправкой».
-If the phone cannot recognize Russian on the device, the status says so and the microphone does not start.
-If `ru-RU` is supported but not installed, the status offers «Скачать русский язык».
+The recording ends at «Завершить запись», at «Отправить голосовой текст», or at 60 s. It counts any sound above the fixed floor as speech.
+A recording with no sound or no text stops with «Не удалось распознать речь».
 
 ### GigaAM on the phone
 
-With «GigaAM (на телефоне)», the composer microphone and the continuous session use `voice/LocalSpeechInput.kt` for every provider and with no account. The audio stays on the phone. The microphone note says «Речь распознаёт GigaAM на телефоне, запись никуда не уходит · проверяйте текст перед отправкой».
-
-Two parts do the work, each behind an interface that a later voice engine can use again:
+Two parts do the work, each behind an interface that the engine on the phone uses again:
 
 - `PhraseEnd` (`voice/PhraseEnd.kt`) finds the speech start and the end of a phrase in 16 kHz blocks. `SileroPhraseEnd` runs the Silero VAD model (`assets/vad/silero_vad.onnx`, MIT, 2,204,103 bytes, the file of the silero-vad repository) with the rules of `VADIterator` of the silero-vad package: 512-sample windows with 64 samples of context, speech from a probability of 0.5, silence below 0.35. A phrase ends after `SileroPhraseEnd.PAUSE_MS` (500 ms) of silence.
 - `PhraseRecognizer` (`voice/GigaamRecognizer.kt`) turns one whole phrase into text. `GigaamRecognizer` runs GigaAM v4 (MIT) in the sherpa-onnx build `sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28`: an offline RNN-T model with punctuation, capitals, and digits.
@@ -70,15 +51,15 @@ The app runs the graphs with the ONNX Runtime that it has already. It does not u
 
 The model files are in Git LFS. `verifyModels` in `app/build.gradle.kts` checks their sizes and SHA-256 before a release build. The APK stores them uncompressed.
 
-The phrase end loads before the first recording of a voice session, and the recognizer loads during that recording. Both stay loaded until the session stops. «Проба распознавания» loads its own copy at its first press and releases it when the block leaves the screen.
+The composer microphone loads the recognizer during the recording and releases it when the voice input stops (Send, Cancel, or an error). «Проба распознавания» loads its own copy at its first press and releases it when the block leaves the screen.
 
 Measured on the emulator `AlphyAppFile2` (Android 17, arm64) by `LocalSpeechTest`:
 
 - Memory: the proportional set size (PSS) of the app was 143,896 KB before the load, 693,844 KB right after the load of the recognizer, and 423,084 KB after 13 decodes. So the loaded recognizer takes about 280 to 550 MB.
-- Load: 778 ms for the recognizer alone. «Проба распознавания» showed 524 ms to 792 ms for the VAD and the recognizer, and the recognizer loads during the recording.
+- Load: 778 ms for the recognizer alone. «Проба распознавания» showed 524 ms to 792 ms for the VAD and the recognizer.
 - Decode: 39 ms to 86 ms for the 10 short requests (1.7 s to 3.9 s of audio), 103 ms for 7.1 s. From the end of speech to the text: 700 ms to 721 ms, of which the pause wait was 628 ms to 642 ms.
 
-«Проба распознавания» under the choice records one phrase to its end and shows the text and these measures in ms:
+«Проба распознавания» in «Проверка» records one phrase to its end by the VAD and shows the text and these measures in ms:
 
 - «От конца речи до текста»: from the end of the last speech window of the VAD to the text.
 - «Ожидание паузы»: the pause wait inside it.
@@ -91,54 +72,18 @@ The log gets the same numbers with the tag `AlphyVoice`, and never the text or t
 Limits of GigaAM on the phone:
 
 - The model writes numbers in digits («до 10», «семью 8»), with punctuation and capitals.
-- No partial text shows. The text comes after the end of the phrase.
+- No partial text shows. The text comes after the end of the recording.
 - The tests use synthetic speech only. No test used a child's voice. The accuracy for a child is unknown.
 - The model is Russian and English only.
 
-### End of an utterance
+## The Silero voice
 
-- One-shot recording ends at «Завершить запись», at «Отправить голосовой текст», or at 60 s.
-- In the continuous session, the utterance ends after 1.2 s of silence that follows speech. The threshold adapts to the background noise.
-- With «GigaAM (на телефоне)», the Silero VAD ends the continuous utterance after 500 ms of silence, in place of the 1.2 s rule. One-shot recording keeps the rules above.
-- Without speech in the first 8 s, the session stops with «Не удалось распознать речь». With GigaAM, speech is what the VAD finds.
-- One-shot recording counts any sound above the fixed floor as speech, also with GigaAM.
-- The phone recognizer ends the utterance by its own end of speech in both modes.
-
-## Continuous voice session
-
-«Настройки» → «Голос» give an explicit continuous voice session.
-The session starts only with an empty draft and no active cloud request.
-Each continuous transcript requires review and Send.
-After a successful reply, the session listens for the next utterance. Stop ends the session.
-The status «Микрофон выключен · дождитесь ответа сервиса ИИ» shows while a reply runs.
-
-## Voice output
-
-The switch «Читать ответы вслух» is off by default. When it is on, Alphy reads each accepted reply of the continuous session aloud and then listens again.
-One-shot recording does not read replies aloud.
-Alphy reads the text without Markdown marks, source chips, and code blocks. Stop ends speech and the session.
-Voice output runs under the one audio focus request of the voice session and requests no focus of its own, because a second request stops the session (Task 19 decision 4).
-
-| Source | Providers | Detail |
-| --- | --- | --- |
-| «Телефон» (default) | all four | Android `TextToSpeech` with the Russian voice of the system engine. Without that voice, «Голос» shows a status and a link to the system speech settings. |
-| «Облако» | OpenRouter | OpenRouter: `POST /api/v1/audio/speech`, MP3, model `elevenlabs/eleven-v4-turbo` (voice `george`). |
-| «Силеро (на телефоне)» | all four, and no account | The Silero TTS v5 Russian model (`v5_6_ru`) runs on the phone with ONNX Runtime. No request leaves the phone. |
-
-The reply text goes to the provider for cloud voice. The consent text names it.
-A failed cloud voice request falls back to the phone voice for that reply and shows a status.
-OpenAI offers no cloud voice. Its `/v1/audio/speech` models shut down on 2027-01-06.
-Anthropic offers no speech endpoint.
-DeepSeek has no cloud voice (user decision, 2026-11-17). An account with a stored «Облако» choice reads replies with the phone voice, and the stored choice stays.
-
-### «Силеро (на телефоне)»
-
+The engine on the phone speaks with the Silero TTS v5 Russian model (`v5_6_ru`) on the phone with ONNX Runtime. No request leaves the phone.
 The Silero model is licensed under CC BY-NC-SA 4.0, so this voice is for use that is not commercial only.
 The license text and the credit are in `app/src/main/assets/licenses/silero-models.txt`, and «Лицензии» shows them.
 
-`voice/SileroSpeech.kt` implements `SpeechOutput`. It makes and plays one sentence at a time. Each sentence plays from its first audio chunk, before the rest of the sentence is made.
-The choice of a speaker is «Голос Силеро»: Айдар, Бая, Ксения 1, Евгений, Ксения 2 (Ксения 2 by default).
-«Проба голоса» has a text field and «Прослушать». After the play, one line for each sentence shows the time to the first sound, the time to make the whole sentence, and the audio length. One more line shows the model load time of this run.
+The speaker follows «Голос ассистента» (`LiveVoice.silero` in `voice/VoiceSettings.kt`): `XENIA` or `EUGENE`. The engine reads the choice at each sentence.
+`sileroSample` (`voice/SileroSpeech.kt`) makes and plays one sample text for «Прослушать». After the play, «Проверка» shows one line for each sentence with the time to the first sound, the time to make the whole sentence, and the audio length. One more line («Загрузка голоса») shows the model load time of this run.
 The same numbers, with no text, go to the log with the tag `AlphyVoice`.
 
 Two ONNX graphs in `app/src/main/assets/silero/` give PCM directly:
@@ -156,8 +101,7 @@ Limits:
 - Numbers: only whole numbers up to 999 999 999 999 are read as words, in the nominative case. A decimal point or comma is a pause between two numbers. A number of 13 or more digits is read digit by digit. Dates, ordinals, and units are not changed.
 - Latin letters, digits of other scripts, and other symbols that the model does not know are dropped. A text with no Russian letter gives no sound.
 - The vocoder applies `tanh` to each chunk, not to the whole sentence. The parity test measured a correlation of at least 0.98 against the package.
-- Each press of «Прослушать» loads the model again, so its load time is the real cold load. The session voice loads the model at its first reply and releases it at Stop.
-- The debug APK grew from 284,842,473 to 385,057,707 bytes: about 65 MB of model files and about 37 MB of ONNX Runtime.
+- Each press of «Прослушать» loads the model again, so its load time is the real cold load.
 
 ## Voice mode («Голосовой режим»)
 
@@ -166,23 +110,23 @@ The spec is `docs/superpowers/specs/2026-11-18-live-voice-dialog-design.md`.
 
 ### The engine on the phone
 
-«Голос» → «Голосовой движок» chooses the engine of the next start of the voice mode: «GPT-Live» (the default) or «Новый (на телефоне)».
+«Голос» → «Голосовой режим» chooses the engine of the next start of the voice mode: «На телефоне · русский и английский» (the default of a new install) or «GPT-Live · другие языки, платно».
 The design is `docs/superpowers/specs/2026-12-03-split-voice-pipeline-design.md`. The engine on the phone replaces GPT-Live fully: it opens no GPT-Live socket.
 The bridge, the stage, the chat, and the hand-offs stay the same for both engines (`VoiceEngine` in `voice/VoiceEngine.kt`).
 
 - `PhoneVoiceEngine` (`voice/PhoneVoiceEngine.kt`) takes the capture of `AndroidLiveAudio` with the echo canceler at 16 kHz, so no resample is necessary.
   The Silero VAD phrase end cuts each stretch of speech, and GigaAM reads it. The Silero voice speaks each sentence at 24 kHz on the playback track.
-- The name is «Алфи» or «Альфа» (the forms of `SpokenWords.NAMES`: «алфи», «альфи», «альфа», «алфа», «алфе», «альфе», «alfi», «alphi», «alphe», «alpha», «alfa», «alfie», «alphie»). It matches as a whole word at any place and in any letter case. «альфа» and «alpha» are also common words, so a talk about them can open a phrase.
+- The name on the screen is «Альфи». The spoken forms are the list `SpokenWords.NAMES` in `voice/PhoneParts.kt`. A form matches as a whole word at any place and in any letter case. «альфа» and «alpha» are also common words, so a talk about them can open a phrase.
 - A start of the voice mode by the button listens to a phrase at once, with no name, for 8 s. After that time the mode waits for the name.
   The words after the name are the phrase. The name alone opens recognition for the next phrase.
-- «Когда слушать»: «По слову „Алфи“» (the default) waits for the name. After each answer, a phrase with no name is accepted for 8 s (`FOLLOW_MS`).
+- «Когда слушать»: «По слову «Альфи»» (the default) waits for the name. After each answer, a phrase with no name is accepted for 8 s (`FOLLOW_MS`).
   «Всегда» accepts each phrase.
-- While Alphy speaks or thinks, only the name or a stop word acts: стоп, подожди, подождите, погоди, хватит, остановись, остановитесь, тихо, тише, stop.
-  A word of the reply does not count. A tap on the status line of the strip also stops the reply.
+- While Alphy speaks or thinks, only the name or a stop phrase acts. The stop phrases are the list `SpokenWords.STOPS` in `voice/PhoneParts.kt`.
+  A phrase of one or more words matches the words of the text in the same order, at any place, with no punctuation and in any letter case. Other words, such as «минутку» or «пауза», do nothing.
+  A stretch that holds only stop phrases and names is no question. A tap on the status line of the strip also stops the reply.
 - Own speech: the echo canceler of a phone can leave a part of Alphy's voice in the microphone. The engine guards against it in each state, «Всегда» and a stopped reply included:
-  - A stretch whose speech started before the end of Alphy's sound (the reply or the wait sound) plus 400 ms (`OWN_MARGIN_MS`) is never a turn. Only the name or a stop word in it acts.
-  - While Alphy speaks and for 3 s after the sound (`OWN_WINDOW_MS`), a name or a stop word that Alphy said in the reply does not count.
-    GigaAM can write a word in Latin letters, so «stop» counts as «стоп», and each name form counts as «алфи».
+  - A stretch whose speech started before the end of Alphy's sound (the reply or the wait sound) plus 400 ms (`OWN_MARGIN_MS`) is never a turn. Only the name or a stop phrase in it acts.
+  - While Alphy speaks and for 3 s after the sound (`OWN_WINDOW_MS`), a name that Alphy said in the reply does not count. A stop phrase does not count when its words stand in the same order in the words of the sounding reply, or of the last reply inside that window.
   - In the same 3 s, a stretch of at least 3 words (`OWN_MIN_WORDS`), of which at least 60% (`OWN_SHARE`) are words of the reply, is dropped.
   - A person who answers sooner than 400 ms after the end of the reply is not heard, and must say the phrase again.
   «Продолжай» after a stop plays the stopped sentence again from its start, then the rest.
@@ -193,10 +137,10 @@ The bridge, the stage, the chat, and the hand-offs stay the same for both engine
   The models load when the voice mode opens and go when the voice mode and the listening in the app are both off.
 - The mode ends after 30 minutes with no phrase and no speech of Alphy.
 - The log tag `AlphyVoice` holds numbers only: the load times, the times of each turn, and each stop with its cause.
-- The Silero voice is licensed for non-commercial use only. The note under the engine choice says this.
+- The Silero voice is licensed for non-commercial use only («Лицензии» shows the license). Its speaker follows «Голос ассистента» (section "The Silero voice").
 
-«Слушать „Алфи“ в приложении» (on by default, only with the engine on the phone) listens for the name while the chat is on the screen,
-the app is in the foreground, the microphone permission is granted, and the voice mode and the voice input are closed. The mark «Слушаю „Алфи“» shows while it listens.
+«Слушать «Альфи» на экране чата» (on by default, shown only with the engine on the phone) listens for the name while the chat is on the screen,
+the app is in the foreground, the microphone permission is granted, and the voice mode and the voice input are closed. The mark «Слушаю «Альфи»» shows while it listens.
 The name with a question opens the voice mode with that question as its first turn. No listening runs with the app in the background.
 
 Data of the engine on the phone: no microphone audio leaves the phone. The text of each phrase goes to the chat model of the account, as a typed request does,
@@ -206,11 +150,11 @@ and to Jev (or to the OpenAI Decisions model) with the scene text of the stage. 
 
 - The voice mode exists only when the account provider is OpenAI, for both engines: the composer shows «Голосовой режим» only for an OpenAI account (`ui/Composer.kt`).
   GPT-Live also ends at its start with another provider. The listening for the name in the app also needs an OpenAI account.
-  The engine on the phone has no check of its own: this is read from the code, and no test starts it with another provider.
+  The engine on the phone has no check of its own: this is read from the code. The engine on the phone was checked only with an OpenAI account, and no test starts it with another provider.
 - In the full chat, the send button of an empty composer becomes «Голосовой режим». With text in the field, the button sends the text as before.
-- With an OpenAI account, a press of the assistant button opens the compact assistant with the voice view and starts the voice mode at once. With another provider, the sheet opens as before, and «Непрерывный голосовой сеанс» stays in its menu.
+- With an OpenAI account, a press of the assistant button opens the compact assistant with the voice view and starts the voice mode at once. With another provider, the sheet opens as before.
 - The course composers have no voice mode.
-- The start needs the microphone permission. The voice mode and the continuous voice session never run at the same time.
+- The start needs the microphone permission. The voice mode and the composer microphone never run at the same time.
 - The voice screen is a stage above a low strip (`docs/superpowers/specs/2026-11-20-dialogue-stage-design.md`). The stage shows the app of the latest hand-off that made or changed an app, or a stage preview while Alphy makes a screen (section "Template screens and the stage preview"). Before the first app or preview, it shows the Alphy character.
 - The stage shows a chat card only when the card waits for a tap, or when a finished answer has a generated image. On the card of a failed request, the stage shows the fixed text of its error group in place of the error text of the message (`stageError` in `ui/DialogueStage.kt`). Each text says what the person can say next. `docs/tool-integration.md` lists the groups.
 - The large picture (plan "Ready plans", Stage A). A stage app or a stage preview whose main visual is a drawing (`DialogueSplit.drawing`) and that has no side part (`DialogueSplit.side`) has one column at each width (`DialogueColumns` in `tools/NativeToolUi.kt`):
@@ -234,7 +178,7 @@ and to Jev (or to the OpenAI Decisions model) with the scene text of the stage. 
 ### Session and hand-offs
 
 `voice/LiveVoiceSession.kt` opens one WebSocket to `wss://api.openai.com/v1/live/sessions` with `Authorization: Bearer <key>`.
-The model is `gpt-live-1.1` (since 2026-12-02: a measure of 10 spoken requests on each model is in `evidence/views-voice/measure/`). The voice is the choice «Голос ассистента» in «Голос» (`VoiceSettings.liveVoice`, `cloud.LiveVoice`): «Женский» is `bossa` and the default, and «Мужской» is `flitz`. The next start of the mode takes the choice. In the instructions of the session and in each spoken text of the chat model, Alphy speaks of itself in the form of the chosen voice («я показала» or «я показал»). The audio is `audio/pcm` at 16,000 Hz, mono, in both directions.
+The model is `gpt-live-1.1` (since 2026-12-02: a measure of 10 spoken requests on each model is in `evidence/views-voice/measure/`). The voice is the choice «Голос ассистента» in «Голос» (`VoiceSettings.liveVoice`, `LiveVoice`): «Женский» is `bossa` and the default, and «Мужской» is `flitz`. The next start of the mode takes the choice. In the instructions of the session and in each spoken text of the chat model, Alphy speaks of itself in the form of the chosen voice («я показала» or «я показал»). The audio is `audio/pcm` at 16,000 Hz, mono, in both directions.
 The session omits `delegation`, so GPT-Live runs in client mode. GPT-Live sends `session.delegation.created`, and Alphy answers with `session.commentary.append`.
 
 - The request of a delegation is the last user turn of the input transcript. Words that the user says while GPT-Live speaks stay in the request, unless the user pauses for more than 1 s (spec 5.5.2). Alphy submits it as a normal chat message, with web search allowed.
@@ -574,7 +518,7 @@ A steps scene adds `step` (the index, the count, and the label of the present st
 The voice mode needs an OpenAI account, so this data goes to OpenAI too.
 The follow call of a voice-only turn goes to the chat model of the account: the words of the person, the words of the voice, the spoken context, and the shown screen.
 The idea call of the next step goes to the first chat model of OpenAI: the last spoken turns, the topic on the stage, the interest lines of the profile (the texts of the strongest interests and of the refused topics), and the lines of at most two liked entries. The decision call goes to the Decisions API: the last words, the topic on the stage, the rhythm of the last offer results, and the short list with its topics and sentences. The profile stays on the phone.
-The voice mode adds no consent line. The OpenAI consent already names voice recordings for speech recognition, and chat text already goes to OpenAI.
+The OpenAI consent names the voice recordings of the voice mode («Записи голоса в голосовом режиме GPT-Live»). Chat text already goes to OpenAI.
 Alphy does not store the audio. The transcripts stay in memory for the session. The chat saves the hand-off messages and the spoken pairs of voice-only turns.
 
 ### Cost
@@ -713,29 +657,21 @@ Run 2 (`live-2a3dd7bb5762`) tested that build with a real-time playback fake:
 - GPT-Live said «Пожалуйста, подтвердите действие на экране.». It did not ask for «да» or «нет», and it did not name the tap.
 - GPT-Live spoke the answer from the thinking text («Четыре.») without a user turn.
 
-## Removed local speech
-
-Earlier builds packaged the T-one model, the Whisper model, and the sherpa-onnx library, and copied the model into `noBackupFilesDir/voice/alpha-voice-1`.
-This build removes them. The debug APK is at least 144,000,000 bytes smaller.
-Alphy does not delete the old model copy. A reinstall frees that space.
-
 ## Device verification
 
-The fixtures use a loopback server for provider requests, separate voice objects, and a debug-only activity.
+The fixtures use a loopback server for provider requests, separate voice objects, scripted microphones, and a debug-only activity.
 The tests request microphone permission through the Android permission dialog. OPPO blocks shell permission grants.
 
 Run the voice tests on an owned ARM64 emulator. Replace the example serial with the owned device serial.
 
 ```sh
 python3 tools/compose_acceptance/run.py suite --serial emulator-5556 --label voice \
-  com.alpha.assistant.voice.CloudSpeechInputTest \
-  com.alpha.assistant.voice.CloudSpeechTest \
   com.alpha.assistant.voice.SileroVoiceTest \
-  com.alpha.assistant.voice.SileroSettingsTest \
   com.alpha.assistant.voice.LocalSpeechTest \
-  com.alpha.assistant.voice.LocalSpeechSettingsTest \
-  com.alpha.assistant.voice.PhoneSpeechInputTest \
-  com.alpha.assistant.voice.VoiceOutputWorkflowTest \
+  com.alpha.assistant.voice.ComposerSpeechTest \
+  com.alpha.assistant.voice.PhoneKeyWordTest \
+  com.alpha.assistant.ui.VoiceSettingsScreenTest \
+  com.alpha.assistant.ui.PhoneVoiceWorkflowTest \
   com.alpha.assistant.ui.ShellVoiceWorkflowTest
 ```
 
@@ -746,7 +682,7 @@ python3 tools/compose_acceptance/run.py suite --serial emulator-5556 --label voi
 - T1: the text of the 10 short requests in `voice/` and of 3 longer synthetic recordings (`gigaam/long-1.wav` to `long-3.wav`) against sherpa-onnx (`gigaam/parity.json`), and the features of `voice/explain-atom.wav` against kaldi-native-fbank (`gigaam/features.f32`) within 0.01.
 - T2: the speech start and the phrase end within 150 ms of `VADIterator` of the silero-vad package with the same limit (`gigaam/vad.json`). One case has a 300 ms pause inside the phrase, and one case starts with 700 ms of silence.
 
-`LocalSpeechSettingsTest` has the settings workflow with a scripted microphone in real time, the choice of the input for each account, and one continuous session utterance with the real model. The tests read the model from the APK, so they need no setup step. The tests write their values to the log with the tag `GigaamEvidence`.
+`ComposerSpeechTest` records one phrase with the composer microphone and the real model from a scripted microphone in real time, with no account and with each provider. `VoiceSettingsScreenTest` checks the rows of each engine, the defaults, the voice of each choice, and «Проверка», and saves the pictures and the rows to `voice-settings/` in the external files of the app. The tests read the model from the APK, so they need no setup step. The tests write their values to the log with the tag `GigaamEvidence`.
 
 Run the references script with sherpa-onnx, kaldi-native-fbank, onnxruntime, soundfile, torch, and silero-vad installed:
 
@@ -758,7 +694,6 @@ python tools/gigaam/references.py <sherpa model dir> app/src/main/assets/gigaam/
 ## Limits
 
 Voice capture runs only in the foreground on an unlocked device.
-Cloud voice and provider transcription send audio or reply text to the provider, and can incur charges.
 The Silero voice is for use that is not commercial only (CC BY-NC-SA 4.0).
 GigaAM and Silero VAD are MIT. They add 254,127,677 bytes to the debug APK (385,057,707 before, 639,185,384 after).
-Assumption: `gpt-transcribe`, `openai/whisper-large-v3`, and the OpenRouter voice `elevenlabs/eleven-v4-turbo` handle Russian. No checked provider page lists their languages. The live voice check tests this assumption.
+The engine on the phone was checked only with an OpenAI account.

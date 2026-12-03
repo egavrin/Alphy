@@ -22,20 +22,20 @@
     <string name="voice_mode_voice_female">Женский</string>
     <string name="voice_mode_voice_male">Мужской</string>
     <!-- The engine on the phone (split voice design, E2, E14, E16, E11). -->
-    <string name="live_voice_waiting_name">Скажи «Алфи» или «Альфа»</string>
+    <string name="live_voice_waiting_name">Скажи «Альфи»</string>
     <string name="live_voice_tap_stop">Остановить ответ</string>
     <string name="live_voice_phone_failed">Голосовой режим на телефоне не запустился. Начните заново.</string>
     <string name="live_voice_idle_end">Голосовой режим завершён: долго не было речи</string>
-    <string name="voice_engine">Голосовой движок</string>
-    <string name="voice_engine_gpt_live">GPT-Live</string>
-    <string name="voice_engine_phone">Новый (на телефоне)</string>
-    <string name="voice_engine_note">Новый движок слушает и говорит на телефоне: звук микрофона не уходит с телефона. Текст каждой фразы уходит в чат сервиса ИИ и в Jev (Typesafe), а без ключа Typesafe — в модель решений OpenAI. Голос Силеро нельзя использовать в коммерческих целях. Имя «Алфи» слышно не всегда: тогда повтори.</string>
+    <string name="voice_engine">Голосовой режим</string>
+    <string name="voice_engine_gpt_live">GPT-Live · другие языки, платно</string>
+    <string name="voice_engine_phone">На телефоне · русский и английский</string>
+    <string name="voice_check">Проверка</string>
+    <string name="voice_silero_hint">Нажмите «Прослушать», и здесь появится время голоса.</string>
     <string name="voice_listen_way">Когда слушать</string>
-    <string name="voice_listen_name">По слову «Алфи» или «Альфа»</string>
+    <string name="voice_listen_name">По слову «Альфи»</string>
     <string name="voice_listen_always">Всегда</string>
-    <string name="voice_app_listening">Слушать «Алфи» и «Альфа» в приложении</string>
-    <string name="voice_app_listening_note">Пока приложение открыто на экране, слово «Алфи» или «Альфа» открывает голосовой режим. Звук не уходит с телефона.</string>
-    <string name="voice_app_listening_mark">Слушаю «Алфи» и «Альфа»</string>
+    <string name="voice_app_listening">Слушать «Альфи» на экране чата</string>
+    <string name="voice_app_listening_mark">Слушаю «Альфи»</string>
     <!-- The Typesafe key of Jev in «Сервис ИИ» (E11). -->
     <string name="typesafe_key_title">Решения по фразам: ключ Typesafe</string>
     <string name="typesafe_key_ready">Ключ Typesafe сохранён на устройстве. Jev решает по каждой фразе голосового режима на телефоне.</string>

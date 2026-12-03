@@ -367,9 +367,9 @@ class HarnessBoundaries(unittest.TestCase):
                     harness.run(args)
                 execute.assert_not_called()
 
-    LIVE_VOICE = "com.alpha.assistant.voice.LiveVoiceInputTest#transcribeRussianFixture"
+    LIVE_CHECK = "com.alpha.assistant.cloud.LiveProviderFunctionsTest#chatAnswers"
 
-    def fake_live_check(self, temporary, device_report, environment, test=LIVE_VOICE):
+    def fake_live_check(self, temporary, device_report, environment, test=LIVE_CHECK):
         args = harness.argparse.Namespace(serial="emulator-5564", label="live", test=test, adb="adb", output=Path(temporary) / "out")
         code, transfers, calls = self.fake_device(temporary, environment, device_report, lambda: harness.live_check(args))
         return code, transfers, calls, next((args.output / "live").iterdir())
@@ -385,7 +385,7 @@ class HarnessBoundaries(unittest.TestCase):
         self.assertEqual(0, code)
         self.assertEqual([("openai", sentinel)], transfers)
         command = manifest["command"]
-        self.assertEqual(self.LIVE_VOICE, command[command.index("class") + 1])
+        self.assertEqual(self.LIVE_CHECK, command[command.index("class") + 1])
         self.assertEqual(directory.name, command[command.index("liveRunId") + 1])
         self.assertEqual("gpt-6.1-sol", command[command.index("aiModel") + 1])
         self.assertEqual(("passed", "openai", "gpt-transcribe"), (manifest["status"], manifest["provider"], manifest["model"]))
@@ -414,13 +414,13 @@ class HarnessBoundaries(unittest.TestCase):
                 self.assertEqual("failed", json.loads((directory / "manifest.json").read_text())["status"])
 
     def test_live_check_accepts_only_live_tests_of_the_app(self):
-        allowed = (self.LIVE_VOICE, "com.alpha.assistant.courses.LiveCourseWorkflowTest#generateAndPlay",
+        allowed = (self.LIVE_CHECK, "com.alpha.assistant.courses.LiveCourseWorkflowTest#generateAndPlay",
                    "com.alpha.assistant.LiveCheck#run_1")
         refused = ("com.alpha.assistant.tools.OneUseCredentialTest#receive", "org.example.LiveTest#run",
-                   "com.alpha.assistantx.LiveTest#run", "com.alpha.assistant.voice.liveVoiceInputTest#run",
+                   "com.alpha.assistantx.LiveTest#run", "com.alpha.assistant.cloud.liveProviderFunctionsTest#run",
                    "com.alpha.assistant.Live.Other#run", "com.alpha.assistant.courses.LiveCourseWorkflowTest",
-                   "com.alpha.assistant.voice.LiveVoiceInputTest", "com.alpha.assistant.voice.LiveVoiceInputTest#",
-                   self.LIVE_VOICE + " -e aiModel x", self.LIVE_VOICE + "$x", self.LIVE_VOICE + ",com.alpha.assistant.LiveOther")
+                   "com.alpha.assistant.cloud.LiveProviderFunctionsTest", "com.alpha.assistant.cloud.LiveProviderFunctionsTest#",
+                   self.LIVE_CHECK + " -e aiModel x", self.LIVE_CHECK + "$x", self.LIVE_CHECK + ",com.alpha.assistant.LiveOther")
         for test in allowed:
             self.assertTrue(harness.live_test(test), test)
         for test in refused:

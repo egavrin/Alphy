@@ -27,16 +27,11 @@
     <string name="ai_feature_images">Создание изображений</string>
     <string name="ai_feature_images_paid">платно, с подтверждением</string>
     <string name="ai_feature_images_unavailable">Недоступно с %1$s. Нужен ключ OpenAI или OpenRouter.</string>
-    <string name="ai_feature_voice">Озвучка ответов</string>
-    <string name="ai_feature_voice_phone">на телефоне, раздел «Голос»</string>
-    <string name="ai_feature_voice_any">телефон или облако, раздел «Голос»</string>
     <string name="capability_voice_input">Голосовой ввод</string>
-    <string name="capability_voice_input_cloud">распознаёт %1$s</string>
-    <string name="capability_voice_input_phone">на телефоне</string>
+    <string name="capability_voice_input_phone">на телефоне, запись не уходит с телефона</string>
     <string name="ai_models">Модели</string>
     <string name="ai_models_chat">Чат и мини-приложения</string>
     <string name="ai_models_images">Изображения</string>
-    <string name="ai_models_voice">Облачная озвучка</string>
     <string name="settings_access_android">Разрешения Android</string>
     <string name="settings_access_automation">Уведомления и автоматизации</string>
     <string name="settings_access_scope">Как Alphy использует разрешения</string>

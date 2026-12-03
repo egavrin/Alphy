@@ -208,11 +208,20 @@ internal fun assistIntent(context: Context, invocation: String?): Intent =
 /** An image settings file that the app never uses, for a test model outside [ShellFixture]. */
 internal const val ISOLATED_IMAGES = "test-images"
 
-/** A voice settings file that the app never uses, for a test model or session outside [ShellFixture]. */
-internal const val ISOLATED_VOICE = "test-voice"
+/**
+ * A voice settings file that the app never uses, for a test model or session outside [ShellFixture]. It keeps GPT-Live as the engine, so the
+ * listening for the name, which the engine on the phone turns on, stays off in a test that does not test the voice.
+ */
+internal val ISOLATED_VOICE: String get() = "test-voice".also {
+    com.alpha.assistant.voice.VoiceSettings(InstrumentationRegistry.getInstrumentation().targetContext, it).engine =
+        com.alpha.assistant.voice.VoiceEngineKind.GPT_LIVE
+}
 
-/** An isolated shell database, key, and provider for one test. */
-internal class ShellFixture(prefix: String) {
+/**
+ * An isolated shell database, key, and provider for one test. Its voice file keeps GPT-Live as the engine, as the tests of the GPT-Live voice
+ * mode expect, and so the listening for the name stays off. [freshVoice] keeps the voice file empty, as on a new install.
+ */
+internal class ShellFixture(prefix: String, freshVoice: Boolean = false) {
     val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     val name: String = "$prefix-${UUID.randomUUID()}"
     val store: ShellStore = ShellStore(context, "$name.db")
@@ -237,6 +246,7 @@ internal class ShellFixture(prefix: String) {
     val imageStore: String = "$name-images"
     /** The voice settings file of the model and of a test session. Neither uses the app file. */
     val voiceStore: String = "$name-voice"
+    init { if (!freshVoice) com.alpha.assistant.voice.VoiceSettings(context, voiceStore).engine = com.alpha.assistant.voice.VoiceEngineKind.GPT_LIVE }
     @Volatile var model: ShellViewModel? = null
     /** The key check of «Согласиться и сохранить». A device test never calls a real provider. */
     @Volatile var keyCheck: suspend (AiAccount) -> KeyCheck = { KeyCheck.ACCEPTED }
@@ -256,12 +266,13 @@ internal class ShellFixture(prefix: String) {
     /** A loopback test passes a [chat] provider that reads [models], and [imageProviders] with no network. */
     fun install(saveKey: Boolean = true, voice: VoiceFactory? = null, onboarding: Boolean = false, chat: ChatProvider = provider,
         liveVoice: LiveVoiceFactory? = null, imageProviders: Map<String, ImageProvider> = imageProviders(Endpoints.PRODUCTION),
-        phoneVoice: PhoneVoiceSetup? = null) {
+        phoneVoice: PhoneVoiceSetup? = null, microphone: com.alpha.assistant.voice.PcmSource = com.alpha.assistant.voice.Microphone) {
         if (saveKey) check(keys.save("alpha-test-only", AiProvider.OPENAI).isSuccess)
         CloudTestActivity.factory = { app ->
             ShellViewModel(app, chat, store, keys, voiceFactory = voice, liveVoiceFactory = liveVoice, offerOnboarding = onboarding, keyCheck = { keyCheck(it) }, legacy = legacy, models = models, imageStore = imageStore, voiceStore = voiceStore,
                 imageProviders = imageProviders, exaKeys = exa, exaCheck = { exaCheck(it) }, photoOpen = photoOpen,
-                typesafeKeys = typesafe, typesafeCheck = { typesafeCheck(it) }, phoneVoice = phoneVoice)
+                typesafeKeys = typesafe, typesafeCheck = { typesafeCheck(it) }, phoneVoice = phoneVoice,
+                microphone = microphone)
                 .openSeededChat(store).also { model = it }
         }
     }

@@ -14,15 +14,13 @@
     <string name="onboarding_ready_title">Всё готово</string>
     <string name="onboarding_ready_text">Попробуйте один из запросов или напишите свой.</string>
     <string name="onboarding_ready_no_images">Создание изображений недоступно с %1$s. Ключ можно сменить в настройках, раздел «Сервис ИИ».</string>
-    <string name="onboarding_ready_voice">Ответы можно слушать: включите «Читать ответы вслух» в разделе «Голос».</string>
+    <string name="onboarding_ready_voice">Микрофон рядом с полем ввода распознаёт речь прямо на телефоне. Голос ассистента выбирается в разделе «Голос».</string>
     <string name="onboarding_start">Начать</string>
     <string name="key_help">Где взять ключ</string>
     <string name="key_help_failed">Не удалось открыть браузер. Адрес: %1$s</string>
     <string name="key_guide_all">все функции</string>
     <string name="key_guide_without_one">без %1$s</string>
-    <string name="key_guide_without_two">без %1$s и %2$s</string>
     <string name="key_guide_images">создания изображений</string>
-    <string name="key_guide_voice">облачной озвучки</string>
     <string name="legacy_deepseek">Найден ключ DeepSeek.</string>
     <string name="legacy_deepseek_use">Использовать</string>
     <string name="legacy_openrouter">Найден ключ OpenRouter.</string>

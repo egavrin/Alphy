@@ -30,6 +30,5 @@
     <string name="assistant_save_retry">Повторить сохранение</string>
     <string name="assistant_history">История</string>
     <string name="assistant_history_search">Поиск в истории</string>
-    <string name="assistant_continuous_voice">Непрерывный голосовой сеанс</string>
     <string name="assistant_provider_settings">Настройки сервиса ИИ</string>
 </resources>

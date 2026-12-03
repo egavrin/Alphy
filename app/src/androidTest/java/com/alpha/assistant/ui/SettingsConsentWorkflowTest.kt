@@ -114,7 +114,8 @@ class SettingsConsentWorkflowTest {
                 openSettings(scenario)
                 val label = robot.text(R.string.settings_screenshot_review)
                 robot.reveal(label)
-                robot.waitFor(robot.text(R.string.settings_screenshot_review_hint))
+                // The hint stands under the row, so it can stay under the edge of the view after the reveal of the row.
+                robot.reveal(robot.text(R.string.settings_screenshot_review_hint))
                 // The switch row shows the stored value. A click acts on the shown value, so each check waits for both.
                 robot.waitUntil { switchShown(label) == false }
                 robot.click(label)
@@ -199,6 +200,8 @@ class SettingsConsentWorkflowTest {
             robot.waitFor(robot.text(R.string.key_missing))
             typeKey(OPENAI_KEY)
             robot.reveal(robot.text(R.string.consent_text, "OpenAI"))
+            // GPT-Live hears the microphone, so the OpenAI consent names the recording.
+            robot.reveal(robot.text(R.string.consent_voice_input))
             pressSave()
             // A polite live region lets TalkBack announce the new key status. The status line merges its icon and text, so its node is the parent of the text node.
             assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE, robot.waitFor(robot.text(R.string.key_ready)).parent?.liveRegion)
@@ -405,15 +408,6 @@ class SettingsConsentWorkflowTest {
         }
     }
 
-    @Test fun settingsShowVoiceStart() {
-        fixture.install()
-        fixture.launch().use { scenario ->
-            openSettings(scenario, R.string.settings_voice)
-            robot.reveal(robot.text(R.string.voice_start))
-            robot.assertTarget(robot.text(R.string.voice_start))
-        }
-    }
-
     @Test fun detectsProviderAndShowsCapabilities() {
         fixture.install(saveKey = false)
         fixture.launch().use { scenario ->
@@ -421,8 +415,7 @@ class SettingsConsentWorkflowTest {
             typeKey("sk-ant-api03-abc")
             robot.selected("Anthropic")
             robot.reveal(robot.text(R.string.ai_feature_images_unavailable, "Anthropic"))
-            robot.reveal(robot.text(R.string.ai_feature_voice_phone))
-            // The phone recognizes the speech for an Anthropic key, so no recording leaves the phone (spec 12A.4).
+            // The phone recognizes the speech for every provider, so no recording leaves the phone.
             robot.reveal(robot.text(R.string.capability_voice_input_phone))
             assertTrue(robot.composedText(scenario, robot.text(R.string.consent_text, "Anthropic")))
             assertFalse(robot.composedText(scenario, robot.text(R.string.consent_voice_input)))
@@ -532,24 +525,6 @@ class SettingsConsentWorkflowTest {
         }
     }
 
-    // User decision 2026-11-17: DeepSeek has no cloud voice, so its rows and consent match OpenAI and Anthropic.
-    @Test fun deepSeekKeyShowsPhoneVoiceOnly() {
-        fixture.install(saveKey = false)
-        fixture.launch().use { scenario ->
-            openSettings(scenario)
-            typeKey(DEEPSEEK_KEY)
-            robot.selected("DeepSeek")
-            robot.reveal(robot.text(R.string.ai_feature_images_unavailable, "DeepSeek"))
-            robot.reveal(robot.text(R.string.ai_feature_voice_phone))
-            assertFalse(robot.composedText(scenario, robot.text(R.string.ai_feature_voice_any)))
-            // No cloud voice, so the consent names no reply text for voice.
-            assertFalse(robot.composedText(scenario, robot.text(R.string.consent_voice)))
-            // DeepSeek recognizes the speech, so the consent names the recording (spec 14.7).
-            robot.reveal(robot.text(R.string.consent_voice_input), forward = null)
-            robot.reveal(robot.text(R.string.capability_voice_input_cloud, "DeepSeek"), forward = null)
-        }
-    }
-
     @Test fun adminKeyBlockedBeforeCheck() {
         val checks = answerChecks(KeyCheck.ACCEPTED)
         fixture.install(saveKey = false)
@@ -594,7 +569,7 @@ class SettingsConsentWorkflowTest {
             robot.waitUntil { fixture.keys.account().getOrNull()?.provider == AiProvider.OPENROUTER }
             assertNotEquals(first, fixture.keys.consentIdentity())
             assertTrue(fixture.keys.consented())
-            // The OpenRouter consent adds the routing line and the reply text for cloud voice.
+            // The OpenRouter consent adds the routing line.
             // The account changes before the save ends, and the end of the save closes the consent of the typed key, so the tap
             // waits for that end. The open consent can start above the view, so its reveal looks both ways (stage 3, X2).
             robot.waitUntil { !fixture.model!!.keyBusy }
@@ -602,8 +577,6 @@ class SettingsConsentWorkflowTest {
             robot.reveal(robot.text(R.string.ai_disclosure, "OpenRouter"), forward = null)
             robot.click(robot.text(R.string.ai_disclosure, "OpenRouter"))
             robot.reveal(robot.text(R.string.consent_openrouter), forward = null)
-            robot.reveal(robot.text(R.string.consent_voice))
-            robot.reveal(robot.text(R.string.consent_voice_input))
             assertTrue(fixture.model!!.snapshot.conversations.any { it.id == "kept" })
             assertTrue(fixture.store.load().conversations.any { it.id == "kept" })
         }
@@ -621,17 +594,12 @@ class SettingsConsentWorkflowTest {
                 robot.assertTarget(gap)
             }
             row(robot.text(R.string.key_guide_all))
-            row(robot.text(R.string.key_guide_without_one, robot.text(R.string.key_guide_voice)))
             // DeepSeek and Anthropic share one gap text, so the text next to each link is checked in the row order.
-            row(robot.text(R.string.key_guide_without_two, robot.text(R.string.key_guide_images), robot.text(R.string.key_guide_voice)))
+            row(robot.text(R.string.key_guide_without_one, robot.text(R.string.key_guide_images)))
             val texts = robot.texts()
             for (p in listOf(AiProvider.OPENROUTER, AiProvider.OPENAI, AiProvider.DEEPSEEK, AiProvider.ANTHROPIC)) {
-                val gaps = keyGuideGaps(p.profile).map { robot.text(it) }
-                val expected = when (gaps.size) {
-                    0 -> robot.text(R.string.key_guide_all)
-                    1 -> robot.text(R.string.key_guide_without_one, gaps[0])
-                    else -> robot.text(R.string.key_guide_without_two, gaps[0], gaps[1])
-                }
+                val expected = keyGuideGaps(p.profile).firstOrNull()?.let { robot.text(R.string.key_guide_without_one, robot.text(it)) }
+                    ?: robot.text(R.string.key_guide_all)
                 val link = texts.indexOfFirst { it.startsWith(p.displayName) && it.contains("—") }
                 assertTrue("$p in $texts", link >= 0)
                 assertEquals(p.name, expected, texts[link + 1])

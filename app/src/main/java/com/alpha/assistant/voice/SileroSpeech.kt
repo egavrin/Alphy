@@ -10,55 +10,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.util.concurrent.CopyOnWriteArrayList
 
 private const val TAG = "AlphyVoice"
 
 /** One sample run of «Прослушать»: the model load time of the run and the timing of each sentence. */
 internal class SileroRun(val loadMs: Long, val sentences: List<SentenceTiming>)
 
-/**
- * «Силеро (на телефоне)»: the Silero voice reads each reply on the phone, sentence by sentence. It makes the next sentence while
- * the one before plays. The model loads at the first [speak] and stays until [stop]. The log gets numbers only, never the text.
- */
-internal class SileroSpeech(private val context: Context, private val settings: VoiceSettings) : SpeechOutput {
-    private val lock = Mutex()
-    private var voice: SileroVoice? = null
-    @Volatile private var closeAfterSpeech = false
-    private val player = SileroPlayer()
-    /** The timing of each sentence of the last [speak] that had sound. */
-    @Volatile var timings: List<SentenceTiming> = emptyList(); private set
-
-    override suspend fun speak(text: String) = withContext(Dispatchers.IO) {
-        val sentences = SileroText.sentences(text)
-        val done = CopyOnWriteArrayList<SentenceTiming>()
-        timings = done
-        lock.withLock {
-            closeAfterSpeech = false
-            try {
-                val engine = voice ?: SileroModel.acquire(context).also { voice = it; Log.i(TAG, "silero load_ms=${SileroModel.lastLoadMs}") }
-                player.play(engine, sentences, settings.sileroSpeaker) { done += it }
-            } finally {
-                if (closeAfterSpeech) release()
-            }
-        }
-    }
-
-    /** Ends the playback at once. The model is released now, or when the [speak] that uses it ends. */
-    override fun stop() {
-        player.stop()
-        if (lock.tryLock()) try { release() } finally { lock.unlock() } else closeAfterSpeech = true
-    }
-
-    private fun release() {
-        if (voice != null) { voice = null; SileroModel.release() }
-    }
-}
-
-/** «Прослушать»: loads the model for this run, reads [text] with [speaker], and gives the measures. */
+/** «Прослушать» of «Голос ассистента»: loads the model for this run, reads [text] with [speaker], and gives the measures. */
 internal suspend fun sileroSample(context: Context, text: String, speaker: SileroSpeaker): SileroRun = withContext(Dispatchers.IO) {
     val voice = SileroModel.acquire(context)
     try {
@@ -84,7 +43,7 @@ private class SileroPlayer {
                     if (job?.isActive == false) throw CancellationException()
                     val out = track ?: open().also { track = it }
                     var at = 0
-                    // Writes that do not block: after stop() the track stays paused and full, and the loop waits for the cancellation.
+                    // Writes that do not block, so a cancellation ends the loop at once.
                     while (at < pcm.size) {
                         if (job?.isActive == false) throw CancellationException()
                         val count = out.write(pcm, at, pcm.size - at, AudioTrack.WRITE_NON_BLOCKING)
@@ -120,10 +79,5 @@ private class SileroPlayer {
                 setStartThresholdInFrames(SileroVoice.SAMPLE_RATE / 10)
                 play()
             }
-    }
-
-    /** Ends the sound at once. The play loop ends when its coroutine is canceled. */
-    fun stop() {
-        track?.run { pause(); flush() }
     }
 }

@@ -1,6 +1,6 @@
 # Cloud integration
 
-Alphy connects to one AI service. The user enters one API key from OpenAI, Anthropic, OpenRouter, or DeepSeek. That key runs chat, image input, image generation, voice input, and voice output. The spec is `docs/superpowers/specs/2026-11-16-unified-ai-provider-design.md`. Web search uses a second key, for Exa (`docs/superpowers/specs/2026-12-01-exa-search-design.md`).
+Alphy connects to one AI service. The user enters one API key from OpenAI, Anthropic, OpenRouter, or DeepSeek. That key runs chat, image input, image generation, and the GPT-Live voice mode (OpenAI only). The spec is `docs/superpowers/specs/2026-11-16-unified-ai-provider-design.md`. Web search uses a second key, for Exa (`docs/superpowers/specs/2026-12-01-exa-search-design.md`).
 
 ## Account and key
 
@@ -27,13 +27,13 @@ The user can change the detected provider in the provider menu. The key goes onl
 | Any other status | Do not save (`UNREACHABLE`). «Не удалось проверить ключ». The typed key stays in the field. |
 | Network failure | Do not save. «Не удалось проверить ключ». The typed key stays in the field. |
 
-The consent text names the provider and lists the data that Alphy sends. With OpenRouter, it adds that OpenRouter passes the request to the provider of the selected model. The OpenRouter consent names the reply text for cloud voice. The OpenAI, OpenRouter, and DeepSeek consent names the voice recording. `cloudKey()` refuses a request without a key, a valid format, or consent. The chat and the mini-app page then show «Открыть настройки».
+The consent text names the provider and lists the data that Alphy sends. With OpenRouter, it adds that OpenRouter passes the request to the provider of the selected model. The OpenAI consent names the voice recordings of the GPT-Live voice mode. The composer microphone recognizes the speech on the phone, so no other consent names a recording. `cloudKey()` refuses a request without a key, a valid format, or consent. The chat and the mini-app page then show «Открыть настройки».
 
 A key from a different provider replaces the account in one commit. The model choices reset to the defaults of the new provider. Conversations, mini-apps, and memory stay. Agent automations and scheduled refresh stop, because the consent identity changes. «Удалить ключ» clears the account and stops all cloud requests.
 
 ## Providers and capabilities
 
-`cloud/ProviderProfile.kt` holds the pinned data of each provider: base URL, paths, curated chat models, speech models, transcription request, output token limit, and reasoning controls.
+`cloud/ProviderProfile.kt` holds the pinned data of each provider: base URL, paths, curated chat models, output token limit, and reasoning controls.
 
 | | OpenRouter | OpenAI | Anthropic | DeepSeek |
 | --- | --- | --- | --- | --- |
@@ -42,8 +42,7 @@ A key from a different provider replaces the account in one commit. The model ch
 | Web search | Exa | Exa | Exa | Exa |
 | Image input | yes | yes | yes | yes |
 | Image generation | yes | yes | no | no |
-| Cloud voice | yes | no | no | no |
-| Voice input | provider | provider | phone | provider |
+| Voice input | phone | phone | phone | phone |
 
 An error text names the active provider, for example «OpenRouter: недостаточно средств». `cloud/ProviderErrors.kt` maps the HTTP statuses of each provider to the codes `auth`, `quota`, `rate_limit`, `unavailable`, and `refusal`.
 
@@ -51,7 +50,7 @@ A failure that reaches the person shows one text path (`cloud/FailureText.kt`). 
 
 ## Provider contract
 
-`ProviderProfile` (`cloud/ProviderProfile.kt`) owns each provider fact that a request reads. A capability flag implies a request path for that function: `CLOUD_VOICE` is set exactly when `speechWire(provider)` is not null, and `IMAGES` exactly when `imageProviders` has an entry. `AiProviderTest.capabilityFlagsHaveRequestPaths` checks both.
+`ProviderProfile` (`cloud/ProviderProfile.kt`) owns each provider fact that a request reads. A capability flag implies a request path for that function: `IMAGES` is set exactly when `imageProviders` has an entry. `AiProviderTest.capabilityFlagsHaveRequestPaths` checks it.
 
 `cloud/CloudProvider.kt` defines `ChatProvider`, `CloudRequest`, `CloudTurn`, `CloudEvent`, and `CloudSession`. `ShellViewModel` accepts the provider, database, and encrypted credential store through its constructor. `AssistantSession` builds the production `ShellViewModel`, and tests pass isolated stores. This seam permits a complete device workflow with an HTTP server on loopback, separate SQLite data, and separate Keystore aliases.
 

@@ -138,7 +138,7 @@ class LivePhoneVoiceCheckTest {
         }
 
         private fun parts(voice: Boolean): PhoneParts {
-            val inner = ModelParts(fixture.context, null, voice)
+            val inner = ModelParts(fixture.context, voice)
             return object : PhoneParts by inner {
                 override fun recognize(samples: ShortArray): String = inner.recognize(samples).also { heard += it }
             }

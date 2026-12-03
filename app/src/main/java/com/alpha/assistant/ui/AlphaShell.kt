@@ -362,9 +362,8 @@ private data class MiniAppOrigin(
                     }
                     if (model.saveFailed && !immersive && !compact && !pairedChat) SaveFailure()
                     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
-                        // A session continues while the shell shows a composer or VoiceControls.
-                        val voiceShown = chatVisible || pairedChat ||
-                            (destination == ShellDestination.Settings && settingsSection == SettingsSection.Voice)
+                        // A recording of the composer microphone continues while the shell shows a composer.
+                        val voiceShown = chatVisible || pairedChat
                         LaunchedEffect(voiceShown) { if (!voiceShown) model.voice.stop() }
                         // The voice mode screen is over the chat. A screen of the shell that leaves the chat ends the mode without a status,
                         // and it clears the status of an earlier end. It keeps a mode that the sheet started (review m3).

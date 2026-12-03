@@ -26,7 +26,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
-/** [WAITING]: the engine on the phone waits for the name «Алфи» (split voice design, section 4). */
+/** [WAITING]: the engine on the phone waits for the name «Альфи» (split voice design, section 4). */
 internal enum class LivePhase { IDLE, CONNECTING, LISTENING, SPEAKING, MUTED, WAITING }
 
 /** The gate of a touch on the stage ([LiveVoiceSession.touch]): it stays closed this long after the end of the touch. */

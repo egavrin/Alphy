@@ -2,7 +2,6 @@ package com.alpha.assistant.cloud
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alpha.assistant.images.imageProviders
-import com.alpha.assistant.voice.speechWire
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -55,12 +54,9 @@ class AiProviderTest {
 
     @Test fun capabilitiesMatchSpec() {
         assertEquals(setOf(Capability.CHAT, Capability.SEARCH, Capability.VISION), AiProvider.ANTHROPIC.profile.capabilities)
-        assertFalse(Capability.CLOUD_VOICE in AiProvider.OPENAI.profile.capabilities)
         assertTrue(Capability.IMAGES in AiProvider.OPENAI.profile.capabilities)
         assertEquals(Capability.entries.toSet(), AiProvider.OPENROUTER.profile.capabilities)
-        // User decision 2026-11-17: DeepSeek has no cloud voice.
-        assertEquals(Capability.entries.toSet() - Capability.IMAGES - Capability.CLOUD_VOICE, AiProvider.DEEPSEEK.profile.capabilities)
-        assertTrue(AiProvider.DEEPSEEK.profile.speechModels.isEmpty())
+        assertEquals(Capability.entries.toSet() - Capability.IMAGES, AiProvider.DEEPSEEK.profile.capabilities)
     }
 
     // A capability flag implies a request path for that function (arch review, proposed contract).
@@ -68,8 +64,6 @@ class AiProviderTest {
         val pictureProviders = imageProviders(Endpoints.PRODUCTION).keys
         for (provider in AiProvider.entries) {
             val capabilities = provider.profile.capabilities
-            assertEquals(provider.name, Capability.CLOUD_VOICE in capabilities, speechWire(provider) != null)
-            assertEquals(provider.name, Capability.CLOUD_VOICE in capabilities, provider.profile.speechModels.isNotEmpty())
             assertEquals(provider.name, Capability.IMAGES in capabilities, provider.id in pictureProviders)
         }
     }

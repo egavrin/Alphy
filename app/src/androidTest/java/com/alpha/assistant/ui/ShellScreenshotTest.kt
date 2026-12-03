@@ -269,7 +269,7 @@ class ShellScreenshotTest {
                         robot.reveal(robot.text(R.string.ai_models_chat))
                         assertEquals(robot.bounds(robot.text(R.string.ai_models)).left, robot.bounds(robot.text(R.string.ai_models_chat)).left)
                         // The last row comes into view at the end of the scroll area, so the capture shows every group.
-                        robot.reveal((provider.profile.chatModels + provider.profile.speechModels.map { it.title }).last())
+                        robot.reveal(provider.profile.chatModels.last())
                         capturePanel(scenario, directory, "models-${provider.id}")
                     }
                 }
@@ -421,7 +421,7 @@ class ShellScreenshotTest {
         captureSettingsPage(scenario, directory, "settings")
         for ((section, target, name) in listOf(
             Triple(R.string.settings_ai, R.string.key_ready, "ai"),
-            Triple(R.string.settings_voice, R.string.voice_start, "voice"),
+            Triple(R.string.settings_voice, R.string.voice_mode_voice, "voice"),
             Triple(R.string.settings_appearance, R.string.settings_theme, "appearance"),
             Triple(R.string.access, R.string.access_intro, "access"),
             Triple(R.string.memory_title, R.string.memory_empty, "memory"),

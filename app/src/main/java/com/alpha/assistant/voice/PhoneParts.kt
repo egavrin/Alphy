@@ -6,7 +6,7 @@ import android.util.Log
 
 /**
  * One copy of a large model for the whole app (split voice design, section 9): each user takes it with [acquire] and gives it back with
- * [release], and the last release closes it. The engine on the phone, the listening for the name, «GigaAM (на телефоне)», and the Silero voice
+ * [release], and the last release closes it. The engine on the phone, the listening for the name, the composer microphone, and the Silero voice
  * share it, so two copies of the recognizer never exist. A user calls the model under `synchronized(model)`, as the model permits one thread.
  */
 internal class SharedModel<T : AutoCloseable>(private val make: (Context) -> T) {
@@ -43,13 +43,13 @@ internal interface PhoneParts {
     fun recognize(samples: ShortArray): String
     /** The sample rate of the PCM of [speak]. */
     val voiceRate: Int
-    /** Makes the sound of [sentence]: [chunk] gets each piece in order and can throw to stop it. */
-    fun speak(sentence: String, chunk: (ShortArray) -> Unit)
+    /** Makes the sound of [sentence] with [speaker]: [chunk] gets each piece in order and can throw to stop it. */
+    fun speak(sentence: String, speaker: SileroSpeaker, chunk: (ShortArray) -> Unit)
     fun close()
 }
 
-/** The models of the phone: Silero VAD, GigaAM, and with [voice] the Silero voice with the speaker of «Голос Силеро». */
-internal class ModelParts(private val context: Context, private val settings: VoiceSettings?, private val voice: Boolean) : PhoneParts {
+/** The models of the phone: Silero VAD, GigaAM, and with [voice] the Silero voice. */
+internal class ModelParts(private val context: Context, private val voice: Boolean) : PhoneParts {
     private var recognizer: GigaamRecognizer? = null
     private var silero: SileroVoice? = null
     override val voiceRate = SileroVoice.SAMPLE_RATE
@@ -67,9 +67,8 @@ internal class ModelParts(private val context: Context, private val settings: Vo
 
     override fun recognize(samples: ShortArray): String = checkNotNull(recognizer).let { synchronized(it) { it.recognize(samples) } }
 
-    override fun speak(sentence: String, chunk: (ShortArray) -> Unit) {
+    override fun speak(sentence: String, speaker: SileroSpeaker, chunk: (ShortArray) -> Unit) {
         val model = checkNotNull(silero)
-        val speaker = settings?.sileroSpeaker ?: SileroSpeaker.XENIA
         synchronized(model) {
             val input = model.input(SileroText.numbers(sentence)) ?: return
             model.synthesize(input, speaker) { pcm -> chunk(ShortArray(pcm.size) { (pcm[it].coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort() }) }
@@ -134,12 +133,13 @@ internal class Stretches(private val phraseEnd: PhraseEnd) {
  */
 internal object SpokenWords {
     /**
-     * The forms of the name: «Алфи», and «Альфа» as the app is named, in the ways that the recognizer writes them. «альфа» and «alpha» are
-     * also common words, so a talk about them can open a phrase: the person calls the assistant by that word, which decides it.
+     * The forms of the name «Альфи», and «Альфа» as the app is named, in the ways that the recognizer writes them (the owner's list of
+     * 2026-12-03; a short list keeps false starts low). «альфа» and «alpha» are also common words, so a talk about them can open a phrase.
      */
-    val NAMES = setOf("алфи", "alfi", "alphi", "алфе", "alphe", "альфи", "альфа", "алфа", "альфе", "alpha", "alfa", "alfie", "alphie")
-    /** The stop words: the one list of the engine. */
-    val STOPS = setOf("стоп", "подожди", "подождите", "погоди", "хватит", "остановись", "остановитесь", "тихо", "тише", "stop")
+    val NAMES = setOf("алфи", "альфи", "альфа", "алфа", "алфе", "альфе", "альф", "alfi", "alphi", "alphe", "alpha", "alfa", "alfie", "alphie")
+    /** The stop words and phrases of the engine (the owner's list of 2026-12-03). A phrase matches the words of a text in order. */
+    val STOPS = listOf("стоп", "стой", "постой", "погоди", "подожди", "подождите", "хватит", "остановись", "остановитесь", "тихо", "тише",
+        "секундочку", "одну секунду", "одну секундочку", "stop", "wait")
     /** «Продолжай» after a stop. */
     val CONTINUE = setOf("продолжай", "продолжи", "продолжайте")
     private val nonWord = Regex("""[^\p{L}\p{N}]+""")
@@ -158,8 +158,36 @@ internal object SpokenWords {
     /** [text] with each name removed, or the text itself. */
     fun withoutName(text: String): String = afterName(text)?.takeIf { it.isNotBlank() } ?: text
 
-    /** The first word of [set] in [text] whose form is not in [own], the forms of Alphy's own words ([forms]), or null. */
-    fun heard(text: String, set: Set<String>, own: Set<String> = emptySet()): String? = words(text).firstOrNull { it in set && form(it) !in own }
+    /**
+     * The first entry of [list] (a word or a phrase of words) in the words of [text], or null. An entry whose forms stand in that order in
+     * [own], the forms of Alphy's own words ([forms]), does not count.
+     */
+    fun heard(text: String, list: Collection<String>, own: Collection<String> = emptyList()): String? {
+        val words = words(text)
+        val spoken = own.toList()
+        for (at in words.indices) for (entry in list) {
+            val parts = entry.split(' ')
+            if (words.subList(at, minOf(words.size, at + parts.size)) == parts && !contains(spoken, parts.map(::form))) return entry
+        }
+        return null
+    }
+
+    /** [text] holds no word but the stop words and phrases and the names, so it is no question. */
+    fun onlyStopsAndNames(text: String): Boolean {
+        val rest = words(text).toMutableList()
+        var at = 0
+        while (at < rest.size) {
+            val stop = STOPS.map { it.split(' ') }.firstOrNull { rest.subList(at, minOf(rest.size, at + it.size)) == it }
+            when {
+                stop != null -> repeat(stop.size) { rest.removeAt(at) }
+                rest[at] in NAMES -> rest.removeAt(at)
+                else -> at++
+            }
+        }
+        return rest.isEmpty()
+    }
+
+    private fun contains(words: List<String>, part: List<String>) = part.isNotEmpty() && words.windowed(part.size).any { it == part }
 
     /**
      * The forms of the words of [text]. GigaAM can write the same spoken word in Latin letters, so each name form is «алфи», and «stop» is

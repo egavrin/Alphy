@@ -222,7 +222,7 @@ private fun UnlockAssistant(unlock: () -> Unit, dismiss: () -> Unit) {
     }
 }
 
-private enum class AssistantMenu { Main, Context, Voice, Permissions, History }
+private enum class AssistantMenu { Main, Context, Permissions, History }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -386,7 +386,6 @@ private fun CompactAssistant(
         ModalBottomSheet(onDismissRequest = { menu = null }) {
             Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (menu) {
-                    AssistantMenu.Voice -> VoiceControls(model, providerSettings)
                     AssistantMenu.Permissions -> {
                         Text(stringResource(R.string.access), style = MaterialTheme.typography.headlineSmall)
                         com.alpha.assistant.capabilities.AndroidAccessOverview()
@@ -410,7 +409,6 @@ private fun CompactAssistant(
                                 Text(stringResource(R.string.assistant_review_title))
                             }
                         }
-                        TextButton(onClick = { menu = AssistantMenu.Voice }) { Text(stringResource(R.string.assistant_continuous_voice)) }
                         TextButton(onClick = { menu = AssistantMenu.Permissions }) { Text(stringResource(R.string.access)) }
                         TextButton(onClick = providerSettings) { Text(stringResource(R.string.assistant_provider_settings)) }
                         TextButton(onClick = {

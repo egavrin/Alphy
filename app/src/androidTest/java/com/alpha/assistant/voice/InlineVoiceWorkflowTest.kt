@@ -115,8 +115,6 @@ class InlineVoiceWorkflowTest {
                 assertEquals("Keep my question\nПроверенный текст", user.text)
                 assertEquals(original.attachments, user.attachments)
                 assertFalse(model.voice.active)
-                scenario.onActivity { model.voice.replyCompleted("Fixture response") }
-                assertFalse(model.voice.active)
 
                 waitUntil { model.activeConversationId == null }
                 scenario.onActivity { model.select(null); model.editDraft(original) }
@@ -164,72 +162,6 @@ class InlineVoiceWorkflowTest {
             result.complete(null)
             CloudTestActivity.factory = null
             store.close(); context.deleteDatabase("$fixture.db"); context.deleteDatabase("$fixture.db-tools.db"); removeShellIndexes(context, "$fixture.db")
-        }
-    }
-
-    // Spec 2.6 removed the model preparation that this test held back. The user-visible check stays: the speech recorded
-    // before «Завершить запись» reaches the draft. The loopback holds the reply as the preparation held recognition.
-    @Test fun stopKeepsSpeechCapturedBeforeFinish() {
-        val context = instrumentation.targetContext
-        val id = "cold-voice-${UUID.randomUUID()}"
-        val store = ShellStore(context, "$id.db")
-        val keys = SecureKeyStore(context, id, id)
-        val speechSamples = 16000
-        val allowReply = CountDownLatch(1)
-        val buffered = CountDownLatch(1)
-        // A microphone fixture: one second of speech, then silence at the pace of a real microphone until «Завершить запись».
-        val source = PcmSource {
-            var sent = 0
-            object : PcmStream {
-                override fun read(buffer: ShortArray): Int {
-                    if (sent >= speechSamples) { buffered.countDown(); SystemClock.sleep(100) }
-                    for (index in buffer.indices) buffer[index] = if (sent + index < speechSamples) toneSample(sent + index) else 0
-                    sent += buffer.size
-                    return buffer.size
-                }
-                override fun close() = Unit
-            }
-        }
-        val server = LoopbackServer { _, output ->
-            assertTrue(allowReply.await(15, TimeUnit.SECONDS))
-            output.jsonResponse(org.json.JSONObject().put("text", "Поставь таймер на пять минут"))
-        }
-        lateinit var model: ShellViewModel
-        CloudTestActivity.factory = { app ->
-            ShellViewModel(app, FixtureProvider(), store, keys, voiceFactory = { application, scope, transcript ->
-                VoiceSession(application, scope, transcript, VoiceSettings(application, ISOLATED_VOICE)) {
-                    CloudSpeechInput(AiAccount(AiProvider.OPENAI, "alpha-test-only"), Endpoints { server.url }, PcmCapture(source))
-                }
-            }, legacy = isolatedLegacyKeys(app), models = isolatedModels(app), imageStore = ISOLATED_IMAGES, voiceStore = ISOLATED_VOICE).also { model = it }
-        }
-        try {
-            ActivityScenario.launch(CloudTestActivity::class.java).use {
-                waitUntil { !model.loading }
-                click("Голосовой запрос")
-                allowMicrophone()
-                assertTrue("Capture must keep the speech before «Завершить запись»", buffered.await(5, TimeUnit.SECONDS))
-                diagnostics.capture("recording-before-finish")
-                click("Завершить запись")
-                assertEquals("recognizing", model.voice.phase)
-                assertTrue(model.snapshot.draft.text.isEmpty())
-                allowReply.countDown()
-                val robot = ShellRobot("cold-voice")
-                robot.waitUntil(20_000) { !model.voice.active && "таймер" in model.snapshot.draft.text.lowercase() }
-                assertTrue(model.snapshot.conversations.isEmpty())
-                assertTrue(robot.field("Сообщение ассистенту").isEditable)
-                robot.diagnostics.capture("cold-voice-draft")
-                // The one upload starts with the speech that came before «Завершить запись».
-                val samples = server.requests.single().wavSamples()
-                assertTrue(samples.size >= speechSamples)
-                assertTrue((0 until speechSamples).all { samples[it] == toneSample(it) })
-            }
-        } finally {
-            allowReply.countDown()
-            server.close()
-            CloudTestActivity.factory = null
-            store.close()
-            context.deleteDatabase("$id.db")
-            removeShellIndexes(context, "$id.db")
         }
     }
 

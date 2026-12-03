@@ -222,6 +222,31 @@ class PhoneVoiceWorkflowTest {
         assertTrue("A log line holds words", lines.none { line -> line.substringAfter("AlphyVoice").any { it in 'а'..'я' || it in 'А'..'Я' } })
     }
 
+    /**
+     * The stop phrases of the owner's list (2026-12-03): «Минутку» is no stop, «Одну секунду» stops the reply, and the name with only a stop
+     * phrase is no question.
+     */
+    @Test fun stopPhraseStopsAndIsNoQuestion() {
+        val parts = ScriptedParts(sentenceMs = 1_500)
+        provider.reply = { "Первая фраза. Вторая фраза. Третья фраза." }
+        install(parts)
+        phone(parts) { _, model ->
+            audio.say(parts, "Алфи, расскажи что-нибудь.")
+            robot.waitUntil { model.liveVoice.speech.startsWith("Первая") }
+            audio.say(parts, "Минутку.")
+            SystemClock.sleep(300)
+            assertEquals(TalkState.SPEAK, model.phone.state)
+            audio.say(parts, "Одну секунду.")
+            robot.waitUntil { model.phone.state == TalkState.STOPPED }
+            note("stop phrase: STOPPED")
+            SystemClock.sleep(AFTER_REPLY_MS)
+            audio.say(parts, "Алфи, одну секундочку.")
+            SystemClock.sleep(1_000)
+            assertEquals(listOf("Расскажи что-нибудь."), provider.asked.toList())
+        }
+        phoneRecord("stop-phrase", log + "Turns: ${provider.asked}" + "Spoken: ${parts.spoken}")
+    }
+
     /** E8: the name with a new question while the first one still waits for its answer: the late answer of the first one is not spoken. */
     @Test fun aNewQuestionDropsTheLateAnswer() {
         val parts = ScriptedParts()
@@ -409,10 +434,10 @@ class PhoneVoiceWorkflowTest {
         val parts = ScriptedParts()
         val said = wavSamples(robot.instrumentation.context.assets.open("keyword/test-pos-0-xenia.wav").use { it.readBytes() })
         robot.instrumentation.uiAutomation.grantRuntimePermission(fixture.context.packageName, Manifest.permission.RECORD_AUDIO)
-        val setup = PhoneVoiceSetup({ audio }, { voice -> if (voice) parts else ModelParts(fixture.context, null, false) }, decisions,
+        val setup = PhoneVoiceSetup({ audio }, { voice -> if (voice) parts else ModelParts(fixture.context, false) }, decisions,
             PhoneTiming(followMs = 2_000, listenMs = 2_000))
         install(parts, setup = setup, voice = { app, scope, transcript ->
-            VoiceSession(app, scope, transcript, VoiceSettings(app, fixture.voiceStore), microphone = pacedMicrophone(said)) { null }
+            VoiceSession(app, scope, transcript, VoiceSettings(app, fixture.voiceStore), microphone = pacedMicrophone(said))
         })
         VoiceSettings(fixture.context, fixture.voiceStore).engine = VoiceEngineKind.PHONE
         fixture.launch().use { scenario ->
@@ -444,7 +469,7 @@ class PhoneVoiceWorkflowTest {
      */
     @Test fun realModelsTurnTiming() {
         val realAudio = phoneAudio()
-        val setup = PhoneVoiceSetup({ realAudio }, { voice -> ModelParts(fixture.context, null, voice) }, decisions,
+        val setup = PhoneVoiceSetup({ realAudio }, { voice -> ModelParts(fixture.context, voice) }, decisions,
             PhoneTiming(followMs = 2_000, listenMs = 2_000))
         provider.reply = { "Киты едят планктон и мелкую рыбу." }
         fixture.install(chat = provider, phoneVoice = setup)

@@ -2,12 +2,7 @@ package com.alpha.assistant.cloud
 
 import org.json.JSONObject
 
-internal enum class Capability { CHAT, SEARCH, VISION, IMAGES, CLOUD_VOICE }
-
-internal data class SpeechModel(val wire: String, val title: String, val voice: String)
-
-/** The file transcription request of voice input (spec 12A.2). [model] is null when the endpoint takes no `model` part. */
-internal data class Transcription(val path: String, val model: String?)
+internal enum class Capability { CHAT, SEARCH, VISION, IMAGES }
 
 /** Pinned data for one provider. Models and reasoning rules are listed in spec 7.4. */
 internal data class ProviderProfile(
@@ -16,9 +11,6 @@ internal data class ProviderProfile(
     val strictChatPath: String,
     val capabilities: Set<Capability>,
     val chatModels: List<String>,
-    val speechModels: List<SpeechModel>,
-    // Null: the phone recognizes the speech (spec 12A.4).
-    val transcription: Transcription?,
     val maxOutputTokens: Int,
     val reasoningOn: JSONObject,
     val reasoningOff: JSONObject,
@@ -46,10 +38,8 @@ internal val OpenAiProfile = ProviderProfile(
     baseUrl = "https://api.openai.com",
     chatPath = "/v1/responses",
     strictChatPath = "/v1/responses",
-    capabilities = Capability.entries.toSet() - Capability.CLOUD_VOICE,
+    capabilities = Capability.entries.toSet(),
     chatModels = listOf("gpt-6.1-terra", "gpt-6.1-sol"),
-    speechModels = emptyList(),
-    transcription = Transcription("/v1/audio/transcriptions", "gpt-transcribe"),
     maxOutputTokens = 128000,
     reasoningOn = effort("medium"),
     reasoningOff = effort("low"),
@@ -63,8 +53,6 @@ internal val AnthropicProfile = ProviderProfile(
     strictChatPath = "/v1/messages",
     capabilities = setOf(Capability.CHAT, Capability.SEARCH, Capability.VISION),
     chatModels = listOf("claude-sonnet-5-5", "claude-opus-5-5"),
-    speechModels = emptyList(),
-    transcription = null,
     maxOutputTokens = 128000,
     reasoningOn = outputEffort("high"),
     reasoningOff = outputEffort("low"),
@@ -77,8 +65,6 @@ internal val OpenRouterProfile = ProviderProfile(
     strictChatPath = "/api/v1/chat/completions",
     capabilities = Capability.entries.toSet(),
     chatModels = listOf("openai/gpt-6.1-terra"),
-    speechModels = listOf(SpeechModel("elevenlabs/eleven-v4-turbo", "Eleven v4 Turbo", "george")),
-    transcription = Transcription("/api/v1/audio/transcriptions", "openai/whisper-large-v3"),
     maxOutputTokens = 128000,
     reasoningOn = effort("medium"),
     reasoningOff = effort("low"),
@@ -93,10 +79,8 @@ internal val DeepSeekProfile = ProviderProfile(
     chatPath = "/chat/completions",
     strictChatPath = "/beta/chat/completions",
     // User decision 2026-11-17: DeepSeek has no cloud voice (spec 12.7).
-    capabilities = Capability.entries.toSet() - Capability.IMAGES - Capability.CLOUD_VOICE,
+    capabilities = Capability.entries.toSet() - Capability.IMAGES,
     chatModels = listOf("deepseek-flash"),
-    speechModels = emptyList(),
-    transcription = Transcription("/v1/tools/asr", null),
     maxOutputTokens = 393216,
     // Today's DeepSeek request: thinking on runs at effort low.
     reasoningOn = thinking("enabled").put("reasoning_effort", "low"),

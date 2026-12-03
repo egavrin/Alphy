@@ -19,7 +19,7 @@ private const val TAG = "AlphyVoice"
 internal data class LocalRun(val endToTextMs: Long, val pauseMs: Long, val decodeMs: Long, val audioMs: Long, val loadMs: Long)
 
 /**
- * «GigaAM (на телефоне)»: the phone records with [source], [SileroPhraseEnd] ends a continuous utterance after its pause, and
+ * GigaAM on the phone, the one speech input of the composer microphone: the phone records with [source], [SileroPhraseEnd] ends a continuous utterance after its pause, and
  * [GigaamRecognizer] turns it into text. The recognizer is the one shared copy of [GigaamModel]. Nothing leaves the phone. The phrase end loads before the first recording; the recognizer
  * loads during it. Both stay until [cancel], which the voice session calls when it stops. The log gets numbers only.
  */

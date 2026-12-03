@@ -1,10 +1,10 @@
-Current implementation: [voice integration](voice-integration.md). The current build has no local speech model, no sherpa-onnx library, and no native speech engine. Voice input uses the provider of the AI key or the phone recognizer. Voice output uses the phone voice or a cloud voice.
+Current implementation: [voice integration](voice-integration.md). The current build runs GigaAM, the Silero VAD, and the Silero voice on the phone with ONNX Runtime. It has no sherpa-onnx library and no native speech engine.
 
 # Historical speech reuse evidence
 
 This section records what existed at an earlier foundation stage, before the unified AI provider change of 2026-11-16. It does not describe the current build.
 
-Source revision: `/Users/egavrin/Documents/deal-studio` commit `feea3d8a0e13`.
+Source revision: the owner's other project (deal-studio), commit `feea3d8a0e13`.
 The reference tree was a different product revision. No reference files were changed.
 
 | Component | Historical source and contract | Outcome |

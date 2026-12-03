@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The name «Алфи» while the app is on the screen and the voice mode is closed (E16): the microphone of the app (no communication mode) goes
+ * The name «Альфи» while the app is on the screen and the voice mode is closed (E16): the microphone of the app (no communication mode) goes
  * to the phrase end and the recognizer of [parts], and a stretch with the name gives the words after it to [heard] on the main thread, once.
  * The caller starts it only in the foreground with the microphone permission, and stops it before any other use of the microphone.
  * Nothing leaves the phone. No listening runs with the app closed or the screen off.

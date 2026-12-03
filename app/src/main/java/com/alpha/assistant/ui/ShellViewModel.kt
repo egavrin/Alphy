@@ -100,6 +100,7 @@ import com.alpha.assistant.voice.PhoneParts
 import com.alpha.assistant.voice.PhoneTiming
 import com.alpha.assistant.voice.PhoneVoiceEngine
 import com.alpha.assistant.voice.SileroVoice
+import com.alpha.assistant.voice.silero
 import com.alpha.assistant.voice.VoiceEngine
 import com.alpha.assistant.voice.VoiceEngineKind
 import com.alpha.assistant.voice.OkHttpLiveTransport
@@ -196,7 +197,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     internal val models: AiModels,
     // The preference file of the image settings, for the same reason. The app passes ImageSettings.STORE.
     imageStore: String,
-    // The preference file of «Читать ответы вслух», for the same reason. The app passes VoiceSettings.STORE.
+    // The preference file of «Голос», for the same reason. The app passes VoiceSettings.STORE.
     voiceStore: String,
     // A live device test that keeps the key out of the shell maps its marker to the key here.
     imageProviders: Map<String, com.alpha.assistant.images.ImageProvider> =
@@ -211,6 +212,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     phoneVoice: PhoneVoiceSetup? = null,
     // The download of one web photo (WebPictures). A device test serves its photos with no network.
     private val photoOpen: (suspend (String) -> okhttp3.Response?)? = null,
+    // The microphone of the composer, of «Проба распознавания», and of the listening for the name. A device test passes a scripted one.
+    microphone: com.alpha.assistant.voice.PcmSource = com.alpha.assistant.voice.Microphone,
 ) : AndroidViewModel(application) {
     internal val imageGeneration = com.alpha.assistant.images.ImageGeneration(application,
         com.alpha.assistant.images.ImageSettings(application, keys, imageStore), imageProviders)
@@ -225,28 +228,22 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     private var voiceOrigin: VoiceOrigin? = null
     private var voiceDestination by mutableStateOf<CourseComposerState?>(null)
     private var submitVoiceOnTranscript = false
-    val voice = voiceFactory?.invoke(application, viewModelScope, ::receiveTranscript) ?: run {
-        val settings = com.alpha.assistant.voice.VoiceSettings(application, voiceStore)
-        // The output chooses the cloud or the phone voice for each reply (spec 12.2).
-        val output = com.alpha.assistant.voice.CloudSpeech(application, settings, { keys.voiceAccount(application) }, models::speech,
-            Endpoints.PRODUCTION, com.alpha.assistant.voice.DeviceSpeech(application), com.alpha.assistant.voice.SileroSpeech(application, settings))
-        com.alpha.assistant.voice.VoiceSession(application, viewModelScope, ::receiveTranscript, settings, output) {
-            com.alpha.assistant.voice.voiceInputFor(settings, application, { keys.voiceAccount(application) }, Endpoints.PRODUCTION)
-        }
-    }
+    /** The composer microphone: GigaAM on the phone for every account and with none. */
+    val voice = voiceFactory?.invoke(application, viewModelScope, ::receiveTranscript) ?: com.alpha.assistant.voice.VoiceSession(application,
+        viewModelScope, ::receiveTranscript, com.alpha.assistant.voice.VoiceSettings(application, voiceStore), microphone)
     /** The GPT-Live voice mode (spec 5). */
     private val gptLive: VoiceEngine = liveVoiceFactory?.invoke(application, viewModelScope) ?: LiveVoiceSession(application,
         viewModelScope, LiveTransport { url, key, listener -> okHttpLive.connect(url, key, listener) },
         { AndroidLiveAudio(application) }, { keys.account().getOrNull() }, Endpoints.PRODUCTION)
     private val phoneSetup = phoneVoice ?: PhoneVoiceSetup({ AndroidLiveAudio(application, SileroVoice.SAMPLE_RATE) },
-        { withVoice -> ModelParts(application, voice.settings, withVoice) },
+        { withVoice -> ModelParts(application, withVoice) },
         CloudDecisions({ typesafeKeys.serviceKey() }, { keys.account().getOrNull()?.takeIf { it.provider == AiProvider.OPENAI }?.key }, Endpoints.PRODUCTION))
     /** The voice mode on the phone (split voice design): no GPT-Live, the models of the phone, and Jev for the decisions. */
     private val phoneEngine = PhoneVoiceEngine(application, viewModelScope, phoneSetup.audio, { phoneSetup.parts(true) }, phoneSetup.decisions,
-        { voice.settings.listenWay }, phoneSetup.timing)
-    /** The engine of the voice mode: «Голосовой движок» at the last start (E2). */
+        { voice.settings.listenWay }, { voice.settings.liveVoice.silero }, phoneSetup.timing)
+    /** The engine of the voice mode: «Голосовой режим» at the last start (E2). */
     internal var liveVoice: VoiceEngine by mutableStateOf(gptLive); private set
-    /** «Голосовой движок» and «Слушать „Алфи“ в приложении», as state for the screens (E2, E16). */
+    /** «Голосовой режим» and «Слушать «Альфи» на экране чата», as state for the screens (E2, E16). */
     internal var voiceEngineKind by mutableStateOf(voice.settings.engine); private set
     internal var appListeningOn by mutableStateOf(voice.settings.appListening); private set
     internal fun chooseVoiceEngine(kind: VoiceEngineKind) { voice.settings.engine = kind; voiceEngineKind = kind }
@@ -313,32 +310,28 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     }
 
     private fun receiveTranscript(text: String) {
-        if (voice.oneShot) {
-            if (!validVoiceOrigin()) {
-                voiceDraftConflict()
-                return
-            }
-            val destination = voiceDestination
-            val draft = composerDraft(destination)
-            val origin = checkNotNull(voiceOrigin)
-            val assistantInvocation = origin.assistantInvocation
-            val sameScreen = assistantInvocation == null ||
-                origin.screenCapture == AssistantCapture.current?.forDraft(draft.id)
-            val submit = submitVoiceOnTranscript && sameScreen
-            submitVoiceOnTranscript = false
-            voice.stop()
-            val combined = listOf(draft.text, text.trim()).filter { it.isNotBlank() }.joinToString("\n")
-            editComposerDraft(destination, draft.copy(text = combined))
-            if (submit) sendComposer(destination, assistantInvocation, origin.screenCapture)
-        } else if (snapshot.draft.text.isBlank() && snapshot.draft.attachments.isEmpty()) editDraft(snapshot.draft.copy(text = text))
-        else voiceDraftConflict()
+        if (!validVoiceOrigin()) {
+            voiceDraftConflict()
+            return
+        }
+        val destination = voiceDestination
+        val draft = composerDraft(destination)
+        val origin = checkNotNull(voiceOrigin)
+        val assistantInvocation = origin.assistantInvocation
+        val sameScreen = assistantInvocation == null ||
+            origin.screenCapture == AssistantCapture.current?.forDraft(draft.id)
+        val submit = submitVoiceOnTranscript && sameScreen
+        submitVoiceOnTranscript = false
+        voice.stop()
+        val combined = listOf(draft.text, text.trim()).filter { it.isNotBlank() }.joinToString("\n")
+        editComposerDraft(destination, draft.copy(text = combined))
+        if (submit) sendComposer(destination, assistantInvocation, origin.screenCapture)
     }
 
     private fun voiceDraftConflict() { voice.stop(getApplication<Application>().getString(R.string.voice_draft_changed)) }
-    fun startVoice(oneShot: Boolean = true) = startComposerVoice(oneShot, null)
+    fun startVoice() = startComposerVoice(null)
 
     internal fun startComposerVoice(
-        oneShot: Boolean,
         destination: CourseComposerState?,
         assistantInvocation: String? = null,
         displayedCapture: AssistCapture? = null,
@@ -350,8 +343,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val origin = currentVoiceOrigin(destination, assistantInvocation)
         voiceOrigin = origin.copy(screenCapture = displayedCapture)
         endLiveVoice()
-        voice.start(origin.draft.text.isBlank() && origin.draft.attachments.isEmpty(),
-            destination?.busy ?: (activeConversationId != null), oneShot)
+        voice.start(destination?.busy ?: (activeConversationId != null))
     }
 
     /** The latest microphone refusal came from a voice mode start, so the guidance retries the voice mode (spec 5.11.2). */
@@ -820,7 +812,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     }
 
     fun sendVoice() {
-        if (!voice.active || !voice.oneShot || voice.phase != "listening") return
+        if (!voice.active || voice.phase != "listening") return
         if (!validVoiceOrigin()) { voiceDraftConflict(); return }
         submitVoiceOnTranscript = true
         voice.finishRecording()
@@ -1586,7 +1578,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             old.mime == ThreeSceneAssets.ATTACHMENT_MIME && draft.attachments.none { it.uri == old.uri }
         }
         if(active?.weatherDraft != null && draft != snapshot.draft) cancelRequest()
-        if (voice.active && voiceBelongsTo(null) && (voice.oneShot || voice.phase in listOf("preparing", "listening", "recognizing")) && draft != snapshot.draft) voiceDraftConflict()
+        if (voice.active && voiceBelongsTo(null) && draft != snapshot.draft) voiceDraftConflict()
         val selected = snapshot.selected
         val save: () -> Unit
         if (selected == null) {
@@ -2839,10 +2831,6 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         failedScene?.let { record -> withContext(NonCancellable) { runCatching { tools.delete(tools.prepareDeletion(record)) } } }
                     }
                 }
-                if (isActive(request) && voiceBelongsTo(null)) {
-                    snapshot.conversations.find { it.id == conversationId }?.messages
-                        ?.find { it.id == assistant.id }?.let { voice.replyCompleted(it.text) }
-                }
             } catch (_: CancellationException) {
                 // cancelRequest saves the terminal status. Restart handles a closed model.
             } catch (choice: ChooseRefinement) {
@@ -2857,7 +2845,6 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     updateMessage(request, assistant.id) { it.copy(status = "complete", error = "", errorCode = "", searchStatus = "") }
                     return@launch
                 }
-                if (voiceBelongsTo(null)) voice.requestFailed()
                 val known = failure as? CloudFailure
                 // Only a transport failure is network. Any other exception is a fault of Alphy (ruling FX-10).
                 val transport = known == null && failure is IOException
@@ -2935,7 +2922,6 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         if(weatherPermissionId == request.assistantId) {
             weatherPermission?.cancel(); weatherPermission = null; weatherPermissionId = null
         }
-        if (voiceBelongsTo(null)) voice.requestFailed()
         cancelMessage(request.conversationId, request.assistantId, answerFragment)
         answerFragment = ""
         request.cancelled = true
@@ -3055,11 +3041,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 refreshKey()
                 keyBusy = false
             }
-            if (saved) {
-                // The session keeps the input of the old account, so a replaced key ends it (spec 2.11).
-                voice.stop()
-                com.alpha.assistant.automations.AutomationRuntime.refresh(getApplication())
-            }
+            if (saved) com.alpha.assistant.automations.AutomationRuntime.refresh(getApplication())
             done(saved)
         }
     }
@@ -3099,8 +3081,6 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         cancelCourseRequests()
         if (phoneAgent.isInitialized()) agent.cancelRevision()
         tools.cancel()
-        // A continuous voice session holds the old account, so it ends before the key goes (spec 6.8).
-        voice.stop()
         keyAction(R.string.key_delete_failed, keys::clear)
     }
     private fun keyAction(@StringRes failure: Int, action: () -> Result<Unit>) {

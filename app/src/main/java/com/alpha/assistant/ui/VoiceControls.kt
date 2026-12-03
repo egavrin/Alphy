@@ -34,22 +34,18 @@ import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.LiveVoice
 import com.alpha.assistant.surfaces.AssistCapture
 import com.alpha.assistant.voice.Listener
-import com.alpha.assistant.voice.LocalRun
 import com.alpha.assistant.voice.LocalSpeechInput
-import com.alpha.assistant.voice.Recognition
 import com.alpha.assistant.voice.SileroRun
-import com.alpha.assistant.voice.SileroSpeaker
-import com.alpha.assistant.voice.SpeechSource
 import com.alpha.assistant.voice.sileroSample
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import com.alpha.assistant.voice.VoiceSession
-import com.alpha.assistant.voice.VoiceSettings
-import com.alpha.assistant.voice.speechSources
 import com.alpha.assistant.voice.ListenWay
 import androidx.lifecycle.viewModelScope
 import androidx.compose.ui.platform.testTag
 import com.alpha.assistant.voice.VoiceEngineKind
+import com.alpha.assistant.voice.LocalRun
+import com.alpha.assistant.voice.silero
 
 @Composable fun VoiceVisibility(voice: VoiceSession) {
     val context = LocalContext.current
@@ -70,14 +66,13 @@ import com.alpha.assistant.voice.VoiceEngineKind
 
 @Composable internal fun rememberVoiceStart(
     model: ShellViewModel,
-    oneShot: Boolean,
     destination: CourseComposerState? = null,
     assistantInvocation: String? = null,
     displayedCapture: AssistCapture? = null,
 ): () -> Unit {
     val visibleCapture by rememberUpdatedState(displayedCapture)
-    return rememberMicrophoneStart(model, listOf(oneShot, destination, assistantInvocation), { model.composerContextKey(destination) },
-        start = { model.startComposerVoice(oneShot, destination, assistantInvocation, visibleCapture) },
+    return rememberMicrophoneStart(model, listOf(destination, assistantInvocation), { model.composerContextKey(destination) },
+        start = { model.startComposerVoice(destination, assistantInvocation, visibleCapture) },
         denied = { model.denyVoicePermission(destination) })
 }
 
@@ -187,116 +182,74 @@ import com.alpha.assistant.voice.VoiceEngineKind
     }
 }
 
-/** [settings] opens «Сервис ИИ». */
-@Composable fun VoiceControls(model: ShellViewModel, settings: () -> Unit, inSettings: Boolean = false) {
-    val voice = model.voice
-    val start = rememberVoiceStart(model, oneShot = false)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 12.dp)) {
-        Text(stringResource(R.string.voice_session), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.voice_session_text))
-        var recognition by remember(voice.settings) { mutableStateOf(voice.settings.recognition) }
-        VoiceNote(model.accountProvider, recognition)
-        if (inSettings) {
-            ReadAloudSwitch(voice.settings)
-            SpeechSourceChoice(voice.settings, model.accountProvider)
-            EngineChoices(model)
-            LiveVoiceChoice(voice.settings)
-            ListenerChoice(voice.settings)
-            RecognitionChoice(model, recognition) { voice.settings.recognition = it; recognition = it }
-        }
-        if (voice.permissionRequired) MicrophonePermissionGuidance(voice, start)
-        else VoiceStatus(voice, settings)
-        if (voice.partial.isNotBlank()) Text(voice.partial)
-        if (voice.active) FilledTonalButton(onClick = { voice.stop() }) { Text(stringResource(R.string.voice_stop)) }
-        else if (inSettings) Button(onClick = start, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.voice_start)) }
-        else FilledTonalButton(onClick = start) { Text(stringResource(R.string.voice_start)) }
-    }
-}
-
 /**
- * The microphone note names the path of the speech (spec 12A.8): GigaAM on the phone, or the way of the account. Without an account,
- * that way does not start, so no note shows.
+ * «Настройки» → «Голос» (the screen that the owner approved on 2026-12-03): «Голосовой режим», «Голос ассистента» with «Прослушать» for the
+ * engine on the phone, «Кто слушает», «Когда слушать» with its switch for the engine on the phone, and the closed block «Проверка». The next
+ * start of the voice mode takes each choice.
  */
 @Composable
-private fun VoiceNote(provider: AiProvider?, recognition: Recognition) {
-    if (recognition == Recognition.GIGAAM) { Text(stringResource(R.string.voice_note_local)); return }
-    if (provider == null) return
-    Text(if (provider.profile.transcription == null) stringResource(R.string.voice_note_phone)
-        else stringResource(R.string.voice_note_cloud, provider.displayName))
-}
-
-/** «Читать ответы вслух» (spec 12.2). The row is the switch, so its text labels the switch. */
-@Composable
-private fun ReadAloudSwitch(settings: VoiceSettings) {
-    var on by remember(settings) { mutableStateOf(settings.readAloud) }
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(on, role = Role.Switch) { on = it; settings.readAloud = it },
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.voice_read_aloud), Modifier.weight(1f))
-        Switch(on, onCheckedChange = null)
-    }
-}
-
-/**
- * «Источник голоса» (spec 12.2). «Облако» shows only when [provider] has cloud voice. Without it, «Телефон» shows, and the
- * stored choice stays. The choice asks for no consent: the consent of the account already names the reply text (spec 14.7).
- */
-@Composable
-private fun SpeechSourceChoice(settings: VoiceSettings, provider: AiProvider?) {
-    var source by remember(settings, provider) { mutableStateOf(settings.sourceFor(provider)) }
-    val labels = mapOf(SpeechSource.PHONE to R.string.voice_source_phone, SpeechSource.CLOUD to R.string.voice_source_cloud,
-        SpeechSource.SILERO to R.string.voice_source_silero).mapValues { stringResource(it.value) }
-    SettingsChoice(R.string.voice_source, speechSources(provider), source, labels::getValue) {
-        settings.source = it
-        source = it
-    }
-    if (source == SpeechSource.SILERO) SileroChoices(settings)
-}
-
-/** «Голос Силеро» and «Проба голоса»: «Прослушать» loads the model for this run, reads the text, and shows the measures of the phone. */
-@Composable
-private fun SileroChoices(settings: VoiceSettings) {
+internal fun VoiceSettingsScreen(model: ShellViewModel) {
+    val settings = model.voice.settings
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var speaker by remember(settings) { mutableStateOf(settings.sileroSpeaker) }
-    val names = listOf(R.string.voice_silero_aidar, R.string.voice_silero_baya, R.string.voice_silero_kseniya, R.string.voice_silero_eugene,
-        R.string.voice_silero_xenia).map { stringResource(it) }
-    SettingsChoice(R.string.voice_silero_speaker, SileroSpeaker.entries, speaker, { names[it.ordinal] }) {
-        settings.sileroSpeaker = it
-        speaker = it
-    }
-    val sampleText = stringResource(R.string.voice_silero_sample_text)
-    var text by remember { mutableStateOf(sampleText) }
+    val phone = model.voiceEngineKind == VoiceEngineKind.PHONE
+    val engines = mapOf(VoiceEngineKind.PHONE to stringResource(R.string.voice_engine_phone),
+        VoiceEngineKind.GPT_LIVE to stringResource(R.string.voice_engine_gpt_live))
+    SettingsChoice(R.string.voice_engine, engines.keys.toList(), model.voiceEngineKind, engines::getValue, model::chooseVoiceEngine)
+    // «Прослушать» keeps its last run here, so «Проверка» shows its timing lines.
+    var sample by remember { mutableStateOf<SileroRun?>(null) }
     var playing by remember { mutableStateOf(false) }
-    var run by remember { mutableStateOf<SileroRun?>(null) }
     var failed by remember { mutableStateOf(false) }
-    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.voice_silero_sample)) })
-    Button(onClick = {
-        playing = true; run = null; failed = false
-        scope.launch {
-            try { run = sileroSample(context, text, speaker) }
-            catch (stop: CancellationException) { throw stop }
-            catch (_: Exception) { failed = true }
-            finally { playing = false }
-        }
-    }, enabled = !playing, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.voice_silero_listen)) }
-    if (playing) Text(stringResource(R.string.voice_silero_playing), Modifier.then(PoliteLiveRegion))
-    if (failed) Text(stringResource(R.string.voice_silero_failed), Modifier.then(PoliteLiveRegion))
-    run?.let { result ->
-        Column(Modifier.then(PoliteLiveRegion)) {
-            result.sentences.forEachIndexed { index, timing ->
-                Text(stringResource(R.string.voice_silero_result, index + 1, timing.firstSoundMs, timing.wholeMs, timing.audioMs))
+    var voice by remember(settings) { mutableStateOf(settings.liveVoice) }
+    val female = stringResource(R.string.voice_mode_voice_female)
+    val male = stringResource(R.string.voice_mode_voice_male)
+    val sampleText = stringResource(R.string.voice_silero_sample_text)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.weight(1f)) {
+            SettingsChoice(R.string.voice_mode_voice, LiveVoice.entries, voice, { if (it.male) male else female }) {
+                settings.liveVoice = it
+                voice = it
             }
-            Text(stringResource(R.string.voice_silero_load, result.loadMs))
+        }
+        if (phone) OutlinedButton(onClick = {
+            playing = true; failed = false
+            scope.launch {
+                try { sample = sileroSample(context, sampleText, voice.silero) }
+                catch (stop: CancellationException) { throw stop }
+                catch (_: Exception) { failed = true }
+                finally { playing = false }
+            }
+        }, Modifier.padding(top = 32.dp), enabled = !playing, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.voice_silero_listen)) }
+    }
+    if (phone && playing) Text(stringResource(R.string.voice_silero_playing), Modifier.then(PoliteLiveRegion))
+    if (phone && failed) Text(stringResource(R.string.voice_silero_failed), Modifier.then(PoliteLiveRegion))
+    ListenerChoice(model)
+    if (phone) {
+        var way by remember(settings) { mutableStateOf(settings.listenWay) }
+        val ways = listOf(R.string.voice_listen_name, R.string.voice_listen_always).map { stringResource(it) }
+        SettingsChoice(R.string.voice_listen_way, ListenWay.entries, way, { ways[it.ordinal] }) { settings.listenWay = it; way = it }
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(model.appListeningOn, role = Role.Switch) { model.chooseAppListening(it) },
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.voice_app_listening), Modifier.weight(1f))
+            Switch(model.appListeningOn, onCheckedChange = null)
         }
     }
-}
-
-/** «Распознавание речи»: the way of the account or GigaAM on the phone. With GigaAM, «Проба распознавания» shows under it. */
-@Composable
-private fun RecognitionChoice(model: ShellViewModel, chosen: Recognition, choose: (Recognition) -> Unit) {
-    val labels = listOf(R.string.voice_recognition_default, R.string.voice_recognition_gigaam).map { stringResource(it) }
-    SettingsChoice(R.string.voice_recognition, Recognition.entries, chosen, { labels[it.ordinal] }, choose)
-    if (chosen == Recognition.GIGAAM) RecognitionSample(model)
+    SettingsDisclosure(R.string.voice_check) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            RecognitionSample(model)
+            if (phone) {
+                Text(stringResource(R.string.voice_silero_sample), style = MaterialTheme.typography.titleSmall)
+                val run = sample
+                if (run == null) Text(stringResource(R.string.voice_silero_hint))
+                else Column(Modifier.then(PoliteLiveRegion)) {
+                    run.sentences.forEachIndexed { index, timing ->
+                        Text(stringResource(R.string.voice_silero_result, index + 1, timing.firstSoundMs, timing.wholeMs, timing.audioMs))
+                    }
+                    Text(stringResource(R.string.voice_silero_load, run.loadMs))
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -343,29 +296,7 @@ private fun RecognitionSample(model: ShellViewModel) {
 }
 
 /**
- * «Голосовой движок» (E2) with the note of its providers and limits (E13), and for the engine on the phone «Когда слушать» (E14) and the switch
- * «Слушать „Алфи“ в приложении» (E16). The next start of the voice mode takes them.
- */
-@Composable
-private fun EngineChoices(model: ShellViewModel) {
-    val settings = model.voice.settings
-    val labels = listOf(R.string.voice_engine_gpt_live, R.string.voice_engine_phone).map { stringResource(it) }
-    SettingsChoice(R.string.voice_engine, VoiceEngineKind.entries, model.voiceEngineKind, { labels[it.ordinal] }, model::chooseVoiceEngine)
-    if (model.voiceEngineKind != VoiceEngineKind.PHONE) return
-    Text(stringResource(R.string.voice_engine_note), style = MaterialTheme.typography.bodySmall)
-    var way by remember(settings) { mutableStateOf(settings.listenWay) }
-    val ways = listOf(R.string.voice_listen_name, R.string.voice_listen_always).map { stringResource(it) }
-    SettingsChoice(R.string.voice_listen_way, ListenWay.entries, way, { ways[it.ordinal] }) { settings.listenWay = it; way = it }
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(model.appListeningOn, role = Role.Switch) { model.chooseAppListening(it) },
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.voice_app_listening), Modifier.weight(1f))
-        Switch(model.appListeningOn, onCheckedChange = null)
-    }
-    Text(stringResource(R.string.voice_app_listening_note), style = MaterialTheme.typography.bodySmall)
-}
-
-/**
- * The listening for the name «Алфи» in the app (E16): only while the chat is on the screen, the activity is resumed with the microphone
+ * The listening for the name «Альфи» in the app (E16): only while the chat is on the screen, the activity is resumed with the microphone
  * permission, the voice mode and the voice input are closed, and the engine on the phone and its switch are on. The mark shows while it
  * listens. A failed start does not start again until the screen leaves.
  */
@@ -390,21 +321,10 @@ internal fun AppKeyWordListening(model: ShellViewModel, chatVisible: Boolean, mo
     }
 }
 
-/** «Голос ассистента» of the voice mode (views job, part 3): the next start of the mode takes it. */
-@Composable
-private fun LiveVoiceChoice(settings: VoiceSettings) {
-    var chosen by remember(settings) { mutableStateOf(settings.liveVoice) }
-    val female = stringResource(R.string.voice_mode_voice_female)
-    val male = stringResource(R.string.voice_mode_voice_male)
-    SettingsChoice(R.string.voice_mode_voice, LiveVoice.entries, chosen, { if (it.male) male else female }) {
-        settings.liveVoice = it
-        chosen = it
-    }
-}
-
 /** «Кто слушает» (the telling plan of 2026-12-02, T1): the next start of the voice mode and each later request take it. */
 @Composable
-private fun ListenerChoice(settings: VoiceSettings) {
+private fun ListenerChoice(model: ShellViewModel) {
+    val settings = model.voice.settings
     var chosen by remember(settings) { mutableStateOf(settings.listener) }
     val labels = listOf(R.string.listener_child_4_6, R.string.listener_child_7_10, R.string.listener_teen, R.string.listener_adult).map { stringResource(it) }
     SettingsChoice(R.string.listener, Listener.entries, chosen, { labels[it.ordinal] }) {
@@ -413,29 +333,7 @@ private fun ListenerChoice(settings: VoiceSettings) {
     }
 }
 
-/**
- * The last reply was not read (spec 12.4): the status. Only for a missing Russian voice, also «Открыть настройки» for the
- * system speech settings when the phone has them.
- */
-@Composable internal fun SpeechStatus(voice: VoiceSession) {
-    if (voice.speechStatus.isBlank()) return
-    val context = LocalContext.current
-    StatusLine(Glyph.Mic, MaterialTheme.colorScheme.onSurfaceVariant, voice.speechStatus, PoliteLiveRegion)
-    val speechSettings = remember(context) {
-        Intent("com.android.settings.TTS_SETTINGS").takeIf { it.resolveActivity(context.packageManager) != null }
-    }
-    if (voice.speechVoiceMissing && speechSettings != null) TextButton(onClick = { runCatching { context.startActivity(speechSettings) } },
-        Modifier.heightIn(min = 48.dp)) {
-        Text(stringResource(R.string.open_settings))
-    }
-}
-
-/** The status of the last voice input and its fix: «Открыть настройки» (spec 12A.6) or «Скачать русский язык» (spec 12A.5). */
-@Composable internal fun VoiceStatus(voice: VoiceSession, settings: () -> Unit) {
+/** The status of the last recording of the composer microphone. */
+@Composable internal fun VoiceStatus(voice: VoiceSession) {
     if (voice.status.isNotBlank()) StatusLine(Glyph.Mic, MaterialTheme.colorScheme.onSurfaceVariant, voice.status, PoliteLiveRegion)
-    SpeechStatus(voice)
-    if (voice.settingsRequired) TextButton(onClick = settings, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.open_settings)) }
-    if (voice.downloadOffered) TextButton(onClick = voice::downloadLanguage, Modifier.heightIn(min = 48.dp)) {
-        Text(stringResource(R.string.voice_phone_download))
-    }
 }

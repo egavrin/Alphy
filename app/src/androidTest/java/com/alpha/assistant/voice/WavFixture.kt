@@ -22,8 +22,15 @@ internal fun wavSamples(file: ByteArray): ShortArray {
     error("The fixture has no data chunk.")
 }
 
-/** A WAV file of mono PCM16 samples. The encoder of the upload, [wav], writes 16 kHz only. */
+/** A WAV file of mono PCM16 samples at 16 kHz. */
 internal fun wavBytes(samples: ShortArray, rate: Int = LIVE_RATE): ByteArray {
     require(rate == SAMPLE_RATE) { "Only $SAMPLE_RATE Hz is supported." }
-    return wav(samples)
+    val data = samples.size * 2
+    val buffer = java.nio.ByteBuffer.allocate(44 + data).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    buffer.put("RIFF".toByteArray(Charsets.US_ASCII)).putInt(36 + data).put("WAVE".toByteArray(Charsets.US_ASCII))
+    buffer.put("fmt ".toByteArray(Charsets.US_ASCII)).putInt(16).putShort(1).putShort(1)
+        .putInt(SAMPLE_RATE).putInt(SAMPLE_RATE * 2).putShort(2).putShort(16)
+    buffer.put("data".toByteArray(Charsets.US_ASCII)).putInt(data)
+    buffer.asShortBuffer().put(samples)
+    return buffer.array()
 }

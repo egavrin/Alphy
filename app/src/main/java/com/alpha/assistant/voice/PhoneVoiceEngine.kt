@@ -57,7 +57,7 @@ private const val TICK_MS = 20L
 
 /**
  * The voice mode on the phone (split voice design, sections 2 to 7, E1 to E16): the capture of [LiveAudio] with the echo canceler goes to
- * [Stretches] on one worker, which cuts each stretch of speech and reads it with the recognizer of [PhoneParts]. The name «Алфи», a stop
+ * [Stretches] on one worker, which cuts each stretch of speech and reads it with the recognizer of [PhoneParts]. The name «Альфи», a stop
  * word, and each finished phrase act by [TalkState]. Each phrase is one hand-off to the bridge, with one call of [DecisionSource] beside it.
  * The Silero voice speaks each text of the bridge sentence by sentence on a second worker, and a clock on the main thread reports each
  * sentence to the bridge at its first sound. No microphone sound leaves the phone. All state and each host call stay on the main thread.
@@ -69,6 +69,8 @@ internal class PhoneVoiceEngine(
     private val parts: () -> PhoneParts,
     private val decisions: DecisionSource,
     private val listenWay: () -> ListenWay,
+    /** The Silero speaker of «Голос ассистента», read for each sentence. */
+    private val speaker: () -> SileroSpeaker,
     private val timing: PhoneTiming = PhoneTiming(),
 ) : VoiceEngine {
     override var active by mutableStateOf(false); private set
@@ -137,8 +139,11 @@ internal class PhoneVoiceEngine(
     private var waitJob: Job? = null
     /** A sentence sounds now, its text, and the next report starts a reply. */
     private var sounding = false
-    /** The word forms of the sentences that sounded in the last reply or sound in this one, and the last uptime of Alphy's sound. */
-    private val ownForms = HashSet<String>()
+    /**
+     * The word forms of the sentences that sounded in the last reply or sound in this one, in order, so a stop phrase of the reply stays
+     * Alphy's own; and the last uptime of Alphy's sound.
+     */
+    private val ownForms = ArrayList<String>()
     private var soundAt = 0L
     private var replyOpen = false
     /** The sentences of a stopped reply from the start of the cut sentence (E9): «Продолжай» plays them. */
@@ -243,7 +248,7 @@ internal class PhoneVoiceEngine(
         if (forms.isEmpty()) return
         val busy = sounding || state == TalkState.THINK
         // While Alphy speaks and for a short time after, a name or a stop word that Alphy said in the reply does not count (E8).
-        val own = if (busy || startedAt < soundAt + OWN_WINDOW_MS) ownForms else emptySet()
+        val own = if (busy || startedAt < soundAt + OWN_WINDOW_MS) ownForms else emptyList()
         val named = SpokenWords.heard(text, SpokenWords.NAMES, own) != null
         val stopWord = SpokenWords.heard(text, SpokenWords.STOPS, own) != null
         if (busy || startedAt < soundAt + OWN_MARGIN_MS) {
@@ -252,7 +257,7 @@ internal class PhoneVoiceEngine(
             if (busy) stopReply(if (named) "name" else "word", endedAt)
             val after = SpokenWords.afterName(text).orEmpty().takeIf { named }
             when {
-                after != null && SpokenWords.words(after).any { it !in SpokenWords.STOPS } -> turn(after, endedAt, textAt)
+                after != null && !SpokenWords.onlyStopsAndNames(after) -> turn(after, endedAt, textAt)
                 named && !busy -> listenFor(timing.listenMs)
             }
             return
@@ -263,8 +268,8 @@ internal class PhoneVoiceEngine(
         if (state == TalkState.WAIT_NAME && after == null) return
         if (after != null && SpokenWords.words(after).isEmpty()) { listenFor(timing.listenMs); return }
         if (cut.isNotEmpty() && SpokenWords.isContinue(text)) { resume(); return }
-        // A stop word with nothing to stop is no question.
-        if (SpokenWords.words(text).all { it in SpokenWords.STOPS || it in SpokenWords.NAMES }) return
+        // A stop word or phrase with nothing to stop is no question.
+        if (SpokenWords.onlyStopsAndNames(text)) return
         turn(after ?: text, endedAt, textAt)
     }
 
@@ -346,7 +351,7 @@ internal class PhoneVoiceEngine(
             val stamp = epoch.get()
             val item = Spoken(sentence, written.get())
             try {
-                parts.speak(sentence) { chunk ->
+                parts.speak(sentence, speaker()) { chunk ->
                     if (stamp != epoch.get() || token != generation) throw StopSpeech()
                     if (item.readyAt == 0L) { item.readyAt = SystemClock.uptimeMillis(); scheduled += item }
                     device.play(chunk)

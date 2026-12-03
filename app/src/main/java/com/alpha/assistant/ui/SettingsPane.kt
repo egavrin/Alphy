@@ -94,7 +94,6 @@ import com.alpha.assistant.capabilities.HealthSettings
 import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.Capability
 import com.alpha.assistant.cloud.ProviderProfile
-import com.alpha.assistant.cloud.SpeechModel
 import com.alpha.assistant.cloud.detectProvider
 import com.alpha.assistant.images.ImageModel
 import com.alpha.assistant.memory.MemoryScreen
@@ -176,9 +175,7 @@ private fun SettingsLayout(
                     key(section) {
                         when (section) {
                             SettingsSection.Ai -> AiSettings(model)
-                            SettingsSection.Voice -> SettingsDetail(section) {
-                                SettingsPanel { VoiceControls(model, settings = { select(SettingsSection.Ai) }, inSettings = true) }
-                            }
+                            SettingsSection.Voice -> SettingsDetail(section) { SettingsPanel { VoiceSettingsScreen(model) } }
                             SettingsSection.Appearance -> SettingsDetail(section) { AppearanceSettings() }
                             SettingsSection.Access -> SettingsDetail(section) { AccessSettings(model.tools.networkAccessHost) }
                             SettingsSection.Health -> SettingsDetail(section) { HealthSettings() }
@@ -448,10 +445,6 @@ private fun ModelSettings(model: ShellViewModel) {
                         image = it
                     }
                 }
-                if (Capability.CLOUD_VOICE in capabilities) {
-                    // One voice model for each provider, so the row is text and never selects (spec 14.8).
-                    SettingsChoice(R.string.ai_models_voice, provider.profile.speechModels, models.speech(provider), SpeechModel::title) {}
-                }
             }
         }
     }
@@ -706,10 +699,8 @@ private fun ConsentText(provider: AiProvider) {
         val style = MaterialTheme.typography.bodyMedium
         Text(stringResource(R.string.consent_text, provider.displayName), style = style)
         if (provider == AiProvider.OPENROUTER) Text(stringResource(R.string.consent_openrouter), style = style)
-        // Cloud voice sends the reply text, so the consent names it before the user selects «Облако» (spec 14.7).
-        if (Capability.CLOUD_VOICE in provider.profile.capabilities) Text(stringResource(R.string.consent_voice), style = style)
-        // Voice input through the provider sends the recording. The phone path keeps it on the phone (spec 14.7, 12A.4).
-        if (provider.profile.transcription != null) Text(stringResource(R.string.consent_voice_input), style = style)
+        // The voice mode exists only with OpenAI, and GPT-Live hears the microphone.
+        if (provider == AiProvider.OPENAI) Text(stringResource(R.string.consent_voice_input), style = style)
     }
 }
 
@@ -725,10 +716,8 @@ private fun AvailableFunctions(model: ShellViewModel, provider: AiProvider) {
         if (Capability.SEARCH in capabilities) FunctionRow(R.string.ai_feature_search, available = true)
         if (Capability.IMAGES in capabilities) ImageSwitchRow(model, provider)
         else FunctionRow(R.string.ai_feature_images, stringResource(R.string.ai_feature_images_unavailable, provider.displayName))
-        FunctionRow(R.string.ai_feature_voice,
-            stringResource(if (Capability.CLOUD_VOICE in capabilities) R.string.ai_feature_voice_any else R.string.ai_feature_voice_phone))
-        FunctionRow(R.string.capability_voice_input, available = true, detail = if (provider.profile.transcription == null)
-            stringResource(R.string.capability_voice_input_phone) else stringResource(R.string.capability_voice_input_cloud, provider.displayName))
+        // The composer microphone: GigaAM recognizes the speech on the phone for every provider (the voice screen decision of 2026-12-03).
+        FunctionRow(R.string.capability_voice_input, stringResource(R.string.capability_voice_input_phone), available = true)
     }
 }
 
@@ -782,12 +771,8 @@ internal fun KeyGuide(onOpenFailed: (url: String) -> Unit) {
         Text(stringResource(R.string.key_help), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         for (provider in KEY_GUIDE_ORDER) {
             val page = provider.profile.keyPage
-            val gaps = keyGuideGaps(provider.profile).map { stringResource(it) }
-            val gap = when (gaps.size) {
-                0 -> stringResource(R.string.key_guide_all)
-                1 -> stringResource(R.string.key_guide_without_one, gaps[0])
-                else -> stringResource(R.string.key_guide_without_two, gaps[0], gaps[1])
-            }
+            val gap = keyGuideGaps(provider.profile).firstOrNull()?.let { stringResource(R.string.key_guide_without_one, stringResource(it)) }
+                ?: stringResource(R.string.key_guide_all)
             val open = { if (runCatching { uriHandler.openUri(page) }.isFailure) onOpenFailed(page) }
             // The whole row opens the link, so its touch target is at least 48 dp (decision 5). TalkBack reads the row with the provider name.
             Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = open).padding(vertical = 8.dp),
@@ -807,5 +792,4 @@ internal fun KeyGuide(onOpenFailed: (url: String) -> Unit) {
 /** The string IDs of the functions that a provider lacks, in guide order. */
 internal fun keyGuideGaps(profile: ProviderProfile): List<Int> = listOfNotNull(
     R.string.key_guide_images.takeIf { Capability.IMAGES !in profile.capabilities },
-    R.string.key_guide_voice.takeIf { Capability.CLOUD_VOICE !in profile.capabilities },
 )

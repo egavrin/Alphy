@@ -15,10 +15,6 @@ import com.alpha.assistant.images.imageProviders
 import com.alpha.assistant.tools.liveChatModel
 import com.alpha.assistant.tools.liveCheck
 import com.alpha.assistant.voice.SAMPLE_RATE
-import com.alpha.assistant.voice.audioResponse
-import com.alpha.assistant.voice.cloudSpeechAudio
-import com.alpha.assistant.voice.silentMp3
-import com.alpha.assistant.voice.wav
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -36,8 +32,8 @@ private val ANTHROPIC = AiAccount(AiProvider.ANTHROPIC, TEST_KEY)
 private fun imageModel(provider: AiProvider) = ImageModel.entries.first { it.provider == provider }
 
 /**
- * One live check of each provider function (plan Task 23): chat, search with sources, a photo question, image generation,
- * and the OpenRouter cloud voice. Voice input is in LiveVoiceInputTest. `run.py live-check` starts each paid method with the one-use account.
+ * One live check of each provider function (plan Task 23): chat, search with sources, a photo question, and image generation.
+ * `run.py live-check` starts each paid method with the one-use account.
  * Each loopback test runs the body of its method against a canned reply: a good reply passes, and a wrong reply fails.
  * Failure cases: a request to a provider without the function, an answer without the expected word, a search without an
  * https source, a picture that does not decode, and audio of the wrong format or size or that the player cannot prepare.
@@ -69,10 +65,6 @@ class LiveProviderFunctionsTest {
 
     @Test fun imageGenerates() = live("imageGenerates", Capability.IMAGES, { imageModel(it.provider).wire }) { account, _ ->
         image(account, Endpoints.PRODUCTION)
-    }
-
-    @Test fun cloudVoiceSpeaks() = live("cloudVoiceSpeaks", Capability.CLOUD_VOICE, { it.provider.profile.speechModels.first().wire }) { account, _ ->
-        voice(account, Endpoints.PRODUCTION)
     }
 
     /** The answer of one plain chat request, without tools or search, so the check makes one provider call. */
@@ -125,33 +117,6 @@ class LiveProviderFunctionsTest {
             assertTrue(bitmap.width > 0 && bitmap.height > 0)
             return "${bitmap.width}x${bitmap.height}, ${output.bytes.size} bytes"
         } finally { bitmap.recycle() }
-    }
-
-    /**
-     * One short Russian sentence through the cloud speech request that CloudSpeech plays in the app. The MP3 audio must prepare
-     * in a MediaPlayer, as the app plays it. Only OpenRouter has a cloud voice (user decision 2026-11-17).
-     */
-    private fun voice(account: AiAccount, endpoints: Endpoints): String {
-        val audio = runBlocking {
-            cloudSpeechAudio(account, endpoints, account.provider.profile.speechModels.first(), "Поставь таймер на пять минут.")
-        }
-        assertTrue("The audio has ${audio.size} bytes.", audio.size > 1024)
-        val id3 = String(audio, 0, 3, Charsets.US_ASCII) == "ID3"
-        val sync = audio[0] == 0xFF.toByte() && (audio[1].toInt() and 0xE0) == 0xE0
-        assertTrue("The audio is not MP3.", id3 || sync)
-        // The app plays the audio from a file, so the check prepares it from a file that this test owns.
-        val file = File(context.cacheDir, "live-voice-${UUID.randomUUID()}.mp3")
-        val player = MediaPlayer()
-        try {
-            file.writeBytes(audio)
-            player.setDataSource(file.path)
-            player.prepare()
-            assertTrue("The player gives a duration of ${player.duration} ms.", player.duration > 0)
-            return "mp3, ${audio.size} bytes, ${player.duration} ms"
-        } finally {
-            player.release()
-            file.delete()
-        }
     }
 
     /** Runs [body] against a loopback server that gives the canned [reply]. It returns the outcome and the requests. */
@@ -221,14 +186,5 @@ class LiveProviderFunctionsTest {
         // The first OpenRouter model of the app.
         assertEquals(ImageModel.QWEN.wire, JSONObject(requests.single().body).getString("model"))
         served(picture("not an image".toByteArray())) { image(openRouter, it) }.first.assertRejected("The image does not decode")
-    }
-
-    @Test fun openRouterVoiceSpeaksMp3OnLoopback() {
-        val openRouter = AiAccount(AiProvider.OPENROUTER, TEST_KEY)
-        val (result, requests) = served({ _, output -> output.audioResponse("audio/mpeg", silentMp3(40)) }) { voice(openRouter, it) }
-        assertTrue(result.getOrThrow(), result.getOrThrow().startsWith("mp3"))
-        assertEquals(listOf("/api/v1/audio/speech"), requests.map { it.path })
-        served({ _, output -> output.audioResponse("audio/mpeg", wav(ShortArray(SAMPLE_RATE))) }) { voice(openRouter, it) }.first
-            .assertRejected("The audio is not MP3.")
     }
 }

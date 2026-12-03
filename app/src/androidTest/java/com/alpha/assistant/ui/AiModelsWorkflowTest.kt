@@ -69,14 +69,13 @@ class AiModelsWorkflowTest {
         val profile = provider.profile
         robot.waitUntil {
             AiProvider.entries.all { other ->
-                (other.profile.chatModels + other.profile.speechModels.map { it.title } +
+                (other.profile.chatModels +
                     ImageModel.entries.filter { it.provider == other }.map { it.title })
                     .all { robot.composedText(scenario, it) == (other == provider) }
             }
         }
         assertTrue(robot.composedText(scenario, robot.text(R.string.ai_models_chat)))
         assertEquals(provider.name, Capability.IMAGES in profile.capabilities, robot.composedText(scenario, robot.text(R.string.ai_models_images)))
-        assertEquals(provider.name, Capability.CLOUD_VOICE in profile.capabilities, robot.composedText(scenario, robot.text(R.string.ai_models_voice)))
         assertTrue(robot.reveal(robot.text(R.string.ai_models_chat), forward = null).isHeading)
     }
     private fun revealOpenRouterChatModel() =
@@ -170,10 +169,8 @@ class AiModelsWorkflowTest {
             saveKey(OPENROUTER_KEY + "-2", AiProvider.OPENROUTER)
             revealOpenRouterChatModel()
             assertTrue(checked(ImageModel.QWEN.title))
-            robot.reveal("Eleven v4 Turbo", forward = null) // One voice is plain text, not a radio row.
             assertEquals(AiProvider.OPENROUTER.profile.chatModels.first(), fixture.models.chat(AiProvider.OPENROUTER))
             assertEquals(ImageModel.QWEN, images.model)
-            assertEquals(AiProvider.OPENROUTER.profile.speechModels.first(), fixture.models.speech(AiProvider.OPENROUTER))
         }
     }
 
@@ -196,7 +193,7 @@ class AiModelsWorkflowTest {
         }
     }
 
-    // Anthropic has no image model and no cloud voice, so «Модели» shows only the chat group.
+    // Anthropic has no image model, so «Модели» shows only the chat group.
     @Test fun anthropicShowsChatOnly() {
         fixture.install(saveKey = false)
         fixture.launch().use { scenario ->
@@ -205,7 +202,6 @@ class AiModelsWorkflowTest {
             openModels()
             assertLists(scenario, AiProvider.ANTHROPIC)
             assertFalse(robot.composedText(scenario, robot.text(R.string.ai_models_images)))
-            assertFalse(robot.composedText(scenario, robot.text(R.string.ai_models_voice)))
         }
     }
 

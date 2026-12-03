@@ -101,10 +101,7 @@ class SileroVoiceTest {
         SileroVoice(context).use { voice ->
             for (sentence in SileroText.sentences(text)) assertNull(sentence, voice.input(sentence))
         }
-        val speech = SileroSpeech(context, VoiceSettings(context, "silero-unknown-${System.nanoTime()}"))
-        runBlocking { speech.speak(text) }
-        assertEquals(emptyList<SentenceTiming>(), speech.timings)
-        speech.stop()
+        assertEquals(emptyList<SentenceTiming>(), runBlocking { sileroSample(context, text, SileroSpeaker.XENIA) }.sentences)
     }
 }
 

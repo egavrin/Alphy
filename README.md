@@ -8,7 +8,7 @@ Alphy is an Android assistant with cloud chat, voice input and output, generated
 - Create interactive tools with native controls and isolated JavaScript execution.
 - Use widgets and approved device capabilities, including notifications and calendar access.
 - Configure local automations for schedules, location, charging, and selected notifications.
-- Speak to Alphy. OpenAI, OpenRouter, and DeepSeek recognize the speech with your key. With an Anthropic key, the phone recognizes the speech on the device. Continuous voice sessions can read each reply aloud with the phone voice, or with a cloud voice (OpenRouter), and then listen again. With an OpenAI key, «Голосовой режим» gives a spoken dialog with GPT-Live that hands each task to Alphy. It costs $0.05 per minute. [Voice details](docs/voice-integration.md)
+- Speak to Alphy. The phone recognizes the speech of the composer microphone with GigaAM, with every key and with no key. With an OpenAI key, «Голосовой режим» gives a spoken dialog that hands each task to Alphy: on the phone (Russian and English) by default, or with GPT-Live for other languages at $0.05 per minute. [Voice details](docs/voice-integration.md)
 
 Alphy stores conversations and tool data on the device. It stores the provider key with Android Keystore. Cloud requests send the content that the consent text names to the provider of your key and can incur provider charges. «Удалить ключ» stops all cloud requests. Device actions and permissions require user approval.
 
@@ -16,7 +16,7 @@ Alphy stores conversations and tool data on the device. It stores the provider k
 
 - Android 10 or later on an ARM64 device.
 - Git LFS, JDK 17, Android SDK platform 37, Android NDK 27.0.12077973, and CMake 3.22.1.
-- An API key from OpenAI, Anthropic, OpenRouter, or DeepSeek for cloud chat and tool generation. An OpenRouter key enables every feature. Anthropic and DeepSeek keys have no image generation. OpenAI, Anthropic, and DeepSeek keys have no cloud voice.
+- An API key from OpenAI, Anthropic, OpenRouter, or DeepSeek for cloud chat and tool generation. An OpenRouter key enables every feature. Anthropic and DeepSeek keys have no image generation.
 
 ## Build
 

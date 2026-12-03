@@ -32,13 +32,6 @@ internal fun SecureKeyStore.exaKey(): String? {
 internal fun SecureKeyStore.serviceKey(): String? =
     read().getOrNull()?.takeIf { key -> consented() && key.none { it.isWhitespace() || it.isISOControl() } }
 
-/**
- * The account of voice input and cloud voice. The consent gate of every cloud request also covers the recording and the
- * reply text (spec 14.7). Only a missing key or consent means no account. Other failures reach the caller.
- */
-internal fun SecureKeyStore.voiceAccount(context: Context): AiAccount? = try { cloudAccount(context) }
-    catch (failure: CloudFailure) { if (failure.code == "key_missing" || failure.code == "consent") null else throw failure }
-
 /** «Открыть настройки» fixes the failures with these codes. */
 internal val KEY_ERRORS = setOf("key_read", "key_missing", "key_format", "consent", "auth", "exa_key_missing", "exa_key_link", "exa_key_read",
     "exa_key_format")

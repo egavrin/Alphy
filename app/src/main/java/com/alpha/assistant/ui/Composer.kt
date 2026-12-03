@@ -118,7 +118,7 @@ internal class CourseComposerState(
         else request?.let { { model.cancelRequest(it) } }
     val send = { model.sendComposer(destination, assistantInvocation, displayedCapture) }
     val hasInput = draft.text.isNotBlank() || !requiresQuestion && draft.attachments.isNotEmpty()
-    val startVoice = rememberVoiceStart(model, oneShot = true, destination = destination, assistantInvocation = assistantInvocation,
+    val startVoice = rememberVoiceStart(model, destination = destination, assistantInvocation = assistantInvocation,
         displayedCapture = displayedCapture)
     // In the assistant sheet, the first hand-off of a start carries the screen of the press (spec 5.11.4).
     val startLiveVoice = if (liveVoice) rememberLiveVoiceStart(model, assistantInvocation, displayedCapture) else null
@@ -126,13 +126,6 @@ internal class CourseComposerState(
     val editable = destination == null || destination.active && !destination.busy
     Column(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
         if (!compact) {
-            if (ownsVoice && model.voice.active && !model.voice.oneShot) {
-                ProvideTextStyle(MaterialTheme.typography.bodySmall) {
-                    StatusLine(Glyph.Mic, MaterialTheme.colorScheme.onSurfaceVariant, model.voice.status)
-                    SpeechStatus(model.voice)
-                }
-                TextButton(onClick = { model.voice.stop() }) { Text(stringResource(R.string.voice_stop)) }
-            }
             Column(Modifier.fillMaxWidth().heightIn(max = 180.dp).verticalScroll(rememberScrollState())) {
                 draft.attachments.forEach { attachment ->
                     ImagePreview(attachment)
@@ -145,7 +138,7 @@ internal class CourseComposerState(
             // The permission guidance retries the start that asked for the microphone, also the voice mode start of a press.
             if (ownsVoice && model.voice.permissionRequired) MicrophonePermissionGuidance(model.voice,
                 startLiveVoice?.takeIf { model.voiceModeDenied } ?: startVoice)
-            else if (ownsVoice && !model.voice.active && model.voice.hasAttempted) ProvideTextStyle(MaterialTheme.typography.bodySmall) { VoiceStatus(model.voice, settings) }
+            else if (ownsVoice && !model.voice.active && model.voice.hasAttempted) ProvideTextStyle(MaterialTheme.typography.bodySmall) { VoiceStatus(model.voice) }
             if (liveVoice && !model.liveVoice.active && model.liveVoice.status.isNotBlank()) ProvideTextStyle(MaterialTheme.typography.bodySmall) {
                 StatusLine(Glyph.Mic, MaterialTheme.colorScheme.onSurfaceVariant, model.liveVoice.status, PoliteLiveRegion)
                 if (model.liveVoice.settingsRequired) TextButton(onClick = settings, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.open_settings)) }
@@ -159,7 +152,7 @@ internal class CourseComposerState(
             BoxWithConstraints(Modifier.fillMaxWidth().padding(4.dp)) {
                 val singleRow = compact || maxWidth >= 270.dp && LocalDensity.current.fontScale < 1.4f
                 Column {
-                    if (ownsVoice && model.voice.active && model.voice.oneShot) InlineVoiceRecorder(model)
+                    if (ownsVoice && model.voice.active) InlineVoiceRecorder(model)
                     else {
                         @Composable fun AddContext() {
                             val anchorModifier = if (onContextAnchorChanged == null) Modifier else Modifier.onGloballyPositioned { button ->

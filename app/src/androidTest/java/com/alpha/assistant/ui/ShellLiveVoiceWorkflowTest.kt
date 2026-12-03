@@ -1394,7 +1394,7 @@ class ShellLiveVoiceWorkflowTest {
         """.trimIndent()
     }) { it.chatAutomationSetup != null }
 
-    /** A chat change ends the mode without a status, as it stops the continuous voice session (ruling R15). */
+    /** A chat change ends the mode without a status (ruling R15). */
     @Test fun selectionChangeEndsTheMode() {
         fixture.seedChat("a", "Первый", "Привет")
         install()
@@ -1409,19 +1409,19 @@ class ShellLiveVoiceWorkflowTest {
         }
     }
 
-    @Test fun liveAndContinuousVoiceExclude() {
+    @Test fun liveVoiceAndComposerMicrophoneExclude() {
         val input = FakeSpeechInput { awaitCancellation() }
         install(voice = { app, scope, transcript -> VoiceSession(app, scope, transcript, VoiceSettings(app, fixture.voiceStore)) { input } })
         fixture.launch().use { scenario ->
             robot.allowMicrophone(scenario)
             val model = checkNotNull(fixture.model)
             robot.waitUntil { !model.loading }
-            scenario.onActivity { model.startVoice(oneShot = false) }
+            scenario.onActivity { model.startVoice() }
             robot.waitUntil { model.voice.active && input.captures.get() == 1 }
             scenario.onActivity { model.startLiveVoice() }
             assertFalse(model.voice.active)
             assertTrue(model.liveVoice.active)
-            scenario.onActivity { model.startComposerVoice(oneShot = false, destination = null) }
+            scenario.onActivity { model.startComposerVoice(destination = null) }
             assertFalse(model.liveVoice.active)
             robot.waitUntil { model.voice.active }
         }

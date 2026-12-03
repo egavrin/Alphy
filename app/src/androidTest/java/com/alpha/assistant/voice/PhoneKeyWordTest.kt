@@ -32,7 +32,7 @@ class PhoneKeyWordTest {
     }
 
     @Test fun nameInRecordingsAndNoNameInOtherSpeech() {
-        val parts = ModelParts(context, null, voice = false)
+        val parts = ModelParts(context, voice = false)
         val lines = ArrayList<String>()
         try {
             parts.open()
@@ -91,5 +91,27 @@ class PhoneKeyWordTest {
         assertEquals("alphe", SpokenWords.heard("Alphe!", SpokenWords.NAMES, own = SpokenWords.forms("Скажи стоп.").toSet()))
         assertTrue(SpokenWords.isContinue("Алфи, продолжай."))
         assertFalse(SpokenWords.isContinue("Продолжай рассказ про китов"))
+    }
+
+    /**
+     * The owner's lists of 2026-12-03: the forms of the name and the stop words and phrases. A phrase matches the words of a text in order, and
+     * a phrase of the reply that sounds, in the same order, does not count. Forms outside the lists do nothing.
+     */
+    @Test fun namesAndStopPhrases() {
+        for (form in listOf("Альф", "альфе", "Alfie", "alphie", "Алфе", "Alfa")) {
+            assertEquals(form, "Как дела", SpokenWords.afterName("$form, как дела?")?.trimEnd('?'))
+        }
+        for (other in listOf("Алф, как дела?", "Альфик, как дела?", "Alphy, как дела?", "Алфавит")) assertNull(other, SpokenWords.afterName(other))
+        fun stop(text: String, own: String = "") = SpokenWords.heard(text, SpokenWords.STOPS, own = SpokenWords.forms(own).toSet())
+        assertEquals("одну секунду", stop("Одну секунду!"))
+        assertEquals("одну секундочку", stop("Так, одну секундочку."))
+        assertEquals("секундочку", stop("Секундочку"))
+        assertEquals("стой", stop("Стой!"))
+        assertEquals("постой", stop("Постой, Алфи"))
+        assertEquals("wait", stop("Wait!"))
+        for (other in listOf("Минутку!", "Пауза.", "Hold on!", "Одну минуту", "Секунду")) assertNull(other, stop(other))
+        // Own speech: the phrase in the reply, in the same order, does not count; its words in another order do.
+        assertNull(stop("Одну секунду.", own = "Подожди одну секунду, и я покажу."))
+        assertEquals("одну секунду", stop("Одну секунду.", own = "Секунду, одну минуту."))
     }
 }
