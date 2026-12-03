@@ -106,9 +106,10 @@ internal class PhoneVoiceEngine(
     private var firstSpeech = false
 
     /** The scene item text of the classifier, its item id, and the hint and the options of an offer that waits (E5). */
-    private var scene: String? = null
+    /** A live check reads the scene and the offer that waits. */
+    var scene: String? = null; private set
     private var sceneItem: String? = null
-    private var hint: String? = null
+    var hint: String? = null; private set
     private var options: List<String> = emptyList()
 
     @Volatile private var captureMuted = false

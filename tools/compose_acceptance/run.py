@@ -50,7 +50,7 @@ def adb_command(adb, *args, serial="emulator-5556"):
 
 
 def child_environment():
-    return {key: value for key, value in os.environ.items() if key not in PROVIDER_KEYS.values() and key != "EXA_API_KEY"}
+    return {key: value for key, value in os.environ.items() if key not in PROVIDER_KEYS.values() and key not in ("EXA_API_KEY", "TYPESAFE_API_KEY")}
 
 
 def semantic_chunk_count(dump):
@@ -145,11 +145,12 @@ def transfer_key(adb, run_id, account, *, serial="emulator-5556"):
     send_envelope(adb, "compose-credential-" + run_id, bytearray(f"{provider}\n{key}".encode("ascii")), serial)
 
 
-def transfer_exa_key(adb, run_id, key, *, serial="emulator-5556"):
-    """Sends the Exa key as `exa\\n<key>` through a second one-use ADB peer, after the device reports exaReady."""
+def transfer_exa_key(adb, run_id, key, *, serial="emulator-5556", name="exa"):
+    """Sends a service key as `<name>\\n<key>` through its own one-use ADB peer: the Exa key after the device reports exaReady, and the
+    Typesafe key (name typesafe) after typesafeReady."""
     if not re.fullmatch(r"[!-~]+", key) or len(key) > 8188:
-        raise RuntimeError("The Exa key has an invalid credential envelope.")
-    send_envelope(adb, "compose-credential-" + run_id + "-exa", bytearray(f"exa\n{key}".encode("ascii")), serial)
+        raise RuntimeError(f"The {name} key has an invalid credential envelope.")
+    send_envelope(adb, f"compose-credential-{run_id}-{name}", bytearray(f"{name}\n{key}".encode("ascii")), serial)
 
 
 def send_envelope(adb, name, payload, serial):
@@ -269,15 +270,22 @@ def live_instrumentation(args, run_id, evidence, manifest, extras):
                     if account is not None and phase == "credentialReady":
                         transfer_key(args.adb, run_id, account, serial=args.serial)
                         account = None
-                    elif account is None and phase == "exaReady":
+                    elif account is None and phase == "exaReady" and not manifest.get("exa"):
                         key = dotenv_value("EXA_API_KEY")
                         if key is None:
                             raise RuntimeError("EXA_API_KEY is absent from the process environment and ~/.env.")
                         transfer_exa_key(args.adb, run_id, key, serial=args.serial)
                         key = None
-                        exa = "sent"
+                        # The polling goes on: a check of the voice engine on the phone asks for the Typesafe key next.
                         manifest["exa"] = True
-                    elif account is None and phase not in (None, "credentialReady"):
+                    elif account is None and phase == "typesafeReady" and not manifest.get("typesafe"):
+                        key = dotenv_value("TYPESAFE_API_KEY")
+                        if key is None:
+                            raise RuntimeError("TYPESAFE_API_KEY is absent from the process environment and ~/.env.")
+                        transfer_exa_key(args.adb, run_id, key, serial=args.serial, name="typesafe")
+                        key = None
+                        manifest["typesafe"] = True
+                    elif account is None and phase not in (None, "credentialReady", "exaReady", "typesafeReady"):
                         exa = "unused"
                 time.sleep(0.25 if account is not None or exa == "pending" else 1)
             if process.poll() is None:

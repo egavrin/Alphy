@@ -20,6 +20,10 @@ internal object OneUseCredential {
     /** The Exa key of a live check (spec 7.7): `exa\n<key>` on its own one-use socket, after the account. */
     fun receiveExa(runId: String,timeoutMs: Int=30000,onReady: () -> Unit): String = envelope("compose-credential-$runId-exa",runId,timeoutMs,onReady,::exaKey)
 
+    /** The Typesafe key of a live check of the voice engine on the phone: `typesafe\n<key>` on its own one-use socket, after the account. */
+    fun receiveTypesafe(runId: String,timeoutMs: Int=30000,onReady: () -> Unit): String =
+        envelope("compose-credential-$runId-typesafe",runId,timeoutMs,onReady) {serviceKey(it,"typesafe")}
+
     private fun <T> envelope(name: String,runId: String,timeoutMs: Int,onReady: () -> Unit,parse: (ByteArray) -> T): T {
         require(runId.matches(Regex("[A-Za-z0-9-]{1,80}")))
         val server=LocalServerSocket(name)
@@ -57,8 +61,11 @@ internal object OneUseCredential {
     }
 
     /** `exa\n<key>`, with the same constant texts as [account]. */
-    fun exaKey(bytes: ByteArray): String {
-        val head="exa\n".toByteArray(Charsets.US_ASCII)
+    fun exaKey(bytes: ByteArray): String = serviceKey(bytes,"exa")
+
+    /** `<name>\n<key>`, with the same constant texts as [account]. */
+    private fun serviceKey(bytes: ByteArray,name: String): String {
+        val head="$name\n".toByteArray(Charsets.US_ASCII)
         check(bytes.size>head.size && head.indices.all {bytes[it]==head[it]}) {"Invalid credential envelope."}
         check((head.size..bytes.lastIndex).all {bytes[it].toInt() in 33..126}) {"Invalid credential payload."}
         return String(bytes,head.size,bytes.size-head.size,Charsets.US_ASCII)
@@ -80,8 +87,9 @@ internal fun AiAccount.liveChatModel(requested: String?=InstrumentationRegistry.
  * records `skipped` and skips before any provider call. [run] gets the account and the [model] that it uses, and returns the result.
  */
 /** [exa]: a check that searches the web gets the Exa key after the account (phase exaReady of run.py live-check), and stores it. */
+/** [typesafe]: a check of the voice engine on the phone gets the Typesafe key after the account and the Exa key (phase typesafeReady). */
 internal fun liveCheck(test: String, missing: (AiAccount) -> String?, model: (AiAccount) -> String?, exa: ((String) -> Unit)? = null,
-    run: (AiAccount, String?) -> String) {
+    typesafe: ((String) -> Unit)? = null, run: (AiAccount, String?) -> String) {
     val runId = InstrumentationRegistry.getArguments().getString("liveRunId")
     assumeTrue("Only run.py live-check starts this paid check.", runId != null)
     require(runId!!.matches(Regex("live-[a-f0-9]{12}")))
@@ -98,6 +106,7 @@ internal fun liveCheck(test: String, missing: (AiAccount) -> String?, model: (Ai
     if (reason != null) save("skipped")
     assumeTrue(reason, reason == null)
     exa?.invoke(OneUseCredential.receiveExa(runId) { save("exaReady") })
+    typesafe?.invoke(OneUseCredential.receiveTypesafe(runId) { save("typesafeReady") })
     try {
         val chosen = model(account)
         report.put("model", chosen ?: JSONObject.NULL)

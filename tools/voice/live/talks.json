@@ -1,0 +1,26 @@
+{
+  "note": "Five talks of the live check of the voice engine on the phone. Each subject was searched in app/src, content, docs, tools, and kit, with no match. The test holds no rule for a subject: it reads these phrases as data.",
+  "talks": [
+    {"id": "nature", "field": "nature", "voice": "xenia", "way": "NAME",
+     "ask": "Алфи, покажи светлячка.",
+     "follow": "А почему он светится?",
+     "late": "Сколько живут светлячки?"},
+    {"id": "body", "field": "the body", "voice": "eugene", "way": "NAME",
+     "ask": "Алфи, почему у нас бегут мурашки по коже?",
+     "follow": "А почему от холода тоже?",
+     "late": "А у собак бывают мурашки?"},
+    {"id": "technology", "field": "technology", "voice": "xenia", "way": "NAME",
+     "ask": "Алфи, как работает индукционная плита?",
+     "follow": "А почему она не греет руку?",
+     "late": "А какая посуда для неё нужна?"},
+    {"id": "space", "field": "space", "voice": "eugene", "way": "ALWAYS",
+     "ask": "Алфи, почему бывает полярное сияние?",
+     "follow": "А почему оно зелёное?",
+     "late": "А где его лучше всего видно?"},
+    {"id": "everyday", "field": "everyday things", "voice": "xenia", "way": "NAME",
+     "ask": "Алфи, почему мыльные пузыри переливаются?",
+     "follow": "А почему они лопаются?",
+     "late": "Можно ли сделать пузырь, который не лопнет?"}
+  ],
+  "commands": {"next": "Дальше.", "repeat": "Повтори.", "name": "Алфи!", "continue": "Продолжай.", "yes": "Да."}
+}
