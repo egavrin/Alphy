@@ -175,16 +175,18 @@ internal fun photoBitmap(photo: WebPhoto, width: Int, height: Int): Bitmap? {
 /** The reply of [url] from a public HTTPS address with no redirect, or null (SourceIcon rules). */
 private suspend fun publicPicture(url: String): Response? {
     val parsed = url.toHttpUrlOrNull() ?: return null
-    val client = publicHttpsClient(parsed, pictureClient) ?: return null
+    // The log names which of the two causes it was: the kind of the failure and the host only, never the path of the photo.
+    val client = publicHttpsClient(parsed, pictureClient) ?: return null.also { Log.i("AlphyPhotos", "no public address, ${parsed.host}") }
     // Wikimedia refuses the default client name with HTTP 403 (live check of 2026-12-01). The name holds no data of the person.
-    return client.newCall(Request.Builder().url(parsed).header("Accept-Encoding", "identity").header("User-Agent", "Alphy (Android)").build()).await()
+    return client.newCall(Request.Builder().url(parsed).header("Accept-Encoding", "identity").header("User-Agent", "Alphy (Android)").build())
+        .await { Log.i("AlphyPhotos", "no reply: ${it.javaClass.simpleName}, ${parsed.host}") }
 }
 
-/** The reply of this call, or null on a network failure. A cancel cancels the call, and a reply that comes after the cancel is closed. */
-internal suspend fun Call.await(): Response? = suspendCancellableCoroutine { continuation ->
+/** The reply of this call, or null on a network failure, which [failed] gets. A cancel cancels the call, and a reply that comes after the cancel is closed. */
+internal suspend fun Call.await(failed: (IOException) -> Unit = {}): Response? = suspendCancellableCoroutine { continuation ->
     continuation.invokeOnCancellation { cancel() }
     enqueue(object : Callback {
-        override fun onFailure(call: Call, e: IOException) = continuation.resume(null)
+        override fun onFailure(call: Call, e: IOException) { if (!call.isCanceled()) failed(e); continuation.resume(null) }
         override fun onResponse(call: Call, response: Response) = continuation.resume(response) { _, late, _ -> late?.close() }
     })
 }

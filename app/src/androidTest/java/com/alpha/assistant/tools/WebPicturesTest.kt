@@ -173,4 +173,17 @@ class WebPicturesTest {
         assertNull(publicHttpsClient("https://upload.wikimedia.org/a.jpg".toHttpUrl(), base) { listOf(InetAddress.getByName("192.168.1.2")) })
         assertNull(publicHttpsClient("https://upload.wikimedia.org/a.jpg".toHttpUrl(), base) { listOf(InetAddress.getByName("127.0.0.1")) })
     }
+
+    /**
+     * A network can give the phone an IPv6 address with no IPv6 route. The resolver then lists the IPv6 address of a host first, and a
+     * connect to it fails at once. So the client tries the IPv4 addresses first and goes on to the next address after a failed connect.
+     */
+    @Test fun ipv4ComesFirstAndAFailedAddressGivesItsPlaceToTheNext() = runBlocking {
+        val base = OkHttpClient.Builder().retryOnConnectionFailure(false).build()
+        val v6 = InetAddress.getByName("2a02:ec80:300:ed1a::2:b")
+        val v4 = InetAddress.getByName("185.15.59.240")
+        val client = publicHttpsClient("https://upload.wikimedia.org/a.jpg".toHttpUrl(), base) { listOf(v6, v4) }!!
+        assertEquals(listOf(v4, v6), client.dns.lookup("upload.wikimedia.org"))
+        assertTrue("A failed connect must go on to the next address", client.retryOnConnectionFailure)
+    }
 }

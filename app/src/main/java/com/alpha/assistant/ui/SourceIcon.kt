@@ -67,9 +67,12 @@ internal suspend fun publicHttpsClient(url: HttpUrl, base: OkHttpClient, resolve
     val host = url.host.trimEnd('.')
     if (!url.isHttps || url.port != 443 || '.' !in host || host.lastOrNull()?.isLetter() != true ||
         host.endsWith(".local") || host.endsWith(".localhost") || host.endsWith(".home.arpa")) return null
-    val addresses = resolve(host).filter(::isPublicIconAddress)
+    // IPv4 first: a network can give the phone an IPv6 address with no IPv6 route, and a connect to an IPv6 address then fails at once.
+    val addresses = resolve(host).filter(::isPublicIconAddress).sortedBy { it.address.size }
     if (addresses.isEmpty()) return null
-    return base.newBuilder().dns { name -> if (name == url.host) addresses else throw UnknownHostException(name) }.build()
+    // A failed connect goes on to the next checked address. Each address of the list has passed the public address check.
+    return base.newBuilder().retryOnConnectionFailure(true)
+        .dns { name -> if (name == url.host) addresses else throw UnknownHostException(name) }.build()
 }
 
 private suspend fun resolveIconHost(host: String): List<InetAddress> = suspendCancellableCoroutine { continuation ->
