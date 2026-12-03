@@ -11,6 +11,12 @@ internal enum class SpeechSource { PHONE, CLOUD, SILERO }
 /** «Распознавание речи»: the provider or the phone recognizer as for the account, or GigaAM on the phone for every account. */
 internal enum class Recognition { DEFAULT, GIGAAM }
 
+/** «Голосовой движок» (split voice design, section 9): GPT-Live, or the engine on the phone ([PhoneVoiceEngine]). */
+internal enum class VoiceEngineKind { GPT_LIVE, PHONE }
+
+/** «Когда слушать» of the engine on the phone: after the name «Алфи», or each phrase in the voice mode. */
+internal enum class ListenWay { NAME, ALWAYS }
+
 /**
  * «Кто слушает» (the telling plan of 2026-12-02, T1): the listener whose rules of telling each spoken explanation follows. [key] names its part
  * of the rules in kit/prompt.md, section "Telling listeners", and its walk in kit/src/form-base.js WALKS.
@@ -48,6 +54,21 @@ internal class VoiceSettings(context: Context, name: String = STORE) {
     var recognition: Recognition
         get() = Recognition.entries.firstOrNull { it.name == prefs.getString("recognition", null) } ?: Recognition.DEFAULT
         set(value) { prefs.edit().putString("recognition", value.name).apply() }
+    /** «Голосовой движок». GPT-Live by default in this release (the owner's decision of 2026-12-03). The next start of the voice mode takes it. */
+    var engine: VoiceEngineKind
+        get() = VoiceEngineKind.entries.firstOrNull { it.name == prefs.getString("engine", null) } ?: VoiceEngineKind.GPT_LIVE
+        set(value) { prefs.edit().putString("engine", value.name).apply() }
+    /** «Когда слушать». After the name by default. */
+    var listenWay: ListenWay
+        get() = ListenWay.entries.firstOrNull { it.name == prefs.getString("listen_way", null) } ?: ListenWay.NAME
+        set(value) { prefs.edit().putString("listen_way", value.name).apply() }
+    /**
+     * «Слушать „Алфи“ в приложении» (E16): the name opens the voice mode while the app is on the screen. On by default, and only with the
+     * engine on the phone, so a person who keeps GPT-Live loads no recognition model.
+     */
+    var appListening: Boolean
+        get() = prefs.getBoolean("app_listening", true)
+        set(value) { prefs.edit().putBoolean("app_listening", value).apply() }
     /** The source for an account of [provider]: «Телефон» when [provider] does not offer the stored source, which stays stored. */
     fun sourceFor(provider: AiProvider?): SpeechSource = source.takeIf { it in speechSources(provider) } ?: SpeechSource.PHONE
 }

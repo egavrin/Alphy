@@ -64,9 +64,12 @@ internal interface LiveAudio {
     fun close()
 }
 
-/** The platform implementation. The caller holds the microphone permission. */
+/**
+ * The platform implementation. The caller holds the microphone permission. [playRate]: the sample rate of [play], [LIVE_RATE] for GPT-Live
+ * and the rate of the Silero voice for the engine on the phone. The capture is always [LIVE_RATE].
+ */
 @SuppressLint("MissingPermission")
-internal class AndroidLiveAudio(context: Context) : LiveAudio {
+internal class AndroidLiveAudio(context: Context, private val playRate: Int = LIVE_RATE) : LiveAudio {
     private val audioManager = context.getSystemService(AudioManager::class.java)
     private val lock = Any()
     private val written = AtomicLong()
@@ -107,9 +110,9 @@ internal class AndroidLiveAudio(context: Context) : LiveAudio {
             routeToSpeaker()
             val newTrack = AudioTrack.Builder()
                 .setAudioAttributes(attributes(AudioAttributes.USAGE_VOICE_COMMUNICATION))
-                .setAudioFormat(format(AudioFormat.CHANNEL_OUT_MONO))
+                .setAudioFormat(format(AudioFormat.CHANNEL_OUT_MONO, playRate))
                 .setTransferMode(AudioTrack.MODE_STREAM)
-                .setBufferSizeInBytes(LIVE_RATE * 2 * 5).build()
+                .setBufferSizeInBytes(playRate * 2 * 5).build()
             track = newTrack
             check(newTrack.state == AudioTrack.STATE_INITIALIZED) { "Playback initialization failed" }
             // The default start threshold is the 5 s buffer, so a short reply would wait for later audio (review C1).
@@ -118,7 +121,7 @@ internal class AndroidLiveAudio(context: Context) : LiveAudio {
             val minimum = AudioRecord.getMinBufferSize(LIVE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
             check(minimum > 0) { "PCM16 microphone is unsupported" }
             val newRecord = AudioRecord.Builder().setAudioSource(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
-                .setAudioFormat(format(AudioFormat.CHANNEL_IN_MONO)).setBufferSizeInBytes(maxOf(minimum, LIVE_BLOCK * 2 * 8)).build()
+                .setAudioFormat(format(AudioFormat.CHANNEL_IN_MONO, LIVE_RATE)).setBufferSizeInBytes(maxOf(minimum, LIVE_BLOCK * 2 * 8)).build()
             record = newRecord
             check(newRecord.state == AudioRecord.STATE_INITIALIZED) { "Microphone initialization failed" }
             if (AcousticEchoCanceler.isAvailable()) echoCanceler = AcousticEchoCanceler.create(newRecord.audioSessionId)?.also { it.enabled = true }
@@ -240,8 +243,8 @@ internal class AndroidLiveAudio(context: Context) : LiveAudio {
     private fun attributes(usage: Int) = AudioAttributes.Builder().setUsage(usage)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
 
-    private fun format(channels: Int) = AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-        .setSampleRate(LIVE_RATE).setChannelMask(channels).build()
+    private fun format(channels: Int, rate: Int) = AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+        .setSampleRate(rate).setChannelMask(channels).build()
 
     private companion object {
         const val PAUSE_POLL_MS = 10L

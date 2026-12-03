@@ -26,7 +26,8 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
-internal enum class LivePhase { IDLE, CONNECTING, LISTENING, SPEAKING, MUTED }
+/** [WAITING]: the engine on the phone waits for the name «Алфи» (split voice design, section 4). */
+internal enum class LivePhase { IDLE, CONNECTING, LISTENING, SPEAKING, MUTED, WAITING }
 
 /** The gate of a touch on the stage ([LiveVoiceSession.touch]): it stays closed this long after the end of the touch. */
 private const val TOUCH_TAIL_MS = 300L
@@ -137,23 +138,24 @@ internal class LiveVoiceSession(
     private val account: suspend () -> AiAccount?,
     private val endpoints: Endpoints,
     private val timing: LiveTiming = LiveTiming(),
-) {
-    var active by mutableStateOf(false); private set
-    var phase by mutableStateOf(LivePhase.IDLE); private set
-    var level by mutableStateOf(0f); private set
+) : VoiceEngine {
+    override val openAiOnly = true
+    override var active by mutableStateOf(false); private set
+    override var phase by mutableStateOf(LivePhase.IDLE); private set
+    override var level by mutableStateOf(0f); private set
     /** The end status. It is empty while the session runs, and [stop] without a session clears it. */
-    var status by mutableStateOf(""); private set
+    override var status by mutableStateOf(""); private set
     /** The end status is a key error, so the chat offers «Сервис ИИ» (spec 5.8). */
-    var settingsRequired by mutableStateOf(false); private set
-    var userSpeaking by mutableStateOf(false); private set
+    override var settingsRequired by mutableStateOf(false); private set
+    override var userSpeaking by mutableStateOf(false); private set
     /** The microphone button state (spec 5.2.5). An away mute does not change it. */
-    var userMuted by mutableStateOf(false); private set
+    override var userMuted by mutableStateOf(false); private set
     /** The output transcript of the current or the last reply (plan D, Da3). The end of the mode clears it. */
-    var speech by mutableStateOf(""); private set
+    override var speech by mutableStateOf(""); private set
     /** The count of host texts (commentary and thinking appends) sent in this session, for the follow signal (plan "one scene", decision 19). */
-    var texts = 0; private set
+    override var texts = 0; private set
     /** The start held the classifier triggers, and no classifier error came since (plan "one scene", K8). */
-    var classifierOn = false; private set
+    override var classifierOn = false; private set
     private var triggers: org.json.JSONArray? = null
     /** This start is the K8 start with no triggers. At `session.started`, the classifier goes off for the app run. */
     private var retried = false
@@ -260,7 +262,7 @@ internal class LiveVoiceSession(
      * [firstSpeech]: an assistant button start, which ends after [LiveTiming.firstSpeechMs] without speech (spec 5.11.2). [triggers]: the
      * classifier triggers of plan "one scene", K1. A failed start with them starts once more without them (K8).
      */
-    fun start(host: LiveVoiceHost, firstSpeech: Boolean = false, triggers: org.json.JSONArray? = null) {
+    override fun start(host: LiveVoiceHost, firstSpeech: Boolean, triggers: org.json.JSONArray?) {
         if (active) return
         val token = ++generation
         this.host = host
@@ -298,10 +300,10 @@ internal class LiveVoiceSession(
     }
 
     /** The microphone button (spec 5.4.6). */
-    fun mute(muted: Boolean) { userMuted = muted; applyMute() }
+    override fun mute(muted: Boolean) { userMuted = muted; applyMute() }
 
     /** A screen or an app that Alphy opened is in front (spec 5.8.1): mute and flush, and unmute when Alphy is back. */
-    fun away(away: Boolean) {
+    override fun away(away: Boolean) {
         if (away && active) flush()
         awayMuted = away
         applyMute()
@@ -313,7 +315,7 @@ internal class LiveVoiceSession(
      * GPT-Live and the barge-in check get zero samples. A person can speak while a finger moves a slider, and a lost end opens again. The end
      * keeps the later end of a sound that plays (job C2, fix list 1, F1: a tap during the foghorn let the rest of the sound reach the capture).
      */
-    fun touch(down: Boolean) {
+    override fun touch(down: Boolean) {
         val now = SystemClock.uptimeMillis()
         if (down) touchDownMs = now else { touchDownMs = null; touchOpenMs = maxOf(touchOpenMs, now + TOUCH_TAIL_MS) }
     }
@@ -323,12 +325,12 @@ internal class LiveVoiceSession(
      * the barge-in check, and GPT-Live never answered one. So until [TOUCH_TAIL_MS] after its end, GPT-Live and the barge-in check get zero
      * samples, as for a touch. A new sound keeps the later end.
      */
-    fun sound(ms: Long) {
+    override fun sound(ms: Long) {
         touchOpenMs = maxOf(touchOpenMs, SystemClock.uptimeMillis() + ms + TOUCH_TAIL_MS)
     }
 
     /** Sends a hand-off result and returns its client event id. After the end it sends nothing, as hand-offs outlive it (spec 5.5.9). */
-    fun commentary(delegationId: String, text: String): String {
+    override fun commentary(delegationId: String, text: String): String {
         skipSentence?.let { if (it in text) skipSentence = null }
         val id = LiveProtocol.newId()
         if (started) { tolerated += id; texts++; send(LiveProtocol.commentary(id, delegationId, text)); countSilence() }
@@ -339,7 +341,7 @@ internal class LiveVoiceSession(
      * Alphy speaks now: a reply is open or the speaker plays, and the reply is not dropped (plan "one scene", decision 11). A held reply
      * counts, as it can go on.
      */
-    val speaksNow: Boolean get() = active && speaking() && !dropping
+    override val speaksNow: Boolean get() = active && speaking() && !dropping
 
     /**
      * The sync rule of plan "one scene", decision 13. The target is the first voiced chunk received after [armedNanos] with a quiet run of
@@ -347,7 +349,7 @@ internal class LiveVoiceSession(
      * target is the frame received [ONSET_FALLBACK_MS] after the arm. [fire] runs on the main thread when [LiveAudio.playedFrames] reaches
      * the target, polled every 20 ms, and at once when the speaker already played it. A new call replaces a pending one.
      */
-    fun onsetAfter(armedNanos: Long, fire: () -> Unit) {
+    override fun onsetAfter(armedNanos: Long, fire: () -> Unit) {
         cancelOnset()
         val token = generation
         onsetJob = scope.launch {
@@ -367,7 +369,7 @@ internal class LiveVoiceSession(
         }
     }
 
-    fun cancelOnset() { onsetJob?.cancel(); onsetJob = null }
+    override fun cancelOnset() { onsetJob?.cancel(); onsetJob = null }
 
     /**
      * Drops [sentence] once (plan "one scene", decision 15, and the fix list of stage 2, item 2). From the first output transcript piece
@@ -378,7 +380,7 @@ internal class LiveVoiceSession(
      * at the end of the first reply after the one that is open now, because the voice says a waiting sentence in the open reply or the next.
      * A reply end inside a sentence ends neither a started skip nor a reply of this count, unless a barge-in cut that reply.
      */
-    fun skip(sentence: String) { skipSentence = sentence; skipSpans = replyJob?.isActive == true || !replyEnded }
+    override fun skip(sentence: String) { skipSentence = sentence; skipSpans = replyJob?.isActive == true || !replyEnded }
 
     /** Ends a started skip, with no text and no audio of it. */
     private fun endSkip() {
@@ -422,7 +424,7 @@ internal class LiveVoiceSession(
     private fun playedFrames() = (live?.playedFrames() ?: 0L) + skippedFrames.get()
 
     /** Quiet context for a typed turn (spec 5.7.2). [delegationId]: the hand-off of a turn that the host already answered (plan "one scene", K3). */
-    fun thinking(text: String, delegationId: String? = null) {
+    override fun thinking(text: String, delegationId: String?) {
         skipSentence?.let { if (it in text) skipSentence = null }
         if (!started) return
         val id = LiveProtocol.newId()
@@ -433,7 +435,7 @@ internal class LiveVoiceSession(
     }
 
     /** The scene item of the classifier (K2). Its client event id, or null when the classifier is off. */
-    fun createItem(text: String): String? {
+    override fun createItem(text: String): String? {
         if (!started || !classifierOn) return null
         val id = LiveProtocol.newId()
         classifierIds += id
@@ -445,14 +447,14 @@ internal class LiveVoiceSession(
      * Replaces the classifier triggers of the session: with the [hint] that waits, and the two [options] of an offer of two (next-step design 5a, 6).
      * Nothing when the classifier is off.
      */
-    fun updateTriggers(hint: String?, options: List<String> = emptyList()) {
+    override fun updateTriggers(hint: String?, options: List<String>) {
         if (!started || !classifierOn) return
         val id = LiveProtocol.newId()
         classifierIds += id
         send(LiveProtocol.triggersUpdate(id, LiveProtocol.triggers(hint, options)))
     }
 
-    fun deleteItem(itemId: String) {
+    override fun deleteItem(itemId: String) {
         if (!started || !classifierOn) return
         val id = LiveProtocol.newId()
         classifierIds += id
@@ -482,7 +484,7 @@ internal class LiveVoiceSession(
         listOf(event.code, event.param).any { it.contains("decision", true) || it.contains("trigger", true) })
 
     /** Ends the session. Without a session, it clears the last end status, as a stop of the one-shot voice clears its status (review I2). */
-    fun stop(status: String = "") { if (active) end(status) else { this.status = ""; settingsRequired = false } }
+    override fun stop(status: String) { if (active) end(status) else { this.status = ""; settingsRequired = false } }
 
     /** Every end path: sends `session.close` while the socket is open, releases the socket and the audio once, then tells the host (spec 5.8). */
     private fun end(status: String, settingsRequired: Boolean = false, socketOpen: Boolean = true) {
@@ -832,7 +834,7 @@ internal class LiveVoiceSession(
      * R38). The output end, a commentary, and a thinking text also restart it, because the user needs time to hear a result (spec
      * 5.8, ruling R12). The bridge restarts it when a screen comes on the stage, which can come with no text (O1 of 2026-11-21).
      */
-    fun countSilence() {
+    override fun countSilence() {
         silenceJob?.cancel()
         if (!started || userSpeaking) return
         silenceJob = after(timing.silenceMs) {

@@ -58,10 +58,13 @@ class LocalSpeechSettingsTest {
                 robot.openVoiceSettings(fixture, scenario)
                 val default = robot.text(R.string.voice_recognition_default)
                 val gigaam = robot.text(R.string.voice_recognition_gigaam)
-                robot.reveal(gigaam)
+                // The engine choice of the voice mode is above, so each choice is brought on the screen before its check.
+                robot.reveal(default)
                 robot.waitUntil { checked(robot, default) }
+                robot.reveal(gigaam)
                 robot.click(gigaam)
                 robot.waitUntil { voice.recognition == Recognition.GIGAAM }
+                robot.reveal(gigaam, forward = null)
                 robot.waitUntil { checked(robot, gigaam) }
                 robot.reveal(robot.text(R.string.voice_note_local), forward = null)
                 val record = robot.text(R.string.voice_local_record)

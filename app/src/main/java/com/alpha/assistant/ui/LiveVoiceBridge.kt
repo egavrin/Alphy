@@ -39,7 +39,7 @@ import com.alpha.assistant.voice.ApprovalWindow
 import com.alpha.assistant.voice.LiveEvent
 import com.alpha.assistant.voice.LiveProtocol
 import com.alpha.assistant.voice.LiveVoiceHost
-import com.alpha.assistant.voice.LiveVoiceSession
+import com.alpha.assistant.voice.VoiceEngine
 import com.alpha.assistant.voice.SpokenAnswer
 import com.alpha.assistant.voice.UserTurn
 import com.alpha.assistant.voice.spokenAnswer
@@ -93,11 +93,11 @@ private fun shownText(node: JSONObject, state: JSONObject) = node.optString("bin
 
 /**
  * The chat side of the voice mode (spec 5.5 to 5.8). Each hand-off goes to the chat agent as a normal message, and its result goes
- * to GPT-Live once, by its delegation id. A request outlives the mode (spec 5.5.9), so an end stops only the watch.
+ * to the engine once, by its delegation id: GPT-Live or the engine on the phone ([VoiceEngine]). A request outlives the mode (spec 5.5.9), so an end stops only the watch.
  */
 internal class LiveVoiceBridge(
     private val model: ShellViewModel,
-    private val session: LiveVoiceSession,
+    private val session: VoiceEngine,
     // The first hand-off of an assistant button press carries the screen of this invocation (spec 5.11.4). The capture can hold a
     // screenshot, so the bridge drops it after that hand-off and at the end.
     private val assistantInvocation: String?,
@@ -507,7 +507,7 @@ internal class LiveVoiceBridge(
             // The session reads the account only at its start, so a later provider change or key removal ends it here (spec 5.8).
             launch {
                 snapshotFlow { model.accountProvider }.drop(1).collect {
-                    if (it != AiProvider.OPENAI) session.stop(string(R.string.live_voice_openai_only))
+                    if (it != AiProvider.OPENAI && session.openAiOnly) session.stop(string(R.string.live_voice_openai_only))
                 }
             }
             // onHide, onLockscreenShown, and a new press end the system session of the press, and its voice mode (spec 5.11.6, 5.11.7).

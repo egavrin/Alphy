@@ -11,6 +11,7 @@ import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Request
 import okhttp3.Response
+import org.json.JSONArray
 import org.json.JSONObject
 
 internal enum class KeyCheck { ACCEPTED, LIMITED, NO_CREDIT, REJECTED, UNREACHABLE }
@@ -63,6 +64,27 @@ internal suspend fun checkExaKey(key: String, endpoints: Endpoints = Endpoints.P
             401, 403 -> KeyCheck.REJECTED
             402 -> KeyCheck.NO_CREDIT
             200 -> KeyCheck.ACCEPTED
+            else -> KeyCheck.UNREACHABLE
+        }
+    }
+}
+
+/** The model name of Jev, the decision model of Typesafe. */
+internal const val JEV_MODEL = "jev-latest"
+
+/** Asks Jev one question to learn whether [key] works: 401 and 403 reject it, 402 is no credit. It never logs the key. */
+internal suspend fun checkTypesafeKey(key: String, endpoints: Endpoints = Endpoints.PRODUCTION): KeyCheck {
+    val body = JSONObject().put("model", JEV_MODEL)
+        .put("state", JSONArray().put(JSONObject().put("type", "message").put("role", "user").put("content", "Привет")))
+        .put("questions", JSONObject().put("check", JSONObject().put("type", "choice").put("instructions", "Is this a greeting?")
+            .put("criteria", JSONObject().put("yes", JSONObject.NULL).put("no", JSONObject.NULL))))
+        .toString().toRequestBody("application/json".toMediaType())
+    val request = Request.Builder().url(endpoints.checkedTypesafe() + "/v1/systemone").header("Authorization", "Bearer $key").post(body).build()
+    return send(request) { response ->
+        when (response.code) {
+            401, 403 -> KeyCheck.REJECTED
+            402 -> KeyCheck.NO_CREDIT
+            in 200..299 -> KeyCheck.ACCEPTED
             else -> KeyCheck.UNREACHABLE
         }
     }

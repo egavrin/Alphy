@@ -15,9 +15,9 @@ internal object SileroText {
     private val sentenceEnd = Regex("""(?<=[.!?])\s+""")
     private val spaces = Regex("""\s+""")
 
-    /** The sentences of [text], with numbers in words, in the order to speak them. */
-    fun sentences(text: String): List<String> {
-        val trimmed = numbers(text).trim { it.isWhitespace() }
+    /** The sentences of [text] in the order to speak them, with numbers in words, or as written with [words] false (the engine on the phone shows them). */
+    fun sentences(text: String, words: Boolean = true): List<String> {
+        val trimmed = (if (words) numbers(text) else text).trim { it.isWhitespace() }
         // The package: a line break after punctuation is a space, any other line break ends a sentence.
         val lines = Regex("\n").replace(trimmed) { if (it.range.first > 0 && trimmed[it.range.first - 1] in ",;:.!?") " " else ". " }
         return lines.split(sentenceEnd).map { it.trim { c -> c.isWhitespace() } }.filter(String::isNotEmpty)

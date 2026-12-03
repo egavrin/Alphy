@@ -1,0 +1,161 @@
+package com.alpha.assistant.ui
+
+import android.os.SystemClock
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import com.alpha.assistant.CloudTestActivity
+import com.alpha.assistant.cloud.ChatProvider
+import com.alpha.assistant.cloud.CloudEvent
+import com.alpha.assistant.cloud.CloudRequest
+import com.alpha.assistant.cloud.CloudSession
+import com.alpha.assistant.voice.ClassifierAnswer
+import com.alpha.assistant.voice.DecisionSource
+import com.alpha.assistant.voice.FakeLiveAudio
+import com.alpha.assistant.voice.LIVE_BLOCK
+import com.alpha.assistant.voice.LivePhase
+import com.alpha.assistant.voice.PhoneParts
+import com.alpha.assistant.voice.PhoneTiming
+import com.alpha.assistant.voice.PhoneVoiceEngine
+import com.alpha.assistant.voice.PhraseEnd
+import com.alpha.assistant.voice.PhraseQuestions
+import com.alpha.assistant.voice.VoiceEngineKind
+import kotlinx.coroutines.awaitCancellation
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
+
+/** A scripted phrase end: a block with a sample above [LOUD] is speech, and [QUIET_BLOCKS] blocks with no such sample end the phrase. */
+internal class ScriptedPhraseEnd : PhraseEnd {
+    private companion object {
+        const val LOUD = 3_000
+        const val QUIET_BLOCKS = 10
+    }
+    private var at = 0L
+    private var quiet = 0
+    override var speechStart = -1L; private set
+    override var speechEnd = -1L; private set
+    override var ended = false; private set
+    override fun accept(block: ShortArray, count: Int) {
+        val loud = (0 until count).any { abs(block[it].toInt()) > LOUD }
+        if (loud) { if (speechStart < 0) speechStart = at; speechEnd = at + count; quiet = 0 }
+        else if (speechStart >= 0 && ++quiet >= QUIET_BLOCKS) ended = true
+        at += count
+    }
+    override fun reset() { at = 0; quiet = 0; speechStart = -1; speechEnd = -1; ended = false }
+    override fun close() {}
+}
+
+/**
+ * Scripted parts of the engine on the phone: the recognizer gives the next text of [heard] for each stretch, and the voice makes
+ * [sentenceMs] of 24 kHz sound for each sentence in 100 ms pieces, one piece each [pieceMs]. [spoken] keeps each sentence that the voice
+ * started, in order.
+ */
+internal class ScriptedParts(private val sentenceMs: Int = 600, private val pieceMs: Long = 10) : PhoneParts {
+    val heard = LinkedBlockingQueue<String>()
+    val spoken = CopyOnWriteArrayList<String>()
+    val opens = AtomicInteger()
+    val closes = AtomicInteger()
+    override val voiceRate = 24_000
+    override fun open() { opens.incrementAndGet() }
+    override fun phraseEnd(): PhraseEnd = ScriptedPhraseEnd()
+    override fun recognize(samples: ShortArray): String = heard.poll(5, TimeUnit.SECONDS) ?: ""
+    override fun speak(sentence: String, chunk: (ShortArray) -> Unit) {
+        spoken += sentence
+        repeat(sentenceMs / 100) { Thread.sleep(pieceMs); chunk(ShortArray(voiceRate / 10) { 1_000 }) }
+    }
+    override fun close() { closes.incrementAndGet() }
+}
+
+/** Scripted decisions: each call goes to [asked], and the answer is [answers] of the questions, after [delayMs]. */
+internal class ScriptedDecisions(@Volatile var delayMs: Long = 0,
+    @Volatile var answers: (PhraseQuestions) -> List<ClassifierAnswer>? = { emptyList() }) : DecisionSource {
+    val asked = CopyOnWriteArrayList<PhraseQuestions>()
+    override suspend fun decide(questions: PhraseQuestions): List<ClassifierAnswer>? {
+        asked += questions
+        kotlinx.coroutines.delay(delayMs)
+        return answers(questions)
+    }
+}
+
+/**
+ * The chat provider of the voice tests on the phone: each routing call answers [reply] of the user text, and [asked] keeps the user text.
+ * The early plan call of a turn with no screen waits for its cancel, as in the GPT-Live tests.
+ */
+internal class ReplyProvider(@Volatile var reply: (String) -> String = { "Fixture response" }) : ChatProvider {
+    /** The routing call of a user text waits for its gate here, when one is set. */
+    @Volatile var hold: (String) -> kotlinx.coroutines.CompletableDeferred<Unit>? = { null }
+    val asked = CopyOnWriteArrayList<String>()
+    override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
+        if (answerNoTemplate(request, emit)) return
+        if (request.generationStage != null && "\nWidget brief: \n" in request.turns.last().text) awaitCancellation()
+        val text = request.decisionContext?.originalUserTurn?.text ?: request.turns.last().text
+        if (request.chatDecision) asked += text
+        hold(text)?.await()
+        emit(CloudEvent.RoundComplete(chatDecision("answer", reply(text)), false))
+    }
+}
+
+/** The audio of the phone tests: 24 kHz playback in real time, so the sentences of the voice take their time. */
+internal fun phoneAudio() = FakeLiveAudio(realTime = true, rate = 24_000)
+
+/**
+ * The person says [text]: the recognizer gets the text, and the capture gets [speechMs] of speech and then 280 ms of silence, one 20 ms
+ * block each 20 ms, as a microphone gives them, so the engine sees when the speech started.
+ */
+internal fun FakeLiveAudio.say(parts: ScriptedParts, text: String, speechMs: Int = 200) {
+    parts.heard += text
+    repeat(speechMs / 20) { capture(ShortArray(LIVE_BLOCK) { if (it % 2 == 0) 8_000 else -8_000 }); SystemClock.sleep(20) }
+    repeat(14) { capture(ShortArray(LIVE_BLOCK)); SystemClock.sleep(20) }
+}
+
+/**
+ * Real ears for the echo tests: the Silero VAD phrase end and GigaAM of [ModelParts], with the scripted voice of [voice]. While [fixed] is
+ * set, each stretch reads as that text. [recognized] keeps each text in order.
+ */
+internal class EarsParts(context: android.content.Context, val voice: ScriptedParts) : PhoneParts by voice {
+    private val real = com.alpha.assistant.voice.ModelParts(context, null, false)
+    @Volatile var fixed: String? = null
+    val recognized = CopyOnWriteArrayList<String>()
+    override fun open() { real.open(); voice.open() }
+    override fun phraseEnd(): PhraseEnd = real.phraseEnd()
+    override fun recognize(samples: ShortArray): String = (fixed ?: real.recognize(samples)).also { recognized += it }
+    override fun close() { real.close(); voice.close() }
+}
+
+/** The engine of the voice mode of [model] as the engine on the phone. */
+internal val ShellViewModel.phone: PhoneVoiceEngine get() = liveVoice as PhoneVoiceEngine
+
+/** Chooses the engine on the phone and starts the voice mode, then waits until it listens or waits for the name. */
+internal fun ShellRobot.startPhone(scenario: ActivityScenario<CloudTestActivity>, model: ShellViewModel, audio: FakeLiveAudio) {
+    waitUntil { !model.loading }
+    scenario.onActivity { model.chooseVoiceEngine(VoiceEngineKind.PHONE); model.startLiveVoice(voiceApproval = false) }
+    waitUntil { audio.opened && model.liveVoice.phase != LivePhase.CONNECTING }
+}
+
+/** A tap on the status line of the strip, as the person taps it to stop a reply (E8). */
+internal fun ShellRobot.tapStatus(scenario: ActivityScenario<CloudTestActivity>) {
+    var done = false
+    scenario.onActivity { activity ->
+        val node = nodes(activity).firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "dialogue_strip_status" }
+        done = node?.config?.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true
+    }
+    check(done) { "The status line has no tap action" }
+}
+
+/** The record of one run of a phone voice test, in the files of the app: the run script pulls it to evidence/split-voice/engine. */
+internal fun phoneRecord(name: String, lines: List<String>) {
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val folder = File(context.getExternalFilesDir(null), "split-voice-engine").apply { mkdirs() }
+    File(folder, "$name.txt").writeText((listOf("Test: $name", "Uptime: ${SystemClock.uptimeMillis()}") + lines).joinToString("\n", postfix = "\n"))
+}
+
+/** The setup of the engine on the phone with [parts], [decisions], and [timing] for each start. */
+internal fun phoneSetup(audio: FakeLiveAudio, parts: ScriptedParts, decisions: DecisionSource = ScriptedDecisions(),
+    timing: PhoneTiming = PhoneTiming(followMs = 2_000, listenMs = 2_000)) =
+    PhoneVoiceSetup({ audio }, { parts }, decisions, timing)

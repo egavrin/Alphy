@@ -164,9 +164,48 @@ Limits:
 The voice mode is a full-duplex spoken dialog with OpenAI GPT-Live. GPT-Live talks with the user and hands each task to the chat agent of Alphy.
 The spec is `docs/superpowers/specs/2026-11-18-live-voice-dialog-design.md`.
 
+### The engine on the phone
+
+«Голос» → «Голосовой движок» chooses the engine of the next start of the voice mode: «GPT-Live» (the default) or «Новый (на телефоне)».
+The design is `docs/superpowers/specs/2026-12-03-split-voice-pipeline-design.md`. The engine on the phone replaces GPT-Live fully: it opens no GPT-Live socket.
+The bridge, the stage, the chat, and the hand-offs stay the same for both engines (`VoiceEngine` in `voice/VoiceEngine.kt`).
+
+- `PhoneVoiceEngine` (`voice/PhoneVoiceEngine.kt`) takes the capture of `AndroidLiveAudio` with the echo canceler at 16 kHz, so no resample is necessary.
+  The Silero VAD phrase end cuts each stretch of speech, and GigaAM reads it. The Silero voice speaks each sentence at 24 kHz on the playback track.
+- The name «Алфи» (also «алфе», «alfi», «alphi», «alphe») matches as a whole word at any place and in any letter case.
+  The words after the name are the phrase. The name alone opens recognition for the next phrase.
+- «Когда слушать»: «По слову „Алфи“» (the default) waits for the name. After each answer, a phrase with no name is accepted for 8 s (`FOLLOW_MS`).
+  «Всегда» accepts each phrase.
+- While Alphy speaks or thinks, only the name or a stop word acts: стоп, подожди, подождите, погоди, хватит, остановись, остановитесь, тихо, тише, stop.
+  A word of the reply does not count. A tap on the status line of the strip also stops the reply.
+- Own speech: the echo canceler of a phone can leave a part of Alphy's voice in the microphone. The engine guards against it in each state, «Всегда» and a stopped reply included:
+  - A stretch whose speech started before the end of Alphy's sound (the reply or the wait sound) plus 400 ms (`OWN_MARGIN_MS`) is never a turn. Only the name or a stop word in it acts.
+  - While Alphy speaks and for 3 s after the sound (`OWN_WINDOW_MS`), a name or a stop word that Alphy said in the reply does not count.
+    GigaAM can write a word in Latin letters, so «stop» counts as «стоп», and each name form counts as «алфи».
+  - In the same 3 s, a stretch of at least 3 words (`OWN_MIN_WORDS`), of which at least 60% (`OWN_SHARE`) are words of the reply, is dropped.
+  - A person who answers sooner than 400 ms after the end of the reply is not heard, and must say the phrase again.
+  «Продолжай» after a stop plays the stopped sentence again from its start, then the rest.
+- A soft wait sound (`assets/voice/wait.wav`, made by `tools/voice/wait_sound.py`) plays while a turn waits for its first sentence, for at most 15 s.
+- Each phrase gets one decisions call beside its hand-off: Jev of Typesafe with the Typesafe key («Сервис ИИ» → «Решения по фразам: ключ Typesafe»),
+  else the OpenAI Decisions model with the OpenAI key of the account. A failed call gives no decisions, and the turn goes on.
+- One copy of each model exists for the whole app (`SharedModel` in `voice/PhoneParts.kt`). GigaAM takes 280 to 550 MB.
+  The models load when the voice mode opens and go when the voice mode and the listening in the app are both off.
+- The mode ends after 30 minutes with no phrase and no speech of Alphy.
+- The log tag `AlphyVoice` holds numbers only: the load times, the times of each turn, and each stop with its cause.
+- The Silero voice is licensed for non-commercial use only. The note under the engine choice says this.
+
+«Слушать „Алфи“ в приложении» (on by default, only with the engine on the phone) listens for the name while the chat is on the screen,
+the app is in the foreground, the microphone permission is granted, and the voice mode and the voice input are closed. The mark «Слушаю „Алфи“» shows while it listens.
+The name with a question opens the voice mode with that question as its first turn. No listening runs with the app in the background.
+
+Data of the engine on the phone: no microphone audio leaves the phone. The text of each phrase goes to the chat model of the account, as a typed request does,
+and to Jev (or to the OpenAI Decisions model) with the scene text of the stage. The Typesafe key has its own consent line. GPT-Live has no cost with this engine.
+
 ### Availability
 
-- The voice mode exists only when the account provider is OpenAI.
+- The voice mode exists only when the account provider is OpenAI, for both engines: the composer shows «Голосовой режим» only for an OpenAI account (`ui/Composer.kt`).
+  GPT-Live also ends at its start with another provider. The listening for the name in the app also needs an OpenAI account.
+  The engine on the phone has no check of its own: this is read from the code, and no test starts it with another provider.
 - In the full chat, the send button of an empty composer becomes «Голосовой режим». With text in the field, the button sends the text as before.
 - With an OpenAI account, a press of the assistant button opens the compact assistant with the voice view and starts the voice mode at once. With another provider, the sheet opens as before, and «Непрерывный голосовой сеанс» stays in its menu.
 - The course composers have no voice mode.

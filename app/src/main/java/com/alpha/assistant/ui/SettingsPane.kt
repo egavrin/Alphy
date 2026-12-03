@@ -611,7 +611,8 @@ internal fun AiKeyPanel(model: ShellViewModel, scroll: ScrollState) {
         if (provider != null) AvailableFunctions(model, provider)
         if (model.accountProvider != null) TextButton(onClick = { confirmDelete = true }, enabled = !model.keyBusy) { Text(stringResource(R.string.key_delete)) }
     }
-    ExaKeyPanel(model)
+    ServiceKeyPanel(model.exaKey)
+    ServiceKeyPanel(model.typesafeKey)
     val dismissDelete = { confirmDelete = false }
     if (confirmDelete) AlertDialog(onDismissRequest = dismissDelete, title = { Text(stringResource(R.string.key_delete_title)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(stringResource(R.string.key_delete_text)) } },
@@ -625,32 +626,33 @@ internal fun AiKeyPanel(model: ShellViewModel, scroll: ScrollState) {
 }
 
 /**
- * The Exa key of the web search (Exa search spec, 7.7): its status, its field with the consent line, and its save and delete actions. The field
- * never shows the stored key. The AI key and the Exa key are independent.
+ * A service key beside the AI key (the Exa key of the web search, spec 7.7, and the Typesafe key of Jev, E11): its status, its field with
+ * the consent line, and its save and delete actions. The field never shows the stored key. The AI key and each service key are independent.
  */
 @Composable
-internal fun ExaKeyPanel(model: ShellViewModel) {
+internal fun ServiceKeyPanel(key: ServiceKey) {
     val colors = MaterialTheme.colorScheme
+    val texts = key.texts
     // remember, not rememberSaveable, so a recreation clears the typed key.
-    var key by remember { mutableStateOf("") }
-    val saved = model.exaKeySaved ?: return
-    val idle = !model.exaKeyBusy
+    var value by remember { mutableStateOf("") }
+    val saved = key.saved ?: return
+    val idle = !key.busy
     SettingsPanel {
-        SettingsHeading(R.string.exa_key_title)
-        if (saved) StatusLine(Glyph.Check, colors.primary, stringResource(R.string.exa_key_ready), PoliteLiveRegion)
-        else StatusLine(Glyph.Cloud, colors.onSurfaceVariant, stringResource(R.string.exa_key_missing), PoliteLiveRegion)
-        val label = stringResource(R.string.exa_key_label)
-        AlphaField(value = key, onValueChange = { key = it }, label = { Text(label) }, visualTransformation = PasswordVisualTransformation(),
+        SettingsHeading(texts.title)
+        if (saved) StatusLine(Glyph.Check, colors.primary, stringResource(texts.ready), PoliteLiveRegion)
+        else StatusLine(Glyph.Cloud, colors.onSurfaceVariant, stringResource(texts.missing), PoliteLiveRegion)
+        val label = stringResource(texts.label)
+        AlphaField(value = value, onValueChange = { value = it }, label = { Text(label) }, visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, enabled = idle,
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label })
-        Text(stringResource(R.string.exa_key_consent), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Text(stringResource(texts.consent), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { model.saveExaKey(key) { if (it) key = "" } }, enabled = idle && key.isNotBlank(), shape = MaterialTheme.shapes.small) {
-                Text(stringResource(R.string.exa_key_save))
+            OutlinedButton(onClick = { key.save(value) { if (it) value = "" } }, enabled = idle && value.isNotBlank(), shape = MaterialTheme.shapes.small) {
+                Text(stringResource(texts.save))
             }
-            if (saved) TextButton(onClick = model::clearExaKey, enabled = idle) { Text(stringResource(R.string.exa_key_delete)) }
+            if (saved) TextButton(onClick = key::clear, enabled = idle) { Text(stringResource(texts.delete)) }
         }
-        model.exaKeyMessage?.let { StatusLine(Glyph.Close, colors.error, it, PoliteLiveRegion) }
+        key.message?.let { StatusLine(Glyph.Close, colors.error, it, PoliteLiveRegion) }
     }
 }
 

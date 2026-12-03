@@ -50,7 +50,7 @@ import com.alpha.assistant.data.Conversation
 import com.alpha.assistant.tools.MiniAppActionDialogs
 import com.alpha.assistant.tools.MiniAppActions
 import com.alpha.assistant.voice.LivePhase
-import com.alpha.assistant.voice.LiveVoiceSession
+import com.alpha.assistant.voice.VoiceEngine
 import kotlinx.coroutines.flow.collectLatest
 
 /** Implementation choice: a launch can return without a pause (a granted permission, or a failed startActivity), so it lapses. */
@@ -143,7 +143,7 @@ internal fun ShellViewModel.ownsLiveVoice(activity: Activity?): Boolean = liveVo
  * The Alphy character (spec 5.2.2). Its scale and glow follow the microphone level, and they pulse while Alphy speaks.
  * Implementation choice: one image for both poses. The status line and the motion show the phase. With reduced motion it is still.
  */
-@Composable internal fun AlphyCharacter(voice: LiveVoiceSession, size: Dp, modifier: Modifier = Modifier) {
+@Composable internal fun AlphyCharacter(voice: VoiceEngine, size: Dp, modifier: Modifier = Modifier) {
     val level = remember { Animatable(0f) }
     val glow = MaterialTheme.colorScheme.primary
     LaunchedEffect(voice) {

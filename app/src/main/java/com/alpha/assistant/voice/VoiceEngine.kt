@@ -1,0 +1,61 @@
+package com.alpha.assistant.voice
+
+import org.json.JSONArray
+
+/**
+ * The one interface between the bridge and an engine of the voice mode (split voice design, section 9). The GPT-Live session
+ * ([LiveVoiceSession]) and the engine on the phone ([PhoneVoiceEngine]) implement it. The engine calls [LiveVoiceHost], and the bridge and
+ * the screens call this. Every call runs on the main thread. The state members are Compose state.
+ */
+internal interface VoiceEngine {
+    val active: Boolean
+    val phase: LivePhase
+    val level: Float
+    /** The end status. It is empty while the mode runs. */
+    val status: String
+    /** The end status is a key error, so the chat offers «Сервис ИИ». */
+    val settingsRequired: Boolean
+    val userSpeaking: Boolean
+    /** The microphone button state. */
+    val userMuted: Boolean
+    /** The words of the current or the last reply. */
+    val speech: String
+    /** The count of host texts sent in this mode. */
+    val texts: Int
+    /** The decisions on each phrase of the person are on. */
+    val classifierOn: Boolean
+    /** Alphy speaks now, or holds a reply that can go on. */
+    val speaksNow: Boolean
+    /** The engine works only with an OpenAI account, so another provider ends it. */
+    val openAiOnly: Boolean get() = false
+
+    /** [firstSpeech]: an assistant button start. [triggers]: the questions of the classifier, or null for none. */
+    fun start(host: LiveVoiceHost, firstSpeech: Boolean = false, triggers: JSONArray? = null)
+    fun mute(muted: Boolean)
+    /** A screen or an app that Alphy opened is in front. */
+    fun away(away: Boolean)
+    /** A touch on the stage starts ([down]) or ends: the microphone sound does not count for its time. */
+    fun touch(down: Boolean)
+    /** A sound of a screen plays for [ms]: the microphone sound does not count for its time. */
+    fun sound(ms: Long)
+    /** A result of the hand-off [delegationId]. It returns the client event id of the text. */
+    fun commentary(delegationId: String, text: String): String
+    /** A text of the host with no open hand-off, or for [delegationId]. */
+    fun thinking(text: String, delegationId: String? = null)
+    /** Runs [fire] when the first sentence after [armedNanos] starts to sound. */
+    fun onsetAfter(armedNanos: Long, fire: () -> Unit)
+    fun cancelOnset()
+    /** Drops [sentence] once. */
+    fun skip(sentence: String)
+    /** The scene item of the classifier: its client event id, or null when the classifier is off. */
+    fun createItem(text: String): String?
+    /** Replaces the classifier questions with the [hint] that waits and the two [options] of an offer of two. */
+    fun updateTriggers(hint: String?, options: List<String> = emptyList())
+    fun deleteItem(itemId: String)
+    fun stop(status: String = "")
+    /** Counts the time with no speech again. */
+    fun countSilence()
+    /** A tap on the strip while Alphy speaks stops the reply (E8). GPT-Live has its own barge-in, so it has no tap stop. */
+    val stopsByTap: Boolean get() = false
+    fun tapStop() {}
+}

@@ -258,13 +258,7 @@ internal object LiveProtocol {
         if (event.optString("type") != "decision.completed") return LiveEvent.Other
         val decision = event.getJSONObject("decision")
         // An answer with no choice (a refusal) is skipped, and the other answers stay.
-        val answers = decision.getJSONArray("answers").let { list -> List(list.length()) { list.getJSONObject(it) } }.filter { !it.isNull("choice") }.map { answer ->
-            val choice = answer.get("choice").toString()
-            val probabilities = answer.optJSONArray("probabilities")
-            val confidence = (0 until (probabilities?.length() ?: 0)).map { probabilities!!.getJSONObject(it) }
-                .firstOrNull { it.get("value").toString() == choice }?.optDouble("probability") ?: answer.optDouble("confidence", 0.0)
-            ClassifierAnswer(answer.getString("name"), choice, confidence)
-        }
+        val answers = decisionAnswers(decision.getJSONArray("answers"))
         return LiveEvent.Decision(e.getString("source_event_id"), e.optString("source_event_type") == INPUT_DELTA, answers,
             decision.optJSONObject("usage")?.optInt("input_tokens") ?: 0)
     }
@@ -288,3 +282,13 @@ internal object LiveProtocol {
         return cut.trimEnd(',', ';', ':', ' ') + "."
     }
 }
+
+/** The answers of a Decisions reply. Confidence is the probability of the chosen value. An answer with no choice (a refusal) is skipped. */
+internal fun decisionAnswers(list: org.json.JSONArray): List<ClassifierAnswer> =
+    List(list.length()) { list.getJSONObject(it) }.filter { !it.isNull("choice") }.map { answer ->
+        val choice = answer.get("choice").toString()
+        val probabilities = answer.optJSONArray("probabilities")
+        val confidence = (0 until (probabilities?.length() ?: 0)).map { probabilities!!.getJSONObject(it) }
+            .firstOrNull { it.get("value").toString() == choice }?.optDouble("probability") ?: answer.optDouble("confidence", 0.0)
+        ClassifierAnswer(answer.getString("name"), choice, confidence)
+    }

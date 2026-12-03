@@ -221,6 +221,10 @@ internal class ShellFixture(prefix: String) {
     val exa: SecureKeyStore = SecureKeyStore(context, "$name-exa", "$name-exa")
     /** The Exa key check of the settings. A device test never calls the real Exa. */
     @Volatile var exaCheck: suspend (String) -> KeyCheck = { KeyCheck.ACCEPTED }
+    /** The Typesafe key store of the test (split voice design, E11). It starts empty. */
+    val typesafe: SecureKeyStore = SecureKeyStore(context, "$name-typesafe", "$name-typesafe")
+    /** The Typesafe key check of the settings. A device test never calls the real Typesafe. */
+    @Volatile var typesafeCheck: suspend (String) -> KeyCheck = { KeyCheck.ACCEPTED }
     /** The download of one web photo of the photo card, read when the activity starts. Null keeps the network download of a paid check. */
     @Volatile var photoOpen: (suspend (String) -> okhttp3.Response?)? = null
     // The old stores get their own names and aliases, so no test touches the production stores or the account store.
@@ -251,11 +255,13 @@ internal class ShellFixture(prefix: String) {
 
     /** A loopback test passes a [chat] provider that reads [models], and [imageProviders] with no network. */
     fun install(saveKey: Boolean = true, voice: VoiceFactory? = null, onboarding: Boolean = false, chat: ChatProvider = provider,
-        liveVoice: LiveVoiceFactory? = null, imageProviders: Map<String, ImageProvider> = imageProviders(Endpoints.PRODUCTION)) {
+        liveVoice: LiveVoiceFactory? = null, imageProviders: Map<String, ImageProvider> = imageProviders(Endpoints.PRODUCTION),
+        phoneVoice: PhoneVoiceSetup? = null) {
         if (saveKey) check(keys.save("alpha-test-only", AiProvider.OPENAI).isSuccess)
         CloudTestActivity.factory = { app ->
             ShellViewModel(app, chat, store, keys, voiceFactory = voice, liveVoiceFactory = liveVoice, offerOnboarding = onboarding, keyCheck = { keyCheck(it) }, legacy = legacy, models = models, imageStore = imageStore, voiceStore = voiceStore,
-                imageProviders = imageProviders, exaKeys = exa, exaCheck = { exaCheck(it) }, photoOpen = photoOpen)
+                imageProviders = imageProviders, exaKeys = exa, exaCheck = { exaCheck(it) }, photoOpen = photoOpen,
+                typesafeKeys = typesafe, typesafeCheck = { typesafeCheck(it) }, phoneVoice = phoneVoice)
                 .openSeededChat(store).also { model = it }
         }
     }
@@ -282,8 +288,9 @@ internal class ShellFixture(prefix: String) {
             { context.deleteDatabase("$name.db"); context.deleteDatabase("$name.db-tools.db"); context.deleteDatabase("$name.db-tools.db-automations.db") },
             { keys.clear() },
             { exa.clear(); context.deleteSharedPreferences("$name-exa") },
+            { typesafe.clear(); context.deleteSharedPreferences("$name-typesafe") },
             { context.deleteSharedPreferences(name); context.deleteSharedPreferences("$name-models"); context.deleteSharedPreferences(imageStore); context.deleteSharedPreferences(voiceStore) },
-            { java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(name); deleteEntry("$name-exa") } },
+            { java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(name); deleteEntry("$name-exa"); deleteEntry("$name-typesafe") } },
             // The clear methods also delete the Keystore aliases.
             { legacy.clear(AiProvider.DEEPSEEK); legacy.clear(AiProvider.OPENROUTER) },
             { context.deleteSharedPreferences(legacyDeepSeek); context.deleteSharedPreferences(legacyImages) },

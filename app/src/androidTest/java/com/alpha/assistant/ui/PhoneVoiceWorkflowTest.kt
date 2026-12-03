@@ -1,0 +1,468 @@
+package com.alpha.assistant.ui
+
+import android.Manifest
+import android.os.SystemClock
+import androidx.test.core.app.ActivityScenario
+import com.alpha.assistant.CloudTestActivity
+import com.alpha.assistant.R
+import com.alpha.assistant.voice.FakeLiveAudio
+import com.alpha.assistant.voice.FakeLiveTransport
+import com.alpha.assistant.voice.GigaamModel
+import com.alpha.assistant.voice.LIVE_STARTED
+import com.alpha.assistant.voice.ListenWay
+import com.alpha.assistant.voice.LivePhase
+import com.alpha.assistant.voice.LiveProtocol.MARK
+import com.alpha.assistant.voice.ModelParts
+import com.alpha.assistant.voice.PhoneTiming
+import com.alpha.assistant.voice.TalkState
+import com.alpha.assistant.voice.VoiceEngineKind
+import com.alpha.assistant.voice.VoiceSession
+import com.alpha.assistant.voice.VoiceSettings
+import com.alpha.assistant.voice.WavFeeder
+import com.alpha.assistant.voice.pacedMicrophone
+import com.alpha.assistant.voice.wavSamples
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * The voice mode on the phone (split voice design, sections 2 to 7 and 9; plan stage 1, T2 to T4, T6, T9, T10): the real shell and bridge,
+ * scripted audio, a scripted phrase end, recognizer, and voice, and a scripted chat provider. No test reaches a paid service.
+ */
+class PhoneVoiceWorkflowTest {
+    private val fixture = ShellFixture("phone-voice")
+    private val robot = ShellRobot("phone-voice")
+    private val audio = phoneAudio()
+    private val provider = ReplyProvider()
+    private val decisions = ScriptedDecisions()
+    private val log = ArrayList<String>()
+
+    @Before fun clean() {
+        LiveVoiceBridge.classifierOffForApp = false
+        robot.shell("logcat -c")
+    }
+    @After fun remove() = fixture.remove()
+
+    private fun install(parts: ScriptedParts, timing: PhoneTiming = PhoneTiming(followMs = 2_000, listenMs = 2_000), voice: VoiceFactory? = null,
+        setup: PhoneVoiceSetup = phoneSetup(audio, parts, decisions, timing)) =
+        fixture.install(chat = provider, phoneVoice = setup, voice = voice)
+
+    private fun phone(parts: ScriptedParts, test: (ActivityScenario<CloudTestActivity>, ShellViewModel) -> Unit) = fixture.launch().use { scenario ->
+        val model = checkNotNull(fixture.model)
+        robot.startPhone(scenario, model, audio)
+        test(scenario, model)
+        // The listening in the app takes the same scripted parts after the end, so it goes off first.
+        scenario.onActivity { model.chooseAppListening(false); model.endLiveVoice() }
+        robot.waitUntil { parts.closes.get() == parts.opens.get() }
+    }
+
+    private fun note(line: String) { log += "${SystemClock.uptimeMillis()} $line" }
+
+    /** The lines of the log tag of the voice since the start of the test: numbers only (E12). */
+    private fun voiceLog(): List<String> = robot.shell("logcat -d -s AlphyVoice:I").lines().filter { "AlphyVoice" in it }
+
+    /** T10 and E15: one script of two turns gives the same chat and the same spoken text on GPT-Live and on the engine on the phone. */
+    @Test fun oneScriptOnBothEngines() {
+        val script = listOf("Какая погода?", "А завтра?")
+        val live = scriptOn(VoiceEngineKind.GPT_LIVE, script)
+        val phone = scriptOn(VoiceEngineKind.PHONE, script)
+        phoneRecord("one-script-both-engines", listOf("Script: $script", "GPT-Live: $live", "Phone: $phone",
+            "Expected: equal outcomes. Observed: ${if (live == phone) "equal" else "different"}"))
+        assertEquals(live, phone)
+    }
+
+    /** The chat messages and the spoken text of [script] on [kind]. The engine on the phone never opens the GPT-Live socket. */
+    private fun scriptOn(kind: VoiceEngineKind, script: List<String>): List<String> {
+        val shell = ShellFixture("phone-script")
+        val shellRobot = ShellRobot("phone-script")
+        val socket = FakeLiveTransport()
+        val parts = ScriptedParts()
+        val replies = ReplyProvider { "Ответ на вопрос ${it.trimEnd('?')}." }
+        try {
+            shell.install(chat = replies, liveVoice = shell.liveVoice(socket, FakeLiveAudio()), phoneVoice = phoneSetup(audio, parts))
+            return shell.launch().use { scenario ->
+                val model = checkNotNull(shell.model)
+                val spoken = ArrayList<String>()
+                if (kind == VoiceEngineKind.GPT_LIVE) {
+                    shellRobot.waitUntil { !model.loading }
+                    scenario.onActivity { model.startLiveVoice(voiceApproval = false) }
+                    shellRobot.waitUntil { socket.connected }
+                    socket.emit(LIVE_STARTED)
+                    shellRobot.waitUntil { model.liveVoice.phase == LivePhase.LISTENING }
+                    script.forEachIndexed { i, said ->
+                        socket.say(said, "d$i", 100L + i * 3_000)
+                        shellRobot.waitUntil { socket.commentary().size == i + 1 }
+                    }
+                    spoken += socket.commentary().map { it.second.removePrefix(MARK) }
+                } else {
+                    shellRobot.startPhone(scenario, model, audio)
+                    script.forEachIndexed { i, said ->
+                        // The first turn needs the name, and the next one comes in the follow time of the answer (E14).
+                        audio.say(parts, if (i == 0) "Алфи, ${said.lowercase()}" else said)
+                        shellRobot.waitUntil { parts.spoken.size == i + 1 }
+                        shellRobot.waitUntil { model.phone.state == TalkState.FOLLOW }
+                        SystemClock.sleep(AFTER_REPLY_MS)
+                    }
+                    spoken += parts.spoken
+                    assertFalse("The engine on the phone opened the GPT-Live socket", socket.connected)
+                    assertTrue(socket.sent.isEmpty())
+                }
+                val messages = model.snapshot.selected?.messages.orEmpty().map { "${it.role}: ${it.text}" }
+                scenario.onActivity { model.endLiveVoice() }
+                messages + spoken.map { "spoken: $it" }
+            }
+        } finally { shell.remove() }
+    }
+
+    /** E4, E5, E10, E14: the name gate, the name alone, the follow time, and the way «Всегда»; each phrase gets one call of the decisions. */
+    @Test fun nameGateFollowTimeAndAlways() {
+        val parts = ScriptedParts()
+        install(parts)
+        phone(parts) { scenario, model ->
+            assertEquals(TalkState.WAIT_NAME, model.phone.state)
+            assertEquals(LivePhase.WAITING, model.liveVoice.phase)
+            audio.say(parts, "Какая погода?")
+            robot.waitUntil { parts.heard.isEmpty() }
+            SystemClock.sleep(500)
+            assertTrue("A phrase with no name started a turn", provider.asked.isEmpty())
+            note("no name in WAIT_NAME: no turn")
+            audio.say(parts, "Алфи.")
+            robot.waitUntil { model.phone.state == TalkState.LISTEN }
+            audio.say(parts, "Какая погода?")
+            robot.waitUntil { provider.asked == listOf("Какая погода?") }
+            note("name alone, then a phrase: one turn")
+            robot.waitUntil { model.phone.state == TalkState.FOLLOW }
+            SystemClock.sleep(AFTER_REPLY_MS)
+            audio.say(parts, "А завтра?")
+            robot.waitUntil { provider.asked.size == 2 }
+            note("phrase in the follow time: one turn")
+            robot.waitUntil { model.phone.state == TalkState.FOLLOW }
+            val followAt = SystemClock.uptimeMillis()
+            robot.waitUntil { model.phone.state == TalkState.WAIT_NAME }
+            note("follow time ended after ${SystemClock.uptimeMillis() - followAt} ms (set 2000 ms)")
+            audio.say(parts, "А послезавтра?")
+            robot.waitUntil { parts.heard.isEmpty() }
+            SystemClock.sleep(500)
+            assertEquals(2, provider.asked.size)
+            scenario.onActivity { model.voice.settings.listenWay = ListenWay.ALWAYS }
+            audio.say(parts, "Алфи.")
+            robot.waitUntil { model.phone.state == TalkState.LISTEN }
+            SystemClock.sleep(2_500)
+            assertEquals("«Всегда» keeps recognition open", TalkState.LISTEN, model.phone.state)
+            audio.say(parts, "А послезавтра?")
+            robot.waitUntil { provider.asked.size == 3 }
+            note("ALWAYS: a phrase with no name after the follow time: one turn")
+            assertEquals(provider.asked, decisions.asked.map { it.words })
+        }
+        phoneRecord("name-gate-follow-always", log + "Turns: ${provider.asked}" + voiceLog())
+    }
+
+    /** T3 and E8: other speech during a reply, and a stop word that is a word of the sentence that sounds, do not stop the reply. */
+    @Test fun otherSpeechAndOwnWordsKeepTheReply() {
+        val parts = ScriptedParts(sentenceMs = 1_500)
+        provider.reply = { "Первая фраза ответа. Тише едешь, дальше будешь. Третья фраза ответа." }
+        install(parts)
+        phone(parts) { _, model ->
+            audio.say(parts, "Алфи, расскажи пословицу.")
+            robot.waitUntil { model.liveVoice.speech.startsWith("Первая") }
+            audio.say(parts, "Мама, где мои ключи?")
+            robot.waitUntil { "Тише" in model.phone.speech }
+            audio.say(parts, "Тише.")
+            robot.waitUntil(15_000) { model.phone.state == TalkState.FOLLOW }
+            assertEquals(listOf("Первая фраза ответа.", "Тише едешь, дальше будешь.", "Третья фраза ответа."), parts.spoken.toList())
+            assertEquals(1, provider.asked.size)
+        }
+        val stops = voiceLog().filter { "stop cause" in it }
+        phoneRecord("other-speech-keeps-reply", listOf("Spoken: ${parts.spoken}", "Turns: ${provider.asked}", "Stop lines: $stops"))
+        assertTrue(stops.isEmpty())
+    }
+
+    /** T4, E8, E9, E12: a stop word, «Продолжай», the name with a new question, and a tap stop; the log has numbers only. */
+    @Test fun stopWordContinueNameAndTap() {
+        val parts = ScriptedParts(sentenceMs = 1_500)
+        provider.reply = { if (it.startsWith("А сколько")) "Сейчас день. Солнце высоко. Птицы поют." else "Первая фраза. Вторая фраза. Третья фраза." }
+        install(parts)
+        phone(parts) { scenario, model ->
+            audio.say(parts, "Алфи, расскажи что-нибудь.")
+            robot.waitUntil { model.liveVoice.speech.startsWith("Первая") }
+            val stopAt = SystemClock.uptimeMillis()
+            audio.say(parts, "Стоп!")
+            robot.waitUntil { model.phone.state == TalkState.STOPPED }
+            note("stop word: STOPPED after ${SystemClock.uptimeMillis() - stopAt} ms")
+            assertTrue(model.liveVoice.speaksNow)
+            assertTrue(audio.flushes.get() > 0)
+            SystemClock.sleep(AFTER_REPLY_MS)
+            audio.say(parts, "Продолжай.")
+            robot.waitUntil { parts.spoken.count { it == "Первая фраза." } == 2 }
+            note("continue: the cut sentence again from its start")
+            robot.waitUntil { model.phone.speech.startsWith("Первая") && model.phone.state == TalkState.SPEAK }
+            audio.say(parts, "Алфи, а сколько времени?")
+            robot.waitUntil { provider.asked.size == 2 }
+            assertEquals("А сколько времени?", provider.asked.last())
+            robot.waitUntil { model.phone.speech.startsWith("Сейчас день") }
+            note("name: the reply stopped and the words after the name are the next turn")
+            robot.tapStatus(scenario)
+            robot.waitUntil { model.phone.state == TalkState.STOPPED }
+            note("tap: STOPPED")
+            assertTrue(model.liveVoice.phase != LivePhase.SPEAKING)
+        }
+        val lines = voiceLog()
+        val causes = lines.mapNotNull { Regex("stop cause=(\\w+)").find(it)?.groupValues?.get(1) }
+        phoneRecord("stop-continue-name-tap", log + "Spoken: ${parts.spoken}" + lines)
+        assertEquals(listOf("word", "name", "tap"), causes)
+        assertTrue("A log line holds words", lines.none { line -> line.substringAfter("AlphyVoice").any { it in 'а'..'я' || it in 'А'..'Я' } })
+    }
+
+    /** E8: the name with a new question while the first one still waits for its answer: the late answer of the first one is not spoken. */
+    @Test fun aNewQuestionDropsTheLateAnswer() {
+        val parts = ScriptedParts()
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        provider.hold = { if (it.startsWith("Первый")) gate else null }
+        provider.reply = { "Ответ: ${it.trimEnd('?')}." }
+        install(parts)
+        phone(parts) { _, model ->
+            audio.say(parts, "Алфи, первый вопрос?")
+            robot.waitUntil { provider.asked.size == 1 && model.phone.state == TalkState.THINK }
+            audio.say(parts, "Алфи, второй вопрос?")
+            robot.waitUntil { model.messages().count { it.role == "user" } == 2 }
+            // The chat sends the second request after the answer of the first one.
+            gate.complete(Unit)
+            robot.waitUntil(15_000) { provider.asked.size == 2 && parts.spoken.isNotEmpty() && model.phone.state == TalkState.FOLLOW }
+            assertEquals(listOf("Ответ: Второй вопрос."), parts.spoken.toList())
+        }
+        phoneRecord("new-question-drops-late-answer", listOf("Turns: ${provider.asked}", "Spoken: ${parts.spoken}"))
+    }
+
+    private fun ShellViewModel.messages() = snapshot.selected?.messages.orEmpty()
+
+    /** Own speech (iv): a stop word of the sentence before the one that sounds is a word of the reply, so it does not stop the reply. */
+    @Test fun aStopWordOfAnEarlierSentenceKeepsTheReply() {
+        val parts = ScriptedParts(sentenceMs = 1_500)
+        provider.reply = { "Скажи стоп, если устанешь. Вторая фраза ответа. Третья фраза ответа." }
+        install(parts)
+        phone(parts) { _, model ->
+            audio.say(parts, "Алфи, расскажи что-нибудь.")
+            robot.waitUntil { model.phone.speech.contains("Вторая") }
+            audio.say(parts, "Стоп.")
+            robot.waitUntil(15_000) { model.phone.state == TalkState.FOLLOW }
+            assertEquals(3, parts.spoken.size)
+        }
+        val stops = voiceLog().filter { "stop cause" in it }
+        phoneRecord("own-stop-word-earlier-sentence", listOf("Spoken: ${parts.spoken}", "Stop lines: $stops"))
+        assertTrue(stops.isEmpty())
+    }
+
+    /**
+     * The voice mode with real ears ([EarsParts]) and the recordings in real time: the first turn «Алфи, что едят киты?» gets the reply
+     * [OWN_TEXT], one sentence of [sentenceMs] of scripted voice. [test] gets the feeder of the microphone.
+     */
+    private fun echo(name: String, sentenceMs: Int = 3_000, test: (ShellViewModel, WavFeeder, EarsParts) -> Unit) {
+        val voice = ScriptedParts(sentenceMs = sentenceMs)
+        val ears = EarsParts(fixture.context, voice)
+        provider.reply = { if (it.contains("киты", ignoreCase = true)) OWN_TEXT else "Ответ." }
+        install(voice, setup = PhoneVoiceSetup({ audio }, { ears }, decisions, PhoneTiming()))
+        phone(voice) { _, model ->
+            val feeder = WavFeeder(audio)
+            feeder.start()
+            try {
+                feeder.say(asset("keyword/test-pos-6-xenia.wav"))
+                robot.waitUntil(30_000) { provider.asked.size == 1 }
+                test(model, feeder, ears)
+            } finally { feeder.stop() }
+        }
+        val lines = voiceLog()
+        phoneRecord(name, log + "Recognized: ${ears.recognized}" + "Turns: ${provider.asked}" + "Spoken: ${voice.spoken}" + lines)
+        assertTrue("Own speech stopped the reply", lines.none { "stop cause" in it })
+    }
+
+    private fun asset(path: String) = wavSamples(robot.instrumentation.context.assets.open(path).use { it.readBytes() })
+
+    /** Own speech (i): the recording of Alphy's own sentence starts before the end of the reply and ends after it: no turn, no stop. */
+    @Test fun ownSentenceAcrossTheEndIsNoTurn() = echo("own-sentence-across-the-end") { model, feeder, ears ->
+        robot.waitUntil(15_000) { model.phone.speech.isNotEmpty() }
+        SystemClock.sleep(1_500)
+        note("own recording starts 1500 ms into the 3000 ms sentence")
+        feeder.say(asset(OWN_WAV))
+        robot.waitUntil(30_000) { ears.recognized.size >= 2 && feeder.idle }
+        SystemClock.sleep(1_500)
+        assertEquals(1, provider.asked.size)
+    }
+
+    /** Own speech (ii): the same recording 1 s after the end of the reply is dropped as own words. */
+    @Test fun ownSentenceAfterTheEndIsDropped() = echo("own-sentence-after-the-end") { model, feeder, ears ->
+        robot.waitUntil(15_000) { model.phone.state == TalkState.FOLLOW }
+        SystemClock.sleep(1_000)
+        note("own recording starts 1000 ms after the end of the reply")
+        feeder.say(asset(OWN_WAV))
+        robot.waitUntil(30_000) { ears.recognized.size >= 2 && feeder.idle }
+        SystemClock.sleep(1_500)
+        assertEquals(1, provider.asked.size)
+    }
+
+    /** Own speech (iii): a follow phrase of other words 1 s after the end of the reply is a turn. */
+    @Test fun otherWordsAfterTheEndAreATurn() = echo("other-words-after-the-end") { model, feeder, _ ->
+        robot.waitUntil(15_000) { model.phone.state == TalkState.FOLLOW }
+        SystemClock.sleep(1_000)
+        note("other recording starts 1000 ms after the end of the reply")
+        feeder.say(asset("voice/explain-atom.wav"))
+        robot.waitUntil(30_000) { provider.asked.size == 2 }
+        assertTrue(provider.asked.last().contains("атом", ignoreCase = true))
+    }
+
+    /** Own speech, item 2: the wait sound at a low level in the microphone while a turn waits is no turn and no stop. */
+    @Test fun theWaitSoundIsNoTurn() {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        provider.hold = { if (it.contains("киты", ignoreCase = true)) gate else null }
+        echo("wait-sound-in-the-microphone") { model, feeder, ears ->
+            robot.waitUntil { model.phone.state == TalkState.THINK }
+            ears.fixed = "Какая погода?"
+            val before = ears.recognized.size
+            val wait = fixture.context.assets.open("voice/wait.wav").use { it.readBytes() }.let { bytes ->
+                val buffer = java.nio.ByteBuffer.wrap(bytes, 44, bytes.size - 44).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                ShortArray(buffer.remaining() / 2) { (buffer.short * 0.3).toInt().toShort() }
+            }
+            repeat(4) { feeder.say(wait) }
+            robot.waitUntil(15_000) { feeder.idle }
+            note("wait sound fed: ${4 * wait.size} samples at 0.3 level, stretches read: ${ears.recognized.size - before}")
+            gate.complete(Unit)
+            robot.waitUntil(15_000) { model.phone.state == TalkState.FOLLOW }
+            SystemClock.sleep(1_500)
+            assertEquals(1, provider.asked.size)
+        }
+    }
+
+    private companion object {
+        /** A person answers after the end of a reply, past the own-speech margin of the engine. */
+        const val AFTER_REPLY_MS = 600L
+        /** The text of the recording [OWN_WAV], used as the reply of Alphy, so the recording is Alphy's own sentence in the microphone. */
+        const val OWN_TEXT = "Какая планета самая большая в Солнечной системе?"
+        const val OWN_WAV = "voice/ask-largest-planet.wav"
+    }
+
+    /** T6 and E3: mute and a touch close the microphone gate. */
+    @Test fun muteAndTouchCloseTheGate() {
+        val parts = ScriptedParts()
+        install(parts)
+        phone(parts) { scenario, model ->
+            scenario.onActivity { model.liveVoice.mute(true) }
+            robot.waitUntil { model.liveVoice.phase == LivePhase.MUTED }
+            assertTrue(audio.captureMuted)
+            audio.say(parts, "Алфи, какая погода?")
+            SystemClock.sleep(700)
+            assertTrue(provider.asked.isEmpty())
+            parts.heard.clear()
+            scenario.onActivity { model.liveVoice.mute(false) }
+            robot.waitUntil { model.liveVoice.phase == LivePhase.WAITING }
+            scenario.onActivity { model.liveVoice.touch(true) }
+            audio.say(parts, "Алфи, какая погода?")
+            SystemClock.sleep(700)
+            assertTrue(provider.asked.isEmpty())
+            parts.heard.clear()
+            scenario.onActivity { model.liveVoice.touch(false) }
+            SystemClock.sleep(400)
+            audio.say(parts, "Алфи, какая погода?")
+            robot.waitUntil { provider.asked == listOf("Какая погода?") }
+        }
+        phoneRecord("mute-and-touch", listOf("Muted phrase: no turn", "Touched phrase: no turn", "Open gate: ${provider.asked}"))
+    }
+
+    /** E2, E10, E16: the choices of «Голос»: the engine, «Когда слушать», and the listening in the app. */
+    @Test fun engineChoicesInSettings() {
+        install(ScriptedParts())
+        fixture.launch().use { scenario ->
+            val model = checkNotNull(fixture.model)
+            robot.waitUntil { !model.loading }
+            assertEquals(VoiceEngineKind.GPT_LIVE, model.voiceEngineKind)
+            robot.openDrawer(scenario)
+            robot.click(robot.text(R.string.settings))
+            robot.awaitDrawerClosed(scenario)
+            robot.waitUntil { robot.composed(scenario, "settings-pane") }
+            robot.click(robot.text(R.string.settings_voice))
+            robot.reveal(robot.text(R.string.voice_engine_phone))
+            robot.click(robot.text(R.string.voice_engine_phone))
+            robot.waitUntil { VoiceSettings(fixture.context, fixture.voiceStore).engine == VoiceEngineKind.PHONE }
+            robot.reveal(robot.text(R.string.voice_listen_always))
+            robot.click(robot.text(R.string.voice_listen_always))
+            robot.waitUntil { VoiceSettings(fixture.context, fixture.voiceStore).listenWay == ListenWay.ALWAYS }
+            robot.reveal(robot.text(R.string.voice_app_listening))
+            robot.click(robot.text(R.string.voice_app_listening))
+            robot.waitUntil { !VoiceSettings(fixture.context, fixture.voiceStore).appListening }
+            assertFalse(model.appListeningOn)
+        }
+        phoneRecord("engine-choices", listOf("Engine PHONE, way ALWAYS, app listening off: stored"))
+    }
+
+    /**
+     * T9 and E16: the chat on the screen listens for the name with the real GigaAM model, shows the mark, and the name with a question opens
+     * the voice mode on the phone with that question as its first turn. The switch turns the listening off, and the recognizer goes.
+     */
+    @Test fun nameInTheAppOpensTheVoiceMode() {
+        val parts = ScriptedParts()
+        val said = wavSamples(robot.instrumentation.context.assets.open("keyword/test-pos-0-xenia.wav").use { it.readBytes() })
+        robot.instrumentation.uiAutomation.grantRuntimePermission(fixture.context.packageName, Manifest.permission.RECORD_AUDIO)
+        val setup = PhoneVoiceSetup({ audio }, { voice -> if (voice) parts else ModelParts(fixture.context, null, false) }, decisions,
+            PhoneTiming(followMs = 2_000, listenMs = 2_000))
+        install(parts, setup = setup, voice = { app, scope, transcript ->
+            VoiceSession(app, scope, transcript, VoiceSettings(app, fixture.voiceStore), microphone = pacedMicrophone(said)) { null }
+        })
+        VoiceSettings(fixture.context, fixture.voiceStore).engine = VoiceEngineKind.PHONE
+        fixture.launch().use { scenario ->
+            val model = checkNotNull(fixture.model)
+            robot.waitUntil { !model.loading }
+            val shownAt = SystemClock.uptimeMillis()
+            robot.waitUntil { robot.composed(scenario, "app_keyword_mark") }
+            note("mark shown after ${SystemClock.uptimeMillis() - shownAt} ms")
+            robot.waitUntil(30_000) { model.liveVoice.active }
+            note("voice mode opened ${SystemClock.uptimeMillis() - shownAt} ms after the mark")
+            robot.waitUntil(10_000) { provider.asked.isNotEmpty() }
+            note("first turn: ${provider.asked}")
+            assertTrue(provider.asked.single().startsWith("Почему небо"))
+            assertFalse(robot.composed(scenario, "app_keyword_mark"))
+            scenario.onActivity { model.chooseAppListening(false); model.endLiveVoice() }
+            robot.waitUntil { !model.liveVoice.active }
+            robot.waitUntil(10_000) { !GigaamModel.loaded }
+            SystemClock.sleep(1_000)
+            assertFalse(robot.composed(scenario, "app_keyword_mark"))
+            assertFalse(model.appKeyWord.listening)
+            note("switch off: no mark, recognizer released")
+        }
+        phoneRecord("name-in-the-app", log + voiceLog())
+    }
+
+    /**
+     * The timing of one turn with the real models (E12): the recording «Алфи, что едят киты?» in real time, the real phrase end, GigaAM, and
+     * the Silero voice, with the scripted chat provider. The record keeps the log line of the turn.
+     */
+    @Test fun realModelsTurnTiming() {
+        val realAudio = phoneAudio()
+        val setup = PhoneVoiceSetup({ realAudio }, { voice -> ModelParts(fixture.context, null, voice) }, decisions,
+            PhoneTiming(followMs = 2_000, listenMs = 2_000))
+        provider.reply = { "Киты едят планктон и мелкую рыбу." }
+        fixture.install(chat = provider, phoneVoice = setup)
+        val said = wavSamples(robot.instrumentation.context.assets.open("keyword/test-pos-6-xenia.wav").use { it.readBytes() })
+        fixture.launch().use { scenario ->
+            val model = checkNotNull(fixture.model)
+            robot.waitUntil { !model.loading }
+            val startAt = SystemClock.uptimeMillis()
+            scenario.onActivity { model.chooseVoiceEngine(VoiceEngineKind.PHONE); model.startLiveVoice(voiceApproval = false) }
+            robot.waitUntil(60_000) { realAudio.opened && model.liveVoice.phase != LivePhase.CONNECTING }
+            note("models loaded and mode ready after ${SystemClock.uptimeMillis() - startAt} ms")
+            val feeder = WavFeeder(realAudio)
+            feeder.start()
+            try {
+                feeder.say(said)
+                robot.waitUntil(30_000) { provider.asked.isNotEmpty() }
+                note("turn: ${provider.asked}")
+                robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW }
+            } finally { feeder.stop() }
+            scenario.onActivity { model.endLiveVoice() }
+        }
+        val lines = voiceLog()
+        phoneRecord("real-models-turn", log + lines)
+        assertTrue(provider.asked.single().contains("киты", ignoreCase = true))
+        assertTrue(lines.any { "turn text_ms=" in it })
+    }
+}

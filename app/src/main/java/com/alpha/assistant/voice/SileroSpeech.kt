@@ -39,10 +39,10 @@ internal class SileroSpeech(private val context: Context, private val settings: 
         lock.withLock {
             closeAfterSpeech = false
             try {
-                val engine = voice ?: SileroVoice(context).also { voice = it; Log.i(TAG, "silero load_ms=${it.loadMs}") }
+                val engine = voice ?: SileroModel.acquire(context).also { voice = it; Log.i(TAG, "silero load_ms=${SileroModel.lastLoadMs}") }
                 player.play(engine, sentences, settings.sileroSpeaker) { done += it }
             } finally {
-                if (closeAfterSpeech) { voice?.close(); voice = null }
+                if (closeAfterSpeech) release()
             }
         }
     }
@@ -50,18 +50,24 @@ internal class SileroSpeech(private val context: Context, private val settings: 
     /** Ends the playback at once. The model is released now, or when the [speak] that uses it ends. */
     override fun stop() {
         player.stop()
-        if (lock.tryLock()) try { voice?.close(); voice = null } finally { lock.unlock() } else closeAfterSpeech = true
+        if (lock.tryLock()) try { release() } finally { lock.unlock() } else closeAfterSpeech = true
+    }
+
+    private fun release() {
+        if (voice != null) { voice = null; SileroModel.release() }
     }
 }
 
 /** «Прослушать»: loads the model for this run, reads [text] with [speaker], and gives the measures. */
 internal suspend fun sileroSample(context: Context, text: String, speaker: SileroSpeaker): SileroRun = withContext(Dispatchers.IO) {
-    SileroVoice(context).use { voice ->
-        Log.i(TAG, "silero sample load_ms=${voice.loadMs}")
+    val voice = SileroModel.acquire(context)
+    try {
+        val loadMs = SileroModel.lastLoadMs
+        Log.i(TAG, "silero sample load_ms=$loadMs")
         val done = mutableListOf<SentenceTiming>()
         SileroPlayer().play(voice, SileroText.sentences(text), speaker) { done += it }
-        SileroRun(voice.loadMs, done)
-    }
+        SileroRun(loadMs, done)
+    } finally { SileroModel.release() }
 }
 
 /** Plays the sentences of one speech through one [AudioTrack] at 24 kHz under the audio attributes of the voice session. */
@@ -73,8 +79,8 @@ private class SileroPlayer {
         var written = 0L
         try {
             for ((index, sentence) in sentences.withIndex()) {
-                val input = voice.input(sentence) ?: continue
-                val timing = voice.synthesize(input, speaker) { pcm ->
+                // The model is the one shared copy of SileroModel, which permits one thread.
+                val timing = synchronized(voice) { val input = voice.input(sentence) ?: return@synchronized null; voice.synthesize(input, speaker) { pcm ->
                     if (job?.isActive == false) throw CancellationException()
                     val out = track ?: open().also { track = it }
                     var at = 0
@@ -87,7 +93,7 @@ private class SileroPlayer {
                         at += count
                     }
                     written += pcm.size
-                }
+                } } ?: continue
                 Log.i(TAG, "silero sentence=${index + 1} first_sound_ms=${timing.firstSoundMs} whole_ms=${timing.wholeMs} audio_ms=${timing.audioMs}")
                 report(timing)
             }

@@ -28,6 +28,10 @@ internal fun SecureKeyStore.exaKey(): String? {
     return key.takeIf { consented() }
 }
 
+/** The key of a service store such as [SecureKeyStore.typesafe], or null with no key, an unreadable key, a key with spaces, or no consent. */
+internal fun SecureKeyStore.serviceKey(): String? =
+    read().getOrNull()?.takeIf { key -> consented() && key.none { it.isWhitespace() || it.isISOControl() } }
+
 /**
  * The account of voice input and cloud voice. The consent gate of every cloud request also covers the recording and the
  * reply text (spec 14.7). Only a missing key or consent means no account. Other failures reach the caller.

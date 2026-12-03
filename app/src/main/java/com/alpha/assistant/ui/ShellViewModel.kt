@@ -89,6 +89,19 @@ import com.alpha.assistant.agent.PhoneActionEvidence
 import com.alpha.assistant.voice.AndroidLiveAudio
 import com.alpha.assistant.voice.LiveTransport
 import com.alpha.assistant.voice.LiveVoiceSession
+import com.alpha.assistant.voice.AppKeyWord
+import com.alpha.assistant.voice.CloudDecisions
+import com.alpha.assistant.voice.DecisionSource
+import com.alpha.assistant.voice.GigaamModel
+import com.alpha.assistant.voice.LiveAudio
+import com.alpha.assistant.voice.LivePhase
+import com.alpha.assistant.voice.ModelParts
+import com.alpha.assistant.voice.PhoneParts
+import com.alpha.assistant.voice.PhoneTiming
+import com.alpha.assistant.voice.PhoneVoiceEngine
+import com.alpha.assistant.voice.SileroVoice
+import com.alpha.assistant.voice.VoiceEngine
+import com.alpha.assistant.voice.VoiceEngineKind
 import com.alpha.assistant.voice.OkHttpLiveTransport
 import com.alpha.assistant.voice.VOICE_APPROVAL_MODELS
 import kotlinx.coroutines.currentCoroutineContext
@@ -139,7 +152,14 @@ internal data class ShellCourseEntry(val request: CourseEntryRequest, val inChat
 
 internal val unfinishedStatuses = setOf("queued", "pending", "streaming", "generating")
 
-internal typealias LiveVoiceFactory = (Application, CoroutineScope) -> LiveVoiceSession
+internal typealias LiveVoiceFactory = (Application, CoroutineScope) -> VoiceEngine
+
+/**
+ * The parts of the engine on the phone (split voice design, section 9): the audio of the voice mode, the models with or without the voice, the
+ * decisions, and the times. The app builds them from the phone; a device test scripts them.
+ */
+internal class PhoneVoiceSetup(val audio: () -> LiveAudio, val parts: (voice: Boolean) -> PhoneParts, val decisions: DecisionSource,
+    val timing: PhoneTiming = PhoneTiming())
 
 /** One socket client for every voice mode of the process. It is built at the first connect. */
 private val okHttpLive by lazy { OkHttpLiveTransport() }
@@ -184,6 +204,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     // The Exa key of the search (spec 7.7). A test passes its own store and a check with no network.
     private val exaKeys: SecureKeyStore = SecureKeyStore.exa(application),
     private val exaCheck: suspend (String) -> KeyCheck = { checkExaKey(it) },
+    // The Typesafe key of Jev (E11). A test passes its own store and a check with no network.
+    private val typesafeKeys: SecureKeyStore = SecureKeyStore.typesafe(application),
+    private val typesafeCheck: suspend (String) -> KeyCheck = { com.alpha.assistant.cloud.checkTypesafeKey(it, Endpoints.PRODUCTION) },
+    // The engine on the phone: its audio, its models, and its decisions (split voice design). A device test passes scripted parts.
+    phoneVoice: PhoneVoiceSetup? = null,
     // The download of one web photo (WebPictures). A device test serves its photos with no network.
     private val photoOpen: (suspend (String) -> okhttp3.Response?)? = null,
 ) : AndroidViewModel(application) {
@@ -210,9 +235,24 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         }
     }
     /** The GPT-Live voice mode (spec 5). */
-    internal val liveVoice: LiveVoiceSession = liveVoiceFactory?.invoke(application, viewModelScope) ?: LiveVoiceSession(application,
+    private val gptLive: VoiceEngine = liveVoiceFactory?.invoke(application, viewModelScope) ?: LiveVoiceSession(application,
         viewModelScope, LiveTransport { url, key, listener -> okHttpLive.connect(url, key, listener) },
         { AndroidLiveAudio(application) }, { keys.account().getOrNull() }, Endpoints.PRODUCTION)
+    private val phoneSetup = phoneVoice ?: PhoneVoiceSetup({ AndroidLiveAudio(application, SileroVoice.SAMPLE_RATE) },
+        { withVoice -> ModelParts(application, voice.settings, withVoice) },
+        CloudDecisions({ typesafeKeys.serviceKey() }, { keys.account().getOrNull()?.takeIf { it.provider == AiProvider.OPENAI }?.key }, Endpoints.PRODUCTION))
+    /** The voice mode on the phone (split voice design): no GPT-Live, the models of the phone, and Jev for the decisions. */
+    private val phoneEngine = PhoneVoiceEngine(application, viewModelScope, phoneSetup.audio, { phoneSetup.parts(true) }, phoneSetup.decisions,
+        { voice.settings.listenWay }, phoneSetup.timing)
+    /** The engine of the voice mode: «Голосовой движок» at the last start (E2). */
+    internal var liveVoice: VoiceEngine by mutableStateOf(gptLive); private set
+    /** «Голосовой движок» and «Слушать „Алфи“ в приложении», as state for the screens (E2, E16). */
+    internal var voiceEngineKind by mutableStateOf(voice.settings.engine); private set
+    internal var appListeningOn by mutableStateOf(voice.settings.appListening); private set
+    internal fun chooseVoiceEngine(kind: VoiceEngineKind) { voice.settings.engine = kind; voiceEngineKind = kind }
+    internal fun chooseAppListening(on: Boolean) { voice.settings.appListening = on; appListeningOn = on }
+    /** The listening for the name while the app is on the screen and the voice mode is closed (E16). */
+    internal val appKeyWord = AppKeyWord({ phoneSetup.parts(false) }, { voice.microphone }, ::nameHeard)
     private var liveBridge by mutableStateOf<LiveVoiceBridge?>(null)
     /** The assistant message of the latest hand-off or typed turn of the voice mode (spec 5.2.3). */
     internal val liveVoiceCardId: String? get() = liveBridge?.cardId
@@ -338,7 +378,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * activity class of the start. Null binds the mode to every activity.
      */
     internal fun startLiveVoice(assistantInvocation: String? = null, capture: AssistCapture? = null, firstSpeech: Boolean = false,
-        voiceApproval: Boolean = Build.MODEL in VOICE_APPROVAL_MODELS, owner: Class<*>? = null) {
+        voiceApproval: Boolean = Build.MODEL in VOICE_APPROVAL_MODELS, owner: Class<*>? = null, opening: String? = null) {
         if (liveVoice.active || loading || loadFailed) return
         liveVoiceOwner = owner
         if (voice.running) voice.stop()
@@ -346,6 +386,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         // The photos of an earlier voice mode leave memory: a stored screen loads its set again (photo card plan, R3).
         if (screenPhotos?.job?.isActive != true) screenPhotos = null
         if (requestPhotos?.job?.isActive != true) requestPhotos = null
+        appKeyWord.stop()
+        liveVoice = if (voice.settings.engine == VoiceEngineKind.PHONE) phoneEngine else gptLive
+        opening?.let(phoneEngine::openWith)
         liveBridge = LiveVoiceBridge(this, liveVoice, assistantInvocation, capture, voiceApproval).also { it.start(firstSpeech) }
         // The search of the library loads the embedding model and the vectors of the catalog now, so a spoken screen does not wait for them (stage 6, S5).
         LibrarySearch.warm(getApplication())
@@ -620,6 +663,20 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     }
 
     internal fun endLiveVoice(status: String = "") = liveVoice.stop(status)
+
+    /**
+     * The name in the app (E16): the voice mode opens on the engine on the phone, with the words after the name as its first phrase. The
+     * listener holds the recognizer, so the extra hold here keeps that one copy until the engine has it.
+     */
+    private fun nameHeard(phrase: String) {
+        if (liveVoice.active || voice.settings.engine != VoiceEngineKind.PHONE) return
+        GigaamModel.acquire(getApplication())
+        startLiveVoice(opening = phrase)
+        viewModelScope.launch {
+            snapshotFlow { liveVoice.phase }.first { it != LivePhase.CONNECTING }
+            withContext(Dispatchers.IO) { GigaamModel.release() }
+        }
+    }
 
     /**
      * Sends the composer draft during the voice mode. The card shows the reply, and GPT-Live gets it as quiet context (spec 5.7).
@@ -1206,11 +1263,15 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     /** A limit of a key that the check accepted, such as an empty balance. */
     var keyNotice by mutableStateOf<String?>(null); private set
     var keyBusy by mutableStateOf(false); private set
-    /** The Exa key is stored (spec 7.7), or null before the first read. An unreadable key counts as stored, so «Удалить ключ Exa» shows. */
-    internal var exaKeySaved by mutableStateOf<Boolean?>(null); private set
-    /** The failure or the notice of the last Exa key action. */
-    internal var exaKeyMessage by mutableStateOf<String?>(null); private set
-    internal var exaKeyBusy by mutableStateOf(false); private set
+    /** The Exa key of the search (spec 7.7): checked with one search of 1 result, about $0.005. */
+    internal val exaKey = ServiceKey(exaKeys, exaCheck, viewModelScope, ServiceKeyTexts(R.string.exa_key_title, R.string.exa_key_ready,
+        R.string.exa_key_missing, R.string.exa_key_label, R.string.exa_key_consent, R.string.exa_key_save, R.string.exa_key_delete,
+        R.string.failure_exa_key_format, R.string.exa_key_rejected, R.string.exa_key_no_credit)) { text(it) }
+    /** The Typesafe key of Jev, the decisions of the engine on the phone (E11): checked with one Jev call of one question. */
+    internal val typesafeKey = ServiceKey(typesafeKeys, typesafeCheck, viewModelScope, ServiceKeyTexts(R.string.typesafe_key_title,
+        R.string.typesafe_key_ready, R.string.typesafe_key_missing, R.string.typesafe_key_label, R.string.typesafe_key_consent,
+        R.string.typesafe_key_save, R.string.typesafe_key_delete, R.string.typesafe_key_format, R.string.typesafe_key_rejected,
+        R.string.typesafe_key_no_credit)) { text(it) }
     /** The old key stores that hold a key. It comes from presence, so a store that does not decrypt keeps its card (spec 14.6). */
     internal var legacyKeys by mutableStateOf<Set<AiProvider>>(emptySet()); private set
     /** The old key that «Использовать» read, until the key panel puts it in its field. */
@@ -1461,7 +1522,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             }
             refreshAutomationMessages()
             refreshKey()
-            refreshExaKey()
+            exaKey.refresh()
+            typesafeKey.refresh()
         }
     }
     fun retrySave() {
@@ -2928,6 +2990,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         weatherPermission?.cancel()
         voice.close()
         liveVoice.stop()
+        appKeyWord.stop()
         tools.close()
         writes.close()
         synchronized(unpublishedSceneAssets) { releaseSceneAssetWrites(unpublishedSceneAssets.toList()) }
@@ -3039,50 +3102,6 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         // A continuous voice session holds the old account, so it ends before the key goes (spec 6.8).
         voice.stop()
         keyAction(R.string.key_delete_failed, keys::clear)
-    }
-    /**
-     * Checks the Exa key with one search of 1 result, then saves it with its consent (spec 7.7). A rejected or unchecked key is not saved, and
-     * a key with no credit is saved with a notice, as the AI key is. The provider key stays as it is.
-     */
-    internal fun saveExaKey(value: String, done: (Boolean) -> Unit) {
-        if (exaKeyBusy) return
-        val key = value.trim()
-        if (key.isEmpty() || key.any { it.isWhitespace() || it.isISOControl() }) { exaKeyMessage = text(R.string.failure_exa_key_format); done(false); return }
-        exaKeyBusy = true
-        exaKeyMessage = null
-        viewModelScope.launch {
-            var saved = false
-            try {
-                // An exception text can hold the key, so it is not logged or shown.
-                val check = try { exaCheck(key) } catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { KeyCheck.UNREACHABLE }
-                exaKeyMessage = when (check) {
-                    KeyCheck.REJECTED -> text(R.string.exa_key_rejected)
-                    KeyCheck.UNREACHABLE, KeyCheck.LIMITED -> text(R.string.key_unreachable)
-                    else -> {
-                        saved = withContext(Dispatchers.IO) { exaKeys.saveSearchKey(key) }.isSuccess
-                        if (!saved) text(R.string.key_save_failed) else if (check == KeyCheck.NO_CREDIT) text(R.string.exa_key_no_credit) else null
-                    }
-                }
-            } finally {
-                refreshExaKey()
-                exaKeyBusy = false
-            }
-            done(saved)
-        }
-    }
-    /** Deletes the Exa key only. A running search stops with the key text when its Exa call ends (Review Focus 3). */
-    internal fun clearExaKey() {
-        if (exaKeyBusy) return
-        exaKeyBusy = true
-        exaKeyMessage = null
-        viewModelScope.launch {
-            if (withContext(Dispatchers.IO) { exaKeys.clear() }.isFailure) exaKeyMessage = text(R.string.key_delete_failed)
-            refreshExaKey()
-            exaKeyBusy = false
-        }
-    }
-    private suspend fun refreshExaKey() {
-        exaKeySaved = withContext(Dispatchers.IO) { exaKeys.read().let { it.isFailure || it.getOrNull() != null } }
     }
     private fun keyAction(@StringRes failure: Int, action: () -> Result<Unit>) {
         if (keyBusy) return

@@ -20,7 +20,7 @@ internal data class LocalRun(val endToTextMs: Long, val pauseMs: Long, val decod
 
 /**
  * «GigaAM (на телефоне)»: the phone records with [source], [SileroPhraseEnd] ends a continuous utterance after its pause, and
- * [GigaamRecognizer] turns it into text. Nothing leaves the phone. The phrase end loads before the first recording; the recognizer
+ * [GigaamRecognizer] turns it into text. The recognizer is the one shared copy of [GigaamModel]. Nothing leaves the phone. The phrase end loads before the first recording; the recognizer
  * loads during it. Both stay until [cancel], which the voice session calls when it stops. The log gets numbers only.
  */
 internal class LocalSpeechInput(private val context: Context, source: PcmSource) : SpeechInput {
@@ -39,13 +39,13 @@ internal class LocalSpeechInput(private val context: Context, source: PcmSource)
                 if (closed) return@withContext null
                 val vad = phrase ?: load { SileroPhraseEnd(context) }.also { phrase = it }
                 coroutineScope {
-                    val model = async { recognizer ?: load { GigaamRecognizer(context) }.also { recognizer = it } }
+                    val model = async { recognizer ?: GigaamModel.acquire(context).also { recognizer = it; synchronized(this@LocalSpeechInput) { loadMs += GigaamModel.lastLoadMs } } }
                     val samples = pcm.record(oneShot, onLevel, vad)
                     val engine = model.await()
                     if (samples == null || closed) return@coroutineScope null
                     onRecognizing()
                     val start = SystemClock.elapsedRealtime()
-                    val text = engine.recognize(samples)
+                    val text = synchronized(engine) { engine.recognize(samples) }
                     val done = SystemClock.elapsedRealtime()
                     val run = LocalRun(done - pcm.speechEndAt, pcm.endedAt - pcm.speechEndAt, done - start, samples.size * 1000L / SAMPLE_RATE, loadMs)
                     Log.i(TAG, "gigaam end_to_text_ms=${run.endToTextMs} pause_ms=${run.pauseMs} decode_ms=${run.decodeMs} " +
@@ -75,6 +75,6 @@ internal class LocalSpeechInput(private val context: Context, source: PcmSource)
 
     private fun release() {
         phrase?.close(); phrase = null
-        recognizer?.close(); recognizer = null
+        if (recognizer != null) { recognizer = null; GigaamModel.release() }
     }
 }

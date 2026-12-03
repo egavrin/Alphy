@@ -372,6 +372,7 @@ private data class MiniAppOrigin(
                         LaunchedEffect(chatVisible) {
                             if (!chatVisible && (!model.liveVoice.active || model.ownsLiveVoice(shellActivity))) model.endLiveVoice()
                         }
+                        AppKeyWordListening(model, chatVisible, Modifier.align(Alignment.TopCenter))
                         // Navigation 3 retains each entry by content key when the scene changes.
                         val currentLayout by rememberUpdatedState(paneLayout)
                         val currentSnapshot by rememberUpdatedState(snapshot)

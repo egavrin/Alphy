@@ -12,9 +12,9 @@ internal fun Random.pcmBlock(rms: Double) = ShortArray(LIVE_BLOCK) { ((if (nextB
  * Scripted live audio: the test delivers the capture blocks and can set [playbackActive]. It opens no device. With [realTime], the
  * written samples also keep [playbackActive] true until a speaker at [LIVE_RATE] has played them, as in [AndroidLiveAudio].
  * [playedFrames] comes from a frame clock: a speaker at [LIVE_RATE] that starts each written run [lagMs] after its write, and plays the
- * frames in order (plan "one scene", Task 30).
+ * frames in order (plan "one scene", Task 30). [rate]: the sample rate of [play].
  */
-internal class FakeLiveAudio(private val realTime: Boolean = false, @Volatile var lagMs: Long = 0) : LiveAudio {
+internal class FakeLiveAudio(private val realTime: Boolean = false, @Volatile var lagMs: Long = 0, private val rate: Int = LIVE_RATE) : LiveAudio {
     val played = CopyOnWriteArrayList<ShortArray>()
     val flushes = AtomicInteger()
     val pauses = AtomicInteger()
@@ -59,10 +59,10 @@ internal class FakeLiveAudio(private val realTime: Boolean = false, @Volatile va
         played += samples
         synchronized(lock) {
             val now = clockNow()
-            if (realTime) playEnd = maxOf(playEnd, now) + samples.size * 1000L / LIVE_RATE
+            if (realTime) playEnd = maxOf(playEnd, now) + samples.size * 1000L / rate
             // A run that starts after the speaker played all earlier frames starts lagMs after its write.
-            if (clockAt + (writtenFrames - clockFrames) * 1000L / LIVE_RATE <= now + lagMs) {
-                clockAt = maxOf(now + lagMs, clockAt + (writtenFrames - clockFrames) * 1000L / LIVE_RATE)
+            if (clockAt + (writtenFrames - clockFrames) * 1000L / rate <= now + lagMs) {
+                clockAt = maxOf(now + lagMs, clockAt + (writtenFrames - clockFrames) * 1000L / rate)
                 clockFrames = writtenFrames
             }
             writtenFrames += samples.size
@@ -70,7 +70,7 @@ internal class FakeLiveAudio(private val realTime: Boolean = false, @Volatile va
     }
     override fun playedFrames(): Long = synchronized(lock) {
         val now = clockNow()
-        val clock = if (now < clockAt) clockFrames else clockFrames + (now - clockAt) * LIVE_RATE / 1000
+        val clock = if (now < clockAt) clockFrames else clockFrames + (now - clockAt) * rate / 1000
         maxOf(flushedFrames, minOf(writtenFrames, clock))
     }
     /** The written frames, for a check that [playedFrames] stays at or below them. */

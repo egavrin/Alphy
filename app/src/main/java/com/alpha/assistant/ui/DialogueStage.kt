@@ -51,6 +51,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -85,7 +86,7 @@ import com.alpha.assistant.tools.ToolRecord
 import com.alpha.assistant.tools.ToolSpec
 import com.alpha.assistant.tools.three.ThreeScenePane
 import com.alpha.assistant.voice.LivePhase
-import com.alpha.assistant.voice.LiveVoiceSession
+import com.alpha.assistant.voice.VoiceEngine
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
@@ -229,6 +230,7 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
     model.liveWalking && model.liveVoice.phase == LivePhase.LISTENING -> R.string.live_voice_speaking
     model.liveVoiceWorking -> R.string.live_voice_working
     model.liveVoice.phase == LivePhase.MUTED -> null
+    model.liveVoice.phase == LivePhase.WAITING -> R.string.live_voice_waiting_name
     else -> R.string.live_voice_listening
 }
 
@@ -400,7 +402,7 @@ private suspend fun PointerInputScope.reportTouches(report: (Boolean) -> Unit) {
 private val EndInView = Alignment.Vertical { size, space -> minOf(0, space - size) }
 
 /** The words that the voice speaks now (plan D, Da3). A screen reader skips them, because the voice speaks them. */
-@Composable private fun SpeechLine(voice: LiveVoiceSession) {
+@Composable private fun SpeechLine(voice: VoiceEngine) {
     if (voice.speech.isEmpty()) return
     val style = MaterialTheme.typography.bodyMedium
     // A fixed place of two lines: the stage does not move with each word, and one line showed one word after each wrap.
@@ -421,7 +423,11 @@ private val EndInView = Alignment.Vertical { size, space -> minOf(0, space - siz
     Column(Modifier.fillMaxWidth().testTag("dialogue_strip")) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         // The row keeps the height of the small character, so the strip does not move when the first app comes.
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp).heightIn(min = 28.dp),
+        val tapStop = stringResource(R.string.live_voice_tap_stop)
+        // Only an engine that stops by a tap gets the action, so the GPT-Live strip keeps its semantics.
+        val tap = if (voice.stopsByTap) Modifier.clickable(enabled = voice.speaksNow, onClickLabel = tapStop, onClick = voice::tapStop) else Modifier
+        Row(Modifier.fillMaxWidth().then(tap)
+            .padding(start = 20.dp, end = 20.dp, top = 10.dp).heightIn(min = 28.dp).testTag("dialogue_strip_status"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             // An empty stage shows the large character, so the strip shows the voice indicator only beside an app (Da2 ruling 2).
             if (stageShowsApp(model)) AlphyCharacter(voice, 28.dp, Modifier.testTag("live_voice_character"))

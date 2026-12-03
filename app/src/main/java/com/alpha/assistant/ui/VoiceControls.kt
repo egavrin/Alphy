@@ -46,6 +46,10 @@ import kotlinx.coroutines.launch
 import com.alpha.assistant.voice.VoiceSession
 import com.alpha.assistant.voice.VoiceSettings
 import com.alpha.assistant.voice.speechSources
+import com.alpha.assistant.voice.ListenWay
+import androidx.lifecycle.viewModelScope
+import androidx.compose.ui.platform.testTag
+import com.alpha.assistant.voice.VoiceEngineKind
 
 @Composable fun VoiceVisibility(voice: VoiceSession) {
     val context = LocalContext.current
@@ -195,6 +199,7 @@ import com.alpha.assistant.voice.speechSources
         if (inSettings) {
             ReadAloudSwitch(voice.settings)
             SpeechSourceChoice(voice.settings, model.accountProvider)
+            EngineChoices(model)
             LiveVoiceChoice(voice.settings)
             ListenerChoice(voice.settings)
             RecognitionChoice(model, recognition) { voice.settings.recognition = it; recognition = it }
@@ -333,6 +338,54 @@ private fun RecognitionSample(model: ShellViewModel) {
             Text(stringResource(R.string.voice_local_decode, run.decodeMs))
             Text(stringResource(R.string.voice_local_audio, run.audioMs))
             Text(stringResource(R.string.voice_local_load, run.loadMs))
+        }
+    }
+}
+
+/**
+ * «Голосовой движок» (E2) with the note of its providers and limits (E13), and for the engine on the phone «Когда слушать» (E14) and the switch
+ * «Слушать „Алфи“ в приложении» (E16). The next start of the voice mode takes them.
+ */
+@Composable
+private fun EngineChoices(model: ShellViewModel) {
+    val settings = model.voice.settings
+    val labels = listOf(R.string.voice_engine_gpt_live, R.string.voice_engine_phone).map { stringResource(it) }
+    SettingsChoice(R.string.voice_engine, VoiceEngineKind.entries, model.voiceEngineKind, { labels[it.ordinal] }, model::chooseVoiceEngine)
+    if (model.voiceEngineKind != VoiceEngineKind.PHONE) return
+    Text(stringResource(R.string.voice_engine_note), style = MaterialTheme.typography.bodySmall)
+    var way by remember(settings) { mutableStateOf(settings.listenWay) }
+    val ways = listOf(R.string.voice_listen_name, R.string.voice_listen_always).map { stringResource(it) }
+    SettingsChoice(R.string.voice_listen_way, ListenWay.entries, way, { ways[it.ordinal] }) { settings.listenWay = it; way = it }
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(model.appListeningOn, role = Role.Switch) { model.chooseAppListening(it) },
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.voice_app_listening), Modifier.weight(1f))
+        Switch(model.appListeningOn, onCheckedChange = null)
+    }
+    Text(stringResource(R.string.voice_app_listening_note), style = MaterialTheme.typography.bodySmall)
+}
+
+/**
+ * The listening for the name «Алфи» in the app (E16): only while the chat is on the screen, the activity is resumed with the microphone
+ * permission, the voice mode and the voice input are closed, and the engine on the phone and its switch are on. The mark shows while it
+ * listens. A failed start does not start again until the screen leaves.
+ */
+@Composable
+internal fun AppKeyWordListening(model: ShellViewModel, chatVisible: Boolean, modifier: Modifier) {
+    val context = LocalContext.current
+    val resumed by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val granted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    val listener = model.appKeyWord
+    val on = chatVisible && resumed.isAtLeast(Lifecycle.State.RESUMED) && granted && !model.liveVoice.active && !model.voice.active &&
+        model.voiceEngineKind == VoiceEngineKind.PHONE && model.appListeningOn && !listener.failed && model.accountProvider == AiProvider.OPENAI
+    LaunchedEffect(on, listener.listening) { if (on && !listener.listening) listener.start(model.viewModelScope) else if (!on) listener.stop() }
+    DisposableEffect(listener) { onDispose { listener.forget() } }
+    if (!listener.listening) return
+    Surface(modifier.padding(top = 6.dp).testTag("app_keyword_mark"), shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.secondaryContainer) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AlphaIcon(Glyph.Mic, Modifier.size(16.dp))
+            Text(stringResource(R.string.voice_app_listening_mark), style = MaterialTheme.typography.labelMedium)
         }
     }
 }
