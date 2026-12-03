@@ -10,7 +10,7 @@
     "app/src/main/java/com/alpha/assistant/tools/GraphicsContract.kt": "8959ccd787b234f64a77a065610b9164301ec4f885a1976484ff35ad127d02fd",
     "app/src/main/java/com/alpha/assistant/capabilities/CapabilityContract.kt": "aaa34d681d71face2cec2e3d51dba057f80f29a284b731779396a8073eb4dfdf",
     "app/src/main/java/com/alpha/assistant/capabilities/MedicineCapabilities.kt": "89a148d2f00bc46270d0d4a459b75da7d7449edc4a53e5273970aab24662ec52",
-    "app/build.gradle.kts": "62fd58327eff3f00a6db8da4a3aaa374aa290095fda8f4de29a134dec613603c"
+    "app/build.gradle.kts": "c01760a06afc49c98946f3e0313b8759c1b56e8c3e72263f3a8a0454b595c225"
   },
   "catalog_types": [
     "actionChip",
