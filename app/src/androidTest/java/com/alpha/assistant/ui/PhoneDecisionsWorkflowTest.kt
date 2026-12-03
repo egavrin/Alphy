@@ -1,24 +1,25 @@
 package com.alpha.assistant.ui
 
 import android.os.SystemClock
-import com.alpha.assistant.R
 import com.alpha.assistant.cloud.AiProvider
+import com.alpha.assistant.cloud.Endpoints
+import com.alpha.assistant.cloud.LoopbackServer
+import com.alpha.assistant.cloud.jsonResponse
 import com.alpha.assistant.tools.withPlanStep
 import com.alpha.assistant.ui.TemplateTalk.Companion.SCREEN_REQUEST
-import com.alpha.assistant.voice.DecisionProof
-import com.alpha.assistant.voice.DecisionState
+import com.alpha.assistant.voice.DecisionModel
 import com.alpha.assistant.voice.FakeLiveTransport
 import com.alpha.assistant.voice.LiveProtocol.USER_COMMAND
+import com.alpha.assistant.voice.LiveProtocol.USER_OFFER
 import com.alpha.assistant.voice.LiveProtocol.USER_STEP
 import com.alpha.assistant.voice.LiveProtocol.USER_VIEW
 import com.alpha.assistant.voice.PhoneDecisions
 import com.alpha.assistant.voice.ScriptedLocal
 import com.alpha.assistant.voice.TalkState
-import com.alpha.assistant.voice.VoiceEngineKind
 import com.alpha.assistant.voice.VoiceSettings
 import com.alpha.assistant.voice.answer
 import com.alpha.assistant.voice.localRecord
-import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,78 +28,125 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The local decision model in the voice mode on the phone (plan of the local decision model, D4 and D5): T4 a spoken command with no
- * network, and T5 the block «Решения на телефоне» of «Голос». The shell, the bridge, and the stage are real; the audio, the recognizer,
- * the voice, the chat, the local model, and the cloud decisions are scripted. No test reaches a paid service.
+ * The decisions of the voice mode on the phone (Alpha 53): the phone model alone by default, and «Модель решений» with Jev or OpenAI. The
+ * shell, the bridge, and the stage are real; the audio, the recognizer, the voice, the chat, and the local model are scripted, and the
+ * decision clouds are a loopback server. No test reaches a paid service.
  */
 class PhoneDecisionsWorkflowTest {
     private val fixture = ShellFixture("phone-decisions")
     private val robot = ShellRobot("phone-decisions")
     private val audio = phoneAudio()
-    private val store = "phone-decisions-proof"
 
     @Before fun clean() {
         LiveVoiceBridge.classifierOffForApp = false
-        fixture.context.deleteSharedPreferences(store)
         robot.shell("logcat -c")
     }
-    @After fun remove() { fixture.remove(); fixture.context.deleteSharedPreferences(store) }
+    @After fun remove() { fixture.remove() }
 
     /**
-     * T4 and L5, L6: every local question is LOCAL after 300 agreeing answers, and the cloud fails as with no network. «Назад» on a stepped
-     * scene moves the step with no routing call and no cloud decision call (a sure command settles the phrase). A phrase
-     * under the limits gives no decision, and its turn goes on to the routing call. The model opens with the engine and closes at its end.
+     * Alpha 53, D5 a and b: with «На телефоне» (the default) the phone model answers alone. The Typesafe key and the OpenAI account are saved
+     * and the decision clouds point to a loopback server, which gets no request. «Назад» at or over its limit moves the step with no routing
+     * call. A back under its limit (over the act line of the bridge) is none: the step stays, and the turn goes on to the routing call. Each
+     * phrase gets a decision list. The model opens with the engine and closes at its end.
      */
-    @Test fun aCommandActsWithNoNetwork() {
-        val local = ScriptedLocal { questions -> when (questions.words) {
-            BACK -> listOf(answer(USER_COMMAND, "back", 0.95), answer(USER_STEP, "none", 0.9), answer(USER_VIEW, "none", 0.9))
-            UNSURE -> listOf(answer(USER_COMMAND, "none", 0.4), answer(USER_STEP, "none", 0.3), answer(USER_VIEW, "none", 0.5))
-            else -> listOf(answer(USER_COMMAND, "none", 0.9), answer(USER_STEP, "none", 0.9), answer(USER_VIEW, "none", 0.9))
+    @Test fun thePhoneModelAnswersAlone() {
+        val local = ScriptedLocal(limits = SURE) { questions -> when (questions.words) {
+            BACK -> listOf(answer(USER_COMMAND, "back", 0.97), answer(USER_STEP, "none", 0.98), answer(USER_VIEW, "none", 0.98))
+            UNSURE -> listOf(answer(USER_COMMAND, "back", 0.8), answer(USER_STEP, "none", 0.98), answer(USER_VIEW, "none", 0.98))
+            else -> listOf(answer(USER_COMMAND, "none", 0.98), answer(USER_STEP, "none", 0.98), answer(USER_VIEW, "none", 0.98))
         } }
-        val cloud = ScriptedDecisions(answers = { questions -> local.answers(questions)?.map { it.copy(confidence = 0.8) } })
-        val decisions = PhoneDecisions(local, cloud, DecisionProof(fixture.context, store, local.version))
-        repeat(DecisionProof.PROOF_ANSWERS) { runBlocking { decisions.decide(com.alpha.assistant.voice.PhraseQuestions(null, "x", null, emptyList())) } }
-        assertEquals(List(2) { DecisionState.LOCAL }, listOf(USER_COMMAND, USER_STEP).map { decisions.state(it) })
-        cloud.answers = { null }
-        local.calls.set(0)
+        check(fixture.typesafe.saveSearchKey("ts-test-only").isSuccess)
         val parts = ScriptedParts()
         val talk = StreamTalk(listOf(LiveStageRig.stepped()))
         val shell = TemplateShell(fixture, robot, FakeLiveTransport())
         val log = ArrayList<String>()
-        withPlanStep(fixture.context, AiProvider.OPENAI, true) {
-            fixture.install(chat = talk, phoneVoice = phoneSetup(audio, parts, decisions))
-            fixture.launch().use { scenario ->
-                val model = checkNotNull(fixture.model)
-                robot.startPhone(scenario, model, audio)
-                assertEquals(1, local.opens.get())
-                audio.say(parts, "Алфи.")
-                robot.waitUntil { model.phone.state == TalkState.LISTEN }
-                audio.say(parts, SCREEN_REQUEST)
-                val scene = shell.shown(model)
-                // On the phone the voice walks the whole scene: the step is the last one when the reply ends.
-                robot.waitUntil(30_000) { model.phone.scene != null && parts.spoken.size >= STEPS.size }
-                robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW && shipSubject(shell.stored(model, scene.id)) == STEPS.last() }
-                SystemClock.sleep(AFTER_REPLY_MS)
-                assertEquals(STEPS.last(), shipSubject(shell.stored(model, scene.id)))
-                log += "scene shown and walked: ${parts.spoken}"
-                audio.say(parts, BACK)
-                robot.waitUntil(10_000) { shipSubject(shell.stored(model, scene.id)) == NAIL }
-                robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW }
-                assertEquals("«Назад» made a routing call", 0, talk.routed.count { it.decisionContext?.originalUserTurn?.text == BACK })
-                assertEquals("«Назад» made a cloud decision call", 0, cloud.asked.count { it.words == BACK })
-                log += "«Назад» with no network: step $NAIL, no routing call, no cloud decision call"
-                SystemClock.sleep(AFTER_REPLY_MS)
-                audio.say(parts, UNSURE)
-                robot.waitUntil(10_000) { talk.routed.any { it.decisionContext?.originalUserTurn?.text == UNSURE } }
-                assertEquals(1, cloud.asked.count { it.words == UNSURE })
-                log += "a phrase under the limits: the cloud call failed, the turn went on to the routing call"
-                scenario.onActivity { model.chooseAppListening(false); model.endLiveVoice() }
-                robot.waitUntil { local.closes.get() == 1 }
+        LoopbackServer { _, output -> output.jsonResponse(JSONObject().put("answers", JSONObject())) }.use { server ->
+            withPlanStep(fixture.context, AiProvider.OPENAI, true) {
+                fixture.install(chat = talk, phoneVoice = phoneSetup(audio, parts, PhoneDecisions(local), endpoints = Endpoints { server.url }))
+                fixture.launch().use { scenario ->
+                    val model = checkNotNull(fixture.model)
+                    robot.startPhone(scenario, model, audio)
+                    assertEquals(1, local.opens.get())
+                    audio.say(parts, "Алфи.")
+                    robot.waitUntil { model.phone.state == TalkState.LISTEN }
+                    audio.say(parts, SCREEN_REQUEST)
+                    val scene = shell.shown(model)
+                    // On the phone the voice walks the whole scene: the step is the last one when the reply ends.
+                    robot.waitUntil(30_000) { model.phone.scene != null && parts.spoken.size >= STEPS.size }
+                    robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW && shipSubject(shell.stored(model, scene.id)) == STEPS.last() }
+                    SystemClock.sleep(AFTER_REPLY_MS)
+                    audio.say(parts, BACK)
+                    robot.waitUntil(10_000) { shipSubject(shell.stored(model, scene.id)) == NAIL }
+                    robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW }
+                    assertEquals("«Назад» made a routing call", 0, talk.routed.count { it.decisionContext?.originalUserTurn?.text == BACK })
+                    log += "«Назад» at 0.97: step $NAIL, no routing call"
+                    SystemClock.sleep(AFTER_REPLY_MS)
+                    audio.say(parts, UNSURE)
+                    robot.waitUntil(10_000) { talk.routed.any { it.decisionContext?.originalUserTurn?.text == UNSURE } }
+                    robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW }
+                    assertEquals("a back under its limit moved the step", NAIL, shipSubject(shell.stored(model, scene.id)))
+                    log += "back at 0.8 under the limit 0.95: none, step $NAIL kept, the turn went to the routing call"
+                    assertEquals("decision requests", emptyList<String>(), server.requests.map { it.path })
+                    scenario.onActivity { model.chooseAppListening(false); model.endLiveVoice() }
+                    robot.waitUntil { local.closes.get() == 1 }
+                }
             }
         }
-        val lines = robot.shell("logcat -d -s AlphyVoice:I").lines().filter { "decisions " in it }.takeLast(4)
-        localRecord("t4-command-with-no-network", log + "Local calls: ${local.calls.get()}" + lines)
-        assertTrue(lines.any { "took=user_command+user_step cloud=false" in it })
+        val lines = robot.shell("logcat -d -s AlphyVoice:I").lines().filter { "decisions source=" in it }
+        localRecord("d5ab-phone-alone", log + "Local calls: ${local.calls.get()}, loopback requests: 0" + lines)
+        assertTrue(lines.isNotEmpty() && lines.all { "decisions source=PHONE" in it && "answers=-" !in it })
+    }
+
+    /**
+     * Alpha 53, D5 c and d: «Jev» sends each phrase to Jev only, and «OpenAI» to the OpenAI Decisions model only; the phone model is neither
+     * opened nor asked. The next start of the voice mode takes a change. With the Typesafe key deleted, the stored «Jev» falls to «На телефоне»:
+     * the phone model opens and answers, and no request goes out.
+     */
+    @Test fun aCloudChoiceAsksOnlyThatCloud() {
+        val local = ScriptedLocal { listOf(answer(USER_COMMAND, "none", 0.9), answer(USER_VIEW, "none", 0.9)) }
+        check(fixture.typesafe.saveSearchKey("ts-test-only").isSuccess)
+        val parts = ScriptedParts()
+        val log = ArrayList<String>()
+        LoopbackServer { request, output ->
+            output.jsonResponse(JSONObject().put("answers", if (request.path == "/v1/systemone") JSONObject() else org.json.JSONArray()))
+        }.use { server ->
+            fixture.install(chat = ReplyProvider { "Хорошо." }, phoneVoice = phoneSetup(audio, parts, PhoneDecisions(local), endpoints = Endpoints { server.url }))
+            VoiceSettings(fixture.context, fixture.voiceStore).decisionModel = DecisionModel.JEV
+            fixture.launch().use { scenario ->
+                val model = checkNotNull(fixture.model)
+                scenario.onActivity { model.chooseAppListening(false) }
+                fun phrase(done: () -> Boolean) {
+                    robot.startPhone(scenario, model, audio)
+                    audio.say(parts, "Алфи.")
+                    robot.waitUntil { model.phone.state == TalkState.LISTEN }
+                    audio.say(parts, QUESTION)
+                    robot.waitUntil(10_000, done)
+                    robot.waitUntil(30_000) { model.phone.state == TalkState.FOLLOW }
+                    scenario.onActivity { model.endLiveVoice() }
+                    robot.waitUntil { parts.closes.get() == parts.opens.get() }
+                }
+                phrase { server.requests.size == 1 }
+                assertEquals("/v1/systemone", server.requests[0].path)
+                assertEquals("Bearer ts-test-only", server.requests[0].headers["authorization"])
+                assertEquals(listOf(0, 0), listOf(local.opens.get(), local.calls.get()))
+                log += "Jev: ${server.requests[0].path}, phone model not opened"
+                scenario.onActivity { model.chooseDecisionModel(DecisionModel.OPENAI) }
+                phrase { server.requests.size == 2 }
+                assertEquals("/v1/decisions", server.requests[1].path)
+                assertEquals(listOf(0, 0), listOf(local.opens.get(), local.calls.get()))
+                log += "OpenAI: ${server.requests[1].path}, phone model not opened"
+                scenario.onActivity { model.chooseDecisionModel(DecisionModel.JEV); model.typesafeKey.clear() }
+                robot.waitUntil { model.typesafeKey.saved == false }
+                phrase { local.calls.get() == 1 }
+                assertEquals(1, local.opens.get())
+                assertEquals(2, server.requests.size)
+                assertEquals(DecisionModel.JEV, VoiceSettings(fixture.context, fixture.voiceStore).decisionModel)
+                log += "Jev stored with no Typesafe key: the phone model opened and answered, no request"
+            }
+        }
+        val lines = robot.shell("logcat -d -s AlphyVoice:I").lines().filter { "decisions source=" in it }
+        localRecord("d5cd-cloud-choice", log + lines)
+        assertEquals(listOf("JEV", "OPENAI", "PHONE"), lines.map { Regex("source=(\\w+)").find(it)!!.groupValues[1] }.distinct())
     }
 
     /**
@@ -241,54 +289,11 @@ class PhoneDecisionsWorkflowTest {
 
     private fun picture(name: String) = java.io.File(checkNotNull(fixture.context.getExternalFilesDir(null)), "alpha-52").apply { mkdirs() }.let { java.io.File(it, name) }
 
-    /** T5 and L5: the block shows the state and the counts of each question and the trial mark; the switch and the reset change the proof. */
-    @Test fun theSettingsBlockShowsTheProof() {
-        val local = ScriptedLocal(trained = false) { listOf(answer(USER_COMMAND, "next", 0.9), answer(USER_STEP, "2", 0.9), answer(USER_VIEW, "none", 0.9)) }
-        var turn = 0
-        val cloud = ScriptedDecisions(answers = { listOf(answer(USER_COMMAND, "next", 0.8), answer(USER_STEP, if (turn % 2 == 0) "2" else "1", 0.8),
-            answer(USER_VIEW, "none", 0.8)) })
-        val decisions = PhoneDecisions(local, cloud, DecisionProof(fixture.context, store, local.version))
-        repeat(5) { turn = it; runBlocking { decisions.decide(com.alpha.assistant.voice.PhraseQuestions("scene", "x", null, emptyList())) } }
-        fixture.install(phoneVoice = phoneSetup(audio, ScriptedParts(), decisions))
-        VoiceSettings(fixture.context, fixture.voiceStore).engine = VoiceEngineKind.PHONE
-        fixture.launch().use { scenario ->
-            val model = checkNotNull(fixture.model)
-            robot.waitUntil { !model.loading }
-            robot.openDrawer(scenario)
-            robot.click(robot.text(R.string.settings))
-            robot.awaitDrawerClosed(scenario)
-            robot.waitUntil { robot.composed(scenario, "settings-pane") }
-            robot.click(robot.text(R.string.settings_voice))
-            // The block is inside the closed block «Проверка».
-            robot.reveal(robot.text(R.string.voice_check))
-            robot.click(robot.text(R.string.voice_check))
-            robot.reveal(robot.text(R.string.local_decisions))
-            val shadow = robot.text(R.string.local_decisions_shadow)
-            val command = robot.text(R.string.local_decisions_question, robot.text(R.string.local_decisions_user_command), shadow, 5, 5)
-            val step = robot.text(R.string.local_decisions_question, robot.text(R.string.local_decisions_user_step), shadow, 5, 3)
-            robot.reveal(command)
-            assertTrue(robot.composedText(scenario, command))
-            assertTrue(robot.composedText(scenario, step))
-            assertTrue(robot.composedText(scenario, robot.text(R.string.local_decisions_trial)))
-            robot.reveal(robot.text(R.string.local_decisions_switch))
-            robot.click(robot.text(R.string.local_decisions_switch))
-            robot.waitUntil { !DecisionProof(fixture.context, store, local.version).on }
-            robot.waitUntil { robot.composedText(scenario, robot.text(R.string.local_decisions_off)) }
-            robot.click(robot.text(R.string.local_decisions_switch))
-            robot.waitUntil { DecisionProof(fixture.context, store, local.version).on }
-            robot.reveal(robot.text(R.string.local_decisions_reset))
-            robot.click(robot.text(R.string.local_decisions_reset))
-            robot.waitUntil { DecisionProof(fixture.context, store, local.version).compared(USER_STEP) == 0 }
-            val reset = robot.text(R.string.local_decisions_question, robot.text(R.string.local_decisions_user_step), shadow, 0, 0)
-            robot.waitUntil { robot.composedText(scenario, reset) }
-            assertFalse(robot.composedText(scenario, step))
-        }
-        localRecord("t5-settings-block", listOf("Shown: «${robot.text(R.string.local_decisions_question, robot.text(R.string.local_decisions_user_command),
-            robot.text(R.string.local_decisions_shadow), 5, 5)}», the trial mark; the switch stored off and on; the reset showed 0 of 0"))
-    }
-
     private companion object {
         const val UNSURE = "А почему так получается?"
+        const val QUESTION = "Сколько живёт черепаха?"
+        /** Limits over the act lines of the bridge, as the shipped model.json has them. */
+        val SURE = mapOf(USER_COMMAND to 0.95, USER_STEP to 0.97, USER_OFFER to 0.99, USER_VIEW to 0.97)
         const val BACK = "Назад"
         /** «Дальше» at the last step in other words than the fixture press request, so the routing call answers it in words. */
         const val LAST_NEXT = "Дальше, пожалуйста."

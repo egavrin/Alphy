@@ -3,7 +3,6 @@ package com.alpha.assistant.voice
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
-import com.alpha.assistant.ui.ScriptedDecisions
 import com.alpha.assistant.voice.LiveProtocol.PHOTOS
 import com.alpha.assistant.voice.LiveProtocol.USER_COMMAND
 import com.alpha.assistant.voice.LiveProtocol.USER_OFFER
@@ -25,9 +24,9 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.CRC32
 
 /**
- * The local decision model on the phone (plan of the local decision model, D4 and D5): T1 tokenizer parity, T2 model parity, T3 the
- * states of the proof, T6 the time of the model in the log, T7 the go_to rule, and T8 the photos question that is not local. The
- * references come from tools/decisions/make_parity.py. Each test leaves a record in the files of the app (local-decisions/), which the
+ * The local decision model on the phone (plan of the local decision model, D4 and D5; Alpha 53): T1 tokenizer parity, T2 model parity,
+ * T3 the sure answers and the none of the rest with the go_to rule, and T6 the time of the model in the log. The references come from
+ * tools/decisions/make_parity.py. Each test leaves a record in the files of the app (local-decisions/), which the
  * run pulls to evidence/local-decisions/.
  */
 class LocalDecisionsTest {
@@ -130,239 +129,51 @@ class LocalDecisionsTest {
     }
 
     /**
-     * T3: scripted local and cloud sources drive one question from SHADOW through 300 comparisons to LOCAL at 97% and another to CLOUD
-     * below it. The counts survive a new proof on the same store (a restart of the app), the cloud answer acts in SHADOW, the off switch
-     * sends all to the cloud, and the reset returns to SHADOW. A phrase with every question LOCAL and sure makes no cloud call; with no
-     * network a phrase under the limits gives no decision. The photos question is not local: the cloud gets it with each phrase. A trial
-     * model keeps every question in SHADOW.
+     * Alpha 53, D2: «На телефоне» answers every question of the phrase alone. An answer at or over its limit acts; an answer under its limit is
+     * the none choice of its question. A go_to command acts only with a sure step that is not none. The photos question is local too: the
+     * shipped model.json gives a limit to each of its four questions. A model that ran gives a list, also when nothing is sure.
      */
-    @Test fun theProofMovesEachQuestion() {
-        val store = "local-decisions-proof-test"
-        context.deleteSharedPreferences(store)
+    @Test fun theSureAnswersActAndTheRestIsNone() {
         val lines = ArrayList<String>()
-        val phrase = PhraseQuestions("На экране сцена «Тест». Шаги сцены:\n1. А: а.\n2. Б: б.", "Дальше", "Хочешь, покажу ещё?", emptyList())
-        var turn = 0
-        val local = ScriptedLocal { listOf(answer(USER_COMMAND, "next", 0.9), answer(USER_STEP, "2", 0.9), answer(USER_OFFER, "accept", 0.9)) }
-        val cloud = ScriptedDecisions(answers = { listOf(answer(USER_COMMAND, "next", 0.8), answer(USER_STEP, if (turn < 291) "2" else "3", 0.8),
-            answer(USER_OFFER, if (turn < 290) "accept" else "refuse", 0.8), answer(USER_VIEW, PHOTOS, 0.8)) })
-        val decisions = PhoneDecisions(local, cloud, DecisionProof(context, store, local.version))
-        repeat(DecisionProof.PROOF_ANSWERS) { index ->
-            turn = index
-            val got = checkNotNull(runBlocking { decisions.decide(phrase) })
-            if (index == 295) assertEquals("In SHADOW the cloud answer acts", "3", got.single { it.name == USER_STEP }.choice)
-            if (index == DecisionProof.PROOF_ANSWERS - 2) for (name in listOf(USER_COMMAND, USER_STEP, USER_OFFER)) assertEquals(DecisionState.SHADOW, decisions.state(name))
-        }
-        lines += "After 300: " + states(decisions)
-        assertEquals(DecisionState.LOCAL, decisions.state(USER_COMMAND))
-        assertEquals("291 of 300 is 97%", DecisionState.LOCAL, decisions.state(USER_STEP))
-        assertEquals("290 of 300 is under 97%", DecisionState.CLOUD, decisions.state(USER_OFFER))
-        assertEquals(listOf(300, 291, 290), listOf(USER_COMMAND, USER_STEP, USER_OFFER).map { decisions.proof.agreed(it) })
-        val again = PhoneDecisions(local, cloud, DecisionProof(context, store, local.version))
-        assertEquals(states(decisions), states(again))
-        lines += "A new proof on the store: " + states(again)
-        // LOCAL questions take the phone answer, the CLOUD question the cloud answer (a command none settles nothing, so the cloud runs).
-        turn = 400
-        val localCalls = local.calls.get()
-        val proven = local.answers
-        local.answers = { listOf(answer(USER_COMMAND, "none", 0.9), answer(USER_STEP, "2", 0.9), answer(USER_OFFER, "accept", 0.9)) }
-        val mixed = checkNotNull(runBlocking { again.decide(phrase) })
-        local.answers = proven
-        assertEquals(listOf("none", "2", "refuse", PHOTOS), listOf(USER_COMMAND, USER_STEP, USER_OFFER, USER_VIEW).map { name -> mixed.single { it.name == name }.choice })
-        assertEquals(localCalls + 1, local.calls.get())
-        lines += "LOCAL and CLOUD: ${mixed.map { it.name + "=" + it.choice }}"
-        // The off switch: the phone model does not run, and the cloud answers each question.
-        again.proof.on = false
-        val asked = cloud.asked.size
-        val off = checkNotNull(runBlocking { again.decide(phrase) })
-        assertEquals(localCalls + 1, local.calls.get())
-        assertEquals(asked + 1, cloud.asked.size)
-        assertEquals("3", off.single { it.name == USER_STEP }.choice)
-        assertTrue(DecisionProof(context, store, local.version).on.not())
-        again.proof.on = true
-        lines += "Off: the cloud answered ${off.size} questions, the phone model did not run"
-        again.proof.reset()
-        assertEquals(List(3) { DecisionState.SHADOW }, listOf(USER_COMMAND, USER_STEP, USER_OFFER).map { again.state(it) })
-        assertEquals(List(3) { 0 }, listOf(USER_COMMAND, USER_STEP, USER_OFFER).map { again.proof.compared(it) })
-        lines += "Reset: " + states(again)
-
-        // Every question LOCAL and sure: no cloud call, also with no network. Under the limits with no network: no decision.
-        val sure = ScriptedLocal(version = "test-all-local") { listOf(answer(USER_COMMAND, "next", 0.9), answer(USER_STEP, "2", 0.9), answer(USER_OFFER, "accept", 0.9)) }
-        val agreeing = ScriptedDecisions(answers = { listOf(answer(USER_COMMAND, "next", 0.8), answer(USER_STEP, "2", 0.8), answer(USER_OFFER, "accept", 0.8), answer(USER_VIEW, "none", 0.8)) })
-        val allLocal = PhoneDecisions(sure, agreeing, DecisionProof(context, store, sure.version))
-        repeat(DecisionProof.PROOF_ANSWERS) { runBlocking { allLocal.decide(phrase) } }
-        assertEquals(List(3) { DecisionState.LOCAL }, listOf(USER_COMMAND, USER_STEP, USER_OFFER).map { allLocal.state(it) })
-        agreeing.answers = { null }
-        val calls = agreeing.asked.size
-        val offline = checkNotNull(runBlocking { allLocal.decide(phrase) })
-        assertEquals(listOf("next", "2", "accept"), listOf(USER_COMMAND, USER_STEP, USER_OFFER).map { name -> offline.single { it.name == name }.choice })
-        assertEquals("All LOCAL and a sure command: no cloud call", calls, agreeing.asked.size)
-        sure.answers = { listOf(answer(USER_COMMAND, "next", 0.3), answer(USER_STEP, "2", 0.3), answer(USER_OFFER, "accept", 0.3)) }
-        assertNull(runBlocking { allLocal.decide(phrase) })
-        assertEquals(calls + 1, agreeing.asked.size)
-        assertEquals(setOf(USER_COMMAND, USER_STEP, USER_OFFER, USER_VIEW), agreeing.asked.last().only)
-        lines += "All LOCAL: a sure command gives no cloud call; under the limits with no network gives no decision"
-
-        // A trial model: every question stays in SHADOW after 300 agreeing answers.
-        val trial = ScriptedLocal(trained = false, version = "test-trial") { sure.answers(it)?.map { a -> a.copy(confidence = 0.9) } }
-        agreeing.answers = { listOf(answer(USER_COMMAND, "next", 0.8), answer(USER_STEP, "2", 0.8), answer(USER_OFFER, "accept", 0.8), answer(USER_VIEW, "none", 0.8)) }
-        val trialDecisions = PhoneDecisions(trial, agreeing, DecisionProof(context, store, trial.version))
-        repeat(DecisionProof.PROOF_ANSWERS + 5) { runBlocking { trialDecisions.decide(phrase) } }
-        assertEquals(List(3) { DecisionState.SHADOW }, listOf(USER_COMMAND, USER_STEP, USER_OFFER).map { trialDecisions.state(it) })
-        assertEquals(305, trialDecisions.proof.compared(USER_COMMAND))
-        lines += "Trial model after 305: " + states(trialDecisions)
-        context.deleteSharedPreferences(store)
-        localRecord("t3-proof-states", lines)
-    }
-
-    /**
-     * The go_to rule (final contract, section 5): a go_to command of the phone acts only when the phone also takes the step answer and it is
-     * not none. Else the command question of that phrase goes to the cloud. In SHADOW such a go_to is not compared.
-     */
-    @Test fun goToActsOnlyWithAPhoneStep() {
-        val store = "local-decisions-go-to-test"
-        context.deleteSharedPreferences(store)
-        val lines = ArrayList<String>()
-        val phrase = PhraseQuestions("На экране сцена «Тест». Шаги сцены:\n1. А: а.\n2. Б: б.\n3. В: в.", "Покажи второй шаг", null, emptyList())
-        val local = ScriptedLocal(version = "test-go-to") { null }
-        val cloud = ScriptedDecisions(answers = { q -> listOf(answer(USER_COMMAND, "next", 0.8), answer(USER_STEP, "3", 0.8), answer(USER_VIEW, "none", 0.8))
-            .filter { q.only == null || it.name in q.only } })
-        fun run(command: String, step: String, stepP: Double): Pair<List<ClassifierAnswer>, Set<String>> {
-            local.answers = { listOf(answer(USER_COMMAND, command, 0.95), answer(USER_STEP, step, stepP), answer(USER_VIEW, "none", 0.99)) }
-            val decisions = PhoneDecisions(local, cloud, DecisionProof(context, store, local.version))
-            val before = cloud.asked.size
-            val got = checkNotNull(runBlocking { decisions.decide(phrase) })
-            return got to if (cloud.asked.size > before) cloud.asked.last().only.orEmpty() else emptySet()
-        }
-        fun choices(got: List<ClassifierAnswer>) = listOf(USER_COMMAND, USER_STEP).map { name -> got.single { it.name == name }.choice }
-
-        seed(store, local.version, mapOf(USER_COMMAND to DecisionState.LOCAL, USER_STEP to DecisionState.LOCAL))
-        val (taken, askedTaken) = run("go_to", "2", 0.95)
-        assertEquals("go_to with a phone step", listOf("go_to", "2"), choices(taken))
-        assertEquals("a taken go_to settles the phrase: no cloud call", emptySet<String>(), askedTaken)
-        lines += "LOCAL, go_to with step 2 sure: ${choices(taken)}, cloud asked $askedTaken"
-        val (none, askedNone) = run("go_to", "none", 0.95)
-        assertEquals("go_to with step none goes to the cloud", listOf("next", "none"), choices(none))
-        assertEquals(setOf(USER_COMMAND, USER_VIEW), askedNone)
-        lines += "LOCAL, go_to with step none sure: ${choices(none)}, cloud asked $askedNone"
-        val (unsure, askedUnsure) = run("go_to", "2", 0.3)
-        assertEquals("go_to with an unsure step goes to the cloud", listOf("next", "3"), choices(unsure))
-        assertEquals(setOf(USER_COMMAND, USER_STEP, USER_VIEW), askedUnsure)
-        lines += "LOCAL, go_to with step 2 unsure: ${choices(unsure)}, cloud asked $askedUnsure"
-        val (next, askedNext) = run("next", "none", 0.95)
-        assertEquals("another command does not need the step", listOf("next", "none"), choices(next))
-        assertEquals(emptySet<String>(), askedNext)
-        seed(store, local.version, mapOf(USER_STEP to DecisionState.CLOUD))
-        val (cloudStep, _) = run("go_to", "2", 0.95)
-        assertEquals("a step in CLOUD is not taken by the phone", listOf("next", "3"), choices(cloudStep))
-        lines += "LOCAL command, step in CLOUD: ${choices(cloudStep)}"
-
-        // SHADOW: a go_to without a sure step that is not none is not compared; with one, it is.
-        context.deleteSharedPreferences(store)
-        val shadow = PhoneDecisions(local, cloud, DecisionProof(context, store, local.version))
-        local.answers = { listOf(answer(USER_COMMAND, "go_to", 0.95), answer(USER_STEP, "none", 0.95)) }
-        runBlocking { shadow.decide(phrase) }
-        assertEquals(0, shadow.proof.compared(USER_COMMAND))
-        assertEquals(1, shadow.proof.compared(USER_STEP))
-        local.answers = { listOf(answer(USER_COMMAND, "go_to", 0.95), answer(USER_STEP, "2", 0.95)) }
-        runBlocking { shadow.decide(phrase) }
-        assertEquals(1, shadow.proof.compared(USER_COMMAND))
-        lines += "SHADOW: go_to with step none not compared, with step 2 compared"
-        context.deleteSharedPreferences(store)
-        localRecord("t7-go-to-rule", lines)
-    }
-
-    /**
-     * The photos question is not local (it failed its bar): with the shipped model.json the phone does not list it, does not take its answer
-     * even when every question is LOCAL, and the cloud answers it with each phrase. Its block stays in the row of the model.
-     */
-    @Test fun photosAreNeverAnsweredByThePhone() {
-        val store = "local-decisions-photos-test"
-        context.deleteSharedPreferences(store)
         val spec = checkNotNull(ModelSpec.read(context))
-        val local = LocalDecisions(context, spec)
-        assertEquals(setOf(USER_COMMAND, USER_STEP, USER_OFFER), local.limits.keys)
-        val cloud = ScriptedDecisions(answers = { q -> listOf(answer(USER_VIEW, "none", 0.8), answer(USER_COMMAND, "none", 0.8))
-            .filter { q.only == null || it.name in q.only } })
-        seed(store, spec.version, listOf(USER_COMMAND, USER_STEP, USER_OFFER, USER_VIEW).associateWith { DecisionState.LOCAL })
-        val decisions = PhoneDecisions(local, cloud, DecisionProof(context, store, spec.version))
-        assertEquals(listOf(USER_COMMAND, USER_STEP, USER_OFFER), decisions.questions)
-        decisions.open()
-        assertTrue(runBlocking { local.awaitReady() })
-        val lines = ArrayList<String>()
-        for (words in listOf("Покажи вомбата", "Как выглядит гепард?", "Покажи фото Эйфелевой башни")) {
-            val phrase = PhraseQuestions(null, words, null, emptyList())
-            val phone = checkNotNull(runBlocking { local.decide(phrase) }).single { it.name == USER_VIEW }
-            val got = checkNotNull(runBlocking { decisions.decide(phrase) })
-            assertTrue(USER_VIEW in cloud.asked.last().only.orEmpty())
-            assertEquals("the cloud answer of the photos question acts", "none", got.single { it.name == USER_VIEW }.choice)
-            lines += String.format(Locale.ROOT, "phone photos answer %s at %.4f; acted: %s; cloud asked %s", phone.choice, phone.confidence,
-                got.single { it.name == USER_VIEW }.choice, cloud.asked.last().only)
+        assertEquals(setOf(USER_COMMAND, USER_STEP, USER_OFFER, USER_VIEW), LocalDecisions(context, spec).limits.keys)
+        val phrase = PhraseQuestions("На экране сцена «Тест». Шаги сцены:\n1. А: а.\n2. Б: б.\n3. В: в.", "Покажи второй шаг", "Хочешь, покажу ещё?", emptyList())
+        val local = ScriptedLocal { null }
+        val decisions = PhoneDecisions(local)
+        fun run(vararg answers: ClassifierAnswer): Map<String, String> {
+            local.answers = { answers.toList() }
+            return checkNotNull(runBlocking { decisions.decide(phrase) }).associate { it.name to it.choice }
         }
-        decisions.close()
-        context.deleteSharedPreferences(store)
-        localRecord("t8-photos-not-local", lines)
+        assertEquals(mapOf(USER_COMMAND to "next", USER_STEP to "none", USER_OFFER to "accept", USER_VIEW to PHOTOS),
+            run(answer(USER_COMMAND, "next", 0.7), answer(USER_STEP, "none", 0.9), answer(USER_OFFER, "accept", 0.6), answer(USER_VIEW, PHOTOS, 0.8)))
+        lines += "All sure: each answer acts, photos too"
+        assertEquals(mapOf(USER_COMMAND to "none", USER_STEP to "none", USER_OFFER to "none", USER_VIEW to "none"),
+            run(answer(USER_COMMAND, "next", 0.5), answer(USER_STEP, "2", 0.5), answer(USER_OFFER, "accept", 0.4), answer(USER_VIEW, PHOTOS, 0.7)))
+        lines += "All under the limits: each question is none, and the list is not empty"
+        assertEquals(mapOf(USER_COMMAND to "go_to", USER_STEP to "2"), run(answer(USER_COMMAND, "go_to", 0.9), answer(USER_STEP, "2", 0.9)))
+        assertEquals(mapOf(USER_COMMAND to "none", USER_STEP to "none"), run(answer(USER_COMMAND, "go_to", 0.9), answer(USER_STEP, "2", 0.3)))
+        assertEquals(mapOf(USER_COMMAND to "none", USER_STEP to "none"), run(answer(USER_COMMAND, "go_to", 0.9), answer(USER_STEP, "none", 0.9)))
+        lines += "go_to: acts with a sure step 2, none with an unsure step or a sure step none"
+        // A question that the phrase does not ask gets no answer, and a model that is not loaded gives no decision.
+        assertEquals(mapOf(USER_COMMAND to "next"), checkNotNull(runBlocking {
+            local.answers = { listOf(answer(USER_COMMAND, "next", 0.9), answer(USER_OFFER, "accept", 0.9)) }
+            decisions.decide(phrase.only(setOf(USER_COMMAND)))
+        }).associate { it.name to it.choice })
+        local.answers = { null }
+        assertNull(runBlocking { decisions.decide(phrase) })
+        lines += "Only the asked questions; no model yet: no decision"
+        localRecord("t3-sure-or-none", lines)
     }
 
     /**
-     * A taken answer that settles the phrase (a command other than none, or accept or refuse to a hint) acts at once: no cloud decision
-     * call, no photos question. A taken none still asks the cloud the open questions. Only for questions in LOCAL.
+     * T6: the shipped model behind «Модель решений» writes the time of each phrase to the log tag AlphyVoice: numbers only. Every phrase runs
+     * the model, as the photos question is local. The record gives the median for the report against the earlier model.
      */
-    @Test fun aSettledPhraseMakesNoCloudCall() {
-        val store = "local-decisions-settled-test"
-        context.deleteSharedPreferences(store)
-        val lines = ArrayList<String>()
-        val phrase = PhraseQuestions("На экране сцена «Тест». Шаги сцены:\n1. А: а.\n2. Б: б.", "Дальше", "Хочешь, покажу ещё?", emptyList())
-        val local = ScriptedLocal(version = "test-settled") { null }
-        val cloud = ScriptedDecisions(delayMs = 3_000, answers = { q -> listOf(answer(USER_VIEW, PHOTOS, 0.8), answer(USER_COMMAND, "back", 0.8))
-            .filter { q.only == null || it.name in q.only } })
-        seed(store, local.version, listOf(USER_COMMAND, USER_STEP, USER_OFFER).associateWith { DecisionState.LOCAL })
-        val decisions = PhoneDecisions(local, cloud, DecisionProof(context, store, local.version))
-        for ((command, offer) in listOf("next" to "none", "none" to "accept", "none" to "refuse")) {
-            local.answers = { listOf(answer(USER_COMMAND, command, 0.95), answer(USER_STEP, "none", 0.95), answer(USER_OFFER, offer, 0.95),
-                answer(USER_VIEW, PHOTOS, 0.99)) }
-            val before = cloud.asked.size
-            val startedAt = SystemClock.elapsedRealtime()
-            val got = checkNotNull(runBlocking { decisions.decide(phrase) })
-            val ms = SystemClock.elapsedRealtime() - startedAt
-            assertEquals("$command/$offer: no cloud call", before, cloud.asked.size)
-            assertTrue("$command/$offer: acted in $ms ms, before the cloud (3000 ms)", ms < 1_000)
-            assertEquals(listOf(command, "none", offer), listOf(USER_COMMAND, USER_STEP, USER_OFFER).map { name -> got.single { it.name == name }.choice })
-            assertTrue("no photos answer", got.none { it.name == USER_VIEW })
-            lines += "LOCAL, command $command, offer $offer: $ms ms, no cloud call, answers ${got.map { it.name + "=" + it.choice }}"
-        }
-        // A taken none settles nothing: the cloud gets the photos question.
-        cloud.delayMs = 0
-        local.answers = { listOf(answer(USER_COMMAND, "none", 0.95), answer(USER_STEP, "none", 0.95), answer(USER_OFFER, "none", 0.95)) }
-        val got = checkNotNull(runBlocking { decisions.decide(phrase) })
-        assertEquals(setOf(USER_VIEW), cloud.asked.last().only)
-        assertEquals(PHOTOS, got.single { it.name == USER_VIEW }.choice)
-        lines += "LOCAL, all none: cloud asked ${cloud.asked.last().only}"
-        // In SHADOW nothing changes: the cloud answers and acts.
-        context.deleteSharedPreferences(store)
-        val shadow = PhoneDecisions(local, cloud, DecisionProof(context, store, local.version))
-        local.answers = { listOf(answer(USER_COMMAND, "next", 0.95), answer(USER_STEP, "none", 0.95), answer(USER_OFFER, "none", 0.95)) }
-        val shadowGot = checkNotNull(runBlocking { shadow.decide(phrase) })
-        assertEquals("back", shadowGot.single { it.name == USER_COMMAND }.choice)
-        lines += "SHADOW, sure next: the cloud answer back acted"
-        context.deleteSharedPreferences(store)
-        localRecord("t9-settled-phrase", lines)
-    }
-
-    /** Writes [states] of the proof of [version] into [store], as the proof stores them. */
-    private fun seed(store: String, version: String, states: Map<String, DecisionState>) {
-        val edit = context.getSharedPreferences(store, android.content.Context.MODE_PRIVATE).edit()
-        states.forEach { (name, state) -> edit.putString("$version/$name/state", state.name) }
-        edit.commit()
-    }
-
-    /** T6: the shipped model in the composition writes the local time of each phrase to the log tag AlphyVoice: numbers only. */
     @Test fun localTimeInTheLog() {
-        val store = "local-decisions-time-test"
-        context.deleteSharedPreferences(store)
         shell("logcat -c")
         val spec = checkNotNull(ModelSpec.read(context))
         val local = LocalDecisions(context, spec)
-        val decisions = PhoneDecisions(local, ScriptedDecisions(answers = { emptyList() }), DecisionProof(context, store, spec.version))
+        val decisions = ChosenDecisions(mapOf(DecisionModel.PHONE to PhoneDecisions(local))) { DecisionModel.PHONE }
         val loadAt = SystemClock.elapsedRealtime()
         decisions.open()
         assertTrue(runBlocking { local.awaitReady() })
@@ -373,19 +184,15 @@ class LocalDecisionsTest {
         val phrases = List(24) { i -> PhraseQuestions(scene.takeIf { i % 4 != 3 }, words[i % words.size],
             "Хочешь, покажу, как устроен трюм?".takeIf { i % 3 == 0 }, emptyList()) }
         phrases.forEach { runBlocking { decisions.decide(it) } }
-        // A phrase with no scene and no hint has no question that the phone may take (photos is not local): the model does not run.
-        val run = phrases.count { it.scene != null || it.hint != null }
+        val median = decisions.medianMs
         decisions.close()
-        val logged = shell("logcat -d -s AlphyVoice:I").lines().filter { "decisions local_ms=" in it }
-        val times = logged.mapNotNull { Regex("local_ms=(\\d+)").find(it)?.groupValues?.get(1)?.toLong() }.sorted()
-        localRecord("t6-local-time", listOf("Model: ${spec.version}, load $loadMs ms", "Phrases: 24, with a local question: $run",
-            "Local time, ms: median ${times.getOrNull(times.size / 2)}, 95th ${times.getOrNull(times.size * 95 / 100)}, max ${times.lastOrNull()}") + logged)
-        context.deleteSharedPreferences(store)
-        assertEquals(run, times.size)
-    }
-
-    private fun states(decisions: PhoneDecisions) = listOf(USER_COMMAND, USER_STEP, USER_OFFER).joinToString { name ->
-        "$name ${decisions.state(name)} ${decisions.proof.agreed(name)}/${decisions.proof.compared(name)}"
+        val logged = shell("logcat -d -s AlphyVoice:I").lines().filter { "decisions source=PHONE" in it }
+        val times = logged.mapNotNull { Regex(" ms=(\\d+)").find(it)?.groupValues?.get(1)?.toLong() }.sorted()
+        localRecord("t6-local-time", listOf("Model: ${spec.version}, load $loadMs ms", "Phrases: 24, each runs the model",
+            "Local time, ms: median ${times.getOrNull(times.size / 2)}, 95th ${times.getOrNull(times.size * 95 / 100)}, max ${times.lastOrNull()}",
+            "Median of the source: $median") + logged)
+        assertEquals(24, times.size)
+        assertEquals(times[times.size / 2], median)
     }
 
     private fun testJson(path: String) =
@@ -407,18 +214,14 @@ private fun crc(ids: IntArray): Long {
 
 internal fun answer(name: String, choice: String, confidence: Double) = ClassifierAnswer(name, choice, confidence)
 
-/**
- * A scripted local model that answers the three local questions of the shipped model.json (the photos question is not local) with the
- * act lines of the app as limits. Its [answers] may also hold a photos answer, as the real model does.
- */
-internal class ScriptedLocal(override val trained: Boolean = true, override val version: String = "test-1",
+/** A scripted local model that answers the four questions of the shipped model.json, with the act lines of the bridge as its limits. */
+internal class ScriptedLocal(override val version: String = "test-1",
+    override val limits: Map<String, Double> = mapOf(USER_COMMAND to 0.6, USER_STEP to 0.6, USER_OFFER to 0.5, USER_VIEW to 0.75),
     @Volatile var answers: (PhraseQuestions) -> List<ClassifierAnswer>?) : LocalModel {
-    override val limits = mapOf(USER_COMMAND to 0.6, USER_STEP to 0.6, USER_OFFER to 0.5)
     val calls = AtomicInteger()
     val opens = AtomicInteger()
     val closes = AtomicInteger()
     val asked = CopyOnWriteArrayList<PhraseQuestions>()
-    override fun asks(questions: PhraseQuestions) = limits.keys.filter { it != USER_OFFER || questions.hint != null }.toSet()
     override suspend fun decide(questions: PhraseQuestions): List<ClassifierAnswer>? { calls.incrementAndGet(); asked += questions; return answers(questions) }
     override fun open() { opens.incrementAndGet() }
     override fun close() { closes.incrementAndGet() }

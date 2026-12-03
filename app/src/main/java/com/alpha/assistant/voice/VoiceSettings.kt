@@ -48,4 +48,11 @@ internal class VoiceSettings(context: Context, name: String = STORE) {
     var appListening: Boolean
         get() = prefs.getBoolean("app_listening", true)
         set(value) { prefs.edit().putBoolean("app_listening", value).apply() }
+    /**
+     * «Модель решений» of the engine on the phone (Alpha 53). «На телефоне» by default for each install, new or updated: the Alpha 52 switch
+     * «Решать на телефоне» and its proof counts (file alpha_local_decisions) are not read. The next start of the voice mode takes it.
+     */
+    var decisionModel: DecisionModel
+        get() = DecisionModel.entries.firstOrNull { it.name == prefs.getString("decision_model", null) } ?: DecisionModel.PHONE
+        set(value) { prefs.edit().putString("decision_model", value.name).apply() }
 }

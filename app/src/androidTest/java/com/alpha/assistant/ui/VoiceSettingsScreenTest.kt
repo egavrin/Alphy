@@ -8,6 +8,8 @@ import androidx.test.core.app.ActivityScenario
 import com.alpha.assistant.CloudTestActivity
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.LiveVoice
+import androidx.lifecycle.viewModelScope
+import com.alpha.assistant.voice.DecisionModel
 import com.alpha.assistant.voice.FakeLiveAudio
 import com.alpha.assistant.voice.FakeLiveTransport
 import com.alpha.assistant.voice.ListenWay
@@ -19,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.launch
 import java.io.File
 
 /**
@@ -39,7 +42,7 @@ class VoiceSettingsScreenTest {
     /** «Кто слушает» is one drop-down row (Alpha 51, R5): its label and the chosen value. The other values are in its menu. */
     private val listeners = listOf("Кто слушает", "Ребёнок 7–10 лет")
     private val phoneRows = common + "Прослушать" + listeners + listOf("Когда слушать", "По слову «Альфи»", "Всегда",
-        "Слушать «Альфи» на экране чата", "Проверка")
+        "Слушать «Альфи» на экране чата", "Модель решений", "На телефоне", "Проверка")
     private val gptLiveRows = common + listeners + "Проверка"
     private val removed = listOf("Источник голоса", "Распознавание речи", "Читать ответы вслух", "Непрерывный голосовой сеанс", "Голос Силеро",
         "Голосовой движок", "Начать непрерывный сеанс", "Проба распознавания")
@@ -264,10 +267,11 @@ class VoiceSettingsScreenTest {
     }
 
     /**
-     * «Решения на телефоне» is inside the closed block «Проверка», after the other check tools, only with the engine on the phone. It lists
-     * the questions that the phone may answer, with the real model.json: no «Поиск фото».
+     * Alpha 53, D4: «Решения фраз» is inside the closed block «Проверка», after the other check tools, only with the engine on the phone. It
+     * shows the version of the shipped model, the source in use, and the median time, and no proof: no states, no counts, no reset.
      */
     @Test fun decisionsBlockIsInsideTheCheck() {
+        robot.shell("cmd uimode night no")
         fixture.install()
         val lines = ArrayList<String>()
         fixture.launch().use { scenario ->
@@ -275,14 +279,20 @@ class VoiceSettingsScreenTest {
             assertFalse(robot.composedText(scenario, DECISIONS))
             robot.reveal("Проверка")
             robot.click("Проверка")
+            robot.reveal("Нажмите «Прослушать», и здесь появится время голоса.")
+            robot.awaitFrames(30)
+            robot.saveScreen(evidence("check-open.png"))
             robot.reveal(DECISIONS)
             robot.waitUntil { DECISIONS in rows(scenario) }
             val texts = rows(scenario)
             lines += "Phone, «Проверка» open: $texts"
+            lines += "Phone: ${scrollRange(scenario)}"
             assertTrue("after the voice sample", texts.indexOf(DECISIONS) > texts.indexOf("Нажмите «Прослушать», и здесь появится время голоса."))
-            assertEquals(listOf("Команды шагов", "Номер шага", "Ответ на подсказку"),
-                texts.filter { it.matches(Regex("^[^:]+: (проверка|на телефоне|в облаке)\\. Сравнено \\d+, совпало \\d+\\.$")) }.map { it.substringBefore(":") })
-            assertFalse(texts.any { it.startsWith("Поиск фото") })
+            assertEquals(listOf(DECISIONS, "Модель на телефоне: d5r5-s5-soft-ruleb-q4-2026-12-04", "Источник решений: На телефоне",
+                "Время решения: замеров ещё нет."), texts.dropWhile { it != DECISIONS })
+            for (gone in listOf("Решения на телефоне", "Решать на телефоне", "Начать проверку заново")) assertFalse(gone, robot.composedText(scenario, gone))
+            robot.awaitFrames(30)
+            robot.saveScreen(evidence("check-decisions.png"))
             robot.reveal(GPT_LIVE, forward = false)
             robot.click(GPT_LIVE)
             robot.waitUntil { VoiceSettings(fixture.context, fixture.voiceStore).engine == VoiceEngineKind.GPT_LIVE }
@@ -292,8 +302,88 @@ class VoiceSettingsScreenTest {
         evidence("decisions-block.txt").writeText(lines.joinToString("\n", postfix = "\n"))
     }
 
+    /**
+     * Alpha 53, D3 and D5 d, e, g. «Модель решений» is one drop-down row for the engine on the phone, «На телефоне» on a fresh install and after
+     * an update from the stored preferences of Alpha 52 (also with its switch «Решать на телефоне» off). With no Typesafe key, «Jev» is
+     * disabled in the menu with its reason. «OpenAI» (the account is OpenAI) is chosen and stored. With the key saved, «Jev» is chosen; with the
+     * key deleted, the row shows «На телефоне» and the reason, and the stored choice stays «Jev». GPT-Live has no row.
+     */
+    @Test fun theDecisionModelRow() {
+        robot.shell("cmd uimode night no")
+        val lines = ArrayList<String>()
+        assertEquals("fresh install", DecisionModel.PHONE, VoiceSettings(fixture.context, fixture.voiceStore).decisionModel)
+        fixture.context.getSharedPreferences(fixture.voiceStore, android.content.Context.MODE_PRIVATE).edit().putString("engine", "PHONE")
+            .putString("listener", "CHILD_7_10").putString("live_voice", "FEMALE").putString("listen_way", "NAME").putBoolean("app_listening", true).commit()
+        val proof = fixture.context.getSharedPreferences(ALPHA_52_PROOF, android.content.Context.MODE_PRIVATE)
+        val kept = proof.all.toMap()
+        proof.edit().putBoolean("on", false).putString("d3r3-r3a-l14-labels-drop25-q4-2026-12-03/user_command/state", "CLOUD")
+            .putInt("d3r3-r3a-l14-labels-drop25-q4-2026-12-03/user_command/compared", 300).commit()
+        try {
+            assertEquals("update from Alpha 52", DecisionModel.PHONE, VoiceSettings(fixture.context, fixture.voiceStore).decisionModel)
+            lines += "Default: fresh install and Alpha 52 preferences (switch off) give PHONE"
+            fixture.install()
+            fixture.launch().use { scenario ->
+                val model = checkNotNull(fixture.model)
+                openVoice(scenario)
+                robot.waitUntil { rows(scenario).contains(MODEL) }
+                robot.awaitFrames(30)
+                robot.saveScreen(evidence("voice-screen-decisions.png"))
+                lines += "Rows: ${rows(scenario)}"
+                lines += "Phone: ${scrollRange(scenario)}"
+                fun field(read: (androidx.compose.ui.semantics.SemanticsConfiguration) -> Any?): Any? {
+                    var result: Any? = null
+                    scenario.onActivity { activity ->
+                        result = robot.nodes(activity).firstOrNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(MODEL) == true }
+                            ?.config?.let(read)
+                    }
+                    return result
+                }
+                assertEquals(androidx.compose.ui.semantics.Role.DropdownList, field { it.getOrNull(SemanticsProperties.Role) })
+                assertEquals("На телефоне", field { it.getOrNull(SemanticsProperties.StateDescription) })
+                fun enabled(label: String) = generateSequence(robot.waitFor(label)) { it.parent }.take(3).all { it.isEnabled }
+                robot.reveal(MODEL)
+                robot.click(MODEL)
+                assertFalse("Jev with no key", enabled(JEV_MISSING))
+                assertTrue(enabled("OpenAI"))
+                robot.awaitFrames(20)
+                robot.saveScreen(evidence("decision-menu.png"))
+                robot.click("OpenAI")
+                robot.waitUntil { VoiceSettings(fixture.context, fixture.voiceStore).decisionModel == DecisionModel.OPENAI }
+                robot.waitUntil { field { it.getOrNull(SemanticsProperties.StateDescription) } == "OpenAI" }
+                lines += "Menu: «$JEV_MISSING» disabled, «OpenAI» chosen and stored"
+                check(fixture.typesafe.saveSearchKey("ts-test-only").isSuccess)
+                scenario.onActivity { model.viewModelScope.launch { model.typesafeKey.refresh() } }
+                robot.waitUntil { model.typesafeKey.saved == true }
+                robot.click(MODEL)
+                robot.click("Jev")
+                robot.waitUntil { VoiceSettings(fixture.context, fixture.voiceStore).decisionModel == DecisionModel.JEV }
+                robot.waitUntil { field { it.getOrNull(SemanticsProperties.StateDescription) } == "Jev" }
+                scenario.onActivity { model.typesafeKey.clear() }
+                robot.waitUntil { field { it.getOrNull(SemanticsProperties.StateDescription) } == "На телефоне" }
+                robot.waitUntil { robot.composedText(scenario, FALLBACK) }
+                assertEquals(DecisionModel.JEV, VoiceSettings(fixture.context, fixture.voiceStore).decisionModel)
+                robot.awaitFrames(30)
+                robot.saveScreen(evidence("decision-fallback.png"))
+                lines += "Jev with the key, then the key deleted: the row shows «На телефоне» and «$FALLBACK»; Jev stays stored"
+                robot.reveal(GPT_LIVE, forward = false)
+                robot.click(GPT_LIVE)
+                robot.waitUntil { VoiceSettings(fixture.context, fixture.voiceStore).engine == VoiceEngineKind.GPT_LIVE }
+                robot.waitUntil { MODEL !in rows(scenario) }
+                lines += "GPT-Live: no row"
+            }
+        } finally {
+            proof.edit().clear().apply { kept.forEach { (k, v) -> when (v) { is Boolean -> putBoolean(k, v); is Int -> putInt(k, v); is String -> putString(k, v) } } }.commit()
+            evidence("decision-row.txt").writeText(lines.joinToString("\n", postfix = "\n"))
+        }
+    }
+
     private companion object {
-        const val DECISIONS = "Решения на телефоне"
+        const val DECISIONS = "Решения фраз"
+        const val MODEL = "Модель решений"
+        const val JEV_MISSING = "Jev · нужен ключ Typesafe"
+        const val FALLBACK = "Jev недоступен: решает модель на телефоне."
+        /** The preference file of the proof of Alpha 52, which Alpha 53 no longer reads. */
+        const val ALPHA_52_PROOF = "alpha_local_decisions"
         const val PHONE = "На телефоне · русский и английский"
         const val GPT_LIVE = "GPT-Live · другие языки, платно"
         /** The scroll range of the screen of the phone engine with four listener rows (red run of Alpha 51 on emulator-5594). */

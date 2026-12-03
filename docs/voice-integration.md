@@ -141,8 +141,8 @@ The bridge, the stage, the chat, and the hand-offs stay the same for both engine
   - The words of a phrase are own speech (the rules above). A phrase goes into no chat message and no caption.
 - The Silero voice reads only Russian letters. A sentence with none, such as an English one, is left out (Alpha 51, R2). When no sentence of a reply is left, the text still goes to the chat, the mode goes to the follow state at once, and the strip shows the note «Голос на телефоне говорит только по-русски…» (`R.string.live_voice_phone_only_russian`) until the next phrase, with the text of the reply in the caption line (Alpha 51, F7). In a reply of two languages, the caption line keeps each sentence that the voice skips beside the sentence before it. GPT-Live in «Голос» speaks other languages. A sentence that the voice fails on also ends the turn when nothing else is left to say.
 - A spoken weather request with no place and no location permission (Alpha 52, L3) opens no permission dialog. The host gives the routing step the failure `weather_location` at once, and the request ends with the question «Назови город или разреши геопозицию в настройках.» (`R.string.voice_weather_place`) as a `clarify`. The spoken city is a new turn, and its routing call holds the request and the question, so the city continues the request (Alpha 52, K2). With the permission granted, the voice mode uses the location as the typed chat does. The typed chat keeps the dialog and its 60 s wait.
-- Each phrase gets one decisions call beside its hand-off: Jev of Typesafe with the Typesafe key («Сервис ИИ» → «Решения по фразам: ключ Typesafe»),
-  else the OpenAI Decisions model with the OpenAI key of the account. A failed call gives no decisions, and the turn goes on.
+- Each phrase gets one decision call beside its hand-off, to the source of «Голос» → «Модель решений» (section "Decisions on the phone"):
+  the model on the phone by default, or Jev, or the OpenAI Decisions model. A failed call gives no decisions, and the turn goes on.
 - One copy of each model exists for the whole app (`SharedModel` in `voice/PhoneParts.kt`). GigaAM takes 280 to 550 MB.
   The models load when the voice mode opens and go when the voice mode and the listening in the app are both off.
 - The mode ends after 30 minutes with no phrase and no speech of Alphy.
@@ -153,70 +153,79 @@ The bridge, the stage, the chat, and the hand-offs stay the same for both engine
 the app is in the foreground, the microphone permission is granted, and the voice mode and the voice input are closed. The mark «Слушаю «Альфи»» shows while it listens, in its own row above the content of the chat, so no card covers it.
 The name with a question opens the voice mode with that question as its first turn. No listening runs with the app in the background.
 
-Data of the engine on the phone: no microphone audio leaves the phone. The text of each phrase goes to the chat model of the account, as a typed request does,
-and to Jev (or to the OpenAI Decisions model) with the scene text of the stage. The Typesafe key has its own consent line. GPT-Live has no cost with this engine.
+Data of the engine on the phone: no microphone audio leaves the phone. The text of each phrase goes to the chat model of the account, as a typed request does.
+With «Модель решений» «Jev» or «OpenAI», it also goes to that service with the scene text of the stage. The Typesafe key has its own consent line. GPT-Live has no cost with this engine.
 
 ### Decisions on the phone
 
-A small decision model in the APK (`assets/decisions/`, `voice/LocalDecisions.kt`) can answer three questions of a phrase of the engine on the phone:
-`user_command`, `user_step`, and `user_offer`. Each other question goes to the cloud (Jev or the OpenAI Decisions model): `user_pick`, and `user_view` (photos).
-The plan is `docs/superpowers/plans/2026-12-03-local-decision-model.md` (stages D4 and D5).
+«Голос» → «Модель решений» (Alpha 53; one drop-down row, only with the engine on the phone) selects the one source of the decisions of each phrase:
 
-The model (version `d3r3-r3a-l14-labels-drop25-q4-2026-12-03`, round 3 of the training):
+- «На телефоне» (the default of each install, new or updated): the decision model in the APK answers alone, with no cloud decision call, with or without a network.
+- «Jev»: each phrase goes to Jev of Typesafe with the Typesafe key («Сервис ИИ» → «Решения по фразам: ключ Typesafe»).
+- «OpenAI»: each phrase goes to the OpenAI Decisions model with the OpenAI key of the account.
+
+Rules of the choice (`ui/ShellViewModel.kt`, `voice/PhoneDecisions.kt`):
+
+- One source answers all questions of a phrase. A failed cloud call gives no decisions: no other cloud and no phone model answers in its place.
+- In a cloud mode the phone model is not loaded and not asked.
+- A value whose key or account is missing is disabled in the menu with its reason («Jev · нужен ключ Typesafe», «OpenAI · нужен аккаунт OpenAI»).
+  When the stored value becomes unavailable (for example the Typesafe key is deleted), the row shows «На телефоне» with the line «Jev недоступен: решает модель на телефоне.»,
+  and the voice mode uses the phone model. The stored value stays, so a saved key brings it back.
+- The next start of the voice mode takes a change, as each other choice of «Голос»: the phone model loads at the start, and a source that changed during a talk
+  would answer with no loaded model.
+- GPT-Live does not use this setting: its decisions are the triggers of its own session on the server.
+
+The phone model (`assets/decisions/`, `voice/LocalDecisions.kt`), version `d5r5-s5-soft-ruleb-q4-2026-12-04`, round 5 of the training:
 
 - mmBERT-small as the base with a Laya head, 14 of the 22 encoder layers, an embedding table of 57,459 rows with the id map inside the graph.
-- 4-bit weight blocks (`MatMulNBits`, `GatherBlockQuantized` of the ONNX domain `com.microsoft`). ONNX Runtime Android 1.32.0 loads and runs the graph.
-- Files: `model.onnx` 39.3 MB, `tokenizer.json` 17.5 MB (the unchanged tokenizer of mmBERT-small), and `model.json`. The debug APK grows by about 45 MB.
-- One row holds the blocks of all questions whose slots have values, then the words of the person, the short labels of the steps of a scene, and the hint. `model.json` gives the exact template and the longest lengths.
-- The training phrases, their labels, and the reviews of the labels come from one teacher model (DeepSeek). Three rounds: the first data, then new words and forms with the step labels in the row, then negatives of each command and a cap on near copies.
+- A per-class affine map of each question (vector scaling, fitted on calibration data) is folded into the graph. The graph uses `CumSum`, `Greater`, and `ReduceMax`
+  in addition to the operators of round 3. ONNX Runtime Android 1.32.0 loads and runs it on the arm64 emulator (`LocalDecisionsTest.modelParity`).
+- 4-bit weight blocks (`MatMulNBits`, `GatherBlockQuantized` of the ONNX domain `com.microsoft`).
+- Files: `model.q4.onnx` 39.6 MB, `tokenizer.json` 17.5 MB (the unchanged tokenizer of mmBERT-small), and `model.json`.
+- One row holds the blocks of all questions whose slots have values, then the words of the person, the short labels of the steps of a scene, and the hint.
+  `model.json` gives the exact template and the longest lengths.
+- The training phrases, their labels, and the reviews of the labels come from one teacher model (DeepSeek), with the vote shares as soft targets.
+- The limits of `model.json`: `user_command` 0.95, `user_step` 0.97, `user_offer` 0.99, `user_view` (photos) 0.97.
 
-The measured share of taken answers and of wrong takes, on all test parts together (about 1,150 items from four writing styles), with the limits of `model.json`:
+The phone model answers the four questions of `model.json`: `user_command`, `user_step`, `user_offer`, and `user_view` (photos). With «На телефоне»:
 
-| Question | Taken | Wrong takes |
+- An answer at or over its limit acts. An answer under its limit is the choice `none` of its question, so no command acts.
+  The phrase then goes on as a normal turn to the chat model. Its routing call is the slower path that can still press a step.
+- A `go_to` command acts only when the `user_step` answer also acts and is not `none`. Else the command is `none`.
+- A question that the phrase does not ask, or whose slots it does not have, gets no answer. `user_pick` (the choice between two offered options) is not in the model,
+  so it gets no answer: the routing call of the chat model handles such a phrase.
+- The model loads on its own worker when the engine starts and goes when the engine ends. Until it is ready, a phrase gets no decision, and its turn goes on.
+- The proof of Alpha 52 (the states SHADOW, LOCAL, and CLOUD, the 300 compared answers, the switch «Решать на телефоне», and «Начать проверку заново») is removed.
+  The app does not read its preferences file `alpha_local_decisions` (numbers only) and does not delete it.
+
+The share of taken answers and the wrong takes on the round 5 test parts (`evidence/local-decisions/round5-report.md`; taken of all items, wrong takes, takes that would act wrongly):
+
+| Question | Old parts | Hard parts (round 4) |
 | --- | --- | --- |
-| `user_command` | 45% | 0.4% |
-| `user_offer` (hint answers) | 33% | 0.4% |
-| `user_step` | 21% | 0.8% |
-| `user_view` (photos) | 70% | 0.3%: the model passes its bar, but `model.json` of the app keeps it not local in this release |
+| `user_command` | 306 of 465, 4 wrong, 0 harmful | 126 of 365, 6 wrong, 2 harmful |
+| `user_step` | 76 of 242, 2 wrong | 42 of 228, 1 wrong |
+| `user_offer` (hint answers) | 65 of 270, 0 wrong | 41 of 448, 0 wrong |
+| `user_view` (photos) | 278 of 352, 1 wrong | not in this part |
 
-The limit of the command question was chosen with a look at the test result, so its number is optimistic.
-These are test set numbers, not numbers of real use. The proof on the phone decides what each question does in real use.
+These are test set numbers, not numbers of real use, and the limits are optimistic: not all bars of round 5 are met. The two harmful command takes are phrases that only
+mention a command, such as a question about what a press of «дальше» does: the model gives `next`. No proof on the phone guards against them now.
 
-- `model.json` beside the model holds all that can change: the row form, the heads, the values, the limit of each question, the questions that the phone may take
-  (`"local": true`), the graph names, the file names, and the mark `trained`. Its form is `tools/decisions/MODEL_JSON.md`. A new model with the same form needs no
-  Kotlin change, only new files and their size and SHA-256 in `verifyModels`.
+- `model.json` beside the model holds all that can change: the row form, the heads, the values, the limit of each question, the graph names, and the file names.
+  Its form is `tools/decisions/MODEL_JSON.md`. A new model with the same form needs no Kotlin change, only new files and their size and SHA-256 in `verifyModels`.
 - The tokenizer (`voice/BpeTokenizer.kt`) reads `tokenizer.json` and gives the ids of the Python `tokenizers` library.
-- The model loads on its own worker when the engine starts and goes when the engine ends. Until it is ready, the cloud answers alone.
-- Each question that the phone may take has a state (`voice/PhoneDecisions.kt`):
-  - SHADOW (the start): both answer, the cloud answer acts. Each local answer at or over its limit is compared with the cloud answer.
-  - LOCAL: the phone answers at or over the limit, the cloud under it.
-  - CLOUD: the question failed the proof and stays in the cloud.
-- The proof: after 300 compared answers (`DecisionProof.PROOF_ANSWERS`), a question with at least 97% agreement (`PROOF_PERCENT`) moves to LOCAL, else to CLOUD.
-  The counts and the states are in the preferences file `alpha_local_decisions` under the `version` of `model.json`, so a new model starts its proof again. They hold numbers only.
-- A `go_to` command of the phone acts only when the phone also takes the step answer (LOCAL, at or over its limit) and that answer is not `none`.
-  Else the command question of that phrase goes to the cloud. In SHADOW, such a `go_to` is not compared.
-- A taken LOCAL answer that settles the phrase (a command other than `none`, or `accept` or `refuse` to a hint) acts at once with no cloud decision call, and the other open questions (photos too) get no answer for that phrase.
-- When every open question that the phone may take is LOCAL, the phone answers first. The cloud then gets only the photos question and the questions under their limits.
-  Else the phone and the cloud run at once. With no network, the sure LOCAL answers still act. With none, the phrase has no decision and the turn goes on.
-- A LOCAL question whose slots a phrase does not have (for example a question that needs a scene) is asked of no one for that phrase.
-- `trained: false` marks a trial model: every question stays in SHADOW.
-- «Голос» → «Проверка» → «Решения на телефоне» (last in the closed block, only with the engine on the phone): the state and the counts of each question, the median
-  time of the model in this run of the app, the trial mark, the switch «Решать на телефоне» (off: every question goes to the cloud), and «Начать проверку заново».
-- The log tag `AlphyVoice` gets one line for each phrase: `decisions local_ms=… took=… cloud=… agree=… differ=…` (the local time, the questions that the phone took,
-  whether a cloud call ran, and the compared answers). No text of the phrase.
+- «Голос» → «Проверка» → «Решения фраз» (last in the closed block, only with the engine on the phone): the version of the phone model, the source in use
+  (the source of the running voice mode, or the one that its next start takes), and the median time of a phrase of that source in this run of the app.
+- The log tag `AlphyVoice` gets one line for each phrase: `decisions source=… ms=… answers=…` (the source, the time, and the count of answers, or `-` for no decision).
+  No text of the phrase.
 - The licenses of mmBERT-small and of Laya are on the screen «Лицензии».
 
 Limits:
 
 - The 4-bit graph gives other numbers with other CPU kernels. On the arm64 emulator and on an Apple M4, ONNX Runtime uses the KleidiAI kernels, and the app equals
-  the reference within 0.0001. Without KleidiAI, the same graph differs by up to 0.22 in a probability, and 19 of 892 takes differ on the test inputs.
-  The limits sit at a probability of about 0.99 or more, so a phone with other kernels can take other answers. Not checked on a phone.
-- On the emulator: about 1.7 s to load, and a median of 9 ms for a phrase with its questions. Not measured on a phone.
-- The photos question is in the row but the phone never takes it: a phrase that the phone does not settle makes a cloud call for it.
-- The phone answers before the cloud call starts, so a phrase that goes to the cloud waits the local time (about 9 ms on the emulator) longer.
-- A scene with a waiting hint is not in the test sets, so its share and its wrong takes are not measured.
-- The median time shows only after a phrase in this run of the app. The limit of each question in `model.json` must be at or over the line at which the bridge acts
-  on that answer.
+  the reference of `decide.py` within the tolerance of `LocalDecisionsTest`. Without KleidiAI, the numbers differ. Not checked on a phone.
+- On the emulator: about 1.4 s to load, and a median of 9 ms for a phrase with its questions. Not measured on a phone.
+- A stored «Jev» with a key that the app has not read yet at the start of the voice mode (the first seconds after the app opens) uses «На телефоне» for that run.
+- The limit of each question in `model.json` must be at or over the line at which the bridge acts on that answer.
 
 ### Availability
 

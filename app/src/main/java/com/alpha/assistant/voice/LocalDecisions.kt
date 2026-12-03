@@ -16,12 +16,9 @@ import kotlin.math.exp
 
 internal class SpecOption(val value: String, val text: String?)
 
-/**
- * One question of the local model (tools/decisions/MODEL_JSON.md, "A question block"). Its block is in the row whenever its [needs] hold;
- * the phone takes its answer only when it is [local].
- */
+/** One question of the local model (tools/decisions/MODEL_JSON.md, "A question block"). Its block is in the row whenever its [needs] hold. */
 internal class SpecQuestion(val name: String, val needs: Set<String>, val limit: Double, val head: String, val stepValues: Boolean,
-    val options: List<SpecOption>, val local: Boolean)
+    val options: List<SpecOption>)
 
 /** One part of a row (MODEL_JSON.md, "Row parts"): a token, the question blocks, or a text with its cut. */
 internal sealed interface RowPart {
@@ -33,7 +30,6 @@ internal sealed interface RowPart {
 /** The model.json of the local decision model (tools/decisions/MODEL_JSON.md). The constructor fails on a form that it does not know. */
 internal class ModelSpec(json: JSONObject) {
     val version: String = json.getString("version")
-    val trained: Boolean = json.getBoolean("trained")
     val graph: String
     val tokenizer: String
     val tokens: Map<String, String>
@@ -85,9 +81,7 @@ internal class ModelSpec(json: JSONObject) {
             val needs = q.optJSONArray("needs")
             val options = q.getJSONArray("options")
             SpecQuestion(q.getString("name"), List(needs?.length() ?: 0) { needs!!.getString(it) }.toSet(), q.getDouble("limit"), q.getString("head"),
-                q.optBoolean("step_values"), List(options.length()) { o -> options.getJSONObject(o).let { SpecOption(it.getString("value"), it.optText("text")) } },
-                // A question with no "local": true stays in the cloud (fail closed).
-                q.optBoolean("local", false))
+                q.optBoolean("step_values"), List(options.length()) { o -> options.getJSONObject(o).let { SpecOption(it.getString("value"), it.optText("text")) } })
         }
         check(questions.all { it.stepValues || it.options.size >= 2 }) { "a question needs two values" }
         (tokens.keys + listOfNotNull(headEnd) + parts.mapNotNull { (it as? RowPart.Token)?.name ?: (it as? RowPart.Text)?.end }).forEach { name ->
@@ -109,17 +103,10 @@ internal class ModelSpec(json: JSONObject) {
     }
 }
 
-/**
- * A model on the phone that answers some decision questions: [limits] gives each question that the phone may take and its limit. Its
- * [decide] may also give answers of other questions of its row, which the phone does not take.
- */
+/** A model on the phone that answers decision questions: [limits] gives each question of the model and its limit. «Проверка» shows [version]. */
 internal interface LocalModel : DecisionSource {
-    /** The proof of the phone is stored under this name, so a new model starts its proof again. */
     val version: String
-    val trained: Boolean
     val limits: Map<String, Double>
-    /** The questions of [limits] in [questions] that the model asks: their slots have values. */
-    fun asks(questions: PhraseQuestions): Set<String>
 }
 
 /** One packed row: the token ids and the marker positions. */
@@ -142,16 +129,7 @@ internal class LocalDecisions(private val context: Context, private val spec: Mo
     @Volatile private var loaded: Loaded? = null
 
     override val version get() = spec.version
-    override val trained get() = spec.trained
-    override val limits: Map<String, Double> = spec.questions.filter { it.local }.associate { it.name to it.limit }
-
-    override fun asks(questions: PhraseQuestions): Set<String> {
-        val slots = slots(questions)
-        val names = questions.names
-        return spec.questions.filter { q -> q.local && q.name in names && q.needs.all { slots[it] != null } &&
-            (!q.stepValues || steps(questions.scene).isNotEmpty()) }
-            .map { it.name }.toSet()
-    }
+    override val limits: Map<String, Double> = spec.questions.associate { it.name to it.limit }
 
     override fun open() {
         scope.launch {
@@ -177,7 +155,7 @@ internal class LocalDecisions(private val context: Context, private val spec: Mo
     /** The packed row of [questions] (T2 compares it with the reference), or null with no question. Needs a loaded model. */
     fun pack(questions: PhraseQuestions): PackedRow? = row(checkNotNull(loaded).tokenizer, questions)?.packed
 
-    /** The answers of every question in the row of [questions]: also those that the app does not ask, and those that are not local. */
+    /** The answers of every question in the row of [questions], also those that the app does not ask. */
     override suspend fun decide(questions: PhraseQuestions): List<ClassifierAnswer>? {
         if (loaded == null) return null
         return withContext(worker) {

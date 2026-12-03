@@ -2,6 +2,16 @@
 
 Date: 2026-12-03. Status: design for the owner's approval. Nothing is built.
 
+## Since Alpha 53
+
+The owner's order of 2026-12-04 replaces the shadow and proof parts of this design (L3 to L7). `docs/voice-integration.md`, section
+"Decisions on the phone", is the present state.
+
+- The round 5 model (`d5r5-s5-soft-ruleb-q4-2026-12-04`) ships. With «На телефоне», the default of each install, it answers all its
+  questions alone, photos too, with no cloud decision call. An answer under its limit is `none`, and the phrase goes on to the chat model.
+- The proof is removed: no SHADOW, LOCAL, or CLOUD state, no 300 compared answers, no switch «Решать на телефоне», and no reset.
+- «Голос» → «Модель решений» selects «На телефоне», «Jev», or «OpenAI». One source answers each phrase, with no fallback to another one.
+
 ## 1. Intent
 
 A decision model answers a typed question about a text: a choice from given values, or a probability. It writes no text.

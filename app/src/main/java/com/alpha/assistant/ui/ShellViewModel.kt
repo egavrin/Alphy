@@ -90,8 +90,9 @@ import com.alpha.assistant.voice.AndroidLiveAudio
 import com.alpha.assistant.voice.LiveTransport
 import com.alpha.assistant.voice.LiveVoiceSession
 import com.alpha.assistant.voice.AppKeyWord
+import com.alpha.assistant.voice.ChosenDecisions
 import com.alpha.assistant.voice.CloudDecisions
-import com.alpha.assistant.voice.DecisionProof
+import com.alpha.assistant.voice.DecisionModel
 import com.alpha.assistant.voice.DecisionSource
 import com.alpha.assistant.voice.LocalDecisions
 import com.alpha.assistant.voice.ModelSpec
@@ -161,10 +162,11 @@ internal typealias LiveVoiceFactory = (Application, CoroutineScope) -> VoiceEngi
 
 /**
  * The parts of the engine on the phone (split voice design, section 9): the audio of the voice mode, the models with or without the voice, the
- * decisions, and the times. The app builds them from the phone; a device test scripts them.
+ * decisions of «На телефоне», the times, and the host of the Jev and OpenAI decision calls. The app builds them from the phone; a device test
+ * scripts them.
  */
 internal class PhoneVoiceSetup(val audio: () -> LiveAudio, val parts: (voice: Boolean) -> PhoneParts, val decisions: DecisionSource,
-    val timing: PhoneTiming = PhoneTiming())
+    val timing: PhoneTiming = PhoneTiming(), val decisionEndpoints: Endpoints = Endpoints.PRODUCTION)
 
 /** One socket client for every voice mode of the process. It is built at the first connect. */
 private val okHttpLive by lazy { OkHttpLiveTransport() }
@@ -241,17 +243,21 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         { AndroidLiveAudio(application) }, { keys.account().getOrNull() }, Endpoints.PRODUCTION)
     private val phoneSetup = phoneVoice ?: PhoneVoiceSetup({ AndroidLiveAudio(application, SileroVoice.SAMPLE_RATE) },
         { withVoice -> ModelParts(application, withVoice) },
-        CloudDecisions({ typesafeKeys.serviceKey() }, { keys.account().getOrNull()?.takeIf { it.provider == AiProvider.OPENAI }?.key }, Endpoints.PRODUCTION)
-            .let { cloud ->
-                // The local decision model of the assets beside the cloud (local decision model, L3); with no readable model.json, the cloud alone.
-                ModelSpec.read(application)?.let { spec ->
-                    PhoneDecisions(LocalDecisions(application, spec), cloud, DecisionProof(application, DecisionProof.STORE, spec.version)) } ?: cloud
-            })
-    /** The voice mode on the phone (split voice design): no GPT-Live, the models of the phone, and Jev for the decisions. */
-    private val phoneEngine = PhoneVoiceEngine(application, viewModelScope, phoneSetup.audio, { phoneSetup.parts(true) }, phoneSetup.decisions,
+        // The local decision model of the assets; with no readable model.json, «На телефоне» gives no decisions.
+        ModelSpec.read(application)?.let { spec -> PhoneDecisions(LocalDecisions(application, spec)) } ?: DecisionSource { null })
+    /**
+     * «Модель решений» (Alpha 53): one source answers every question of a phrase. Jev gets only the Typesafe key and OpenAI only the OpenAI
+     * account, so a failed call never falls to the other cloud or to the phone.
+     */
+    internal val decisions = ChosenDecisions(mapOf(DecisionModel.PHONE to phoneSetup.decisions,
+        DecisionModel.JEV to CloudDecisions({ typesafeKeys.serviceKey() }, { null }, phoneSetup.decisionEndpoints),
+        DecisionModel.OPENAI to CloudDecisions({ null }, { keys.account().getOrNull()?.takeIf { it.provider == AiProvider.OPENAI }?.key },
+            phoneSetup.decisionEndpoints))) { decisionModelInUse }
+    /** The voice mode on the phone (split voice design): no GPT-Live, the models of the phone, and the decisions of «Модель решений». */
+    private val phoneEngine = PhoneVoiceEngine(application, viewModelScope, phoneSetup.audio, { phoneSetup.parts(true) }, decisions,
         { voice.settings.listenWay }, { voice.settings.liveVoice.silero }, phoneSetup.timing)
-    /** The decisions of the engine on the phone with the local model, for «Решения на телефоне» of «Голос». */
-    internal val phoneDecisions: PhoneDecisions? get() = phoneSetup.decisions as? PhoneDecisions
+    /** The version of the shipped local model for «Проверка», or null with no local model. */
+    internal val phoneModelVersion: String? get() = (phoneSetup.decisions as? PhoneDecisions)?.local?.version
     /** The engine of the voice mode: «Голосовой режим» at the last start (E2). */
     internal var liveVoice: VoiceEngine by mutableStateOf(gptLive); private set
     /** «Голосовой режим» and «Слушать «Альфи» на экране чата», as state for the screens (E2, E16). */
@@ -259,6 +265,17 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     internal var appListeningOn by mutableStateOf(voice.settings.appListening); private set
     internal fun chooseVoiceEngine(kind: VoiceEngineKind) { voice.settings.engine = kind; voiceEngineKind = kind }
     internal fun chooseAppListening(on: Boolean) { voice.settings.appListening = on; appListeningOn = on }
+    /** «Модель решений» as stored; the next start of the voice mode takes it, as each other choice of «Голос». */
+    internal var decisionModel by mutableStateOf(voice.settings.decisionModel); private set
+    internal fun chooseDecisionModel(choice: DecisionModel) { voice.settings.decisionModel = choice; decisionModel = choice }
+    /** A value of «Модель решений» whose key or account is saved: Jev needs the Typesafe key, OpenAI the OpenAI account. */
+    internal fun decisionModelUsable(choice: DecisionModel) = when (choice) {
+        DecisionModel.PHONE -> true
+        DecisionModel.JEV -> typesafeKey.saved == true
+        DecisionModel.OPENAI -> accountProvider == AiProvider.OPENAI
+    }
+    /** The source that a start of the voice mode takes: the stored choice, or «На телефоне» when its key or account is missing. */
+    internal val decisionModelInUse: DecisionModel get() = decisionModel.takeIf(::decisionModelUsable) ?: DecisionModel.PHONE
     /** The listening for the name while the app is on the screen and the voice mode is closed (E16). */
     internal val appKeyWord = AppKeyWord({ phoneSetup.parts(false) }, { voice.microphone }, ::nameHeard)
     private var liveBridge by mutableStateOf<LiveVoiceBridge?>(null)

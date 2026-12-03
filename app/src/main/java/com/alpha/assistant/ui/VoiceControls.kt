@@ -46,7 +46,7 @@ import androidx.compose.ui.platform.testTag
 import com.alpha.assistant.voice.VoiceEngineKind
 import com.alpha.assistant.voice.LocalRun
 import com.alpha.assistant.voice.silero
-import com.alpha.assistant.voice.PhoneDecisions
+import com.alpha.assistant.voice.DecisionModel
 
 @Composable fun VoiceVisibility(voice: VoiceSession) {
     val context = LocalContext.current
@@ -185,8 +185,8 @@ import com.alpha.assistant.voice.PhoneDecisions
 
 /**
  * «Настройки» → «Голос» (the screen that the owner approved on 2026-12-03): «Голосовой режим», «Голос ассистента» with «Прослушать» for the
- * engine on the phone, «Кто слушает», «Когда слушать» with its switch for the engine on the phone, and the closed block «Проверка» (with
- * «Решения на телефоне» last for the engine on the phone). The next start of the voice mode takes each choice.
+ * engine on the phone, «Кто слушает», «Когда слушать» with its switch and «Модель решений» for the engine on the phone, and the closed block
+ * «Проверка» (with «Решения фраз» last for the engine on the phone). The next start of the voice mode takes each choice.
  */
 @Composable
 internal fun VoiceSettingsScreen(model: ShellViewModel) {
@@ -234,6 +234,8 @@ internal fun VoiceSettingsScreen(model: ShellViewModel) {
             Text(stringResource(R.string.voice_app_listening), Modifier.weight(1f))
             Switch(model.appListeningOn, onCheckedChange = null)
         }
+        // GPT-Live has its own decisions on its server (the triggers of its session), so the row is only for the engine on the phone.
+        DecisionModelChoice(model)
     }
     SettingsDisclosure(R.string.voice_check) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -248,7 +250,7 @@ internal fun VoiceSettingsScreen(model: ShellViewModel) {
                     }
                     Text(stringResource(R.string.voice_silero_load, run.loadMs))
                 }
-                model.phoneDecisions?.let { LocalDecisionsBlock(it) }
+                DecisionsBlock(model)
             }
         }
     }
@@ -298,34 +300,35 @@ private fun RecognitionSample(model: ShellViewModel) {
 }
 
 /**
- * «Решения на телефоне» (local decision model, L5): the state and the counts of each question of the local model, the median time of the
- * model, the trial mark, the switch that sends all to the cloud, and the reset of the proof. The values are read when the block shows.
+ * «Модель решений» (Alpha 53): one drop-down row of «На телефоне», «Jev», and «OpenAI». A value whose key or account is missing is disabled
+ * with its reason. A stored value that became unavailable shows «На телефоне», which the voice mode then uses, and the reason below the row.
  */
 @Composable
-private fun LocalDecisionsBlock(decisions: PhoneDecisions) {
-    var shown by remember(decisions) { mutableIntStateOf(0) }
-    var on by remember(decisions) { mutableStateOf(decisions.proof.on) }
-    Text(stringResource(R.string.local_decisions), style = MaterialTheme.typography.titleSmall)
-    Text(stringResource(R.string.local_decisions_note), style = MaterialTheme.typography.bodySmall)
-    if (!decisions.trained) Text(stringResource(R.string.local_decisions_trial), style = MaterialTheme.typography.bodySmall)
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(on, role = Role.Switch) { decisions.proof.on = it; on = it },
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.local_decisions_switch), Modifier.weight(1f))
-        Switch(on, onCheckedChange = null)
-    }
-    if (!on) Text(stringResource(R.string.local_decisions_off), Modifier.then(PoliteLiveRegion), style = MaterialTheme.typography.bodySmall)
-    val names = mapOf("user_command" to R.string.local_decisions_user_command, "user_step" to R.string.local_decisions_user_step,
-        "user_offer" to R.string.local_decisions_user_offer).mapValues { stringResource(it.value) }
-    val states = listOf(R.string.local_decisions_shadow, R.string.local_decisions_local, R.string.local_decisions_cloud).map { stringResource(it) }
-    key(shown) {
-        Column(Modifier.then(PoliteLiveRegion)) {
-            for (name in decisions.questions) Text(stringResource(R.string.local_decisions_question, names[name] ?: name,
-                states[decisions.state(name).ordinal], decisions.proof.compared(name), decisions.proof.agreed(name)))
-            Text(decisions.medianMs?.let { stringResource(R.string.local_decisions_time, it) } ?: stringResource(R.string.local_decisions_no_time))
-        }
-    }
-    OutlinedButton(onClick = { decisions.proof.reset(); shown++ }, shape = MaterialTheme.shapes.small) {
-        Text(stringResource(R.string.local_decisions_reset))
+private fun DecisionModelChoice(model: ShellViewModel) {
+    val names = mapOf(DecisionModel.PHONE to stringResource(R.string.decision_model_phone), DecisionModel.JEV to stringResource(R.string.decision_model_jev),
+        DecisionModel.OPENAI to stringResource(R.string.decision_model_openai))
+    val missing = mapOf(DecisionModel.JEV to stringResource(R.string.decision_model_jev_missing),
+        DecisionModel.OPENAI to stringResource(R.string.decision_model_openai_missing))
+    val inUse = model.decisionModelInUse
+    MenuChoice(stringResource(R.string.decision_model), DecisionModel.entries, inUse,
+        { if (model.decisionModelUsable(it)) names.getValue(it) else missing.getValue(it) }, enabled = true, tag = "decision-model",
+        supporting = stringResource(R.string.decision_model_fallback, names.getValue(model.decisionModel)).takeIf { inUse != model.decisionModel },
+        usable = model::decisionModelUsable, select = model::chooseDecisionModel)
+}
+
+/**
+ * «Решения фраз» (Alpha 53, D4): the version of the local model, the source that the voice mode uses (or takes at its next start), and the
+ * median time of a phrase of that source in this run of the app. The values are read when the block shows.
+ */
+@Composable
+private fun DecisionsBlock(model: ShellViewModel) {
+    val names = mapOf(DecisionModel.PHONE to R.string.decision_model_phone, DecisionModel.JEV to R.string.decision_model_jev,
+        DecisionModel.OPENAI to R.string.decision_model_openai)
+    Text(stringResource(R.string.decisions_check), style = MaterialTheme.typography.titleSmall)
+    Column(Modifier.then(PoliteLiveRegion)) {
+        model.phoneModelVersion?.let { Text(stringResource(R.string.decisions_check_model, it)) }
+        Text(stringResource(R.string.decisions_check_source, stringResource(names.getValue(model.decisions.inUse ?: model.decisionModelInUse))))
+        Text(model.decisions.medianMs?.let { stringResource(R.string.decisions_check_time, it) } ?: stringResource(R.string.decisions_check_no_time))
     }
 }
 

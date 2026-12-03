@@ -187,7 +187,11 @@ internal fun phoneRecord(name: String, lines: List<String>) {
     File(folder, "$name.txt").writeText((listOf("Test: $name", "Uptime: ${SystemClock.uptimeMillis()}") + lines).joinToString("\n", postfix = "\n"))
 }
 
-/** The setup of the engine on the phone with [parts], [decisions], and [timing] for each start. */
+/**
+ * The setup of the engine on the phone with [parts], [decisions] for «На телефоне», and [timing] for each start. [endpoints] is the host of
+ * the Jev and OpenAI decision calls: a test that chooses them passes its loopback server.
+ */
 internal fun phoneSetup(audio: FakeLiveAudio, parts: ScriptedParts, decisions: DecisionSource = ScriptedDecisions(),
-    timing: PhoneTiming = PhoneTiming(followMs = 2_000, listenMs = 2_000)) =
-    PhoneVoiceSetup({ audio }, { parts }, decisions, timing)
+    timing: PhoneTiming = PhoneTiming(followMs = 2_000, listenMs = 2_000), endpoints: com.alpha.assistant.cloud.Endpoints =
+        com.alpha.assistant.cloud.Endpoints.PRODUCTION) =
+    PhoneVoiceSetup({ audio }, { parts }, decisions, timing, endpoints)

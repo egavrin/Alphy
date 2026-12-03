@@ -38,10 +38,10 @@
     <string name="voice_app_listening_mark">Слушаю «Альфи»</string>
     <!-- The Typesafe key of Jev in «Сервис ИИ» (E11). -->
     <string name="typesafe_key_title">Решения по фразам: ключ Typesafe</string>
-    <string name="typesafe_key_ready">Ключ Typesafe сохранён на устройстве. Jev решает по каждой фразе голосового режима на телефоне.</string>
-    <string name="typesafe_key_missing">Ключ Typesafe не добавлен. Без него решения по фразам даёт модель OpenAI по ключу OpenAI.</string>
+    <string name="typesafe_key_ready">Ключ Typesafe сохранён на устройстве. Jev решает по фразам, когда он выбран в «Голос» → «Модель решений».</string>
+    <string name="typesafe_key_missing">Ключ Typesafe не добавлен. Без него Jev нельзя выбрать в «Голос» → «Модель решений».</string>
     <string name="typesafe_key_label">Ключ Typesafe</string>
-    <string name="typesafe_key_consent">Текст каждой фразы голосового режима на телефоне и текст экрана со сценой уходят в Typesafe (Jev).</string>
+    <string name="typesafe_key_consent">Когда в «Модель решений» выбран Jev, текст каждой фразы голосового режима на телефоне и текст экрана со сценой уходят в Typesafe (Jev).</string>
     <string name="typesafe_key_save">Согласиться и сохранить ключ Typesafe</string>
     <string name="typesafe_key_delete">Удалить ключ Typesafe</string>
     <string name="typesafe_key_format">Ключ Typesafe содержит пробелы или переносы строк. Замените ключ.</string>
@@ -71,22 +71,20 @@
     <!-- The work card of the stage while a hand-off searches or builds a screen, with its subject (plan "one scene", decision 21). -->
     <string name="stage_work_search">Ищу: %s</string>
     <string name="stage_work_build">Собираю экран: %s</string>
-    <!-- «Решения на телефоне» of «Голос»: the local decision model of the engine on the phone and the proof of each question. -->
-    <string name="local_decisions">Решения на телефоне</string>
-    <string name="local_decisions_note">Небольшая модель на телефоне отвечает на простые вопросы голосового режима: команды шагов, номер шага, ответ на подсказку. Поиск фото всегда решает облако. Сначала она только сравнивает свои ответы с облаком. Вопрос переходит на телефон после 300 уверенных ответов, из которых не меньше 97% совпали с облаком. Текст фраз не сохраняется.</string>
-    <string name="local_decisions_trial">Сейчас стоит пробная модель: она не обучена, поэтому все вопросы остаются в проверке.</string>
-    <string name="local_decisions_switch">Решать на телефоне</string>
-    <string name="local_decisions_off">Модель выключена: все вопросы решает облако.</string>
-    <string name="local_decisions_question">%1$s: %2$s. Сравнено %3$d, совпало %4$d.</string>
-    <string name="local_decisions_shadow">проверка</string>
-    <string name="local_decisions_local">на телефоне</string>
-    <string name="local_decisions_cloud">в облаке</string>
-    <string name="local_decisions_user_command">Команды шагов</string>
-    <string name="local_decisions_user_step">Номер шага</string>
-    <string name="local_decisions_user_offer">Ответ на подсказку</string>
-    <string name="local_decisions_time">Время модели на фразу (медиана): %d мс</string>
-    <string name="local_decisions_no_time">Время модели: замеров ещё нет.</string>
-    <string name="local_decisions_reset">Начать проверку заново</string>
+    <!-- «Модель решений» of «Голос» (Alpha 53): the source of the decisions of each phrase of the engine on the phone. -->
+    <string name="decision_model">Модель решений</string>
+    <string name="decision_model_phone">На телефоне</string>
+    <string name="decision_model_jev">Jev</string>
+    <string name="decision_model_openai">OpenAI</string>
+    <string name="decision_model_jev_missing">Jev · нужен ключ Typesafe</string>
+    <string name="decision_model_openai_missing">OpenAI · нужен аккаунт OpenAI</string>
+    <string name="decision_model_fallback">%s недоступен: решает модель на телефоне.</string>
+    <!-- «Решения фраз» in «Проверка» (Alpha 53, D4). -->
+    <string name="decisions_check">Решения фраз</string>
+    <string name="decisions_check_model">Модель на телефоне: %s</string>
+    <string name="decisions_check_source">Источник решений: %s</string>
+    <string name="decisions_check_time">Время решения на фразу (медиана): %d мс</string>
+    <string name="decisions_check_no_time">Время решения: замеров ещё нет.</string>
     <!-- Alpha 51, R2: the note of a reply that the phone voice cannot say. -->
     <string name="live_voice_phone_only_russian">Голос на телефоне говорит только по-русски. Другие языки говорит GPT-Live: «Голос» → «Голосовой режим».</string>
     <!-- Alpha 51, R4: the wait phrases of the phone voice, said in turn. No phrase holds a stop word or the name. -->

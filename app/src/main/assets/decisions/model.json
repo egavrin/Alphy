@@ -1,10 +1,10 @@
 {
  "format": 1,
- "version": "d3r3-r3a-l14-labels-drop25-q4-2026-12-03",
- "name": "Local decision model of stage D3: mmBERT-small, 14 of 22 layers, Laya head, trained on DeepSeek labels; 4-bit weight blocks (MatMulNBits, GatherBlockQuantized; ONNX domain com.microsoft); embedding table of 57459 rows, id map inside the graph.",
+ "version": "d5r5-s5-soft-ruleb-q4-2026-12-04",
+ "name": "Local decision model of round 5: mmBERT-small, 14 of 22 layers, Laya head, trained on DeepSeek labels with vote-share targets; a per-class affine map (vector scaling, fitted on calibration) folded into the graph; 4-bit weight blocks (MatMulNBits, GatherBlockQuantized; ONNX domain com.microsoft); embedding table of 57459 rows, id map inside the graph.",
  "trained": true,
  "files": {
-  "graph": "model.onnx",
+  "graph": "model.q4.onnx",
   "tokenizer": "tokenizer.json",
   "id_map": null
  },
@@ -82,7 +82,7 @@
    "needs": [
     "scene"
    ],
-   "limit": 0.9988681659617218,
+   "limit": 0.95,
    "head": "command",
    "step_values": false,
    "options": [
@@ -118,7 +118,7 @@
    "needs": [
     "scene"
    ],
-   "limit": 0.9962587808259389,
+   "limit": 0.97,
    "head": "step",
    "step_values": true,
    "options": [
@@ -134,7 +134,7 @@
    "needs": [
     "hint"
    ],
-   "limit": 0.9992262633111049,
+   "limit": 0.99,
    "head": "offer",
    "step_values": false,
    "options": [
@@ -156,7 +156,7 @@
   {
    "name": "user_view",
    "needs": [],
-   "limit": 0.9953182225097464,
+   "limit": 0.97,
    "head": "photos",
    "step_values": false,
    "options": [
@@ -169,7 +169,7 @@
      "text": null
     }
    ],
-   "local": false
+   "local": true
   }
  ],
  "embedding": {
