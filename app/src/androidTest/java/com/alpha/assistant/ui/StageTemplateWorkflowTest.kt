@@ -144,8 +144,8 @@ class StageTemplateWorkflowTest {
 
     /**
      * The telling plan of 2026-12-02 (T2 and T5): with the listener a child of 4 to 6, the routing step and the template call get the rules of
-     * telling of that listener. Each step line of 110 characters is past the walk of 90 characters, so one repair call asks for shorter lines.
-     * The repair gives the same lines, and the screen keeps each line whole: the kit never cuts a line inside its reasoning.
+     * telling of that listener. Each step line is one sentence, under the floor of 3 sentences of a step of that walk (the longer telling of
+     * 2026-12-04), so one repair call asks for the full shape. The repair gives the same lines, and the screen keeps each line whole.
      */
     @Test fun aStepLinePastTheWalkOfTheListenerGetsOneRepairAndStaysWhole() {
         com.alpha.assistant.voice.VoiceSettings(fixture.context, fixture.voiceStore).listener = com.alpha.assistant.voice.Listener.CHILD_4_6
@@ -157,17 +157,18 @@ class StageTemplateWorkflowTest {
             assertEquals(prompt.telling("child4"), talk.tellings.first())
             assertTrue(prompt.templateTelling("child4") in talk.calls[0].turns.single().text)
             val repair = talk.calls[1].turns.single().text
-            assertTrue(repair, "say1: the line has 110 characters, and its cap for this listener is 90" in repair)
+            assertTrue(repair, "say1: the line has 1 sentence, and a step for this listener is 4 short sentences, never fewer than 3" in repair)
             assertEquals(steps, shell.finalFile(model, app.id))
             assertTrue(phases.toString(), "template_outcome:partial1" in phases)
         }
     }
 
     /**
-     * T5: the narration of a caption scene comes after its head is on the stage, so no repair call runs for it. Its line of 107 characters is
-     * past the walk of a child of 4 to 6, and the stored scene keeps it whole (AppFileSteps.narrated).
+     * T5: the narration of a caption scene comes after its head is on the stage, so no repair call runs for it. Its line of one sentence is
+     * one say line of a choice, not a step of a walk, so a child of 4 to 6 gets no fault for it, and the stored scene keeps it whole
+     * (AppFileSteps.narrated). Before the fix of 2026-12-04 the floor of a walk step took this line.
      */
-    @Test fun aNarrationPastTheWalkAfterTheHeadStaysWhole() {
+    @Test fun aChoiceNarrationAfterTheHeadStaysWhole() {
         com.alpha.assistant.voice.VoiceSettings(fixture.context, fixture.voiceStore).listener = com.alpha.assistant.voice.Listener.CHILD_4_6
         val say = "White light enters the glass, and each color bends by its own angle, so the colors fan out on the far side."
         val scene = appFilePlan("template/scene-caps").trimEnd() + "\nsay = \"$say\"\n"

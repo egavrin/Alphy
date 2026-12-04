@@ -89,7 +89,7 @@ const step = (text, listener, plan = null) => compileStep({ text, plan, read: tr
 
 test("T5: each listener has its walk: a count of steps and a length of a narration line", () => {
   // The longer telling of 2026-12-04 (T4): the caps of a child line are the caps that the accepted examples were told (their longest line had 225 characters).
-  expect(WALKS).toEqual({ child4: { steps: 8, say: 420, sentences: 4, least: 3 }, child7: { steps: 7, say: 340, sentences: 3 }, teen: { steps: 6, say: 125 }, adult: { steps: 6, say: 140 } });
+  expect(WALKS).toEqual({ child4: { steps: 8, say: 420, sentences: 4, least: 3, questions: 1 }, child7: { steps: 7, say: 340, sentences: 3, questions: 1 }, teen: { steps: 6, say: 125 }, adult: { steps: 6, say: 140 } });
 });
 
 test("T5: a walk at the caps of its listener is clean, and each line stays whole", async () => {
@@ -198,6 +198,8 @@ test("T1: a 4-sentence child4 line passes the walk check, and a line of fewer th
   expect((await step(walk(4, 160, 2), "child4")).result.faults).toEqual([1, 2, 3, 4].map((index) => faultOf(index, 2)));
   // Implementation choice: the floor is for a small child only, so a child of 7 to 10, a teenager, and an adult get no fault for one sentence.
   for (const listener of ["child7", "teen", "adult"]) expect([listener, (await step(walk(4, 100, 1), listener)).result.faults]).toEqual([listener, []]);
+  // A choice or a slider takes one say line, not a step of a walk: it gets no floor and no question check, only the length cap.
+  for (const lines of [CHOICE, SLIDER]) expect((await step(file([...lines.slice(0, -1), 'say = "Полый корабль плавает?"']), "child4")).result.faults).toEqual([]);
 });
 
 test("T5: the caption under the picture is the first sentence of the line of the present step, and the voice keeps the whole line", async () => {
@@ -240,4 +242,27 @@ test("T6: a step name past its cap after the repair keeps the walk: the kit cuts
   // Two names that would cut to one name keep the present rule: the control is left out with its fault.
   const same = scene.replace('"Наклон", "Низкое солнце"', '"Низкое облако", "Низкое солнце"');
   expect((await step(same, "child4")).result.leftOut).toContain("control");
+});
+
+// The telling research of 2026-12-04 (F): a child hears at most one teaching question, never as the first sentence of the walk and never as
+// its last, so the next sentence always answers it. The fault never takes a line, and the one repair call writes the question again.
+test("F: one self-answered question passes, and a second question, a question at the start, or a question with no answer after it gets the repair", async () => {
+  const lines = (...texts) => file([...FAZA, ...texts.map((text, index) => `say${index + 1} = ${JSON.stringify(text)}`)]);
+  const plain = "Вода греется в чайнике. Она бежит вверх. Пар летит к окну. Окно мокнет.";
+  const asked = "Вода греется в чайнике. Куда она уходит? Она поднимается паром. Пар летит к окну.";
+  // A question as the last sentence of a line is answered by the first sentence of the next step.
+  const atEnd = "Вода греется в чайнике. Она бежит вверх. Пар летит к окну. Что с ним будет?";
+  const second = "say3: the walk has 2 questions, and this listener gets at most one, which the next sentence answers. Write this question again as a plain sentence";
+  for (const listener of ["child4", "child7"]) {
+    for (const text of [lines(plain, asked, plain), lines(atEnd, plain, plain)]) expect([listener, (await step(text, listener)).result.faults]).toEqual([listener, []]);
+    const two = await step(lines(plain, asked, asked), listener);
+    expect([listener, two.result.faults]).toEqual([listener, [second]]);
+    expect([listener, two.result.leftOut, two.result.kept]).toEqual([listener, [], lines(plain, asked, asked)]);
+    expect([listener, (await step(lines("Куда уходит вода? Она греется. Пар летит к окну. Окно мокнет.", plain, plain), listener)).result.faults])
+      .toEqual([listener, ["say1: the walk starts with a question. Start with the link of the reasoning, and write the question again as a plain sentence"]]);
+    expect([listener, (await step(lines(plain, plain, atEnd), listener)).result.faults])
+      .toEqual([listener, ["say3: the last sentence of the walk is a question with no answer after it. Write it again as a plain sentence that ties the end of the chain to the first picture"]]);
+  }
+  // Implementation choice: a teenager and an adult have no question in their rules, and the kit has no question check for them.
+  for (const listener of ["teen", "adult"]) expect([listener, (await step(lines("Куда уходит вода?", "Что дальше?", "Как?"), listener)).result.faults]).toEqual([listener, []]);
 });

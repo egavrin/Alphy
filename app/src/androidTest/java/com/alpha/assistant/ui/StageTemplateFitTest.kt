@@ -210,8 +210,8 @@ class StageTemplateFitTest {
     /**
      * The title (the first text of the first line), the control label, and the caption of a template file at its start (stage A, K1). The label
      * of a play line is a control label too. The caption is the text of the caption line, the texts of the card of a data form, the text of
-     * the start item of items, or the narration line of the start step of a walk: the answer step of steps (by default the last step), or the
-     * first part of a diagram.
+     * the start item of items, or the first sentence of the narration line of step 1 of a walk: the stage opens a new walk of steps at step 1
+     * (Alpha 52, K3), and a diagram at its first part.
      */
     private class Template(file: String) {
         private val lines = file.lines()
@@ -222,10 +222,8 @@ class StageTemplateFitTest {
             val line = lines.single { it.startsWith("control = ") }
             val items = lines.filter { Regex("^i[1-9] = item\\(").containsMatchIn(it) }.map(::texts)
             if (items.isNotEmpty()) return (texts(line).getOrNull(1)?.let { start -> items.single { it[0] == start } } ?: items.first())[2]
-            val steps = Regex("\\[(.*)]").find(line)?.groupValues?.get(1)?.let(::texts).orEmpty()
-            val start = if (line.startsWith("control = parts(")) 0 else texts(line.substringAfterLast(']')).firstOrNull()?.let(steps::indexOf) ?: steps.lastIndex
             // The caption of a walk is the first sentence of its line (the longer telling of 2026-12-04, T5).
-            return texts(lines.single { it.startsWith("say${start + 1} = ") }).single().split(Regex("(?<=[.!?…]) ")).first()
+            return texts(lines.single { it.startsWith("say1 = ") }).single().split(Regex("(?<=[.!?…]) ")).first()
         }
         private fun texts(line: String) = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(line).map { it.groupValues[1] }.toList()
     }

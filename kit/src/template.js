@@ -126,16 +126,33 @@ export function walkFaults(kept, walk) {
   const control = held && read.lines.find((line) => line.name === held.name && line.tree?.k === "call");
   const steps = control && held.told?.includes(control.tree.name) ? held.walk(control.tree, contextOf(read, new Set())) : 0;
   if (steps > walk.steps) faults.push(`${held.name}: the walk has ${steps} steps, and its cap for this listener is ${walk.steps}. Join two steps into one, and keep each link of the reasoning`);
+  if (steps && walk.questions !== undefined) faults.push(...questionFaults(read.lines.filter((one) => narration && one.tree && entryNamed(ready, one.name) === narration), walk.questions));
   // A child line has the sentences of its listener (the longer telling of 2026-12-04), so its repair keeps them.
   const shape = walk.sentences ? `${walk.sentences} short sentences of at most ${walk.say} characters in all` : `one sentence of at most ${walk.say} characters`;
   for (const line of read.lines.filter((one) => narration && one.tree && entryNamed(ready, one.name) === narration)) {
     const text = JSON.parse(line.raw.slice(line.raw.indexOf("=") + 1)), length = [...text].length, count = sentenceCount(text);
     if (length > walk.say) faults.push(`${line.name}: the line has ${length} characters, and its cap for this listener is ${walk.say}. ` +
       `Write it again as ${shape}: keep the link of the reasoning, and leave a detail out`);
-    else if (count < (walk.least ?? 1)) faults.push(`${line.name}: the line has ${count} ${count === 1 ? "sentence" : "sentences"}, and a step for this listener is ` +
+    else if (steps && count < (walk.least ?? 1)) faults.push(`${line.name}: the line has ${count} ${count === 1 ? "sentence" : "sentences"}, and a step for this listener is ` +
       `${walk.sentences} short sentences, never fewer than ${walk.least}. Write it again as ${walk.sentences} short sentences: one says the link of the reasoning, ` +
       "and each other one adds a new thought or one more concrete detail of the picture");
   }
+  return faults;
+}
+
+/**
+ * The faults of the questions of a child walk (the telling research of 2026-12-04, F): at most `most` questions, never as the first sentence
+ * of the walk and never as its last, so the next sentence always answers a question. The app does not hear the child, so no question waits.
+ */
+function questionFaults(lines, most) {
+  const said = lines.map((line) => [line.name, JSON.parse(line.raw.slice(line.raw.indexOf("=") + 1))])
+    .sort(([one], [two]) => Number(one.replace(/\D/gu, "")) - Number(two.replace(/\D/gu, "")))
+    .flatMap(([name, text]) => text.split(/(?<=[.!?…])\s+/u).map((sentence) => [name, sentence]));
+  const asked = said.map(([name, sentence], index) => ({ name, index, question: /\?["'»”’)]*$/u.test(sentence) })).filter((one) => one.question), faults = [];
+  if (asked[0]?.index === 0) faults.push(`${asked[0].name}: the walk starts with a question. Start with the link of the reasoning, and write the question again as a plain sentence`);
+  for (const one of asked.slice(most)) faults.push(`${one.name}: the walk has ${asked.length} questions, and this listener gets at most one, which the next sentence answers. Write this question again as a plain sentence`);
+  const last = asked.at(-1);
+  if (last?.index === said.length - 1 && asked.indexOf(last) < most) faults.push(`${last.name}: the last sentence of the walk is a question with no answer after it. Write it again as a plain sentence that ties the end of the chain to the first picture`);
   return faults;
 }
 
