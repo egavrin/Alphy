@@ -110,7 +110,7 @@ class PhoneLongWalkWorkflowTest {
                 fixture.launch().use { scenario ->
                     val model = checkNotNull(fixture.model)
                     robot.startPhone(scenario, model, audio)
-                    val listen = Thread { soundedOf(model, sounded) }.apply { isDaemon = true; start() }
+                    val listen = Thread { soundedOf(model, sounded, KNOWN) }.apply { isDaemon = true; start() }
                     audio.say(parts, "Алфи.")
                     robot.waitUntil { model.phone.state == TalkState.LISTEN }
                     audio.say(parts, SCREEN_REQUEST)
@@ -122,21 +122,6 @@ class PhoneLongWalkWorkflowTest {
         } finally { localRecord("long-walk-$name", log) }
     }
 
-    /** Each sentence at its first sound: the speech of the engine starts anew with a reply and grows by each sentence that starts. */
-    private fun soundedOf(model: ShellViewModel, sounded: MutableList<String>) {
-        var last = ""
-        try {
-            while (true) {
-                val speech = model.phone.speech
-                if (speech != last) {
-                    val added = if (last.isNotEmpty() && speech.startsWith(last)) speech.removePrefix(last) else speech
-                    sounded += KNOWN.filter { it in added }.sortedBy { added.indexOf(it) }
-                    last = speech
-                }
-                Thread.sleep(20)
-            }
-        } catch (_: InterruptedException) {}
-    }
 
     private companion object {
         /** The follow window of the owner's decision of 2026-12-03: a resume after the name alone comes before it ends. */

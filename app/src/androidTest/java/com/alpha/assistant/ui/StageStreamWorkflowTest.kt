@@ -40,6 +40,7 @@ import com.alpha.assistant.voice.FakeLiveTransport
 import com.alpha.assistant.voice.LiveProtocol
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -801,8 +802,19 @@ internal class StreamTalk(private val templates: List<Streamed>, private val pla
         }
         val stage = request.generationStage
         if (stage == APP_FILE_TEMPLATE) {
-            val index = calls.count { it.generationStage == APP_FILE_TEMPLATE }
-            calls += request
+            // The early call of a later request (B3) takes the next template, except for a refine: the routing step stops it, and the
+            // change call gets that template.
+            // The early call and the routing call of one request run on two threads, so their bookkeeping holds one lock.
+            val index = synchronized(this) {
+                val overShown = "\nWidget brief: \n" in request.turns.last().text && served > 0
+                // An early call past the scripted templates is one that the routing step stops, so it gets nothing.
+                if (overShown && (refined || served >= templates.size)) null else {
+                    if (!overShown) refined = false
+                    calls += request
+                    if (overShown) earlyOpen = true
+                    served++
+                }
+            } ?: awaitCancellation()
             return templates[index].send(emit)
         }
         if (stage != null) {
@@ -812,7 +824,7 @@ internal class StreamTalk(private val templates: List<Streamed>, private val pla
         }
         routed += request
         routes.getOrNull(routings++)?.await()
-        emit(CloudEvent.RoundComplete(when (request.decisionContext?.originalUserTurn?.text) {
+        val reply = when (request.decisionContext?.originalUserTurn?.text) {
             SCREEN_REQUEST -> JSONObject(chatDecision("screen", SCREEN_TEXT, SCREEN_BRIEF)).put("show", true).toString()
             "Сделай калькулятор чаевых" -> chatDecision("create", "Готово.", "Make the app")
             TemplateTalk.CHANGE_REQUEST -> chatDecision("refine", "Готово.", TemplateTalk.CHANGE_BRIEF)
@@ -824,8 +836,20 @@ internal class StreamTalk(private val templates: List<Streamed>, private val pla
             CLOSE_REQUEST -> chatDecision("close", CLOSE_TEXT)
             AS_TABLE_REQUEST -> JSONObject(chatDecision("refine", "Показываю таблицей.", "The planets as a table")).put("family", "data").toString()
             else -> chatDecision("answer", "Fixture response")
-        }, false))
+        }
+        val refine = JSONObject(reply).optString("kind") == "refine"
+        synchronized(this) {
+            if (refine && earlyOpen) served--
+            refined = refine && !earlyOpen
+            earlyOpen = false
+        }
+        emit(CloudEvent.RoundComplete(reply, false))
     }
+    @Volatile private var served = 0
+    /** An early call over a shown screen took a template, and the routing call has not decided yet. */
+    @Volatile private var earlyOpen = false
+    /** The routing call decided a refine with no early call open, so an early call before its change call gets nothing. */
+    @Volatile private var refined = false
 
     /** The step after the step in the shown-screen line of [request], as the routing model reads «Дальше». */
     private fun nextStep(request: CloudRequest): String =

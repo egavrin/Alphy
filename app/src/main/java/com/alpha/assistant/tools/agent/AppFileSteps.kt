@@ -150,7 +150,9 @@ internal sealed interface AppFileOutcome {
      * [taken]: the change reply takes a ready screen as a new app, with no revision of the stored app.
      */
     class Clean(val appFile: String, val definition: JSONObject, val calls: Int, val state: String? = null,
-        val frame: StagePreviewFrame? = null, val narration: Deferred<String?>? = null, val taken: Boolean = false) : AppFileOutcome
+        val frame: StagePreviewFrame? = null, val narration: Deferred<String?>? = null, val taken: Boolean = false,
+        /** The ready screen that a template call took for a new screen, or null (B2). */
+        val entry: String? = null) : AppFileOutcome
     class Outside(val word: String) : AppFileOutcome
     /** [reason] is a reason of the trace detail fallback:<reason>. */
     class Fallback(val reason: String) : AppFileOutcome
@@ -175,7 +177,9 @@ internal class ScreenRun(val early: Deferred<AppFileOutcome>? = null, val templa
     /** The preview key of the frames of [early] (EarlyPlan.key), which the run goes on with. */
     val earlyKey: String? = null,
     /** The take line of a ready screen that the routing step named as its view (views spec 7.4): the run compiles it with no model call. */
-    val taken: String? = null) {
+    val taken: String? = null,
+    /** The view of the routing decision of a new screen ("" for a drawn screen), or null when no routing step decided it (B2). */
+    val view: String? = null) {
     @Volatile var narration: Deferred<String?>? = null
 }
 
@@ -445,7 +449,7 @@ internal class AppFileSteps(
             kept != null && (repaired || compilation.faults.isEmpty()) ->
                 if (stored != null && compilation.taken != null) AppFileOutcome.Clean(kept, definitionOf(compilation), calls, null, compilation.frame, taken = true)
                 else if (kept == stored?.appFile) AppFileOutcome.Fallback(AppFileNames.EMPTY)
-                else AppFileOutcome.Clean(kept, definitionOf(compilation), calls, compilation.state, compilation.frame)
+                else AppFileOutcome.Clean(kept, definitionOf(compilation), calls, compilation.state, compilation.frame, entry = compilation.taken)
             repaired || compilation.tooLong -> AppFileOutcome.Fallback(AppFileNames.TEMPLATE_WHOLE)
             else -> null
         }
@@ -557,7 +561,11 @@ internal suspend fun routeAppFile(
         var check: String? = null
         val steps = appFileSteps(checkNotNull(appFileCall))
         val outcome = screen?.taken?.let { steps.taken(it) }
-            ?: screen?.early?.let { earlyOutcome(it, checkActive) }
+            ?: screen?.early?.let { earlyOutcome(it, checkActive) }?.let { early ->
+                // B2: an early screen that took a ready screen of another subject than the routing view goes, and the template call runs.
+                val entry = (early as? AppFileOutcome.Clean)?.entry
+                if (entry != null && screen.view != null && entry != screen.view) { android.util.Log.i("AlphyShell", "early drop reason=subject"); null } else early
+            }
             ?: screen?.template?.let { steps.screen(it, request.prompt, checkNotNull(planStep), screen.preview, screen.data, screen.check, screen.library) }
             ?: steps.plan(request.prompt, checkNotNull(planStep))
         // Only an accepted screen keeps the call of its narration: each other end cancels it.

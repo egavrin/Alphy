@@ -178,7 +178,10 @@ internal fun ShellRobot.startPhone(scenario: ActivityScenario<CloudTestActivity>
 /** A tap on the status line of the strip, as the person taps it to stop a reply (E8). */
 internal fun ShellRobot.tapStatus(scenario: ActivityScenario<CloudTestActivity>) {
     var done = false
-    scenario.onActivity { activity ->
+    // No wait for an idle main thread: the animation of the thinking strip can keep it busy for minutes.
+    androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync {
+        val activity = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+            .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).filterIsInstance<CloudTestActivity>().firstOrNull() ?: return@runOnMainSync
         val node = nodes(activity).firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "dialogue_strip_status" }
         done = node?.config?.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true
     }
@@ -200,3 +203,19 @@ internal fun phoneSetup(audio: FakeLiveAudio, parts: ScriptedParts, decisions: D
     timing: PhoneTiming = PhoneTiming(followMs = 2_000, listenMs = 2_000), endpoints: com.alpha.assistant.cloud.Endpoints =
         com.alpha.assistant.cloud.Endpoints.PRODUCTION) =
     PhoneVoiceSetup({ audio }, { parts }, decisions, timing, endpoints)
+
+/** Each of [known] at its first sound, until the thread is interrupted: the speech of the engine grows by each sentence that starts. */
+internal fun soundedOf(model: ShellViewModel, sounded: MutableList<String>, known: List<String>) {
+    var last = ""
+    try {
+        while (true) {
+            val speech = model.phone.speech
+            if (speech != last) {
+                val added = if (last.isNotEmpty() && speech.startsWith(last)) speech.removePrefix(last) else speech
+                sounded += known.filter { it in added }.sortedBy { added.indexOf(it) }
+                last = speech
+            }
+            Thread.sleep(20)
+        }
+    } catch (_: InterruptedException) {}
+}

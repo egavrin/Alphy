@@ -97,7 +97,7 @@ internal data class LibraryFound(val entries: List<LibraryEntry>, val source: St
 }
 
 /** A started search (fix list 4, K1): the ranked list of the vectors, and the word match, which needs no model and is ready at once. */
-internal class LibraryQuery(val search: Deferred<LibraryFound>, val words: Deferred<LibraryFound>)
+internal class LibraryQuery(val search: Deferred<LibraryFound>, val words: Deferred<LibraryFound>, val text: String = "")
 
 /** The vectors of the search: the embedding model of the app (SemanticRuntime), or a fake of a test. A failure is SemanticUnavailable. */
 internal interface LibraryVectors {
@@ -299,7 +299,7 @@ internal class LibrarySearch(
         fun start(context: Context, request: String): LibraryQuery {
             val search = scope.async { get(context) }
             return LibraryQuery(scope.async { search.await().found(request, scenes = true) },
-                scope.async { LibraryFound(search.await().words(request, scenes = true), LibraryFound.WORDS) })
+                scope.async { LibraryFound(search.await().words(request, scenes = true), LibraryFound.WORDS) }, request)
         }
 
         /**
