@@ -115,6 +115,11 @@ data class CloudRequest(
      */
     val telling: String = "",
     /**
+     * The walk of the listener of a spoken request (AppFilePrompt.walk), or null for a typed one: the answer step checks a spoken answer with
+     * no screen by it and sends one repair call for its faults (the telling rules of 2026-12-04, G9).
+     */
+    val tellingWalk: TellingWalk? = null,
+    /**
      * A call with no reasoning at all, on a wire that has such a level: the template call of the explain family, which the model check
      * measured at that level (docs/superpowers/specs/2026-11-30-svg-pictures-design.md, S9). The data family keeps the low level.
      */
@@ -1332,7 +1337,14 @@ The user reviews and approves the plan before any device action.
                 historySize + answerInstructions.length + answerContext.length)
             provenance = if(answerBody.usesMemory) MessageProvenance.MEMORY_DERIVED else inputProvenance
             val answerLimits = StreamLimits(ChatToolReply.MAX_TEXT, allowTools = false, stage = CompletionStage.ANSWER)
-            val answer = wire.complete(key,answerBody.body,answerLimits,session) { if (!weather) emit(CloudEvent.AnswerFragment(it, provenance)) }
+            val first = wire.complete(key,answerBody.body,answerLimits,session) { if (!weather) emit(CloudEvent.AnswerFragment(it, provenance)) }
+            // G9: a spoken answer is the walk that a child hears with no screen, so its faults of the rules of telling get one repair call.
+            val faults = request.tellingWalk?.takeIf { request.spokenContext != null && !weather }?.let { TellingCheck.faults(first.text, it) }.orEmpty()
+            val answer = if (faults.isEmpty()) first else {
+                currentCoroutineContext().ensureActive()
+                val repair = JSONArray(answerMessages.toString()).put(message(CloudTurn("assistant", first.text))).put(message(CloudTurn("user", TellingCheck.repairText(faults))))
+                wire.complete(key, completionBody(repair), answerLimits, session) {}.takeIf { it.text.isNotBlank() } ?: first
+            }
             try {
                 accept(decision.copy(text = answer.text), answerScreen)
             } catch (failure: CloudFailure) {

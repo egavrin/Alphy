@@ -223,7 +223,8 @@ Choose answer with search none for a question about these turns.
         "This text is spoken aloud. Follow the rules of telling. The first sentence gives the direct answer in plain words. For a question why or how, " +
         "then explain why in 2 to 6 short sentences, one link in each, at most 900 characters in all, unless the rules of telling give the listener more room, " +
         "with no list, no markdown, and no source number " +
-        "inside a sentence. For a plain fact, stop after one or two sentences."
+        "inside a sentence. When the rules of telling give a step more sentences, write the direct answer as its own paragraph and each step as its own paragraph, with the number of sentences that the rules of telling give a step. " +
+        "For a plain fact, stop after one or two sentences."
     /**
      * The answer step of a spoken request with a shown screen gets that screen as the turn before its data. The live check of 2026-11-22 found
      * that a question about the screen got a text that asked for a screenshot, because the answer step did not see the screen.

@@ -149,14 +149,15 @@ export async function bundle() {
  * templateRestTask is the task text of the call for the missing lines of a template call that stopped early, with {{task}} and {{plan}}.
  * templateData is the section of the template call of the data family (block 2 plan, D1): it shares the repair, change, and rest task texts.
  * dataHead is the source of the pattern of the first line of a data form (src/ready.js DATA_HEAD). pictureLevels is the level text of each mode (prompt.js LEVELS).
- * templatePhotos is the host line of a spoken screen that may show web photos: it offers the template photos (templates/photos.js).
+ * templatePhotos is the host line of a spoken screen that may show web photos: it offers the template photos (templates/photos.js). walks is
+ * the walk of each listener (src/form-base.js WALKS): the host checks a spoken answer with no screen by it (TellingCheck.kt).
  */
 export const promptAsset = () => ({ system: PROMPT.System, repair: PROMPT.Repair, dialogue: PROMPT.Dialogue, change: PROMPT.Change,
   repairTask: repairText({ task: "{{task}}", plan: "{{plan}}", faults: ["{{faults}}"] }), changeTask: changeText({ request: "{{request}}", plan: "{{plan}}" }),
   template: PROMPT.Template, templateLibrary: PROMPT["Template library"], templatePhotos: PROMPT["Template photos"], templateRepairTask: templateRepairText({ task: "{{task}}", plan: "{{plan}}", faults: ["{{faults}}"] }),
   templateChangeTask: templateChangeText({ request: "{{request}}", plan: "{{plan}}" }), templateRestTask: templateRestText({ task: "{{task}}", plan: "{{plan}}" }),
   templateHead: TEMPLATE_HEAD.source, templateData: PROMPT["Template data"], dataHead: DATA_HEAD.source, pictureLevels: LEVELS,
-  telling: Object.fromEntries(Object.keys(WALKS).map((key) => [key, tellingText(key)])), templateTelling: Object.fromEntries(Object.keys(WALKS).map((key) => [key, templateTellingText(key)])) });
+  walks: WALKS, telling: Object.fromEntries(Object.keys(WALKS).map((key) => [key, tellingText(key)])), templateTelling: Object.fromEntries(Object.keys(WALKS).map((key) => [key, templateTellingText(key)])) });
 
 /** The plan files of a directory. */
 export const plansIn = (directory) => readdirSync(directory).filter((name) => name.endsWith(".plan")).map((name) => join(directory, name));

@@ -67,10 +67,12 @@ test("svg pictures: the task text of a screen call carries the level of drawing 
 
 test("prompt.json (task 1): it holds each section of prompt.md and the two templates, and a filled template is the text that the model check sends", () => {
   const asset = promptAsset();
-  expect(Object.keys(asset)).toEqual(["system", "repair", "dialogue", "change", "repairTask", "changeTask", "template", "templateLibrary", "templatePhotos", "templateRepairTask", "templateChangeTask", "templateRestTask", "templateHead", "templateData", "dataHead", "pictureLevels", "telling", "templateTelling"]);
+  expect(Object.keys(asset)).toEqual(["system", "repair", "dialogue", "change", "repairTask", "changeTask", "template", "templateLibrary", "templatePhotos", "templateRepairTask", "templateChangeTask", "templateRestTask", "templateHead", "templateData", "dataHead", "pictureLevels", "walks", "telling", "templateTelling"]);
+  // The host checks a spoken answer with no screen by the walk of its listener (TellingCheck.kt, G9).
+  expect(asset.walks).toEqual(WALKS);
   expect([asset.system, asset.repair, asset.dialogue, asset.change, asset.template]).toEqual([SECTIONS.System, SECTIONS.Repair, SECTIONS.Dialogue, SECTIONS.Change, SECTIONS.Template]);
   // templateHead is the source of the pattern of a first line, not a text of the prompt, so it is short. pictureLevels holds a text for each level.
-  const { templateHead, dataHead, templateLibrary, pictureLevels, telling, templateTelling, ...texts } = asset;
+  const { templateHead, dataHead, templateLibrary, pictureLevels, walks, telling, templateTelling, ...texts } = asset;
   expect(templateLibrary).toBe(SECTIONS["Template library"]);
   expect(templateHead).toBe(TEMPLATE_HEAD.source);
   expect(new RegExp(dataHead).test('chart("T", lang="en")') && !new RegExp(dataHead).test('scene("T", lang="en")')).toBe(true);
@@ -370,13 +372,13 @@ test("T3, T4, T4a, T7: the rules give the direct answer first, then each link, n
   // T4a: a small child hears no term in the direct answer and one picture of its life from the first step on, and an adult a plain explanation of each term.
   for (const key of ["child4", "child7"]) {
     expect([key, fitOf(key)]).toEqual([key, expect.stringContaining("No term in the direct answer")]);
-    expect([key, fitOf(key)]).toEqual([key, expect.stringContaining("in the first step, and bring the same picture back in at least two later steps")]);
+    expect([key, fitOf(key)]).toEqual([key, expect.stringContaining("Name it in the first step and say how it is like the thing of the question. Bring the same comparison back by its name in at least two later steps, and end the walk on it")]);
   }
   expect(fitOf("child4")).toContain("No other term and no other word of science for what happens");
   expect(fitOf("child7")).toContain("also no word of science for what happens there");
   // The direct answer is one plain sentence with no detail, so a term of an older listener comes there only with its meaning in the same sentence.
   for (const key of ["teen", "adult"]) {
-    expect([key, fitOf(key)]).toEqual([key, expect.stringContaining("one plain explanation at its first use")]);
+    expect([key, fitOf(key)]).toEqual([key, expect.stringContaining(key === "teen" ? "Each new term gets a short plain gloss in the same sentence at its first use" : "one plain explanation at its first use")]);
     expect([key, fitOf(key)]).toEqual([key, expect.stringContaining("In the direct answer, a term comes only when the same sentence says in plain words what it means")]);
   }
   // The last link reaches what the question asks, so no walk stops one step before its answer.
@@ -393,12 +395,12 @@ test("T3, T4, T4a, T7: the rules give the direct answer first, then each link, n
 // hears 3, and a teenager and an adult keep one sentence in each step.
 test("T1, T2, T3: the part of each listener gives the sentences of a step, and teen and adult keep one sentence", () => {
   const asset = promptAsset(), child4 = fitOf("child4"), child7 = fitOf("child7");
-  for (const part of ["A step is 4 short sentences, and never fewer than 3", "at least 4 when the topic has them: never join links or drop a step",
-    "at most one small invitation that needs no answer", "The last sentence of the walk brings back the first picture",
-    "except one repeat of the key thought in the last step", "about 45 to 60 seconds"]) expect([part, child4.includes(part)]).toEqual([part, true]);
+  for (const part of ["A step is 4 short sentences, and never fewer than 3", "Never join links or drop a step",
+    "at most one small invitation that needs no answer", "and end the walk on it",
+    "The last step says the key thought again in one sentence", "about 50 to 65 seconds"]) expect([part, child4.includes(part)]).toEqual([part, true]);
   // No word of science as a class, not as a list of words: a name of a substance, a gas, a tiny part, a force, or a process.
   expect(child4).toContain("no name of a substance, a gas, a tiny part that the eye cannot see, a force, or a process");
-  for (const part of ["A step is 3 short sentences", "at most one small invitation that needs no answer", "one or two real terms may come"]) expect([part, child7.includes(part)]).toEqual([part, true]);
+  for (const part of ["A step is 3 short sentences", "at most one small invitation that needs no answer", "At most two real terms in the whole telling"]) expect([part, child7.includes(part)]).toEqual([part, true]);
   expect(child7).not.toContain("4 short sentences");
   // The shared rules let the part of the listener give a step more sentences, and the truth and the direct answer always hold.
   expect(TELLING).toContain("a step is one sentence after the direct answer, unless the part of the listener gives a step more sentences");
@@ -426,33 +428,33 @@ test("T9: a spoken answer with no screen gives a child the room of its telling, 
 test("A to I: the rules of telling carry the research rules of each listener, and the flat bans of terms and questions are gone", () => {
   const child4 = fitOf("child4"), child7 = fitOf("child7"), has = (text, parts) => parts.map((part) => [part, text.includes(part)]);
   const all = (parts) => parts.map((part) => [part, true]);
-  // A: the direct answer holds a real cause. F: a question only where the part of the listener permits it, and it gets its answer.
+  // A: the direct answer holds a real cause. F: a question only where the part of the listener asks for it, and it gets its answer.
   const shared = ["in one plain sentence that holds a real cause, never the question again in other words",
-    "Ask the listener a question only when the part of the listener permits it, and then answer it yourself", "a teaching question"];
+    "Ask the listener a question only when the part of the listener asks for it, and then answer it yourself", "a teaching question"];
   expect(has(TELLING, shared)).toEqual(all(shared));
   expect(TELLING).not.toContain("a fixed ending, a question to the listener");
   // B, E, F for both children: what happens and never a purpose or a wish, no new word as the explanation, nothing off the line of the cause,
   // the repeat in the same words, and a question that the next sentence answers, since the app does not hear the child.
   const children = ["Explain each thing by what happens, never by what it is for", "never wants, plans, tries, or feels", "never gives it a wish",
     "A new word is never the explanation", "Never add a fact, a joke, or a second comparison that is not on the line of the cause",
-    "in the same words as before, not in other words", "the app does not hear the child", "no quiz", "no question such as do you remember"];
+    "with the same words as the sentence that said it first, not in other words", "the app does not hear the child", "no quiz", "no question such as do you remember"];
   for (const [key, fit] of [["child4", child4], ["child7", child7]]) {
     expect([key, has(fit, children)]).toEqual([key, all(children)]);
     expect([key, has(fit, ["Never ask the child a question", "no term in the steps"])]).toEqual([key, [["Never ask the child a question", false], ["no term in the steps", false]]]);
   }
   // C, D, F, G for a small child.
   const small = ["one idea in one clause of about 5 to 8 words", "the doer comes first and does the action", "everyday words of the home",
-    "a small ordinary thing that does one job", "at most one real word that is new to the child", "and the last sentence says it again",
-    "one teaching question about a cause", "never in the first sentence of the walk and never as the last sentence: the next sentence answers it at once",
+    "one small ordinary thing that does one job", "at most one real word that is new to the child", "and the last sentence of the walk says that word again",
+    "ask exactly one teaching question about a cause", "never in the first sentence of the walk and never as the last sentence: the next sentence answers it at once",
     "no pause for an answer, no praise, no request to answer", "speak as I, calmly and warmly", "no baby words and no wrong grammar"];
   expect(has(child4, small)).toEqual(all(small));
   // C, D, F, G for a child of 7 to 10.
-  const middle = ["at most two clauses", "a part with because or when comes second", "one or two real terms may come", "the next sentence uses it again",
-    "where the picture stops being true", "this is a simple picture, and the full story has more parts", "one question about what happens in the next step, never in the first sentence of the walk and never as the last sentence",
+  const middle = ["at most two clauses", "a part with because or when comes second", "At most two real terms in the whole telling", "the next sentence uses it again",
+    "where the comparison stops being true", "this is a simple picture, and the full story has more parts", "ask exactly one question about what happens in the next step, never in the first sentence of the walk and never as the last sentence",
     "never the voice for a small child", "never say again a thing that a child of this age knows"];
   expect(has(child7, middle)).toEqual(all(middle));
   // H: a teenager and an adult.
-  const teen = ["Name the parts first, then tell the chain of causes in its order", "one worked concrete case before the general relation",
+  const teen = ["Name the parts first, then tell the chain of causes in its order", "one worked concrete case with a real place, time, or number before the general relation",
     "call it a model and say where it stops being true", "Give reasons, not orders", "Never praise the question", "never use a diminutive word",
     "never end with a moral", "Never make a thing simpler until it is false"];
   expect(has(fitOf("teen"), teen)).toEqual(all(teen));
@@ -461,4 +463,45 @@ test("A to I: the rules of telling carry the research rules of each listener, an
   expect(has(fitOf("adult"), adult)).toEqual(all(adult));
   // No list of topics and no offer of more depth: the owner keeps these out of the rules.
   for (const [key, fit] of LISTENERS.map(([, one, , text]) => [one, text])) expect([key, /season|soil|fall faster|more depth|more detail\?/i.test(fit)]).toEqual([key, false]);
+});
+
+// The telling rules of 2026-12-04, round 3 (goals G1 to G8 from model check 2): the length by steps, a comparison that is carried, a required
+// question, terms after plain words, no purpose words, a repeat in the same words, a direct answer with its cause, and no filler sentence.
+test("G1 to G8: the rules of each child carry the steps, the comparison, the question, the terms, and the repeat, and a teen gets a gloss", () => {
+  const child4 = fitOf("child4"), child7 = fitOf("child7"), has = (text, parts) => parts.map((part) => [part, text.includes(part)]);
+  const all = (parts) => parts.map((part) => [part, true]);
+  // G7: the direct answer says what makes it happen, not only what sets it off, and no purpose word.
+  const shared = ["never only the thing that sets it off, and never with a word of purpose"];
+  expect(has(TELLING, shared)).toEqual(all(shared));
+  const children = [
+    // G2: one comparison that works like the thing, named in step 1, back by its name in two later steps, and the end.
+    "a thing at home, in the yard, or in play that works like the thing of the question, never only a place where the thing is",
+    "Bring the same comparison back by its name in at least two later steps, and end the walk on it",
+    // G5: no help, need, let, or so that, also mild and in the direct answer, with the replacement form in words.
+    "Never say that a thing helps, needs, lets, or tries to do a thing, and never say that it does a thing so that a thing happens, also not in a mild form and also not in the direct answer",
+    "In place of X helps Y do Z, say that with X, Y does Z, or that X gives Y what Y uses",
+    // G6: the repeat at the end in the same words.
+    "The last step says the key thought again in one sentence, with the same words as the sentence that said it first",
+    // G8: no sentence off the causal chain.
+    "never a sentence about what else the thing can do or where else it can be",
+    // G1: the time with the direct answer, and the word figure from the measured voice (about 130 words a minute).
+    "The whole telling with the direct answer takes about 50 to 65 seconds to say aloud, which is about 100 to 130 words after the direct answer"];
+  // G1, G2 after model check 3: a spoken answer names the comparison in its first step, and its steps have the sentences of a step.
+  children.push("In a spoken answer with no screen, the first paragraph after the direct answer is the first step, and it names the comparison");
+  for (const [key, fit] of [["child4", child4], ["child7", child7]]) expect([key, has(fit, children)]).toEqual([key, all(children)]);
+  // G1 and G3 for a small child: 5 or 6 steps by real links, and one teaching question as a requirement.
+  const small = ["For a question how or why, use 5 or 6 steps when the reasoning has that many links: split a big link into two real links",
+    "never pad a step with a detail that is not a link", "For a question how or why, ask exactly one teaching question about a cause",
+    // G4: one new word said again in the last sentence, and no class word for tiny parts.
+    "never as tiny bits, grains, or particles that the eye cannot see", "and the last sentence of the walk says that word again"];
+  expect(has(child4, small)).toEqual(all(small));
+  const middle = ["For a question how or why, use 4 to 6 steps", "For a question how or why, ask exactly one question about what happens in the next step",
+    "Each term comes only after a sentence in plain words that says what it is, never as the first words about it"];
+  expect(has(child7, middle)).toEqual(all(middle));
+  for (const [key, fit] of [["child4", child4], ["child7", child7]]) expect([key, has(fit, ["You may ask", "at least 4 when the topic has them"])]).toEqual([key, [["You may ask", false], ["at least 4 when the topic has them", false]]]);
+  // G4: a teenager gets the gloss in the same sentence, and a worked case on a screen and in a spoken answer.
+  const teen = ["Each new term gets a short plain gloss in the same sentence at its first use",
+    "Count as a term each word that a school book of science uses, also a common one, and give it the gloss too: the term, a comma, and a few plain words that say what it is",
+    "On a screen and in a spoken answer, give one worked concrete case with a real place, time, or number before the general relation"];
+  expect(has(fitOf("teen"), teen)).toEqual(all(teen));
 });

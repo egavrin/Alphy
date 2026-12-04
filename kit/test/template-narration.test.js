@@ -72,11 +72,17 @@ const said = (length, count = 1) => {
   const each = Math.floor((length - count + 1) / count);
   return Array.from({ length: count }, (_, index) => sentence(index < count - 1 ? each : length - (count - 1) * (each + 1))).join(" ");
 };
-/** A steps scene with count steps and a narration line of length characters and count sentences for each step. */
+/** The line of a step with its first sentence turned into a question of the same length: the one teaching question of a child walk (G3). */
+const asking = (line) => line.replace(".", "?");
+/**
+ * A steps scene with count steps and a narration line of length characters and count sentences for each step. A walk of lines of 2 or more
+ * sentences asks its one question in the first sentence of step 2, and its lines are alike, so the last step repeats the key thought (G3, G6).
+ */
 const walk = (count, length, sentences = 1) => {
   const steps = Array.from({ length: count }, (_, index) => `Шаг ${index + 1}`);
+  const line = (index) => (index === 1 && sentences > 1 ? asking(said(length, sentences)) : said(length, sentences));
   return file(['scene("Цепочка", lang="ru", palette="teal")', `control = steps("Шаг", ${JSON.stringify(steps)})`, 's1 = circle(150, 150, 40, "accent")',
-    's2 = text(150, 40, $/v, "ink", 14)', ...steps.map((_, index) => `say${index + 1} = ${JSON.stringify(said(length, sentences))}`)]);
+    's2 = text(150, 40, $/v, "ink", 14)', ...steps.map((_, index) => `say${index + 1} = ${JSON.stringify(line(index))}`)]);
 };
 /** The sentences of a step of the listener: 4 for a small child, 3 for a child of 7 to 10, and 1 for a teenager and an adult (the longer telling of 2026-12-04). */
 const shape = (listener) => WALKS[listener]?.sentences ?? 1;
@@ -85,11 +91,14 @@ const over = (name, length, listener) => {
   const { say, sentences } = WALKS[listener] ?? { say: 110 };
   return `${name}: the line has ${length} characters, and its cap for this listener is ${say}. Write it again as ${sentences ? `${sentences} short sentences of at most ${say} characters in all` : `one sentence of at most ${say} characters`}: keep the link of the reasoning, and leave a detail out`;
 };
+/** The fault of a child walk of a how or why screen with no question (G3 of 2026-12-04). */
+const NO_QUESTION = "say1: the walk has no question, and this listener gets one question that the next sentence answers. " +
+  "After the plain words of a link, write one sentence of a step as a question about the cause, and answer it in the next sentence";
 const step = (text, listener, plan = null) => compileStep({ text, plan, read: true, previous: null, cap: 65536, listener });
 
 test("T5: each listener has its walk: a count of steps and a length of a narration line", () => {
   // The longer telling of 2026-12-04 (T4): the caps of a child line are the caps that the accepted examples were told (their longest line had 225 characters).
-  expect(WALKS).toEqual({ child4: { steps: 8, say: 420, sentences: 4, least: 3, questions: 1 }, child7: { steps: 7, say: 340, sentences: 3, questions: 1 }, teen: { steps: 6, say: 125 }, adult: { steps: 6, say: 140 } });
+  expect(WALKS).toEqual({ child4: { steps: 8, say: 420, sentences: 4, least: 3, questions: 1, repeat: true }, child7: { steps: 7, say: 340, sentences: 3, questions: 1, repeat: true }, teen: { steps: 6, say: 125 }, adult: { steps: 6, say: 140 } });
 });
 
 test("T5: a walk at the caps of its listener is clean, and each line stays whole", async () => {
@@ -128,10 +137,10 @@ test("T5: a call with no listener, such as a data screen, checks the lines again
 });
 
 test("T5: the repair reply writes the long line again, and a long repair keeps the reply as it is", async () => {
-  const first = walk(3, 425, 4), fixed = `say2 = ${JSON.stringify(said(400, 4))}`;
+  const first = walk(3, 425, 4), fixed = `say1 = ${JSON.stringify(said(400, 4))}`;
   const repaired = await step(fixed, "child4", first);
-  expect(repaired.result.faults).toEqual([over("say1", 425, "child4"), over("say3", 425, "child4")]);
-  expect(repaired.result.kept.split("\n").filter((line) => line.startsWith("say"))).toEqual([`say1 = ${JSON.stringify(said(425, 4))}`, fixed, `say3 = ${JSON.stringify(said(425, 4))}`]);
+  expect(repaired.result.faults).toEqual([over("say2", 425, "child4"), over("say3", 425, "child4")]);
+  expect(repaired.result.kept.split("\n").filter((line) => line.startsWith("say"))).toEqual([fixed, `say2 = ${JSON.stringify(asking(said(425, 4)))}`, `say3 = ${JSON.stringify(said(425, 4))}`]);
 });
 
 test("the build leaves out a narration line of the wrong kind", async () => {
@@ -181,8 +190,9 @@ test("T5: the walk fixtures of the stage fit test are at the caps of a small chi
     expect([name, says]).toEqual([name, Array(count).fill(WALKS[listener].say)]);
     expect([name, WALKS[listener].steps]).toEqual([name, count]);
     const lines = text.split("\n").filter((line) => line.startsWith("say")).map((line) => JSON.parse(line.slice(line.indexOf("=") + 1)));
-    expect([name, lines.map((line) => line.split(/(?<=\.) /u).length)]).toEqual([name, Array(count).fill(shape(listener))]);
-    if (listener === "child4") expect([name, lines.map((line) => [...line.split(/(?<=\.) /u)[0]].length)]).toEqual([name, Array(count).fill(110)]);
+    // The child walk asks its one question in the first sentence of step 2 (G3).
+    expect([name, lines.map((line) => line.split(/(?<=[.?]) /u).length)]).toEqual([name, Array(count).fill(shape(listener))]);
+    if (listener === "child4") expect([name, lines.map((line) => [...line.split(/(?<=[.?]) /u)[0]].length)]).toEqual([name, Array(count).fill(110)]);
   }
 });
 
@@ -192,6 +202,7 @@ test("T1: a 4-sentence child4 line passes the walk check, and a line of fewer th
   expect((await step(walk(4, 160, 3), "child4")).result.faults).toEqual([]);
   const short = await step(walk(4, 80, 1), "child4"), faultOf = (index, count) => `say${index}: the line has ${count} ${count === 1 ? "sentence" : "sentences"}, and a step for this listener is 4 short sentences, ` +
     "never fewer than 3. Write it again as 4 short sentences: one says the link of the reasoning, and each other one adds a new thought or one more concrete detail of the picture";
+  // A walk of one-sentence steps is not in the shape of a child telling: it gets the floor, and no question or repeat check (G3).
   expect(short.result.faults).toEqual([1, 2, 3, 4].map((index) => faultOf(index, 1)));
   // The fault never takes a line: a reply that the repair does not fix stays as it is, and the voice says each line whole.
   expect([short.result.leftOut, short.result.kept]).toEqual([[], walk(4, 80, 1)]);
@@ -220,7 +231,7 @@ test("T6: a step name past its cap after the repair keeps the walk: the kit cuts
     '<circle cx="150" cy="145" r="9" fill="#EBDFCC"/>', '<path d="M160 145 H226" stroke="#F0A14A" stroke-width="7"/>', '<circle cx="245" cy="218" r="9" fill="#1E2B28"/>',
     '<text x="20" y="99" font-size="14" fill="#1E2B28">солнце</text>', '<text x="122" y="70" font-size="14" fill="#1E2B28">воздух</text>',
     ...[1, 2, 3, 4, 5].map((index) => `<g data-step="${index}">\n<circle cx="${40 * index}" cy="60" r="12" fill="#4C8DF6"/>\n</g>`), "</svg>"];
-  const names = ["Свет солнца", "Цвета света", "Воздух", "Синий свет", "Свет со всех сторон"], says = names.map(() => said(200, 4));
+  const names = ["Свет солнца", "Цвета света", "Воздух", "Синий свет", "Свет со всех сторон"], says = names.map((_, index) => (index === 1 ? asking(said(200, 4)) : said(200, 4)));
   const picture = file(['picture("Почему небо голубое", lang="ru", palette="blue")', `control = steps("Шаг", ${JSON.stringify(names)}, "Свет со всех сторон")`, ...svg,
     ...says.map((line, index) => `say${index + 1} = ${JSON.stringify(line)}`)]);
   for (const listener of ["child4", "adult"]) {
@@ -234,7 +245,7 @@ test("T6: a step name past its cap after the repair keeps the walk: the kit cuts
   // A scene: each line that compares $/v with a long name compares with the cut name, so its shape still shows at its step.
   const scene = file(['scene("Почему зимой холодно", lang="ru", palette="blue")', 'control = steps("Шаг", ["Наклон", "Низкое солнце", "Слабее греет", "Длинная ночь", "Холод"], "Холод")',
     's1 = circle(57, 65, 29, "sun")', 's2 = use("ring", 195, 159, 42, visible=$/v == "Низкое солнце")', 's3 = text(150, 280, "Земля", "ink", 15)',
-    ...[1, 2, 3, 4, 5].map((index) => `say${index} = ${JSON.stringify(said(160, 4))}`)]);
+    ...[1, 2, 3, 4, 5].map((index) => `say${index} = ${JSON.stringify(index === 2 ? asking(said(160, 4)) : said(160, 4))}`)]);
   const { result } = await step(scene, "child4");
   expect([result.faults, result.leftOut]).toEqual([["control: step 2 has 13 characters, and its cap is 12. Write it shorter, or keep at most 4 steps: their cap is 16"], []]);
   expect(result.kept).toContain('control = steps("Шаг", ["Наклон", "Низкое…", "Слабее греет", "Длинная ночь", "Холод"], "Холод")');
@@ -265,4 +276,31 @@ test("F: one self-answered question passes, and a second question, a question at
   }
   // Implementation choice: a teenager and an adult have no question in their rules, and the kit has no question check for them.
   for (const listener of ["teen", "adult"]) expect([listener, (await step(lines("Куда уходит вода?", "Что дальше?", "Как?"), listener)).result.faults]).toEqual([listener, []]);
+});
+
+// The telling rules of 2026-12-04, round 3: a child walk of a how or why screen asks exactly one question (G3), its last step says the key
+// thought again in the same words (G6), and a diagram that walks its parts with narration gets the floor and the question limits (G9).
+test("G3, G6, G9: a child walk needs one question and a repeat in the same words, and a diagram with narration gets the floor and the question limits", async () => {
+  const lines = (...texts) => file([...FAZA, ...texts.map((text, index) => `say${index + 1} = ${JSON.stringify(text)}`)]);
+  const plain = "Вода греется в чайнике. Она бежит вверх. Пар летит к окну. Окно мокнет.";
+  const asked = "Вода греется в чайнике. Куда она уходит? Она поднимается паром. Пар летит к окну.";
+  const other = "Солнце светит ярко. Птицы поют громко. Дети бегут домой. Наступает вечер.";
+  const unsaid = "say3: the last step says no key thought again in the same words. Say the key thought of the walk again in one sentence, " +
+    "with the same words as the sentence that said it first, not in other words";
+  for (const listener of ["child4", "child7"]) {
+    expect([listener, (await step(lines(plain, plain, plain), listener)).result.faults]).toEqual([listener, [NO_QUESTION]]);
+    expect([listener, (await step(lines(plain, asked, other), listener)).result.faults]).toEqual([listener, [unsaid]]);
+    // The faults never take a line.
+    expect([listener, (await step(lines(plain, asked, other), listener)).result.kept]).toEqual([listener, lines(plain, asked, other)]);
+  }
+  for (const listener of ["teen", "adult"]) expect([listener, (await step(lines("Вода греется.", "Пар летит.", "Окно мокнет."), listener)).result.faults]).toEqual([listener, []]);
+  const diagram = (...texts) => file(['scene("Гриб", lang="ru", palette="teal")', 'control = parts("Часть", [part("шляпка", 150, 60), part("ножка", 146, 200)])',
+    's1 = circle(150, 60, 40, "accent")', 's2 = rect(140, 100, 12, 100, "ink")', ...texts.map((text, index) => `say${index + 1} = ${JSON.stringify(text)}`)]);
+  const floor = (index) => `say${index}: the line has 1 sentence, and a step for this listener is 4 short sentences, never fewer than 3. Write it again as 4 short sentences: ` +
+    "one says the link of the reasoning, and each other one adds a new thought or one more concrete detail of the picture";
+  // Implementation choice: a diagram need not be a how or why question, so it needs no question and no repeat, but it gets the floor and the limits.
+  expect((await step(diagram("Шляпка гриба сверху.", "Ножка гриба внизу."), "child4")).result.faults).toEqual([floor(1), floor(2)]);
+  expect((await step(diagram(plain, plain), "child4")).result.faults).toEqual([]);
+  expect((await step(diagram(asked, asked), "child4")).result.faults).toEqual([
+    "say2: the walk has 2 questions, and this listener gets at most one, which the next sentence answers. Write this question again as a plain sentence"]);
 });

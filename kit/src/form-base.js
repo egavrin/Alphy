@@ -27,7 +27,7 @@ export const BUDGET = { title: 30, control: 28, caption: 110, option: 12, fewOpt
  * The longer telling of 2026-12-04: a child line has the sentences of its listener (sentences), and a small child never fewer than least. The
  * caps of a child line are the caps that the accepted examples of the owner were told (their longest line had 225 characters).
  */
-export const WALKS = { child4: { steps: 8, say: 420, sentences: 4, least: 3, questions: 1 }, child7: { steps: 7, say: 340, sentences: 3, questions: 1 }, teen: { steps: 6, say: 125 }, adult: { steps: 6, say: 140 } };
+export const WALKS = { child4: { steps: 8, say: 420, sentences: 4, least: 3, questions: 1, repeat: true }, child7: { steps: 7, say: 340, sentences: 3, questions: 1, repeat: true }, teen: { steps: 6, say: 125 }, adult: { steps: 6, say: 140 } };
 /**
  * A sign as the host shows it: never an emoji (C5). A sign with an emoji gives "", so the caller puts the number of the item or the first
  * letter of the name in its place. A word, a number, or a symbol such as "∅" stays.

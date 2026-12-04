@@ -2315,6 +2315,48 @@ class CloudWorkflowTest {
     }
 
     /**
+     * The telling rules of 2026-12-04, round 3 (G9): a spoken answer with no screen is the walk that a child hears, so it gets the checks of a
+     * walk. The answer step asks for the direct answer and each step as its own paragraph. A child answer with no question gets one repair
+     * call with the fault and the first answer, and the voice says the repaired answer. A clean answer and a typed answer get no repair call.
+     */
+    @Test fun aSpokenChildAnswerWithAFaultOfItsTellingGetsOneRepair() {
+        val settings = com.alpha.assistant.voice.VoiceSettings(app, ISOLATED_VOICE)
+        val before = settings.listener
+        settings.listener = com.alpha.assistant.voice.Listener.CHILD_4_6
+        val first = "Небо голубое, потому что воздух разбрасывает голубой свет.\n\nСвет идёт к нам от солнца. Он кажется белым. В нём много цветов.\n\n" +
+            "Воздух разбрасывает голубой свет. Свет летит во все стороны. Глаз видит его везде."
+        val fixed = "Небо голубое, потому что воздух разбрасывает голубой свет.\n\nСвет идёт к нам от солнца. Почему он кажется белым? В нём смешаны все цвета.\n\n" +
+            "Свет летит во все стороны. Глаз видит его везде. Воздух разбрасывает голубой свет сильнее всего."
+        fun told(answers: List<String>, spoken: Boolean): Pair<String, List<Request>> {
+            var next = 0
+            return Server { request, output ->
+                if (request.answering) output.answer(answers[minOf(next++, answers.size - 1)]) else output.classification(decision("Ответ."))
+            }.use { server ->
+                val text = Fixture(CloudChatProvider(deepSeek, Endpoints { server.url }, exaKey = { EXA_TEST_KEY })).use { fixture ->
+                    main { fixture.model.submitDraft(Draft("Почему небо голубое?"), search = true, spoken = spoken) }
+                    fixture.idle()
+                    assertEquals("complete", fixture.last.status)
+                    fixture.last.text
+                }
+                assertTrue(server.failures.toString(), server.failures.isEmpty())
+                text to server.requests.filter { it.answering }
+            }
+        }
+        try {
+            val (text, answering) = told(listOf(first, fixed), spoken = true)
+            assertEquals(fixed, text)
+            assertEquals(2, answering.size)
+            val instructions = answering[0].json.turns().first().second
+            assertTrue(instructions, "write the direct answer as its own paragraph and each step as its own paragraph" in instructions)
+            val repair = answering[1].json.turns()
+            assertEquals(first, repair[repair.size - 2].second)
+            assertTrue(repair.last().second, "step 1: the walk has no question" in repair.last().second)
+            assertEquals(1, told(listOf(fixed), spoken = true).second.size)
+            assertEquals(listOf(1, 1), listOf(told(listOf(first), spoken = false).second.size, told(listOf(first, fixed), spoken = false).second.size))
+        } finally { settings.listener = before }
+    }
+
+    /**
      * The owner's live check of 2026-11-22: «Что сейчас на экране» got a text that asked for a screenshot. The routing text chooses answer for
      * a question about the shown screen, and the answer step gets SHOWN_SCREEN as untrusted data with the rule to describe it in «ты».
      */

@@ -420,7 +420,7 @@ internal class AppFileSteps(
          * sentences of a step, or a question of a child walk.
          */
         val WALK_LINE_FAULT = Regex(
-            """^say\d*: the (?:line has \d+ (?:characters, and its cap|sentences?, and a step) for this listener|walk has \d+ questions|walk starts with a question|last sentence of the walk is a question)"""
+            """^say\d*: the (?:line has \d+ (?:characters, and its cap|sentences?, and a step) for this listener|walk has \d+ questions|walk has no question|walk starts with a question|last sentence of the walk is a question|last step says no key thought)"""
         )
         /** A narration line as the kit keeps it (template.js). */
         val NARRATION_LINE = Regex("""say(?:[1-9]\d*)? = .*""")

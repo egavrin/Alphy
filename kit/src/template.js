@@ -126,14 +126,18 @@ export function walkFaults(kept, walk) {
   const control = held && read.lines.find((line) => line.name === held.name && line.tree?.k === "call");
   const steps = control && held.told?.includes(control.tree.name) ? held.walk(control.tree, contextOf(read, new Set())) : 0;
   if (steps > walk.steps) faults.push(`${held.name}: the walk has ${steps} steps, and its cap for this listener is ${walk.steps}. Join two steps into one, and keep each link of the reasoning`);
-  if (steps && walk.questions !== undefined) faults.push(...questionFaults(read.lines.filter((one) => narration && one.tree && entryNamed(ready, one.name) === narration), walk.questions));
+  // A diagram with narration walks its parts as a how or why walk walks its steps, so it gets the checks of a told walk too (G9).
+  const walked = steps || (control?.tree.name === "parts" && held.told ? held.walk(control.tree, contextOf(read, new Set())) ?? 0 : 0);
+  const told = read.lines.filter((one) => narration && one.tree && entryNamed(ready, one.name) === narration)
+    .map((line) => [line.name, JSON.parse(line.raw.slice(line.raw.indexOf("=") + 1))]).sort(([one], [two]) => Number(one.replace(/\D/gu, "")) - Number(two.replace(/\D/gu, "")));
+  if (walked && walk.questions !== undefined && told.length) faults.push(...tellingFaults(told, walk, Boolean(steps)));
   // A child line has the sentences of its listener (the longer telling of 2026-12-04), so its repair keeps them.
   const shape = walk.sentences ? `${walk.sentences} short sentences of at most ${walk.say} characters in all` : `one sentence of at most ${walk.say} characters`;
   for (const line of read.lines.filter((one) => narration && one.tree && entryNamed(ready, one.name) === narration)) {
     const text = JSON.parse(line.raw.slice(line.raw.indexOf("=") + 1)), length = [...text].length, count = sentenceCount(text);
     if (length > walk.say) faults.push(`${line.name}: the line has ${length} characters, and its cap for this listener is ${walk.say}. ` +
       `Write it again as ${shape}: keep the link of the reasoning, and leave a detail out`);
-    else if (steps && count < (walk.least ?? 1)) faults.push(`${line.name}: the line has ${count} ${count === 1 ? "sentence" : "sentences"}, and a step for this listener is ` +
+    else if (walked && count < (walk.least ?? 1)) faults.push(`${line.name}: the line has ${count} ${count === 1 ? "sentence" : "sentences"}, and a step for this listener is ` +
       `${walk.sentences} short sentences, never fewer than ${walk.least}. Write it again as ${walk.sentences} short sentences: one says the link of the reasoning, ` +
       "and each other one adds a new thought or one more concrete detail of the picture");
   }
@@ -141,18 +145,31 @@ export function walkFaults(kept, walk) {
 }
 
 /**
- * The faults of the questions of a child walk (the telling research of 2026-12-04, F): at most `most` questions, never as the first sentence
- * of the walk and never as its last, so the next sentence always answers a question. The app does not hear the child, so no question waits.
+ * The faults of the telling of a child walk (the telling research of 2026-12-04, F, and round 3, G3 and G6), for its steps in order as
+ * [name, text] pairs. A how or why walk asks exactly walk.questions questions: none and more each get a repair, and a question is never the
+ * first sentence of the walk and never its last, so the next sentence always answers it. The app does not hear the child, so no question
+ * waits. With walk.repeat, the last step says a key thought again in the same words: 4 words in a row of an earlier sentence. The host makes
+ * the same check of a spoken answer with no screen (TellingCheck.kt), and the model check uses it for that path.
+ * Implementation choice: the question and the repeat are required only for a how or why walk (howWhy: a steps walk, not a diagram of parts)
+ * whose steps have the shape of a child telling (2 or more sentences each). A walk of one-sentence steps gets the floor of its listener.
  */
-function questionFaults(lines, most) {
-  const said = lines.map((line) => [line.name, JSON.parse(line.raw.slice(line.raw.indexOf("=") + 1))])
-    .sort(([one], [two]) => Number(one.replace(/\D/gu, "")) - Number(two.replace(/\D/gu, "")))
-    .flatMap(([name, text]) => text.split(/(?<=[.!?…])\s+/u).map((sentence) => [name, sentence]));
-  const asked = said.map(([name, sentence], index) => ({ name, index, question: /\?["'»”’)]*$/u.test(sentence) })).filter((one) => one.question), faults = [];
-  if (asked[0]?.index === 0) faults.push(`${asked[0].name}: the walk starts with a question. Start with the link of the reasoning, and write the question again as a plain sentence`);
-  for (const one of asked.slice(most)) faults.push(`${one.name}: the walk has ${asked.length} questions, and this listener gets at most one, which the next sentence answers. Write this question again as a plain sentence`);
-  const last = asked.at(-1);
-  if (last?.index === said.length - 1 && asked.indexOf(last) < most) faults.push(`${last.name}: the last sentence of the walk is a question with no answer after it. Write it again as a plain sentence that ties the end of the chain to the first picture`);
+export function tellingFaults(steps, walk, howWhy = true) {
+  const said = steps.flatMap(([name, text]) => text.split(/(?<=[.!?…])\s+/u).filter(Boolean).map((sentence) => [name, sentence]));
+  const required = howWhy && steps.every(([, text]) => text.split(/(?<=[.!?…])\s+/u).filter(Boolean).length > 1);
+  const questions = said.map(([name, sentence], index) => ({ name, index, question: /\?["'»”’)]*$/u.test(sentence) })).filter((one) => one.question), faults = [];
+  const most = walk.questions;
+  if (required && !questions.length && said.length) faults.push(`${steps[0][0]}: the walk has no question, and this listener gets one question that the next sentence answers. ` +
+    "After the plain words of a link, write one sentence of a step as a question about the cause, and answer it in the next sentence");
+  if (questions[0]?.index === 0) faults.push(`${questions[0].name}: the walk starts with a question. Start with the link of the reasoning, and write the question again as a plain sentence`);
+  for (const one of questions.slice(most)) faults.push(`${one.name}: the walk has ${questions.length} questions, and this listener gets at most one, which the next sentence answers. Write this question again as a plain sentence`);
+  const last = questions.at(-1);
+  if (last?.index === said.length - 1 && questions.indexOf(last) < most) faults.push(`${last.name}: the last sentence of the walk is a question with no answer after it. Write it again as a plain sentence that ties the end of the chain to the first picture`);
+  if (required && walk.repeat && steps.length > 1) {
+    const words = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [], runs = (text) => words(text).map((_, index, all) => all.slice(index, index + 4).join(" ")).filter((run) => run.split(" ").length === 4);
+    const before = new Set(steps.slice(0, -1).flatMap(([, text]) => runs(text))), [name, end] = steps.at(-1);
+    if (!runs(end).some((run) => before.has(run))) faults.push(`${name}: the last step says no key thought again in the same words. Say the key thought of the walk again in one sentence, ` +
+      "with the same words as the sentence that said it first, not in other words");
+  }
   return faults;
 }
 

@@ -462,6 +462,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * a caller off the main thread reads it first.
      */
     internal fun telling(): String = AppFilePrompt.load(getApplication()).telling(voice.settings.listener.key)
+    /** The walk of the listener of «Кто слушает», by which the answer step checks a spoken answer with no screen (G9). */
+    private fun tellingWalk() = AppFilePrompt.load(getApplication()).walk(voice.settings.listener.key)
 
     /**
      * I1, I2, C3: starts the idea call when the turn of the person ends (fix list 1), beside the routing step or the voice, so the ideas are ready
@@ -2406,7 +2408,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         validateOperation = ::validateOperation, allowCourseDecision = courseHost != null && !next.voice,
                         voiceScreen = voiceScreen, shownScreen = shownScreen, views = views,
                         spokenContext = if (next.voice) ChatToolReply.spokenContext(before) else null, voice = voice.settings.liveVoice,
-                        telling = if (next.voice) telling() else "",
+                        telling = if (next.voice) telling() else "", tellingWalk = if (next.voice) tellingWalk() else null,
                         allowChatImage = !assistant.requiresRefinement, chatImageEnabled = chatImageSelection != null,
                         decisionContext = ChatDecisionContext(originalTurn, turns(cleanHistory), toolInstructions, inputProvenance, memoryStore,
                             earlierQueries = before.filter { it.searchQueries.isNotEmpty() }.takeLast(2).flatMap { it.searchQueries },

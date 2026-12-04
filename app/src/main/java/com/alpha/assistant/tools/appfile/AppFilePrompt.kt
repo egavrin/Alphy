@@ -1,6 +1,7 @@
 package com.alpha.assistant.tools.appfile
 
 import android.content.Context
+import com.alpha.assistant.cloud.TellingWalk
 import com.alpha.assistant.semantic.LibraryEntry
 import org.json.JSONObject
 
@@ -24,7 +25,9 @@ internal class AppFilePrompt(val system: String,
     /** The rules of telling for each listener key (kit/prompt.js tellingText): one shared text with the part of the listener (T6). */
     private val tellings: Map<String,String>,
     /** The rules of telling of a template call for each listener key, with the walk of that listener (kit/prompt.js templateTellingText). */
-    private val templateTellings: Map<String,String>) {
+    private val templateTellings: Map<String,String>,
+    /** The walk of each listener key (kit/src/form-base.js WALKS): the host checks a spoken answer with no screen by it (TellingCheck). */
+    private val walks: Map<String,TellingWalk>) {
     /** TEMPLATE_HEAD of kit/src/ready.js. */
     private val head=Regex(templateHead)
     /** DATA_HEAD of kit/src/ready.js. */
@@ -63,6 +66,8 @@ internal class AppFilePrompt(val system: String,
     fun telling(key: String)=tellings.getValue(key)
     /** The host line of a template call with the rules of telling of the listener [key] and its walk, which the kit checks (T5). */
     fun templateTelling(key: String)=templateTellings.getValue(key)
+    /** The walk of the listener [key], as the kit checks a walk of a screen of that listener (the telling rules of 2026-12-04, G9). */
+    fun walk(key: String)=walks.getValue(key)
     /**
      * The listener key of the template task [task]: the key whose [templateTelling] the task holds, or null. The kit checks a new screen
      * against the walk that its call was told, so the limits and the text never differ.
@@ -78,7 +83,8 @@ internal class AppFilePrompt(val system: String,
             AppFilePrompt(it.getString("system"),it.getString("dialogue"),it.getString("repairTask"),it.getString("changeTask"),it.getString("template"),
                 it.getString("templateRepairTask"),it.getString("templateChangeTask"),it.getString("templateRestTask"),it.getString("templateHead"),
                 it.getString("templateData"),it.getString("dataHead"),it.getString("templateLibrary"),it.getString("templatePhotos"),
-                texts(it.getJSONObject("pictureLevels")),texts(it.getJSONObject("telling")),texts(it.getJSONObject("templateTelling")))
+                texts(it.getJSONObject("pictureLevels")),texts(it.getJSONObject("telling")),texts(it.getJSONObject("templateTelling")),
+                it.getJSONObject("walks").let {walks -> walks.keys().asSequence().associateWith {key -> TellingWalk.of(walks.getJSONObject(key))}})
         }.also {loaded=it}
         /** The texts of a JSON object of texts by key. */
         private fun texts(json: JSONObject)=json.keys().asSequence().associateWith(json::getString)
