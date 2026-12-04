@@ -3,6 +3,7 @@ package com.alpha.assistant.ui
 import android.app.Application
 import android.content.Context
 import android.os.SystemClock
+import com.alpha.assistant.voice.PhoneVoiceEngine
 import com.alpha.assistant.voice.VOICE_LOG
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -897,8 +898,11 @@ internal class LiveVoiceBridge(
         fun sure(name: String, min: Double = COMMAND_MIN) = answers.find { it.name == name }?.takeIf { it.confidence >= min }?.choice
         if (sure(LiveProtocol.USER_COMMAND) in COMMANDS && classifiedScreen() != null) return false
         val short = words.split(' ', ',', '.', '!', '?').count { word -> word.any(Char::isLetterOrDigit) } <= ACCEPT_WORDS
+        // A4: a request to see a thing that the offer does not name, such as «покажи» with another object, is a new request and no yes, also
+        // when the classifier hears accept. A bare «покажи» or «давай» names no thing and stays a yes.
+        val another = sure(LiveProtocol.USER_VIEW, PHOTOS_MIN) == LiveProtocol.PHOTOS && namesAnother(words, offer)
         val chosen = when {
-            !short -> null
+            !short || another -> null
             offer.options.size == 2 -> sure(LiveProtocol.USER_PICK)?.toIntOrNull()?.let { offer.options.getOrNull(it - 1) }
             sure(LiveProtocol.USER_OFFER, ACCEPT_MIN) == LiveProtocol.ACCEPT -> offer.options[0]
             else -> null
@@ -915,6 +919,16 @@ internal class LiveVoiceBridge(
         dropWaiting()
         passed = offer
         return false
+    }
+
+    /**
+     * [words] name a thing that [offer] does not name: a word of 3 or more letters after the first word whose first 4 letters stand in no word
+     * of the sentence, the topics, or the requests of the offer.
+     */
+    private fun namesAnother(words: String, offer: Offer): Boolean {
+        fun stems(text: String) = text.lowercase().split(Regex("""[^\p{L}\p{N}]+""")).filter { it.length >= 3 }.map { it.take(4) }
+        val named = stems(offer.sentence + " " + offer.options.joinToString(" ") { it.topic + " " + it.request }).toSet()
+        return stems(words).drop(1).any { it !in named }
     }
 
     /**
@@ -1430,7 +1444,7 @@ internal class LiveVoiceBridge(
     private fun message(id: String) = model.snapshot.conversations.firstNotNullOfOrNull { c -> c.messages.find { it.id == id } }
 
     /** [prefix] and the speakable [reply] within the limit of one append (spec 5.5.5). */
-    private fun spoken(prefix: String, reply: String) = prefix + LiveProtocol.spoken(reply, MAX - prefix.length)
+    private fun spoken(prefix: String, reply: String) = prefix + LiveProtocol.spoken(reply, (if (session is PhoneVoiceEngine) PHONE_MAX else MAX) - prefix.length)
 
     private fun onScreen(phase: AgentPhase?, refinement: Boolean = false) = onScreenLine(model.getApplication(), phase, refinement)
 
@@ -1439,6 +1453,11 @@ internal class LiveVoiceBridge(
 
     internal companion object {
         const val MAX = 1200
+        /**
+         * C1: the limit of the engine on the phone, which has no limit of GPT-Live: the steps of a small child (up to 1,500 characters) after a
+         * direct answer, so nothing that the rules of telling permit is cut.
+         */
+        const val PHONE_MAX = 2_400
         /** The typed text of a thinking append. The rest of the limit is for the reply. */
         const val TYPED_MAX = 400
         // Each host line holds no text of Alphy, so it goes with no mark (plan of 2026-11-22, decisions 7 and 8).

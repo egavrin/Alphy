@@ -253,6 +253,23 @@ class OfferRehearsalTest {
         }
     }
 
+    /**
+     * A4: «покажи» with a thing that the waiting offer does not name is no yes, also when the classifier hears accept: the request goes to the
+     * routing step, which gets the hint as passed, and the hinted view does not open.
+     */
+    @Test fun aShowOfAnotherThingIsNoYes() {
+        val talk = OfferTalk(route = ::route)
+        shell.live(talk) { _, model, _ ->
+            kiteWithOffer(model, SKY_SENTENCE)
+            val routed = talk.routed.size
+            spoken(model, SHOW_MOON, "d2", classified(USER_OFFER, ACCEPT, 0.9), classified(com.alpha.assistant.voice.LiveProtocol.USER_VIEW,
+                com.alpha.assistant.voice.LiveProtocol.PHOTOS, 0.9))
+            robot.waitUntil(10_000) { talk.routed.size == routed + 1 }
+            assertEquals(SHOW_MOON, talk.routed.last().decisionContext?.originalUserTurn?.text)
+            assertFalse(shell.messages(model).any { it.text == SKY_OPENER })
+        }
+    }
+
     /** V2: with an offer of two, the classifier picks the named option, which opens with no routing call. The other option is lost. */
     @Test fun aPickOfTwoOpensTheNamedOption() {
         pick = { input -> listOfNotNull(idOf(input, BEE_TOPIC), idOf(input, SKY_TOPIC)) }
@@ -592,6 +609,7 @@ class OfferRehearsalTest {
         const val OTHER_ANSWER = "Хороший вопрос, вот ответ."
         const val YES = "Да"
         const val SHOW = "Покажи"
+        const val SHOW_MOON = "Покажи луну"
         const val HOW_SUN = "А как оно идёт по небу?"
         const val NO = "Не надо"
         const val YES_AND_QUESTION = "Да, а почему небо синее днём и красное вечером?"

@@ -181,6 +181,12 @@ internal class PhoneVoiceEngine(
     private var replyOpen = false
     /** The sentences of a stopped reply from the start of the cut sentence (E9): «Продолжай» plays them. */
     private val cut = ArrayList<String>()
+    /** C2: the sentences of an answer that came after a stop of the thinking: they sound when the listen window ends with no new phrase. */
+    private val late = ArrayList<String>()
+    /** The reply was stopped before it sounded (a tap while Alphy thinks), so the sentences that come next are a late answer (C2). */
+    private var thinkStopped = false
+    /** C3: the sentence that the voice makes now and that has no sound yet, so a stop keeps it for the resume. */
+    @Volatile private var inMaking: String? = null
     /**
      * The name alone stopped a walk (Alpha 55, R2): the loudspeaker in the microphone can sound as the name. With no phrase before the
      * listen window ends, the reply goes on as after «Продолжай». A stop word or a turn clears it.
@@ -206,7 +212,7 @@ internal class PhoneVoiceEngine(
         this.host = host
         classifierOn = triggers != null; texts = 0; scene = null; sceneItem = null; hint = null; options = emptyList()
         userMuted = false; awayMuted = false; captureMuted = false; touchDownMs = null; touchOpenMs = 0L
-        pending.clear(); scheduled.clear(); cut.clear(); written.set(0); waitQueue.clear(); waitEnd = -1L; silent = false; sounding = false
+        pending.clear(); scheduled.clear(); cut.clear(); late.clear(); thinkStopped = false; written.set(0); waitQueue.clear(); waitEnd = -1L; silent = false; sounding = false
         ownForms.clear(); waitForms.clear(); soundAt = 0L; note = ""
         // A phrase with a stop word or the name would stop the reply or start a turn, so such a phrase of a translation is left out.
         fun phrases(id: Int) = context.resources.getStringArray(id).filter { SpokenWords.heard(it, SpokenWords.STOPS + SpokenWords.NAMES) == null }
@@ -292,8 +298,8 @@ internal class PhoneVoiceEngine(
         val busy = sounding || state == TalkState.THINK
         // While Alphy speaks and for a short time after, a name or a stop word that Alphy said in the reply does not count (E8).
         val own = if (busy || startedAt < soundAt + OWN_WINDOW_MS) ownForms + waitForms else emptyList()
-        val named = SpokenWords.heard(text, SpokenWords.NAMES, own) != null
-        val stopWord = SpokenWords.heard(text, SpokenWords.STOPS, own) != null
+        val named = SpokenWords.called(text, own)
+        val stopWord = SpokenWords.stopped(text, own)
         if (stopWord) namePause = false
         if (busy || startedAt < soundAt + OWN_MARGIN_MS) {
             // Alphy speaks, thinks, or spoke when this speech started: only the name or a stop word acts, and other words are no turn.
@@ -315,6 +321,21 @@ internal class PhoneVoiceEngine(
         if (cut.isNotEmpty() && SpokenWords.isContinue(text)) { resume(); return }
         // A stop word or phrase with nothing to stop is no question.
         if (SpokenWords.onlyStopsAndNames(text)) return
+        // C4: with a cut reply, a phrase that the decision model hears as continue goes on with it, in any words and language.
+        if (cut.isNotEmpty() && classifierOn) {
+            val token = generation
+            val asked = PhraseQuestions(null, after ?: text, null, emptyList()).only(setOf(LiveProtocol.USER_COMMAND))
+            scope.launch {
+                val answers = withTimeoutOrNull(timing.decisionWaitMs) {
+                    try { decisions.decide(asked) } catch (error: CancellationException) { throw error }
+                    catch (error: Exception) { Log.w(VOICE_LOG, "decision error ${error.javaClass.simpleName}"); null }
+                }
+                if (token != generation) return@launch
+                val goesOn = answers.orEmpty().any { it.name == LiveProtocol.USER_COMMAND && it.choice == "continue" && it.confidence >= LiveProtocol.COMMAND_MIN }
+                if (goesOn && cut.isNotEmpty()) resume() else turn(after ?: text, endedAt, textAt)
+            }
+            return
+        }
         turn(after ?: text, endedAt, textAt)
     }
 
@@ -322,6 +343,8 @@ internal class PhoneVoiceEngine(
     private fun turn(words: String, endedAt: Long, textAt: Long) {
         val host = host ?: return
         cut.clear(); namePause = false
+        if (late.isNotEmpty()) Log.i(VOICE_LOG, "late answer dropped sentences=${late.size}")
+        late.clear(); thinkStopped = false
         note = ""
         captions.clear()
         moveTo(TalkState.THINK)
@@ -335,7 +358,11 @@ internal class PhoneVoiceEngine(
         countSilence()
         val token = generation
         val asked = PhraseQuestions(scene, words, hint, options)
-        val decided = if (classifierOn) scope.async { decisions.decide(asked) } else null
+        // C5: an error of the decision model is no answer, so the turn goes on to the routing step.
+        val decided = if (classifierOn) scope.async {
+            try { decisions.decide(asked) } catch (error: CancellationException) { throw error }
+            catch (error: Exception) { Log.w(VOICE_LOG, "decision error ${error.javaClass.simpleName}"); null }
+        } else null
         // A command or an answer to an offer can answer the turn with no routing call, so the hand-off waits a little for them.
         val hold = decided != null && (scene != null || hint != null)
         scope.launch {
@@ -397,7 +424,7 @@ internal class PhoneVoiceEngine(
             if (idle) { stopWait(); if (state == TalkState.THINK) listenFor(timing.followMs, TalkState.FOLLOW) }
             return
         }
-        if (state == TalkState.STOPPED) { cut += sentences; return }
+        if (state == TalkState.STOPPED) { if (thinkStopped) late += sentences else cut += sentences; return }
         // A wait phrase that has not started yet stays unsaid after the reply. A phrase that sounds ends first (Alpha 51, R4).
         stopWait()
         pending += sentences
@@ -413,6 +440,7 @@ internal class PhoneVoiceEngine(
         while (isActive && token == generation) {
             making = true
             val sentence = pending.pollFirst()
+            inMaking = sentence
             if (sentence == null) {
                 making = false
                 val phrase = waitQueue.pollFirst()
@@ -444,6 +472,7 @@ internal class PhoneVoiceEngine(
                 item.endFrame = written.get()
             } finally {
                 if (item.readyAt == 0L && stamp == epoch.get()) silent = true
+                inMaking = null
                 making = false
             }
         }
@@ -512,7 +541,10 @@ internal class PhoneVoiceEngine(
     /** Stops the reply at once (E8): the sentence that sounds and the rest wait for «Продолжай» (E9). [cause] goes to the log of E12. */
     private fun stopReply(cause: String?, wordAt: Long, pauses: Boolean = false) {
         epoch.incrementAndGet()
-        val rest = scheduled.filter { it.endFrame < 0 || (live?.playedFrames() ?: 0L) < it.endFrame }.map { it.text } + pending
+        thinkStopped = state == TalkState.THINK
+        // The sentence in synthesis has no sound yet, so it stands between the sounding ones and the waiting ones (C3).
+        val making = inMaking?.takeIf { text -> scheduled.none { it.text == text } }
+        val rest = scheduled.filter { it.endFrame < 0 || (live?.playedFrames() ?: 0L) < it.endFrame }.map { it.text } + listOfNotNull(making) + pending
         pending.clear(); scheduled.clear(); onset = null
         stopWait()
         val phrase = (live?.playedFrames() ?: 0L) < waitEnd
@@ -556,7 +588,13 @@ internal class PhoneVoiceEngine(
         val token = generation
         stateJob = scope.launch {
             delay(ms)
-            if (token == generation && state == open) { if (namePause && cut.isNotEmpty()) resume() else rest() }
+            if (token != generation || state != open) return@launch
+            when {
+                // A false stop by the name goes on; with an empty cut the host goes on with the walk, so it never ends with no line (C3).
+                namePause -> { if (cut.isEmpty()) Log.i(VOICE_LOG, "pause end cut=0"); resume() }
+                late.isNotEmpty() -> { Log.i(VOICE_LOG, "late answer spoken sentences=${late.size}"); cut.clear(); cut += late; late.clear(); thinkStopped = false; resume() }
+                else -> rest()
+            }
         }
     }
 
@@ -708,7 +746,7 @@ internal class PhoneVoiceEngine(
         generation++
         epoch.incrementAndGet()
         active = false; this.status = status; userSpeaking = false; level = 0f; speech = ""
-        pending.clear(); scheduled.clear(); cut.clear(); onset = null; waitQueue.clear(); sounding = false; replyOpen = false; namePause = false
+        pending.clear(); scheduled.clear(); cut.clear(); late.clear(); thinkStopped = false; onset = null; waitQueue.clear(); sounding = false; replyOpen = false; namePause = false
         stateJob?.cancel(); idleJob?.cancel(); waitJob?.cancel(); tickJob?.cancel()
         blocks.close()
         val device = live; live = null

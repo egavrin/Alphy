@@ -144,6 +144,8 @@ internal object SpokenWords {
     val CONTINUE = setOf("продолжай", "продолжи", "продолжайте")
     private val nonWord = Regex("""[^\p{L}\p{N}]+""")
     private val name = Regex("""(?<![\p{L}\p{N}])(${NAMES.joinToString("|")})(?![\p{L}\p{N}])""", RegexOption.IGNORE_CASE)
+    /** A name as the first word of a phrase: only there is it a call of the engine (D2), so «альфа» inside a sentence is no call. */
+    private val firstName = Regex("""^[^\p{L}\p{N}]*(${NAMES.joinToString("|")})(?![\p{L}\p{N}])""", RegexOption.IGNORE_CASE)
 
     fun words(text: String): List<String> = text.lowercase().split(nonWord).filter { it.isNotEmpty() }
 
@@ -197,6 +199,18 @@ internal object SpokenWords {
 
     private fun form(word: String) = when (word) { in NAMES -> "алфи"; "stop" -> "стоп"; else -> word }
 
-    /** [text] is only «Продолжай», maybe after the name. */
-    fun isContinue(text: String): Boolean = words(withoutName(text)).let { it.isNotEmpty() && it.all { word -> word in CONTINUE } }
+    /**
+     * The general rule of a call and a stop (D2): a name of [text] that is not in [own] counts only at the start of the phrase or in a phrase
+     * of only names and stop words. A stop word counts only in such a phrase: the stop word alone or with the name, never inside a sentence.
+     */
+    fun called(text: String, own: Collection<String> = emptyList()): Boolean =
+        heard(text, NAMES, own) != null && (firstName.containsMatchIn(text) || onlyStopsAndNames(text))
+
+    fun stopped(text: String, own: Collection<String> = emptyList()): Boolean = heard(text, STOPS, own) != null && onlyStopsAndNames(text)
+
+    /**
+     * [text] is «Продолжай» with at most one more word, maybe after the name, such as «Продолжай, пожалуйста» or «продолжай дальше». A longer
+     * phrase goes to the decision model (C4).
+     */
+    fun isContinue(text: String): Boolean = words(withoutName(text)).let { it.size in 1..2 && it.first() in CONTINUE }
 }
