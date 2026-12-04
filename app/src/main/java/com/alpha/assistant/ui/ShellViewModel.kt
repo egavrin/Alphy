@@ -2233,8 +2233,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         enqueue(updated, assistant, persist { store.updateConversation(updated) })
     }
     private fun enqueue(conversation: Conversation, assistant: Message, saved: CompletableDeferred<Boolean>, spoken: Boolean = false) {
-        // A5: a newer spoken request cancels each older spoken one that has not started its screen, so it never waits behind it.
-        if (spoken) {
+        // A5: on the phone engine a newer spoken request cancels each older spoken one that has not started its screen, so it never waits
+        // behind it. A GPT-Live delegation keeps its place: the voice model waits for the answer of each delegation id.
+        if (spoken && liveVoice === phoneEngine) {
             requests.filter { it.voice }.forEach { cancelRequest(it.assistantId) }
             active?.takeIf { it.voice && !it.decided && !it.cancelled && it.early?.record == null }?.let { older ->
                 android.util.Log.i("AlphyShell", "request superseded")
@@ -2413,8 +2414,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     }
                 }
                 // A screen does not wait for the routing call: its plan call starts now, with no brief yet (plan D, Db4, ruling OD-4).
-                // B3: a second topic gets its early plan too. A change or a press of the shown screen stops it after the routing call.
-                if (voiceScreen && follow == null) {
+                // B3: on the phone engine a second topic gets its early plan too, and a change or a press of the shown screen stops it after the
+                // routing call. The GPT-Live path keeps ruling OD-4: with a screen on the stage, no early plan.
+                if (voiceScreen && follow == null && (stageToolId == null || liveVoice === phoneEngine)) {
                     // A request too long for a plan prompt gets no early plan, and its routing decides as before.
                     val prompt = try { ChatToolReply.generationPrompt(user.text, "", "", emptyList(), host = dialogue()) } catch (_: CloudFailure) { null }
                     // Its template call goes first, with no dialogue line: that task is shorter than the plan prompt. Its host line holds the ready
@@ -2611,7 +2613,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 val decoded = if (request.photosAsked && routed.kind in setOf("refine", "press") && stageTarget != null &&
                     shownEntries(withContext(Dispatchers.IO) { ContentBase.get(getApplication()) }).isNotEmpty()) {
                     android.util.Log.i("AlphyShell", "stored screen kept: ${routed.kind} as a new screen photos=$photosReady")
-                    ChatToolReply.Decision("screen", routed.text, routed.brief, "none", show = true,
+                    // A press brief names a control of the shown screen, so the new screen gets no brief.
+                    ChatToolReply.Decision("screen", routed.text, if (routed.kind == "refine") routed.brief else "", "none", show = true,
                         view = if (photosReady && ChatToolReply.PHOTOS in viewIds) ChatToolReply.PHOTOS else "")
                 } else routed
                 // The next step of a routing reply waits in the bridge until its answer is visible (next-step design 6).

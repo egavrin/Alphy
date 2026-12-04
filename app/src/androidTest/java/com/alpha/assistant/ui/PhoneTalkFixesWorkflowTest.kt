@@ -247,6 +247,7 @@ class PhoneTalkFixesWorkflowTest {
     @Test fun aSecondTopicIsAsFastAsTheFirst() {
         val chat = FixTalk(route = { _, request -> screen(request, SHIP_ANSWER) }, template = { SHIP })
         chat.routeMs = ROUTE_MS
+        chat.templateMs = TEMPLATE_MS
         talk("second-topic", chat) { model, parts ->
             val first = timed(model, parts, SCREEN_REQUEST, null)
             val second = timed(model, parts, BOAT, model.stageToolId)
@@ -494,12 +495,15 @@ class PhoneTalkFixesWorkflowTest {
         val templates = CopyOnWriteArrayList<CloudRequest>()
         @Volatile var hold: (String) -> CompletableDeferred<Unit>? = { null }
         @Volatile var routeMs = 0L
+        /** The time of each template call, as a real template call takes seconds. */
+        @Volatile var templateMs = 0L
         private val plans = AgentScriptProvider(appFilePlan("calc"))
         override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
             if (request.follow) return
             val stage = request.generationStage
             if (stage == APP_FILE_TEMPLATE) {
                 templates += request
+                delay(templateMs)
                 val reply = template(request)
                 emit(CloudEvent.Text(reply))
                 emit(CloudEvent.RoundComplete(reply, false))
@@ -518,6 +522,7 @@ class PhoneTalkFixesWorkflowTest {
         const val FOLLOW_MS = 6_000L
         const val SETTLE_MS = OWN_WINDOW_MS + 300
         const val ROUTE_MS = 2_000L
+        const val TEMPLATE_MS = 1_500L
         /** No model: [say] sends the name first and waits a fixed time. */
         val OUTSIDE: ShellViewModel? = null
         const val KITE = "Покажи, как ветер поднимает змея"
