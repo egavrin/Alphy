@@ -415,8 +415,13 @@ internal class AppFileSteps(
     private companion object {
         /** The last line of the head of a new screen: the caption of an explain scene, or the card of a data form. */
         val HEAD_END_LINE = Regex("""(?m)^[ \t]*(?:caption|card)[ \t]*=""")
-        /** The fault of a narration line past the walk of the listener (kit/src/template.js walkFaults). */
-        val WALK_LINE_FAULT = Regex("""^say\d*: the line has \d+ characters, and its cap for this listener is """)
+        /**
+         * A fault of a narration line against the walk of the listener (kit/src/template.js walkFaults): past its cap, under the floor of the
+         * sentences of a step, or a question of a child walk.
+         */
+        val WALK_LINE_FAULT = Regex(
+            """^say\d*: the (?:line has \d+ (?:characters, and its cap|sentences?, and a step) for this listener|walk has \d+ questions|walk starts with a question|last sentence of the walk is a question)"""
+        )
         /** A narration line as the kit keeps it (template.js). */
         val NARRATION_LINE = Regex("""say(?:[1-9]\d*)? = .*""")
     }

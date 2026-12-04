@@ -181,6 +181,24 @@ class StageTemplateWorkflowTest {
         }
     }
 
+    /**
+     * A walk whose model wrote a caption line before its steps (against the rule) comes after its head too. Its lines of one sentence are
+     * under the floor of a small child, and the stored scene keeps the walk: a fault of the walk never takes the narration of the screen.
+     */
+    @Test fun aWalkNarrationUnderTheFloorAfterTheHeadStaysWhole() {
+        com.alpha.assistant.voice.VoiceSettings(fixture.context, fixture.voiceStore).listener = com.alpha.assistant.voice.Listener.CHILD_4_6
+        val lines = appFilePlan("template/steps-caps").trimEnd().lines()
+        val at = lines.indexOfFirst { it.startsWith("say1 = ") }
+        val walk = (lines.take(at) + "caption = \"White light splits into colors.\"" + lines.drop(at)).joinToString("\n") + "\n"
+        val talk = TemplateTalk(AgentScriptProvider(walk))
+        shell.live(talk) { _, model, phases ->
+            val app = shell.screen(model)
+            assertEquals(listOf(APP_FILE_TEMPLATE), talk.stages)
+            assertEquals(walk, shell.finalFile(model, app.id))
+            assertTrue(phases.toString(), "template_outcome:clean0" in phases)
+        }
+    }
+
     // The faulty first line stays faulty after its repair, so no part can show.
     @Test fun aWholeFaultRunsTheFullGeneration() =
         fullGeneration(Scripted.Text(shipWith(ship, SKY_HEAD)), Scripted.Text(SKY_HEAD)) { model, stages, phases ->

@@ -448,7 +448,7 @@ test("A to I: the rules of telling carry the research rules of each listener, an
   expect(has(child4, small)).toEqual(all(small));
   // C, D, F, G for a child of 7 to 10.
   const middle = ["at most two clauses", "a part with because or when comes second", "one or two real terms may come", "the next sentence uses it again",
-    "where the picture stops being true", "this is a simple picture, and the full story has more parts", "one question about what happens in the next step",
+    "where the picture stops being true", "this is a simple picture, and the full story has more parts", "one question about what happens in the next step, never in the first sentence of the walk and never as the last sentence",
     "never the voice for a small child", "never say again a thing that a child of this age knows"];
   expect(has(child7, middle)).toEqual(all(middle));
   // H: a teenager and an adult.
