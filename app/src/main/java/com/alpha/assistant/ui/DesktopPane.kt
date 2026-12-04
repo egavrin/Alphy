@@ -299,6 +299,7 @@ import java.util.TimeZone
                 }, remove = remove, moveEarlier = move(visible.getOrNull(index - 1)), moveLater = move(visible.getOrNull(index + 1)))
                 if (tool != null) DesktopToolTile(tool, editing, actions, visible = isDesktopVisible,
                     onAction = if (!tools.busy && !tools.storageUnavailable) { action, value, active ->
+                        tools.gesture?.invoke(tool.id, action, value)
                         tools.interactFromDesktop(tool, action, value) { active() && lifecycle.currentState == Lifecycle.State.RESUMED }
                     } else null)
                 else if (course != null) DesktopCourseTile(course, editing, actions)

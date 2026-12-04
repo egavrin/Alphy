@@ -1150,7 +1150,8 @@ private fun hasLiveControl(node: JSONObject): Boolean {
                 },
                 routeSystemBackEnabled = routeSystemBackEnabled, liveInput = liveInput, videoHost = videoHost, timerHost = timerHost,
                 onLiveInputState = onLiveInputState, appLanguage = spec?.appLanguage, dialogueTitle = dialogueTitle, chatPreview = chatPreview,
-                event = { id, value -> tap(id, value) })
+                // Only this path is a gesture of a person: a spoken press runs tap from the collector above with no mark.
+                event = { id, value -> controller.gesture?.invoke(current.id, id, value); tap(id, value) })
         } }
         // The app pane has no stage: the photos stand over the caption there. A chat card places them itself (ChatPreviewColumn).
         if (photos != null && !chatPreview) Column(verticalArrangement = Arrangement.spacedBy(AlphaStyle.space2)) { photos(Dp.Infinity); content() }

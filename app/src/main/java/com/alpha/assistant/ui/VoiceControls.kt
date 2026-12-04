@@ -340,7 +340,7 @@ private fun DecisionsBlock(model: ShellViewModel) {
 
 /**
  * «Последний проход по шагам» (W6): the last walk of this run of the app, so the owner sees with no cable when it started, its steps, the last
- * step that it showed, and why it ended. It follows the look of «Решения фраз».
+ * step that sounded and the last step that it showed, why it ended and what ended it, and the changes of the screen that no touch made (P0). It follows the look of «Решения фраз».
  */
 @Composable
 private fun WalkBlock() {
@@ -348,13 +348,15 @@ private fun WalkBlock() {
     val run = WalkLog.last ?: return Text(stringResource(R.string.walk_check_none), Modifier.then(PoliteLiveRegion))
     Column(Modifier.then(PoliteLiveRegion)) {
         Text(stringResource(R.string.walk_check_start, java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date(run.startedAt))))
-        Text(stringResource(R.string.walk_check_steps, run.steps, run.step))
+        Text(stringResource(R.string.walk_check_steps, run.steps, run.sounded, run.step))
         val end = when (run.end) {
             null -> stringResource(R.string.walk_end_running)
             WalkStop.PRESS -> stringResource(R.string.walk_end_press, run.failed, (run.waitedMs / 1000).toInt())
             else -> stringResource(walkEnds.getValue(run.end))
         }
         Text(stringResource(R.string.walk_check_end, end))
+        run.cause?.let { Text(stringResource(R.string.walk_check_cause, it)) }
+        Text(stringResource(R.string.walk_check_unmarked, run.unmarked))
     }
 }
 

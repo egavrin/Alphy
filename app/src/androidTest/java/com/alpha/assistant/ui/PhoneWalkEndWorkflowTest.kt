@@ -119,6 +119,51 @@ class PhoneWalkEndWorkflowTest {
         assertEquals(WalkStop.LAST, WalkLog.last?.end)
     }
 
+    /**
+     * P0 (the owner's Alpha 57 walk on the open foldable): a state report of the step control that no person made, here a set by the app
+     * during step 1, does not end the walk as a tap. The walk reaches its last step, and the block counts the report.
+     */
+    @Test fun aStateReportWithNoGestureDoesNotEndTheWalk() = walk("no-gesture") { model, _, _, scene ->
+        scenario {
+            val record = scene()
+            val control = checkNotNull(com.alpha.assistant.tools.ShownScreen.of(record)).controls.first { it.label == "$STEP_CONTROL: ${STEPS[2]}" }
+            model.tools.interact(record, control.actionId, control.value)
+        }
+        robot.waitUntil(40_000) { WalkLog.last?.end != null }
+        log += "state report with no gesture: walk ${WalkLog.last}"
+        assertEquals(WalkStop.LAST, WalkLog.last?.end)
+        assertTrue("${WalkLog.last}", (WalkLog.last?.unmarked ?: 0) >= 1)
+    }
+
+    /** P0: the whole walk of a new screen in a wide window, as the open foldable has, with no touch, reaches its last step. */
+    @Test fun aWalkInAWideWindowWithNoTouchReachesTheEnd() = walk("wide", wide = true) { _, _, _, _ ->
+        robot.waitUntil(40_000) { WalkLog.last?.end != null }
+        log += "wide window: walk ${WalkLog.last}"
+        assertEquals(WalkStop.LAST, WalkLog.last?.end)
+    }
+
+    /** P0: a resize of the window during step 1, as a fold or an unfold makes, does not end the walk. */
+    @Test fun aResizeDuringAWalkDoesNotEndIt() = walk("resize") { _, _, _, _ ->
+        try {
+            robot.shell("wm size $WIDE_SIZE")
+            robot.shell("wm density $WIDE_DENSITY")
+            robot.waitUntil(40_000) { WalkLog.last?.end != null }
+        } finally { robot.shell("wm size reset"); robot.shell("wm density reset") }
+        log += "resize: walk ${WalkLog.last}"
+        assertEquals(WalkStop.LAST, WalkLog.last?.end)
+    }
+
+    /** P0.2: a real tap on a step during the walk still ends it as a tap. */
+    @Test fun aRealTapEndsTheWalk() = walk("real-tap") { _, _, _, _ ->
+        robot.click(STEPS[2])
+        robot.waitUntil(10_000) { WalkLog.last?.end != null }
+        log += "real tap: walk ${WalkLog.last}, lines ${walkLines()}"
+        assertEquals(WalkStop.TAP, WalkLog.last?.end)
+        assertEquals("касание: $STEP_CONTROL → ${STEPS[2]}", WalkLog.last?.cause)
+        assertEquals(1, WalkLog.last?.sounded)
+        assertTrue(walkLines().toString(), walkLines().any { "walk end reason=tap" in it && "cause=gesture control=step" in it })
+    }
+
     private var activity: androidx.test.core.app.ActivityScenario<com.alpha.assistant.CloudTestActivity>? = null
     private fun scenario(block: () -> Unit) { checkNotNull(activity).onActivity { block() } }
 
@@ -129,11 +174,12 @@ class PhoneWalkEndWorkflowTest {
         robot.waitUntil(40_000) { parts.spoken.containsAll(SAYS) && step() == STEPS.last() && !model.liveWalking && model.phone.state == TalkState.FOLLOW }
 
     /** The spoken screen request, then [act] 0.8 s into the sound of the step 1 sentence. [act] gets the shown step and the record of the scene. */
-    private fun walk(name: String, talk: StreamTalk = StreamTalk(listOf(LiveStageRig.stepped())), decisions: ScriptedDecisions = noCommand(),
+    private fun walk(name: String, talk: StreamTalk = StreamTalk(listOf(LiveStageRig.stepped())), decisions: ScriptedDecisions = noCommand(), wide: Boolean = false,
         act: (ShellViewModel, ScriptedParts, () -> String?, () -> com.alpha.assistant.tools.ToolRecord) -> Unit) {
         val parts = ScriptedParts(sentenceMs = 2_500, pieceMs = 100)
         val shell = TemplateShell(fixture, robot, FakeLiveTransport())
         robot.shell("logcat -c")
+        if (wide) { robot.shell("wm size $WIDE_SIZE"); robot.shell("wm density $WIDE_DENSITY") }
         try {
             withPlanStep(fixture.context, AiProvider.OPENAI, true) {
                 fixture.install(chat = talk, phoneVoice = phoneSetup(audio, parts, decisions))
@@ -151,13 +197,19 @@ class PhoneWalkEndWorkflowTest {
                     scenario.onActivity { model.endLiveVoice() }
                 }
             }
-        } finally { localRecord("walk-end-$name", log + walkLines()) }
+        } finally {
+            if (wide) { robot.shell("wm size reset"); robot.shell("wm density reset") }
+            localRecord("walk-end-$name", log + walkLines())
+        }
     }
 
     private companion object {
         /** Longer than the 5 s expect window of a press and than one 4 s wait of a step, shorter than the wait with its one retry. */
         const val SLOW_MS = 6_000L
         const val AFTER_REPLY_MS = 600L
+        /** A wide window like the inner screen of a foldable (2268 x 2440 px at 420 dpi). */
+        const val WIDE_SIZE = "2268x2440"
+        const val WIDE_DENSITY = 420
         const val AGAIN = "Покажи ещё раз."
         val NEW_SAYS = listOf("Корабль пустой внутри, поэтому он лёгкий.", "$NAIL тяжёлый для своего размера и тонет.", "Лодка пустая внутри и держится на воде.")
     }

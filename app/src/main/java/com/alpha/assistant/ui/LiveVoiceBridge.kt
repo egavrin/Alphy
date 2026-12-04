@@ -3,6 +3,7 @@ package com.alpha.assistant.ui
 import android.app.Application
 import android.content.Context
 import android.os.SystemClock
+import com.alpha.assistant.voice.VOICE_LOG
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -431,7 +432,7 @@ internal class LiveVoiceBridge(
      */
     private fun observe(record: ToolRecord?) {
         // The scene of the walk left the stage: the walk of the old scene ends at once (W5).
-        if (narrator.walking && narrator.scene != model.stageToolId) narrator.stop(WalkStop.STAGE)
+        if (narrator.walking && narrator.scene != model.stageToolId) narrator.stop(WalkStop.STAGE, "на экране другое", " cause=other-scene")
         openSteps()
         viewChanged(record)
         syncSceneItem()
@@ -474,6 +475,7 @@ internal class LiveVoiceBridge(
     private fun feedback(caption: String?, inputs: Set<String>) {
         expire()
         val button = expected.firstOrNull { own -> inputs.none { mine(own.action, it) } }?.takeIf { changedBy == null }?.also(expected::remove)
+        // A caption with no own press is the feedback of a tap, such as the verdict at the end of a run that a tap started; it stops no walk.
         val who = changedBy ?: button?.action?.who ?: "tap"
         val wait = feedback
         if (who == "voice" && wait != null) { wait.complete(caption); return }
@@ -497,7 +499,8 @@ internal class LiveVoiceBridge(
         // walk names only its own value, so a tap on another step is never taken for it (W3).
         val own = expected.firstOrNull { mine(it.action, label) && it.action.value == value } ?: expected.firstOrNull { mine(it.action, label) && !it.narrator }
         own?.let(expected::remove)
-        val who = own?.action?.who ?: "tap"
+        // A change with no own press and no gesture of a person is a report of the stage, never a tap (P0 of Alpha 58).
+        val who = own?.action?.who ?: return stageReport(label == screen.stepControl, screen)
         changedBy = who
         if (who == "tap" && now - lastTapMs < TAP_MERGE_MS && recent.lastOrNull()?.let { it.who == "tap" && it.control == label } == true) recent.removeLast()
         recent.addLast(SceneAction(who, label, value, own?.action?.cause))
@@ -507,10 +510,24 @@ internal class LiveVoiceBridge(
         lastTapMs = now
         // A tap stops a walk (decision 11). A tap on a step while the voice is silent says the sentence of that step (ruling 3 of stage 2:
         // the touch gate holds only the microphone, so it does not hold this append).
-        if (narrator.walking) narrator.stop(WalkStop.TAP)
+        // The block names the control and the value in plain words; the log line holds no text of the screen, only the place of the step.
+        if (narrator.walking) narrator.stop(WalkStop.TAP, "касание: $label → $value", " cause=gesture control=${if (label == screen.stepControl) "step" else "other"} step=${screen.step?.index ?: 0}")
         if (label != screen.stepControl || session.speaksNow) return
         val sentence = screen.step?.let { step -> SceneNarration.of(appFileOf(record)).sentence(step.index) } ?: return
         session.thinking(LiveProtocol.MARK + sentence)
+    }
+
+    /** A gesture of a person on the control [actionId] of [toolId] (ToolController.gesture): the next change of that control is a tap. */
+    private fun gesture(toolId: String, actionId: String, value: Any?) {
+        val controls = model.tools.tools.find { it.id == toolId }?.let { ShownScreen.of(it) }?.controls.orEmpty().filter { it.actionId == actionId }
+        val control = controls.find { it.value == value } ?: controls.firstOrNull() ?: return
+        expected.addLast(Expected(toolId, SceneAction("tap", control.label, value), SystemClock.uptimeMillis()))
+    }
+
+    /** A change of the input [label] that no press and no gesture made: a log line, and the walk counts it. It stops nothing and says nothing. */
+    private fun stageReport(step: Boolean, screen: ShownScreen) {
+        android.util.Log.i(VOICE_LOG, "stage report control=${if (step) "step" else "other"} step=${screen.step?.index ?: 0} walking=${narrator.walking}")
+        if (narrator.walking) narrator.unmarked()
     }
 
     /** [action] is a press of the input [label] or of one of its options. */
@@ -579,6 +596,7 @@ internal class LiveVoiceBridge(
         talkStart = model.interests.clock()
         session.start(this, firstSpeech, LiveProtocol.triggers().takeUnless { classifierOffForApp })
         model.tools.narrationEnded = { toolId -> beginScene(toolId); changeWalks(); syncSceneItem() }
+        model.tools.gesture = ::gesture
         watch = model.viewModelScope.launch {
             // The session reads the account only at its start, so a later provider change or key removal ends it here (spec 5.8).
             launch {

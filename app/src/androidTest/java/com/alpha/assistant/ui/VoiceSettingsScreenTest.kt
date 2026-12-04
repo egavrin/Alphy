@@ -305,7 +305,7 @@ class VoiceSettingsScreenTest {
 
     /**
      * W6: «Последний проход по шагам» in «Проверка» tells, with no cable, when the last walk of this app run started, its steps, the last step
-     * that it showed, and why it ended, in plain words. It stands before «Решения фраз».
+     * that sounded and the last step that it showed, why it ended and what ended it, and the changes with no touch, in plain words (P0 of Alpha 58). It stands before «Решения фраз».
      */
     @Test fun walkBlockTellsHowTheLastWalkEnded() {
         robot.shell("cmd uimode night no")
@@ -315,7 +315,7 @@ class VoiceSettingsScreenTest {
         try {
             fixture.launch().use { scenario ->
                 openVoice(scenario)
-                scenario.onActivity { WalkLog.last = WalkRun(started, steps = 5, step = 1, end = WalkStop.PRESS, failed = 2, waitedMs = 8_200) }
+                scenario.onActivity { WalkLog.last = WalkRun(started, steps = 5, step = 1, end = WalkStop.PRESS, failed = 2, waitedMs = 8_200, unmarked = 1, sounded = 2) }
                 robot.reveal("Проверка")
                 robot.click("Проверка")
                 robot.reveal(WALK)
@@ -323,15 +323,16 @@ class VoiceSettingsScreenTest {
                 val texts = rows(scenario)
                 lines += "Phone, «Проверка» open: $texts"
                 val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date(started))
-                assertEquals(listOf(WALK, "Начало: $time", "Шагов: 5, показан шаг 1", "Конец: шаг 2 не открылся за 8 с"),
+                assertEquals(listOf(WALK, "Начало: $time", "Шагов: 5. Прозвучал шаг 2, показан шаг 1", "Конец: шаг 2 не открылся за 8 с",
+                    "Изменений экрана без касания: 1"),
                     texts.dropWhile { it != WALK }.takeWhile { it != DECISIONS })
                 assertTrue("before the decisions", texts.indexOf(WALK) < texts.indexOf(DECISIONS))
                 robot.awaitFrames(30)
                 robot.saveScreen(evidence("check-walk.png"))
                 scenario.onActivity { WalkLog.last = WalkRun(started, steps = 5, step = 5, end = WalkStop.LAST) }
                 robot.waitUntil { "Конец: дошёл до конца" in rows(scenario) }
-                scenario.onActivity { WalkLog.last = WalkRun(started, steps = 5, step = 2, end = WalkStop.TAP) }
-                robot.waitUntil { "Конец: остановлен вашим касанием экрана" in rows(scenario) }
+                scenario.onActivity { WalkLog.last = WalkRun(started, steps = 5, step = 2, end = WalkStop.TAP, cause = "касание: Шаги → 3") }
+                robot.waitUntil { "Конец: остановлен вашим касанием экрана" in rows(scenario) && "Что остановило: касание: Шаги → 3" in rows(scenario) }
                 scenario.onActivity { WalkLog.last = WalkRun(started, steps = 5, step = 2) }
                 robot.waitUntil { "Конец: ещё идёт" in rows(scenario) }
                 scenario.onActivity { WalkLog.last = null }

@@ -30,7 +30,13 @@ internal enum class WalkStop(val word: String, val speech: Boolean = false) {
  * One walk for «Проверка» (W6): its start in wall time, its count of steps, the last step that it showed, and its [end], null while it runs.
  * A [failed] press names its step and the milliseconds it waited.
  */
-internal data class WalkRun(val startedAt: Long, val steps: Int, val step: Int = 0, val end: WalkStop? = null, val failed: Int = 0, val waitedMs: Long = 0)
+internal data class WalkRun(val startedAt: Long, val steps: Int, val step: Int = 0, val end: WalkStop? = null, val failed: Int = 0, val waitedMs: Long = 0,
+    /** What ended it in plain words, such as «касание: шаги → 3», for a tap or a stage change, else null: the end of a failed press names its step (P0.3 of Alpha 58). */
+    val cause: String? = null,
+    /** The count of changes of the scene during the walk that no press and no gesture of a person made (P0.3). */
+    val unmarked: Int = 0,
+    /** The last step whose sentence started to sound, from 1, or 0 (P0.4): [step] is the last step that the walk showed. */
+    val sounded: Int = 0)
 
 /** The last walk of this run of the app (W6). */
 internal object WalkLog {
@@ -114,12 +120,19 @@ internal class StageNarrator(
     }
 
     /** The end of the walk (W1): one log line with its [reason] and the last shown step, and the run for «Проверка». */
-    private fun end(reason: WalkStop, failed: Int = 0, waitedMs: Long = 0, detail: String = "") {
+    private fun end(reason: WalkStop, failed: Int = 0, waitedMs: Long = 0, detail: String = "", cause: String? = null) {
         walking = false
         cardStep = null
-        Log.i(VOICE_LOG, "walk end reason=${reason.word} step=$step/${steps.size} scene=$scene$detail")
-        WalkLog.last = (WalkLog.last ?: WalkRun(System.currentTimeMillis(), steps.size)).copy(step = step, end = reason, failed = failed, waitedMs = waitedMs)
+        val run = WalkLog.last ?: WalkRun(System.currentTimeMillis(), steps.size)
+        Log.i(VOICE_LOG, "walk end reason=${reason.word} step=$step/${steps.size} sounded=${run.sounded} unmarked=${run.unmarked} scene=$scene$detail")
+        WalkLog.last = run.copy(step = step, end = reason, failed = failed, waitedMs = waitedMs, cause = cause)
     }
+
+    /** A change of the scene that no press and no gesture made came during the walk: the block counts it (P0.3). */
+    fun unmarked() { WalkLog.last = WalkLog.last?.copy(unmarked = (WalkLog.last?.unmarked ?: 0) + 1) }
+
+    /** The sentence of step [k] started to sound (P0.4). */
+    private fun sounds(k: Int) { WalkLog.last = WalkLog.last?.takeIf { it.end == null }?.copy(sounded = k) ?: WalkLog.last }
 
     /** Sends the sentence of [k]. A step with no sentence is pressed at once when nothing is said before it, else at the next reply end. */
     private fun sendStep(k: Int, send: Boolean) {
@@ -203,6 +216,7 @@ internal class StageNarrator(
         val start = heard.ifBlank { said }
         if (startsSentence(start, sentence)) {
             armed = true
+            sounds(k)
             confirmed = coversSentence(start, sentence)
             onsetAfter(arrivedNanos) { fire(k, "exact") }
         }
@@ -216,6 +230,7 @@ internal class StageNarrator(
     fun classified(k: Int, piece: Long) {
         if (!walking || waiting != k || armed || piece <= sentAt) return
         armed = true
+        sounds(k)
         fire(k, "classifier")
     }
 
@@ -253,10 +268,10 @@ internal class StageNarrator(
      * Stops the walk (decision 15). The sentence that plays ends. The waiting sentence gets [skip], for speech only with [skipAfterSpeech].
      * It never starts again by itself.
      */
-    fun stop(reason: WalkStop) {
+    fun stop(reason: WalkStop, cause: String? = null, detail: String = "") {
         saysLast = false
         if (!walking) return
-        end(reason)
+        end(reason, detail = detail, cause = cause)
         cancelOnset()
         pressJob?.cancel(); pressJob = null
         val sentence = waitingText.takeIf { !armed }

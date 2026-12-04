@@ -538,6 +538,12 @@ class ToolController internal constructor(private val app: Application, private 
     /** Gets the id of each tool whose narration call ended, on the main thread, after the save or the drop (the voice mode, decision 14). */
     internal var narrationEnded: ((String) -> Unit)? = null
 
+    /**
+     * Gets each gesture of a person on a control of a tool (tool id, action id, value), on the main thread, before the controller takes it. The
+     * voice mode counts a change of a control as a tap only with this mark: a state report, a set by the app, or a re-layout has none (P0 of Alpha 58).
+     */
+    internal var gesture: ((String, String, Any?) -> Unit)? = null
+
     /** True while the narration call of the stored scene [toolId] runs. */
     internal fun narrationPending(toolId: String) = toolId in pendingNarrations
 

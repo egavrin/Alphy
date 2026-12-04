@@ -93,7 +93,10 @@
     <string name="walk_check">Последний проход по шагам</string>
     <string name="walk_check_none">Проходов по шагам ещё не было.</string>
     <string name="walk_check_start">Начало: %s</string>
-    <string name="walk_check_steps">Шагов: %1$d, показан шаг %2$d</string>
+    <string name="walk_check_steps">Шагов: %1$d. Прозвучал шаг %2$d, показан шаг %3$d</string>
+    <!-- P0.3 of Alpha 58: what ended the walk (the control, the value, and the touch), and the changes of the screen that no touch made. -->
+    <string name="walk_check_cause">Что остановило: %s</string>
+    <string name="walk_check_unmarked">Изменений экрана без касания: %d</string>
     <string name="walk_check_end">Конец: %s</string>
     <string name="walk_end_running">ещё идёт</string>
     <string name="walk_end_last">дошёл до конца</string>
