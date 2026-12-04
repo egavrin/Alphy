@@ -299,9 +299,14 @@ private fun RecognitionSample(model: ShellViewModel) {
     }
 }
 
+/** The short name of each source of the decisions: in the fallback line and in «Решения фраз». */
+private val sourceNames = mapOf(DecisionModel.PHONE to R.string.decision_source_phone, DecisionModel.JEV to R.string.decision_source_jev,
+    DecisionModel.OPENAI to R.string.decision_source_openai)
+
 /**
- * «Модель решений» (Alpha 53): one drop-down row of «На телефоне», «Jev», and «OpenAI». A value whose key or account is missing is disabled
- * with its reason. A stored value that became unavailable shows «На телефоне», which the voice mode then uses, and the reason below the row.
+ * «Кто понимает команды» (Alpha 53, plain words in Alpha 54): one drop-down row of «Телефон · без интернета», «Jev · облако», and
+ * «OpenAI · облако». A value whose key is missing is disabled with its reason. A stored value that became unavailable shows the phone, which
+ * the voice mode then uses, and the reason below the row.
  */
 @Composable
 private fun DecisionModelChoice(model: ShellViewModel) {
@@ -312,23 +317,23 @@ private fun DecisionModelChoice(model: ShellViewModel) {
     val inUse = model.decisionModelInUse
     MenuChoice(stringResource(R.string.decision_model), DecisionModel.entries, inUse,
         { if (model.decisionModelUsable(it)) names.getValue(it) else missing.getValue(it) }, enabled = true, tag = "decision-model",
-        supporting = stringResource(R.string.decision_model_fallback, names.getValue(model.decisionModel)).takeIf { inUse != model.decisionModel },
+        supporting = stringResource(R.string.decision_model_fallback, stringResource(sourceNames.getValue(model.decisionModel))).takeIf { inUse != model.decisionModel },
         usable = model::decisionModelUsable, select = model::chooseDecisionModel)
 }
 
 /**
- * «Решения фраз» (Alpha 53, D4): the version of the local model, the source that the voice mode uses (or takes at its next start), and the
- * median time of a phrase of that source in this run of the app. The values are read when the block shows.
+ * «Решения фраз» (Alpha 53, D4): the source that the voice mode uses (or takes at its next start), the median time of a phrase of that source
+ * in this run of the app, and last, small and muted, the version of the local model (Alpha 54). The values are read when the block shows.
  */
 @Composable
 private fun DecisionsBlock(model: ShellViewModel) {
-    val names = mapOf(DecisionModel.PHONE to R.string.decision_model_phone, DecisionModel.JEV to R.string.decision_model_jev,
-        DecisionModel.OPENAI to R.string.decision_model_openai)
     Text(stringResource(R.string.decisions_check), style = MaterialTheme.typography.titleSmall)
     Column(Modifier.then(PoliteLiveRegion)) {
-        model.phoneModelVersion?.let { Text(stringResource(R.string.decisions_check_model, it)) }
-        Text(stringResource(R.string.decisions_check_source, stringResource(names.getValue(model.decisions.inUse ?: model.decisionModelInUse))))
+        Text(stringResource(R.string.decisions_check_source, stringResource(sourceNames.getValue(model.decisions.inUse ?: model.decisionModelInUse))))
         Text(model.decisions.medianMs?.let { stringResource(R.string.decisions_check_time, it) } ?: stringResource(R.string.decisions_check_no_time))
+        model.phoneModelVersion?.let {
+            Text(stringResource(R.string.decisions_check_model, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

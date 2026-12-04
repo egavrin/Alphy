@@ -11,8 +11,9 @@ import { CONTROL_LINE, SENTENCE_END, isText, labelsFault, numberOf } from "./for
  * its cap is cut after its last whole sentence inside the cap (form-base.js cut).
  */
 export const DATA_BUDGET = { things: 3, compareRows: 6, columns: 4, tableRows: 12, visibleRows: 8, points: 8, label: 16, value: 12, sign: 4, nodataSentences: 2,
-  cardTitle: 32, cardText: 140, pointLabel: 32 };
+  cardTitle: 32, cardText: 140, pointLabel: 32, rowLabel: 32 };
 // A point label has its own larger cap: the host places it and shortens it at a word only when a narrow screen has no room (DataTextPlace.kt).
+// A row label of a comparison has one too: it takes the whole width of its row, and the host wraps it to a second line (NativeCompare).
 const CARD_TITLE = { slot: "cardTitle", type: "text", what: "the card title", cap: DATA_BUDGET.cardTitle, formula: true };
 /** The card text: the kit cuts a long one after its last whole sentence inside the cap. */
 const CARD_TEXT = { slot: "cardText", type: "text", what: "the card text", cap: DATA_BUDGET.cardText, formula: true, long: true };

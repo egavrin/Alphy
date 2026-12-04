@@ -137,12 +137,12 @@ internal fun wholeWords(layout: TextLayoutResult): Boolean {
 /**
  * The smallest contrast of a text pixel [foreground] on [background]: 4.5, and 3 for the text pairs of the style sheet that read below 4.5
  * (StyleSheetTest, the named exceptions of R6, which the owner decides): muted on the stage in light, the accent on the stage and on the soft
- * accent in dark, and white on the dark accent.
+ * accent in dark. The label on the dark accent reads at 4.5 since Alpha 54 (S1).
  */
 internal fun contrastFloor(foreground: Int, background: Int): Double {
     val light = com.alpha.assistant.ui.AlphaStyle.light
     val dark = com.alpha.assistant.ui.AlphaStyle.dark
-    val named = listOf(light.muted to light.stage, dark.accent to dark.stage, dark.accent to dark.accentSoft, dark.onAccent to dark.accent)
+    val named = listOf(light.muted to light.stage, dark.accent to dark.stage, dark.accent to dark.accentSoft)
     fun near(a: Int, b: Int) = listOf(16, 8, 0).all { kotlin.math.abs((a shr it and 0xFF) - (b shr it and 0xFF)) <= 3 }
     return if (named.any { (ink, back) -> near(ink.toArgb(), foreground) && near(back.toArgb(), background) }) 3.0 else 4.5
 }

@@ -88,6 +88,11 @@ class StyleSheetTest {
         return 0.2126 * channel(color.red) + 0.7152 * channel(color.green) + 0.0722 * channel(color.blue)
     }
 
+    /** [top] with its alpha drawn over the opaque [under]. */
+    private fun over(top: Color, under: Color): Color = Color(
+        top.red * top.alpha + under.red * (1 - top.alpha), top.green * top.alpha + under.green * (1 - top.alpha),
+        top.blue * top.alpha + under.blue * (1 - top.alpha))
+
     private fun contrast(a: Color, b: Color): Double {
         val (x, y) = luminance(a) to luminance(b)
         return (maxOf(x, y) + 0.05) / (minOf(x, y) + 0.05)
@@ -124,10 +129,11 @@ class StyleSheetTest {
 
     /**
      * The pairs of the owner's values (section 4) under 4.5 to 1. He chose these colors from the target pictures, so the job keeps them and
-     * reports the conflict with R6: the dark accent with white text, on the soft accent, and on the stage. The light muted text got a darker value in the review.
+     * reports the conflict with R6: the dark accent on the soft accent and on the stage. The light muted text got a darker value in the review.
+     * The label of a filled accent control reads at 4.5 to 1 in both themes (Alpha 54, S1): white on the dark accent read at 3.38.
      */
     private val belowBody = mapOf(
-        "dark primary/surfaceVariant" to 4.25, "dark primary/primaryContainer" to 3.49, "dark onPrimary/primary" to 3.38,
+        "dark primary/surfaceVariant" to 4.25, "dark primary/primaryContainer" to 3.49,
     )
 
     @Test fun eachTextPairOfTheSourceReadsAt4Point5Or3WithANamedException() {
@@ -140,6 +146,14 @@ class StyleSheetTest {
                 measured["$mode $name onSoft/soft"] = contrast(tone.onSoft, tone.soft)
                 measured["$mode $name ink/surface"] = contrast(tone.ink, s.surface)
                 measured["$mode $name ink/surfaceContainer"] = contrast(tone.ink, s.surfaceContainer)
+            }
+            // A switch (Alpha 54, S1): its accent track is a control shape on the page and a card, and its thumb lies on the track.
+            assertTrue("$mode switch track", contrast(s.primary, s.background) >= 3 && contrast(s.primary, s.surfaceContainer) >= 3)
+            assertTrue("$mode switch thumb", contrast(s.onPrimary, s.primary) >= 3)
+            // The sign chip of a card of a list (Alpha 54, S3), chosen and not, its fill drawn over the card.
+            for (on in listOf(true, false)) {
+                val (chip, ink) = com.alpha.assistant.tools.signChipColors(s, on)
+                measured["$mode item chip on=$on"] = contrast(ink, over(chip, if (on) s.primary else s.surfaceContainer))
             }
             // A line around a control is not text: 3 to 1 on the canvas, a card, and the bubble.
             for (surface in listOf(s.background, s.surfaceContainerLow, s.secondaryContainer))
@@ -173,7 +187,7 @@ class StyleSheetTest {
         assertEquals(listOf(0xFFFBF5EC, 0xFFFFFDF8, 0xFFEBDFCC, 0xFFF3EBDC, 0xFF1E2B28, 0xFF5F6A65, 0xFF0E6B5B, 0xFFDCEEE7).map { Color(it) },
             listOf(light.canvas, light.card, light.line, light.stage, light.ink, light.muted, light.accent, light.accentSoft))
         val dark = AlphaStyle.dark
-        assertEquals(listOf(0xFF1A1714, 0xFF24201C, 0xFF3A342C, 0xFF2E2924, 0xFF2B2621, 0xFFF4ECDF, 0xFFB7AC9C, 0xFF2E9C84, 0xFFFFFFFF, 0xFF1F3D36)
+        assertEquals(listOf(0xFF1A1714, 0xFF24201C, 0xFF3A342C, 0xFF2E2924, 0xFF2B2621, 0xFFF4ECDF, 0xFFB7AC9C, 0xFF2E9C84, 0xFF1A1714, 0xFF1F3D36)
             .map { Color(it) }, listOf(dark.canvas, dark.card, dark.line, dark.stage, dark.bubble, dark.ink, dark.muted, dark.accent, dark.onAccent, dark.accentSoft))
         assertEquals(listOf(24.dp, 16.dp), listOf(AlphaStyle.cardCorner, AlphaStyle.blockCorner))
         assertEquals(listOf(8.dp, 12.dp, 16.dp, 24.dp), listOf(AlphaStyle.space1, AlphaStyle.space2, AlphaStyle.space3, AlphaStyle.space4))

@@ -17,8 +17,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /** Plan D, Da3: the strip shows the words that the voice speaks now under the status row. */
@@ -37,18 +35,35 @@ class DialogueStripSpeechTest {
         robot.waitUntil { inStrip(scenario, "Дальше.") }
     }
 
-    @Test fun aLongLineShowsItsEnd() = live { scenario, _ ->
-        socket.emit(outputDelta(LONG, 0, 20_000))
-        robot.waitUntil { inStrip(scenario, LONG) }
-        // The clipped bounds are what a person sees. The unclipped bounds hold the whole text.
-        val shown = robot.composedBounds(scenario, SPEECH).first
-        val whole = checkNotNull(robot.composedBoundsIn(scenario, SPEECH) { true })
-        val lineCount = robot.composedTextFit(scenario, SPEECH).single().second
-        val lineHeight = whole.height().toFloat() / lineCount
-        assertTrue("the text has more lines ($lineCount) than its place", lineCount > LINES)
-        assertEquals("the lines in view of $shown", LINES, (shown.height() / lineHeight).roundToInt())
-        assertTrue("the end of the text $whole is in view $shown", abs(whole.bottom - shown.bottom) <= 1)
-        assertTrue("the first line of the text $whole is cut $shown", whole.top + lineHeight <= shown.top + 1)
+    /**
+     * Alpha 54, S5: the two lines show the newest words and start at the start of a sentence. A sentence longer than the two lines starts at a
+     * word with «…». The node keeps the whole reply as its text («хвостом. Посмотри, как…» showed the middle of a sentence before).
+     */
+    @Test fun theCaptionStartsAtASentenceOrAMarkedWord() = live { scenario, _ ->
+        var said = ""
+        val starts = HashSet<String>()
+        REPLY.split(" ").forEachIndexed { index, word ->
+            val delta = if (index == 0) word else " $word"
+            socket.emit(outputDelta(delta, index * 300L, index * 300L + 300))
+            said += delta
+            robot.waitUntil { inStrip(scenario, said) }
+            robot.awaitFrames(2)
+            val (shown, lines, over) = robot.composedTextFit(scenario, SPEECH).single()
+            val body = shown.removePrefix("…")
+            val before = said.dropLast(body.length)
+            assertTrue("«$shown» is the end of «$said»", said.endsWith(body))
+            assertTrue("«$shown» fits: $lines lines, overflow $over", lines <= LINES && !over)
+            if (shown.startsWith("…")) {
+                assertTrue("«$shown» starts at a word", before.isNotEmpty() && before.last().isWhitespace())
+                starts += "word"
+            } else {
+                assertTrue("«$shown» starts at a sentence of «$said»", before.isEmpty() || Regex("""[.!?…]\s+$""").containsMatchIn(before))
+                starts += if (before.isEmpty()) "whole" else "sentence"
+            }
+        }
+        assertEquals(setOf("whole", "sentence", "word"), starts)
+        robot.awaitFrames(10)
+        robot.saveScreen(java.io.File(stage.fixture.context.getExternalFilesDir(null), "alpha-54").apply { mkdirs() }.resolve("caption.png"))
     }
 
     @Test fun theStripKeepsItsPlace() = live { scenario, _ ->
@@ -151,6 +166,9 @@ class DialogueStripSpeechTest {
         const val LINES = 2
         /** A reply gap that the steps of a barge-in cannot reach, so only the silent audio of the test ends the reply. */
         const val LONG_GAP_MS = 5_000L
+        /** Three sentences: two short ones, then one longer than two lines at the phone size. */
+        val REPLY = "Морской конёк плавает стоя и держится хвостом за водоросли. Посмотри, как морской конёк похож головой на маленькую лошадку. " +
+            "А ещё у морских коньков малышей вынашивает папа в особой сумке на животе, и потом из неё выплывают сотни крошечных коньков сразу."
         /** A reply of about 600 characters: more than two lines at the tablet size. Its first and last words differ from the rest. */
         val LONG = "Начало ответа. " + "Кровь идёт по кругу: сердце толкает её в лёгкие, а потом по всему телу. ".repeat(7) + "Конец ответа."
     }

@@ -235,6 +235,43 @@ class StageDataWorkflowTest {
         }
     }
 
+    /**
+     * Alpha 54, S2: a row label of a comparison takes a second line before a cut. «Зубы при закрытой пасти» showed as «Зубы при…» on the phone
+     * (evidence/scenario-test-2026-12-03/pictures/10-compare-label-cut.png). A label of 24 characters and six labels of two lines show whole, and
+     * the values stay one line each.
+     */
+    @Test fun aLongComparisonRowLabelWrapsAndShowsWhole() {
+        val labels = listOf("Длина тела взрослого, см", "Зубы видны при закрытой пасти", "Где живёт в природе чаще", "Сколько лет живёт в неволе",
+            "Сколько яиц в одной кладке", "Скорость бега на суше, км/ч")
+        val compare = (listOf("compare(\"Крокодил и аллигатор\", lang=\"ru\")", "t1 = thing(\"Крокодил\")", "t2 = thing(\"Аллигатор\")") +
+            labels.mapIndexed { index, label -> "r${index + 1} = row(\"$label\", [\"узкая $index\", \"широкая $index\"])" } +
+            "card = card(\"Похожи, но разные\", \"У крокодила морда уже, чем у аллигатора.\")").joinToString("\n", postfix = "\n")
+        shell.live(DataTalk(AgentScriptProvider(compare))) { scenario, model, _ ->
+            socket.say(DATA_REQUEST, "d1", 100)
+            shell.finalFile(model, shell.shown(model).id)
+            robot.waitUntil(30_000) { robot.composedTextIn(scenario, STAGE, "широкая 5") }
+            robot.awaitFrames(30)
+            robot.saveScreen(java.io.File(fixture.context.getExternalFilesDir(null), "alpha-54").apply { mkdirs() }.resolve("compare-long-label.png"))
+            // A cut as the text check reads it (TextCheck.composeText): an ellipsized line. hasVisualOverflow is true for a whole text here.
+            val layouts = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
+            scenario.onActivity { activity ->
+                fun visit(node: SemanticsNode) {
+                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                    node.children.forEach(::visit)
+                }
+                robot.nodes(activity).filter { it.config.getOrNull(SemanticsProperties.TestTag) == STAGE }.forEach(::visit)
+            }
+            fun cut(layout: androidx.compose.ui.text.TextLayoutResult) = (0 until layout.lineCount).any(layout::isLineEllipsized)
+            val texts = layouts.map { Triple(it.layoutInput.text.text, it.lineCount, cut(it)) }
+            for (label in labels) {
+                val fit = texts.firstOrNull { it.first == label }
+                assertTrue("the whole label «$label» in $texts", fit != null && !fit.third && fit.second <= 2)
+            }
+            val values = texts.filter { it.first.startsWith("узкая") || it.first.startsWith("широкая") }
+            assertEquals("each value on one line: $values", emptyList<Triple<String, Int, Boolean>>(), values.filter { it.second != 1 || it.third })
+        }
+    }
+
     /** Stage 5 look: a column where each cell starts with a number aligns to the right, and a text column to the left. */
     @Test fun aNumberColumnAlignsToTheRight() {
         val table = listOf("table(\"Планеты\", lang=\"ru\")", "head = head([\"Планета\", \"Год, дней\", \"Тип\"])", "r1 = row(\"Земля\", [\"365\", \"каменная\"])",

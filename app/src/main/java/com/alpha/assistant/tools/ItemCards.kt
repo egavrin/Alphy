@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,6 +33,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -96,6 +98,13 @@ private val ITEM_PICTURE = 40.dp
 private val SIGN_CHIP = 24.dp
 
 /**
+ * The fill and the text color of the sign chip of a card of a list, chosen ([on]) or not: opaque role pairs that read at 4.5 to 1 in both themes
+ * (StyleSheetTest). The chip of a chosen card was the label color at 22 % on the accent, 3.96 to 1 in the light theme (Alpha 54, S3).
+ */
+internal fun signChipColors(scheme: ColorScheme, on: Boolean): Pair<Color, Color> =
+    if (on) scheme.primaryContainer to scheme.onPrimaryContainer else scheme.surfaceVariant to scheme.onSurfaceVariant
+
+/**
  * The cards of a list (the kit form items, C4): every item is a card with its ready picture or its sign (C5) over its label. The cards stand in
  * one row when the width of the control holds them all, else in rows of near-equal counts, so 4 cards are 2 + 2 and 6 cards are 3 + 3 on a phone.
  * The chosen card is filled with the accent. The caption under the control shows the text of the chosen item.
@@ -134,11 +143,12 @@ private val SIGN_CHIP = 24.dp
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 if (picture != null) ThingPicture(picture, ITEM_PICTURE)
                                 else Box(Modifier.heightIn(min = signRoom), contentAlignment = Alignment.Center) {
+                                    val (chip, chipInk) = signChipColors(scheme, on)
                                     Box(Modifier.heightIn(min = SIGN_CHIP).widthIn(min = SIGN_CHIP)
-                                        .background(if (on) scheme.onPrimary.copy(alpha = 0.22f) else scheme.surfaceVariant, AlphaStyle.pill)
+                                        .background(chip, AlphaStyle.pill)
                                         .padding(horizontal = AlphaStyle.space1).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
                                         // A long sign gets smaller down to the floor, then takes a second line at a space: no cut (the text check at 360 dp).
-                                        Text(sign, style = MaterialTheme.typography.labelSmall, color = if (on) ink else scheme.onSurfaceVariant, maxLines = 2,
+                                        Text(sign, style = MaterialTheme.typography.labelSmall, color = if (on && !enabled) chipInk.copy(alpha = 0.38f) else chipInk, maxLines = 2,
                                             textAlign = TextAlign.Center,
                                             overflow = TextOverflow.Ellipsis, autoSize = WholeWordAutoSize(AlphaStyle.fitFloor, MaterialTheme.typography.labelSmall.fontSize, oneLineFirst = true))
                                     }

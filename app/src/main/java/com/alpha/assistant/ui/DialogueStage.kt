@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -55,11 +54,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
+import com.alpha.assistant.voice.sentenceEnd
 import com.alpha.assistant.cloud.validSourceUrl
 import com.alpha.assistant.agent.AgentPlanCard
 import com.alpha.assistant.data.Conversation
@@ -399,18 +403,37 @@ private suspend fun PointerInputScope.reportTouches(report: (Boolean) -> Unit) {
     }
 }
 
-/** The top of a text that fits its place, and the end of a longer text, so the newest words stay in view. */
-private val EndInView = Alignment.Vertical { size, space -> minOf(0, space - size) }
+/** The lines of the place of the words of the voice. */
+private const val SPEECH_LINES = 2
+
+/**
+ * The end of [text] that [fits]: the whole text, else the rest from the first sentence start that fits, else «…» and the rest from the first
+ * word that fits (a sentence longer than the place). So the newest words stay in view, and the line never starts inside a word or a sentence.
+ */
+internal fun speechTail(text: String, fits: (String) -> Boolean): String {
+    if (fits(text)) return text
+    sentenceEnd.findAll(text).map { text.substring(it.range.last + 1) }.firstOrNull(fits)?.let { return it }
+    val words = Regex("""\s+""").findAll(text).map { "…" + text.substring(it.range.last + 1) }
+    return words.firstOrNull(fits) ?: ("…" + text.substringAfterLast(' '))
+}
 
 /** The words that the voice speaks now (plan D, Da3). A screen reader skips them, because the voice speaks them. */
 @Composable private fun SpeechLine(voice: VoiceEngine) {
     if (voice.speech.isEmpty()) return
     val style = MaterialTheme.typography.bodyMedium
+    val text = voice.speech.trim()
+    val measurer = rememberTextMeasurer()
     // A fixed place of two lines: the stage does not move with each word, and one line showed one word after each wrap.
-    Text(voice.speech.trim(), Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 6.dp)
-        .height(with(LocalDensity.current) { style.lineHeight.toDp() } * 2).clipToBounds()
-        .wrapContentHeight(EndInView, unbounded = true).testTag("live_voice_speech").semantics { hideFromAccessibility() },
-        color = MaterialTheme.colorScheme.onSurface, style = style)
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 6.dp)) {
+        val width = constraints.maxWidth
+        val shown = remember(text, width, style) {
+            speechTail(text) { measurer.measure(it, style, constraints = Constraints(maxWidth = width)).lineCount <= SPEECH_LINES }
+        }
+        // The node keeps the whole text (Alpha 54, S5): the outer semantics sets the text after the one of the shown part.
+        Text(shown, Modifier.fillMaxWidth().height(with(LocalDensity.current) { style.lineHeight.toDp() } * SPEECH_LINES).clipToBounds()
+            .testTag("live_voice_speech").semantics { this.text = AnnotatedString(text); hideFromAccessibility() },
+            color = MaterialTheme.colorScheme.onSurface, style = style)
+    }
 }
 
 /**

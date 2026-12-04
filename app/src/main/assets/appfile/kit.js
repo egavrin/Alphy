@@ -4922,8 +4922,9 @@ const { DATA_BUDGET, cardLine, cutLabel, cutLabels, cellText, dataNumber, rowFau
  * its cap is cut after its last whole sentence inside the cap (form-base.js cut).
  */
 const DATA_BUDGET = { things: 3, compareRows: 6, columns: 4, tableRows: 12, visibleRows: 8, points: 8, label: 16, value: 12, sign: 4, nodataSentences: 2,
-  cardTitle: 32, cardText: 140, pointLabel: 32 };
+  cardTitle: 32, cardText: 140, pointLabel: 32, rowLabel: 32 };
 // A point label has its own larger cap: the host places it and shortens it at a word only when a narrow screen has no room (DataTextPlace.kt).
+// A row label of a comparison has one too: it takes the whole width of its row, and the host wraps it to a second line (NativeCompare).
 const CARD_TITLE = { slot: "cardTitle", type: "text", what: "the card title", cap: DATA_BUDGET.cardTitle, formula: true };
 /** The card text: the kit cuts a long one after its last whole sentence inside the cap. */
 const CARD_TEXT = { slot: "cardText", type: "text", what: "the card text", cap: DATA_BUDGET.cardText, formula: true, long: true };
@@ -6465,7 +6466,9 @@ function partFault(tree) {
   if (sign && !(isText(sign) && [...sign.v].length <= DATA_BUDGET.sign)) return `the sign is a text in quotes of at most ${DATA_BUDGET.sign} characters, such as an emoji`;
   return null;
 }
-const cut = (tree) => cutLabels(tree, tree.name === "thing" || tree.name === "row" ? [0] : []);
+/** A thing name keeps the cap of a label, and a row label its own cap (DATA_BUDGET.rowLabel). The mark names a row, so it takes the row cap too. */
+const ROW = DATA_BUDGET.rowLabel;
+const cut = (tree) => (tree.name === "row" ? cutLabels(tree, [0], undefined, ROW) : cutLabels(tree, tree.name === "thing" ? [0] : []));
 
 const COMPARE = {
   word: "compare",
@@ -6476,15 +6479,15 @@ const COMPARE = {
   lines: [markLine(), { name: "t", count: DATA_BUDGET.things, part: true, fault: partFault, cut }, { name: "r", count: DATA_BUDGET.compareRows, part: true, fault: partFault, cut },
     cardLine("compare"), SOURCE_LINE, NARRATION],
   context: (lines) => contextFaults(lines, lines.filter((line) => line.tree?.name === "row").map((line) => line.tree.args[0].v),
-    lines.filter((line) => THING.test(line.name) && line.tree).length || undefined),
-  start: ({ call }) => markStart(call),
+    lines.filter((line) => THING.test(line.name) && line.tree).length || undefined, [], ROW),
+  start: ({ call }) => markStart(call, ROW),
   check: checkSource,
   fill: dataFill((head, parts) => {
     const things = parts.filter((part) => THING.test(part.name)).map(({ tree: { args: [name, sign] } }) => [cutLabel(name.v), sign?.v ?? ""]);
     const rows = parts.filter((part) => !THING.test(part.name)).map(({ tree: { args: [label, values] } }) => [label.v, ...values.items.map(cellText)]);
     // An emoji sign gives "", so the host shows the ready picture by the name of the thing or its first letter (C5).
     return things.length ? tableLine(head, [" ", ...things.map(([name]) => name)], rows, -1, things.map(([, sign]) => plainSign(sign))) : null;
-  }),
+  }, ROW),
 };
 
 return { COMPARE };

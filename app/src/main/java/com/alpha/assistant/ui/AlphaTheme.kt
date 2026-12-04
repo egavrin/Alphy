@@ -81,7 +81,8 @@ internal object AlphaStyle {
     )
     val dark = AlphaColors(
         canvas = Color(0xFF1A1714), card = Color(0xFF24201C), line = Color(0xFF3A342C), stage = Color(0xFF2E2924), bubble = Color(0xFF2B2621),
-        ink = Color(0xFFF4ECDF), muted = Color(0xFFB7AC9C), accent = Color(0xFF2E9C84), onAccent = Color(0xFFFFFFFF), accentSoft = Color(0xFF1F3D36),
+        // The label on the accent is the dark canvas (Alpha 54, S1): white read at 3.38 to 1, and a darker accent would fade its links on the canvas.
+        ink = Color(0xFFF4ECDF), muted = Color(0xFFB7AC9C), accent = Color(0xFF2E9C84), onAccent = Color(0xFF1A1714), accentSoft = Color(0xFF1F3D36),
         error = Color(0xFFFFB4AB), onError = Color(0xFF690005), errorSoft = Color(0xFF93000A), onErrorSoft = Color(0xFFFFDAD6),
         success = AlphaTone(Color(0xFF8ADEA4), Color(0xFF1A462B), Color(0xFFCFEFD8)),
         warning = AlphaTone(Color(0xFFFFB957), Color(0xFF4C3314), Color(0xFFFFE9BF)),

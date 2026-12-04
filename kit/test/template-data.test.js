@@ -66,6 +66,22 @@ test("a long row label is cut after a whole word inside its cap, and the kept li
   expect([cutLabel("Средняя температура"), cutLabel("Очень длинная подпись")]).toEqual(["Средняя…", "Очень длинная…"]);
 });
 
+test("a compare row label keeps its own cap, because the host wraps it to a second line, and the mark and the table hold the same label", async () => {
+  // Alpha 54, S2: «Зубы при закрытой пасти» showed as «Зубы при…». The thing names and the labels of a table keep the cap of 16.
+  const label = "Длина тела взрослого, см", longer = "Зубы видны при закрытой пасти у взрослых";
+  expect([...label].length).toBe(24);
+  const text = put(put(template("compare-caps"), "r1", `r1 = row("${label}", ["1", "2", "3"])`), "control", `control = mark("${label}")`);
+  const result = await compileAppFile(put(text, "r2", `r2 = row("${longer}", ["1", "2", "3"])`)), compare = main(result.definition.ui);
+  const cut = cutLabel(longer, DATA_BUDGET.rowLabel);
+  expect([result.faults, DATA_BUDGET.label]).toEqual([[], 16]);
+  expect(result.kept).toContain(`r1 = row("${label}", ["1", "2", "3"])`);
+  expect(result.kept).toContain(`r2 = row("${cut}", ["1", "2", "3"])`);
+  expect([...cut].length).toBeLessThanOrEqual(DATA_BUDGET.rowLabel);
+  const rows = valueAt(result.definition.initialState, compare.bind) ?? result.definition.initialState[compare.bind];
+  expect(JSON.stringify(rows)).toContain(JSON.stringify(label));
+  expect(valueAt(result.definition.initialState, compare.selectedKeyBind)).toBe(label);
+});
+
 test("a chart keeps a point label to its own cap, because the host places it, and the mark and the chart hold the same label", async () => {
   const long = "Электрокардиография сердца", longer = `${long} в покое у взрослого`;
   const text = put(put(template("chart-caps"), "p4", `p4 = point("${longer}", 687)`), "control", `control = mark("${longer}")`);

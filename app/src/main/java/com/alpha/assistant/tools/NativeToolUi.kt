@@ -2690,7 +2690,8 @@ internal fun dataValue(text: String): String {
             Column(Modifier.fillMaxWidth().clip(AlphaStyle.block).then(if(marked) Modifier.background(scheme.primaryContainer) else Modifier)
                 .then(press).then(mark).padding(start=AlphaStyle.space2,end=AlphaStyle.space2,top=rowTop,bottom=rowBottom)) {
                 val label=ToolUiCatalog.value(record,columns.getJSONObject(0).getString("field")).toString()
-                Text(label,Modifier.kitCut(label),style=MaterialTheme.typography.bodySmall,color=scheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
+                // The label takes the whole row, and a second line before a cut (Alpha 54, S2): the kit keeps it to DATA_BUDGET.rowLabel.
+                Text(label,Modifier.kitCut(label),style=MaterialTheme.typography.bodySmall,color=scheme.onSurfaceVariant,maxLines=2,overflow=TextOverflow.Ellipsis)
                 Row(horizontalArrangement=Arrangement.spacedBy(AlphaStyle.space2)) {
                     values.forEachIndexed {thing,value ->
                         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)) {

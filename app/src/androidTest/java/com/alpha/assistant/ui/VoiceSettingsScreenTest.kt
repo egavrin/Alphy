@@ -42,7 +42,7 @@ class VoiceSettingsScreenTest {
     /** «Кто слушает» is one drop-down row (Alpha 51, R5): its label and the chosen value. The other values are in its menu. */
     private val listeners = listOf("Кто слушает", "Ребёнок 7–10 лет")
     private val phoneRows = common + "Прослушать" + listeners + listOf("Когда слушать", "По слову «Альфи»", "Всегда",
-        "Слушать «Альфи» на экране чата", "Модель решений", "На телефоне", "Проверка")
+        "Слушать «Альфи» на экране чата", MODEL, PHONE_DECISIONS, "Проверка")
     private val gptLiveRows = common + listeners + "Проверка"
     private val removed = listOf("Источник голоса", "Распознавание речи", "Читать ответы вслух", "Непрерывный голосовой сеанс", "Голос Силеро",
         "Голосовой движок", "Начать непрерывный сеанс", "Проба распознавания")
@@ -288,8 +288,9 @@ class VoiceSettingsScreenTest {
             lines += "Phone, «Проверка» open: $texts"
             lines += "Phone: ${scrollRange(scenario)}"
             assertTrue("after the voice sample", texts.indexOf(DECISIONS) > texts.indexOf("Нажмите «Прослушать», и здесь появится время голоса."))
-            assertEquals(listOf(DECISIONS, "Модель на телефоне: d5r5-s5-soft-ruleb-q4-2026-12-04", "Источник решений: На телефоне",
-                "Время решения: замеров ещё нет."), texts.dropWhile { it != DECISIONS })
+            // Alpha 54, S4: plain words first, and the model id only on the last line as its version.
+            assertEquals(listOf(DECISIONS, "Команды понимает: телефон", "Время решения: замеров ещё нет.",
+                "Версия модели: d5r5-s5-soft-ruleb-q4-2026-12-04"), texts.dropWhile { it != DECISIONS })
             for (gone in listOf("Решения на телефоне", "Решать на телефоне", "Начать проверку заново")) assertFalse(gone, robot.composedText(scenario, gone))
             robot.awaitFrames(30)
             robot.saveScreen(evidence("check-decisions.png"))
@@ -339,27 +340,27 @@ class VoiceSettingsScreenTest {
                     return result
                 }
                 assertEquals(androidx.compose.ui.semantics.Role.DropdownList, field { it.getOrNull(SemanticsProperties.Role) })
-                assertEquals("На телефоне", field { it.getOrNull(SemanticsProperties.StateDescription) })
+                assertEquals(PHONE_DECISIONS, field { it.getOrNull(SemanticsProperties.StateDescription) })
                 fun enabled(label: String) = generateSequence(robot.waitFor(label)) { it.parent }.take(3).all { it.isEnabled }
                 robot.reveal(MODEL)
                 robot.click(MODEL)
                 assertFalse("Jev with no key", enabled(JEV_MISSING))
-                assertTrue(enabled("OpenAI"))
+                assertTrue(enabled(OPENAI))
                 robot.awaitFrames(20)
                 robot.saveScreen(evidence("decision-menu.png"))
-                robot.click("OpenAI")
+                robot.click(OPENAI)
                 robot.waitUntil { VoiceSettings(fixture.context, fixture.voiceStore).decisionModel == DecisionModel.OPENAI }
-                robot.waitUntil { field { it.getOrNull(SemanticsProperties.StateDescription) } == "OpenAI" }
+                robot.waitUntil { field { it.getOrNull(SemanticsProperties.StateDescription) } == OPENAI }
                 lines += "Menu: «$JEV_MISSING» disabled, «OpenAI» chosen and stored"
                 check(fixture.typesafe.saveSearchKey("ts-test-only").isSuccess)
                 scenario.onActivity { model.viewModelScope.launch { model.typesafeKey.refresh() } }
                 robot.waitUntil { model.typesafeKey.saved == true }
                 robot.click(MODEL)
-                robot.click("Jev")
+                robot.click(JEV)
                 robot.waitUntil { VoiceSettings(fixture.context, fixture.voiceStore).decisionModel == DecisionModel.JEV }
-                robot.waitUntil { field { it.getOrNull(SemanticsProperties.StateDescription) } == "Jev" }
+                robot.waitUntil { field { it.getOrNull(SemanticsProperties.StateDescription) } == JEV }
                 scenario.onActivity { model.typesafeKey.clear() }
-                robot.waitUntil { field { it.getOrNull(SemanticsProperties.StateDescription) } == "На телефоне" }
+                robot.waitUntil { field { it.getOrNull(SemanticsProperties.StateDescription) } == PHONE_DECISIONS }
                 robot.waitUntil { robot.composedText(scenario, FALLBACK) }
                 assertEquals(DecisionModel.JEV, VoiceSettings(fixture.context, fixture.voiceStore).decisionModel)
                 robot.awaitFrames(30)
@@ -379,9 +380,13 @@ class VoiceSettingsScreenTest {
 
     private companion object {
         const val DECISIONS = "Решения фраз"
-        const val MODEL = "Модель решений"
-        const val JEV_MISSING = "Jev · нужен ключ Typesafe"
-        const val FALLBACK = "Jev недоступен: решает модель на телефоне."
+        /** Alpha 54, S4: the row and its values in plain words. */
+        const val MODEL = "Кто понимает команды"
+        const val PHONE_DECISIONS = "Телефон · без интернета"
+        const val JEV = "Jev · облако"
+        const val OPENAI = "OpenAI · облако"
+        const val JEV_MISSING = "Jev · нужен ключ в «Сервис ИИ»"
+        const val FALLBACK = "Jev недоступен: команды понимает телефон."
         /** The preference file of the proof of Alpha 52, which Alpha 53 no longer reads. */
         const val ALPHA_52_PROOF = "alpha_local_decisions"
         const val PHONE = "На телефоне · русский и английский"

@@ -141,7 +141,7 @@ The bridge, the stage, the chat, and the hand-offs stay the same for both engine
   - The words of a phrase are own speech (the rules above). A phrase goes into no chat message and no caption.
 - The Silero voice reads only Russian letters. A sentence with none, such as an English one, is left out (Alpha 51, R2). When no sentence of a reply is left, the text still goes to the chat, the mode goes to the follow state at once, and the strip shows the note «Голос на телефоне говорит только по-русски…» (`R.string.live_voice_phone_only_russian`) until the next phrase, with the text of the reply in the caption line (Alpha 51, F7). In a reply of two languages, the caption line keeps each sentence that the voice skips beside the sentence before it. GPT-Live in «Голос» speaks other languages. A sentence that the voice fails on also ends the turn when nothing else is left to say.
 - A spoken weather request with no place and no location permission (Alpha 52, L3) opens no permission dialog. The host gives the routing step the failure `weather_location` at once, and the request ends with the question «Назови город или разреши геопозицию в настройках.» (`R.string.voice_weather_place`) as a `clarify`. The spoken city is a new turn, and its routing call holds the request and the question, so the city continues the request (Alpha 52, K2). With the permission granted, the voice mode uses the location as the typed chat does. The typed chat keeps the dialog and its 60 s wait.
-- Each phrase gets one decision call beside its hand-off, to the source of «Голос» → «Модель решений» (section "Decisions on the phone"):
+- Each phrase gets one decision call beside its hand-off, to the source of «Голос» → «Кто понимает команды» (section "Decisions on the phone"):
   the model on the phone by default, or Jev, or the OpenAI Decisions model. A failed call gives no decisions, and the turn goes on.
 - One copy of each model exists for the whole app (`SharedModel` in `voice/PhoneParts.kt`). GigaAM takes 280 to 550 MB.
   The models load when the voice mode opens and go when the voice mode and the listening in the app are both off.
@@ -154,22 +154,22 @@ the app is in the foreground, the microphone permission is granted, and the voic
 The name with a question opens the voice mode with that question as its first turn. No listening runs with the app in the background.
 
 Data of the engine on the phone: no microphone audio leaves the phone. The text of each phrase goes to the chat model of the account, as a typed request does.
-With «Модель решений» «Jev» or «OpenAI», it also goes to that service with the scene text of the stage. The Typesafe key has its own consent line. GPT-Live has no cost with this engine.
+With «Кто понимает команды» «Jev · облако» or «OpenAI · облако», it also goes to that service with the scene text of the stage. The Typesafe key has its own consent line. GPT-Live has no cost with this engine.
 
 ### Decisions on the phone
 
-«Голос» → «Модель решений» (Alpha 53; one drop-down row, only with the engine on the phone) selects the one source of the decisions of each phrase:
+«Голос» → «Кто понимает команды» (Alpha 53, plain words since Alpha 54; one drop-down row, only with the engine on the phone) selects the one source of the decisions of each phrase:
 
-- «На телефоне» (the default of each install, new or updated): the decision model in the APK answers alone, with no cloud decision call, with or without a network.
-- «Jev»: each phrase goes to Jev of Typesafe with the Typesafe key («Сервис ИИ» → «Решения по фразам: ключ Typesafe»).
-- «OpenAI»: each phrase goes to the OpenAI Decisions model with the OpenAI key of the account.
+- «Телефон · без интернета» (the default of each install, new or updated): the decision model in the APK answers alone, with no cloud decision call, with or without a network.
+- «Jev · облако»: each phrase goes to Jev of Typesafe with the Typesafe key («Сервис ИИ» → «Решения по фразам: ключ Typesafe»).
+- «OpenAI · облако»: each phrase goes to the OpenAI Decisions model with the OpenAI key of the account.
 
 Rules of the choice (`ui/ShellViewModel.kt`, `voice/PhoneDecisions.kt`):
 
 - One source answers all questions of a phrase. A failed cloud call gives no decisions: no other cloud and no phone model answers in its place.
 - In a cloud mode the phone model is not loaded and not asked.
-- A value whose key or account is missing is disabled in the menu with its reason («Jev · нужен ключ Typesafe», «OpenAI · нужен аккаунт OpenAI»).
-  When the stored value becomes unavailable (for example the Typesafe key is deleted), the row shows «На телефоне» with the line «Jev недоступен: решает модель на телефоне.»,
+- A value whose key or account is missing is disabled in the menu with its reason («Jev · нужен ключ в «Сервис ИИ»», «OpenAI · нужен ключ в «Сервис ИИ»»).
+  When the stored value becomes unavailable (for example the Typesafe key is deleted), the row shows «Телефон · без интернета» with the line «Jev недоступен: команды понимает телефон.»,
   and the voice mode uses the phone model. The stored value stays, so a saved key brings it back.
 - The next start of the voice mode takes a change, as each other choice of «Голос»: the phone model loads at the start, and a source that changed during a talk
   would answer with no loaded model.
@@ -213,8 +213,9 @@ mention a command, such as a question about what a press of «дальше» doe
 - `model.json` beside the model holds all that can change: the row form, the heads, the values, the limit of each question, the graph names, and the file names.
   Its form is `tools/decisions/MODEL_JSON.md`. A new model with the same form needs no Kotlin change, only new files and their size and SHA-256 in `verifyModels`.
 - The tokenizer (`voice/BpeTokenizer.kt`) reads `tokenizer.json` and gives the ids of the Python `tokenizers` library.
-- «Голос» → «Проверка» → «Решения фраз» (last in the closed block, only with the engine on the phone): the version of the phone model, the source in use
-  (the source of the running voice mode, or the one that its next start takes), and the median time of a phrase of that source in this run of the app.
+- «Голос» → «Проверка» → «Решения фраз» (last in the closed block, only with the engine on the phone): the source in use as «Команды понимает: телефон»
+  (or «Jev», «OpenAI»: the source of the running voice mode, or the one that its next start takes), the median time of a phrase of that source in this run
+  of the app, and last, in small muted text, «Версия модели: …» with the version of the phone model (Alpha 54). No other line shows an internal id.
 - The log tag `AlphyVoice` gets one line for each phrase: `decisions source=… ms=… answers=…` (the source, the time, and the count of answers, or `-` for no decision).
   No text of the phrase.
 - The licenses of mmBERT-small and of Laya are on the screen «Лицензии».
@@ -254,6 +255,8 @@ Limits:
   Known limit: in the large picture, a side part that comes in the middle of a stream still moves the control up, because the picture gives up the height that the part takes. A scene of the kit has no card line since stage A, so a stream of a scene brings no side part.
 - An app with a side part keeps its layout: at a smallest width of 600 dp or more, the side part stands at the right of the main visual and its controls. At that width, the stage keeps 276 dp for the padding, the kind label, the title, the first control, and the gaps around the canvas (`STAGE_TEXT_HEIGHT` in `ui/DialogueStage.kt`).
 - The strip shows the status («Слушаю», «Alphy говорит», or «Alphy выполняет запрос»), the microphone state («Микрофон включён» or «Микрофон выключен»), and the current line of the speech of GPT-Live.
+  The line has room for two lines (`SpeechLine` in `ui/DialogueStage.kt`, Alpha 54). A longer text shows from the first sentence start whose rest fits, so the newest sentence is in view.
+  When the last sentence alone needs more than two lines, the line starts at a word with «…». The node keeps the whole text, and a screen reader skips it.
 - The microphone button mutes the capture and sends `session.input_audio.mute`. ✕ ends the voice mode.
 
 ### Session and hand-offs

@@ -38,10 +38,10 @@
     <string name="voice_app_listening_mark">Слушаю «Альфи»</string>
     <!-- The Typesafe key of Jev in «Сервис ИИ» (E11). -->
     <string name="typesafe_key_title">Решения по фразам: ключ Typesafe</string>
-    <string name="typesafe_key_ready">Ключ Typesafe сохранён на устройстве. Jev решает по фразам, когда он выбран в «Голос» → «Модель решений».</string>
-    <string name="typesafe_key_missing">Ключ Typesafe не добавлен. Без него Jev нельзя выбрать в «Голос» → «Модель решений».</string>
+    <string name="typesafe_key_ready">Ключ Typesafe сохранён на устройстве. Jev решает по фразам, когда он выбран в «Голос» → «Кто понимает команды».</string>
+    <string name="typesafe_key_missing">Ключ Typesafe не добавлен. Без него Jev нельзя выбрать в «Голос» → «Кто понимает команды».</string>
     <string name="typesafe_key_label">Ключ Typesafe</string>
-    <string name="typesafe_key_consent">Когда в «Модель решений» выбран Jev, текст каждой фразы голосового режима на телефоне и текст экрана со сценой уходят в Typesafe (Jev).</string>
+    <string name="typesafe_key_consent">Когда в «Кто понимает команды» выбран Jev, текст каждой фразы голосового режима на телефоне и текст экрана со сценой уходят в Typesafe (Jev).</string>
     <string name="typesafe_key_save">Согласиться и сохранить ключ Typesafe</string>
     <string name="typesafe_key_delete">Удалить ключ Typesafe</string>
     <string name="typesafe_key_format">Ключ Typesafe содержит пробелы или переносы строк. Замените ключ.</string>
@@ -71,18 +71,22 @@
     <!-- The work card of the stage while a hand-off searches or builds a screen, with its subject (plan "one scene", decision 21). -->
     <string name="stage_work_search">Ищу: %s</string>
     <string name="stage_work_build">Собираю экран: %s</string>
-    <!-- «Модель решений» of «Голос» (Alpha 53): the source of the decisions of each phrase of the engine on the phone. -->
-    <string name="decision_model">Модель решений</string>
-    <string name="decision_model_phone">На телефоне</string>
-    <string name="decision_model_jev">Jev</string>
-    <string name="decision_model_openai">OpenAI</string>
-    <string name="decision_model_jev_missing">Jev · нужен ключ Typesafe</string>
-    <string name="decision_model_openai_missing">OpenAI · нужен аккаунт OpenAI</string>
-    <string name="decision_model_fallback">%s недоступен: решает модель на телефоне.</string>
-    <!-- «Решения фраз» in «Проверка» (Alpha 53, D4). -->
+    <!-- «Кто понимает команды» of «Голос» (Alpha 53, plain words in Alpha 54): the source of the decisions of each phrase of the engine on the phone. -->
+    <string name="decision_model">Кто понимает команды</string>
+    <string name="decision_model_phone">Телефон · без интернета</string>
+    <string name="decision_model_jev">Jev · облако</string>
+    <string name="decision_model_openai">OpenAI · облако</string>
+    <string name="decision_model_jev_missing">Jev · нужен ключ в «Сервис ИИ»</string>
+    <string name="decision_model_openai_missing">OpenAI · нужен ключ в «Сервис ИИ»</string>
+    <string name="decision_model_fallback">%s недоступен: команды понимает телефон.</string>
+    <!-- The short name of each source, in the fallback line and in «Решения фраз». -->
+    <string name="decision_source_phone">телефон</string>
+    <string name="decision_source_jev">Jev</string>
+    <string name="decision_source_openai">OpenAI</string>
+    <!-- «Решения фраз» in «Проверка» (Alpha 53, D4): the source and the time in plain words, the model version last (Alpha 54). -->
     <string name="decisions_check">Решения фраз</string>
-    <string name="decisions_check_model">Модель на телефоне: %s</string>
-    <string name="decisions_check_source">Источник решений: %s</string>
+    <string name="decisions_check_model">Версия модели: %s</string>
+    <string name="decisions_check_source">Команды понимает: %s</string>
     <string name="decisions_check_time">Время решения на фразу (медиана): %d мс</string>
     <string name="decisions_check_no_time">Время решения: замеров ещё нет.</string>
     <!-- Alpha 51, R2: the note of a reply that the phone voice cannot say. -->
