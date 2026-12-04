@@ -284,9 +284,6 @@ class PhoneDecisionsWorkflowTest {
         localRecord("l4-no-silent-walk", log)
     }
 
-    /** The cloud decisions of a phone test in which no phrase is a command, so each turn goes to the routing call. */
-    private fun noCommand() = ScriptedDecisions(answers = { listOf(answer(USER_COMMAND, "none", 0.9), answer(USER_STEP, "none", 0.9), answer(USER_VIEW, "none", 0.9)) })
-
     private fun picture(name: String) = java.io.File(checkNotNull(fixture.context.getExternalFilesDir(null)), "alpha-52").apply { mkdirs() }.let { java.io.File(it, name) }
 
     private companion object {

@@ -222,6 +222,8 @@ internal class LiveVoiceBridge(
     private var sceneWalkOnly = false
     /** The scene and the step of a move of the voice that runs, so a repeated answer for the same step presses nothing more (K4, K6). */
     private var moving: Pair<String, Int>? = null
+    /** The scene of the walk that the last stop of the reply on the phone ended, or null when that stop ended no walk. */
+    private var stoppedWalk: String? = null
 
     /** The walk of a new stepped scene (plan "one scene", decisions 14 to 17). Branch (b) of Task 24, by ruling 1 of stage 2. */
     private val narrator = StageNarrator(send = { session.thinking(it) }, press = ::pressStep, stepText = ::stepText,
@@ -1196,6 +1198,21 @@ internal class LiveVoiceBridge(
         // A reply end inside a walk is a gap between two sentences, so it opens no approval window (decision 17).
         if (narrator.walking) return
         approval?.takeIf { it.acknowledged && it.window == null }?.let { it.window = ApprovalWindow(it.plan.id, it.plan.revision, endMs) }
+    }
+
+    /** A stop of the reply on the phone ends a walk, as speech does, so no offer or scene waits on it. Its scene stays for a resume (Alpha 55). */
+    override fun replyStopped(): Boolean {
+        stoppedWalk = narrator.scene?.takeIf { narrator.walking }
+        narrator.stop(WalkStop.SPEECH)
+        return stoppedWalk != null
+    }
+
+    /** The stopped reply goes on: the cut sentence sounds again, and the stopped walk goes on from the shown step to the last one (Alpha 55). */
+    override fun replyResumed(cut: List<String>) {
+        val toolId = stoppedWalk?.takeIf { it == stageToolId }
+        stoppedWalk = null
+        // A stop before the press of a step keeps its sentence in the cut, so it is not sent twice.
+        rest(toolId ?: return)?.takeIf { it !in cut }?.let { session.thinking(LiveProtocol.MARK + it) }
     }
 
     // The end of the mode also stops each narration call that a stored scene waits on (plan "one scene", decision 6).

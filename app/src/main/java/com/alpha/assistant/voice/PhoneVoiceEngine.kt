@@ -180,6 +180,11 @@ internal class PhoneVoiceEngine(
     private var replyOpen = false
     /** The sentences of a stopped reply from the start of the cut sentence (E9): «Продолжай» plays them. */
     private val cut = ArrayList<String>()
+    /**
+     * The name alone stopped a walk (Alpha 55, R2): the loudspeaker in the microphone can sound as the name. With no phrase before the
+     * listen window ends, the reply goes on as after «Продолжай». A stop word or a turn clears it.
+     */
+    private var namePause = false
     private var onset: Pair<Long, () -> Unit>? = null
     private var lastStartNanos = 0L
     private var stops = 0
@@ -206,7 +211,7 @@ internal class PhoneVoiceEngine(
         fun phrases(id: Int) = context.resources.getStringArray(id).filter { SpokenWords.heard(it, SpokenWords.STOPS + SpokenWords.NAMES) == null }
         waitFirst = phrases(R.array.voice_wait_first); waitSecond = phrases(R.array.voice_wait_second)
         waitSearch = string(R.string.voice_wait_search).takeIf { SpokenWords.heard(it, SpokenWords.STOPS + SpokenWords.NAMES) == null }.orEmpty()
-        replyOpen = false; onset = null; stops = 0; clock = null; speech = ""; newest = null
+        replyOpen = false; onset = null; stops = 0; clock = null; speech = ""; newest = null; namePause = false
         blocks = Channel(Channel.UNLIMITED)
         active = true; status = ""; phase = LivePhase.CONNECTING
         // A local decision model loads beside the models of the mode and gives no answer until it is ready.
@@ -288,13 +293,15 @@ internal class PhoneVoiceEngine(
         val own = if (busy || startedAt < soundAt + OWN_WINDOW_MS) ownForms + waitForms else emptyList()
         val named = SpokenWords.heard(text, SpokenWords.NAMES, own) != null
         val stopWord = SpokenWords.heard(text, SpokenWords.STOPS, own) != null
+        if (stopWord) namePause = false
         if (busy || startedAt < soundAt + OWN_MARGIN_MS) {
             // Alphy speaks, thinks, or spoke when this speech started: only the name or a stop word acts, and other words are no turn.
             if (!named && !stopWord) return
-            if (busy) stopReply(if (named) "name" else "word", endedAt)
             val after = SpokenWords.afterName(text).orEmpty().takeIf { named }
+            val asks = after != null && !SpokenWords.onlyStopsAndNames(after)
+            if (busy) stopReply(if (named) "name" else "word", endedAt, pauses = named && !stopWord && !asks)
             when {
-                after != null && !SpokenWords.onlyStopsAndNames(after) -> turn(after, endedAt, textAt)
+                asks -> turn(checkNotNull(after), endedAt, textAt)
                 named && !busy -> listenFor(timing.listenMs)
             }
             return
@@ -313,7 +320,7 @@ internal class PhoneVoiceEngine(
     /** A finished phrase is a turn (E4, E5, E10): one hand-off, and one call of the decisions at the same time. */
     private fun turn(words: String, endedAt: Long, textAt: Long) {
         val host = host ?: return
-        cut.clear()
+        cut.clear(); namePause = false
         note = ""
         captions.clear()
         moveTo(TalkState.THINK)
@@ -502,7 +509,7 @@ internal class PhoneVoiceEngine(
     }
 
     /** Stops the reply at once (E8): the sentence that sounds and the rest wait for «Продолжай» (E9). [cause] goes to the log of E12. */
-    private fun stopReply(cause: String?, wordAt: Long) {
+    private fun stopReply(cause: String?, wordAt: Long, pauses: Boolean = false) {
         epoch.incrementAndGet()
         val rest = scheduled.filter { it.endFrame < 0 || (live?.playedFrames() ?: 0L) < it.endFrame }.map { it.text } + pending
         pending.clear(); scheduled.clear(); onset = null
@@ -511,6 +518,8 @@ internal class PhoneVoiceEngine(
         live?.flushPlayback()
         waitEnd = -1L
         cut.clear(); cut += rest
+        // The host ends a walk here and drops its next sentence from the cut, before the reply end, which is no gap of the walk.
+        namePause = host?.replyStopped() == true && pauses
         val wasOpen = replyOpen
         if (sounding || phrase) soundAt = SystemClock.uptimeMillis()
         replyOpen = false; sounding = false
@@ -525,21 +534,28 @@ internal class PhoneVoiceEngine(
 
     /** «Продолжай» (E9): the cut sentence from its start, then the rest. */
     private fun resume() {
+        namePause = false
+        val resumed = cut.toList()
         pending += cut
         cut.clear()
         moveTo(TalkState.SPEAK)
+        // After the move, so a sentence of the host goes to the queue behind the cut ones.
+        host?.replyResumed(resumed)
         refresh()
     }
 
     override fun tapStop() { if (active && (sounding || state == TalkState.THINK)) stopReply("tap", SystemClock.uptimeMillis()) }
 
-    /** Recognition is open for [ms] in [open], then the mode waits for the name again, or listens on in the way «Всегда». */
+    /**
+     * Recognition is open for [ms] in [open], then the mode waits for the name again, or listens on in the way «Всегда». After a false stop by
+     * the name ([namePause]), the stopped reply goes on instead.
+     */
     private fun listenFor(ms: Long, open: TalkState = TalkState.LISTEN) {
         moveTo(open)
         val token = generation
         stateJob = scope.launch {
             delay(ms)
-            if (token == generation && state == open) rest()
+            if (token == generation && state == open) { if (namePause && cut.isNotEmpty()) resume() else rest() }
         }
     }
 
@@ -691,7 +707,7 @@ internal class PhoneVoiceEngine(
         generation++
         epoch.incrementAndGet()
         active = false; this.status = status; userSpeaking = false; level = 0f; speech = ""
-        pending.clear(); scheduled.clear(); cut.clear(); onset = null; waitQueue.clear(); sounding = false; replyOpen = false
+        pending.clear(); scheduled.clear(); cut.clear(); onset = null; waitQueue.clear(); sounding = false; replyOpen = false; namePause = false
         stateJob?.cancel(); idleJob?.cancel(); waitJob?.cancel(); tickJob?.cancel()
         blocks.close()
         val device = live; live = null

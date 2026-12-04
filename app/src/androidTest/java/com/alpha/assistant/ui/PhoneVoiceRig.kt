@@ -108,6 +108,11 @@ internal class ScriptedDecisions(@Volatile var delayMs: Long = 0,
     }
 }
 
+/** The decisions of a phone test in which no phrase is a command, so each turn goes to the routing call. */
+internal fun noCommand() = ScriptedDecisions(answers = { listOf(com.alpha.assistant.voice.answer(com.alpha.assistant.voice.LiveProtocol.USER_COMMAND, "none", 0.9),
+    com.alpha.assistant.voice.answer(com.alpha.assistant.voice.LiveProtocol.USER_STEP, "none", 0.9),
+    com.alpha.assistant.voice.answer(com.alpha.assistant.voice.LiveProtocol.USER_VIEW, "none", 0.9)) })
+
 /**
  * The chat provider of the voice tests on the phone: each routing call answers [reply] of the user text, and [asked] keeps the user text.
  * The early plan call of a turn with no screen waits for its cancel, as in the GPT-Live tests.
