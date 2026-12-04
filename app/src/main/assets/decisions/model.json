@@ -1,7 +1,7 @@
 {
  "format": 1,
- "version": "d5r5-s5-soft-ruleb-q4-2026-12-04",
- "name": "Local decision model of round 5: mmBERT-small, 14 of 22 layers, Laya head, trained on DeepSeek labels with vote-share targets; a per-class affine map (vector scaling, fitted on calibration) folded into the graph; 4-bit weight blocks (MatMulNBits, GatherBlockQuantized; ONNX domain com.microsoft); embedding table of 57459 rows, id map inside the graph.",
+ "version": "d8r8-r8-a-lines-q4-2026-12-04",
+ "name": "Local decision model of round 8: mmBERT-small, 14 of 22 layers, Laya head, trained on DeepSeek labels with vote-share targets; a per-class affine map (vector scaling, fitted on calibration) folded into the graph; 4-bit weight blocks (MatMulNBits, GatherBlockQuantized; ONNX domain com.microsoft); embedding table of 57459 rows, id map inside the graph.",
  "trained": true,
  "files": {
   "graph": "model.q4.onnx",
@@ -82,7 +82,7 @@
    "needs": [
     "scene"
    ],
-   "limit": 0.95,
+   "limit": 0.8,
    "head": "command",
    "step_values": false,
    "options": [
@@ -118,7 +118,7 @@
    "needs": [
     "scene"
    ],
-   "limit": 0.97,
+   "limit": 0.9,
    "head": "step",
    "step_values": true,
    "options": [
@@ -134,7 +134,7 @@
    "needs": [
     "hint"
    ],
-   "limit": 0.99,
+   "limit": 0.9,
    "head": "offer",
    "step_values": false,
    "options": [
@@ -156,7 +156,7 @@
   {
    "name": "user_view",
    "needs": [],
-   "limit": 0.97,
+   "limit": 0.75,
    "head": "photos",
    "step_values": false,
    "options": [
@@ -177,5 +177,95 @@
   "kept": "ids 0-4, byte tokens, Cyrillic-only tokens, ASCII-only tokens with id < 50000",
   "other_ids": "the row of <unk>",
   "id_map": "inside the graph (Gather of an int32 table): input_ids are tokenizer ids"
+ },
+ "class_affine_in_graph": {
+  "user_command": {
+   "back": [
+    0.799126386642456,
+    0.6648975610733032
+   ],
+   "continue": [
+    1.2676936388015747,
+    1.1425104141235352
+   ],
+   "go_to": [
+    0.8233035802841187,
+    0.6124569773674011
+   ],
+   "next": [
+    0.7024351954460144,
+    1.1677552461624146
+   ],
+   "repeat": [
+    0.5752947330474854,
+    0.43597185611724854
+   ],
+   "none": [
+    0.9502508640289307,
+    0.0
+   ]
+  },
+  "user_step": {
+   "1": [
+    0.7247066497802734,
+    -1.3641488552093506
+   ],
+   "2": [
+    0.8022551536560059,
+    -0.46146872639656067
+   ],
+   "3": [
+    0.7659215927124023,
+    -0.37636470794677734
+   ],
+   "4": [
+    0.7573471665382385,
+    -0.32175877690315247
+   ],
+   "5": [
+    0.7952162623405457,
+    -0.7573848366737366
+   ],
+   "6": [
+    0.8756518363952637,
+    -0.9751764535903931
+   ],
+   "7": [
+    1.135143518447876,
+    -0.9776673316955566
+   ],
+   "8": [
+    1.0452555418014526,
+    -1.0347322225570679
+   ],
+   "none": [
+    0.8497451543807983,
+    0.0
+   ]
+  },
+  "user_offer": {
+   "accept": [
+    0.7105789214434346,
+    0.0
+   ],
+   "refuse": [
+    0.7105789214434346,
+    0.0
+   ],
+   "none": [
+    0.7105789214434346,
+    0.0
+   ]
+  },
+  "photos": {
+   "photos": [
+    0.7490966261929602,
+    0.0
+   ],
+   "none": [
+    0.7490966261929602,
+    0.0
+   ]
+  }
  }
 }

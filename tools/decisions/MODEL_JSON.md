@@ -51,7 +51,7 @@ The scene is read as `decide.py` reads it: the lines after the first that match 
 
 ## A question block
 
-`{"name": "user_command", "needs": ["scene"], "limit": 0.95, "head": "command", "step_values": false, "options": [...]}`
+`{"name": "user_command", "needs": ["scene"], "limit": 0.8, "head": "command", "step_values": false, "options": [...]}`
 
 - `name`: the question name of the app (`LiveProtocol`): `user_command`, `user_step`, `user_view`, `user_offer`.
 - `needs`: the slots that must have a value. Without them, the block is not in the row and the question gets no answer.

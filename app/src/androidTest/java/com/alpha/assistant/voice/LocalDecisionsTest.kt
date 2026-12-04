@@ -166,6 +166,44 @@ class LocalDecisionsTest {
     }
 
     /**
+     * Alpha 54: the shipped round 8 graph at the shipped limits (command 0.80, step 0.90, offer 0.90, photos 0.75) acts on plain phrases
+     * through [PhoneDecisions]: a plain command, an offer accept, and a photo request. A correction that only names a step (a test item of
+     * round 8, label none) does not act. Each phrase is at least 0.05 from its limit in decide.py of the model folder.
+     */
+    @Test fun theShippedModelActsOnPlainPhrases() {
+        val spec = checkNotNull(ModelSpec.read(context))
+        assertTrue(spec.version, spec.version.startsWith("d8r8-"))
+        val local = LocalDecisions(context, spec)
+        assertEquals(mapOf(USER_COMMAND to 0.80, USER_STEP to 0.90, USER_OFFER to 0.90, USER_VIEW to 0.75), local.limits)
+        local.open()
+        assertTrue(runBlocking { local.awaitReady() })
+        val decisions = PhoneDecisions(local)
+        val ship = "На экране сцена «Как плавает корабль». Шаги сцены:\n1. Корабль: Корабль полый, и вода держит его.\n" +
+            "2. Гвоздь: Гвоздь сплошной, и он тонет.\n3. Лодка: Лодка тоже полая и плавает."
+        val brows = "На экране сцена «Зачем нам брови». Шаги сцены:\n1. Защита глаз: Брови не дают поту и каплям дождя попасть в глаза.\n" +
+            "2. Выражение лица: Брови помогают показать удивление, радость и грусть.\n3. Волосики кожи: Волосинки бровей растут из маленьких луковиц в коже."
+        val cases = listOf(
+            Triple(PhraseQuestions(ship, "Дальше", null, emptyList()), USER_COMMAND, "next"),
+            Triple(PhraseQuestions(ship, "go back", null, emptyList()), USER_COMMAND, "back"),
+            Triple(PhraseQuestions(ship, "Да, давай", "Хочешь, покажу, как устроен трюм?", emptyList()), USER_OFFER, "accept"),
+            Triple(PhraseQuestions(null, "Давай, включай уже", "Хочешь посмотреть, как муравей-медведь запасает сладкий сироп в своём брюшке — " +
+                "сравним с баночкой мёда?", emptyList()), USER_OFFER, "accept"),
+            Triple(PhraseQuestions(null, "Покажи фото вомбата", null, emptyList()), USER_VIEW, PHOTOS),
+            Triple(PhraseQuestions(brows, "это второй а не первый шаг я слышал про радость", null, emptyList()), USER_COMMAND, "none"))
+        val lines = ArrayList<String>()
+        val faults = ArrayList<String>()
+        for ((phrase, name, want) in cases) {
+            val got = runBlocking { local.decide(phrase) }?.find { it.name == name }
+            val acted = runBlocking { decisions.decide(phrase) }?.find { it.name == name }?.choice
+            lines += String.format(Locale.ROOT, "«%s» %s: model %s at %.4f, acted %s, expected %s", phrase.words, name, got?.choice, got?.confidence, acted, want)
+            if (acted != want) faults += "«${phrase.words}» $name: $acted, expected $want"
+        }
+        local.close()
+        localRecord("t7-shipped-phrases", listOf("Model: ${spec.version}", "Expected: each phrase gives its choice. Observed: ${cases.size - faults.size} of ${cases.size}") + lines)
+        assertEquals(faults.joinToString("\n"), 0, faults.size)
+    }
+
+    /**
      * T6: the shipped model behind «Модель решений» writes the time of each phrase to the log tag AlphyVoice: numbers only. Every phrase runs
      * the model, as the photos question is local. The record gives the median for the report against the earlier model.
      */

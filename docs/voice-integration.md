@@ -175,17 +175,19 @@ Rules of the choice (`ui/ShellViewModel.kt`, `voice/PhoneDecisions.kt`):
   would answer with no loaded model.
 - GPT-Live does not use this setting: its decisions are the triggers of its own session on the server.
 
-The phone model (`assets/decisions/`, `voice/LocalDecisions.kt`), version `d5r5-s5-soft-ruleb-q4-2026-12-04`, round 5 of the training:
+The phone model (`assets/decisions/`, `voice/LocalDecisions.kt`), version `d8r8-r8-a-lines-q4-2026-12-04`, round 8 of the training (Alpha 54; round 5 in Alpha 53):
 
 - mmBERT-small as the base with a Laya head, 14 of the 22 encoder layers, an embedding table of 57,459 rows with the id map inside the graph.
-- A per-class affine map of each question (vector scaling, fitted on calibration data) is folded into the graph. The graph uses `CumSum`, `Greater`, and `ReduceMax`
-  in addition to the operators of round 3. ONNX Runtime Android 1.32.0 loads and runs it on the arm64 emulator (`LocalDecisionsTest.modelParity`).
+- A per-class affine map of each question (vector scaling, fitted on calibration data) is folded into the graph. The graph uses the operators of round 5
+  (`CumSum`, `Greater`, and `ReduceMax` in addition to those of round 3). ONNX Runtime Android 1.32.0 loads and runs it on the arm64 emulator (`LocalDecisionsTest.modelParity`).
+- The graph of round 8 also has two blocks for the stored view and the choice between two options. The app does not use them: `model.json` does not
+  name them, and the stored view and the option choice stay with the cloud.
 - 4-bit weight blocks (`MatMulNBits`, `GatherBlockQuantized` of the ONNX domain `com.microsoft`).
 - Files: `model.q4.onnx` 39.6 MB, `tokenizer.json` 17.5 MB (the unchanged tokenizer of mmBERT-small), and `model.json`.
 - One row holds the blocks of all questions whose slots have values, then the words of the person, the short labels of the steps of a scene, and the hint.
   `model.json` gives the exact template and the longest lengths.
 - The training phrases, their labels, and the reviews of the labels come from one teacher model (DeepSeek), with the vote shares as soft targets.
-- The limits of `model.json`: `user_command` 0.95, `user_step` 0.97, `user_offer` 0.99, `user_view` (photos) 0.97.
+- The limits of `model.json`: `user_command` 0.80, `user_step` 0.90, `user_offer` 0.90, `user_view` (photos) 0.75.
 
 The phone model answers the four questions of `model.json`: `user_command`, `user_step`, `user_offer`, and `user_view` (photos). With «На телефоне»:
 
@@ -198,17 +200,18 @@ The phone model answers the four questions of `model.json`: `user_command`, `use
 - The proof of Alpha 52 (the states SHADOW, LOCAL, and CLOUD, the 300 compared answers, the switch «Решать на телефоне», and «Начать проверку заново») is removed.
   The app does not read its preferences file `alpha_local_decisions` (numbers only) and does not delete it.
 
-The share of taken answers and the wrong takes on the round 5 test parts (`evidence/local-decisions/round5-report.md`; taken of all items, wrong takes, takes that would act wrongly):
+The answers that act on the round 8 test part (`evidence/local-decisions/round8-report.md`; acted of the items with that true answer, harmful takes of all takes):
 
-| Question | Old parts | Hard parts (round 4) |
-| --- | --- | --- |
-| `user_command` | 306 of 465, 4 wrong, 0 harmful | 126 of 365, 6 wrong, 2 harmful |
-| `user_step` | 76 of 242, 2 wrong | 42 of 228, 1 wrong |
-| `user_offer` (hint answers) | 65 of 270, 0 wrong | 41 of 448, 0 wrong |
-| `user_view` (photos) | 278 of 352, 1 wrong | not in this part |
+| Question | Limit | Round 8 | Round 5 at its limits | Harmful takes, round 8 |
+| --- | --- | --- | --- | --- |
+| `user_command` | 0.80 | 514 of 649 | 348 of 649 | 4 (0.6%) |
+| `user_step` | 0.90 | 271 of 430 | 168 of 430 | 1 of 585 (0.2%) |
+| `user_offer` | 0.90 | 120 of 187 | 31 of 187 | 2 of 157 (1.3%) |
+| `user_view` (photos) | 0.75 | 151 of 174 | 112 of 174 | 10 of 1,259 (0.8%) |
 
-These are test set numbers, not numbers of real use, and the limits are optimistic: not all bars of round 5 are met. The two harmful command takes are phrases that only
-mention a command, such as a question about what a press of «дальше» does: the model gives `next`. No proof on the phone guards against them now.
+These are test set numbers, not numbers of real use. By the fixed rule of the round, round 8 is not better: at the command line 0.6, 1.6% of the command takes
+are harmful, over the bar of 1.5%. The owner chose round 8 with the command limit 0.80. A correction that names a step, such as «это второй а не первый …», can still act
+at 0.80: the model gives `go_to` with that step. A plain «давай» as an answer to an offer is often under the limit 0.90, and goes on to the chat model.
 
 - `model.json` beside the model holds all that can change: the row form, the heads, the values, the limit of each question, the graph names, and the file names.
   Its form is `tools/decisions/MODEL_JSON.md`. A new model with the same form needs no Kotlin change, only new files and their size and SHA-256 in `verifyModels`.
