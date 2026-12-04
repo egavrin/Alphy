@@ -35,10 +35,11 @@ internal const val FOLLOW_MS = 8_000L
  * The times of the engine on the phone. [listenMs]: the wait for the phrase after the name alone. [idleMs]: the battery guard, the end
  * after this long with no phrase and no speech of Alphy. [decisionWaitMs]: the longest hold of a hand-off for the decisions while the bridge
  * has a scene or a hint, below the phrase end of the bridge (1000 ms). [waitFirstMs]: the first wait phrase comes this long after the phrase
- * end when no sentence of the reply sounds, and [waitSecondMs]: the second one this long after the first (Alpha 51, R4).
+ * end when no sentence of the reply sounds, and [waitSecondMs]: the second one this long after the first (Alpha 51, R4). [pauseMs]: the silence
+ * after the name alone stopped a walk, after which the walk goes on (the longer telling of 2026-12-04, T8); a phrase in it is still a turn.
  */
 internal data class PhoneTiming(val followMs: Long = FOLLOW_MS, val listenMs: Long = FOLLOW_MS, val idleMs: Long = 30 * 60_000L,
-    val decisionWaitMs: Long = 900L, val waitFirstMs: Long = 1_500L, val waitSecondMs: Long = 6_000L)
+    val decisionWaitMs: Long = 900L, val waitFirstMs: Long = 1_500L, val waitSecondMs: Long = 6_000L, val pauseMs: Long = 3_000L)
 
 /**
  * Own speech (the echo canceler of a phone leaves a part of Alphy's voice in the microphone): a stretch that started before the end of
@@ -529,7 +530,7 @@ internal class PhoneVoiceEngine(
             Log.i(VOICE_LOG, String.format(Locale.ROOT, "stop cause=%s silence_ms=%d stops=%d sentences=%d", cause,
                 SystemClock.uptimeMillis() - wordAt, stops, cut.size))
         }
-        listenFor(timing.followMs, TalkState.STOPPED)
+        listenFor(if (namePause) timing.pauseMs else timing.followMs, TalkState.STOPPED)
     }
 
     /** «Продолжай» (E9): the cut sentence from its start, then the rest. */

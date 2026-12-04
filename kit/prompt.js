@@ -67,8 +67,11 @@ export const LEVELS = {
  */
 export const LISTENERS = Object.fromEntries([...(PROMPT["Telling listeners"] ?? "").matchAll(/^- (\w+), ([^:]+): (.+)$/gm)].map(([, key, name, fit]) => [key, { name, fit }]));
 export const tellingText = (key) => PROMPT.Telling.replace("{{listener}}", LISTENERS[key].name).replace("{{fit}}", LISTENERS[key].fit);
-export const templateTellingText = (key) =>
-  `${tellingText(key)}\nA walk on this screen has at most ${WALKS[key].steps} steps, and each narration line has at most ${WALKS[key].say} characters.`;
+export const templateTellingText = (key) => {
+  // A child line has the sentences of its listener (the longer telling of 2026-12-04), and a teen or an adult line keeps one sentence.
+  const { steps, say, sentences } = WALKS[key];
+  return `${tellingText(key)}\nA walk on this screen has at most ${steps} steps, and ${sentences ? `each narration line is ${sentences} short sentences with at most ${say} characters in all` : `each narration line has at most ${say} characters`}.`;
+};
 /**
  * The task text as ChatToolReply.generationPrompt builds it: the request, the widget brief, the source URLs, the fixed line, the reply excerpt,
  * and the excerpt of each source {title, url, summary}. The saved reports keep no brief, so the brief is empty. A screen of a dialogue gets the

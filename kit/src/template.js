@@ -12,7 +12,8 @@
 // kit/README.md section "Ready plans"), and what the line tables use is in form-base.js and form-data.js.
 
 import { DslError, parseExpression, parseLine, show } from "./dsl.js";
-import { BUDGET, SENTENCE_END, cut, cutOf, formFault, formOf, headFault, isText, nodesIn, numberOf } from "./form-base.js";
+import { BUDGET, SENTENCE_END, cut, cutOf, formFault, formOf, headFault, isText, nodesIn, numberOf, optionCap, optionsFault, sentenceCount } from "./form-base.js";
+import { cutLabel } from "./form-data.js";
 import { FORMS, READY } from "./ready.js";
 import { missOf } from "./library.js";
 
@@ -125,12 +126,32 @@ export function walkFaults(kept, walk) {
   const control = held && read.lines.find((line) => line.name === held.name && line.tree?.k === "call");
   const steps = control && held.told?.includes(control.tree.name) ? held.walk(control.tree, contextOf(read, new Set())) : 0;
   if (steps > walk.steps) faults.push(`${held.name}: the walk has ${steps} steps, and its cap for this listener is ${walk.steps}. Join two steps into one, and keep each link of the reasoning`);
+  // A child line has the sentences of its listener (the longer telling of 2026-12-04), so its repair keeps them.
+  const shape = walk.sentences ? `${walk.sentences} short sentences of at most ${walk.say} characters in all` : `one sentence of at most ${walk.say} characters`;
   for (const line of read.lines.filter((one) => narration && one.tree && entryNamed(ready, one.name) === narration)) {
-    const length = [...JSON.parse(line.raw.slice(line.raw.indexOf("=") + 1))].length;
+    const text = JSON.parse(line.raw.slice(line.raw.indexOf("=") + 1)), length = [...text].length, count = sentenceCount(text);
     if (length > walk.say) faults.push(`${line.name}: the line has ${length} characters, and its cap for this listener is ${walk.say}. ` +
-      `Write it again as one sentence of at most ${walk.say} characters: keep the link of the reasoning, and leave a detail out`);
+      `Write it again as ${shape}: keep the link of the reasoning, and leave a detail out`);
+    else if (count < (walk.least ?? 1)) faults.push(`${line.name}: the line has ${count} ${count === 1 ? "sentence" : "sentences"}, and a step for this listener is ` +
+      `${walk.sentences} short sentences, never fewer than ${walk.least}. Write it again as ${walk.sentences} short sentences: one says the link of the reasoning, ` +
+      "and each other one adds a new thought or one more concrete detail of the picture");
   }
   return faults;
+}
+
+/**
+ * The rows of a template file with the step names of its steps control cut to their cap (the longer telling of 2026-12-04, T6): a long name
+ * no longer costs the whole walk. Each long name is cut at a word (cutLabel) in each row that names it, so a line that compares $/v with it
+ * still compares, and its fault stays for the one repair call. Names that cut to one name keep the rows, and the control keeps its fault.
+ */
+function cutSteps(rows, ready) {
+  const held = ready && heldOf(ready), at = held ? rows.findIndex((raw) => lineOf(raw)?.name === held.name) : -1;
+  let tree = null;
+  try { tree = at >= 0 ? parseLine(rows[at].trim())?.tree : null; } catch (failure) { if (!(failure instanceof DslError)) throw failure; }
+  const names = tree?.k === "call" && tree.name === "steps" && tree.args[1]?.k === "list" ? nodesIn(tree.args[1], (node) => typeof node.k === "string" && node !== tree.args[1]) : [];
+  const fault = names.length && names.every(isText) ? optionsFault("step", names) : null, short = names.map((name) => cutLabel(name.v, optionCap(names.length)));
+  if (!fault || new Set(short).size < short.length || short.some((name) => !name.trim())) return { rows, fault: null };
+  return { rows: rows.map((raw) => names.reduce((row, name, index) => row.replaceAll(JSON.stringify(name.v), JSON.stringify(short[index])), raw)), fault: `${held.name}: ${fault}` };
 }
 
 /**
@@ -141,8 +162,9 @@ export function walkFaults(kept, walk) {
  * misses names each library name that a line places and the library does not have (library.js missOf): the miss log of spec 12.8.
  */
 export function readTemplate(text) {
-  const [first = "", ...rest] = rowsOf(text.split("\n").filter((line) => line.trim() && !line.trim().startsWith("#"))), word = wordOf(first), ready = READY[word];
-  const faults = [], lines = [], misses = [], fault = (name, message) => { faults.push(`${name}: ${message}`); return message; };
+  const [first = "", ...given] = rowsOf(text.split("\n").filter((line) => line.trim() && !line.trim().startsWith("#"))), word = wordOf(first), ready = READY[word];
+  const { rows: rest, fault: named } = cutSteps(given, ready);
+  const faults = named ? [named] : [], lines = [], misses = [], fault = (name, message) => { faults.push(`${name}: ${message}`); return message; };
   // A line reads only the values of its template, and a value of a line only beside that line, such as $/t beside play.
   const values = ready.values.filter((value) => !value.line || rest.some((raw) => lineOf(raw)?.name === value.line));
   const readable = (node) => node.k === "path" && node.abs && node.segs.length === 1 && values.some((value) => value.name === node.segs[0]);

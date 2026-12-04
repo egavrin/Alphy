@@ -214,13 +214,15 @@ Choose answer with search none for a question about these turns.
         "Write no row, no point, no value, no control, no card, and no narration."
     /**
      * The text of the answer step of a spoken request (ruling FX-2). Its yes rule repeats the one of the routing text. Its last sentences are
-     * the form of a spoken answer of the telling plan of 2026-12-02 (T7): the direct answer first, then the why by links.
+     * the form of a spoken answer of the telling plan of 2026-12-02 (T7): the direct answer first, then the why by links. The part of a child
+     * listener gives that why more room (the longer telling of 2026-12-04, T9).
      */
     internal fun spokenAnswer(voice: LiveVoice) = "Screens exist in this spoken talk, so never say that you cannot show or change a screen, and never claim that an action is done. " +
         "A yes to an offered phone action, automation, memory write, or app test starts nothing: say plainly that nothing was started, " +
         "and ask the person to say that request in full. " + spokenAddress(voice) + " " +
         "This text is spoken aloud. Follow the rules of telling. The first sentence gives the direct answer in plain words. For a question why or how, " +
-        "then explain why in 2 to 6 short sentences, one link in each, at most 900 characters in all, with no list, no markdown, and no source number " +
+        "then explain why in 2 to 6 short sentences, one link in each, at most 900 characters in all, unless the rules of telling give the listener more room, " +
+        "with no list, no markdown, and no source number " +
         "inside a sentence. For a plain fact, stop after one or two sentences."
     /**
      * The answer step of a spoken request with a shown screen gets that screen as the turn before its data. The live check of 2026-11-22 found

@@ -6,6 +6,7 @@ import { parseExpression, show } from "../src/dsl.js";
 import { KINDS, PROPERTIES, fixed } from "../src/kinds.js";
 import { BUDGET, CAPTION, CONTROL_LINE, CONTROL_VALUE, CONTROL_LABEL, HEIGHT, INSIDE, NARRATION, WIDTH, colorFault, colored, isText, labelsFault, numberOf, textFault } from "../src/form-base.js";
 import { FREE, charWidth, entryOf, freeMarks, partName, useFault, useShapes } from "../src/library.js";
+import { sentences } from "../src/form-data.js";
 
 const CONTROL = "slider(LABEL, MIN, MAX, STEP, START) with numbers, choice(LABEL, [OPTION, …], START), steps(LABEL, [STEP, …], ANSWER), or parts(LABEL, [PART, …])";
 const PLAY = "play(LABEL, FROM, TO, SECONDS) with numbers: $/t runs from FROM to TO in SECONDS, again and again";
@@ -102,11 +103,12 @@ export function controlStart({ tree, parts, lang, preview }) {
 }
 
 /**
- * The caption of a walk (stage A, K1): the narration sentence of the present step (sayK), else the name of the step, as a formula of $/v.
- * Null with no narration line, so a walk with no narration has no caption, and the caption of a stream comes with its first narration line.
+ * The caption of a walk (stage A, K1): the first sentence of the narration line of the present step (sayK), else the name of the step, as a
+ * formula of $/v. The voice says the whole line (the longer telling of 2026-12-04, T5). Null with no narration line, so a walk with no narration
+ * has no caption, and the caption of a stream comes with its first narration line.
  */
 export function walkCaption(read, steps) {
-  const said = steps.map((_, index) => { const raw = read.lines.find((line) => line.name === `say${index + 1}` && line.tree)?.raw; try { return raw && JSON.parse(raw.slice(raw.indexOf("=") + 1)); } catch { return null; } });
+  const said = steps.map((_, index) => { const raw = read.lines.find((line) => line.name === `say${index + 1}` && line.tree)?.raw; try { return raw && sentences(JSON.parse(raw.slice(raw.indexOf("=") + 1)), 1); } catch { return null; } });
   if (!said.some(Boolean)) return null;
   const values = steps.map((step, index) => said[index] ?? step);
   return steps.slice(0, -1).reduceRight((rest, step, index) => `($/v == ${JSON.stringify(step)} ? ${JSON.stringify(values[index])} : ${rest})`, JSON.stringify(values.at(-1)));

@@ -39,6 +39,8 @@ internal class StageNarrator(
     private val sayable: (String) -> Boolean = { true },
 ) {
     var walking by mutableStateOf(false); private set
+    /** The line of the last step sounds: the walk has ended, but a stop in that line can still go on with it (the longer telling of 2026-12-04). */
+    var saysLast = false; private set
     /** The scene of the last walk. */
     var scene: String? = null; private set
     /** The step of the last press of the walk, from 1, or 0 before the first press. */
@@ -165,13 +167,14 @@ internal class StageNarrator(
             if (!pressed && (!walking || scene != walkOf || !press(steps[k - 1], cause))) return@launch
             step = k
             if (!walking || scene != walkOf) return@launch
-            if (k < steps.size) sendStep(k + 1, send = true) else walking = false
+            if (k < steps.size) sendStep(k + 1, send = true) else { walking = false; saysLast = true }
         }
     }
 
     /** The end of a reply: a step with no sentence is pressed now, and its step text goes to the voice (decision 14). */
     fun replyEnded() {
         boundary()
+        saysLast = false
         if (!walking) return
         val k = cardStep ?: return
         cardStep = null
@@ -189,6 +192,7 @@ internal class StageNarrator(
      * It never starts again by itself.
      */
     fun stop(reason: WalkStop) {
+        saysLast = false
         if (!walking) return
         walking = false
         cancelOnset()

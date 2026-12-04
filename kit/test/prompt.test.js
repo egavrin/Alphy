@@ -283,7 +283,7 @@ test("theBundleReadsATemplate", async () => {
 test("theRestSectionChangesNoHash", () => {
   // The hashes of the free records and of the records of gate 2b: the rest section came after them.
   const { PROMPT_HASH, TEMPLATE_HASH, hashOf } = prompts, rest = SECTIONS["Template rest"];
-  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "0a016617fa44"]);
+  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "cb880a59856f"]);
   expect(rest?.length).toBeGreaterThan(100);
   const copy = { ...SECTIONS, "Template rest": `${rest} Write it.` };
   expect([hashOf(["System", "Repair", "Dialogue", "Change"], copy), hashOf(["Template", "Template repair", "Template change"], copy)]).toEqual([PROMPT_HASH, TEMPLATE_HASH]);
@@ -300,7 +300,7 @@ const DATA_EXAMPLES = [...DATA.matchAll(/^Request: (.*)\n((?:Source \[\d+\] exce
 
 test("the data family has its own section and hash, and the explain sections and hashes stay (block 2 plan, D1)", () => {
   const { PROMPT_HASH, TEMPLATE_HASH, DATA_HASH, hashOf } = prompts;
-  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "0a016617fa44"]);
+  expect([PROMPT_HASH, TEMPLATE_HASH]).toEqual(["69759b168bc3", "cb880a59856f"]);
   expect(DATA_HASH).toBe(hashOf(["Template data", "Template repair", "Template change"]));
   expect([DATA_HASH === TEMPLATE_HASH, DATA_HASH === PROMPT_HASH]).toEqual([false, false]);
   // The explain prompt does not grow: it names no data form.
@@ -351,8 +351,10 @@ test("T6: the rules of telling are one shared text with a part for each listener
   expect(Object.keys(asset.telling)).toEqual(Object.keys(WALKS));
   for (const [, key, name, fit] of LISTENERS) {
     expect(asset.telling[key]).toBe(TELLING.replace("{{listener}}", name).replace("{{fit}}", fit));
-    const { steps, say } = WALKS[key];
-    expect(asset.templateTelling[key]).toBe(`${asset.telling[key]}\nA walk on this screen has at most ${steps} steps, and each narration line has at most ${say} characters.`);
+    const { steps, say, sentences } = WALKS[key];
+    // A child listener gets its sentences of a step beside the cap (the longer telling of 2026-12-04, T1, T2), and teen and adult keep the line of one sentence (T3).
+    const line = sentences ? `each narration line is ${sentences} short sentences with at most ${say} characters in all` : `each narration line has at most ${say} characters`;
+    expect(asset.templateTelling[key]).toBe(`${asset.telling[key]}\nA walk on this screen has at most ${steps} steps, and ${line}.`);
   }
   // No rule names a topic: the rules hold no quoted example and no placeholder of a topic.
   for (const text of [TELLING, SECTIONS["Telling listeners"]]) expect(/[«»"“”]/.test(text)).toBe(false);
@@ -381,7 +383,39 @@ test("T3, T4, T4a, T7: the rules give the direct answer first, then each link, n
   // T4: the narration of a screen owns the why, and a question why or how always gets a walk whose first step does not repeat the answer.
   expect(TEMPLATE).toContain("A question why or how always gets steps or parts with say1 to sayN");
   expect(TEMPLATE).toContain("say1 does not repeat the answer");
-  expect(TEMPLATE).toContain("Never put a reason into a second sentence of a line");
+  expect(TEMPLATE).toContain("When a step is one sentence, never put a reason into a second sentence of a line");
   // The walks of the examples tell a link in each step, and no step starts with a flat look-here.
   expect(TEMPLATE).not.toMatch(/say\d+ = "(Смотри|Посмотри|Look|Watch)\b/);
+});
+
+// The longer telling of 2026-12-04 (the owner chose variant B, longer): a small child hears 4 short sentences in each step, a child of 7 to 10
+// hears 3, and a teenager and an adult keep one sentence in each step.
+test("T1, T2, T3: the part of each listener gives the sentences of a step, and teen and adult keep one sentence", () => {
+  const asset = promptAsset(), child4 = fitOf("child4"), child7 = fitOf("child7");
+  for (const part of ["A step is 4 short sentences, and never fewer than 3", "at least 4 when the topic has them: never join links or drop a step",
+    "at most one small invitation that needs no answer", "The last sentence of the walk brings back the first picture", "Never ask the child a question",
+    "except one repeat of the key thought in the last step", "about 45 to 60 seconds"]) expect([part, child4.includes(part)]).toEqual([part, true]);
+  // No word of science as a class, not as a list of words: a name of a substance, a gas, a tiny part, a force, or a process.
+  expect(child4).toContain("no name of a substance, a gas, a tiny part that the eye cannot see, a force, or a process");
+  for (const part of ["A step is 3 short sentences", "at most one small invitation that needs no answer", "a real term can come once"]) expect([part, child7.includes(part)]).toEqual([part, true]);
+  expect(child7).not.toContain("4 short sentences");
+  // The shared rules let the part of the listener give a step more sentences, and the truth and the direct answer always hold.
+  expect(TELLING).toContain("a step is one sentence after the direct answer, unless the part of the listener gives a step more sentences");
+  expect(TELLING).toContain("The rules of truth and the rule of the direct answer always hold");
+  // Teen and adult: no part of theirs gives more sentences, so a step stays one sentence, and their walk line has no sentence count.
+  for (const key of ["teen", "adult"]) {
+    expect([key, /short sentences|invitation/.test(fitOf(key))]).toEqual([key, false]);
+    expect([key, asset.templateTelling[key].endsWith(`and each narration line has at most ${WALKS[key].say} characters.`)]).toEqual([key, true]);
+  }
+  expect(asset.templateTelling.child4).toContain("each narration line is 4 short sentences with at most 420 characters in all");
+  expect(asset.templateTelling.child4).not.toMatch(/narration line has at most|one sentence of/);
+  // The narration rule of the template section gives a line the sentences of the listener, and the caption of a walk is its first sentence (T5).
+  expect(TEMPLATE).toContain("Each narration line is one spoken sentence, or the number of sentences that the rules of telling under the request give a step");
+  expect(TEMPLATE).toContain("the screen shows the first sentence of the narration line of the present step");
+});
+
+test("T9: a spoken answer with no screen gives a child the room of its telling, and teen and adult keep 2 to 6 sentences", () => {
+  expect(fitOf("child4")).toContain("In a spoken answer with no screen, the steps after the direct answer have at most 1500 characters in all");
+  expect(fitOf("child7")).toContain("In a spoken answer with no screen, the steps after the direct answer have at most 1400 characters in all");
+  for (const key of ["teen", "adult"]) expect([key, fitOf(key).includes("spoken answer with no screen")]).toEqual([key, false]);
 });

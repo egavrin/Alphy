@@ -39,6 +39,7 @@ import com.alpha.assistant.voice.ApprovalWindow
 import com.alpha.assistant.voice.LiveEvent
 import com.alpha.assistant.voice.LiveProtocol
 import com.alpha.assistant.voice.LiveVoiceHost
+import com.alpha.assistant.voice.SileroText
 import com.alpha.assistant.voice.VoiceEngine
 import com.alpha.assistant.voice.SpokenAnswer
 import com.alpha.assistant.voice.UserTurn
@@ -1202,7 +1203,8 @@ internal class LiveVoiceBridge(
 
     /** A stop of the reply on the phone ends a walk, as speech does, so no offer or scene waits on it. Its scene stays for a resume (Alpha 55). */
     override fun replyStopped(): Boolean {
-        stoppedWalk = narrator.scene?.takeIf { narrator.walking }
+        // The line of the last step is part of the walk too, so the name alone in it pauses the line (the longer telling of 2026-12-04).
+        stoppedWalk = narrator.scene?.takeIf { narrator.walking || narrator.saysLast }
         narrator.stop(WalkStop.SPEECH)
         return stoppedWalk != null
     }
@@ -1211,8 +1213,8 @@ internal class LiveVoiceBridge(
     override fun replyResumed(cut: List<String>) {
         val toolId = stoppedWalk?.takeIf { it == stageToolId }
         stoppedWalk = null
-        // A stop before the press of a step keeps its sentence in the cut, so it is not sent twice.
-        rest(toolId ?: return)?.takeIf { it !in cut }?.let { session.thinking(LiveProtocol.MARK + it) }
+        // A stop before the press of a step keeps the sentences of its line in the cut, so no sentence of that line is sent twice.
+        rest(toolId ?: return)?.takeIf { line -> SileroText.sentences(line, words = false).none { it in cut } }?.let { session.thinking(LiveProtocol.MARK + it) }
     }
 
     // The end of the mode also stops each narration call that a stored scene waits on (plan "one scene", decision 6).

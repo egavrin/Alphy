@@ -66,22 +66,35 @@ test("the build leaves out a narration line with no sentence end", async () => {
 });
 
 /** A sentence of exactly length characters. */
-const sentence = (length) => { const text = "Звено ведёт к следующему звену рассуждения ".repeat(8).slice(0, length - 1); return text.replace(/ $/, "а") + "."; };
-/** A steps scene with count steps and a narration line of length characters for each step. */
-const walk = (count, length) => {
+const sentence = (length) => { const text = "Звено ведёт к следующему звену рассуждения ".repeat(12).slice(0, length - 1); return text.replace(/ $/, "а") + "."; };
+/** A line of count sentences and length characters in all. */
+const said = (length, count = 1) => {
+  const each = Math.floor((length - count + 1) / count);
+  return Array.from({ length: count }, (_, index) => sentence(index < count - 1 ? each : length - (count - 1) * (each + 1))).join(" ");
+};
+/** A steps scene with count steps and a narration line of length characters and count sentences for each step. */
+const walk = (count, length, sentences = 1) => {
   const steps = Array.from({ length: count }, (_, index) => `Шаг ${index + 1}`);
   return file(['scene("Цепочка", lang="ru", palette="teal")', `control = steps("Шаг", ${JSON.stringify(steps)})`, 's1 = circle(150, 150, 40, "accent")',
-    's2 = text(150, 40, $/v, "ink", 14)', ...steps.map((_, index) => `say${index + 1} = ${JSON.stringify(sentence(length))}`)]);
+    's2 = text(150, 40, $/v, "ink", 14)', ...steps.map((_, index) => `say${index + 1} = ${JSON.stringify(said(length, sentences))}`)]);
+};
+/** The sentences of a step of the listener: 4 for a small child, 3 for a child of 7 to 10, and 1 for a teenager and an adult (the longer telling of 2026-12-04). */
+const shape = (listener) => WALKS[listener]?.sentences ?? 1;
+/** The repair text of a line past the cap of its listener: a child line keeps its sentences (T4). */
+const over = (name, length, listener) => {
+  const { say, sentences } = WALKS[listener] ?? { say: 110 };
+  return `${name}: the line has ${length} characters, and its cap for this listener is ${say}. Write it again as ${sentences ? `${sentences} short sentences of at most ${say} characters in all` : `one sentence of at most ${say} characters`}: keep the link of the reasoning, and leave a detail out`;
 };
 const step = (text, listener, plan = null) => compileStep({ text, plan, read: true, previous: null, cap: 65536, listener });
 
 test("T5: each listener has its walk: a count of steps and a length of a narration line", () => {
-  expect(WALKS).toEqual({ child4: { steps: 8, say: 90 }, child7: { steps: 7, say: 110 }, teen: { steps: 6, say: 125 }, adult: { steps: 6, say: 140 } });
+  // The longer telling of 2026-12-04 (T4): the caps of a child line are the caps that the accepted examples were told (their longest line had 225 characters).
+  expect(WALKS).toEqual({ child4: { steps: 8, say: 420, sentences: 4, least: 3 }, child7: { steps: 7, say: 340, sentences: 3 }, teen: { steps: 6, say: 125 }, adult: { steps: 6, say: 140 } });
 });
 
 test("T5: a walk at the caps of its listener is clean, and each line stays whole", async () => {
   for (const [listener, { steps, say }] of Object.entries(WALKS)) {
-    const { result } = await step(walk(steps, say), listener);
+    const { result } = await step(walk(steps, say, shape(listener)), listener);
     expect([listener, result.faults, result.leftOut, result.definition === null]).toEqual([listener, [], [], false]);
     expect([listener, result.kept.split("\n").filter((line) => line.startsWith("say")).map((line) => [...JSON.parse(line.slice(line.indexOf("=") + 1))].length)])
       .toEqual([listener, Array(steps).fill(say)]);
@@ -90,15 +103,14 @@ test("T5: a walk at the caps of its listener is clean, and each line stays whole
 
 test("T5: a line or a step past the walk of the listener is a fault of the new screen, and the reply keeps it whole", async () => {
   for (const [listener, { steps, say }] of Object.entries(WALKS)) {
-    const long = await step(walk(2, say + 1), listener);
-    expect([listener, long.result.faults]).toEqual([listener, [1, 2].map((index) =>
-      `say${index}: the line has ${say + 1} characters, and its cap for this listener is ${say}. Write it again as one sentence of at most ${say} characters: keep the link of the reasoning, and leave a detail out`)]);
-    expect([listener, long.result.definition === null, long.result.leftOut, long.result.kept]).toEqual([listener, false, [], walk(2, say + 1)]);
+    const long = await step(walk(2, say + 1, shape(listener)), listener);
+    expect([listener, long.result.faults]).toEqual([listener, [1, 2].map((index) => over(`say${index}`, say + 1, listener))]);
+    expect([listener, long.result.definition === null, long.result.leftOut, long.result.kept]).toEqual([listener, false, [], walk(2, say + 1, shape(listener))]);
     // A form takes at most 8 steps, so one step more than the walk of the listener is a fault of the walk only when the walk has fewer.
     if (steps < 8) {
-      const many = await step(walk(steps + 1, say), listener);
+      const many = await step(walk(steps + 1, say, shape(listener)), listener);
       expect([listener, many.result.faults]).toEqual([listener, [`control: the walk has ${steps + 1} steps, and its cap for this listener is ${steps}. Join two steps into one, and keep each link of the reasoning`]]);
-      expect([listener, many.result.leftOut, many.result.kept]).toEqual([listener, [], walk(steps + 1, say)]);
+      expect([listener, many.result.leftOut, many.result.kept]).toEqual([listener, [], walk(steps + 1, say, shape(listener))]);
     }
   }
 });
@@ -106,7 +118,7 @@ test("T5: a line or a step past the walk of the listener is a fault of the new s
 test("T5: a call with no listener, such as a data screen, checks the lines against BUDGET.say, and a preview and a change give no fault of a walk", async () => {
   const long = walk(8, 200);
   expect((await step(long, undefined)).result.faults).toEqual(Array.from({ length: 8 }, (_, index) =>
-    `say${index + 1}: the line has 200 characters, and its cap for this listener is 110. Write it again as one sentence of at most 110 characters: keep the link of the reasoning, and leave a detail out`));
+    over(`say${index + 1}`, 200, undefined)));
   expect((await step(walk(8, 110), undefined)).result.faults).toEqual([]);
   expect((await compileAppFile(long, null, false, false)).faults).toEqual([]);
   expect((await previewStep({ text: long, listener: "child4" })).kind).toBe("preview");
@@ -116,11 +128,10 @@ test("T5: a call with no listener, such as a data screen, checks the lines again
 });
 
 test("T5: the repair reply writes the long line again, and a long repair keeps the reply as it is", async () => {
-  const first = walk(3, 95), fixed = `say2 = ${JSON.stringify(sentence(90))}`;
+  const first = walk(3, 425, 4), fixed = `say2 = ${JSON.stringify(said(400, 4))}`;
   const repaired = await step(fixed, "child4", first);
-  expect(repaired.result.faults).toEqual(["say1: the line has 95 characters, and its cap for this listener is 90. Write it again as one sentence of at most 90 characters: keep the link of the reasoning, and leave a detail out",
-    "say3: the line has 95 characters, and its cap for this listener is 90. Write it again as one sentence of at most 90 characters: keep the link of the reasoning, and leave a detail out"]);
-  expect(repaired.result.kept.split("\n").filter((line) => line.startsWith("say"))).toEqual([`say1 = ${JSON.stringify(sentence(95))}`, fixed, `say3 = ${JSON.stringify(sentence(95))}`]);
+  expect(repaired.result.faults).toEqual([over("say1", 425, "child4"), over("say3", 425, "child4")]);
+  expect(repaired.result.kept.split("\n").filter((line) => line.startsWith("say"))).toEqual([`say1 = ${JSON.stringify(said(425, 4))}`, fixed, `say3 = ${JSON.stringify(said(425, 4))}`]);
 });
 
 test("the build leaves out a narration line of the wrong kind", async () => {
@@ -163,10 +174,70 @@ test("the merge puts a new narration line last and replaces one by name", async 
 
 test("T5: the walk fixtures of the stage fit test are at the caps of a small child and of an adult, and compile clean", async () => {
   for (const [name, listener, count] of [["steps8-caps", "child4", 8], ["steps-caps140", "adult", 6]]) {
+    // A child line has the sentences of its listener (T1), and its first sentence, the caption of its step, is at the caption cap 110 (T5).
     const text = readFileSync(new URL(`./fixtures/template/${name}.plan`, import.meta.url), "utf8"), { result } = await step(text, listener);
     expect([name, result.faults, result.leftOut, result.kept]).toEqual([name, [], [], text]);
     const says = text.split("\n").filter((line) => line.startsWith("say")).map((line) => [...JSON.parse(line.slice(line.indexOf("=") + 1))].length);
     expect([name, says]).toEqual([name, Array(count).fill(WALKS[listener].say)]);
     expect([name, WALKS[listener].steps]).toEqual([name, count]);
+    const lines = text.split("\n").filter((line) => line.startsWith("say")).map((line) => JSON.parse(line.slice(line.indexOf("=") + 1)));
+    expect([name, lines.map((line) => line.split(/(?<=\.) /u).length)]).toEqual([name, Array(count).fill(shape(listener))]);
+    if (listener === "child4") expect([name, lines.map((line) => [...line.split(/(?<=\.) /u)[0]].length)]).toEqual([name, Array(count).fill(110)]);
   }
+});
+
+// The longer telling of 2026-12-04.
+test("T1: a 4-sentence child4 line passes the walk check, and a line of fewer than 3 sentences gets a repair that asks for the full shape", async () => {
+  expect((await step(walk(4, 225, 4), "child4")).result.faults).toEqual([]);
+  expect((await step(walk(4, 160, 3), "child4")).result.faults).toEqual([]);
+  const short = await step(walk(4, 80, 1), "child4"), faultOf = (index, count) => `say${index}: the line has ${count} ${count === 1 ? "sentence" : "sentences"}, and a step for this listener is 4 short sentences, ` +
+    "never fewer than 3. Write it again as 4 short sentences: one says the link of the reasoning, and each other one adds a new thought or one more concrete detail of the picture";
+  expect(short.result.faults).toEqual([1, 2, 3, 4].map((index) => faultOf(index, 1)));
+  // The fault never takes a line: a reply that the repair does not fix stays as it is, and the voice says each line whole.
+  expect([short.result.leftOut, short.result.kept]).toEqual([[], walk(4, 80, 1)]);
+  expect((await step(walk(4, 160, 2), "child4")).result.faults).toEqual([1, 2, 3, 4].map((index) => faultOf(index, 2)));
+  // Implementation choice: the floor is for a small child only, so a child of 7 to 10, a teenager, and an adult get no fault for one sentence.
+  for (const listener of ["child7", "teen", "adult"]) expect([listener, (await step(walk(4, 100, 1), listener)).result.faults]).toEqual([listener, []]);
+});
+
+test("T5: the caption under the picture is the first sentence of the line of the present step, and the voice keeps the whole line", async () => {
+  const lines = ["Представь лужу во дворе.", "Солнце греет её весь день.", "Вода в ней становится тёплой.", "Вечером лужа почти пропала."];
+  const text = file([...FAZA, `say1 = ${JSON.stringify(lines.join(" "))}`, 'say2 = "Потом выдох. Они сжимаются. Воздух уходит. Грудь опускается."', 'say3 = "В паузе всё замирает."']);
+  const { result } = await step(text, "child4");
+  // The frame of a new walk starts at step 1 (Alpha 52, K3).
+  expect(result.frame.state.d.caption_view_text).toBe(lines[0]);
+  expect(result.kept).toContain(`say1 = ${JSON.stringify(lines.join(" "))}`);
+  // A one-sentence line keeps its whole sentence as the caption, also past the caption cap: the present cut rule gives a lone sentence whole.
+  const long = `${"Длинное предложение без конца ".repeat(5).trim()}.`;
+  expect((await compileAppFile(file([...FAZA, `say1 = ${JSON.stringify(long)}`]))).frame.state.d.caption_view_text).toBe(long);
+});
+
+test("T6: a step name past its cap after the repair keeps the walk: the kit cuts the name at a word in each line that names it", async () => {
+  // The sky screen of the examples: a picture whose steps are past the cap 12 of 5 or more steps, with its walk by data-step.
+  const svg = ['<svg viewBox="0 0 300 300">', '<circle cx="45" cy="145" r="25" fill="#F0A14A"/>', '<path d="M72 145 H137" stroke="#F0A14A" stroke-width="10"/>',
+    '<circle cx="150" cy="145" r="9" fill="#EBDFCC"/>', '<path d="M160 145 H226" stroke="#F0A14A" stroke-width="7"/>', '<circle cx="245" cy="218" r="9" fill="#1E2B28"/>',
+    '<text x="20" y="99" font-size="14" fill="#1E2B28">солнце</text>', '<text x="122" y="70" font-size="14" fill="#1E2B28">воздух</text>',
+    ...[1, 2, 3, 4, 5].map((index) => `<g data-step="${index}">\n<circle cx="${40 * index}" cy="60" r="12" fill="#4C8DF6"/>\n</g>`), "</svg>"];
+  const names = ["Свет солнца", "Цвета света", "Воздух", "Синий свет", "Свет со всех сторон"], says = names.map(() => said(200, 4));
+  const picture = file(['picture("Почему небо голубое", lang="ru", palette="blue")', `control = steps("Шаг", ${JSON.stringify(names)}, "Свет со всех сторон")`, ...svg,
+    ...says.map((line, index) => `say${index + 1} = ${JSON.stringify(line)}`)]);
+  for (const listener of ["child4", "adult"]) {
+    const { result } = await step(picture, listener);
+    // The fault stays for the one repair call, and the control and each narration line stay.
+    expect([listener, result.faults.filter((fault) => fault.startsWith("control:"))]).toEqual([listener, ["control: step 5 has 19 characters, and its cap is 12. Write it shorter"]]);
+    expect([listener, result.leftOut]).toEqual([listener, []]);
+    expect(result.kept).toContain('control = steps("Шаг", ["Свет солнца","Цвета света","Воздух","Синий свет","Свет со…"], "Свет со…")');
+    expect([listener, result.kept.split("\n").filter((line) => line.startsWith("say")).length]).toEqual([listener, 5]);
+  }
+  // A scene: each line that compares $/v with a long name compares with the cut name, so its shape still shows at its step.
+  const scene = file(['scene("Почему зимой холодно", lang="ru", palette="blue")', 'control = steps("Шаг", ["Наклон", "Низкое солнце", "Слабее греет", "Длинная ночь", "Холод"], "Холод")',
+    's1 = circle(57, 65, 29, "sun")', 's2 = use("ring", 195, 159, 42, visible=$/v == "Низкое солнце")', 's3 = text(150, 280, "Земля", "ink", 15)',
+    ...[1, 2, 3, 4, 5].map((index) => `say${index} = ${JSON.stringify(said(160, 4))}`)]);
+  const { result } = await step(scene, "child4");
+  expect([result.faults, result.leftOut]).toEqual([["control: step 2 has 13 characters, and its cap is 12. Write it shorter, or keep at most 4 steps: their cap is 16"], []]);
+  expect(result.kept).toContain('control = steps("Шаг", ["Наклон", "Низкое…", "Слабее греет", "Длинная ночь", "Холод"], "Холод")');
+  expect(result.kept).toContain('s2 = use("ring", 195, 159, 42, visible=$/v == "Низкое…")');
+  // Two names that would cut to one name keep the present rule: the control is left out with its fault.
+  const same = scene.replace('"Наклон", "Низкое солнце"', '"Низкое облако", "Низкое солнце"');
+  expect((await step(same, "child4")).result.leftOut).toContain("control");
 });

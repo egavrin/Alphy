@@ -4131,7 +4131,7 @@ function nextState(file, { app, definition, owners, objects }, previous, build) 
 return { BLOCKS, MISMATCH, isRecord, nextState };
 })();
 // form-base.js
-const { BUDGET, WALKS, plainSign, COLOR_NAMES, namedColor, toneColor, WIDTH, HEIGHT, isText, numberOf, nodesIn, INSIDE, textFault, FEW_OPTIONS, optionCap, optionFault, labelsFault, optionsFault, SENTENCE_END, cut, cutTexts, cutLong, headFault, formOf, formFault, cutOf, CONTROL_VALUE, CONTROL_LINE, CONTROL_LABEL, CAPTION, NARRATION, narrationText, namedColors, colored, colorFault } = (() => {
+const { BUDGET, WALKS, plainSign, COLOR_NAMES, namedColor, toneColor, WIDTH, HEIGHT, isText, numberOf, nodesIn, INSIDE, textFault, FEW_OPTIONS, optionCap, optionFault, labelsFault, optionsFault, SENTENCE_END, cut, sentenceCount, cutTexts, cutLong, headFault, formOf, formFault, cutOf, CONTROL_VALUE, CONTROL_LINE, CONTROL_LABEL, CAPTION, NARRATION, narrationText, namedColors, colored, colorFault } = (() => {
 // What each line table of a ready plan uses (kit/templates, kit/README.md section "Ready plans"): the budget, the drawing size, the faults of
 // a text and of the first line, the check of a value by the forms of its line (formFault), the cut of a long text, the colors of a shape, and
 // the lines that most templates share. template.js reads, merges, fills, and builds a template file with the line tables.
@@ -4158,8 +4158,10 @@ const BUDGET = { title: 30, control: 28, caption: 110, option: 12, fewOption: 16
  * The walk of each listener of the Settings choice «Кто слушает» (the telling plan of 2026-12-02, T5): the most steps of a steps control and the
  * most characters of a narration line. A small child gets more and shorter steps, and an adult fewer and longer ones. The host gives the key of
  * the listener with each compile of a new screen (compileStep listener), and build.js writes the caps into the host line of a screen call.
+ * The longer telling of 2026-12-04: a child line has the sentences of its listener (sentences), and a small child never fewer than least. The
+ * caps of a child line are the caps that the accepted examples of the owner were told (their longest line had 225 characters).
  */
-const WALKS = { child4: { steps: 8, say: 90 }, child7: { steps: 7, say: 110 }, teen: { steps: 6, say: 125 }, adult: { steps: 6, say: 140 } };
+const WALKS = { child4: { steps: 8, say: 420, sentences: 4, least: 3 }, child7: { steps: 7, say: 340, sentences: 3 }, teen: { steps: 6, say: 125 }, adult: { steps: 6, say: 140 } };
 /**
  * A sign as the host shows it: never an emoji (C5). A sign with an emoji gives "", so the caller puts the number of the item or the first
  * letter of the name in its place. A word, a number, or a symbol such as "∅" stays.
@@ -4258,6 +4260,8 @@ function cut(text, cap) {
   }
   return text;
 }
+/** The count of the sentences of a text: each sentence end before a space or at the end, as cut reads one. */
+const sentenceCount = (text) => [...text].filter((_, index, chars) => SENTENCE_END.test(chars.slice(0, index + 1).join("")) && (index + 1 === chars.length || /\s/u.test(chars[index + 1]))).length;
 /** The node with each text in it given again by map. */
 const textsMapped = (node, map) => (!node || typeof node !== "object" ? node : isText(node) ? map(node)
   : Array.isArray(node) ? node.map((inner) => textsMapped(inner, map)) : Object.fromEntries(Object.entries(node).map(([key, inner]) => [key, textsMapped(inner, map)])));
@@ -4359,7 +4363,7 @@ const colorFault = (tree) => {
   return wrong ? `the color ${show(wrong)} is not a color of the kit. Use one of ${Object.keys(TONES).join(", ")}, a tone of one such as "water+1" or "accent-1@50", one of ${Object.keys(COLOR_NAMES).join(", ")}, or a hex such as "#336699"` : null;
 };
 
-return { BUDGET, WALKS, plainSign, COLOR_NAMES, namedColor, toneColor, WIDTH, HEIGHT, isText, numberOf, nodesIn, INSIDE, textFault, FEW_OPTIONS, optionCap, optionFault, labelsFault, optionsFault, SENTENCE_END, cut, cutTexts, cutLong, headFault, formOf, formFault, cutOf, CONTROL_VALUE, CONTROL_LINE, CONTROL_LABEL, CAPTION, NARRATION, narrationText, namedColors, colored, colorFault };
+return { BUDGET, WALKS, plainSign, COLOR_NAMES, namedColor, toneColor, WIDTH, HEIGHT, isText, numberOf, nodesIn, INSIDE, textFault, FEW_OPTIONS, optionCap, optionFault, labelsFault, optionsFault, SENTENCE_END, cut, sentenceCount, cutTexts, cutLong, headFault, formOf, formFault, cutOf, CONTROL_VALUE, CONTROL_LINE, CONTROL_LABEL, CAPTION, NARRATION, narrationText, namedColors, colored, colorFault };
 })();
 // elements.js
 const { toneOf, ELEMENTS } = (() => {
@@ -6082,6 +6086,7 @@ const { partFault, SHAPES, controlStart, walkCaption, SCENE, GAP, tidyShapes, di
 
 
 
+
 const CONTROL = "slider(LABEL, MIN, MAX, STEP, START) with numbers, choice(LABEL, [OPTION, …], START), steps(LABEL, [STEP, …], ANSWER), or parts(LABEL, [PART, …])";
 const PLAY = "play(LABEL, FROM, TO, SECONDS) with numbers: $/t runs from FROM to TO in SECONDS, again and again";
 /** The longest round of a play line in seconds. */
@@ -6177,11 +6182,12 @@ function controlStart({ tree, parts, lang, preview }) {
 }
 
 /**
- * The caption of a walk (stage A, K1): the narration sentence of the present step (sayK), else the name of the step, as a formula of $/v.
- * Null with no narration line, so a walk with no narration has no caption, and the caption of a stream comes with its first narration line.
+ * The caption of a walk (stage A, K1): the first sentence of the narration line of the present step (sayK), else the name of the step, as a
+ * formula of $/v. The voice says the whole line (the longer telling of 2026-12-04, T5). Null with no narration line, so a walk with no narration
+ * has no caption, and the caption of a stream comes with its first narration line.
  */
 function walkCaption(read, steps) {
-  const said = steps.map((_, index) => { const raw = read.lines.find((line) => line.name === `say${index + 1}` && line.tree)?.raw; try { return raw && JSON.parse(raw.slice(raw.indexOf("=") + 1)); } catch { return null; } });
+  const said = steps.map((_, index) => { const raw = read.lines.find((line) => line.name === `say${index + 1}` && line.tree)?.raw; try { return raw && sentences(JSON.parse(raw.slice(raw.indexOf("=") + 1)), 1); } catch { return null; } });
   if (!said.some(Boolean)) return null;
   const values = steps.map((step, index) => said[index] ?? step);
   return steps.slice(0, -1).reduceRight((rest, step, index) => `($/v == ${JSON.stringify(step)} ? ${JSON.stringify(values[index])} : ${rest})`, JSON.stringify(values.at(-1)));
@@ -7432,6 +7438,7 @@ const { isTemplateFile, blocksOf, walkFaults, readTemplate, mergeTemplate, check
 
 
 
+
 /** The word of a first line of a template file whose ready plan the registry has, else undefined. */
 const wordOf = (line) => { const word = /^\s*(\w+)\s*\(/.exec(line)?.[1]; return word && Object.hasOwn(READY, word) ? word : undefined; };
 const isTemplateFile = (text) => typeof text === "string" && Boolean(wordOf(text.split("\n").find((line) => line.trim()) ?? ""));
@@ -7538,12 +7545,32 @@ function walkFaults(kept, walk) {
   const control = held && read.lines.find((line) => line.name === held.name && line.tree?.k === "call");
   const steps = control && held.told?.includes(control.tree.name) ? held.walk(control.tree, contextOf(read, new Set())) : 0;
   if (steps > walk.steps) faults.push(`${held.name}: the walk has ${steps} steps, and its cap for this listener is ${walk.steps}. Join two steps into one, and keep each link of the reasoning`);
+  // A child line has the sentences of its listener (the longer telling of 2026-12-04), so its repair keeps them.
+  const shape = walk.sentences ? `${walk.sentences} short sentences of at most ${walk.say} characters in all` : `one sentence of at most ${walk.say} characters`;
   for (const line of read.lines.filter((one) => narration && one.tree && entryNamed(ready, one.name) === narration)) {
-    const length = [...JSON.parse(line.raw.slice(line.raw.indexOf("=") + 1))].length;
+    const text = JSON.parse(line.raw.slice(line.raw.indexOf("=") + 1)), length = [...text].length, count = sentenceCount(text);
     if (length > walk.say) faults.push(`${line.name}: the line has ${length} characters, and its cap for this listener is ${walk.say}. ` +
-      `Write it again as one sentence of at most ${walk.say} characters: keep the link of the reasoning, and leave a detail out`);
+      `Write it again as ${shape}: keep the link of the reasoning, and leave a detail out`);
+    else if (count < (walk.least ?? 1)) faults.push(`${line.name}: the line has ${count} ${count === 1 ? "sentence" : "sentences"}, and a step for this listener is ` +
+      `${walk.sentences} short sentences, never fewer than ${walk.least}. Write it again as ${walk.sentences} short sentences: one says the link of the reasoning, ` +
+      "and each other one adds a new thought or one more concrete detail of the picture");
   }
   return faults;
+}
+
+/**
+ * The rows of a template file with the step names of its steps control cut to their cap (the longer telling of 2026-12-04, T6): a long name
+ * no longer costs the whole walk. Each long name is cut at a word (cutLabel) in each row that names it, so a line that compares $/v with it
+ * still compares, and its fault stays for the one repair call. Names that cut to one name keep the rows, and the control keeps its fault.
+ */
+function cutSteps(rows, ready) {
+  const held = ready && heldOf(ready), at = held ? rows.findIndex((raw) => lineOf(raw)?.name === held.name) : -1;
+  let tree = null;
+  try { tree = at >= 0 ? parseLine(rows[at].trim())?.tree : null; } catch (failure) { if (!(failure instanceof DslError)) throw failure; }
+  const names = tree?.k === "call" && tree.name === "steps" && tree.args[1]?.k === "list" ? nodesIn(tree.args[1], (node) => typeof node.k === "string" && node !== tree.args[1]) : [];
+  const fault = names.length && names.every(isText) ? optionsFault("step", names) : null, short = names.map((name) => cutLabel(name.v, optionCap(names.length)));
+  if (!fault || new Set(short).size < short.length || short.some((name) => !name.trim())) return { rows, fault: null };
+  return { rows: rows.map((raw) => names.reduce((row, name, index) => row.replaceAll(JSON.stringify(name.v), JSON.stringify(short[index])), raw)), fault: `${held.name}: ${fault}` };
 }
 
 /**
@@ -7554,8 +7581,9 @@ function walkFaults(kept, walk) {
  * misses names each library name that a line places and the library does not have (library.js missOf): the miss log of spec 12.8.
  */
 function readTemplate(text) {
-  const [first = "", ...rest] = rowsOf(text.split("\n").filter((line) => line.trim() && !line.trim().startsWith("#"))), word = wordOf(first), ready = READY[word];
-  const faults = [], lines = [], misses = [], fault = (name, message) => { faults.push(`${name}: ${message}`); return message; };
+  const [first = "", ...given] = rowsOf(text.split("\n").filter((line) => line.trim() && !line.trim().startsWith("#"))), word = wordOf(first), ready = READY[word];
+  const { rows: rest, fault: named } = cutSteps(given, ready);
+  const faults = named ? [named] : [], lines = [], misses = [], fault = (name, message) => { faults.push(`${name}: ${message}`); return message; };
   // A line reads only the values of its template, and a value of a line only beside that line, such as $/t beside play.
   const values = ready.values.filter((value) => !value.line || rest.some((raw) => lineOf(raw)?.name === value.line));
   const readable = (node) => node.k === "path" && node.abs && node.segs.length === 1 && values.some((value) => value.name === node.segs[0]);

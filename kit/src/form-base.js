@@ -24,8 +24,10 @@ export const BUDGET = { title: 30, control: 28, caption: 110, option: 12, fewOpt
  * The walk of each listener of the Settings choice «Кто слушает» (the telling plan of 2026-12-02, T5): the most steps of a steps control and the
  * most characters of a narration line. A small child gets more and shorter steps, and an adult fewer and longer ones. The host gives the key of
  * the listener with each compile of a new screen (compileStep listener), and build.js writes the caps into the host line of a screen call.
+ * The longer telling of 2026-12-04: a child line has the sentences of its listener (sentences), and a small child never fewer than least. The
+ * caps of a child line are the caps that the accepted examples of the owner were told (their longest line had 225 characters).
  */
-export const WALKS = { child4: { steps: 8, say: 90 }, child7: { steps: 7, say: 110 }, teen: { steps: 6, say: 125 }, adult: { steps: 6, say: 140 } };
+export const WALKS = { child4: { steps: 8, say: 420, sentences: 4, least: 3 }, child7: { steps: 7, say: 340, sentences: 3 }, teen: { steps: 6, say: 125 }, adult: { steps: 6, say: 140 } };
 /**
  * A sign as the host shows it: never an emoji (C5). A sign with an emoji gives "", so the caller puts the number of the item or the first
  * letter of the name in its place. A word, a number, or a symbol such as "∅" stays.
@@ -124,6 +126,8 @@ export function cut(text, cap) {
   }
   return text;
 }
+/** The count of the sentences of a text: each sentence end before a space or at the end, as cut reads one. */
+export const sentenceCount = (text) => [...text].filter((_, index, chars) => SENTENCE_END.test(chars.slice(0, index + 1).join("")) && (index + 1 === chars.length || /\s/u.test(chars[index + 1]))).length;
 /** The node with each text in it given again by map. */
 const textsMapped = (node, map) => (!node || typeof node !== "object" ? node : isText(node) ? map(node)
   : Array.isArray(node) ? node.map((inner) => textsMapped(inner, map)) : Object.fromEntries(Object.entries(node).map(([key, inner]) => [key, textsMapped(inner, map)])));

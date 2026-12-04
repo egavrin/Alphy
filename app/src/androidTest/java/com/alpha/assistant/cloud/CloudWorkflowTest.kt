@@ -2300,6 +2300,21 @@ class CloudWorkflowTest {
     }
 
     /**
+     * The longer telling of 2026-12-04 (T9): a spoken answer with no screen gives a child the room of its telling. The answer step keeps 2 to 6
+     * sentences of 900 characters unless the rules of telling give the listener more, and the part of a small child gives 1500 characters.
+     */
+    @Test fun aSpokenAnswerGivesASmallChildTheRoomOfItsTelling() {
+        val settings = com.alpha.assistant.voice.VoiceSettings(app, ISOLATED_VOICE)
+        val before = settings.listener
+        settings.listener = com.alpha.assistant.voice.Listener.CHILD_4_6
+        try {
+            val answer = routedAfter(emptyList(), "Почему небо голубое?", spoken = true).last().json.turns().first().second
+            assertTrue(answer, "2 to 6 short sentences, one link in each, at most 900 characters in all, unless the rules of telling give the listener more room" in answer)
+            assertTrue(answer, "In a spoken answer with no screen, the steps after the direct answer have at most 1500 characters in all." in answer)
+        } finally { settings.listener = before }
+    }
+
+    /**
      * The owner's live check of 2026-11-22: «Что сейчас на экране» got a text that asked for a screenshot. The routing text chooses answer for
      * a question about the shown screen, and the answer step gets SHOWN_SCREEN as untrusted data with the rule to describe it in «ты».
      */

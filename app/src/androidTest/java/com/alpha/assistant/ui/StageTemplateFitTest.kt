@@ -224,7 +224,8 @@ class StageTemplateFitTest {
             if (items.isNotEmpty()) return (texts(line).getOrNull(1)?.let { start -> items.single { it[0] == start } } ?: items.first())[2]
             val steps = Regex("\\[(.*)]").find(line)?.groupValues?.get(1)?.let(::texts).orEmpty()
             val start = if (line.startsWith("control = parts(")) 0 else texts(line.substringAfterLast(']')).firstOrNull()?.let(steps::indexOf) ?: steps.lastIndex
-            return texts(lines.single { it.startsWith("say${start + 1} = ") }).single()
+            // The caption of a walk is the first sentence of its line (the longer telling of 2026-12-04, T5).
+            return texts(lines.single { it.startsWith("say${start + 1} = ") }).single().split(Regex("(?<=[.!?…]) ")).first()
         }
         private fun texts(line: String) = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(line).map { it.groupValues[1] }.toList()
     }
