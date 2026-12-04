@@ -304,6 +304,45 @@ class VoiceSettingsScreenTest {
     }
 
     /**
+     * W6: «Последний проход по шагам» in «Проверка» tells, with no cable, when the last walk of this app run started, its steps, the last step
+     * that it showed, and why it ended, in plain words. It stands before «Решения фраз».
+     */
+    @Test fun walkBlockTellsHowTheLastWalkEnded() {
+        robot.shell("cmd uimode night no")
+        fixture.install()
+        val started = 1_764_850_000_000L
+        val lines = ArrayList<String>()
+        try {
+            fixture.launch().use { scenario ->
+                openVoice(scenario)
+                scenario.onActivity { WalkLog.last = WalkRun(started, steps = 5, step = 1, end = WalkStop.PRESS, failed = 2, waitedMs = 8_200) }
+                robot.reveal("Проверка")
+                robot.click("Проверка")
+                robot.reveal(WALK)
+                robot.waitUntil { WALK in rows(scenario) }
+                val texts = rows(scenario)
+                lines += "Phone, «Проверка» open: $texts"
+                val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date(started))
+                assertEquals(listOf(WALK, "Начало: $time", "Шагов: 5, показан шаг 1", "Конец: шаг 2 не открылся за 8 с"),
+                    texts.dropWhile { it != WALK }.takeWhile { it != DECISIONS })
+                assertTrue("before the decisions", texts.indexOf(WALK) < texts.indexOf(DECISIONS))
+                robot.awaitFrames(30)
+                robot.saveScreen(evidence("check-walk.png"))
+                scenario.onActivity { WalkLog.last = WalkRun(started, steps = 5, step = 5, end = WalkStop.LAST) }
+                robot.waitUntil { "Конец: дошёл до конца" in rows(scenario) }
+                scenario.onActivity { WalkLog.last = WalkRun(started, steps = 5, step = 2, end = WalkStop.TAP) }
+                robot.waitUntil { "Конец: остановлен вашим касанием экрана" in rows(scenario) }
+                scenario.onActivity { WalkLog.last = WalkRun(started, steps = 5, step = 2) }
+                robot.waitUntil { "Конец: ещё идёт" in rows(scenario) }
+                scenario.onActivity { WalkLog.last = null }
+                robot.waitUntil { "Проходов по шагам ещё не было." in rows(scenario) }
+                lines += "Phone, no walk: ${rows(scenario).dropWhile { it != WALK }.takeWhile { it != DECISIONS }}"
+            }
+        } finally { WalkLog.last = null }
+        evidence("walk-block.txt").writeText(lines.joinToString("\n", postfix = "\n"))
+    }
+
+    /**
      * Alpha 53, D3 and D5 d, e, g. «Модель решений» is one drop-down row for the engine on the phone, «На телефоне» on a fresh install and after
      * an update from the stored preferences of Alpha 52 (also with its switch «Решать на телефоне» off). With no Typesafe key, «Jev» is
      * disabled in the menu with its reason. «OpenAI» (the account is OpenAI) is chosen and stored. With the key saved, «Jev» is chosen; with the
@@ -380,6 +419,7 @@ class VoiceSettingsScreenTest {
 
     private companion object {
         const val DECISIONS = "Решения фраз"
+        const val WALK = "Последний проход по шагам"
         /** Alpha 54, S4: the row and its values in plain words. */
         const val MODEL = "Кто понимает команды"
         const val PHONE_DECISIONS = "Телефон · без интернета"

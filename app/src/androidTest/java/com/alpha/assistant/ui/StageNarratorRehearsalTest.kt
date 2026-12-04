@@ -27,7 +27,7 @@ class StageNarratorRehearsalTest {
 
     /** The narrator with scripted parts: each call goes to a list, and [fire] runs the pending sync fire. */
     private inner class Rig(private val narration: SceneNarration = NARRATION, skipAfterSpeech: Boolean = true,
-        private val pressGate: CompletableDeferred<Boolean>? = null) {
+        private val pressGate: CompletableDeferred<Boolean>? = null, private val cards: List<String?> = CARDS, private val pressThrows: Boolean = false) {
         val sent = mutableListOf<String>()
         val pressed = mutableListOf<String>()
         /** The cause of each press, in the order of [pressed] (K9). */
@@ -41,9 +41,10 @@ class StageNarratorRehearsalTest {
         val narrator = StageNarrator(send = { sent += it }, press = { step, cause ->
                 pressed += step
                 causes += cause
+                check(!pressThrows) { "the stage failed" }
                 try { pressGate?.await() ?: true } catch (cancel: CancellationException) { pressCancels++; throw cancel }
             },
-            stepText = { CARDS.getOrNull(STEPS.indexOf(pressed.lastOrNull())) },
+            stepText = { cards.getOrNull(STEPS.indexOf(pressed.lastOrNull())) },
             onsetAfter = { _, fire -> arms++; pending = fire }, cancelOnset = { cancels++; pending = null }, skip = { skipped += it },
             skipAfterSpeech = skipAfterSpeech, scope = scope)
 
@@ -334,6 +335,54 @@ class StageNarratorRehearsalTest {
         main { rig.narrator.rest(TOOL, STEPS, narration, present = 1) }
         assertEquals(STEPS + STEPS[1], rig.pressed)
         assertEquals(listOf("classifier", null, "exact", null), rig.causes)
+    }
+
+    /** W2, W4: a press of a step that never shows is tried one more time, and then the walk ends with the reason press and its step. */
+    @Test fun aFailedPressEndsTheWalkAfterOneRetry() {
+        val rig = Rig(pressGate = CompletableDeferred(false))
+        rig.start()
+        rig.say(SAYS[0], replyStart = true); rig.fire()
+        assertFalse(main { rig.narrator.walking })
+        assertEquals(listOf(STEPS[0], STEPS[0]), rig.pressed)
+        val run = checkNotNull(WalkLog.last)
+        assertEquals(WalkStop.PRESS, run.end)
+        assertEquals(1, run.failed)
+        assertEquals(listOf(MARK + SAYS[0]), rig.sent)
+    }
+
+    /** W2: two steps in a row with no sentence and no card text end the walk, so nothing waits for a reply end that never comes. */
+    @Test fun twoStepsWithNoTextEndTheWalk() {
+        val rig = Rig(SceneNarration(true, mapOf(1 to SAYS[0]), null), cards = listOf(CARDS[0], null, null))
+        rig.start()
+        rig.say(SAYS[0], replyStart = true); rig.fire()
+        rig.replyEnded()
+        assertFalse(main { rig.narrator.walking })
+        assertEquals(WalkStop.NO_TEXT, WalkLog.last?.end)
+        assertEquals(2, WalkLog.last?.step)
+    }
+
+    /** W2: an exception in the press of a step ends the walk with the reason error, and nothing crashes. */
+    @Test fun anExceptionInAPressEndsTheWalk() {
+        val rig = Rig(pressThrows = true)
+        rig.start()
+        rig.say(SAYS[0], replyStart = true); rig.fire()
+        assertFalse(main { rig.narrator.walking })
+        assertEquals(WalkStop.ERROR, WalkLog.last?.end)
+    }
+
+    /** W1: a start writes its run with the count of steps, and each end writes its reason and the last step. */
+    @Test fun eachEndOfAWalkWritesItsReason() {
+        val rig = Rig()
+        rig.start()
+        assertEquals(WalkRun(checkNotNull(WalkLog.last).startedAt, steps = 3), WalkLog.last)
+        rig.walkAll()
+        assertEquals(WalkStop.LAST, WalkLog.last?.end)
+        assertEquals(3, WalkLog.last?.step)
+        for (reason in WalkStop.entries.filter { it !in setOf(WalkStop.LAST, WalkStop.PRESS, WalkStop.NO_TEXT, WalkStop.UNSAYABLE, WalkStop.ERROR) }) {
+            rig.start()
+            rig.stop(reason)
+            assertEquals(reason, WalkLog.last?.end)
+        }
     }
 
     private companion object {

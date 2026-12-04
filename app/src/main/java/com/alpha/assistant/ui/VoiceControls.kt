@@ -250,8 +250,9 @@ internal fun VoiceSettingsScreen(model: ShellViewModel) {
                     }
                     Text(stringResource(R.string.voice_silero_load, run.loadMs))
                 }
-                DecisionsBlock(model)
             }
+            WalkBlock()
+            if (phone) DecisionsBlock(model)
         }
     }
 }
@@ -336,6 +337,33 @@ private fun DecisionsBlock(model: ShellViewModel) {
         }
     }
 }
+
+/**
+ * «Последний проход по шагам» (W6): the last walk of this run of the app, so the owner sees with no cable when it started, its steps, the last
+ * step that it showed, and why it ended. It follows the look of «Решения фраз».
+ */
+@Composable
+private fun WalkBlock() {
+    Text(stringResource(R.string.walk_check), style = MaterialTheme.typography.titleSmall)
+    val run = WalkLog.last ?: return Text(stringResource(R.string.walk_check_none), Modifier.then(PoliteLiveRegion))
+    Column(Modifier.then(PoliteLiveRegion)) {
+        Text(stringResource(R.string.walk_check_start, java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date(run.startedAt))))
+        Text(stringResource(R.string.walk_check_steps, run.steps, run.step))
+        val end = when (run.end) {
+            null -> stringResource(R.string.walk_end_running)
+            WalkStop.PRESS -> stringResource(R.string.walk_end_press, run.failed, (run.waitedMs / 1000).toInt())
+            else -> stringResource(walkEnds.getValue(run.end))
+        }
+        Text(stringResource(R.string.walk_check_end, end))
+    }
+}
+
+/** The plain words of each end of a walk but a failed press, which names its step and its wait. */
+private val walkEnds = mapOf(WalkStop.LAST to R.string.walk_end_last, WalkStop.SPEECH to R.string.walk_end_speech,
+    WalkStop.STOP_WORD to R.string.walk_end_stop_word, WalkStop.NAME to R.string.walk_end_name, WalkStop.STRIP to R.string.walk_end_strip,
+    WalkStop.AWAY to R.string.walk_end_away, WalkStop.TAP to R.string.walk_end_tap, WalkStop.COMMAND to R.string.walk_end_command,
+    WalkStop.ANSWER to R.string.walk_end_answer, WalkStop.STAGE to R.string.walk_end_stage, WalkStop.NO_TEXT to R.string.walk_end_no_text,
+    WalkStop.UNSAYABLE to R.string.walk_end_unsayable, WalkStop.ERROR to R.string.walk_end_error, WalkStop.END to R.string.walk_end_end)
 
 /**
  * The listening for the name «Альфи» in the app (E16): only while the chat is on the screen, the activity is resumed with the microphone

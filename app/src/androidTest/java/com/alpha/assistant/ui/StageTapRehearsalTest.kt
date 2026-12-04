@@ -150,7 +150,10 @@ class StageTapRehearsalTest {
         assertEquals(listOf("narrator:$STEP_CONTROL:$NAIL", "voice:$STEP_CONTROL:${STEPS[2]}"), actionsOf(talk, ANSWER_REQUEST))
     }
 
-    /** Fix list item 4: after a change of the stepped scene that changes say2, a tap on step 2 says the changed sentence. */
+    /**
+     * Fix list item 4: after a change of the stepped scene that changes say2, a tap on step 2 says the changed sentence. W7: the change of a
+     * narration line walks the changed scene from step 1 first, and the tap stops that walk.
+     */
     @Test fun aTapAfterAChangeSaysTheChangedSentence() =
         live(StreamTalk(listOf(stepped(), Streamed(listOf("$SHIP_S4\n", "say2 = \"$CHANGED_SAY\"\n"), gapMs = 0)))) { model, _ ->
             val scene = scene(model)
@@ -159,9 +162,11 @@ class StageTapRehearsalTest {
             shell.waitForTheAnswer(model, count)
             robot.waitUntil { shell.stored(model, scene.id).revision == scene.revision + 1 }
             assertEquals(CHANGED_SAY, SceneNarration.of(appFileOf(shell.stored(model, scene.id))).sentence(2))
+            robot.waitUntil { rig.thinkings().size == 2 && model.liveWalking && shipSubject(shell.stored(model, scene.id)) == STEPS[0] }
             robot.click(NAIL)
-            robot.waitUntil { rig.thinkings().size == 2 }
-            assertEquals(listOf(MARK + SAYS[0], MARK + CHANGED_SAY), rig.thinkings())
+            robot.waitUntil { rig.thinkings().size == 3 }
+            assertEquals(WalkStop.TAP, WalkLog.last?.end)
+            assertEquals(listOf(MARK + SAYS[0], MARK + SAYS[0], MARK + CHANGED_SAY), rig.thinkings())
         }
 
     /**

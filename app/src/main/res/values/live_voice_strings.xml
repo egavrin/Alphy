@@ -89,6 +89,28 @@
     <string name="decisions_check_source">Команды понимает: %s</string>
     <string name="decisions_check_time">Время решения на фразу (медиана): %d мс</string>
     <string name="decisions_check_no_time">Время решения: замеров ещё нет.</string>
+    <!-- W6: «Последний проход по шагам» in «Проверка»: the last walk of this app run and why it ended, in plain words. -->
+    <string name="walk_check">Последний проход по шагам</string>
+    <string name="walk_check_none">Проходов по шагам ещё не было.</string>
+    <string name="walk_check_start">Начало: %s</string>
+    <string name="walk_check_steps">Шагов: %1$d, показан шаг %2$d</string>
+    <string name="walk_check_end">Конец: %s</string>
+    <string name="walk_end_running">ещё идёт</string>
+    <string name="walk_end_last">дошёл до конца</string>
+    <string name="walk_end_speech">остановлен вашей речью</string>
+    <string name="walk_end_stop_word">остановлен словом</string>
+    <string name="walk_end_name">остановлен именем</string>
+    <string name="walk_end_strip">остановлен касанием строки голоса</string>
+    <string name="walk_end_away">приложение ушло с экрана</string>
+    <string name="walk_end_tap">остановлен вашим касанием экрана</string>
+    <string name="walk_end_command">остановлен командой</string>
+    <string name="walk_end_answer">пришёл новый ответ</string>
+    <string name="walk_end_stage">экран сменился</string>
+    <string name="walk_end_press">шаг %1$d не открылся за %2$d с</string>
+    <string name="walk_end_no_text">у двух шагов подряд нет текста</string>
+    <string name="walk_end_unsayable">голос не может сказать текст шага</string>
+    <string name="walk_end_error">ошибка в проходе</string>
+    <string name="walk_end_end">голосовой режим закрыт</string>
     <!-- Alpha 51, R2: the note of a reply that the phone voice cannot say. -->
     <string name="live_voice_phone_only_russian">Голос на телефоне говорит только по-русски. Другие языки говорит GPT-Live: «Голос» → «Голосовой режим».</string>
     <!-- Alpha 51, R4: the wait phrases of the phone voice, said in turn. No phrase holds a stop word or the name. -->

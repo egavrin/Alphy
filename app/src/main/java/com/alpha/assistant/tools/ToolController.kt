@@ -1114,7 +1114,13 @@ class ToolController internal constructor(private val app: Application, private 
         override suspend fun snapshot(): OwnedCalendarSnapshot?=withContext(Dispatchers.IO) {runCatching {OwnedCalendarLedger(store).snapshot(t)}.getOrNull()}
         override fun deleteAll(action: String,snapshot: OwnedCalendarSnapshot) {interactNative(t,action,null,foreground,launch,snapshot,null)}
     }
+    internal companion object {
+        /** A test seam: each interaction runs this first, so a test can make the stage as slow as a loaded phone. Null in the app. */
+        @Volatile var beforeInteract: (suspend () -> Unit)? = null
+    }
+
     private fun interactNative(t: ToolRecord,action: String,value: Any?,foreground: ()->Boolean,launch: ((android.content.Intent)->Unit)?,calendarSnapshot: OwnedCalendarSnapshot?,deviceHost: DeviceReadHost?) = afterLiveFinal(t.id) {
+        beforeInteract?.invoke()
         // Only dedicated controls need a frozen effect selection. The engine validates ordinary actions against its current view.
         val type=ToolUiCatalog.action(org.json.JSONObject(t.ui),action)?.optString("type")
         val selected=if(type=="navigation") NavigationInteraction.from(t,action,value) else null

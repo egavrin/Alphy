@@ -159,10 +159,15 @@ internal class LiveVoiceBridge(
     private var watchedTool: String? = null
     private var watchedValues: Map<String, Any?> = emptyMap()
     /**
-     * The control and the who of each own press that has not changed its input yet, with its uptime, oldest first: the next change of that
-     * control is this who (decision 10). A list, so a voice press right after a press of the walk does not take the who of the walk.
+     * The stage app, the control and the who, and the uptime of each own press that has not changed its input yet, oldest first: the next
+     * change of that control is this who (decision 10). A list, so a voice press right after a press of the walk does not take the who of the
+     * walk. A press of the walk (who narrator) has no time limit and outlives a switch to its own app (W3): it stays until the stage shows its
+     * value, which a later commit of it can no longer change, or until its app leaves the stage.
      */
-    private val expected = ArrayDeque<Pair<SceneAction, Long>>()
+    private class Expected(val toolId: String, val action: SceneAction, val at: Long) {
+        val narrator get() = action.who == "narrator"
+    }
+    private val expected = ArrayDeque<Expected>()
     private var lastTapMs = 0L
     /**
      * The revision, the state version, and the task caption ([taskCaption]) of the watched stage app, the who of the last input change, and
@@ -216,9 +221,12 @@ internal class LiveVoiceBridge(
     private var sceneItemCreate: String? = null
     /** The follow screens of voice-only turns by their assistant message id, with whether the voice gave the answer (decision 19, C5). */
     private val follows = HashMap<String, Boolean>()
-    /** Whether the stage scene of each running change had steps before the change, and the changed scene and revision that can walk (C4). */
-    private val changedFromSteps = HashMap<String, Boolean>()
-    private var changeWalk: Pair<String, Int>? = null
+    /**
+     * The steps and narration lines ([walkLines]) of the stage scene of each running change before the change, and the changed scene, its
+     * revision, and those lines before it, which can walk (C4, W7).
+     */
+    private val changedFrom = HashMap<String, List<String>>()
+    private var changeWalk: Triple<String, Int, List<String>>? = null
     /** The scene of [sceneWaits] may only walk: a changed scene says no narration line (C4). */
     private var sceneWalkOnly = false
     /** The scene and the step of a move of the voice that runs, so a repeated answer for the same step presses nothing more (K4, K6). */
@@ -312,7 +320,7 @@ internal class LiveVoiceBridge(
     }
 
     private suspend fun tap(toolId: String, control: ShownControl, who: String, cause: String?): Boolean {
-        val own = SceneAction(who, control.label, control.value, cause) to SystemClock.uptimeMillis()
+        val own = Expected(toolId, SceneAction(who, control.label, control.value, cause), SystemClock.uptimeMillis())
         expected.addLast(own)
         val press = VoicePress(toolId, control)
         var ran = false
@@ -322,7 +330,8 @@ internal class LiveVoiceBridge(
         } finally {
             // A stage that takes the press later, or after a cancel of a press of a stopped walk, finds it failed, so no tap runs.
             press.ran.complete(false)
-            if (!ran) expected.remove(own)
+            // A stage can run the press and answer after the wait: a press of the walk keeps its entry, so its late commit stays its own (W3).
+            if (!ran && !own.narrator) expected.remove(own)
         }
         return ran
     }
@@ -332,7 +341,7 @@ internal class LiveVoiceBridge(
 
     /** The routing decision close (Alpha 52, L1): the stage shows nothing, as after the follow decision clear. The scene stays in its message. */
     fun closeScreen() {
-        narrator.stop(WalkStop.ANSWER)
+        narrator.stop(WalkStop.STAGE)
         stageToolId = null
         planLeaves()
     }
@@ -362,7 +371,7 @@ internal class LiveVoiceBridge(
         val screen = ShownScreen.of(record) ?: return null
         val step = screen.stepControl?.let { control.label.removePrefix("$it: ").takeIf { label -> label != control.label } } ?: return null
         val index = screen.steps.indexOf(step).takeIf { it >= 0 } ?: return null
-        narrator.stop(WalkStop.ANSWER)
+        narrator.stop(WalkStop.COMMAND)
         return SceneNarration.of(appFileOf(record)).sentence(index + 1)
     }
 
@@ -421,6 +430,8 @@ internal class LiveVoiceBridge(
      * narration changes no state version, so it says nothing.
      */
     private fun observe(record: ToolRecord?) {
+        // The scene of the walk left the stage: the walk of the old scene ends at once (W5).
+        if (narrator.walking && narrator.scene != model.stageToolId) narrator.stop(WalkStop.STAGE)
         openSteps()
         viewChanged(record)
         syncSceneItem()
@@ -432,7 +443,7 @@ internal class LiveVoiceBridge(
         val caption = runCatching { taskCaption(JSONObject(record.ui), JSONObject(record.state)) }.getOrNull()
         val version = record.revision to record.stateVersion
         if (record.id != watchedTool) {
-            watchedTool = record.id; watchedValues = values; recent.clear(); expected.clear()
+            watchedTool = record.id; watchedValues = values; recent.clear(); expected.removeAll { it.toolId != record.id }
             watchedVersion = version; watchedCaption = caption; heldFeedback = null
             return
         }
@@ -442,6 +453,8 @@ internal class LiveVoiceBridge(
         watchedValues = values; watchedVersion = version; watchedCaption = caption
         changedBy = null
         for ((label, value) in values) if (previous.containsKey(label) && previous[label] != value) changed(record, screen, label, value)
+        // A press of the walk whose value the stage shows now changes nothing more (W3).
+        expected.removeAll { own -> own.narrator && values.any { (label, value) -> mine(own.action, label) && own.action.value == value } }
         if (committed) feedback(caption.takeIf { it != said && !it.isNullOrBlank() }, values.keys)
     }
 
@@ -459,11 +472,9 @@ internal class LiveVoiceBridge(
      * while the voice is silent, and a press of a walk says nothing more. A caption that comes while the voice speaks waits for its end (R4).
      */
     private fun feedback(caption: String?, inputs: Set<String>) {
-        val now = SystemClock.uptimeMillis()
-        expected.removeAll { now - it.second >= EXPECT_MS }
-        fun input(action: SceneAction) = inputs.any { action.control == it || action.control.startsWith("$it: ") }
-        val button = expected.firstOrNull { !input(it.first) }?.takeIf { changedBy == null }?.also(expected::remove)
-        val who = changedBy ?: button?.first?.who ?: "tap"
+        expire()
+        val button = expected.firstOrNull { own -> inputs.none { mine(own.action, it) } }?.takeIf { changedBy == null }?.also(expected::remove)
+        val who = changedBy ?: button?.action?.who ?: "tap"
         val wait = feedback
         if (who == "voice" && wait != null) { wait.complete(caption); return }
         if (caption == null || who == "narrator") return
@@ -481,15 +492,15 @@ internal class LiveVoiceBridge(
 
     private fun changed(record: ToolRecord, screen: ShownScreen, label: String, value: Any?) {
         val now = SystemClock.uptimeMillis()
-        expected.removeAll { now - it.second >= EXPECT_MS }
-        // The oldest own press of this control with this value, else the oldest of this control.
-        fun mine(action: SceneAction) = action.control == label || action.control.startsWith("$label: ")
-        val own = expected.firstOrNull { mine(it.first) && it.first.value == value } ?: expected.firstOrNull { mine(it.first) }
+        expire()
+        // The oldest own press of this control with this value, else the oldest of this control that is no press of the walk: a press of the
+        // walk names only its own value, so a tap on another step is never taken for it (W3).
+        val own = expected.firstOrNull { mine(it.action, label) && it.action.value == value } ?: expected.firstOrNull { mine(it.action, label) && !it.narrator }
         own?.let(expected::remove)
-        val who = own?.first?.who ?: "tap"
+        val who = own?.action?.who ?: "tap"
         changedBy = who
         if (who == "tap" && now - lastTapMs < TAP_MERGE_MS && recent.lastOrNull()?.let { it.who == "tap" && it.control == label } == true) recent.removeLast()
-        recent.addLast(SceneAction(who, label, value, own?.first?.cause))
+        recent.addLast(SceneAction(who, label, value, own?.action?.cause))
         if (who == "voice") model.interests.add(EventKind.ACTION, "$label: $value", model.viewEntry(record.id).orEmpty())
         while (recent.size > ShownScreen.MAX_ACTIONS) recent.removeFirst()
         if (who != "tap") return
@@ -500,6 +511,15 @@ internal class LiveVoiceBridge(
         if (label != screen.stepControl || session.speaksNow) return
         val sentence = screen.step?.let { step -> SceneNarration.of(appFileOf(record)).sentence(step.index) } ?: return
         session.thinking(LiveProtocol.MARK + sentence)
+    }
+
+    /** [action] is a press of the input [label] or of one of its options. */
+    private fun mine(action: SceneAction, label: String) = action.control == label || action.control.startsWith("$label: ")
+
+    /** An own press that is no press of the walk names the next change of its control only within [EXPECT_MS] (decision 10). */
+    private fun expire() {
+        val now = SystemClock.uptimeMillis()
+        expected.removeAll { !it.narrator && now - it.at >= EXPECT_MS }
     }
 
     /** A new scene of a hand-off came on the stage (decision 14): it starts when its narration call ended and the list of tools holds it. */
@@ -529,13 +549,24 @@ internal class LiveVoiceBridge(
         sendDue()
     }
 
-    /** C4: the changed scene of [changeWalk] walks when the list of tools holds its revision with steps. A result with no steps says nothing. */
+    /**
+     * C4, W7: the changed scene of [changeWalk] walks from step 1 when the list of tools holds its revision with its narration, and its steps or
+     * narration lines differ from those before the change. A result with no steps, or a change that only moves the step or a value, says nothing.
+     */
     private fun changeWalks() {
-        val (id, revision) = changeWalk ?: return
-        val record = model.tools.tools.find { it.id == id }?.takeIf { it.revision >= revision } ?: return
+        val (id, revision, before) = changeWalk ?: return
+        val record = model.tools.tools.find { it.id == id }?.takeIf { it.revision >= revision && !model.tools.narrationPending(id) } ?: return
         changeWalk = null
-        if (ShownScreen.of(record)?.steps.isNullOrEmpty()) return
+        val lines = walkLines(record)
+        if (lines.isEmpty() || lines == before) return
         sceneCame(id, walkOnly = true)
+    }
+
+    /** The steps of a stepped scene and the narration sentence of each, or empty for any other screen (W7). */
+    private fun walkLines(record: ToolRecord): List<String> {
+        val steps = ShownScreen.of(record)?.steps.orEmpty()
+        val narration = SceneNarration.of(appFileOf(record))
+        return if (steps.isEmpty()) emptyList() else steps + steps.indices.map { narration.sentence(it + 1).orEmpty() }
     }
 
     /** A touch on the stage starts ([down]) or ends. A press by voice is no touch. The session hears no microphone sound for its time. */
@@ -547,7 +578,7 @@ internal class LiveVoiceBridge(
     fun start(firstSpeech: Boolean) {
         talkStart = model.interests.clock()
         session.start(this, firstSpeech, LiveProtocol.triggers().takeUnless { classifierOffForApp })
-        model.tools.narrationEnded = { toolId -> beginScene(toolId); syncSceneItem() }
+        model.tools.narrationEnded = { toolId -> beginScene(toolId); changeWalks(); syncSceneItem() }
         watch = model.viewModelScope.launch {
             // The session reads the account only at its start, so a later provider change or key removal ends it here (spec 5.8).
             launch {
@@ -614,7 +645,7 @@ internal class LiveVoiceBridge(
     fun changeStarted(messageId: String) {
         if (messageId !in handOffs.values) return
         changes += messageId
-        changedFromSteps[messageId] = stageScreen()?.steps?.isNotEmpty() == true
+        changedFrom[messageId] = model.stageToolId?.let { id -> model.tools.tools.find { it.id == id } }?.let(::walkLines).orEmpty()
     }
 
     /**
@@ -808,6 +839,14 @@ internal class LiveVoiceBridge(
                 rest(screen.toolId)?.let { say(LiveProtocol.MARK + it, it) } ?: say(PRESS_FAILED, PRESS_FAILED)
                 return true
             }
+            // W8: repeat with no step named, after the walk of this scene ended at its last step and the scene still shows it, walks it again.
+            if (command.choice == "repeat" && step(GO_TO_STEP_MIN) == null && walkEnded(screen, present)) {
+                answer(turn, handOff, words)
+                handOff?.let { session.thinking("", it) }
+                model.tools.tools.find { it.id == screen.toolId }?.let { SceneNarration.of(appFileOf(it)).sentence(1) }?.let { model.saveVoiceTurn(words, it) }
+                sceneCame(screen.toolId, walkOnly = true)
+                return true
+            }
             val target = when (command.choice) {
                 "next" -> present + 1
                 "back" -> present - 1
@@ -822,6 +861,10 @@ internal class LiveVoiceBridge(
         if (command?.choice == "none") step(QUESTION_MIN)?.takeIf { it != present }?.let { turn.moved = true; moveTo(screen, it, "question") }
         return false
     }
+
+    /** The last walk was of the scene of [screen], it ended at its last step, and the scene still shows that step ([present]). */
+    private fun walkEnded(screen: ShownScreen, present: Int) =
+        !narrator.walking && narrator.scene == screen.toolId && WalkLog.last?.end == WalkStop.LAST && narrator.step == present
 
     /**
      * The answer to the offer that waits (next-step design 5a, F3), by the newest input answer of the turn, for a turn of at most [ACCEPT_WORDS]
@@ -1046,7 +1089,7 @@ internal class LiveVoiceBridge(
 
     /** A spoken command (K3): the step moves with who voice, and the voice says its sentence. The chat keeps the words and the sentence. */
     private fun act(turn: PersonTurn, screen: ShownScreen, target: Int, handOff: String?, words: String) {
-        narrator.stop(WalkStop.ANSWER)
+        narrator.stop(WalkStop.COMMAND)
         val say = answer(turn, handOff, words)
         if (target < 1) { say(FIRST_STEP, FIRST_STEP); return }
         val record = model.tools.tools.find { it.id == screen.toolId }
@@ -1202,10 +1245,10 @@ internal class LiveVoiceBridge(
     }
 
     /** A stop of the reply on the phone ends a walk, as speech does, so no offer or scene waits on it. Its scene stays for a resume (Alpha 55). */
-    override fun replyStopped(): Boolean {
+    override fun replyStopped(cause: String?): Boolean {
         // The line of the last step is part of the walk too, so the name alone in it pauses the line (the longer telling of 2026-12-04).
         stoppedWalk = narrator.scene?.takeIf { narrator.walking || narrator.saysLast }
-        narrator.stop(WalkStop.SPEECH)
+        narrator.stop(when (cause) { "name" -> WalkStop.NAME; "word" -> WalkStop.STOP_WORD; "tap" -> WalkStop.STRIP; else -> WalkStop.AWAY })
         return stoppedWalk != null
     }
 
@@ -1221,7 +1264,7 @@ internal class LiveVoiceBridge(
     override fun ended(status: String, settingsRequired: Boolean) {
         narrator.stop(WalkStop.END)
         closeTurn()
-        inputAnswers.clear(); outputPieces.clear(); follows.clear(); changedFromSteps.clear(); changeWalk = null; moving = null
+        inputAnswers.clear(); outputPieces.clear(); follows.clear(); changedFrom.clear(); changeWalk = null; moving = null
         resolvePassed(null)
         waiting?.let { passed = it; resolvePassed(null) }
         dropDue(); waiting = null; hintOn = null
@@ -1268,11 +1311,11 @@ internal class LiveVoiceBridge(
             if (id in changes) {
                 if (message.status == "generating") continue
                 changes -= id
-                val hadSteps = changedFromSteps.remove(id)
+                val before = changedFrom.remove(id).orEmpty()
                 if (message.status == "complete") {
                     session.commentary(delegation, if (message.text in ALREADY_SHOWN.values) message.text else spoken(LiveProtocol.MARK, message.text))
-                    // C4: a change that turns a scene into a stepped scene walks it from step 1, once the list of tools holds its revision.
-                    if (hadSteps == false) message.toolId?.let { changeWalk = it to (message.toolRevision ?: 0); changeWalks() }
+                    // C4, W7: a change that gives new steps or narration lines walks the scene from step 1, once the list of tools holds its revision.
+                    message.toolId?.let { changeWalk = Triple(it, message.toolRevision ?: 0, before); changeWalks() }
                     continue
                 }
             }

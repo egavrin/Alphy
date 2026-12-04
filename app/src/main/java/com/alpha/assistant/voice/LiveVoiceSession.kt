@@ -122,8 +122,11 @@ internal interface LiveVoiceHost {
     fun appended(eventId: String)
     /** Once at the end of each reply, as [LiveTiming] defines it. [endMs] is [LiveTranscript.outputEndMs]. */
     fun outputEnded(endMs: Long)
-    /** The engine on the phone stopped the reply. True when the stop ended a walk through steps, so a false stop can go on with it (Alpha 55). */
-    fun replyStopped(): Boolean = false
+    /**
+     * The engine on the phone stopped the reply by [cause]: "name", "word" (a stop word), "tap" (on the strip), or null (the app left the
+     * screen). True when the stop ended a walk through steps, so a false stop can go on with it (Alpha 55).
+     */
+    fun replyStopped(cause: String?): Boolean = false
     /** The engine on the phone goes on with the stopped sentences [cut], by «Продолжай» or after a false stop by the name (Alpha 55). */
     fun replyResumed(cut: List<String>) {}
     /** Once for a user turn that ended by its gap and got no output and no hand-off within [LiveTiming.unansweredMs]. */

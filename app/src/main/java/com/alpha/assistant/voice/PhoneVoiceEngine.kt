@@ -520,7 +520,7 @@ internal class PhoneVoiceEngine(
         waitEnd = -1L
         cut.clear(); cut += rest
         // The host ends a walk here and drops its next sentence from the cut, before the reply end, which is no gap of the walk.
-        namePause = host?.replyStopped() == true && pauses
+        namePause = host?.replyStopped(cause) == true && pauses
         val wasOpen = replyOpen
         if (sounding || phrase) soundAt = SystemClock.uptimeMillis()
         replyOpen = false; sounding = false

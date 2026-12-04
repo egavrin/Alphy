@@ -3,17 +3,39 @@ package com.alpha.assistant.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import android.os.SystemClock
+import android.util.Log
 import com.alpha.assistant.tools.SceneNarration
 import com.alpha.assistant.voice.LiveProtocol
+import com.alpha.assistant.voice.VOICE_LOG
 import com.alpha.assistant.voice.afterSentenceEnd
 import com.alpha.assistant.voice.coversSentence
 import com.alpha.assistant.voice.startsSentence
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** The cause that stops a walk: the person speaks, taps the scene, gets a new answer, or the mode ends (plan "one scene", decision 14). */
-internal enum class WalkStop { SPEECH, TAP, ANSWER, END }
+/**
+ * The cause that ends a walk (plan "one scene", decision 14), with the short [word] of its log line `walk end`. A [speech] cause is a stop by
+ * the person's voice: the speech of a new turn, a stop word, the name, a tap on the strip, or the app that left the screen.
+ */
+internal enum class WalkStop(val word: String, val speech: Boolean = false) {
+    LAST("last"), SPEECH("speech", true), STOP_WORD("stop-word", true), NAME("name", true), STRIP("strip", true), AWAY("away", true),
+    TAP("tap"), COMMAND("command"), ANSWER("answer"), STAGE("stage"), PRESS("press"), NO_TEXT("no-text"), UNSAYABLE("unsayable"),
+    ERROR("error"), END("end")
+}
+
+/**
+ * One walk for «Проверка» (W6): its start in wall time, its count of steps, the last step that it showed, and its [end], null while it runs.
+ * A [failed] press names its step and the milliseconds it waited.
+ */
+internal data class WalkRun(val startedAt: Long, val steps: Int, val step: Int = 0, val end: WalkStop? = null, val failed: Int = 0, val waitedMs: Long = 0)
+
+/** The last walk of this run of the app (W6). */
+internal object WalkLog {
+    var last by mutableStateOf<WalkRun?>(null)
+}
 
 /**
  * The walk of a stepped scene with the voice (plan "one scene", decisions 14 to 16). The bridge owns it and calls it on the main thread.
@@ -86,13 +108,24 @@ internal class StageNarrator(
         stop(WalkStop.ANSWER)
         scene = toolId; this.steps = steps; this.narration = narration
         walking = true; heard = ""; crossed = false; cardStep = null; step = from - 1
+        WalkLog.last = WalkRun(System.currentTimeMillis(), steps.size, step)
+        val texts = steps.indices.joinToString("") { if (narration.sentence(it + 1) != null) "y" else "n" }
+        Log.i(VOICE_LOG, "walk start scene=$toolId steps=${steps.size} from=$from texts=$texts")
+    }
+
+    /** The end of the walk (W1): one log line with its [reason] and the last shown step, and the run for «Проверка». */
+    private fun end(reason: WalkStop, failed: Int = 0, waitedMs: Long = 0, detail: String = "") {
+        walking = false
+        cardStep = null
+        Log.i(VOICE_LOG, "walk end reason=${reason.word} step=$step/${steps.size} scene=$scene$detail")
+        WalkLog.last = (WalkLog.last ?: WalkRun(System.currentTimeMillis(), steps.size)).copy(step = step, end = reason, failed = failed, waitedMs = waitedMs)
     }
 
     /** Sends the sentence of [k]. A step with no sentence is pressed at once when nothing is said before it, else at the next reply end. */
     private fun sendStep(k: Int, send: Boolean) {
         val sentence = narration.sentence(k)
         when {
-            sentence != null && !sayable(sentence) -> walking = false
+            sentence != null && !sayable(sentence) -> end(WalkStop.UNSAYABLE)
             sentence != null -> { wait(k, sentence, pressed = false); if (send) send(LiveProtocol.MARK + sentence) }
             k == 1 || !send -> pressCard(k)
             else -> cardStep = k
@@ -103,18 +136,47 @@ internal class StageNarrator(
         waiting = k; waitingText = sentence; waitingPressed = pressed; armed = false; confirmed = false; sentAt = pieces()
     }
 
+    /** Runs a press of the walk of [walkOf]: an exception ends the walk with the reason error, so no walk hangs on it (W2). */
+    private fun launchPress(walkOf: String?, block: suspend () -> Unit) {
+        pressJob = scope.launch {
+            try { block() }
+            catch (cancel: CancellationException) { throw cancel }
+            catch (failure: Exception) { if (walking && scene == walkOf) end(WalkStop.ERROR, detail = " error=${failure.javaClass.simpleName}") }
+        }
+    }
+
+    /**
+     * Presses step [k] (W4): when the step does not show in the wait of [press], the walk presses it one more time and waits again, then ends
+     * with the reason press, its step, and the whole wait. False when the step did not show or the walk of [walkOf] ended.
+     */
+    private suspend fun pressed(k: Int, cause: String?, walkOf: String?): Boolean {
+        val at = SystemClock.uptimeMillis()
+        for (attempt in 1..2) {
+            if (!walking || scene != walkOf) return false
+            if (press(steps[k - 1], cause)) return true
+            if (attempt == 1) Log.w(VOICE_LOG, "walk press retry step=$k after_ms=${SystemClock.uptimeMillis() - at}")
+        }
+        val waited = SystemClock.uptimeMillis() - at
+        if (walking && scene == walkOf) end(WalkStop.PRESS, failed = k, waitedMs = waited, detail = " failed=$k waited_ms=$waited")
+        return false
+    }
+
     /** Presses step [k] with no sentence, then sends its step text (the card or the caption), which exists only after the press. */
     private fun pressCard(k: Int) {
         val walkOf = scene
-        pressJob = scope.launch {
-            if (!walking || scene != walkOf || !press(steps[k - 1], null)) return@launch
+        launchPress(walkOf) {
+            if (!pressed(k, null, walkOf)) return@launchPress
             step = k
             val card = stepText()?.takeIf { it.isNotBlank() }
-            if (!walking || scene != walkOf) return@launch
-            if (card == null) { if (k < steps.size) sendStep(k + 1, send = true) else walking = false; return@launch }
-            if (!sayable(card)) { walking = false; return@launch }
-            wait(k, card, pressed = true)
-            send(LiveProtocol.MARK + card)
+            if (!walking || scene != walkOf) return@launchPress
+            when {
+                card == null && k == steps.size -> end(WalkStop.LAST)
+                // Two steps in a row with nothing to say: no reply comes whose end would press the next one (W2).
+                card == null && narration.sentence(k + 1) == null -> end(WalkStop.NO_TEXT)
+                card == null -> sendStep(k + 1, send = true)
+                !sayable(card) -> end(WalkStop.UNSAYABLE)
+                else -> { wait(k, card, pressed = true); send(LiveProtocol.MARK + card) }
+            }
         }
     }
 
@@ -160,14 +222,14 @@ internal class StageNarrator(
     /** The sync fire of step [k] by [cause]: presses it and sends the sentence of the next step. */
     private fun fire(k: Int, cause: String) {
         if (!walking || waiting != k || !armed) return
-        val pressed = waitingPressed
+        val done = waitingPressed
         waiting = null; waitingText = null; armed = false
         val walkOf = scene
-        pressJob = scope.launch {
-            if (!pressed && (!walking || scene != walkOf || !press(steps[k - 1], cause))) return@launch
+        launchPress(walkOf) {
+            if (!done && !pressed(k, cause, walkOf)) return@launchPress
             step = k
-            if (!walking || scene != walkOf) return@launch
-            if (k < steps.size) sendStep(k + 1, send = true) else { walking = false; saysLast = true }
+            if (!walking || scene != walkOf) return@launchPress
+            if (k < steps.size) sendStep(k + 1, send = true) else { end(WalkStop.LAST); saysLast = true }
         }
     }
 
@@ -194,11 +256,11 @@ internal class StageNarrator(
     fun stop(reason: WalkStop) {
         saysLast = false
         if (!walking) return
-        walking = false
+        end(reason)
         cancelOnset()
         pressJob?.cancel(); pressJob = null
         val sentence = waitingText.takeIf { !armed }
         waiting = null; waitingText = null; armed = false; confirmed = false; cardStep = null
-        if (sentence != null && (reason != WalkStop.SPEECH || skipAfterSpeech)) skip(sentence)
+        if (sentence != null && (!reason.speech || skipAfterSpeech)) skip(sentence)
     }
 }
