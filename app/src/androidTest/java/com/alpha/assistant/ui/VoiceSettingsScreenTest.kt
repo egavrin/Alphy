@@ -290,7 +290,7 @@ class VoiceSettingsScreenTest {
             assertTrue("after the voice sample", texts.indexOf(DECISIONS) > texts.indexOf("Нажмите «Прослушать», и здесь появится время голоса."))
             // Alpha 54, S4: plain words first, and the model id only on the last line as its version.
             assertEquals(listOf(DECISIONS, "Команды понимает: телефон", "Время решения: замеров ещё нет.",
-                "Версия модели: d8r8-r8-a-lines-q4-2026-12-04"), texts.dropWhile { it != DECISIONS })
+                "Версия модели: d9r9-r9-a-lines-q4-2026-12-04"), texts.dropWhile { it != DECISIONS })
             for (gone in listOf("Решения на телефоне", "Решать на телефоне", "Начать проверку заново")) assertFalse(gone, robot.composedText(scenario, gone))
             robot.awaitFrames(30)
             robot.saveScreen(evidence("check-decisions.png"))
