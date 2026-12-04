@@ -137,12 +137,24 @@ export function walkFaults(kept, walk) {
     const text = JSON.parse(line.raw.slice(line.raw.indexOf("=") + 1)), length = [...text].length, count = sentenceCount(text);
     if (length > walk.say) faults.push(`${line.name}: the line has ${length} characters, and its cap for this listener is ${walk.say}. ` +
       `Write it again as ${shape}: keep the link of the reasoning, and leave a detail out`);
-    else if (walked && count < (walk.least ?? 1)) faults.push(`${line.name}: the line has ${count} ${count === 1 ? "sentence" : "sentences"}, and a step for this listener is ` +
-      `${walk.sentences} short sentences, never fewer than ${walk.least}. Write it again as ${walk.sentences} short sentences: one says the link of the reasoning, ` +
-      "and each other one adds a new thought or one more concrete detail of the picture");
+    else if (walked && count < (walk.least ?? 1)) faults.push(floorFault(line.name, text, walk));
   }
   return faults;
 }
+
+/**
+ * The fault of a step [name] whose [text] has fewer sentences than the floor of its walk (walk.least), or null. The host check of a spoken
+ * answer (TellingCheck.kt) gives the same, and the shared cases (app/src/androidTest/assets/telling/cases.json) hold both to it.
+ */
+export function floorFault(name, text, walk) {
+  const count = sentenceCount(text);
+  return count < (walk.least ?? 1) ? `${name}: the line has ${count} ${count === 1 ? "sentence" : "sentences"}, and a step for this listener is ` +
+    `${walk.sentences} short sentences, never fewer than ${walk.least}. Write it again as ${walk.sentences} short sentences: one says the link of the reasoning, ` +
+    "and each other one adds a new thought or one more concrete detail of the picture" : null;
+}
+
+/** The sentences of a text: a sentence ends at an end mark and the quote marks or brackets after it, before a space (SENTENCE_END). */
+const sentencesOf = (text) => text.split(/(?<=[.!?…。！？]["'»”’)\]}」』）]*)\s+/u).filter(Boolean);
 
 /**
  * The faults of the telling of a child walk (the telling research of 2026-12-04, F, and round 3, G3 and G6), for its steps in order as
@@ -152,10 +164,11 @@ export function walkFaults(kept, walk) {
  * the same check of a spoken answer with no screen (TellingCheck.kt), and the model check uses it for that path.
  * Implementation choice: the question and the repeat are required only for a how or why walk (howWhy: a steps walk, not a diagram of parts)
  * whose steps have the shape of a child telling (2 or more sentences each). A walk of one-sentence steps gets the floor of its listener.
+ * before holds earlier texts that the repeat may take its words from, such as the direct answer of a spoken answer.
  */
-export function tellingFaults(steps, walk, howWhy = true) {
-  const said = steps.flatMap(([name, text]) => text.split(/(?<=[.!?…])\s+/u).filter(Boolean).map((sentence) => [name, sentence]));
-  const required = howWhy && steps.every(([, text]) => text.split(/(?<=[.!?…])\s+/u).filter(Boolean).length > 1);
+export function tellingFaults(steps, walk, howWhy = true, before = []) {
+  const said = steps.flatMap(([name, text]) => sentencesOf(text).map((sentence) => [name, sentence]));
+  const required = howWhy && steps.every(([, text]) => sentencesOf(text).length > 1);
   const questions = said.map(([name, sentence], index) => ({ name, index, question: /\?["'»”’)]*$/u.test(sentence) })).filter((one) => one.question), faults = [];
   const most = walk.questions;
   if (required && !questions.length && said.length) faults.push(`${steps[0][0]}: the walk has no question, and this listener gets one question that the next sentence answers. ` +
@@ -166,8 +179,8 @@ export function tellingFaults(steps, walk, howWhy = true) {
   if (last?.index === said.length - 1 && questions.indexOf(last) < most) faults.push(`${last.name}: the last sentence of the walk is a question with no answer after it. Write it again as a plain sentence that ties the end of the chain to the first picture`);
   if (required && walk.repeat && steps.length > 1) {
     const words = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [], runs = (text) => words(text).map((_, index, all) => all.slice(index, index + 4).join(" ")).filter((run) => run.split(" ").length === 4);
-    const before = new Set(steps.slice(0, -1).flatMap(([, text]) => runs(text))), [name, end] = steps.at(-1);
-    if (!runs(end).some((run) => before.has(run))) faults.push(`${name}: the last step says no key thought again in the same words. Say the key thought of the walk again in one sentence, ` +
+    const earlier = new Set([...before, ...steps.slice(0, -1).map(([, text]) => text)].flatMap(runs)), [name, end] = steps.at(-1);
+    if (!runs(end).some((run) => earlier.has(run))) faults.push(`${name}: the last step says no key thought again in the same words. Say the key thought of the walk again in one sentence, ` +
       "with the same words as the sentence that said it first, not in other words");
   }
   return faults;

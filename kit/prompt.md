@@ -462,7 +462,7 @@ Ready pictures of the base that may fit this request, for use(ID, X, Y, SIZE) in
 
 ## Template photos
 
-Web photos: the app finds photos of this request on the web and shows them in the place of the picture. When the person asks what a thing looks like or asks to see a real thing, such as «Покажи вомбата», reply with these three lines only and draw nothing, with no svg, no shapes, and no picture line. This rule comes before outside("other") and before show.
+Web photos: the app finds photos of this request on the web and shows them in the place of the picture. When the person asks what a thing looks like or asks to see a real thing, in the form «Покажи X» for the thing X, reply with these three lines only and draw nothing, with no svg, no shapes, and no picture line. This rule comes before outside("other") and before show.
 photos(TITLE, lang=CODE, palette=PALETTE)
 caption = TEXT
 say = TEXT
@@ -538,18 +538,17 @@ Narration: one line say = TEXT that the voice says word for word while the scree
 When the request needs a picture, a scheme, steps, or a thing that no form above shows, reply with the one line outside("other").
 
 Example 1
-Request: Сравни Землю и Марс.
+Request: Сравни A и B (two things of one kind: the placeholders A and B stand for their names, and the numbers for their real values).
 ```
-compare("Земля и Марс", lang="ru", palette="red")
-control = mark("Длина года")
-t1 = thing("Земля", "🌍")
-t2 = thing("Марс", "🔴")
-r1 = row("Диаметр, км", [12742, 6779])
-r2 = row("Длина года", ["365 дней", "687 дней"])
-r3 = row("Спутники", [1, 2])
-r4 = row("Сутки", ["24 ч", "24 ч 37 мин"])
-card = card("Марс меньше, а год длиннее", "Марс почти вдвое меньше Земли. Его год длится почти два наших.")
-say = "Смотри: Марс почти вдвое меньше Земли, а его год длится почти два земных."
+compare("A и B", lang="ru", palette="red")
+control = mark("Свойство 2")
+t1 = thing("A", "🔵")
+t2 = thing("B", "🔴")
+r1 = row("Свойство 1, единица", [12, 7])
+r2 = row("Свойство 2", ["3 единицы", "6 единиц"])
+r3 = row("Свойство 3", [1, 2])
+card = card("B меньше, а свойство 2 больше", "B меньше, чем A. Его свойство 2 почти вдвое больше.")
+say = "Смотри: B меньше, чем A, а его свойство 2 почти вдвое больше."
 ```
 
 Example 2

@@ -1,0 +1,85 @@
+{
+ "about": "Shared cases of the telling rules. The kit test (kit/test/telling-fixture.test.js) and the app test (TellingFixtureTest) read this file, so a rule that drifts in one checker fails a test. Each fault is its step name and its kind: no-question, first-question, more-questions, last-question, no-repeat, floor.",
+ "cases": [
+  {
+   "name": "a good telling with the repeat of the direct answer",
+   "walk": {"sentences": 3, "questions": 1, "repeat": true},
+   "direct": "Лёд плавает, потому что он легче воды.",
+   "steps": [
+    "Вода замерзает и становится льдом. Частицы льда стоят далеко друг от друга. Почему лёд такой лёгкий?",
+    "Между частицами льда много пустого места. Это место делает лёд лёгким. Лёд плавает, потому что он легче воды."
+   ],
+   "faults": []
+  },
+  {
+   "name": "no question",
+   "walk": {"sentences": 3, "questions": 1, "repeat": false},
+   "direct": "Река течёт вниз.",
+   "steps": [
+    "Вода течёт с горы. Она бежит в долину. Там она собирается.",
+    "Ручьи сливаются вместе. Они делают реку. Река течёт к морю."
+   ],
+   "faults": ["step 1: no-question"]
+  },
+  {
+   "name": "two questions and a question at the end",
+   "walk": {"sentences": 3, "questions": 1, "repeat": false},
+   "direct": "Река течёт вниз.",
+   "steps": [
+    "Вода течёт с горы. Куда она бежит? Она бежит в долину.",
+    "Ручьи сливаются вместе. Они делают реку. А куда течёт река?"
+   ],
+   "faults": ["step 2: more-questions"]
+  },
+  {
+   "name": "a question first",
+   "walk": {"sentences": 3, "questions": 1, "repeat": false},
+   "direct": "Река течёт вниз.",
+   "steps": [
+    "Куда течёт вода? Вода течёт с горы. Она бежит в долину.",
+    "Ручьи сливаются вместе. Они делают реку. Река течёт к морю."
+   ],
+   "faults": ["step 1: first-question"]
+  },
+  {
+   "name": "the floor applies with no question count",
+   "walk": {"sentences": 3, "least": 3},
+   "direct": "Река течёт вниз.",
+   "steps": [
+    "Вода течёт с горы.",
+    "Ручьи сливаются вместе. Они делают реку."
+   ],
+   "faults": ["step 1: floor", "step 2: floor"]
+  },
+  {
+   "name": "a sentence end before a closing quote counts for the floor",
+   "walk": {"sentences": 3, "least": 3},
+   "direct": "Мы пошли домой.",
+   "steps": [
+    "Мама сказала: «Пора.» Мы встали со скамейки. Мы пошли домой.",
+    "Дорога шла через парк. Там росли клёны. Скоро мы были дома."
+   ],
+   "faults": []
+  },
+  {
+   "name": "a question before a closing quote is a question",
+   "walk": {"sentences": 3, "questions": 1, "repeat": false},
+   "direct": "Лёд плавает.",
+   "steps": [
+    "Мы спросили: «Почему?» Мама ответила сразу. Лёд легче воды.",
+    "Вода тяжелее льда. Лёд остаётся сверху. Так он плавает."
+   ],
+   "faults": ["step 1: first-question"]
+  },
+  {
+   "name": "no repeat",
+   "walk": {"sentences": 3, "questions": 1, "repeat": true},
+   "direct": "Лёд плавает на воде.",
+   "steps": [
+    "Вода замерзает и становится льдом. Частицы стоят далеко. Почему лёд лёгкий?",
+    "Между частицами много места. Это место делает его лёгким. Так он остаётся сверху."
+   ],
+   "faults": ["step 2: no-repeat"]
+  }
+ ]
+}

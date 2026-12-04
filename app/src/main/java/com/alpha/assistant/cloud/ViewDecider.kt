@@ -33,7 +33,7 @@ internal object ViewDecider {
     internal fun question(views: List<ChatToolReply.StoredView>): JSONObject = JSONObject().put("type", "choice").put("name", QUESTION)
         .put("instructions", "The user speaks to a voice assistant that can open ready views. Choose the view that the user's latest finished " +
             "words ask to see: they name the thing of the view, by one of its names or in other words, with a verb such as покажи, покрути, " +
-            "or хочу посмотреть, such as «Покажи Землю в 3D» for a 3D scene of the Earth. Choose none for each other request: a question why, " +
+            "or хочу посмотреть, such as «Покажи X в 3D» for a 3D scene of the thing X. Choose none for each other request: a question why, " +
             "how, or how many, a request that does not name the thing of a view, a real photo, a picture to draw, a chart, a table, data, a game, " +
             "a story, a command about the screen, small talk, or unfinished words. The views:\n" +
             views.joinToString("\n") { view -> view.line + if (view.names.isEmpty()) "" else " Names: ${view.names.joinToString(", ")}." })

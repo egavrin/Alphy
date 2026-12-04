@@ -133,8 +133,8 @@ A request to learn a subject gets a screen with one lesson, not a course.
      * The routing text of a spoken request whose screen can show web photos: search on and a saved Exa key (Alpha 39). The owner's «Покажи
      * вомбата» got a generated image, because the image text sends a direct image request to answer. This text comes after the image text.
      */
-    internal const val PHOTO_SCREEN_RULE = "A request to see a real animal, plant, place, building, or object, such as «Покажи вомбата» or " +
-        "«Как выглядит гепард?», is kind screen and never an image: the screen shows web photos of it. Only a request to draw, paint, or invent a picture gets an image."
+    internal const val PHOTO_SCREEN_RULE = "A request to see a real animal, plant, place, building, or object, in the form «Покажи X» or " +
+        "«Как выглядит X?», where X names the thing, is kind screen and never an image: the screen shows web photos of it. Only a request to draw, paint, or invent a picture gets an image."
 
     /**
      * The routing text of a spoken request with stored views (views spec 7.3, stage 1), and the views as host lines: one line for each, with its
@@ -143,11 +143,11 @@ A request to learn a subject gets a screen with one lesson, not a course.
     internal fun viewInstructions(views: List<StoredView>): String = """
 STORED_VIEWS are ready views of the content base for this request: a 3D scene that the finger turns, or a ready lesson screen.
 Pick the view that fits what the person wants. To turn a thing, to see it from each side, in space, or in 3D: a listed scene. A lesson that a listed screen teaches: that screen. A real look of a thing: the view photos when it is listed, also for a thing that has a ready picture, else web photos as before. Else a drawn screen, as before.
-Set view to the id of the listed view only with kind screen and only when it fits the request. A direct request for a listed view, such as «Покажи Землю в 3D», gets kind screen with that view at once. Set view to an empty string for each other decision, and when no listed view fits.
+Set view to the id of the listed view only with kind screen and only when it fits the request. A direct request for a listed view, in the form «Покажи X в 3D» for the thing X of the view, gets kind screen with that view at once. Set view to an empty string for each other decision, and when no listed view fits.
 With a scene in view, text can name at most two actions of the scene by their names in STORED_VIEWS, as statements and never as an offer. The brief still names the main thing.
 A request to change a shown stored scene gets one of its actions (kind press), an answer, or a new screen. It never gets refine.
 The host decides the next step after the answer. The key text never offers or hints at a next thing to see.
-A yes or a follow-up to the hint at the end of the last answer of the assistant, such as «да», «давай», or «покажи», gets kind screen with the listed view of that hint, else a drawn screen of it.
+A yes or a follow-up to the hint at the end of the last answer of the assistant, such as «да», «давай», or «покажи», gets kind screen with the listed view of that hint, else a drawn screen of it. A request to see a thing that the hint does not name, such as «покажи» with another object, is a new request about that thing and never a yes to the hint.
 ${viewLists(views)}
 """.trimIndent()
 
@@ -256,7 +256,7 @@ Words that begin the answer count as the answer, also when they stop in the midd
     /** The views of a follow call (views plan O8): a screen can open a listed view. */
     internal fun followViewInstructions(views: List<StoredView>, voice: LiveVoice = LiveVoice.FEMALE): String = """
 STORED_VIEWS are ready views of the content base for this turn: a 3D scene that the finger turns, or a ready lesson screen.
-For kind screen, set view to the id of a listed view when that view shows what the turn asks to see, such as «Покажи Землю в 3D». Then the brief names the main thing of that view. Set view to an empty string for each other decision.
+For kind screen, set view to the id of a listed view when that view shows what the turn asks to see, in the form «Покажи X в 3D» for the thing X of the view. Then the brief names the main thing of that view. Set view to an empty string for each other decision.
 ${spokenAddress(voice)}
 ${viewLists(views)}
 """.trimIndent()
