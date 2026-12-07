@@ -13,8 +13,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * The two model calls of a store answer, on the chat provider of the routing call: the retelling of the stored step texts for the listener
- * (A5, one call for each answer), and the route of a lesson (A8, one call and at most one repair). The stored texts are the only source of
+ * The two model calls of a store answer, on the chat provider and the session (with its service tier) of the routing call: the retelling of
+ * the stored step texts for the listener (A5, in batches while the walk tells the stored texts), and the route of a lesson (A8, one call and at most one repair). The stored texts are the only source of
  * facts, and the app never sends a card to the voice that the pack does not hold.
  */
 internal object StoreCalls {
@@ -84,15 +84,17 @@ Use only the ids of the lists. Choose the start, the subjects, and their order t
 
     /**
      * The checked route of [request] (A8): one route call, and for a route with faults one repair call that gets the fault list. Null after
-     * a second fault or a failed call. [calls] counts the calls for the record.
+     * a second fault or a failed call. [calls] counts the calls for the record, and [timed] gets the time of each call in ms.
      */
     suspend fun route(provider: ChatProvider, key: String, request: String, pack: StorePack, session: CloudSession,
-        calls: (Int) -> Unit = {}): Pair<List<RouteCheck.Item>, Int>? {
+        calls: (Int) -> Unit = {}, timed: (Long) -> Unit = {}): Pair<List<RouteCheck.Item>, Int>? {
         val turns = mutableListOf(CloudTurn("user", routeInput(request, pack)))
         var faults = 0
         repeat(2) { attempt ->
             calls(attempt + 1)
+            val at = android.os.SystemClock.elapsedRealtime()
             val answer = ask(provider, key, CloudRequest(turns.toList(), search = false, systemInstructions = routeInstructions(), jsonObject = true), session)
+            timed(android.os.SystemClock.elapsedRealtime() - at)
             val route = answer?.let(RouteCheck::parse)
             val found = if (route == null) listOf("the answer is not a JSON object with a route list") else RouteCheck.faults(route, pack)
             if (found.isEmpty()) return checkNotNull(route) to faults

@@ -71,7 +71,7 @@ class LiveStoreDecisionProbeTest {
                 if (pack.subjects.isEmpty() || !(view.startsWith(ChatToolReply.STORE) || view == ChatToolReply.LESSON)) continue
                 var routeCalls = 0
                 val route = if (view == ChatToolReply.LESSON) runBlocking {
-                    StoreCalls.route(provider, account.key, question, pack, CloudSession(priority = true)) { routeCalls = it }
+                    StoreCalls.route(provider, account.key, question, pack, CloudSession(priority = true), calls = { routeCalls = it })
                 } else null
                 row.put("routeCalls", routeCalls).put("route", route?.first?.let { JSONArray(it.map { item -> "${item.subject}<${item.via}" }) } ?: JSONObject.NULL)
                     .put("routeFaults", route?.second ?: if (view == ChatToolReply.LESSON) 2 else 0)

@@ -44,7 +44,7 @@ internal object StoreFixtures {
     val files: Map<String, ByteArray> by lazy {
         mapOf("arch.png" to picture(ARCH_COLOR), "big.png" to picture(BIG_COLOR, width = 1600, height = 1200), "side.png" to picture(Color.rgb(90, 140, 200)),
             "cable.png" to picture(Color.rgb(60, 160, 90)), "stone.webp" to picture(Color.GRAY, Bitmap.CompressFormat.WEBP_LOSSLESS),
-            "scene.js" to SCENE.toByteArray())
+            "scene.js" to SCENE.toByteArray(), "deck.json" to """{"span":12,"load":3}""".toByteArray())
     }
 
     fun hash(name: String) = ContentStoreClient.sha256(checkNotNull(files[name]))
@@ -87,19 +87,43 @@ internal object StoreFixtures {
             .put("source", JSONObject().put("title", "Учебник мостов").put("link", "https://example.org/$id"))
         fun link(id: String, from: String, to: String, kind: String, claim: String, claimSubject: String) = JSONObject().put("id", id).put("from", from)
             .put("to", to).put("kind", kind).put("claim", claim).put("claimSubject", claimSubject)
-        val scene = JSONObject().put("id", DECK_SCENE).put("subject", DECK).put("kind", "scene")
-            .put("names", JSONObject().put("ru", JSONArray(listOf("настил в 3D")))).put("line", JSONObject().put("ru", "Настил с грузом."))
-            .put("actions", JSONArray(listOf(JSONObject().put("id", "load").put("names", JSONObject().put("ru", "Груз")).put("line", JSONObject().put("ru", "Кладёт груз.")))))
-            .put("waits", WAITS).put("files", JSONArray(listOf(file("scene.js"), file("stone.webp"))))
-            .put("scene", JSONObject().put("contract", 1).put("code", "scene.js")
-                .put("textures", JSONArray(listOf(JSONObject().put("slot", "stone").put("file", "stone.webp").put("width", 320).put("height", 240))))
-                .put("data", JSONArray()))
-            .takeUnless { pictures } ?: picture(DECK_SCENE, DECK, "настил", "stone.webp", waits = WAITS)
+        val scene = sceneView().takeUnless { pictures } ?: picture(DECK_SCENE, DECK, "настил", "stone.webp", waits = WAITS)
         return JSONObject().put("subjects", JSONArray(listOf(arch, cable, deck)))
             .put("cards", JSONArray(listOf(card("c1", ARCH), card("c2", ARCH), card("c3", CABLE), card("c4", DECK))))
             .put("links", JSONArray(if (!links) emptyList() else listOf(link("l1", ARCH, CABLE, "needs", "c3", CABLE), link("l2", CABLE, DECK, "feeds", "c4", DECK))))
             .put("views", JSONArray(listOf(picture(ARCH_PICTURE, ARCH, "арка", "arch.png"), picture(ARCH_SIDE, ARCH, "арка сбоку", if (pictures) "big.png" else "side.png", waits = WAITS.takeIf { archWait }),
                 picture(CABLE_PICTURE, CABLE, "ванты", "cable.png"), scene))).toString()
+    }
+
+    /** The scene view of the deck in the store form: its code, one texture, and with [data] the data file, and the actions of [actions]. */
+    private fun sceneView(actions: List<String> = listOf("load"), data: Boolean = false): JSONObject {
+        fun action(id: String) = JSONObject().put("id", id).put("names", JSONObject().put("ru", SCENE_ACTIONS.getValue(id)))
+            .put("line", JSONObject().put("ru", SCENE_ACTIONS.getValue(id) + "."))
+        return JSONObject().put("id", DECK_SCENE).put("subject", DECK).put("kind", "scene")
+            .put("names", JSONObject().put("ru", JSONArray(listOf("настил в 3D")))).put("line", JSONObject().put("ru", "Настил с грузом."))
+            .put("actions", JSONArray(actions.map(::action)))
+            .put("waits", WAITS).put("files", JSONArray(listOfNotNull(file("scene.js"), file("stone.webp"), file("deck.json").takeIf { data })))
+            .put("scene", JSONObject().put("contract", 1).put("code", "scene.js")
+                .put("textures", JSONArray(listOf(JSONObject().put("slot", "stone").put("file", "stone.webp").put("width", 320).put("height", 240))))
+                .put("data", JSONArray(listOfNotNull("deck.json".takeIf { data }))))
+    }
+
+    private val SCENE_ACTIONS = mapOf("load" to "Груз", "lift" to "Подъём")
+    /** The files of the scene view of [scenes] by name: the store client asks for each by its hash. */
+    val SCENE_FILES = listOf("scene.js", "stone.webp", "deck.json")
+
+    /**
+     * A pack of one subject whose views are one scene, as the store sends the app scenes: two actions, a texture, and a data file. Step 1 shows
+     * the scene, step 2 presses the action load and waits for the state field [WAITS], and step 3 presses the action lift.
+     */
+    fun scenes(): String {
+        val deck = subject(DECK, "Настил моста", "Как балка держит груз", 0.9, listOf(
+            step("s1", DECK_STEPS[0], listOf("c4"), DECK_SCENE), step("s2", DECK_STEPS[1], listOf("c4"), DECK_SCENE, action = "load", wait = true),
+            step("s3", DECK_STEPS[2], listOf("c4"), DECK_SCENE, action = "lift")))
+        val card = JSONObject().put("id", "c4").put("subject", DECK).put("text", "Карточка c4.")
+            .put("source", JSONObject().put("title", "Учебник мостов").put("link", "https://example.org/c4"))
+        return JSONObject().put("subjects", JSONArray(listOf(deck))).put("cards", JSONArray(listOf(card))).put("links", JSONArray())
+            .put("views", JSONArray(listOf(sceneView(listOf("load", "lift"), data = true)))).toString()
     }
 
     const val STAR = "light.star"

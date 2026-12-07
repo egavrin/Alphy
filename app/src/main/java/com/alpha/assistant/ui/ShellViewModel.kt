@@ -678,16 +678,18 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
 
     /**
      * A5, A8: the answer of a subject of the Content Store ([view] `store:<id>`), or of a lesson through its linked subjects ([view] lesson).
-     * The first view opens at once with no screen call, while one retell call fits the stored texts to the listener (the telling rules of
-     * «Кто слушает», with the stored texts as the only facts). A lesson first gets its route: one call, and one repair call for a route with
-     * faults (RouteCheck). A second fault gives the live answer of the best subject. The walk of the bridge then tells the items. False for a
-     * late or failed pack, no subject, or a failed first view: the present screen path runs.
+     * A lesson first gets its route: one call, and one repair call for a route with faults (RouteCheck). A second fault gives the live answer
+     * of the best subject. The first view opens with no screen call, and the walk of the bridge starts at once with the stored text of the
+     * first step. Two retell batches (the rest of the first subject, then the rest of the walk) fit the later texts to the listener while
+     * the walk tells (the telling rules of «Кто слушает», with the stored texts as the only facts): an item that is due before its batch
+     * came is said with its stored text. False for a late or failed pack, no subject, or a failed first view: the present screen path runs.
      */
     private suspend fun storeAnswer(request: Active, question: String, messageId: String, view: String, key: String, early: ToolRecord?,
         follow: FollowDecision.Screen?, provenance: MessageProvenance,
         // The message keeps no generating status (the voice would say its wait line), so the view commits while the request is active.
         canCommit: () -> Boolean): Boolean {
         fun no(reason: String) = false.also { android.util.Log.i("AlphyStore", "$view: present path, $reason") }
+        val routingMs = android.os.SystemClock.elapsedRealtime() - request.startedAt
         val bridge = liveBridge?.takeIf { liveVoice.active } ?: return no("no voice mode")
         val pending = request.pack ?: return no("no pack request")
         val (pack, dropped) = (if (pending.isCompleted) pending.await() else withTimeoutOrNull(ContentStoreClient.PACK_MS + 500) { pending.await() })
@@ -697,8 +699,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val telling = viewModelScope.async(Dispatchers.IO) { telling() }
         var calls = 0
         var faults = 0
+        val routeMs = mutableListOf<Long>()
         val route = if (view == ChatToolReply.LESSON) {
-            StoreCalls.route(provider, key, question, pack, request.session) { calls = it }?.also { faults = it.second }?.first
+            StoreCalls.route(provider, key, question, pack, request.session, { calls = it }, { routeMs += it })?.also { faults = it.second }?.first
         } else null
         // A taken link offer asked by the title: the pack can name the subject by its id, else its best subject is that title (A7).
         val subject = view.removePrefix(ChatToolReply.STORE).takeIf { pack.subject(it) != null } ?: bestSubject(pack).id
@@ -708,7 +711,6 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         // A hand-off keeps no generating status (the voice would say its wait line). A follow message is complete from its start, so the
         // bridge reads its end only after a generating status, as for each other follow screen.
         if (follow != null) updateMessage(request, messageId, persist = false) { it.copy(status = "generating") }
-        // The first view and the retell call run together: the view shows while the call fits the texts.
         var viewMs = 0L
         val opened = viewModelScope.async {
             (early ?: try { openStoreView(pack, firstId, language, request.conversationId, canCommit).also { bridge.showScene(messageId, it.id) } }
@@ -716,27 +718,41 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 catch (failure: Exception) { android.util.Log.w("AlphyStore", "$firstId: view ${(failure as? StoreFailure)?.kind ?: failure.javaClass.simpleName}", failure); null })
                 .also { viewMs = android.os.SystemClock.elapsedRealtime() - request.startedAt }
         }
-        val told = StoreCalls.retell(provider, key, items.map { it.sentence }, telling.await(), language, request.session)
         val record = opened.await() ?: return no("the first view failed")
-        val walkItems = told?.let { items.zip(it) { item, text -> item.copy(sentence = text) } } ?: items
+        val walkItems = items
         val mode = if (route != null) "lesson" else "live"
         val subjects = walkItems.map { it.subject }.distinct()
         val stored = StoreRecord(System.currentTimeMillis(), question, mode, subjects, views = listOf(firstId),
             links = walkItems.mapNotNull { it.link?.id }, cards = walkItems.flatMap { item ->
                 (item.step?.cards.orEmpty().map { item.subject to it } + listOfNotNull(item.link?.let { it.claimSubject to it.claim }))
                     .mapNotNull { (subject, id) -> pack.card(subject, id)?.let { it.id to it.source.link } }
-            }.distinct(), dropped = dropped, packMs = request.packMs, viewMs = viewMs, routeCalls = calls, routeFaults = faults, retold = told != null)
+            }.distinct(), dropped = dropped, packMs = request.packMs, viewMs = viewMs, routeCalls = calls, routeFaults = faults,
+            routingMs = routingMs, routeMs = routeMs.toList())
         StoreLog.put(stored)
         // The links of the last subject name the subjects of the next offer; a taken one asks the store for its title (A7).
         pack.subjects.forEach { storeTitles[ChatToolReply.STORE + it.id] = it.title }
         val walk = StoreWalk(messageId, request.conversationId, pack, walkItems, language, stored, request.startedAt)
         walk.views[firstId] = record.id
-        android.util.Log.i("AlphyStore", "walk of ${subjects.joinToString()} mode=$mode items=${walkItems.size} retold=${told != null} active=${isActive(request)}")
+        android.util.Log.i("AlphyStore", "walk of ${subjects.joinToString()} mode=$mode items=${walkItems.size} active=${isActive(request)}")
         if (!isActive(request)) return true
         bridge.storeStarted(walk)
         updateMessage(request, messageId) {
             it.copy(text = walkItems.joinToString(" ") { item -> item.sentence }, status = "complete", toolId = record.id, toolRevision = record.revision,
                 provenance = provenance)
+        }
+        // The retell batches: the rest of the first subject first, so its texts come before they are due, then the rest of the walk.
+        val firstEnd = items.indexOfFirst { it.subject != items[0].subject }.takeIf { it > 0 } ?: items.size
+        listOf(2..firstEnd, firstEnd + 1..items.size).filterNot(IntRange::isEmpty).forEach { range ->
+            viewModelScope.launch {
+                val at = android.os.SystemClock.elapsedRealtime()
+                val told = StoreCalls.retell(provider, key, range.map { items[it - 1].sentence }, telling.await(), language, request.session)
+                val ms = android.os.SystemClock.elapsedRealtime() - at
+                walk.note { it.copy(retellMs = it.retellMs + ms, retold = it.retold || told != null) }
+                android.util.Log.i("AlphyStore", "retell ${range.first}..${range.last} in $ms ms ok=${told != null}")
+                if (told == null) return@launch
+                walk.retold(range.first, told)
+                updateMessage(request, messageId) { it.copy(text = walk.items.joinToString(" ") { item -> item.sentence }) }
+            }
         }
         // The other views of the walk load into the cache now, so each step shows its view at once.
         storeClient()?.let { client -> viewModelScope.launch(Dispatchers.IO) {

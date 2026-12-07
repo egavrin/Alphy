@@ -31,6 +31,9 @@ import com.alpha.assistant.voice.TalkState
 import com.alpha.assistant.voice.VoiceSettings
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import org.json.JSONArray
 import org.json.JSONObject
@@ -59,6 +62,9 @@ class StorePhoneRehearsalTest {
         if (question == CABLE_TITLE) StoreFixtures.only(CABLE, pictures = true) else StoreFixtures.pack(pictures = true)
     })
     private val routed = CopyOnWriteArrayList<String>()
+    /** A retell answer waits for this gate when a test sets it, and [retold] counts the retell answers. */
+    @Volatile private var retellGate: CompletableDeferred<Unit>? = null
+    private val retold = AtomicInteger()
     private val decideView = ViewDecider.decide
     private val ask = NextIdeas.ask
     private val decideNext = NextStepDecider.decide
@@ -100,14 +106,18 @@ class StorePhoneRehearsalTest {
             if (answerNoTemplate(request, emit)) return
             if (request.generationStage != null || request.follow) return
             val text = when {
-                request.systemInstructions.startsWith(StoreCalls.RETELL_MARK) ->
+                request.systemInstructions.startsWith(StoreCalls.RETELL_MARK) -> {
+                    retellGate?.await()
+                    retold.incrementAndGet()
                     JSONObject().put("steps", JSONArray(request.turns.single().text.removePrefix("STEPS:\n").lines().map { it.substringAfter(". ").let { text ->
                         if (CYRILLIC.containsMatchIn(text)) told(text) else text } })).toString()
+                }
                 request.systemInstructions.startsWith(StoreCalls.ROUTE_MARK) -> LESSON_ROUTE
                 else -> {
                     val words = request.decisionContext?.originalUserTurn?.text.orEmpty()
                     routed += words
-                    val view = when (words) { ARCH_QUESTION -> ChatToolReply.STORE + ARCH; LESSON_QUESTION -> ChatToolReply.LESSON; else -> null }
+                    val view = when (words) { ARCH_QUESTION -> ChatToolReply.STORE + ARCH; LESSON_QUESTION -> ChatToolReply.LESSON
+                        SCENE_QUESTION -> ChatToolReply.STORE + StoreFixtures.DECK; else -> null }
                         ?.takeIf { id -> request.views.any { it.id == id } }
                     if (view == null) JSONObject(chatDecision("answer", OTHER_ANSWER)).put("show", false).put("family", "explain").toString()
                     else JSONObject(chatDecision("screen", "Сейчас расскажу.", "The thing")).put("show", true).put("family", "explain").put("view", view).toString()
@@ -132,6 +142,8 @@ class StorePhoneRehearsalTest {
     }
 
     private fun heard(text: String) = parts.spoken.count { text in it }
+    /** The count of the stored text [text] and of its retold text in the voice. */
+    private fun either(text: String) = heard(text) + heard(told(text))
     private fun waitHeard(text: String, times: Int = 1) = robot.waitUntil(30_000) { heard(text) >= times }
 
     /** The voice and the work are quiet for [ms] in a row. */
@@ -165,7 +177,7 @@ class StorePhoneRehearsalTest {
         store.answer = { StoreFixtures.pack(pictures = true, archWait = true) }
         phone { model ->
             audio.say(parts, ARCH_QUESTION)
-            waitHeard(told(ARCH_STEPS[0]))
+            waitHeard(ARCH_STEPS[0])
             robot.waitUntil(10_000) { stageTitle(model) == "Арка" }
             assertTrue("the 320 px picture fills the width", fillsWidth(StoreFixtures.ARCH_COLOR, "small"))
             waitHeard(told(ARCH_STEPS[1]))
@@ -203,7 +215,7 @@ class StorePhoneRehearsalTest {
             waitHeard(CABLE_TITLE)
             quiet(model)
             audio.say(parts, "Давай")
-            waitHeard(told(CABLE_STEPS[0]))
+            waitHeard(CABLE_STEPS[0])
             assertEquals(listOf(ARCH_QUESTION, CABLE_TITLE), store.questions.toList())
             assertEquals(listOf(ARCH_QUESTION), routed.toList())
         }
@@ -244,7 +256,10 @@ class StorePhoneRehearsalTest {
             quiet(model)
             audio.say(parts, "Продолжай")
             waitHeard(told(StoreFixtures.lessonStep("Лист", 5)))
-            for (title in listOf("Звезда", "Солнце", "Лист")) for (n in 1..5) assertTrue("$title $n", heard(told(StoreFixtures.lessonStep(title, n))) > 0)
+            // The first step sounds with its stored text, and each later one with its retold text.
+            assertTrue(heard(StoreFixtures.lessonStep("Звезда", 1)) > 0)
+            for (title in listOf("Звезда", "Солнце", "Лист")) for (n in 1..5) if (title != "Звезда" || n > 1)
+                assertTrue("$title $n", heard(told(StoreFixtures.lessonStep(title, n))) > 0)
             val record = checkNotNull(StoreLog.last)
             assertEquals("lesson", record.mode)
             assertEquals(listOf(StoreFixtures.STAR, StoreFixtures.SUN, StoreFixtures.LEAF), record.subjects)
@@ -257,7 +272,83 @@ class StorePhoneRehearsalTest {
         }
     }
 
+    /**
+     * The first step sounds with its stored text before any retell answer, a step that is due before its late retell batch sounds with its
+     * stored text, the walk goes on with the retold texts after the batch, and the steps keep their order. The record has the time of each call.
+     */
+    @Test fun theFirstStepSoundsAtOnceAndALateRetellFallsBackToTheStoredText() {
+        store.answer = { StoreFixtures.lesson() }
+        val gate = CompletableDeferred<Unit>().also { retellGate = it }
+        phone { model ->
+            audio.say(parts, LESSON_QUESTION)
+            waitHeard(StoreFixtures.lessonStep("Звезда", 1))
+            assertEquals(0, retold.get())
+            // The batch of the rest of the star is late: its steps sound with their stored texts, with no wait for it.
+            waitHeard(StoreFixtures.lessonStep("Звезда", 2))
+            waitHeard(StoreFixtures.LESSON_ASK)
+            assertEquals(0, retold.get())
+            gate.complete(Unit)
+            robot.waitUntil(10_000) { retold.get() == 2 }
+            quiet(model)
+            audio.say(parts, NOT_KNOWN)
+            waitHeard(told(StoreFixtures.lessonStep("Лист", 5)))
+            assertEquals(0, heard(told(StoreFixtures.lessonStep("Звезда", 2))))
+            // The order: the first sounding of each step, stored or retold, comes after the one of the step before it.
+            val spoken = parts.spoken.toList()
+            val firsts = listOf("Звезда", "Солнце", "Лист").flatMap { title -> (1..5).map { n -> StoreFixtures.lessonStep(title, n) } }.map { text ->
+                spoken.indexOfFirst { text in it || told(text) in it }
+            }
+            assertTrue(firsts.toString(), firsts.none { it < 0 } && firsts.zipWithNext().all { (a, b) -> a < b })
+            val record = checkNotNull(StoreLog.last)
+            assertTrue(record.toString(), record.routingMs != null && record.routeMs.size == 1 && record.retellMs.size == 2 && record.retold)
+        }
+    }
+
+    /**
+     * A scene view of the store, with no 3D on the emulator: its files come by hash, its app is a stored scene with both actions, its data file,
+     * and its texture, a step with an action sends that action to the stage on the present press path, a step that waits holds until the state
+     * field of the scene app, and each step is told although no scene draws.
+     */
+    @Test fun aSceneStepSendsItsActionAndItsWaitHoldsForTheStateField() {
+        store.answer = { StoreFixtures.scenes() }
+        // The kept files of earlier tests would answer by hash with no read, so the store client starts with no kept file.
+        File(fixture.context.cacheDir, "store-files").deleteRecursively()
+        val probes = CopyOnWriteArrayList<Pair<String?, String>>()
+        val met = java.util.concurrent.atomic.AtomicBoolean(false)
+        LiveVoiceBridge.waitProbe = { toolId, field -> probes += toolId to field; met.get() }
+        val presses = CopyOnWriteArrayList<Pair<String, String>>()
+        phone { model ->
+            val watch = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+                checkNotNull(model.livePresses).collect { presses += it.toolId to it.control.actionId }
+            }
+            try {
+                audio.say(parts, SCENE_QUESTION)
+                waitHeard(StoreFixtures.DECK_STEPS[0])
+                robot.waitUntil(10_000) { model.tools.tools.find { it.id == model.stageToolId }?.let { com.alpha.assistant.tools.ToolSpec.availablePersisted(it) }?.storedScene != null }
+                val tool = checkNotNull(model.tools.tools.find { it.id == model.stageToolId })
+                val spec = checkNotNull(com.alpha.assistant.tools.ToolSpec.availablePersisted(tool))
+                assertTrue(spec.threeScene)
+                assertEquals(listOf("load", "lift"), checkNotNull(spec.storedScene).actions.map { it.id })
+                assertEquals(listOf("stone"), spec.storedScene!!.textures.map { it.slot })
+                assertTrue(spec.sceneAssets.toString(), spec.sceneAssets.any { it.name == "deck.json" })
+                StoreFixtures.SCENE_FILES.forEach { name -> assertTrue(name, (store.fileReads[StoreFixtures.hash(name)] ?: 0) >= 1) }
+                // Step 2 goes to the voice when step 1 starts to sound, before or after the retell answer: either text counts.
+                robot.waitUntil(30_000) { either(StoreFixtures.DECK_STEPS[1]) > 0 }
+                robot.waitUntil(10_000) { presses.any { it == tool.id to "load" } }
+                robot.waitUntil(10_000) { probes.any { it == tool.id to StoreFixtures.WAITS } }
+                quiet(model)
+                assertEquals(0, either(StoreFixtures.DECK_STEPS[2]))
+                met.set(true)
+                robot.waitUntil(30_000) { either(StoreFixtures.DECK_STEPS[2]) > 0 }
+                robot.waitUntil(10_000) { presses.any { it == tool.id to "lift" } }
+                robot.waitUntil(5_000) { StoreLog.last?.waits == listOf("2:state") }
+                File(files, "scene-3d.txt").writeText("ThreeSceneWebView.available=${com.alpha.assistant.tools.three.ThreeSceneWebView.available()}\n")
+            } finally { watch.cancel() }
+        }
+    }
+
     private companion object {
+        const val SCENE_QUESTION = "Как настил моста держит груз?"
         const val LESSON_QUESTION = "Проведи урок: путь света от звезды до листа"
         const val NOT_KNOWN = "Не знаю, расскажи дальше"
         val CYRILLIC = Regex("[А-Яа-яЁё]")

@@ -398,6 +398,7 @@ private fun StoreBlock() {
         Text(stringResource(R.string.store_check_waits, list(record.waits)))
         Text(stringResource(R.string.store_check_answers, list(record.answers)))
         Text(stringResource(R.string.store_check_times, ms(record.packMs), ms(record.viewMs), ms(record.wordMs)))
+        Text(stringResource(R.string.store_check_calls, ms(record.routingMs), list(record.routeMs.map(Long::toString)), list(record.retellMs.map(Long::toString))))
     }
 }
 

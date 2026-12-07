@@ -1374,7 +1374,12 @@ internal class LiveVoiceBridge(
         walk.paused = false; walk.segment = from
         val end = walk.segmentEnd(from)
         // A sentence that the voice cannot say (an English card for the Russian voice) would end the walk: its item shows with no sentence.
-        val narration = SceneNarration(true, (1..end).associateWith { walk.item(it).sentence }.filterValues(session::sayable), null)
+        // The narrator reads each sentence when its item is due, so a retell batch that came during the segment is said from its own item on.
+        val narration = SceneNarration(true, object : AbstractMap<Int, String>() {
+            override fun get(key: Int): String? = if (key !in 1..end) null else walk.item(key).sentence.takeIf(session::sayable)
+            override val entries: Set<Map.Entry<Int, String>>
+                get() = (1..end).mapNotNullTo(LinkedHashSet()) { k -> get(k)?.let { java.util.AbstractMap.SimpleImmutableEntry(k, it) } }
+        }, null)
         val first = narrator.rest(walk.key, (1..end).map(Int::toString), narration, from - 1)
             ?: return Unit.also { android.util.Log.w("AlphyStore", "the walk has no sayable sentence at $from") }
         say(spoken(LiveProtocol.MARK, first))

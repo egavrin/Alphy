@@ -12,8 +12,17 @@ import kotlinx.coroutines.Job
  * route, with one linking item at each move of a lesson. The bridge plays them with the narrator of the stepped scenes, in segments that end
  * at a step that waits or asks (A6). The cursor ([shown], [resumeAt]) stays here, so the present continue command returns to the same step.
  */
-internal class StoreWalk(val messageId: String, val conversationId: String, val pack: StorePack, val items: List<Item>, val language: String,
+internal class StoreWalk(val messageId: String, val conversationId: String, val pack: StorePack, items: List<Item>, val language: String,
     var record: StoreRecord, val startedAt: Long) {
+    /** The items in their fixed order. A retell batch changes only the sentences ([retold]). */
+    var items: List<Item> = items
+        private set
+
+    /** The retold [texts] of the items from [from]: each text replaces the sentence of its own item, so the order never changes. */
+    fun retold(from: Int, texts: List<String>) {
+        items = items.mapIndexed { index, item -> texts.getOrNull(index + 1 - from)?.let { item.copy(sentence = it) } ?: item }
+    }
+
     /** One told item: a [step] of [subject], or the [link] into [subject] at a move of a lesson. [sentence] is the text for the voice. */
     data class Item(val subject: String, val step: StorePack.Step?, val link: StorePack.Link?, val sentence: String)
 

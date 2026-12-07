@@ -202,16 +202,17 @@ class StoreRehearsalTest {
         val talk = StoreTalk()
         shell.live(talk) { _, model, _ ->
             say(ARCH_QUESTION, "d1")
-            robot.waitUntil(20_000) { MARK + told(ARCH_STEPS[0]) in said() }
+            robot.waitUntil(20_000) { MARK + ARCH_STEPS[0] in said() }
             assertEquals(listOf(1), talk.packsAtRouting)
             val views = talk.routed.single().views.map { it.id }
             assertTrue(views.toString(), views.containsAll(listOf(ChatToolReply.STORE + ARCH, ChatToolReply.STORE + CABLE, ChatToolReply.STORE + DECK, ChatToolReply.LESSON)))
             // The view shows before the first sentence goes to the voice, and it is the picture of the first step.
             assertEquals("Арка", stageTitle(model))
-            assertEquals(1, talk.retells.size)
+            // The first step sounds with its stored text, and one retell batch fits the rest of the subject.
+            robot.waitUntil(10_000) { talk.retells.size == 1 }
             assertFalse(said().any { "Сейчас расскажу." in it })
             ARCH_STEPS.forEachIndexed { index, step ->
-                hear(told(step))
+                hear(if (index == 0) step else told(step))
                 if (index == 1) robot.waitUntil(10_000) { stageTitle(model) == "Арка сбоку" }
             }
             // A7: the link «needs» of the arch offers the cable bridge.
@@ -228,7 +229,7 @@ class StoreRehearsalTest {
             assertTrue(record.toString(), record.packMs != null && record.viewMs != null && record.wordMs != null && record.retold)
             // The person takes the offer: a new pack request asks for the title, and its walk starts.
             say("Давай", "d2", classified(USER_OFFER, ACCEPT, 0.9))
-            robot.waitUntil(20_000) { MARK + told(CABLE_STEPS[0]) in said() }
+            robot.waitUntil(20_000) { MARK + CABLE_STEPS[0] in said() }
             assertEquals(listOf(ARCH_QUESTION, CABLE_TITLE), store.questions.toList())
             assertEquals(1, talk.routed.size)
         }
@@ -263,7 +264,7 @@ class StoreRehearsalTest {
         store.answer = { waitingPack() }
         shell.live(StoreTalk()) { _, model, _ ->
             say(ARCH_QUESTION, "d1")
-            hear(told(ARCH_STEPS[0]))
+            hear(ARCH_STEPS[0])
             hear(told(ARCH_STEPS[1]))
             // The wait starts after the view of step 2 shows and the reply of its sentence ends.
             robot.waitUntil(10_000) { stageTitle(model) == "Арка сбоку" }
@@ -280,7 +281,7 @@ class StoreRehearsalTest {
         store.answer = { waitingPack() }
         shell.live(StoreTalk()) { _, model, _ ->
             say(ARCH_QUESTION, "d1")
-            hear(told(ARCH_STEPS[0]))
+            hear(ARCH_STEPS[0])
             hear(told(ARCH_STEPS[1]))
             robot.waitUntil(10_000) { stageTitle(model) == "Арка сбоку" }
             during(1_000) { assertFalse(MARK + told(ARCH_STEPS[2]) in said()) }
@@ -296,7 +297,7 @@ class StoreRehearsalTest {
         store.answer = { StoreFixtures.pack(ask = true) }
         shell.live(StoreTalk()) { _, _, _ ->
             say(ARCH_QUESTION, "d1")
-            hear(told(ARCH_STEPS[0]))
+            hear(ARCH_STEPS[0])
             hear(told(ARCH_STEPS[1]))
             hear(StoreFixtures.ASK)
             during(1_000) { assertFalse(MARK + told(ARCH_STEPS[2]) in said()) }
@@ -316,7 +317,8 @@ class StoreRehearsalTest {
         talk.answers += ROUTE
         shell.live(talk) { _, _, _ ->
             say(LESSON_QUESTION, "d1")
-            (ARCH_STEPS + "Карточка c3." + CABLE_STEPS).forEach { hear(told(it)) }
+            hear(ARCH_STEPS[0])
+            (ARCH_STEPS.drop(1) + "Карточка c3." + CABLE_STEPS).forEach { hear(told(it)) }
             val record = checkNotNull(StoreLog.last)
             assertEquals("lesson", record.mode)
             assertEquals(listOf(ARCH, CABLE), record.subjects)
@@ -335,7 +337,7 @@ class StoreRehearsalTest {
         talk.answers += ROUTE
         shell.live(talk) { _, _, _ ->
             say(LESSON_QUESTION, "d1")
-            robot.waitUntil(20_000) { MARK + told(ARCH_STEPS[0]) in said() }
+            robot.waitUntil(20_000) { MARK + ARCH_STEPS[0] in said() }
             assertEquals(2, talk.routes.size)
             assertTrue(talk.routes[1].turns.last().text.startsWith("FAULTS of this route:\n- link l1 does not join"))
             val record = checkNotNull(StoreLog.last)
@@ -351,7 +353,7 @@ class StoreRehearsalTest {
         talk.answers += BAD_ROUTE
         shell.live(talk) { _, _, _ ->
             say(LESSON_QUESTION, "d1")
-            robot.waitUntil(20_000) { MARK + told(ARCH_STEPS[0]) in said() }
+            robot.waitUntil(20_000) { MARK + ARCH_STEPS[0] in said() }
             val record = checkNotNull(StoreLog.last)
             assertEquals(Triple("live", listOf(ARCH), 2), Triple(record.mode, record.subjects, record.routeFaults))
         }
@@ -363,7 +365,7 @@ class StoreRehearsalTest {
         val talk = StoreTalk()
         shell.live(talk) { _, model, _ ->
             say(ARCH_QUESTION, "d1")
-            hear(told(ARCH_STEPS[0]))
+            hear(ARCH_STEPS[0])
             robot.waitUntil(20_000) { MARK + told(ARCH_STEPS[1]) in said() }
             socket.emit(outputDelta(told(ARCH_STEPS[1]), at, at + 600))
             socket.emit(outputAudio(marker++, LIVE_RATE * 6 / 10))
