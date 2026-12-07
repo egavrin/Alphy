@@ -738,12 +738,16 @@ class ToolController internal constructor(private val app: Application, private 
      * Stores the scene [id] of the content base as a new app of [conversationId] with no model call (views spec 7.4): the host builds it from
      * the entry with its title in the language [language] of the talk. Throws when the entry does not build or the request ended.
      */
-    internal suspend fun openStoredScene(id: String, language: String, conversationId: String, canCommit: () -> Boolean): ToolRecord {
+    internal suspend fun openStoredScene(id: String, language: String, conversationId: String, canCommit: () -> Boolean): ToolRecord =
+        openView(conversationId, canCommit) { storedScene(id, language) }
+
+    /** Stores the view that [build] makes with no model call as a new app of [conversationId]: a stored scene, or a view of the Content Store (A5). */
+    internal suspend fun openView(conversationId: String, canCommit: () -> Boolean, build: suspend () -> ToolSpec): ToolRecord {
         if (busy || closing) throw CloudFailure("widget_busy", "Another tool operation is active. Retry after it completes.")
         busy = true
         try {
             val record = withContext(Dispatchers.IO) {
-                ThreeSceneAssetCleanup(app).lease().use { engine.saveStoredScene(storedScene(id, language), conversationId, canCommit = canCommit) }
+                ThreeSceneAssetCleanup(app).lease().use { engine.saveStoredScene(build(), conversationId, canCommit = canCommit) }
             }
             refresh()
             return record

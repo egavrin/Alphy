@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A2 of the store design: the Content Store on the home network answers plain HTTP. A config cannot list address ranges, so it permits
+  cleartext, and each client keeps its own scheme check: the store client takes only a private IPv4 address or localhost (StoreAddress),
+  the cloud clients only HTTPS or loopback (Endpoints.checked), the photo and icon clients only public HTTPS, and the mini-app network only
+  HTTPS in a release build (MiniAppNetwork).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

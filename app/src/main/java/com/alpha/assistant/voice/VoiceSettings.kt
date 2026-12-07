@@ -55,4 +55,11 @@ internal class VoiceSettings(context: Context, name: String = STORE) {
     var decisionModel: DecisionModel
         get() = DecisionModel.entries.firstOrNull { it.name == prefs.getString("decision_model", null) } ?: DecisionModel.PHONE
         set(value) { prefs.edit().putString("decision_model", value.name).apply() }
+    /**
+     * «Адрес хранилища» (A1): the base URL of the Content Store, as the person typed it. Empty by default: then no request goes to a store, and the
+     * talk is as in Alpha 59. Only an address that StoreAddress checks gets a request.
+     */
+    var storeAddress: String
+        get() = prefs.getString("store_address", null).orEmpty()
+        set(value) { prefs.edit().putString("store_address", value.trim()).apply() }
 }

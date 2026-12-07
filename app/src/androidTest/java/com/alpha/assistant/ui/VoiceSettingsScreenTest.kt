@@ -344,6 +344,28 @@ class VoiceSettingsScreenTest {
     }
 
     /**
+     * A1, A9: «Проверка» holds the empty field «Адрес хранилища» with its hint and the block of the last store answer, before the block of the
+     * last walk. An earlier test of this run can leave a store record, so the block shows a record or its empty line.
+     */
+    @Test fun theCheckHoldsTheStoreAddressAndTheLastStoreAnswer() {
+        robot.shell("cmd uimode night no")
+        fixture.install()
+        fixture.launch().use { scenario ->
+            openVoice(scenario)
+            robot.reveal("Проверка")
+            robot.click("Проверка")
+            robot.reveal("Последний ответ из хранилища")
+            robot.waitUntil { "Последний ответ из хранилища" in rows(scenario) }
+            val texts = rows(scenario)
+            val field = texts.indexOf("Адрес хранилища")
+            assertEquals(listOf("Адрес хранилища", "Например, http://192.168.1.20:4747. Пусто — без хранилища.", "Последний ответ из хранилища"),
+                texts.drop(field).filter { it.isNotEmpty() }.take(3))
+            assertTrue(texts.toString(), field >= 0 && texts.indexOf("Последний ответ из хранилища") < texts.indexOf(WALK))
+            assertEquals("", VoiceSettings(fixture.context, fixture.voiceStore).storeAddress)
+        }
+    }
+
+    /**
      * Alpha 53, D3 and D5 d, e, g. «Модель решений» is one drop-down row for the engine on the phone, «На телефоне» on a fresh install and after
      * an update from the stored preferences of Alpha 52 (also with its switch «Решать на телефоне» off). With no Typesafe key, «Jev» is
      * disabled in the menu with its reason. «OpenAI» (the account is OpenAI) is chosen and stored. With the key saved, «Jev» is chosen; with the

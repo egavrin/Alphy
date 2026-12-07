@@ -1,0 +1,154 @@
+package com.alpha.assistant.store
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import okio.Buffer
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * A fake Content Store that answers by the contract: a pack about bridges with invented ids and titles (A10), its picture files, and the
+ * files of one scene whose step waits for the learner. No id of the pack is a catalog id of the bundled content.
+ */
+internal object StoreFixtures {
+    const val ARCH = "eng.bridges.arch"
+    const val CABLE = "eng.bridges.cable"
+    const val DECK = "eng.bridges.deck"
+    const val ARCH_PICTURE = "eng.bridges.arch_picture"
+    const val ARCH_SIDE = "eng.bridges.arch_side"
+    const val CABLE_PICTURE = "eng.bridges.cable_picture"
+    const val DECK_SCENE = "eng.bridges.deck_scene"
+    const val WAITS = "loaded"
+    val ARCH_STEPS = listOf("Арка держит мост, потому что камни давят друг на друга.", "Каждый камень передаёт груз соседу вниз по дуге.",
+        "Запомни: арка работает на сжатие.")
+    val CABLE_STEPS = listOf("Вантовый мост висит на тросах от высоких опор.", "Запомни: тросы тянут пролёт вверх.")
+    val DECK_STEPS = listOf("Настил моста лежит на балках.", "Положи груз на настил и посмотри, как он прогнётся.", "Запомни: балка гнётся под грузом.")
+    const val ASK = "Что держит арку?"
+
+    private fun picture(color: Int, format: Bitmap.CompressFormat = Bitmap.CompressFormat.PNG): ByteArray {
+        val bitmap = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+        return ByteArrayOutputStream().also { bitmap.compress(format, 100, it) }.toByteArray()
+    }
+
+    val files: Map<String, ByteArray> by lazy {
+        mapOf("arch.png" to picture(Color.rgb(200, 120, 60)), "side.png" to picture(Color.rgb(90, 140, 200)),
+            "cable.png" to picture(Color.rgb(60, 160, 90)), "stone.webp" to picture(Color.GRAY, Bitmap.CompressFormat.WEBP_LOSSLESS),
+            "scene.js" to SCENE.toByteArray())
+    }
+
+    fun hash(name: String) = ContentStoreClient.sha256(checkNotNull(files[name]))
+
+    private fun file(name: String) = JSONObject().put("name", name).put("hash", hash(name)).put("bytes", checkNotNull(files[name]).size)
+
+    private fun step(id: String, text: String, cards: List<String>, view: String?, action: String? = null, ask: Boolean = false, wait: Boolean = false) =
+        JSONObject().put("id", id).put("idea", text).put("text", text).put("cards", JSONArray(cards))
+            .put("show", view?.let { JSONObject().put("view", it).put("action", action ?: JSONObject.NULL) } ?: JSONObject.NULL)
+            .put("ask", if (ask) JSONObject().put("text", ASK).put("answer", "Сжатие камней.").put("card", "c1") else JSONObject.NULL)
+            .put("wait", wait)
+
+    private fun subject(id: String, title: String, line: String, score: Double?, steps: List<JSONObject>) =
+        JSONObject().put("id", id).put("title", title).put("line", line).put("score", score ?: JSONObject.NULL).put("steps", JSONArray(steps))
+
+    private fun picture(id: String, subject: String, name: String, file: String) = JSONObject().put("id", id).put("subject", subject).put("kind", "picture")
+        .put("names", JSONObject().put("ru", JSONArray(listOf(name)))).put("line", JSONObject().put("ru", name)).put("actions", JSONArray())
+        .put("waits", JSONObject.NULL).put("files", JSONArray(listOf(file(file))))
+
+    /**
+     * The pack: the arch (three steps over two pictures, the second step asks when [ask]), the cable bridge, and the deck with a scene step that
+     * waits. [links] keeps the links: the arch needs the cable bridge (l1), and the cable bridge feeds the deck (l2). [extra] adds a step with
+     * an absent card for the record of [PackCheck].
+     */
+    fun pack(ask: Boolean = false, links: Boolean = true, extra: Boolean = false, wait: Boolean = true): String {
+        val arch = subject(ARCH, "Арочный мост", "Почему арка держит мост", 0.72, listOfNotNull(
+            step("s1", ARCH_STEPS[0], listOf("c1"), ARCH_PICTURE),
+            step("s2", ARCH_STEPS[1], listOf("c1", "c2"), ARCH_SIDE, ask = ask),
+            step("s9", "Лишний шаг.", listOf("c404"), null).takeIf { extra },
+            step("s3", ARCH_STEPS[2], listOf("c2"), null)))
+        val cable = subject(CABLE, "Вантовый мост", "Как тросы держат мост", null, listOf(
+            step("s1", CABLE_STEPS[0], listOf("c3"), CABLE_PICTURE), step("s2", CABLE_STEPS[1], listOf("c3"), null)))
+        val deck = subject(DECK, "Настил моста", "Как балка держит груз", null, listOf(
+            step("s1", DECK_STEPS[0], listOf("c4"), DECK_SCENE), step("s2", DECK_STEPS[1], listOf("c4"), DECK_SCENE, wait = wait),
+            step("s3", DECK_STEPS[2], listOf("c4"), null)))
+        fun card(id: String, subject: String) = JSONObject().put("id", id).put("subject", subject).put("text", "Карточка $id.")
+            .put("source", JSONObject().put("title", "Учебник мостов").put("link", "https://example.org/$id"))
+        fun link(id: String, from: String, to: String, kind: String, claim: String, claimSubject: String) = JSONObject().put("id", id).put("from", from)
+            .put("to", to).put("kind", kind).put("claim", claim).put("claimSubject", claimSubject)
+        val scene = JSONObject().put("id", DECK_SCENE).put("subject", DECK).put("kind", "scene")
+            .put("names", JSONObject().put("ru", JSONArray(listOf("настил в 3D")))).put("line", JSONObject().put("ru", "Настил с грузом."))
+            .put("actions", JSONArray(listOf(JSONObject().put("id", "load").put("names", JSONObject().put("ru", "Груз")).put("line", JSONObject().put("ru", "Кладёт груз.")))))
+            .put("waits", WAITS).put("files", JSONArray(listOf(file("scene.js"), file("stone.webp"))))
+            .put("scene", JSONObject().put("contract", 1).put("code", "scene.js")
+                .put("textures", JSONArray(listOf(JSONObject().put("slot", "stone").put("file", "stone.webp").put("width", 320).put("height", 240))))
+                .put("data", JSONArray()))
+        return JSONObject().put("subjects", JSONArray(listOf(arch, cable, deck)))
+            .put("cards", JSONArray(listOf(card("c1", ARCH), card("c2", ARCH), card("c3", CABLE), card("c4", DECK))))
+            .put("links", JSONArray(if (!links) emptyList() else listOf(link("l1", ARCH, CABLE, "needs", "c3", CABLE), link("l2", CABLE, DECK, "feeds", "c4", DECK))))
+            .put("views", JSONArray(listOf(picture(ARCH_PICTURE, ARCH, "арка", "arch.png"), picture(ARCH_SIDE, ARCH, "арка сбоку", "side.png"),
+                picture(CABLE_PICTURE, CABLE, "ванты", "cable.png"), scene))).toString()
+    }
+
+    /** The pack of one subject alone, as the store answers the title of a linked subject. */
+    fun only(subject: String): String = JSONObject(pack()).also { root ->
+        val subjects = root.getJSONArray("subjects")
+        root.put("subjects", JSONArray((0 until subjects.length()).map(subjects::getJSONObject).filter { it.getString("id") == subject }))
+        root.put("links", JSONArray())
+    }.toString()
+
+    val BRIDGES: String by lazy { pack() }
+
+    /** A scene of the contract (content/GUIDE.md "A scene") with one texture and one action. */
+    private const val SCENE = """export async function createScene({ THREE, addons, canvas, input, bindTexture, state, viewport }) {
+  const renderer = new THREE.WebGLRenderer({ canvas });
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, viewport.width / viewport.height, 0.1, 50);
+  camera.position.set(0, 0, 3);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(2, 0.2, 1), new THREE.MeshBasicMaterial());
+  scene.add(deck);
+  await bindTexture("stone", deck);
+  renderer.render(scene, camera);
+  return {
+    event(event) { if (event.type === "action" && event.actionId === "load") deck.rotation.z = 0.1; renderer.render(scene, camera); },
+    frame() { renderer.render(scene, camera); },
+    snapshot() { return { state }; },
+    dispose() { renderer.dispose(); }
+  };
+}
+"""
+
+    /**
+     * The fake store on loopback: [answer] gives the pack text of each question (null for an empty pack), [delayMs] holds each pack answer, and
+     * [questions] keeps each question in its order.
+     */
+    class FakeStore(@Volatile var answer: (String) -> String? = { BRIDGES }, @Volatile var delayMs: Long = 0) : AutoCloseable {
+        val questions = CopyOnWriteArrayList<String>()
+        val fileReads = ConcurrentHashMap<String, Int>()
+        private val server = MockWebServer().apply {
+            dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    val path = request.url.encodedPath
+                    if (path == "/api/lesson/pack") {
+                        val question = JSONObject(checkNotNull(request.body).utf8()).getString("q")
+                        questions += question
+                        if (delayMs > 0) Thread.sleep(delayMs)
+                        return MockResponse.Builder().body(answer(question) ?: """{"subjects":[],"cards":[],"links":[],"views":[]}""").build()
+                    }
+                    val hash = path.removePrefix("/api/files/")
+                    val bytes = files.values.find { ContentStoreClient.sha256(it) == hash } ?: return MockResponse.Builder().code(404).build()
+                    fileReads.merge(hash, 1, Int::plus)
+                    return MockResponse.Builder().body(Buffer().write(bytes)).build()
+                }
+            }
+            start()
+        }
+        val base: String get() = server.url("/").toString().removeSuffix("/")
+        val requests: Int get() = server.requestCount
+        override fun close() = server.close()
+    }
+}

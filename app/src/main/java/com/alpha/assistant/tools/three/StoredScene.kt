@@ -116,16 +116,26 @@ internal data class StoredScene(val id: String, val hash: String, val textures: 
             }
             val scene = StoredScene(id, entry.getString("hash"), textures, actions)
             val title = name.replaceFirstChar { it.titlecase() }
-            val definition = JSONObject().put("formatVersion", 3).put("title", title.take(100))
-                .put("description", text(entry.optJSONObject("line")).orEmpty().take(500))
-                .put("capabilities", JSONArray())
-                // The contract of a scene (content/GUIDE.md): the state is this one field, and the scene returns it unchanged.
-                .put("stateSchema", JSONObject().put("ready", "boolean")).put("initialState", JSONObject().put("ready", true))
-                .put("ui", JSONObject().put("type", "text").put("text", title.take(100)))
+            return spec(scene, title.take(100), text(entry.optJSONObject("line")).orEmpty(), source, data, language)
+        }
+
+        /**
+         * The app of the stored scene [scene] with the code [source]: the one form for a scene of the content base and a scene of the Content
+         * Store. The contract of a scene (content/GUIDE.md): the state is the field `ready`, and the scene returns it unchanged. [waits] adds the
+         * state field that the scene sets when the learner did its action (the store contract, step.wait).
+         */
+        fun spec(scene: StoredScene, title: String, description: String, source: String, data: List<ThreeSceneAssetRef>, language: String,
+            waits: String? = null): ToolSpec {
+            val schema = JSONObject().put("ready", "boolean").also { schema -> waits?.let { schema.put(it, "boolean") } }
+            val initial = JSONObject().put("ready", true).also { state -> waits?.let { state.put(it, false) } }
+            val definition = JSONObject().put("formatVersion", 3).put("title", title)
+                .put("description", description.take(500))
+                .put("capabilities", JSONArray()).put("stateSchema", schema).put("initialState", initial)
+                .put("ui", JSONObject().put("type", "text").put("text", title))
                 .put("source", source)
                 .put("runtime", JSONObject().put("kind", "threejs-worker").put("version", 1))
                 .put("threeLibrary", ToolSpec.THREE_LIBRARY)
-                .put("sceneAssets", JSONArray((textures.map { it.asset } + data).map { it.json() }.distinctBy { it.getString("id") }))
+                .put("sceneAssets", JSONArray((scene.textures.map { it.asset } + data).map { it.json() }.distinctBy { it.getString("id") }))
                 .put("appLanguage", language)
                 .put(FIELD, scene.json())
             return ToolSpec.parsePersisted(definition.toString())

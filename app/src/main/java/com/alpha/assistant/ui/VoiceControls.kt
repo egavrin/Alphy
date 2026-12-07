@@ -251,6 +251,9 @@ internal fun VoiceSettingsScreen(model: ShellViewModel) {
                     Text(stringResource(R.string.voice_silero_load, run.loadMs))
                 }
             }
+            // A1, A9: the store is a check of the lessons from the Content Store, so its address and its last record stand in «Проверка».
+            StoreAddressField(model)
+            StoreBlock()
             WalkBlock()
             if (phone) DecisionsBlock(model)
         }
@@ -357,6 +360,44 @@ private fun WalkBlock() {
         Text(stringResource(R.string.walk_check_end, end))
         run.cause?.let { Text(stringResource(R.string.walk_check_cause, it)) }
         Text(stringResource(R.string.walk_check_unmarked, run.unmarked))
+    }
+}
+
+/**
+ * «Адрес хранилища» (A1): the base URL of the Content Store. The field keeps what the person types, and an address that the store rule refuses
+ * says why under the field. The next spoken request takes it.
+ */
+@Composable
+private fun StoreAddressField(model: ShellViewModel) {
+    val settings = model.voice.settings
+    var text by remember(settings) { mutableStateOf(settings.storeAddress) }
+    val label = stringResource(R.string.store_address)
+    val wrong = text.isNotBlank() && com.alpha.assistant.store.StoreAddress.base(text) == null
+    AlphaField(value = text, onValueChange = { text = it; settings.storeAddress = it }, label = { Text(label) }, singleLine = true, isError = wrong,
+        supportingText = { Text(stringResource(if (wrong) R.string.store_address_invalid else R.string.store_address_hint)) },
+        modifier = Modifier.fillMaxWidth().testTag("store_address").semantics { contentDescription = label })
+}
+
+/** «Последний ответ из хранилища» (A9): the last record of a store answer or a lesson, in the look of «Последний проход по шагам». */
+@Composable
+private fun StoreBlock() {
+    Text(stringResource(R.string.store_check), style = MaterialTheme.typography.titleSmall)
+    val record = com.alpha.assistant.store.StoreLog.last ?: return Text(stringResource(R.string.store_check_none), Modifier.then(PoliteLiveRegion))
+    fun list(items: List<String>) = items.joinToString(", ").ifEmpty { "—" }
+    fun ms(value: Long?) = value?.toString() ?: "—"
+    Column(Modifier.then(PoliteLiveRegion).testTag("store_check")) {
+        val mode = stringResource(if (record.mode == "lesson") R.string.store_mode_lesson else R.string.store_mode_live)
+        Text(stringResource(R.string.store_check_head, java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date(record.at)),
+            mode, record.question))
+        Text(stringResource(R.string.store_check_subjects, list(record.subjects)))
+        Text(stringResource(R.string.store_check_steps, record.steps, list(record.views)))
+        Text(stringResource(R.string.store_check_links, list(record.links)))
+        Text(stringResource(R.string.store_check_cards, list(record.cards.map { (id, link) -> if (link.isEmpty()) id else "$id ($link)" })))
+        Text(stringResource(R.string.store_check_dropped, record.dropped.total))
+        if (record.mode == "lesson") Text(stringResource(R.string.store_check_route, record.routeCalls, record.routeFaults))
+        Text(stringResource(R.string.store_check_waits, list(record.waits)))
+        Text(stringResource(R.string.store_check_answers, list(record.answers)))
+        Text(stringResource(R.string.store_check_times, ms(record.packMs), ms(record.viewMs), ms(record.wordMs)))
     }
 }
 

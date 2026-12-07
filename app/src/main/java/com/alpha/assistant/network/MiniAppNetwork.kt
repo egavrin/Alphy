@@ -40,7 +40,12 @@ internal class MiniAppNetwork(
     private val persistence: NetworkGrantPersistence,
     events: EventListener = EventListener.NONE,
     private val destinationAccess: NetworkDestinationAccess = closedAccess,
-    private val dns: NetworkDns = platformNetworkDns
+    private val dns: NetworkDns = platformNetworkDns,
+    /**
+     * Plain HTTP is permitted. The app network config permits cleartext for the Content Store (A2), so a release build passes false here and
+     * keeps the HTTPS-only rule that the platform gave before. A debug build keeps the loopback HTTP of its tests.
+     */
+    private val plainHttp: Boolean = true
 ) {
     private val lock = Any()
     private val persistenceLock = Any()
@@ -160,6 +165,7 @@ internal class MiniAppNetwork(
             var redirects = 0
             while (true) {
                 val target = NetworkTarget(request.url.scheme, request.url.host, request.url.port)
+                if (!plainHttp && !request.url.isHttps) fail(NetworkFailure.TRANSPORT)
                 requireAccess(operation) { destinationAccess.checkTarget(target) }
                 val client = baseClient.newBuilder()
                     .connectionPool(pool)

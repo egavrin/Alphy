@@ -54,6 +54,16 @@ import com.alpha.assistant.tools.ShownScreen
 import com.alpha.assistant.tools.TestFixStatus
 import com.alpha.assistant.tools.appfile.AppFilePrompt
 import com.alpha.assistant.semantic.LIBRARY_WAIT_MS
+import com.alpha.assistant.store.ContentStoreClient
+import com.alpha.assistant.store.PackCheck
+import com.alpha.assistant.store.RouteCheck
+import com.alpha.assistant.store.StoreAddress
+import com.alpha.assistant.store.StoreCalls
+import com.alpha.assistant.store.StoreFailure
+import com.alpha.assistant.store.StoreLog
+import com.alpha.assistant.store.StorePack
+import com.alpha.assistant.store.StoreRecord
+import com.alpha.assistant.store.StoreViews
 import com.alpha.assistant.semantic.LibraryFound
 import com.alpha.assistant.semantic.LibraryEntry
 import com.alpha.assistant.tools.three.ThreeSceneWebView
@@ -174,6 +184,8 @@ private val okHttpLive by lazy { OkHttpLiveTransport() }
 private const val PHOTO_WAIT_MS = 8_000L
 /** The idea call of a next step gives nothing after this time (next-step design 11). */
 private const val IDEAS_MS = 15_000L
+/** A5: the longest wait of the routing call for the pack of the Content Store, from the start of its request. A later pack lists nothing. */
+private const val PACK_WAIT_MS = 500L
 /** The decision of a next step waits at most this long for the idea call, then goes on with no ideas (review focus of the plan). */
 private const val IDEAS_WAIT_MS = 3_000L
 /** The earlier spoken turns of the idea call, and the strongest interests and the views of each that are interest candidates. */
@@ -563,11 +575,13 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * The next step after an answer to [words] (next-step design 5 and 6): the short list of the [ideas], then one decision call. [since]: the
      * start of the talk, whose offers are no candidates. Empty for no offer: an empty list makes no call (D2), and a failed or late call gives none.
      */
-    internal suspend fun nextOffer(words: String, ideas: Deferred<List<Pair<NextIdeas.Idea, String?>>>?, since: Long): List<Candidate> = try {
+    internal suspend fun nextOffer(words: String, ideas: Deferred<List<Pair<NextIdeas.Idea, String?>>>?, since: Long,
+        links: List<Candidate> = emptyList()): List<Candidate> = try {
         val stage = stageToolId
         val events = interests.events()
-        val found = withTimeoutOrNull(IDEAS_WAIT_MS) { ideas?.await() }.orEmpty()
-        val candidates = NextCandidates.build(found, viewEntry(stage), offered(events, since), Interests.seen(events, interests.clock()))
+        // A7: after a walk of the Content Store, the links of its last subject are the candidates, and the ideas are not read.
+        val found = if (links.isNotEmpty()) emptyList() else withTimeoutOrNull(IDEAS_WAIT_MS) { ideas?.await() }.orEmpty()
+        val candidates = links.ifEmpty { NextCandidates.build(found, viewEntry(stage), offered(events, since), Interests.seen(events, interests.clock())) }
         android.util.Log.i("AlphyNext", "next step: ideas ${found.size}, candidates ${candidates.size}")
         if (candidates.isEmpty()) emptyList() else {
             val topic = stage?.let { id -> tools.tools.find { it.id == id } }?.let { ShownScreen.of(it)?.title }
@@ -598,6 +612,140 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         ?.let { it.optString(language).ifBlank { it.optString("en") } }?.takeIf { it.isNotBlank() }
 
 
+    /** The titles of the subjects of the Content Store that a link offer names, by their entry (A7): a taken offer asks the store for its title. */
+    private val storeTitles = HashMap<String, String>()
+
+    /** The Content Store client of the address of «Адрес хранилища», or null for an empty or refused address (A1, A2). */
+    private fun storeClient(): ContentStoreClient? {
+        val base = StoreAddress.base(voice.settings.storeAddress) ?: return null
+        storeClientOf?.takeIf { it.first == base }?.let { return it.second }
+        return ContentStoreClient(base, File(getApplication<Application>().cacheDir, "store-files")).also { storeClientOf = base to it }
+    }
+    private var storeClientOf: Pair<String, ContentStoreClient>? = null
+
+    /** A5: the pack request of [question] beside the routing call, checked by PackCheck. With no store address, nothing reaches a store (A1). */
+    private fun startPack(request: Active, question: String) {
+        val client = storeClient() ?: return
+        val started = android.os.SystemClock.elapsedRealtime()
+        request.packStart = started
+        request.pack = viewModelScope.async(Dispatchers.IO) {
+            client.pack(question, scriptLanguage(question))?.let(PackCheck::check).also {
+                request.packMs = android.os.SystemClock.elapsedRealtime() - started
+                if (it == null) android.util.Log.w("AlphyStore", "pack failed: ${client.lastFailure}")
+                else if (it.second.total > 0) android.util.Log.i("AlphyStore", "pack drops ${it.second}")
+            }
+        }
+    }
+
+    /**
+     * A5, A8: the routing views of the pack of [request], when it came within [PACK_WAIT_MS] of its start: each subject with steps, and the
+     * pseudo view lesson when two subjects with steps have a link. A late or failed pack lists nothing, so the routing call decides as before.
+     */
+    private suspend fun storeViews(request: Active): List<ChatToolReply.StoredView> {
+        val pending = request.pack ?: return emptyList()
+        val left = PACK_WAIT_MS - (android.os.SystemClock.elapsedRealtime() - request.packStart)
+        val pack = (if (pending.isCompleted) pending.await() else if (left > 0) withTimeoutOrNull(left) { pending.await() } else null)?.first
+            ?: return emptyList<ChatToolReply.StoredView>().also { android.util.Log.i("AlphyStore", "pack not ready for the routing call") }
+        return StoreCalls.views(pack)
+    }
+
+    /** The subject of a pack with the highest score, else the first one: the live answer after a failed route (A8) or a renamed offer (A7). */
+    private fun bestSubject(pack: StorePack) = pack.subjects.maxByOrNull { it.score ?: 0.0 } ?: pack.subjects.first()
+
+    /** The view of the first step with a view of [subject], else the first view of the subject, or null. */
+    private fun firstView(pack: StorePack, subject: String): String? =
+        pack.subject(subject)?.steps?.firstNotNullOfOrNull { it.show?.view } ?: pack.views.firstOrNull { it.subject == subject }?.id
+
+    /** F1 for a subject of the Content Store: its first view opens beside the routing call, or null when the pack or the view fails. */
+    private suspend fun storeFirstView(request: Active, view: String, language: String, conversationId: String, canCommit: () -> Boolean): ToolRecord? {
+        val pack = request.pack?.takeIf { it.isCompleted }?.await()?.first ?: return null
+        val id = firstView(pack, view.removePrefix(ChatToolReply.STORE)) ?: return null
+        return openStoreView(pack, id, language, conversationId, canCommit)
+    }
+
+    /**
+     * The view [viewId] of [pack] as a new app of [conversationId] with no model call (A5): its files come from the store client (cache by hash,
+     * SHA-256 checked), and a picture or a scene is built from them. A failure throws.
+     */
+    internal suspend fun openStoreView(pack: StorePack, viewId: String, language: String, conversationId: String, canCommit: () -> Boolean): ToolRecord {
+        val client = storeClient() ?: throw StoreFailure("network")
+        val view = pack.view(viewId) ?: throw StoreFailure("json")
+        val files = client.files(view.files)
+        val assets = ThreeSceneAssets(getApplication())
+        return tools.openView(conversationId, canCommit) {
+            StoreViews.spec(view, pack.subject(view.subject), language, files) { bytes, name, mime -> assets.importGenerated(bytes, name, mime) }
+        }
+    }
+
+    /**
+     * A5, A8: the answer of a subject of the Content Store ([view] `store:<id>`), or of a lesson through its linked subjects ([view] lesson).
+     * The first view opens at once with no screen call, while one retell call fits the stored texts to the listener (the telling rules of
+     * «Кто слушает», with the stored texts as the only facts). A lesson first gets its route: one call, and one repair call for a route with
+     * faults (RouteCheck). A second fault gives the live answer of the best subject. The walk of the bridge then tells the items. False for a
+     * late or failed pack, no subject, or a failed first view: the present screen path runs.
+     */
+    private suspend fun storeAnswer(request: Active, question: String, messageId: String, view: String, key: String, early: ToolRecord?,
+        follow: FollowDecision.Screen?, provenance: MessageProvenance,
+        // The message keeps no generating status (the voice would say its wait line), so the view commits while the request is active.
+        canCommit: () -> Boolean): Boolean {
+        fun no(reason: String) = false.also { android.util.Log.i("AlphyStore", "$view: present path, $reason") }
+        val bridge = liveBridge?.takeIf { liveVoice.active } ?: return no("no voice mode")
+        val pending = request.pack ?: return no("no pack request")
+        val (pack, dropped) = (if (pending.isCompleted) pending.await() else withTimeoutOrNull(ContentStoreClient.PACK_MS + 500) { pending.await() })
+            ?: return no("no pack")
+        if (pack.subjects.isEmpty()) return no("no subject")
+        val language = follow?.language?.takeIf { it.isNotEmpty() } ?: scriptLanguage(question)
+        val telling = viewModelScope.async(Dispatchers.IO) { telling() }
+        var calls = 0
+        var faults = 0
+        val route = if (view == ChatToolReply.LESSON) {
+            StoreCalls.route(provider, key, question, pack, request.session) { calls = it }?.also { faults = it.second }?.first
+        } else null
+        // A taken link offer asked by the title: the pack can name the subject by its id, else its best subject is that title (A7).
+        val subject = view.removePrefix(ChatToolReply.STORE).takeIf { pack.subject(it) != null } ?: bestSubject(pack).id
+        if (view == ChatToolReply.LESSON && route == null) faults = 2
+        val items = StoreWalk.items(pack, route ?: listOf(RouteCheck.Item(subject, null)))
+        val firstId = items.firstNotNullOfOrNull { it.step?.show?.view } ?: firstView(pack, items.first().subject) ?: return no("no view")
+        // A hand-off keeps no generating status (the voice would say its wait line). A follow message is complete from its start, so the
+        // bridge reads its end only after a generating status, as for each other follow screen.
+        if (follow != null) updateMessage(request, messageId, persist = false) { it.copy(status = "generating") }
+        // The first view and the retell call run together: the view shows while the call fits the texts.
+        val opened = viewModelScope.async {
+            early ?: try { openStoreView(pack, firstId, language, request.conversationId, canCommit).also { bridge.showScene(messageId, it.id) } }
+                catch (cancel: CancellationException) { throw cancel }
+                catch (failure: Exception) { android.util.Log.w("AlphyStore", "$firstId: view ${(failure as? StoreFailure)?.kind ?: failure.javaClass.simpleName}", failure); null }
+        }
+        val told = StoreCalls.retell(provider, key, items.map { it.sentence }, telling.await(), request.session)
+        val record = opened.await() ?: return no("the first view failed")
+        val viewMs = android.os.SystemClock.elapsedRealtime() - request.startedAt
+        val walkItems = told?.let { items.zip(it) { item, text -> item.copy(sentence = text) } } ?: items
+        val mode = if (route != null) "lesson" else "live"
+        val subjects = walkItems.map { it.subject }.distinct()
+        val stored = StoreRecord(System.currentTimeMillis(), question, mode, subjects, views = listOf(firstId),
+            links = walkItems.mapNotNull { it.link?.id }, cards = walkItems.flatMap { item ->
+                (item.step?.cards.orEmpty() + listOfNotNull(item.link?.claim)).mapNotNull { id -> pack.card(id)?.let { it.id to it.source.link } }
+            }.distinct(), dropped = dropped, packMs = request.packMs, viewMs = viewMs, routeCalls = calls, routeFaults = faults, retold = told != null)
+        StoreLog.put(stored)
+        // The links of the last subject name the subjects of the next offer; a taken one asks the store for its title (A7).
+        pack.subjects.forEach { storeTitles[ChatToolReply.STORE + it.id] = it.title }
+        val walk = StoreWalk(messageId, request.conversationId, pack, walkItems, language, stored, request.startedAt)
+        walk.views[firstId] = record.id
+        android.util.Log.i("AlphyStore", "walk of ${subjects.joinToString()} mode=$mode items=${walkItems.size} retold=${told != null} active=${isActive(request)}")
+        if (!isActive(request)) return true
+        bridge.storeStarted(walk)
+        updateMessage(request, messageId) {
+            it.copy(text = walkItems.joinToString(" ") { item -> item.sentence }, status = "complete", toolId = record.id, toolRevision = record.revision,
+                provenance = provenance)
+        }
+        // The other views of the walk load into the cache now, so each step shows its view at once.
+        storeClient()?.let { client -> viewModelScope.launch(Dispatchers.IO) {
+            walkItems.mapNotNull { it.step?.show?.view }.distinct().filter { it != firstId }.forEach { id ->
+                pack.view(id)?.let { runCatching { client.files(it.files) } }
+            }
+        } }
+        return true
+    }
+
     /**
      * Opens the offered view [view] with no routing call (views plan M3): the chat keeps [words] and [opener] as one turn, and its message builds
      * the view in the talk [language]. The id of that message, or null when the queue is full.
@@ -607,7 +755,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val pair = startSpokenPair(words)
         appendSpokenWords(pair, opener)
         val saved = persistSpokenPair(pair)
-        val line = ContentBase.get(getApplication()).entry(view)?.let { LibraryEntry.of(it).line }.orEmpty()
+        // A7: a subject of a link of the Content Store opens from a new pack request for its title.
+        val line = storeTitles[view] ?: ContentBase.get(getApplication()).entry(view)?.let { LibraryEntry.of(it).line }.orEmpty()
         requests.addLast(QueuedRequest(pair.conversationId, pair.assistantId, snapshot.draft, saved, voice = true,
             follow = FollowDecision.Screen(line.ifBlank { view }, view = view, language = language)))
         dispatchNext()
@@ -1384,7 +1533,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         /** The decision on the phone heard a request for photos at its limit or more for this request (A3). */
         var photosAsked: Boolean = false,
         /** A spoken request of the voice mode (Alpha 51, F3). */
-        val voice: Boolean = false)
+        val voice: Boolean = false,
+        /** A5: the checked pack of the Content Store for this request, its start, and its time, beside the routing call. */
+        var pack: Deferred<Pair<StorePack, PackCheck.Dropped>?>? = null, var packStart: Long = 0L, var packMs: Long? = null,
+        /** The start of the request: the times of the store record count from it (A9). */
+        val startedAt: Long = android.os.SystemClock.elapsedRealtime())
     private var active: Active? = null
     /** [voice]: a spoken request of the voice mode. A retry is not spoken. [voiceTarget]: the stage app when the person spoke (plan D, Dc1). */
     private data class QueuedRequest(val conversationId: String, val assistantId: String, val originDraft: Draft,
@@ -1498,6 +1651,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     private var historyCleared = false
 
     init {
+        StoreLog.use(application.filesDir)
         viewModelScope.launch {
             for (write in writes) {
                 val result = withContext(Dispatchers.IO) {
@@ -2296,6 +2450,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 // O7: the search text holds the title of the screen on the stage, so «а в 3D есть?» finds the views of the shown subject.
                 if (voiceScreen) request.library = LibrarySearch.start(getApplication(),
                     listOfNotNull(user.text, stage?.let { ShownScreen.of(it)?.title }).joinToString(". "))
+                // A5: the pack request starts with the search, before the routing call. A taken offer of a link asks for its subject title (A7).
+                if (voiceScreen && next.follow == null) startPack(request, user.text)
+                next.follow?.takeIf { it.view.startsWith(ChatToolReply.STORE) }?.let { startPack(request, it.brief) }
                 val continueLabel = getApplication<Application>().getString(R.string.stage_continue_steps)
                 val shownScreen = stage?.let { ShownScreen.of(it, tools.privateResults(it.id), withContext(Dispatchers.Main) { liveActions }, continueLabel) }?.line()
                 fun validateOperation(decision: ChatToolReply.Decision) {
@@ -2437,11 +2594,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 }
                 // The views of a spoken request go to its routing call (views spec 7.2). A follow screen gets none.
                 val photosReady = request.photosNow != null && withContext(Dispatchers.IO) { (provider as? CloudSearchProvider)?.canSearchPictures() == true }
-                val views = if (voiceScreen && follow == null) storedViews(request.library, photosReady) else emptyList()
+                val views = if (voiceScreen && follow == null) storedViews(request.library, photosReady) + storeViews(request) else emptyList()
                 val talk = liveBridge?.takeIf { liveVoice.active && views.isNotEmpty() }
                 val viewIds = views.mapTo(HashSet()) { it.id }
                 // The fast open is for the stored views: the routing step judges web photos.
-                val stored = views.filter { it.id != ChatToolReply.PHOTOS }
+                val stored = views.filter { it.id != ChatToolReply.PHOTOS && it.id != ChatToolReply.LESSON }
                 // A follow screen has its decision already, so it makes no routing call.
                 // F1, F2: beside the routing call, one direct question names a listed view, and an answer at ViewDecider.MIN or more opens it at once.
                 // F4: a failed, late, or low answer changes nothing.
@@ -2455,7 +2612,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         val language = GenerationLanguage.identifyText(user.text) ?: scriptLanguage(user.text)
                         val owner = { isActive(request) }
                         try {
-                            if (withContext(Dispatchers.IO) { ContentBase.get(getApplication()).entry(view)?.optString("kind") } == LibraryFound.SCENE) {
+                            // A5: a subject of the Content Store opens the view of its first step.
+                            if (view.startsWith(ChatToolReply.STORE)) storeFirstView(request, view, language, conversationId, owner)?.let { early.record = it }
+                            else if (withContext(Dispatchers.IO) { ContentBase.get(getApplication()).entry(view)?.optString("kind") } == LibraryFound.SCENE) {
                                 val record = tools.openStoredScene(view, language, conversationId, owner)
                                 early.record = record
                                 early.shown = CompletableDeferred<Boolean>().also { StoredScene.firstFrames[record.id] = it }
@@ -2798,8 +2957,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     val dataChange = screenChange && (decoded.family == "data" || withContext(Dispatchers.IO) { AppFilePrompt.load(getApplication()) }
                         .isData(checkNotNull(ToolSpec.availablePersisted(checkNotNull(changed))?.appFile)))
                     val bridge = liveBridge?.takeIf { liveVoice.active }
+                    // A5, A8: a subject of the Content Store, or a lesson, is told by the walk of its stored steps, so the routing text is not said.
+                    val storeView = decoded.isScreen && !decoded.isData && (decoded.view.startsWith(ChatToolReply.STORE) || decoded.view == ChatToolReply.LESSON)
                     // The voice says the answer of a screen now: the screen comes later, or not at all (plan D, Db2).
-                    if (decoded.isScreen || dataChange) bridge?.screenStarted(assistant.id, decoded.text)
+                    if ((decoded.isScreen || dataChange) && !storeView) bridge?.screenStarted(assistant.id, decoded.text)
                     if (screenChange && !dataChange) bridge?.changeStarted(assistant.id)
                     // The plan of the changed app goes after the brief as one untrusted line, so that a new screen keeps what the request does not change (ruling FX-3).
                     val shown = changed?.takeIf { screenChange }?.let(ToolSpec::availablePersisted)?.appFile
@@ -2889,8 +3050,19 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     }
                     try {
                         logged(if (decoded.isScreen || dataChange) "screen" else if (screenChange) "change" else "app") {
+                            if (storeView) {
+                                android.util.Log.i("AlphyStore", "${decoded.view}: store answer follow=${follow != null}")
+                                stopPlanCall(request)
+                                val early = earlyView?.takeIf { it.view == decoded.view }
+                                if (storeAnswer(request, user.text, assistant.id, decoded.view, key, early?.record, follow, replyProvenance, { isActive(request) })) {
+                                    early?.kept = true
+                                    return@logged
+                                }
+                                // A late pack, a failed view, or no fitting subject: the present screen path, and the voice says the routing text now.
+                                if (follow == null) bridge?.screenStarted(assistant.id, decoded.text)
+                            }
                             // A listed view opens with no screen call, so the plan call beside the routing call ends (views spec 7.4).
-                            if (decoded.isScreen && !decoded.isData && decoded.view.isNotEmpty() && decoded.view != ChatToolReply.PHOTOS) {
+                            if (!storeView && decoded.isScreen && !decoded.isData && decoded.view.isNotEmpty() && decoded.view != ChatToolReply.PHOTOS) {
                                 stopPlanCall(request)
                                 // F3: the early view is the view of the answer, so nothing changes, and the message completes with it.
                                 val record = earlyView?.takeIf { it.view == decoded.view }?.record
@@ -2923,7 +3095,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                             }
                             generate(input, changed, when {
                                 template == null -> null
-                                decoded.isScreen -> ScreenRun(early, template.first, library = template.second, view = decoded.view.takeIf { viewIds.isNotEmpty() })
+                                decoded.isScreen -> ScreenRun(early, template.first, library = template.second, view = decoded.view.takeIf { viewIds.isNotEmpty() && !storeView })
                                 // A change keeps its request for the change call outside a template: only the template change call gets the objects.
                                 else -> ScreenRun(template = template.first, library = template.second)
                             })

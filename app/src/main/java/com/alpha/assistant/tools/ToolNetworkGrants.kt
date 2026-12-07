@@ -71,6 +71,8 @@ internal class ToolNetworkAuthority(context: Context, library: ToolLibrarySelect
     persistence: NetworkGrantPersistence? = null) {
     private val store = ToolNetworkGrantPersistence(context,library)
     private val destinations = AndroidMiniAppNetworkAccess(context)
+    /** A release build sends no plain HTTP of a mini-app (A2 of the store design): only a debuggable build keeps it for its loopback tests. */
+    private val plainHttp = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
     private val grants = persistence ?: store
     private val accessWrites = Mutex()
     private val sessionLock = Any()
@@ -89,7 +91,7 @@ internal class ToolNetworkAuthority(context: Context, library: ToolLibrarySelect
             if (retired) return@withLock null
             try {
                 val current = store.withStore { it.networkGrantEntries() }
-                if (network == null) network = MiniAppNetwork(NetworkEffectContract.limits,grants,destinationAccess=destinations)
+                if (network == null) network = MiniAppNetwork(NetworkEffectContract.limits,grants,destinationAccess=destinations,plainHttp=plainHttp)
                 val entries = current.map { MiniAppNetworkAccessApp(it.id,ToolSpec.storedTitle(it.spec),it.granted) }
                 synchronized(sessionLock) {
                     if (retired) null else { apps.value = entries; access }

@@ -1,0 +1,393 @@
+package com.alpha.assistant.ui
+
+import androidx.test.platform.app.InstrumentationRegistry
+import com.alpha.assistant.cloud.ChatProvider
+import com.alpha.assistant.cloud.ChatToolReply
+import com.alpha.assistant.cloud.CloudEvent
+import com.alpha.assistant.cloud.CloudGenerationStage.APP_FILE_TEMPLATE
+import com.alpha.assistant.cloud.CloudRequest
+import com.alpha.assistant.cloud.CloudSession
+import com.alpha.assistant.cloud.NextIdeas
+import com.alpha.assistant.cloud.NextStepDecider
+import com.alpha.assistant.cloud.ViewDecider
+import com.alpha.assistant.semantic.ContentBase
+import com.alpha.assistant.semantic.LibraryEntry
+import com.alpha.assistant.semantic.LibrarySearch
+import com.alpha.assistant.semantic.testContentBase
+import com.alpha.assistant.store.StoreCalls
+import com.alpha.assistant.store.StoreFixtures
+import com.alpha.assistant.store.StoreFixtures.ARCH
+import com.alpha.assistant.store.StoreFixtures.ARCH_PICTURE
+import com.alpha.assistant.store.StoreFixtures.ARCH_SIDE
+import com.alpha.assistant.store.StoreFixtures.ARCH_STEPS
+import com.alpha.assistant.store.StoreFixtures.CABLE
+import com.alpha.assistant.store.StoreFixtures.CABLE_STEPS
+import com.alpha.assistant.store.StoreFixtures.DECK
+import com.alpha.assistant.store.StoreLog
+import com.alpha.assistant.store.StoreRecord
+import com.alpha.assistant.tools.AgentScriptProvider
+import com.alpha.assistant.tools.appfile.plan as appFilePlan
+import com.alpha.assistant.voice.FakeLiveTransport
+import com.alpha.assistant.voice.LIVE_RATE
+import com.alpha.assistant.voice.LiveProtocol.ACCEPT
+import com.alpha.assistant.voice.LiveProtocol.MARK
+import com.alpha.assistant.voice.LiveProtocol.USER_COMMAND
+import com.alpha.assistant.voice.LiveProtocol.USER_OFFER
+import com.alpha.assistant.voice.VoiceSettings
+import com.alpha.assistant.voice.classified
+import com.alpha.assistant.voice.inputDelta
+import com.alpha.assistant.voice.liveDecision
+import com.alpha.assistant.voice.liveDelegation
+import com.alpha.assistant.voice.outputAudio
+import com.alpha.assistant.voice.outputDelta
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.awaitCancellation
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TestName
+
+/**
+ * The lessons from the Content Store (A1, A5 to A10) with a fake store on loopback, a scripted chat, and a scripted voice. The pack has
+ * invented ids about bridges (A10), and its views are pictures, because the test emulators run no 3D scene. Each test writes the store
+ * records of its run to store-rehearsal-<test>.json in the external files directory of the app.
+ */
+class StoreRehearsalTest {
+    @get:Rule val name = TestName()
+    private val fixture = ShellFixture("store")
+    private val robot = ShellRobot("store")
+    private val socket = FakeLiveTransport()
+    private val shell = TemplateShell(fixture, robot, socket)
+    private val store = StoreFixtures.FakeStore(answer = { question -> if (question == CABLE_TITLE) StoreFixtures.only(CABLE) else StoreFixtures.BRIDGES })
+    private val decideView = ViewDecider.decide
+    private val ask = NextIdeas.ask
+    private val decideNext = NextStepDecider.decide
+    private val decisions = CopyOnWriteArrayList<String>()
+    @Volatile private var waitMet = false
+
+    @Before fun base() {
+        val base = testContentBase()
+        ContentBase.use(base)
+        LibrarySearch.use(LibrarySearch(base.entries.map(LibraryEntry::of), null, null, scenesRun = { true }))
+        ViewDecider.decide = { _, _, _, _ -> null }
+        NextIdeas.ask = { _, _, _ -> JSONObject().put("ideas", JSONArray()).toString() }
+        NextStepDecider.decide = { _, input, ids, _ -> decisions += input; ids.take(1) }
+        LiveVoiceBridge.waitProbe = { _, _ -> waitMet }
+    }
+
+    @After fun remove() {
+        try {
+            java.io.File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "store-rehearsal-${name.methodName}.json")
+                .writeText(JSONArray(StoreLog.all().map(StoreRecord::json)).toString(2))
+            shell.remove()
+        } finally {
+            store.close()
+            ViewDecider.decide = decideView
+            NextIdeas.ask = ask
+            NextStepDecider.decide = decideNext
+            LiveVoiceBridge.waitProbe = null
+            ContentBase.use(null)
+            LibrarySearch.use(null)
+        }
+    }
+
+    /**
+     * The scripted chat. A routing call gets the decision of [route] for its request text; a retell call tells each stored text as
+     * «Смотри: <text>»; a route call takes the next answer of [routes]. The early template call of a screen waits for its cancel.
+     */
+    private inner class StoreTalk(private val route: (String, CloudRequest) -> JSONObject = ::decide) : ChatProvider {
+        val routed = CopyOnWriteArrayList<CloudRequest>()
+        val retells = CopyOnWriteArrayList<CloudRequest>()
+        val routes = CopyOnWriteArrayList<CloudRequest>()
+        val screens = CopyOnWriteArrayList<CloudRequest>()
+        val answers = ConcurrentLinkedQueue<String>()
+        /** The count of pack requests that the store had when each routing call came (A5: the pack starts before the routing call). */
+        val packsAtRouting = CopyOnWriteArrayList<Int>()
+        private val templates = AgentScriptProvider(NO_TEMPLATE)
+        private val plans = AgentScriptProvider(appFilePlan("calc"))
+        override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
+            val stage = request.generationStage
+            if (stage != null) {
+                if (TemplateTalk.EARLY_BRIEF in request.turns.last().text) awaitCancellation()
+                screens += request
+                return (if (stage == APP_FILE_TEMPLATE) templates else plans).respond(key, request, session, emit)
+            }
+            if (request.follow) return
+            val text = when {
+                request.systemInstructions.startsWith(StoreCalls.RETELL_MARK) -> {
+                    retells += request
+                    val lines = request.turns.single().text.removePrefix("STEPS:\n").lines()
+                    JSONObject().put("steps", JSONArray(lines.map { told(it.substringAfter(". ")) })).toString()
+                }
+                request.systemInstructions.startsWith(StoreCalls.ROUTE_MARK) -> { routes += request; answers.poll() ?: "{}" }
+                else -> {
+                    routed += request
+                    packsAtRouting += store.questions.size
+                    route(request.decisionContext?.originalUserTurn?.text.orEmpty(), request).toString()
+                }
+            }
+            emit(CloudEvent.RoundComplete(text, false))
+        }
+    }
+
+    /** A routing decision: a store question takes its subject, the lesson request takes the lesson, and each other request gets an answer. */
+    private fun decide(text: String, request: CloudRequest): JSONObject {
+        val view = when (text) { ARCH_QUESTION -> ChatToolReply.STORE + ARCH; LESSON_QUESTION -> ChatToolReply.LESSON; else -> null }
+            ?.takeIf { id -> request.views.any { it.id == id } }
+        return if (view == null) JSONObject(chatDecision("answer", OTHER_ANSWER)).put("show", false).put("family", "explain")
+        else JSONObject(chatDecision("screen", "Сейчас расскажу.", "The thing")).put("show", true).put("family", "explain").put("view", view)
+    }
+
+    private var at = 100L
+    private var marker = 1
+
+    /** The text of each commentary and thinking append, in their order. */
+    private fun said(): List<String> = socket.sent.map(::JSONObject)
+        .filter { it.getString("type") == "session.commentary.append" || it.getString("type") == "session.thinking.append" }.map { it.optString("content") }
+
+    /** The person says [text] as caption piece [id] with the classifier [answers], and GPT-Live hands it over as [id]. */
+    private fun say(text: String, id: String, vararg answers: Triple<String, String, Double>) {
+        socket.emit(inputDelta(text, at, at + 500, "p$id"))
+        if (answers.isNotEmpty()) socket.emit(liveDecision("p$id", true, *answers))
+        socket.emit(liveDelegation(id, at + 600))
+        at += 2_000
+    }
+
+    /** The host sent [text] with the mark: the voice says it with its audio, so its sentence fires and its reply ends. */
+    private fun hear(text: String) {
+        robot.waitUntil(20_000) { MARK + text in said() }
+        socket.emit(outputDelta(text, at, at + 600))
+        socket.emit(outputAudio(marker++, LIVE_RATE * 6 / 10))
+        at += 1_500
+    }
+
+    private fun stageTitle(model: ShellViewModel) = model.stageToolId?.let { id -> model.tools.tools.find { it.id == id } }
+        ?.let { com.alpha.assistant.tools.ToolSpec.availablePersisted(it)?.title }
+
+    private fun setAddress(base: String) { VoiceSettings(fixture.context, fixture.voiceStore).storeAddress = base }
+
+    private fun during(ms: Long, check: () -> Unit) {
+        val end = System.currentTimeMillis() + ms
+        while (System.currentTimeMillis() < end) { check(); Thread.sleep(50) }
+    }
+
+    /** A1: with no store address, no request reaches the store, and the routing call gets no store view. */
+    @Test fun withNoAddressNoRequestReachesTheStore() {
+        setAddress("")
+        val talk = StoreTalk()
+        shell.live(talk) { _, model, _ ->
+            val count = shell.messages(model).size
+            say(ARCH_QUESTION, "d1")
+            shell.waitForTheAnswer(model, count)
+            assertEquals(OTHER_ANSWER, shell.messages(model).last().text)
+            assertTrue(talk.routed.single().views.none { it.id.startsWith(ChatToolReply.STORE) || it.id == ChatToolReply.LESSON })
+            assertEquals(0, store.requests)
+        }
+    }
+
+    /**
+     * A5, A7, A9, A10: the pack request starts before the routing call, the subject opens the view of its first step before the first sentence,
+     * the steps are told in order with their views and no screen call, and the walk ends with the offer of its link. The taken offer asks the
+     * store for the title of the linked subject and tells it.
+     */
+    @Test fun aSubjectIsToldByItsStepsAndItsLinkIsOffered() {
+        setAddress(store.base)
+        val talk = StoreTalk()
+        shell.live(talk) { _, model, _ ->
+            say(ARCH_QUESTION, "d1")
+            robot.waitUntil(20_000) { MARK + told(ARCH_STEPS[0]) in said() }
+            assertEquals(listOf(1), talk.packsAtRouting)
+            val views = talk.routed.single().views.map { it.id }
+            assertTrue(views.toString(), views.containsAll(listOf(ChatToolReply.STORE + ARCH, ChatToolReply.STORE + CABLE, ChatToolReply.STORE + DECK, ChatToolReply.LESSON)))
+            // The view shows before the first sentence goes to the voice, and it is the picture of the first step.
+            assertEquals("Арка", stageTitle(model))
+            assertEquals(1, talk.retells.size)
+            assertFalse(said().any { "Сейчас расскажу." in it })
+            ARCH_STEPS.forEachIndexed { index, step ->
+                hear(told(step))
+                if (index == 1) robot.waitUntil(10_000) { stageTitle(model) == "Арка сбоку" }
+            }
+            // A7: the link «needs» of the arch offers the cable bridge.
+            val offer = "Кстати, для этого нужно вот что: $CABLE_TITLE."
+            robot.waitUntil(15_000) { MARK + offer in said() }
+            assertTrue(decisions.single(), CABLE_TITLE in decisions.single())
+            assertEquals(emptyList<CloudRequest>(), talk.screens)
+            val record = checkNotNull(StoreLog.last)
+            assertEquals("live", record.mode)
+            assertEquals(listOf(ARCH), record.subjects)
+            assertEquals(3, record.steps)
+            assertEquals(listOf(ARCH_PICTURE, ARCH_SIDE), record.views)
+            assertEquals(listOf("c1" to "https://example.org/c1", "c2" to "https://example.org/c2"), record.cards)
+            assertTrue(record.toString(), record.packMs != null && record.viewMs != null && record.wordMs != null && record.retold)
+            // The person takes the offer: a new pack request asks for the title, and its walk starts.
+            say("Давай", "d2", classified(USER_OFFER, ACCEPT, 0.9))
+            robot.waitUntil(20_000) { MARK + told(CABLE_STEPS[0]) in said() }
+            assertEquals(listOf(ARCH_QUESTION, CABLE_TITLE), store.questions.toList())
+            assertEquals(1, talk.routed.size)
+        }
+    }
+
+    /** A5: a pack after the wait of the routing call lists nothing, so the routing call decides as in Alpha 59. */
+    @Test fun aLatePackGivesThePresentAnswer() {
+        setAddress(store.base)
+        store.delayMs = 1_500
+        val talk = StoreTalk()
+        shell.live(talk) { _, model, _ ->
+            val count = shell.messages(model).size
+            say(ARCH_QUESTION, "d1")
+            shell.waitForTheAnswer(model, count)
+            assertTrue(talk.routed.single().views.none { it.id.startsWith(ChatToolReply.STORE) })
+            assertEquals(OTHER_ANSWER, shell.messages(model).last().text)
+            assertEquals(0, talk.retells.size)
+        }
+    }
+
+    /** The pack whose second arch step waits for the state field of its picture, so the wait runs with no scene (A6). */
+    private fun waitingPack(): String = JSONObject(StoreFixtures.pack()).also { root ->
+        val views = root.getJSONArray("views")
+        (0 until views.length()).map(views::getJSONObject).first { it.getString("id") == ARCH_SIDE }.put("waits", StoreFixtures.WAITS)
+        val subjects = root.getJSONArray("subjects")
+        (0 until subjects.length()).map(subjects::getJSONObject).first { it.getString("id") == ARCH }.getJSONArray("steps").getJSONObject(1).put("wait", true)
+    }.toString()
+
+    /** A6: a step that waits holds the walk until its state field is true, and then the next step is told. */
+    @Test fun aWaitHoldsUntilTheStateField() {
+        setAddress(store.base)
+        store.answer = { waitingPack() }
+        shell.live(StoreTalk()) { _, model, _ ->
+            say(ARCH_QUESTION, "d1")
+            hear(told(ARCH_STEPS[0]))
+            hear(told(ARCH_STEPS[1]))
+            // The wait starts after the view of step 2 shows and the reply of its sentence ends.
+            robot.waitUntil(10_000) { stageTitle(model) == "Арка сбоку" }
+            during(1_500) { assertFalse(MARK + told(ARCH_STEPS[2]) in said()) }
+            waitMet = true
+            hear(told(ARCH_STEPS[2]))
+            robot.waitUntil(5_000) { StoreLog.last?.waits == listOf("2:state") }
+        }
+    }
+
+    /** A6: the continue command ends the wait of a step, and the next step is told on its hand-off. */
+    @Test fun theContinueCommandEndsAWait() {
+        setAddress(store.base)
+        store.answer = { waitingPack() }
+        shell.live(StoreTalk()) { _, model, _ ->
+            say(ARCH_QUESTION, "d1")
+            hear(told(ARCH_STEPS[0]))
+            hear(told(ARCH_STEPS[1]))
+            robot.waitUntil(10_000) { stageTitle(model) == "Арка сбоку" }
+            during(1_000) { assertFalse(MARK + told(ARCH_STEPS[2]) in said()) }
+            say("Продолжай", "d2", classified(USER_COMMAND, "continue", 0.9))
+            robot.waitUntil(10_000) { "d2" to MARK + told(ARCH_STEPS[2]) in socket.commentary() }
+            robot.waitUntil(5_000) { StoreLog.last?.waits == listOf("2:continue") }
+        }
+    }
+
+    /** A6: a step that asks says its question, holds the walk for the answer, records the answer with no grade, and goes on. */
+    @Test fun aQuestionOfTheWalkWaitsForTheAnswer() {
+        setAddress(store.base)
+        store.answer = { StoreFixtures.pack(ask = true) }
+        shell.live(StoreTalk()) { _, _, _ ->
+            say(ARCH_QUESTION, "d1")
+            hear(told(ARCH_STEPS[0]))
+            hear(told(ARCH_STEPS[1]))
+            hear(StoreFixtures.ASK)
+            during(1_000) { assertFalse(MARK + told(ARCH_STEPS[2]) in said()) }
+            socket.emit(inputDelta(ANSWER, at, at + 500))
+            socket.emit(outputDelta("Хорошо.", at + 700, at + 1_200))
+            socket.emit(outputAudio(marker++, LIVE_RATE * 6 / 10))
+            at += 2_000
+            hear(told(ARCH_STEPS[2]))
+            assertEquals(listOf(ANSWER), checkNotNull(StoreLog.last).answers)
+        }
+    }
+
+    /** A8: a lesson walks its route in order and says the claim of the link at the move between two subjects. */
+    @Test fun aLessonWalksItsRouteWithALinkSentence() {
+        setAddress(store.base)
+        val talk = StoreTalk()
+        talk.answers += ROUTE
+        shell.live(talk) { _, _, _ ->
+            say(LESSON_QUESTION, "d1")
+            (ARCH_STEPS + "Карточка c3." + CABLE_STEPS).forEach { hear(told(it)) }
+            val record = checkNotNull(StoreLog.last)
+            assertEquals("lesson", record.mode)
+            assertEquals(listOf(ARCH, CABLE), record.subjects)
+            assertEquals(listOf("l1"), record.links)
+            assertEquals(1 to 0, record.routeCalls to record.routeFaults)
+            assertTrue(StoreCalls.routeInput(LESSON_QUESTION, com.alpha.assistant.store.PackCheck.check(com.alpha.assistant.store.StorePack.parse(StoreFixtures.BRIDGES)).first)
+                .let { it == talk.routes.single().turns.single().text })
+        }
+    }
+
+    /** A8: a route with a fault gets one repair call with the fault list, and the repaired route walks. */
+    @Test fun aRouteWithAFaultIsRepaired() {
+        setAddress(store.base)
+        val talk = StoreTalk()
+        talk.answers += BAD_ROUTE
+        talk.answers += ROUTE
+        shell.live(talk) { _, _, _ ->
+            say(LESSON_QUESTION, "d1")
+            robot.waitUntil(20_000) { MARK + told(ARCH_STEPS[0]) in said() }
+            assertEquals(2, talk.routes.size)
+            assertTrue(talk.routes[1].turns.last().text.startsWith("FAULTS of this route:\n- link l1 does not join"))
+            val record = checkNotNull(StoreLog.last)
+            assertEquals(Triple("lesson", 2, 1), Triple(record.mode, record.routeCalls, record.routeFaults))
+        }
+    }
+
+    /** A8: a second fault gives the live answer of the best subject. */
+    @Test fun twoFaultsGiveTheLiveAnswer() {
+        setAddress(store.base)
+        val talk = StoreTalk()
+        talk.answers += BAD_ROUTE
+        talk.answers += BAD_ROUTE
+        shell.live(talk) { _, _, _ ->
+            say(LESSON_QUESTION, "d1")
+            robot.waitUntil(20_000) { MARK + told(ARCH_STEPS[0]) in said() }
+            val record = checkNotNull(StoreLog.last)
+            assertEquals(Triple("live", listOf(ARCH), 2), Triple(record.mode, record.subjects, record.routeFaults))
+        }
+    }
+
+    /** A8: a question in the middle of the walk is an ordinary turn, and the continue command goes on at the same step. */
+    @Test fun aQuestionInTheMiddleThenContinueAtTheSameStep() {
+        setAddress(store.base)
+        val talk = StoreTalk()
+        shell.live(talk) { _, model, _ ->
+            say(ARCH_QUESTION, "d1")
+            hear(told(ARCH_STEPS[0]))
+            robot.waitUntil(20_000) { MARK + told(ARCH_STEPS[1]) in said() }
+            socket.emit(outputDelta(told(ARCH_STEPS[1]), at, at + 600))
+            socket.emit(outputAudio(marker++, LIVE_RATE * 6 / 10))
+            at += 700
+            robot.waitUntil(10_000) { stageTitle(model) == "Арка сбоку" }
+            val count = shell.messages(model).size
+            say(OTHER_QUESTION, "d2")
+            shell.waitForTheAnswer(model, count)
+            robot.waitUntil(10_000) { "d2" to MARK + OTHER_ANSWER in socket.commentary() }
+            say("Продолжай", "d3", classified(USER_COMMAND, "continue", 0.9))
+            robot.waitUntil(10_000) { "d3" to MARK + told(ARCH_STEPS[1]) in socket.commentary() }
+            assertEquals(2, talk.routed.size)
+        }
+    }
+
+    private companion object {
+        const val ARCH_QUESTION = "Почему арочный мост не падает?"
+        const val LESSON_QUESTION = "Научи меня по шагам, как устроены мосты"
+        const val OTHER_QUESTION = "А из чего делают тросы?"
+        const val OTHER_ANSWER = "Тросы делают из стальных проволок."
+        const val ANSWER = "Камни давят друг на друга"
+        const val CABLE_TITLE = "Вантовый мост"
+        val ROUTE = """{"route":[{"subject":"$ARCH","via":null},{"subject":"$CABLE","via":"l1"}]}"""
+        val BAD_ROUTE = """{"route":[{"subject":"$ARCH","via":null},{"subject":"$DECK","via":"l1"}]}"""
+        fun told(text: String) = "Смотри: " + text.replaceFirstChar { it.lowercase() }
+    }
+}

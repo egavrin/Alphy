@@ -91,6 +91,24 @@
     <string name="decisions_check_no_time">Время решения: замеров ещё нет.</string>
     <!-- W6: «Последний проход по шагам» in «Проверка»: the last walk of this app run and why it ended, in plain words. -->
     <string name="walk_check">Последний проход по шагам</string>
+    <!-- A1, A9: the address of the Content Store, and «Последний ответ из хранилища» in «Проверка». -->
+    <string name="store_address">Адрес хранилища</string>
+    <string name="store_address_hint">Например, http://192.168.1.20:4747. Пусто — без хранилища.</string>
+    <string name="store_address_invalid">Адрес не подходит: http — только адрес домашней сети, иначе https.</string>
+    <string name="store_check">Последний ответ из хранилища</string>
+    <string name="store_check_none">Ответов из хранилища ещё не было.</string>
+    <string name="store_check_head">%1$s, %2$s: %3$s</string>
+    <string name="store_mode_live">живой ответ</string>
+    <string name="store_mode_lesson">урок</string>
+    <string name="store_check_subjects">Темы: %s</string>
+    <string name="store_check_steps">Рассказано шагов: %1$d. Показы: %2$s</string>
+    <string name="store_check_links">Связи: %s</string>
+    <string name="store_check_cards">Карточки: %s</string>
+    <string name="store_check_dropped">Отброшено проверкой: %d</string>
+    <string name="store_check_route">Вызовов маршрута: %1$d, ошибок: %2$d</string>
+    <string name="store_check_waits">Ожидания: %s</string>
+    <string name="store_check_answers">Ответы: %s</string>
+    <string name="store_check_times">Пакет: %1$s мс. Вид: %2$s мс. Первое слово: %3$s мс</string>
     <string name="walk_check_none">Проходов по шагам ещё не было.</string>
     <string name="walk_check_start">Начало: %s</string>
     <string name="walk_check_steps">Шагов: %1$d. Прозвучал шаг %2$d, показан шаг %3$d</string>

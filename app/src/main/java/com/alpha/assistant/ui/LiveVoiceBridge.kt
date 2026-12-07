@@ -46,6 +46,7 @@ import com.alpha.assistant.voice.VoiceEngine
 import com.alpha.assistant.voice.SpokenAnswer
 import com.alpha.assistant.voice.UserTurn
 import com.alpha.assistant.voice.spokenAnswer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -253,6 +254,8 @@ internal class LiveVoiceBridge(
         var afterSpeech = false
         var job: Job? = null
         var picked: List<Candidate>? = null
+        /** A7: the options from the links of the last subject of a walk of the Content Store, in place of the ideas. */
+        var links: List<Candidate> = emptyList()
     }
     /** The offer that waits for the person (design 5a): a taken, refused, or passed hint, a voice-only turn off it, and the end of the mode end it. */
     private var waiting: Offer? = null
@@ -390,6 +393,7 @@ internal class LiveVoiceBridge(
 
     /** The press of [step] of the scene of the walk, as a narrator action with [cause]. It returns when the list of tools shows the step. */
     private suspend fun pressStep(step: String, cause: String?): Boolean {
+        store?.takeIf { narrator.scene == it.key }?.let { return showStore(it, step.toInt()) }
         val toolId = narrator.scene ?: return false
         val screen = model.tools.tools.find { it.id == toolId }?.let { ShownScreen.of(it) } ?: return false
         if (screen.step?.label == step) return true
@@ -433,7 +437,7 @@ internal class LiveVoiceBridge(
      */
     private fun observe(record: ToolRecord?) {
         // The scene of the walk left the stage: the walk of the old scene ends at once (W5).
-        if (narrator.walking && narrator.scene != model.stageToolId) narrator.stop(WalkStop.STAGE, "на экране другое", " cause=other-scene")
+        if (narrator.walking && narrator.scene != model.stageToolId && narrator.scene != store?.key) narrator.stop(WalkStop.STAGE, "на экране другое", " cause=other-scene")
         openSteps()
         viewChanged(record)
         syncSceneItem()
@@ -613,7 +617,7 @@ internal class LiveVoiceBridge(
             // The wait phrase of a search comes when the search starts (Alpha 51, F4). The hand-off list is no state, so the flow reads the snapshot.
             launch { snapshotFlow { model.snapshot.let { searching() } }.collect { if (it) session.searchStarted() } }
             // No offer during a walk through steps (D2): the decision of a held next step runs when the walk ends.
-            launch { snapshotFlow { narrator.walking }.collect { if (!it) sendDue() } }
+            launch { snapshotFlow { narrator.walking }.collect { if (!it) { storeWalkEnded(); sendDue() } } }
             snapshotFlow { model.snapshot to model.agent.plan }.collect { report() }
         }
     }
@@ -690,6 +694,7 @@ internal class LiveVoiceBridge(
 
     override fun outputText(text: String, startMs: Long, endMs: Long, replyStart: Boolean, arrivedNanos: Long) {
         followWords(text, replyStart)
+        store?.takeIf { it.begun && it.record.wordMs == null }?.let { walk -> walk.note { it.copy(wordMs = SystemClock.elapsedRealtime() - walk.startedAt) } }
         narrator.output(text, replyStart, arrivedNanos)
     }
 
@@ -756,6 +761,7 @@ internal class LiveVoiceBridge(
     }
 
     override fun inputStarted() {
+        pauseStore()
         narrator.stop(WalkStop.SPEECH)
         // A new turn before the answer is visible drops its next step, which does not count as made. A visible one (held by a walk, or waiting for
         // silence) stays for a spoken command, and a new answer replaces it.
@@ -775,7 +781,7 @@ internal class LiveVoiceBridge(
         turn.pair?.let { model.spokenUserWords(it, turn.words.toString()) }
         eventId?.let { turn.pieces += it }
         // K3: with no hand-off, the end of a phrase is 1000 ms with no new caption piece of the person.
-        if (turn.handOff || turn.ended || classifiedScreen() == null && waiting == null) return
+        if (turn.handOff || turn.ended || classifiedScreen() == null && waiting == null && !storePaused()) return
         phraseJob?.cancel()
         phraseJob = model.viewModelScope.launch {
             delay(PHRASE_END_MS)
@@ -795,6 +801,9 @@ internal class LiveVoiceBridge(
     }
 
     override fun delegation(id: String, request: String) {
+        // A6: a question of the walk gets its answer on a hand-off too, and the walk waits for the continue command.
+        storeAnswer(request)
+        pauseStore()
         // A new hand-off stops a walk (decision 14).
         narrator.stop(WalkStop.ANSWER)
         // A hand-off drops the spoken pair of its turn and stops the follow call (decisions 19 and 20, review focus 3).
@@ -810,7 +819,7 @@ internal class LiveVoiceBridge(
         if (request.isBlank()) { session.commentary(id, NOT_HEARD); return }
         // K3: the newest piece of the turn can still wait for its answer, for at most 300 ms.
         val last = turn?.pieces?.lastOrNull()
-        if (turn != null && !turn.ended && last != null && last !in inputAnswers && (classifiedScreen() != null || waiting != null)) {
+        if (turn != null && !turn.ended && last != null && last !in inputAnswers && (classifiedScreen() != null || waiting != null || storePaused())) {
             model.viewModelScope.launch {
                 withTimeoutOrNull(HAND_OFF_WAIT_MS) { while (last !in inputAnswers) delay(10) }
                 handOff(id, request, turn)
@@ -843,6 +852,7 @@ internal class LiveVoiceBridge(
         phraseJob?.cancel()
         if (turn !== personTurn) return false
         if (answerOffer(turn, handOff, words)) return true
+        if (storeContinue(turn, handOff, words)) return true
         val screen = classifiedScreen() ?: return false
         val present = screen.step?.index ?: return false
         val answer = turn.pieces.lastOrNull()?.let(inputAnswers::get) ?: return false
@@ -1042,7 +1052,7 @@ internal class LiveVoiceBridge(
      * A task screen and an offer that waits give no offer ([newDue] has the other rules).
      */
     private fun decideDue(pending: Due) {
-        if (pending.job != null || narrator.walking || sceneWaits != null) return
+        if (pending.job != null || narrator.walking || sceneWaits != null || storeBusy()) return
         val task = model.stageToolId?.let { id -> model.tools.tools.find { it.id == id } }
             ?.let { runCatching { taskCaption(JSONObject(it.ui), JSONObject(it.state)) }.getOrNull() } != null
         if (task || waiting != null) {
@@ -1053,7 +1063,7 @@ internal class LiveVoiceBridge(
         pending.job = model.viewModelScope.launch {
             // The idea call can end while the voice says the answer: its wait of IDEAS_WAIT_MS counts from the end of the answer (design 6).
             while (!pending.ideas.isCompleted && (pending.afterSpeech || session.speaksNow)) delay(SPEECH_POLL_MS)
-            val picks = model.nextOffer(pending.words, pending.ideas, talkStart)
+            val picks = model.nextOffer(pending.words, pending.ideas, talkStart, pending.links)
             if (due !== pending) return@launch
             if (picks.isEmpty()) { lastHadOffer = false; due = null; return@launch }
             pending.picked = picks
@@ -1066,7 +1076,7 @@ internal class LiveVoiceBridge(
         val pending = due?.takeIf { it.visible } ?: return
         val picks = pending.picked ?: return decideDue(pending)
         // A new scene first begins (its narration call), and its walk through steps runs with no offer.
-        if (narrator.walking || sceneWaits != null) return
+        if (narrator.walking || sceneWaits != null || storeBusy()) return
         if (session.speaksNow) { pending.afterSpeech = false; return }
         if (pending.afterSpeech) return
         due = null
@@ -1270,7 +1280,11 @@ internal class LiveVoiceBridge(
     override fun outputEnded(endMs: Long) {
         // The spoken pair persists at each reply end, and a reply with no sentence end starts the follow call here (decisions 19 and 20).
         personTurn?.let { turn -> turn.pair?.let { follow(turn); model.persistSpokenPair(it) } }
+        // The last sentence of a segment of the store walk ended: its step waits, asks, or the walk ends (A6, A7).
+        val segmentEnd = store?.takeIf { narrator.saysLast && narrator.scene == it.key && !it.paused }
         narrator.replyEnded()
+        segmentEnd?.let(::segmentEnded)
+        storeAnswered()
         // A reply end inside a walk is a gap between two sentences, so it opens no approval window (decision 17).
         if (narrator.walking) return
         approval?.takeIf { it.acknowledged && it.window == null }?.let { it.window = ApprovalWindow(it.plan.id, it.plan.revision, endMs) }
@@ -1279,6 +1293,7 @@ internal class LiveVoiceBridge(
     /** A stop of the reply on the phone ends a walk, as speech does, so no offer or scene waits on it. Its scene stays for a resume (Alpha 55). */
     override fun replyStopped(cause: String?): Boolean {
         // The line of the last step is part of the walk too, so the name alone in it pauses the line (the longer telling of 2026-12-04).
+        pauseStore()
         stoppedWalk = narrator.scene?.takeIf { narrator.walking || narrator.saysLast }
         narrator.stop(when (cause) { "name" -> WalkStop.NAME; "word" -> WalkStop.STOP_WORD; "tap" -> WalkStop.STRIP; else -> WalkStop.AWAY })
         return stoppedWalk != null
@@ -1294,6 +1309,7 @@ internal class LiveVoiceBridge(
 
     // The end of the mode also stops each narration call that a stored scene waits on (plan "one scene", decision 6).
     override fun ended(status: String, settingsRequired: Boolean) {
+        store?.hold?.cancel(); store = null
         narrator.stop(WalkStop.END)
         closeTurn()
         inputAnswers.clear(); outputPieces.clear(); follows.clear(); changedFrom.clear(); changeWalk = null; moving = null
@@ -1309,6 +1325,169 @@ internal class LiveVoiceBridge(
         model.tools.stopNarrations()
         model.tools.narrationEnded = null
         sceneWaits = null
+    }
+
+    /** The walk of the latest answer of the Content Store (A5 to A8), from its start until the next one or the end of the mode. */
+    private var store: StoreWalk? = null
+    /** The person turn when the walk asked its question (A6): the answer is a later turn. */
+    private var storeAskTurn: PersonTurn? = null
+
+    /** A5: the walk of the answer [walk] begins when its message completes (report). A walk before it ends here. */
+    fun storeStarted(walk: StoreWalk) {
+        store?.hold?.cancel()
+        store = walk
+    }
+
+    /** The walk takes the offer decision until it ends (A7), unless a speech paused it. */
+    private fun storeBusy() = store?.let { !it.done && !it.paused } == true
+
+    /** A speech or a hand-off paused the walk: the continue command goes on with it. */
+    private fun storePaused() = store?.let { it.paused && !it.done } == true
+
+    /** The walk begins: segment 1, whose first sentence [say] sends on the hand-off or as a host text. */
+    private fun beginStore(say: (String) -> Unit) {
+        val walk = store ?: return
+        walk.begun = true
+        narrator.stop(WalkStop.ANSWER)
+        sceneWaits = null
+        segment(walk, 1, say)
+    }
+
+    /**
+     * The narrator tells the items from [from] to the end of their segment ([StoreWalk.segmentEnd]): the item that waits or asks, or the last
+     * item. The steps of the narrator are the item numbers, so each fire shows the view of its item ([showStore]).
+     */
+    private fun segment(walk: StoreWalk, from: Int, say: (String) -> Unit) {
+        if (from > walk.items.size) return finishStore(walk)
+        walk.paused = false; walk.segment = from
+        val end = walk.segmentEnd(from)
+        val narration = SceneNarration(true, (1..end).associateWith { walk.item(it).sentence }, null)
+        val first = narrator.rest(walk.key, (1..end).map(Int::toString), narration, from - 1)
+            ?: return Unit.also { android.util.Log.w("AlphyStore", "the walk has no sayable sentence at $from") }
+        say(spoken(LiveProtocol.MARK, first))
+    }
+
+    /** The item [index] of [walk] is told now: the stage shows the view of its step, and a step with an action presses it. Always true. */
+    private suspend fun showStore(walk: StoreWalk, index: Int): Boolean {
+        walk.shown = index
+        walk.note { record -> record.copy(steps = (1..index).count { walk.item(it).step != null }) }
+        val show = walk.item(index).step?.show ?: return true
+        val toolId = walk.views[show.view] ?: try {
+            model.openStoreView(walk.pack, show.view, walk.language, walk.conversationId) { store === walk }.id.also { walk.views[show.view] = it }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (failure: Exception) {
+            android.util.Log.w("AlphyStore", "${show.view}: view ${(failure as? com.alpha.assistant.store.StoreFailure)?.kind ?: failure.javaClass.simpleName}")
+            return true
+        }
+        if (store !== walk) return true
+        if (show.view !in walk.record.views) walk.note { it.copy(views = it.views + show.view) }
+        stageToolId = toolId
+        val action = show.action ?: return true
+        val control = withTimeoutOrNull(STEP_PRESS_MS) {
+            var found: ShownControl? = null
+            while (found == null) {
+                found = model.tools.tools.find { it.id == toolId }?.let { ShownScreen.of(it) }?.controls?.find { it.actionId == action }
+                if (found == null) delay(RETRY_MS)
+            }
+            found
+        }
+        if (control == null) android.util.Log.w("AlphyStore", "${show.view}: no control $action") else press(toolId, control, "narrator")
+        return true
+    }
+
+    /** The last sentence of a segment ended (A6): its step waits for its state field, asks its question, or the walk ends. */
+    private fun segmentEnded(walk: StoreWalk) {
+        val k = walk.shown.takeIf { it == walk.segmentEnd(walk.segment) && walk.ended != walk.segment } ?: return
+        walk.ended = walk.segment
+        val field = walk.waits(k)
+        val ask = walk.item(k).step?.ask
+        when {
+            field != null -> walk.hold = model.viewModelScope.launch {
+                val toolId = walk.item(k).step?.show?.view?.let(walk.views::get)
+                val met = withTimeoutOrNull(WAIT_MS) { while (!waitMet(toolId, field)) delay(WAIT_POLL_MS); true } == true
+                if (store !== walk) return@launch
+                walk.hold = null
+                walk.note { it.copy(waits = it.waits + "$k:${if (met) "state" else "timeout"}") }
+                segment(walk, k + 1) { session.thinking(it) }
+            }
+            ask != null -> {
+                walk.asking = k
+                storeAskTurn = personTurn
+                session.thinking(spoken(LiveProtocol.MARK, ask.text))
+            }
+            else -> segment(walk, k + 1) { session.thinking(it) }
+        }
+    }
+
+    /**
+     * The press of the last item of a segment can end after the reply of its sentence (a view that loads): the segment ends when its walk
+     * ends at its last step and the voice is silent. Else the reply end of that sentence ends it ([outputEnded]).
+     */
+    private fun storeWalkEnded() {
+        val walk = store?.takeIf { narrator.scene == it.key && !it.paused && !it.done } ?: return
+        if (WalkLog.last?.end == WalkStop.LAST && !session.speaksNow) segmentEnded(walk)
+    }
+
+    /** The state field [field] of the app [toolId] is true (A6). A test sets [waitProbe] for a stage with no scene. */
+    private fun waitMet(toolId: String?, field: String): Boolean = waitProbe?.invoke(toolId, field)
+        ?: (toolId?.let { id -> model.tools.tools.find { it.id == id } }?.let { runCatching { JSONObject(it.state).optBoolean(field) }.getOrNull() } == true)
+
+    /** A6: a voice-only answer to the question of the walk: the record keeps it, with no grade, and the walk goes on. */
+    private fun storeAnswered() {
+        val walk = store ?: return
+        val k = walk.asking ?: return
+        val turn = personTurn?.takeIf { it !== storeAskTurn && it.words.isNotBlank() && !it.handOff } ?: return
+        walk.asking = null
+        walk.note { it.copy(answers = it.answers + turn.words.toString().trim()) }
+        segment(walk, k + 1) { session.thinking(it) }
+    }
+
+    /** A6: the answer to the question of the walk came with a hand-off: the record keeps it, and the walk goes on at the continue command. */
+    private fun storeAnswer(words: String) {
+        val walk = store ?: return
+        val k = walk.asking ?: return
+        walk.asking = null
+        walk.note { it.copy(answers = it.answers + words.trim()) }
+        walk.paused = true
+        walk.resumeAt = k + 1
+    }
+
+    /**
+     * A speech, a hand-off, or a stop of the reply pauses the walk that tells or waits (A8): the continue command goes on at the shown item, or
+     * after the item of a stopped wait. A question that waits for its answer does not pause.
+     */
+    private fun pauseStore() {
+        val walk = store?.takeIf { it.begun && !it.done && !it.paused && it.asking == null } ?: return
+        val hold = walk.hold
+        if (hold != null) {
+            hold.cancel(); walk.hold = null
+            walk.pendingWait = walk.shown
+            walk.resumeAt = walk.shown + 1
+        } else if (narrator.scene == walk.key && (narrator.walking || narrator.saysLast)) walk.resumeAt = maxOf(1, walk.shown)
+        else return
+        walk.paused = true
+        android.util.Log.i("AlphyStore", "walk paused at ${walk.shown}, resume at ${walk.resumeAt}, wait ${walk.pendingWait}")
+    }
+
+    /** The continue command goes on with a paused walk at the same item (A8): the voice says its sentence. True when it took the turn. */
+    private fun storeContinue(turn: PersonTurn, handOff: String?, words: String): Boolean {
+        val walk = store?.takeIf { it.paused && !it.done } ?: return false
+        val command = turn.pieces.lastOrNull()?.let(inputAnswers::get)?.answers?.find { it.name == LiveProtocol.USER_COMMAND }
+        if (command == null || command.choice != "continue" || command.confidence < COMMAND_MIN) return false
+        turn.command = true
+        walk.pendingWait?.let { k -> walk.pendingWait = null; walk.note { it.copy(waits = it.waits + "$k:continue") } }
+        val say = answer(turn, handOff, words)
+        segment(walk, walk.resumeAt) { say(it, it.removePrefix(LiveProtocol.MARK)) }
+        return true
+    }
+
+    /** The walk ended (A7): the links of its last subject are the options of its next step, else the ideas path runs. */
+    private fun finishStore(walk: StoreWalk) {
+        walk.done = true
+        val links = walk.linkOptions()
+        if (links.isNotEmpty()) due?.takeIf { it.messageId == walk.messageId }?.links = links
+        sendDue()
     }
 
     /** Sends the mini-app progress and the result of each tracked message once (spec 5.5.5 to 5.5.8, 5.7.2), and puts the app of each complete one on the stage. */
@@ -1327,6 +1506,11 @@ internal class LiveVoiceBridge(
             // phone, 2026-12-02). A later completed hand-off takes a waiting plan card off the stage, and the hand-off of the plan keeps it.
             if (message.status == "complete" && message.toolId == null && message.attachments.any { it.mime == GeneratedImage.ATTACHMENT }) stageToolId = null
             if (message.status == "complete" && message.text != planReady) planLeaves()
+            // A5: the answer of the Content Store is told by its walk: the first stored sentence goes on the hand-off.
+            if (message.status == "complete" && store?.takeIf { it.messageId == id && !it.begun } != null) {
+                beginStore { session.commentary(delegation, it) }
+                continue
+            }
             val full = message.status !in unfinishedStatuses && fulls.remove(id)
             // The voice said the answer of a screen at its start. A stop or a failure still goes on to the failure text.
             if (id in screens) {
@@ -1372,6 +1556,8 @@ internal class LiveVoiceBridge(
             val toolId = checkNotNull(message.toolId)
             stageToolId = toolId
             session.countSilence()
+            // A7: a taken offer of a link tells its subject by the walk.
+            if (store?.takeIf { it.messageId == id && !it.begun } != null) { beginStore { session.thinking(it) }; answerVisible(id, answerSaidNow = false); continue }
             if (!answered && message.toolRevision == 1) sceneCame(toolId)
             answerVisible(id, answerSaidNow = false)
         }
@@ -1479,6 +1665,11 @@ internal class LiveVoiceBridge(
         /** The longest time of a step press that waits for the ready stage, and the time between two tries (stage 7, fix list 2, H2). */
         const val STEP_PRESS_MS = 4_000L
         const val RETRY_MS = 100L
+        /** A6: the longest wait of a step for its state field, and the time between two reads of it. */
+        const val WAIT_MS = 60_000L
+        const val WAIT_POLL_MS = 200L
+        /** A test seam of A6: whether the state field of an app is true, for a stage that runs no scene. Null reads the state of the app. */
+        @androidx.annotation.VisibleForTesting @Volatile var waitProbe: ((String?, String) -> Boolean)? = null
         /** An own press names the next change of its control within this time (decision 10). */
         const val EXPECT_MS = 5_000L
         /** Changes of one control by tap less than this apart are one action (decision 10). */

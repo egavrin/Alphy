@@ -148,8 +148,24 @@ With a scene in view, text can name at most two actions of the scene by their na
 A request to change a shown stored scene gets one of its actions (kind press), an answer, or a new screen. It never gets refine.
 The host decides the next step after the answer. The key text never offers or hints at a next thing to see.
 A yes or a follow-up to the hint at the end of the last answer of the assistant, such as «да», «давай», or «покажи», gets kind screen with the listed view of that hint, else a drawn screen of it. A request to see a thing that the hint does not name, such as «покажи» with another object, is a new request about that thing and never a yes to the hint.
-${viewLists(views)}
+${storeInstructions(views)}${viewLists(views)}
 """.trimIndent()
+
+    /**
+     * The lines of the stored explanations of the Content Store (lessons-from-store design, A5 and A8), only when the routing views list one:
+     * a subject is a ready explanation in steps with its views, and the view lesson walks several linked subjects.
+     */
+    private fun storeInstructions(views: List<StoredView>): String = buildString {
+        if (views.any { it.id.startsWith(STORE) }) append("A view of kind subject is a stored explanation in steps with its own pictures or scenes. ",
+            "For a question that a listed subject answers (what, why, how, what is inside), also with no request to see, give kind screen with that view. ",
+            "The host tells its stored steps and shows its views, so the text is one short sentence.\n")
+        if (views.any { it.id == LESSON }) append("The view $LESSON walks several linked subjects of the list in steps. ",
+            "Give it only for a request to learn a topic in several steps, or to follow a path from one thing to another.\n")
+    }
+
+    /** The prefix of the view id of a subject of the Content Store, and the pseudo view of a lesson through its linked subjects (A5, A8). */
+    internal const val STORE = "store:"
+    internal const val LESSON = "lesson"
 
     /** The list that ends both view instruction texts: the views of the turn. */
     private fun viewLists(views: List<StoredView>): String = """

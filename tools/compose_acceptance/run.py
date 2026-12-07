@@ -208,8 +208,15 @@ def live_check(args):
     if not live_test(args.test):
         raise SystemExit("Use one test method under com.alpha.assistant whose class name starts with Live.")
     run_id = "live-" + uuid.uuid4().hex[:12]
-    return live_instrumentation(args, run_id, "live-check", {"test": args.test},
-                                ["-e", "class", args.test, "-e", "liveRunId", run_id])
+    extras = []
+    for item in args.extra:
+        # One word for the shell of the device: a key and a base64url or address value with no space or quote.
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,39}=[A-Za-z0-9_=:/.-]{1,4000}", item):
+            raise SystemExit(f"Use --extra KEY=VALUE with a base64url or address value: {item[:40]}")
+        key, value = item.split("=", 1)
+        extras += ["-e", key, value]
+    return live_instrumentation(args, run_id, "live-check", {"test": args.test, "extra": args.extra},
+                                ["-e", "class", args.test, "-e", "liveRunId", run_id] + extras)
 
 
 def live_instrumentation(args, run_id, evidence, manifest, extras):
@@ -724,6 +731,7 @@ def main():
     checked.add_argument("--serial", required=True)
     checked.add_argument("--label", required=True)
     checked.add_argument("--test", required=True, help="com.alpha.assistant.<package>.Live<Name>#<method>")
+    checked.add_argument("--extra", action="append", default=[], help="KEY=VALUE instrumentation argument of the test, repeatable.")
     checked.add_argument("--adb", default=ADB)
     checked.add_argument("--output", type=Path, default=ROOT / "evidence/live-checks")
     device = commands.add_parser("suite", help="Build, replace-install, and run device tests on the selected emulator.")
