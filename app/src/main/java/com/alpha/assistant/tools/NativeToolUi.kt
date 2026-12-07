@@ -2032,6 +2032,10 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                 }
                 if(image == null) Surface(modifier.height(160.dp),color=MaterialTheme.colorScheme.surfaceVariant) {
                     Box(contentAlignment=Alignment.Center) {Text(miniAppString(R.string.tool_image_unavailable, text),Modifier.padding(16.dp))}
+                } else if(node.optString("fit") == "width") {
+                    // A stored picture of the Content Store fills the width at its own ratio, for any pixel size.
+                    val bitmap = checkNotNull(image)
+                    Image(bitmap.asImageBitmap(),text,modifier.fillMaxWidth().aspectRatio(bitmap.width.toFloat() / bitmap.height),contentScale=ContentScale.Fit)
                 } else Image(checkNotNull(image).asImageBitmap(),text,modifier.heightIn(min=80.dp,max=280.dp),contentScale=if(node.optString("fit") == "crop") ContentScale.Crop else ContentScale.Fit)
             }
         }

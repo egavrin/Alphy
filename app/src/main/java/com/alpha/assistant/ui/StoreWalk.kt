@@ -90,8 +90,8 @@ internal class StoreWalk(val messageId: String, val conversationId: String, val 
                     else (if (forward) "By the way, this is inside something bigger: %s." else "By the way, there is something inside this: %s.")
                 "explains" -> if (ru) (if (forward) "Кстати, это объясняет и другое: %s." else "Кстати, это объясняется вот чем: %s.")
                     else (if (forward) "By the way, this explains something else too: %s." else "By the way, this is explained by: %s.")
-                "feeds" -> if (ru) (if (forward) "Кстати, это даёт энергию для другого: %s." else "Кстати, энергию для этого даёт вот что: %s.")
-                    else (if (forward) "By the way, this gives energy to something else: %s." else "By the way, the energy for this comes from: %s.")
+                "feeds" -> if (ru) (if (forward) "Кстати, от этого зависит другое: %s." else "Кстати, это зависит вот от чего: %s.")
+                    else (if (forward) "By the way, something else depends on this: %s." else "By the way, this depends on: %s.")
                 else -> if (ru) (if (forward) "Кстати, для этого нужно вот что: %s." else "Кстати, это нужно для другого: %s.")
                     else (if (forward) "By the way, this needs something: %s." else "By the way, something else needs this: %s.")
             }

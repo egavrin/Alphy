@@ -610,7 +610,7 @@ object ToolUiCatalog {
                             val handle=if(node.has("bind")) value(state,node.getString("bind")) else node.get("resourceId")
                             require(handle is String && ((node.has("bind") && handle.isEmpty()) || handle.matches(Regex("[0-9a-f]{64}")))) {"Images need an opaque resource handle."}
                         }
-                        if(node.has("fit")) require(node.get("fit") is String && node.getString("fit") in setOf("fit","crop"))
+                        if(node.has("fit")) require(node.get("fit") is String && node.getString("fit") in setOf("fit","crop","width"))
                     }
                 }
                 "video" -> if (!schemaOnly) {

@@ -53,10 +53,10 @@ internal class ScriptedPhraseEnd : PhraseEnd {
 
 /**
  * Scripted parts of the engine on the phone: the recognizer gives the next text of [heard] for each stretch, and the voice makes
- * [sentenceMs] of 24 kHz sound for each sentence in 100 ms pieces, one piece each [pieceMs]. [spoken] keeps each sentence that the voice
- * started, in order, and [speakers] the Silero speaker of each.
+ * [sentenceMs] of 24 kHz sound for each sentence, or [charMs] for each character when that is longer, in 100 ms pieces, one piece each
+ * [pieceMs]. [spoken] keeps each sentence that the voice started, in order, and [speakers] the Silero speaker of each.
  */
-internal class ScriptedParts(private val sentenceMs: Int = 600, private val pieceMs: Long = 10) : PhoneParts {
+internal class ScriptedParts(private val sentenceMs: Int = 600, private val pieceMs: Long = 10, private val charMs: Int = 0) : PhoneParts {
     val heard = LinkedBlockingQueue<String>()
     val spoken = CopyOnWriteArrayList<String>()
     /** Each wait phrase of [WAIT_PHRASES] that the voice made, in order. Its sound is [WAIT_PHRASE_MS] of [waitMark] samples. */
@@ -79,7 +79,7 @@ internal class ScriptedParts(private val sentenceMs: Int = 600, private val piec
         if (modelText && com.alpha.assistant.voice.SileroText.prepare(com.alpha.assistant.voice.SileroText.numbers(sentence)) == null) return
         spoken += sentence
         speakers += speaker
-        repeat(sentenceMs / 100) { Thread.sleep(pieceMs); chunk(ShortArray(voiceRate / 10) { 1_000 }) }
+        repeat(maxOf(sentenceMs, charMs * sentence.length) / 100) { Thread.sleep(pieceMs); chunk(ShortArray(voiceRate / 10) { 1_000 }) }
     }
     override fun close() { closes.incrementAndGet() }
 }

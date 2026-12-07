@@ -45,7 +45,7 @@ internal object StoreViews {
         val definition = JSONObject().put("formatVersion", 3).put("title", title).put("description", (view.line[language] ?: subject?.line).orEmpty().take(500))
             .put("capabilities", JSONArray()).put("stateSchema", JSONObject().put("ready", "boolean")).put("initialState", JSONObject().put("ready", true))
             .put("ui", JSONObject().put("type", "column").put("children", JSONArray().put(JSONObject().put("type", "image").put("assetSlot", SLOT)
-                .put("text", title).put("fit", "fit"))))
+                .put("text", title).put("fit", "width"))))
             .put("source", "return {state:input.state};").put("appLanguage", language)
             .put(GeneratedImage.FIELD, JSONArray().put(image.json()))
         return ToolSpec.parsePersisted(definition.toString())

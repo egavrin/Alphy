@@ -801,8 +801,6 @@ internal class LiveVoiceBridge(
     }
 
     override fun delegation(id: String, request: String) {
-        // A6: a question of the walk gets its answer on a hand-off too, and the walk waits for the continue command.
-        storeAnswer(request)
         pauseStore()
         // A new hand-off stops a walk (decision 14).
         narrator.stop(WalkStop.ANSWER)
@@ -812,6 +810,8 @@ internal class LiveVoiceBridge(
         model.cancelFollow()
         // K3: the hand-off is the end of the phrase, so the 1000 ms timer stops, and the hand-off gets the one answer.
         phraseJob?.cancel(); phraseJob = null
+        // A6: the answer to a question of the walk on a hand-off: the record keeps it, and the walk goes on with no routing call.
+        if (request.isNotBlank() && storeAnswer(id, request)) { turn?.acted = true; return }
         // Rule 7: the hand-off of an approval or rejection turn gets the rule-5 text, and the chat saves nothing.
         answered?.takeIf { spokenAnswer(request) == it.first }?.let { answered = null; session.commentary(id, it.second); return }
         // K3, Assumption: a hand-off of a turn that the host already answered gets an empty append and no routing call.
@@ -1209,13 +1209,23 @@ internal class LiveVoiceBridge(
     /** K2: one scene item for the stepped scene on the stage. A new or changed scene deletes the old item first. With no stepped scene, none. */
     private fun syncSceneItem() {
         if (!session.classifierOn) return
+        // A store walk is the scene while it runs: its items are the steps, so the commands of the steps are asked as for a stepped scene.
+        val walk = store?.takeIf { it.begun && !it.done }
         val record = model.stageToolId?.let { id -> model.tools.tools.find { it.id == id } }
-        val text = record?.takeIf { !model.tools.narrationPending(it.id) }?.let(::sceneText)
+        val text = if (walk != null) storeSceneText(walk) else record?.takeIf { !model.tools.narrationPending(it.id) }?.let(::sceneText)
+        val owner = walk?.key ?: record?.id
         // Another scene with the same text still replaces the item, as K2 asks.
-        if (text == sceneItemText && (text == null || record?.id == sceneItemTool)) return
+        if (text == sceneItemText && (text == null || owner == sceneItemTool)) return
         sceneItem?.let(session::deleteItem)
-        sceneItem = null; sceneItemText = text; sceneItemTool = record?.id?.takeIf { text != null }
+        sceneItem = null; sceneItemText = text; sceneItemTool = owner?.takeIf { text != null }
         sceneItemCreate = text?.let(session::createItem)
+    }
+
+    /** The scene text of K2 for a store walk: each item as a step, with the title of its subject as the label. */
+    private fun storeSceneText(walk: StoreWalk): String {
+        fun title(item: StoreWalk.Item) = walk.pack.subject(item.subject)?.title ?: item.subject
+        val steps = walk.items.mapIndexed { index, item -> "${index + 1}. ${title(item)}: ${item.sentence}" }
+        return "На экране сцена «${title(walk.items.first())}». Шаги сцены:\n" + steps.joinToString("\n")
     }
 
     /** The scene text of K2: the title, then each step as number, label, and narration sentence, with no line about the present step. */
@@ -1301,6 +1311,7 @@ internal class LiveVoiceBridge(
 
     /** The stopped reply goes on: the cut sentence sounds again, and the stopped walk goes on from the shown step to the last one (Alpha 55). */
     override fun replyResumed(cut: List<String>) {
+        store?.takeIf { it.paused && !it.done && stoppedWalk == it.key }?.let { walk -> stoppedWalk = null; resumeStore(walk, cut); return }
         val toolId = stoppedWalk?.takeIf { it == stageToolId }
         stoppedWalk = null
         // A stop before the press of a step keeps the sentences of its line in the cut, so no sentence of that line is sent twice.
@@ -1350,6 +1361,7 @@ internal class LiveVoiceBridge(
         walk.begun = true
         narrator.stop(WalkStop.ANSWER)
         sceneWaits = null
+        syncSceneItem()
         segment(walk, 1, say)
     }
 
@@ -1443,14 +1455,14 @@ internal class LiveVoiceBridge(
         segment(walk, k + 1) { session.thinking(it) }
     }
 
-    /** A6: the answer to the question of the walk came with a hand-off: the record keeps it, and the walk goes on at the continue command. */
-    private fun storeAnswer(words: String) {
-        val walk = store ?: return
-        val k = walk.asking ?: return
+    /** A6: the answer to the question of the walk came with the hand-off [id]: the record keeps it, and the walk goes on. True when it took it. */
+    private fun storeAnswer(id: String, words: String): Boolean {
+        val walk = store ?: return false
+        val k = walk.asking ?: return false
         walk.asking = null
         walk.note { it.copy(answers = it.answers + words.trim()) }
-        walk.paused = true
-        walk.resumeAt = k + 1
+        segment(walk, k + 1) { session.commentary(id, it) }
+        return true
     }
 
     /**
@@ -1474,17 +1486,35 @@ internal class LiveVoiceBridge(
     private fun storeContinue(turn: PersonTurn, handOff: String?, words: String): Boolean {
         val walk = store?.takeIf { it.paused && !it.done } ?: return false
         val command = turn.pieces.lastOrNull()?.let(inputAnswers::get)?.answers?.find { it.name == LiveProtocol.USER_COMMAND }
-        if (command == null || command.choice != "continue" || command.confidence < COMMAND_MIN) return false
+        if (command == null || command.choice !in setOf("continue", "next") || command.confidence < COMMAND_MIN) return false
         turn.command = true
-        walk.pendingWait?.let { k -> walk.pendingWait = null; walk.note { it.copy(waits = it.waits + "$k:continue") } }
+        walk.pendingWait?.let { k -> walk.pendingWait = null; walk.note { it.copy(waits = it.waits + "$k:${command.choice}") } }
         val say = answer(turn, handOff, words)
-        segment(walk, walk.resumeAt) { say(it, it.removePrefix(LiveProtocol.MARK)) }
+        // next goes on after the shown item, and continue at the item of the pause (the same step after a question).
+        val from = if (command.choice == "next") maxOf(walk.resumeAt, walk.shown + 1) else walk.resumeAt
+        segment(walk, from) { say(it, it.removePrefix(LiveProtocol.MARK)) }
         return true
+    }
+
+    /**
+     * The stopped store walk goes on after «Продолжай» (Alpha 55 for a store walk): the cut sentence sounds again, so a cut item goes on with the
+     * item after it, or with its question or wait at the end of its segment.
+     */
+    private fun resumeStore(walk: StoreWalk, cut: List<String>) {
+        val k = walk.resumeAt
+        walk.paused = false
+        val said = SileroText.sentences(walk.item(k).sentence, words = false).any { it in cut }
+        when {
+            !said -> segment(walk, k) { session.thinking(it) }
+            k == walk.segmentEnd(walk.segment) -> segmentEnded(walk)
+            else -> segment(walk, k + 1) { session.thinking(it) }
+        }
     }
 
     /** The walk ended (A7): the links of its last subject are the options of its next step, else the ideas path runs. */
     private fun finishStore(walk: StoreWalk) {
         walk.done = true
+        syncSceneItem()
         val links = walk.linkOptions()
         if (links.isNotEmpty()) due?.takeIf { it.messageId == walk.messageId }?.links = links
         sendDue()

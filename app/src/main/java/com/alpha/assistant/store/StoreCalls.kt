@@ -27,6 +27,7 @@ $RETELL_MARK for one listener, in a spoken talk with Alphy. The user turn holds 
 Return a JSON object {"steps": ["...", "..."]} with exactly $count strings, one for each step, in the same order and in the language of the steps.
 Each string tells the thought of its step to this listener in 1 to 3 short spoken sentences: the words of this listener, the comparisons and the questions of the rules below.
 Use only the facts of the step texts: add no fact, number, name, place, or cause that they do not hold. Leave a detail out before you bend a fact.
+Each sentence states a fact or a link of its own step: say nothing about the picture, the story, or the lesson itself, promise no later detail, and do not repeat a sentence of an earlier step.
 A step text that links two subjects keeps its link. A Russian text addresses the person with «ты». Write no list marks and no markup.
 ${telling.ifBlank { "Tell it for a curious adult." }}
 """.trim()
@@ -99,7 +100,10 @@ Use only the ids of the lists. Choose the start, the subjects, and their order t
 
     private suspend fun ask(provider: ChatProvider, key: String, request: CloudRequest, session: CloudSession): String? = try {
         var text: String? = null
-        provider.respond(key, request, session) { event -> if (event is CloudEvent.RoundComplete) text = event.text }
+        // The store answer runs on the main thread, and the provider does blocking network work.
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            provider.respond(key, request, session) { event -> if (event is CloudEvent.RoundComplete) text = event.text }
+        }
         text
     } catch (cancel: CancellationException) {
         throw cancel

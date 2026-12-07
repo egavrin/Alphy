@@ -32,13 +32,17 @@ internal object StoreFixtures {
     val DECK_STEPS = listOf("Настил моста лежит на балках.", "Положи груз на настил и посмотри, как он прогнётся.", "Запомни: балка гнётся под грузом.")
     const val ASK = "Что держит арку?"
 
-    private fun picture(color: Int, format: Bitmap.CompressFormat = Bitmap.CompressFormat.PNG): ByteArray {
-        val bitmap = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+    /** The color of the large picture (1600×1200), which [pack] with pictures shows for the side of the arch. */
+    val BIG_COLOR = Color.rgb(150, 90, 180)
+    val ARCH_COLOR = Color.rgb(200, 120, 60)
+
+    private fun picture(color: Int, format: Bitmap.CompressFormat = Bitmap.CompressFormat.PNG, width: Int = 320, height: Int = 240): ByteArray {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
         return ByteArrayOutputStream().also { bitmap.compress(format, 100, it) }.toByteArray()
     }
 
     val files: Map<String, ByteArray> by lazy {
-        mapOf("arch.png" to picture(Color.rgb(200, 120, 60)), "side.png" to picture(Color.rgb(90, 140, 200)),
+        mapOf("arch.png" to picture(ARCH_COLOR), "big.png" to picture(BIG_COLOR, width = 1600, height = 1200), "side.png" to picture(Color.rgb(90, 140, 200)),
             "cable.png" to picture(Color.rgb(60, 160, 90)), "stone.webp" to picture(Color.GRAY, Bitmap.CompressFormat.WEBP_LOSSLESS),
             "scene.js" to SCENE.toByteArray())
     }
@@ -56,19 +60,22 @@ internal object StoreFixtures {
     private fun subject(id: String, title: String, line: String, score: Double?, steps: List<JSONObject>) =
         JSONObject().put("id", id).put("title", title).put("line", line).put("score", score ?: JSONObject.NULL).put("steps", JSONArray(steps))
 
-    private fun picture(id: String, subject: String, name: String, file: String) = JSONObject().put("id", id).put("subject", subject).put("kind", "picture")
-        .put("names", JSONObject().put("ru", JSONArray(listOf(name)))).put("line", JSONObject().put("ru", name)).put("actions", JSONArray())
-        .put("waits", JSONObject.NULL).put("files", JSONArray(listOf(file(file))))
+    private fun picture(id: String, subject: String, name: String, file: String, waits: String? = null) = JSONObject().put("id", id).put("subject", subject)
+        .put("kind", "picture").put("names", JSONObject().put("ru", JSONArray(listOf(name)))).put("line", JSONObject().put("ru", name)).put("actions", JSONArray())
+        .put("waits", waits ?: JSONObject.NULL).put("files", JSONArray(listOf(file(file))))
 
     /**
      * The pack: the arch (three steps over two pictures, the second step asks when [ask]), the cable bridge, and the deck with a scene step that
      * waits. [links] keeps the links: the arch needs the cable bridge (l1), and the cable bridge feeds the deck (l2). [extra] adds a step with
-     * an absent card for the record of [PackCheck].
+     * an absent card for the record of [PackCheck]. With [pictures], the deck view is a picture whose wait no scene ends, for an emulator with
+     * no 3D, and the side of the arch is a large picture (1600×1200) beside the small ones (320×240). With [archWait], the second
+     * step of the arch waits for the state field of its picture, which no scene sets.
      */
-    fun pack(ask: Boolean = false, links: Boolean = true, extra: Boolean = false, wait: Boolean = true): String {
+    fun pack(ask: Boolean = false, links: Boolean = true, extra: Boolean = false, wait: Boolean = true, pictures: Boolean = false,
+        archWait: Boolean = false): String {
         val arch = subject(ARCH, "Арочный мост", "Почему арка держит мост", 0.72, listOfNotNull(
             step("s1", ARCH_STEPS[0], listOf("c1"), ARCH_PICTURE),
-            step("s2", ARCH_STEPS[1], listOf("c1", "c2"), ARCH_SIDE, ask = ask),
+            step("s2", ARCH_STEPS[1], listOf("c1", "c2"), ARCH_SIDE, ask = ask, wait = archWait),
             step("s9", "Лишний шаг.", listOf("c404"), null).takeIf { extra },
             step("s3", ARCH_STEPS[2], listOf("c2"), null)))
         val cable = subject(CABLE, "Вантовый мост", "Как тросы держат мост", null, listOf(
@@ -87,15 +94,16 @@ internal object StoreFixtures {
             .put("scene", JSONObject().put("contract", 1).put("code", "scene.js")
                 .put("textures", JSONArray(listOf(JSONObject().put("slot", "stone").put("file", "stone.webp").put("width", 320).put("height", 240))))
                 .put("data", JSONArray()))
+            .takeUnless { pictures } ?: picture(DECK_SCENE, DECK, "настил", "stone.webp", waits = WAITS)
         return JSONObject().put("subjects", JSONArray(listOf(arch, cable, deck)))
             .put("cards", JSONArray(listOf(card("c1", ARCH), card("c2", ARCH), card("c3", CABLE), card("c4", DECK))))
             .put("links", JSONArray(if (!links) emptyList() else listOf(link("l1", ARCH, CABLE, "needs", "c3", CABLE), link("l2", CABLE, DECK, "feeds", "c4", DECK))))
-            .put("views", JSONArray(listOf(picture(ARCH_PICTURE, ARCH, "арка", "arch.png"), picture(ARCH_SIDE, ARCH, "арка сбоку", "side.png"),
+            .put("views", JSONArray(listOf(picture(ARCH_PICTURE, ARCH, "арка", "arch.png"), picture(ARCH_SIDE, ARCH, "арка сбоку", if (pictures) "big.png" else "side.png", waits = WAITS.takeIf { archWait }),
                 picture(CABLE_PICTURE, CABLE, "ванты", "cable.png"), scene))).toString()
     }
 
     /** The pack of one subject alone, as the store answers the title of a linked subject. */
-    fun only(subject: String): String = JSONObject(pack()).also { root ->
+    fun only(subject: String, pictures: Boolean = false): String = JSONObject(pack(pictures = pictures)).also { root ->
         val subjects = root.getJSONArray("subjects")
         root.put("subjects", JSONArray((0 until subjects.length()).map(subjects::getJSONObject).filter { it.getString("id") == subject }))
         root.put("links", JSONArray())
