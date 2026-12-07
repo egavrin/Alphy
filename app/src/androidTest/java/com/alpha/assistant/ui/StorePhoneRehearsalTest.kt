@@ -91,19 +91,24 @@ class StorePhoneRehearsalTest {
         }
     }
 
-    /** The scripted chat: a store question takes the arch, each other request gets a plain answer, and a retell says «Смотри: <text>». */
+    /**
+     * The scripted chat: a store question takes the arch, the lesson question takes the lesson with the route star, sun, leaf, each other request
+     * gets a plain answer, and a retell says «Смотри: <text>» for a Russian text and keeps a text in another language, as a model can do.
+     */
     private val talk = object : ChatProvider {
         override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
             if (answerNoTemplate(request, emit)) return
             if (request.generationStage != null || request.follow) return
             val text = when {
                 request.systemInstructions.startsWith(StoreCalls.RETELL_MARK) ->
-                    JSONObject().put("steps", JSONArray(request.turns.single().text.removePrefix("STEPS:\n").lines().map { told(it.substringAfter(". ")) })).toString()
-                request.systemInstructions.startsWith(StoreCalls.ROUTE_MARK) -> "{}"
+                    JSONObject().put("steps", JSONArray(request.turns.single().text.removePrefix("STEPS:\n").lines().map { it.substringAfter(". ").let { text ->
+                        if (CYRILLIC.containsMatchIn(text)) told(text) else text } })).toString()
+                request.systemInstructions.startsWith(StoreCalls.ROUTE_MARK) -> LESSON_ROUTE
                 else -> {
                     val words = request.decisionContext?.originalUserTurn?.text.orEmpty()
                     routed += words
-                    val view = (ChatToolReply.STORE + ARCH).takeIf { words == ARCH_QUESTION && request.views.any { it.id == ChatToolReply.STORE + ARCH } }
+                    val view = when (words) { ARCH_QUESTION -> ChatToolReply.STORE + ARCH; LESSON_QUESTION -> ChatToolReply.LESSON; else -> null }
+                        ?.takeIf { id -> request.views.any { it.id == id } }
                     if (view == null) JSONObject(chatDecision("answer", OTHER_ANSWER)).put("show", false).put("family", "explain").toString()
                     else JSONObject(chatDecision("screen", "Сейчас расскажу.", "The thing")).put("show", true).put("family", "explain").put("view", view).toString()
                 }
@@ -219,7 +224,45 @@ class StorePhoneRehearsalTest {
         }
     }
 
+    /**
+     * A8 on the phone, as the real store gives a lesson: three subjects of five steps, an ask in the first, and link claims in English that the
+     * retell keeps. The walk tells each subject to the end, the answer at the ask goes on with no routing call, the stage shows the picture of
+     * a subject whose first step shows nothing, and «Продолжай» after a question in the middle returns to the lesson.
+     */
+    @Test fun aLessonOfThreeSubjectsWalksToTheEnd() {
+        store.answer = { StoreFixtures.lesson() }
+        phone { model ->
+            audio.say(parts, LESSON_QUESTION)
+            waitHeard(StoreFixtures.LESSON_ASK)
+            quiet(model)
+            audio.say(parts, NOT_KNOWN)
+            waitHeard(told(StoreFixtures.lessonStep("Солнце", 1)))
+            robot.waitUntil(10_000) { stageTitle(model) == "Солнце" }
+            waitHeard(told(StoreFixtures.lessonStep("Солнце", 2)))
+            audio.say(parts, "Алфи, $OTHER_QUESTION")
+            waitHeard(OTHER_ANSWER)
+            quiet(model)
+            audio.say(parts, "Продолжай")
+            waitHeard(told(StoreFixtures.lessonStep("Лист", 5)))
+            for (title in listOf("Звезда", "Солнце", "Лист")) for (n in 1..5) assertTrue("$title $n", heard(told(StoreFixtures.lessonStep(title, n))) > 0)
+            val record = checkNotNull(StoreLog.last)
+            assertEquals("lesson", record.mode)
+            assertEquals(listOf(StoreFixtures.STAR, StoreFixtures.SUN, StoreFixtures.LEAF), record.subjects)
+            assertEquals(listOf(NOT_KNOWN), record.answers)
+            // The record keeps each card by its subject: both cards c1 of the star and of the sun.
+            assertTrue(record.cards.toString(), listOf(StoreFixtures.STAR, StoreFixtures.SUN).all { s -> record.cards.any { it.second.endsWith("/$s/c1") } })
+            assertTrue(record.views.toString(), record.views.containsAll(StoreFixtures.LESSON_VIEWS))
+            assertEquals(routed.toString(), 2, routed.size)
+            assertTrue(routed.toString(), routed[0] == LESSON_QUESTION && "тросы" in routed[1])
+        }
+    }
+
     private companion object {
+        const val LESSON_QUESTION = "Проведи урок: путь света от звезды до листа"
+        const val NOT_KNOWN = "Не знаю, расскажи дальше"
+        val CYRILLIC = Regex("[А-Яа-яЁё]")
+        val LESSON_ROUTE = JSONObject().put("route", JSONArray(listOf(JSONObject().put("subject", StoreFixtures.STAR).put("via", JSONObject.NULL),
+            JSONObject().put("subject", StoreFixtures.SUN).put("via", "l1"), JSONObject().put("subject", StoreFixtures.LEAF).put("via", "l2")))).toString()
         const val ARCH_QUESTION = "Почему арочный мост не падает?"
         const val OTHER_QUESTION = "а из чего делают тросы?"
         const val OTHER_ANSWER = "Тросы делают из стальных проволок."

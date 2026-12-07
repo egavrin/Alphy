@@ -95,6 +95,8 @@ internal class ContentStoreClient(private val base: String, private val cache: F
     companion object {
         const val CONNECT_MS = 2_000L
         const val PACK_MS = 3_000L
+        /** The question of the pack that warms the store when the voice mode starts (one subject). */
+        const val WARM = "урок"
         const val FILE_MS = 8_000L
         const val LIMIT = 12
         const val MAX_FILE = 2 * 1024 * 1024

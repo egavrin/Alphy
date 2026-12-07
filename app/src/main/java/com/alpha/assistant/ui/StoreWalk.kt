@@ -64,6 +64,9 @@ internal class StoreWalk(val messageId: String, val conversationId: String, val 
     /** The state field that the step [index] waits for, or null (A6). PackCheck keeps a wait only with a view that names it. */
     fun waits(index: Int): String? = item(index).step?.takeIf { it.wait }?.show?.let { pack.view(it.view)?.waits }
 
+    /** The view that item [index] shows ([viewAt] of the companion). */
+    fun viewAt(index: Int) = viewAt(pack, items, index)
+
     /** The record with one more told item, view, or link, written to the log (A9). */
     fun note(change: (StoreRecord) -> StoreRecord) { record = change(record); StoreLog.put(record) }
 
@@ -75,9 +78,25 @@ internal class StoreWalk(val messageId: String, val conversationId: String, val 
         fun items(pack: StorePack, route: List<RouteCheck.Item>): List<Item> = route.flatMap { stop ->
             val subject = pack.subject(stop.subject) ?: return@flatMap emptyList()
             val link = stop.via?.let(pack::link)
-            listOfNotNull(link?.let { Item(subject.id, null, it, pack.card(it.claim)?.text.orEmpty()) }) +
+            listOfNotNull(link?.let { Item(subject.id, null, it, pack.card(it.claimSubject, it.claim)?.text.orEmpty()) }) +
                 subject.steps.map { Item(subject.id, it, null, it.text) }
         }
+
+        /**
+         * The view that item [index] of [items] shows: the view of its step, else at the first item of a subject the first view of that subject
+         * (its first step view, else its first view in the pack), so the picture and the title change with the subject. Else null: the stage keeps
+         * the view before.
+         */
+        fun viewAt(pack: StorePack, items: List<Item>, index: Int): String? {
+            val item = items[index - 1]
+            item.step?.show?.view?.let { return it }
+            if (index > 1 && items[index - 2].subject == item.subject) return null
+            return firstView(pack, item.subject)
+        }
+
+        /** The view of the first step with a view of [subject], else the first view of the subject, or null. */
+        fun firstView(pack: StorePack, subject: String): String? =
+            pack.subject(subject)?.steps?.firstNotNullOfOrNull { it.show?.view } ?: pack.views.firstOrNull { it.subject == subject }?.id
 
         /** The entry of a store subject in an offer and in the routing views: never a catalog id, because a catalog id has no colon. */
         const val ENTRY = com.alpha.assistant.cloud.ChatToolReply.STORE

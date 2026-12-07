@@ -2,7 +2,7 @@
 # Records one lesson of the Content Store on an emulator: screenrecord pieces (each stops at 180 s) while run.py live-check plays
 # LiveStoreLessonTest, then the pieces joined into evidence/alphy-ui/<label>/lesson.mp4 beside the record of the run.
 # Usage: ALPHY_AI_PROVIDER=openai tools/compose_acceptance/record-lesson.sh SERIAL LABEL [--extra KEY=VALUE ...]
-# The extras go to the test: storeAddress, storeLines, listener (see LiveStoreLessonTest).
+# The extras go to the test: storeAddress, storeLines, storeListener (see LiveStoreLessonTest).
 set -euo pipefail
 serial=$1 label=$2
 shift 2

@@ -1373,7 +1373,8 @@ internal class LiveVoiceBridge(
         if (from > walk.items.size) return finishStore(walk)
         walk.paused = false; walk.segment = from
         val end = walk.segmentEnd(from)
-        val narration = SceneNarration(true, (1..end).associateWith { walk.item(it).sentence }, null)
+        // A sentence that the voice cannot say (an English card for the Russian voice) would end the walk: its item shows with no sentence.
+        val narration = SceneNarration(true, (1..end).associateWith { walk.item(it).sentence }.filterValues(session::sayable), null)
         val first = narrator.rest(walk.key, (1..end).map(Int::toString), narration, from - 1)
             ?: return Unit.also { android.util.Log.w("AlphyStore", "the walk has no sayable sentence at $from") }
         say(spoken(LiveProtocol.MARK, first))
@@ -1383,18 +1384,20 @@ internal class LiveVoiceBridge(
     private suspend fun showStore(walk: StoreWalk, index: Int): Boolean {
         walk.shown = index
         walk.note { record -> record.copy(steps = (1..index).count { walk.item(it).step != null }) }
-        val show = walk.item(index).step?.show ?: return true
-        val toolId = walk.views[show.view] ?: try {
-            model.openStoreView(walk.pack, show.view, walk.language, walk.conversationId) { store === walk }.id.also { walk.views[show.view] = it }
+        // A5: the view of the step, or the first view of a subject that starts here (its title and picture change with the subject).
+        val view = walk.viewAt(index) ?: return true
+        val toolId = walk.views[view] ?: try {
+            model.openStoreView(walk.pack, view, walk.language, walk.conversationId) { store === walk }.id.also { walk.views[view] = it }
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (failure: Exception) {
-            android.util.Log.w("AlphyStore", "${show.view}: view ${(failure as? com.alpha.assistant.store.StoreFailure)?.kind ?: failure.javaClass.simpleName}")
+            android.util.Log.w("AlphyStore", "$view: view ${(failure as? com.alpha.assistant.store.StoreFailure)?.kind ?: failure.javaClass.simpleName}")
             return true
         }
         if (store !== walk) return true
-        if (show.view !in walk.record.views) walk.note { it.copy(views = it.views + show.view) }
+        if (view !in walk.record.views) walk.note { it.copy(views = it.views + view) }
         stageToolId = toolId
+        val show = walk.item(index).step?.show ?: return true
         val action = show.action ?: return true
         val control = withTimeoutOrNull(STEP_PRESS_MS) {
             var found: ShownControl? = null

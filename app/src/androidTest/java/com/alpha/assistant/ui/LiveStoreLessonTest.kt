@@ -36,7 +36,7 @@ import org.junit.Test
  *
  * Arguments (`run.py live-check --extra KEY=VALUE`): `storeAddress`, the base of a real store (default: the fake store of the bridges on
  * loopback, with pictures only); `storeLines`, base64url of UTF-8 lines (the first is the request; each later line is said after [QUIET_MS]
- * of quiet, such as the answer to a question of the walk, «Продолжай» at a wait, or «Давай» to an offer); `listener`, a [Listener] name.
+ * of quiet, such as the answer to a question of the walk, «Продолжай» at a wait, or «Давай» to an offer); `storeListener`, a [Listener] name (the runner reads `listener` itself).
  * It writes store-record.json and lesson.json to live-check/<run id>, and it stops at [CAP] HTTP calls of the chat model. The idea call and
  * the next-step decision use their own client with the saved account key, and [CAP] does not count them.
  */
@@ -59,7 +59,7 @@ class LiveStoreLessonTest {
             VoiceSettings(fixture.context, fixture.voiceStore).apply {
                 listenWay = ListenWay.ALWAYS
                 appListening = false
-                listener = arguments.getString("listener")?.let(Listener::valueOf) ?: Listener.CHILD_7_10
+                listener = arguments.getString("storeListener")?.let(Listener::valueOf) ?: Listener.CHILD_7_10
                 storeAddress = arguments.getString("storeAddress") ?: checkNotNull(fake).base
             }
             val cloud = CloudChatProvider({ account }, Endpoints.PRODUCTION, chatModel = { checkNotNull(model) },

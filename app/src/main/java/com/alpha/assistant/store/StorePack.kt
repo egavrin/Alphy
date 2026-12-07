@@ -34,7 +34,8 @@ internal data class StorePack(val subjects: List<Subject>, val cards: List<Card>
 
     fun subject(id: String) = subjects.find { it.id == id }
     fun view(id: String) = views.find { it.id == id }
-    fun card(id: String) = cards.find { it.id == id }
+    /** The card [id] of [subject]: a card id is unique only inside its subject, so a step names the cards of its subject, and a link the card of its claim subject. */
+    fun card(subject: String, id: String) = cards.find { it.subject == subject && it.id == id }
     fun link(id: String) = links.find { it.id == id }
     /** The links of [subject] to another subject of the pack, in either direction. */
     fun linksOf(subject: String) = links.filter { it.from == subject || it.to == subject }
@@ -111,11 +112,11 @@ internal object PackCheck {
     }
 
     fun check(pack: StorePack): Pair<StorePack, Dropped> {
-        val cards = pack.cards.mapTo(HashSet()) { it.id }
+        val cards = pack.cards.mapTo(HashSet()) { it.subject to it.id }
         var steps = 0; var shows = 0; var waits = 0
         val subjects = pack.subjects.map { subject ->
             subject.copy(steps = subject.steps.mapNotNull { step ->
-                if (!cards.containsAll(step.cards)) { steps++; return@mapNotNull null }
+                if (!step.cards.all { (subject.id to it) in cards }) { steps++; return@mapNotNull null }
                 val view = step.show?.let { pack.view(it.view) }
                 val show = step.show?.takeIf { view != null && (it.action == null || view.actions.any { action -> action.id == it.action }) }
                 if (step.show != null && show == null) shows++
@@ -126,7 +127,7 @@ internal object PackCheck {
         }
         val kept = subjects.filter { it.steps.isNotEmpty() }
         val ids = kept.mapTo(HashSet()) { it.id }
-        val links = pack.links.filter { it.from in ids && it.to in ids && it.from != it.to && it.claim in cards && it.kind in StorePack.KINDS }
+        val links = pack.links.filter { it.from in ids && it.to in ids && it.from != it.to && (it.claimSubject to it.claim) in cards && it.kind in StorePack.KINDS }
         return pack.copy(subjects = kept, links = links) to
             Dropped(steps, shows, pack.links.size - links.size, waits, subjects.size - kept.size)
     }

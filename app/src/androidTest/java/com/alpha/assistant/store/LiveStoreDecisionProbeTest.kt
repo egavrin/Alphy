@@ -77,7 +77,7 @@ class LiveStoreDecisionProbeTest {
                     .put("routeFaults", route?.second ?: if (view == ChatToolReply.LESSON) 2 else 0)
                 val subject = view.removePrefix(ChatToolReply.STORE).takeIf { pack.subject(it) != null } ?: pack.subjects.first().id
                 val items = StoreWalk.items(pack, route?.first ?: listOf(RouteCheck.Item(subject, null)))
-                val told = runBlocking { StoreCalls.retell(provider, account.key, items.map { it.sentence }, "", CloudSession(priority = true)) }
+                val told = runBlocking { StoreCalls.retell(provider, account.key, items.map { it.sentence }, "", language, CloudSession(priority = true)) }
                 row.put("retold", told != null).put("told", told?.let(::JSONArray) ?: JSONObject.NULL)
             }
             JSONObject().put("httpCalls", calls).put("rows", rows).toString()

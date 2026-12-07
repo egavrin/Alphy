@@ -185,7 +185,7 @@ private const val PHOTO_WAIT_MS = 8_000L
 /** The idea call of a next step gives nothing after this time (next-step design 11). */
 private const val IDEAS_MS = 15_000L
 /** A5: the longest wait of the routing call for the pack of the Content Store, from the start of its request. A later pack lists nothing. */
-private const val PACK_WAIT_MS = 500L
+private const val PACK_WAIT_MS = 1_500L
 /** The decision of a next step waits at most this long for the idea call, then goes on with no ideas (review focus of the plan). */
 private const val IDEAS_WAIT_MS = 3_000L
 /** The earlier spoken turns of the idea call, and the strongest interests and the views of each that are interest candidates. */
@@ -426,6 +426,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         liveBridge = LiveVoiceBridge(this, liveVoice, assistantInvocation, capture, voiceApproval).also { it.start(firstSpeech) }
         // The search of the library loads the embedding model and the vectors of the catalog now, so a spoken screen does not wait for them (stage 6, S5).
         LibrarySearch.warm(getApplication())
+        // A4: one pack of one subject warms the connection and the store, so the first pack of the talk is not cold.
+        storeClient()?.let { client -> viewModelScope.launch(Dispatchers.IO) { client.pack(ContentStoreClient.WARM, "ru", limit = 1) } }
     }
 
     /**
@@ -631,6 +633,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         request.pack = viewModelScope.async(Dispatchers.IO) {
             client.pack(question, scriptLanguage(question))?.let(PackCheck::check).also {
                 request.packMs = android.os.SystemClock.elapsedRealtime() - started
+                android.util.Log.i("AlphyStore", "pack in ${request.packMs} ms")
                 if (it == null) android.util.Log.w("AlphyStore", "pack failed: ${client.lastFailure}")
                 else if (it.second.total > 0) android.util.Log.i("AlphyStore", "pack drops ${it.second}")
             }
@@ -652,14 +655,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     /** The subject of a pack with the highest score, else the first one: the live answer after a failed route (A8) or a renamed offer (A7). */
     private fun bestSubject(pack: StorePack) = pack.subjects.maxByOrNull { it.score ?: 0.0 } ?: pack.subjects.first()
 
-    /** The view of the first step with a view of [subject], else the first view of the subject, or null. */
-    private fun firstView(pack: StorePack, subject: String): String? =
-        pack.subject(subject)?.steps?.firstNotNullOfOrNull { it.show?.view } ?: pack.views.firstOrNull { it.subject == subject }?.id
-
     /** F1 for a subject of the Content Store: its first view opens beside the routing call, or null when the pack or the view fails. */
     private suspend fun storeFirstView(request: Active, view: String, language: String, conversationId: String, canCommit: () -> Boolean): ToolRecord? {
         val pack = request.pack?.takeIf { it.isCompleted }?.await()?.first ?: return null
-        val id = firstView(pack, view.removePrefix(ChatToolReply.STORE)) ?: return null
+        val id = StoreWalk.firstView(pack, view.removePrefix(ChatToolReply.STORE)) ?: return null
         return openStoreView(pack, id, language, conversationId, canCommit)
     }
 
@@ -705,25 +704,27 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val subject = view.removePrefix(ChatToolReply.STORE).takeIf { pack.subject(it) != null } ?: bestSubject(pack).id
         if (view == ChatToolReply.LESSON && route == null) faults = 2
         val items = StoreWalk.items(pack, route ?: listOf(RouteCheck.Item(subject, null)))
-        val firstId = items.firstNotNullOfOrNull { it.step?.show?.view } ?: firstView(pack, items.first().subject) ?: return no("no view")
+        val firstId = StoreWalk.viewAt(pack, items, 1) ?: return no("no view")
         // A hand-off keeps no generating status (the voice would say its wait line). A follow message is complete from its start, so the
         // bridge reads its end only after a generating status, as for each other follow screen.
         if (follow != null) updateMessage(request, messageId, persist = false) { it.copy(status = "generating") }
         // The first view and the retell call run together: the view shows while the call fits the texts.
+        var viewMs = 0L
         val opened = viewModelScope.async {
-            early ?: try { openStoreView(pack, firstId, language, request.conversationId, canCommit).also { bridge.showScene(messageId, it.id) } }
+            (early ?: try { openStoreView(pack, firstId, language, request.conversationId, canCommit).also { bridge.showScene(messageId, it.id) } }
                 catch (cancel: CancellationException) { throw cancel }
-                catch (failure: Exception) { android.util.Log.w("AlphyStore", "$firstId: view ${(failure as? StoreFailure)?.kind ?: failure.javaClass.simpleName}", failure); null }
+                catch (failure: Exception) { android.util.Log.w("AlphyStore", "$firstId: view ${(failure as? StoreFailure)?.kind ?: failure.javaClass.simpleName}", failure); null })
+                .also { viewMs = android.os.SystemClock.elapsedRealtime() - request.startedAt }
         }
-        val told = StoreCalls.retell(provider, key, items.map { it.sentence }, telling.await(), request.session)
+        val told = StoreCalls.retell(provider, key, items.map { it.sentence }, telling.await(), language, request.session)
         val record = opened.await() ?: return no("the first view failed")
-        val viewMs = android.os.SystemClock.elapsedRealtime() - request.startedAt
         val walkItems = told?.let { items.zip(it) { item, text -> item.copy(sentence = text) } } ?: items
         val mode = if (route != null) "lesson" else "live"
         val subjects = walkItems.map { it.subject }.distinct()
         val stored = StoreRecord(System.currentTimeMillis(), question, mode, subjects, views = listOf(firstId),
             links = walkItems.mapNotNull { it.link?.id }, cards = walkItems.flatMap { item ->
-                (item.step?.cards.orEmpty() + listOfNotNull(item.link?.claim)).mapNotNull { id -> pack.card(id)?.let { it.id to it.source.link } }
+                (item.step?.cards.orEmpty().map { item.subject to it } + listOfNotNull(item.link?.let { it.claimSubject to it.claim }))
+                    .mapNotNull { (subject, id) -> pack.card(subject, id)?.let { it.id to it.source.link } }
             }.distinct(), dropped = dropped, packMs = request.packMs, viewMs = viewMs, routeCalls = calls, routeFaults = faults, retold = told != null)
         StoreLog.put(stored)
         // The links of the last subject name the subjects of the next offer; a taken one asks the store for its title (A7).
@@ -739,7 +740,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         }
         // The other views of the walk load into the cache now, so each step shows its view at once.
         storeClient()?.let { client -> viewModelScope.launch(Dispatchers.IO) {
-            walkItems.mapNotNull { it.step?.show?.view }.distinct().filter { it != firstId }.forEach { id ->
+            walkItems.indices.mapNotNull { walk.viewAt(it + 1) }.distinct().filter { it != firstId }.forEach { id ->
                 pack.view(id)?.let { runCatching { client.files(it.files) } }
             }
         } }

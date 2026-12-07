@@ -102,6 +102,42 @@ internal object StoreFixtures {
                 picture(CABLE_PICTURE, CABLE, "ванты", "cable.png"), scene))).toString()
     }
 
+    const val STAR = "light.star"
+    const val SUN = "light.sun"
+    const val LEAF = "light.leaf"
+    const val LESSON_ASK = "Что светит ярче всех?"
+    /** The views of [lesson]: the star shows its picture at step 1, the sun has a picture that no step shows, and the leaf shows its picture at step 2. */
+    val LESSON_VIEWS = listOf("light.star_picture", "light.sun_picture", "light.leaf_picture")
+    private val ORDINALS = listOf("первый", "второй", "третий", "четвёртый", "пятый")
+    /** The Russian text of step [n] (from 1) of the subject [title] of [lesson]. */
+    fun lessonStep(title: String, n: Int) = "$title, шаг ${ORDINALS[n - 1]}."
+
+    /**
+     * A lesson pack as the real store gives it: three subjects of five steps (an ask at step 3 of the star), each with its own cards c1 and c2
+     * (a card id is unique only inside its subject), and two links whose claim cards are English texts of the next subject.
+     */
+    fun lesson(): String {
+        fun card(id: String, subject: String, text: String) = JSONObject().put("id", id).put("subject", subject).put("text", text)
+            .put("source", JSONObject().put("title", "Book").put("link", "https://example.org/$subject/$id"))
+        fun steps(title: String, view: Int?, viewId: String?, ask: Int?) = (1..5).map { n ->
+            step("s$n", lessonStep(title, n), listOf("c1", "c2"), viewId.takeIf { n == view }).also { step ->
+                if (n == ask) step.put("ask", JSONObject().put("text", LESSON_ASK).put("answer", "Солнце.").put("card", "c1"))
+            }
+        }
+        val subjects = listOf(subject(STAR, "Звезда", "Звёзды светят.", 0.8, steps("Звезда", 1, LESSON_VIEWS[0], 3)),
+            subject(SUN, "Солнце", "Солнце светит.", null, steps("Солнце", null, null, null)),
+            subject(LEAF, "Лист", "Лист ловит свет.", null, steps("Лист", 2, LESSON_VIEWS[2], null)))
+        val cards = listOf(STAR, SUN, LEAF).flatMap { subject ->
+            listOf(card("c1", subject, "This card of the ${subject.substringAfter('.')} is English."), card("c2", subject, "Карточка $subject c2."))
+        }
+        fun link(id: String, from: String, to: String) = JSONObject().put("id", id).put("from", from).put("to", to).put("kind", "feeds")
+            .put("claim", "c1").put("claimSubject", to)
+        return JSONObject().put("subjects", JSONArray(subjects)).put("cards", JSONArray(cards))
+            .put("links", JSONArray(listOf(link("l1", STAR, SUN), link("l2", SUN, LEAF))))
+            .put("views", JSONArray(listOf(picture(LESSON_VIEWS[0], STAR, "звезда", "arch.png"), picture(LESSON_VIEWS[1], SUN, "солнце", "cable.png"),
+                picture(LESSON_VIEWS[2], LEAF, "лист", "big.png")))).toString()
+    }
+
     /** The pack of one subject alone, as the store answers the title of a linked subject. */
     fun only(subject: String, pictures: Boolean = false): String = JSONObject(pack(pictures = pictures)).also { root ->
         val subjects = root.getJSONArray("subjects")
@@ -143,6 +179,8 @@ internal object StoreFixtures {
                     val path = request.url.encodedPath
                     if (path == "/api/lesson/pack") {
                         val question = JSONObject(checkNotNull(request.body).utf8()).getString("q")
+                        // The warm pack of the start of the voice mode is no question of the talk.
+                        if (question == ContentStoreClient.WARM) return MockResponse.Builder().body("""{"subjects":[],"cards":[],"links":[],"views":[]}""").build()
                         questions += question
                         if (delayMs > 0) Thread.sleep(delayMs)
                         return MockResponse.Builder().body(answer(question) ?: """{"subjects":[],"cards":[],"links":[],"views":[]}""").build()
