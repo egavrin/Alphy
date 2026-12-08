@@ -15,6 +15,7 @@ import com.alpha.assistant.store.StoreLog
 import com.alpha.assistant.store.StoreRecord
 import com.alpha.assistant.tools.liveChatModel
 import com.alpha.assistant.tools.liveCheck
+import com.alpha.assistant.voice.FakeLiveAudio
 import com.alpha.assistant.voice.ListenWay
 import com.alpha.assistant.voice.Listener
 import com.alpha.assistant.voice.LocalDecisions
@@ -50,8 +51,12 @@ class LiveStoreLessonTest {
         }) else null
         val fixture = ShellFixture("live-store-lesson")
         val robot = ShellRobot("live-store-lesson")
-        val audio = phoneAudio()
+        // `storeVoice=real`: the Silero voice of the phone says each sentence through the speaker. The recognizer stays scripted.
+        val realVoice = arguments.getString("storeVoice") == "real"
+        val audio = if (realVoice) FakeLiveAudio(realTime = true, rate = com.alpha.assistant.voice.SileroVoice.SAMPLE_RATE) else phoneAudio()
         val parts = ScriptedParts(charMs = CHAR_MS)
+        val engineAudio: com.alpha.assistant.voice.LiveAudio = if (realVoice) SoundingAudio(audio, com.alpha.assistant.voice.SileroVoice.SAMPLE_RATE) else audio
+        val engineParts: com.alpha.assistant.voice.PhoneParts = if (realVoice) VoicedParts(parts, fixture.context) else parts
         val calls = AtomicInteger()
         val directory = File(checkNotNull(fixture.context.getExternalFilesDir(null)), "live-check/" + arguments.getString("liveRunId"))
         val said = JSONArray()
@@ -71,7 +76,7 @@ class LiveStoreLessonTest {
             val decisions = checkNotNull(ModelSpec.read(fixture.context)) { "The app has no local decision model." }
                 .let { PhoneDecisions(LocalDecisions(fixture.context, it)) }
             // The idea call and the next-step decision read the saved key, so the account key is saved in place of the test marker.
-            fixture.install(saveKey = false, chat = chat, phoneVoice = PhoneVoiceSetup({ audio }, { parts }, decisions, PhoneTiming()))
+            fixture.install(saveKey = false, chat = chat, phoneVoice = PhoneVoiceSetup({ engineAudio }, { engineParts }, decisions, PhoneTiming()))
             check(fixture.keys.save(account.key, account.provider).isSuccess)
             fixture.launch().use { scenario ->
                 val shell = checkNotNull(fixture.model)
@@ -124,4 +129,31 @@ class LiveStoreLessonTest {
         /** The lines of the fake store: a lesson of two subjects, continue at the wait of the arch, the taken offer, and continue at the wait of the deck. */
         val LINES = listOf("Научи меня по шагам, как держатся арочный и вантовый мосты", "Продолжай", "Давай", "Продолжай")
     }
+}
+
+/** The scripted audio with a real speaker: the clocks of the engine stay those of [inner], and an AudioTrack sounds the same samples. */
+private class SoundingAudio(private val inner: FakeLiveAudio, rate: Int) : com.alpha.assistant.voice.LiveAudio by inner {
+    private val track = android.media.AudioTrack.Builder()
+        .setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        .setAudioFormat(android.media.AudioFormat.Builder().setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate)
+            .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO).build())
+        .setBufferSizeInBytes(rate * 2 * 5).setTransferMode(android.media.AudioTrack.MODE_STREAM).build().apply { play() }
+    override fun play(samples: ShortArray) { inner.play(samples); track.write(samples, 0, samples.size) }
+    override fun flushPlayback() { inner.flushPlayback(); track.pause(); track.flush(); track.play() }
+    override fun pausePlayback() { inner.pausePlayback(); track.pause() }
+    override fun resumePlayback() { inner.resumePlayback(); track.play() }
+    override fun close() { inner.close(); track.release() }
+}
+
+/** The scripted recognizer with the Silero voice of the phone: [scripted] keeps each spoken sentence as before. */
+private class VoicedParts(private val scripted: ScriptedParts, context: android.content.Context) : com.alpha.assistant.voice.PhoneParts by scripted {
+    private val real = com.alpha.assistant.voice.ModelParts(context, voice = true)
+    override val voiceRate get() = real.voiceRate
+    override fun open() { scripted.open(); real.open() }
+    override fun speak(sentence: String, speaker: com.alpha.assistant.voice.SileroSpeaker, chunk: (ShortArray) -> Unit) {
+        scripted.spoken += sentence
+        real.speak(sentence, speaker, chunk)
+    }
+    override fun close() { scripted.close(); real.close() }
 }

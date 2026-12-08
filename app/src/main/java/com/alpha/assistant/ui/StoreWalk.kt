@@ -55,15 +55,18 @@ internal class StoreWalk(val messageId: String, val conversationId: String, val 
     val lastSubject: String get() = items.last().subject
 
     /**
-     * A7: the options of the next step from the links of [lastSubject] in the pack: each linked subject that the walk did not tell, with the
-     * phrase of its link kind in the talk language. Each entry opens its subject from a new pack request for its title.
+     * A7: the options of the next step from the links of the told subjects in the pack, those of [lastSubject] first: each linked subject that
+     * the walk did not tell, with the phrase of its link kind in the talk language. Each entry opens its subject from a new pack request for
+     * its title. With no such subject the walk ends with no offer: a model idea never follows a store answer.
      */
     fun linkOptions(): List<Candidate> {
-        val told = items.mapTo(HashSet()) { it.subject }
-        return pack.linksOf(lastSubject).mapNotNull { link ->
-            val forward = link.from == lastSubject
-            val other = pack.subject(if (forward) link.to else link.from)?.takeIf { it.id !in told } ?: return@mapNotNull null
-            Candidate("", other.title, phrase(link.kind, forward, other.title, language), other.title, ENTRY + other.id)
+        val told = items.mapTo(LinkedHashSet()) { it.subject }
+        return told.reversed().flatMap { from ->
+            pack.linksOf(from).mapNotNull { link ->
+                val forward = link.from == from
+                val other = pack.subject(if (forward) link.to else link.from)?.takeIf { it.id !in told } ?: return@mapNotNull null
+                Candidate("", other.title, phrase(link.kind, forward, other.title, language), other.title, ENTRY + other.id)
+            }
         }.distinctBy { it.entry }.mapIndexed { index, option -> option.copy(id = "c${index + 1}") }
     }
 
@@ -109,6 +112,9 @@ internal class StoreWalk(val messageId: String, val conversationId: String, val 
 
         /** The entry of a store subject in an offer and in the routing views: never a catalog id, because a catalog id has no colon. */
         const val ENTRY = com.alpha.assistant.cloud.ChatToolReply.STORE
+
+        /** The line that ends a walk, and the answer to a continue command after its end, in [language]. */
+        fun doneLine(language: String) = if (language == "ru") "На этом всё по этой теме." else "That is all on this topic."
 
         /** The offer phrase of a link of [kind] from the subject of the walk ([forward]) or to it, about [title], in [language] (A7). */
         fun phrase(kind: String, forward: Boolean, title: String, language: String): String {

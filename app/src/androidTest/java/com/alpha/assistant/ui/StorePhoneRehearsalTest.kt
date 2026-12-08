@@ -221,33 +221,18 @@ class StorePhoneRehearsalTest {
         }
     }
 
-    /** A6 on the phone: the answer to a question of the walk is recorded, and the walk goes on with no routing call. */
-    @Test fun theAnswerToAQuestionOfTheWalkIsRecorded() {
-        store.answer = { StoreFixtures.pack(ask = true, pictures = true) }
-        phone { model ->
-            audio.say(parts, ARCH_QUESTION)
-            waitHeard(StoreFixtures.ASK)
-            quiet(model)
-            assertFalse(heard(told(ARCH_STEPS[2])) > 0)
-            audio.say(parts, ANSWER)
-            waitHeard(told(ARCH_STEPS[2]))
-            assertEquals(listOf(ANSWER), checkNotNull(StoreLog.last).answers)
-            assertEquals(listOf(ARCH_QUESTION), routed.toList())
-        }
-    }
-
     /**
-     * A8 on the phone, as the real store gives a lesson: three subjects of five steps, an ask in the first, and link claims in English that the
-     * retell keeps. The walk tells each subject to the end, the answer at the ask goes on with no routing call, the stage shows the picture of
-     * a subject whose first step shows nothing, and «Продолжай» after a question in the middle returns to the lesson.
+     * A8 on the phone, as the real store gives a lesson: three subjects of five steps and link claims in English that the retell keeps. The
+     * step with a control question is not told (the owner's decision of 2026-12-08). The walk tells each subject to the end, the stage shows the picture of
+     * a subject whose first step shows nothing, and «Продолжай» after a question in the middle returns to the lesson. The walk ends with the
+     * done line and no model idea, since the pack has no other linked subject, and «Продолжай» after the end says the done line with no routing call.
      */
     @Test fun aLessonOfThreeSubjectsWalksToTheEnd() {
         store.answer = { StoreFixtures.lesson() }
+        NextIdeas.ask = { _, _, _ -> JSONObject().put("ideas", JSONArray().put(JSONObject().put("topic", "буквы").put("sentence", IDEA)
+            .put("request", "Покажи буквы").put("liked", 0))).toString() }
         phone { model ->
             audio.say(parts, LESSON_QUESTION)
-            waitHeard(StoreFixtures.LESSON_ASK)
-            quiet(model)
-            audio.say(parts, NOT_KNOWN)
             waitHeard(told(StoreFixtures.lessonStep("Солнце", 1)))
             robot.waitUntil(10_000) { stageTitle(model) == "Солнце" }
             waitHeard(told(StoreFixtures.lessonStep("Солнце", 2)))
@@ -256,14 +241,20 @@ class StorePhoneRehearsalTest {
             quiet(model)
             audio.say(parts, "Продолжай")
             waitHeard(told(StoreFixtures.lessonStep("Лист", 5)))
+            waitHeard(DONE)
+            quiet(model, 3_000)
+            audio.say(parts, "Продолжай")
+            waitHeard(DONE, 2)
+            quiet(model)
+            assertEquals(0, heard(IDEA))
+            assertEquals(0, heard(StoreFixtures.LESSON_ASK))
             // The first step sounds with its stored text, and each later one with its retold text.
             assertTrue(heard(StoreFixtures.lessonStep("Звезда", 1)) > 0)
-            for (title in listOf("Звезда", "Солнце", "Лист")) for (n in 1..5) if (title != "Звезда" || n > 1)
+            for (title in listOf("Звезда", "Солнце", "Лист")) for (n in 1..5) if (title != "Звезда" || n !in setOf(1, 3))
                 assertTrue("$title $n", heard(told(StoreFixtures.lessonStep(title, n))) > 0)
             val record = checkNotNull(StoreLog.last)
             assertEquals("lesson", record.mode)
             assertEquals(listOf(StoreFixtures.STAR, StoreFixtures.SUN, StoreFixtures.LEAF), record.subjects)
-            assertEquals(listOf(NOT_KNOWN), record.answers)
             // The record keeps each card by its subject: both cards c1 of the star and of the sun.
             assertTrue(record.cards.toString(), listOf(StoreFixtures.STAR, StoreFixtures.SUN).all { s -> record.cards.any { it.second.endsWith("/$s/c1") } })
             assertTrue(record.views.toString(), record.views.containsAll(StoreFixtures.LESSON_VIEWS))
@@ -279,23 +270,20 @@ class StorePhoneRehearsalTest {
     @Test fun theFirstStepSoundsAtOnceAndALateRetellFallsBackToTheStoredText() {
         store.answer = { StoreFixtures.lesson() }
         val gate = CompletableDeferred<Unit>().also { retellGate = it }
-        phone { model ->
+        phone {
             audio.say(parts, LESSON_QUESTION)
             waitHeard(StoreFixtures.lessonStep("Звезда", 1))
             assertEquals(0, retold.get())
             // The batch of the rest of the star is late: its steps sound with their stored texts, with no wait for it.
             waitHeard(StoreFixtures.lessonStep("Звезда", 2))
-            waitHeard(StoreFixtures.LESSON_ASK)
             assertEquals(0, retold.get())
             gate.complete(Unit)
             robot.waitUntil(10_000) { retold.get() == 2 }
-            quiet(model)
-            audio.say(parts, NOT_KNOWN)
             waitHeard(told(StoreFixtures.lessonStep("Лист", 5)))
             assertEquals(0, heard(told(StoreFixtures.lessonStep("Звезда", 2))))
             // The order: the first sounding of each step, stored or retold, comes after the one of the step before it.
             val spoken = parts.spoken.toList()
-            val firsts = listOf("Звезда", "Солнце", "Лист").flatMap { title -> (1..5).map { n -> StoreFixtures.lessonStep(title, n) } }.map { text ->
+            val firsts = listOf("Звезда", "Солнце", "Лист").flatMap { title -> (1..5).filter { title != "Звезда" || it != 3 }.map { n -> StoreFixtures.lessonStep(title, n) } }.map { text ->
                 spoken.indexOfFirst { text in it || told(text) in it }
             }
             assertTrue(firsts.toString(), firsts.none { it < 0 } && firsts.zipWithNext().all { (a, b) -> a < b })
@@ -350,14 +338,14 @@ class StorePhoneRehearsalTest {
     private companion object {
         const val SCENE_QUESTION = "Как настил моста держит груз?"
         const val LESSON_QUESTION = "Проведи урок: путь света от звезды до листа"
-        const val NOT_KNOWN = "Не знаю, расскажи дальше"
+        const val IDEA = "Кстати, про буквы есть кое-что интересное."
+        val DONE = StoreWalk.doneLine("ru")
         val CYRILLIC = Regex("[А-Яа-яЁё]")
         val LESSON_ROUTE = JSONObject().put("route", JSONArray(listOf(JSONObject().put("subject", StoreFixtures.STAR).put("via", JSONObject.NULL),
             JSONObject().put("subject", StoreFixtures.SUN).put("via", "l1"), JSONObject().put("subject", StoreFixtures.LEAF).put("via", "l2")))).toString()
         const val ARCH_QUESTION = "Почему арочный мост не падает?"
         const val OTHER_QUESTION = "а из чего делают тросы?"
         const val OTHER_ANSWER = "Тросы делают из стальных проволок."
-        const val ANSWER = "Камни давят друг на друга"
         const val CABLE_TITLE = "Вантовый мост"
         fun told(text: String) = "Смотри: " + text.replaceFirstChar { it.lowercase() }
     }

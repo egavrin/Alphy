@@ -161,7 +161,7 @@ internal class PhoneVoiceEngine(
     private var noWait = false
     /** The caption of each sentence of the reply: the sentence with the sentences next to it that the voice skips (Alpha 51, F7). */
     private val captions = java.util.concurrent.ConcurrentHashMap<String, String>()
-    private val waitSounds = java.util.concurrent.ConcurrentHashMap<Pair<SileroSpeaker, String>, ShortArray>()
+    private val waitSounds = java.util.concurrent.ConcurrentHashMap<Triple<String, SileroSpeaker, String>, ShortArray>()
     private val waitQueue = ConcurrentLinkedDeque<String>()
     @Volatile private var waitEnd = -1L
     private val waitForms = ArrayList<String>()
@@ -451,7 +451,7 @@ internal class PhoneVoiceEngine(
                         waitEnd = written.get() + sound.size
                         device.play(sound); written.addAndGet(sound.size.toLong())
                     }
-                } else if ((waitFirst + waitSecond + waitSearch).firstOrNull { it.isNotEmpty() && !waitSounds.containsKey(speaker() to it) }
+                } else if ((waitFirst + waitSecond + waitSearch).firstOrNull { it.isNotEmpty() && !waitSounds.containsKey(Triple(parts.voiceKey, speaker(), it)) }
                         ?.let { waitSound(it, parts) } == null) delay(10)
                 continue
             }
@@ -479,7 +479,7 @@ internal class PhoneVoiceEngine(
     }
 
     /** The sound of the wait phrase [phrase] in the voice of now: made once on this worker, or empty when the voice cannot make it. */
-    private fun waitSound(phrase: String, parts: PhoneParts): ShortArray = waitSounds.getOrPut(speaker() to phrase) {
+    private fun waitSound(phrase: String, parts: PhoneParts): ShortArray = waitSounds.getOrPut(Triple(parts.voiceKey, speaker(), phrase)) {
         val pieces = ArrayList<ShortArray>()
         try { parts.speak(phrase, speaker()) { pieces += it } } catch (error: Exception) {
             Log.w(VOICE_LOG, "wait phrase failed: ${error.javaClass.simpleName}")

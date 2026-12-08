@@ -7,6 +7,8 @@ internal const val EXA_BASE = "https://api.exa.ai"
 
 /** The production base of Typesafe, the service of Jev, the decisions on each phrase of the voice mode on the phone (split voice design, section 10). */
 internal const val TYPESAFE_BASE = "https://api.typesafe.ai"
+/** The production base of ElevenLabs, the cloud voice of the engine on the phone («Голос на телефоне»). */
+internal const val ELEVEN_BASE = "https://api.elevenlabs.io"
 
 /** Base URL of each provider. Tests replace it with a loopback server. */
 internal fun interface Endpoints {
@@ -20,6 +22,9 @@ internal fun interface Endpoints {
 
     /** The Typesafe base, by the rule of [exa]. */
     fun typesafe(): String = loopbackBase() ?: TYPESAFE_BASE
+
+    /** The ElevenLabs base, by the rule of [exa]. */
+    fun eleven(): String = loopbackBase() ?: ELEVEN_BASE
 
     private fun loopbackBase(): String? = AiProvider.entries.firstNotNullOfOrNull { provider -> runCatching { base(provider) }.getOrNull()?.takeIf(::loopback) }
 
@@ -39,6 +44,9 @@ internal fun Endpoints.checkedExa(): String = checkedBase(exa(), EXA_BASE)
 
 /** The Typesafe base, only when it is the Typesafe production URL or plain HTTP on loopback: the Typesafe key goes to no other host. */
 internal fun Endpoints.checkedTypesafe(): String = checkedBase(typesafe(), TYPESAFE_BASE)
+
+/** The ElevenLabs base, only when it is the ElevenLabs production URL or plain HTTP on loopback: the ElevenLabs key goes to no other host. */
+internal fun Endpoints.checkedEleven(): String = checkedBase(eleven(), ELEVEN_BASE)
 
 private fun checkedBase(base: String, production: String): String {
     val uri = URI(base)

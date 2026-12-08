@@ -52,7 +52,9 @@ internal data class StorePack(val subjects: List<Subject>, val cards: List<Card>
         }
 
         private fun subject(value: JsonElement): Subject = (value as JsonObject).let {
-            Subject(it.text("id"), it.text("title"), it.text("line"), it.number("score"), it.list("steps").map(::step))
+            Subject(it.text("id"), it.text("title"), it.text("line"), it.number("score"),
+                // Decision of the owner (2026-12-08): a control question breaks the telling, so a question step of the store is left out.
+                it.list("steps").map(::step).filter { step -> step.ask == null })
         }
 
         private fun step(value: JsonElement): Step = (value as JsonObject).let { step ->

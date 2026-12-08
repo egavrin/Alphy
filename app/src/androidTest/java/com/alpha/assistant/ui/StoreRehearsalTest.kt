@@ -310,25 +310,6 @@ class StoreRehearsalTest {
         }
     }
 
-    /** A6: a step that asks says its question, holds the walk for the answer, records the answer with no grade, and goes on. */
-    @Test fun aQuestionOfTheWalkWaitsForTheAnswer() {
-        setAddress(store.base)
-        store.answer = { StoreFixtures.pack(ask = true) }
-        shell.live(StoreTalk()) { _, _, _ ->
-            say(ARCH_QUESTION, "d1")
-            hear(ARCH_STEPS[0])
-            hear(told(ARCH_STEPS[1]))
-            hear(StoreFixtures.ASK)
-            during(1_000) { assertFalse(MARK + told(ARCH_STEPS[2]) in said()) }
-            socket.emit(inputDelta(ANSWER, at, at + 500))
-            socket.emit(outputDelta("Хорошо.", at + 700, at + 1_200))
-            socket.emit(outputAudio(marker++, LIVE_RATE * 6 / 10))
-            at += 2_000
-            hear(told(ARCH_STEPS[2]))
-            assertEquals(listOf(ANSWER), checkNotNull(StoreLog.last).answers)
-        }
-    }
-
     /** A8: a lesson walks its route in order and says the claim of the link at the move between two subjects. */
     @Test fun aLessonWalksItsRouteWithALinkSentence() {
         setAddress(store.base)
@@ -423,7 +404,6 @@ class StoreRehearsalTest {
         const val LESSON_QUESTION = "Научи меня по шагам, как устроены мосты"
         const val OTHER_QUESTION = "А из чего делают тросы?"
         const val OTHER_ANSWER = "Тросы делают из стальных проволок."
-        const val ANSWER = "Камни давят друг на друга"
         const val CABLE_TITLE = "Вантовый мост"
         val ROUTE = """{"route":[{"subject":"$ARCH","via":null},{"subject":"$CABLE","via":"l1"}]}"""
         val BAD_ROUTE = """{"route":[{"subject":"$ARCH","via":null},{"subject":"$DECK","via":"l1"}]}"""

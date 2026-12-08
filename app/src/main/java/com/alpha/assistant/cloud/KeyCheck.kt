@@ -90,6 +90,18 @@ internal suspend fun checkTypesafeKey(key: String, endpoints: Endpoints = Endpoi
     }
 }
 
+/** The check of an ElevenLabs key: one read of one voice of its account, which costs no characters. */
+internal suspend fun checkElevenKey(key: String, endpoints: Endpoints = Endpoints.PRODUCTION): KeyCheck {
+    val request = Request.Builder().url(endpoints.checkedEleven() + "/v2/voices?page_size=1").header("xi-api-key", key).build()
+    return send(request) { response ->
+        when (response.code) {
+            401, 403 -> KeyCheck.REJECTED
+            in 200..299 -> KeyCheck.ACCEPTED
+            else -> KeyCheck.UNREACHABLE
+        }
+    }
+}
+
 private suspend fun send(request: Request, result: (Response) -> KeyCheck): KeyCheck =
     suspendCancellableCoroutine { continuation ->
         val call = client.newCall(request)

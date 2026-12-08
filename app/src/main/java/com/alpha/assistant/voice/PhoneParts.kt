@@ -45,11 +45,19 @@ internal interface PhoneParts {
     val voiceRate: Int
     /** Makes the sound of [sentence] with [speaker]: [chunk] gets each piece in order and can throw to stop it. */
     fun speak(sentence: String, speaker: SileroSpeaker, chunk: (ShortArray) -> Unit)
+    /** The voice beside [speak]'s speaker that makes the sound now: a sound kept for one voice is not played for another. */
+    val voiceKey: String get() = ""
     fun close()
 }
 
-/** The models of the phone: Silero VAD, GigaAM, and with [voice] the Silero voice. */
-internal class ModelParts(private val context: Context, private val voice: Boolean) : PhoneParts {
+/**
+ * The models of the phone: Silero VAD, GigaAM, and with [voice] the Silero voice. With a choice of [eleven], read at [open], ElevenLabs says
+ * each sentence, and the Silero voice says a sentence that ElevenLabs cannot start.
+ */
+internal class ModelParts(private val context: Context, private val voice: Boolean, private val eleven: () -> ElevenChoice? = { null },
+    private val elevenVoice: ElevenVoice = ElevenVoice()) : PhoneParts {
+    private var choice: ElevenChoice? = null
+    override val voiceKey: String get() = choice?.voice.orEmpty()
     private var recognizer: GigaamRecognizer? = null
     private var silero: SileroVoice? = null
     override val voiceRate = SileroVoice.SAMPLE_RATE
@@ -58,6 +66,7 @@ internal class ModelParts(private val context: Context, private val voice: Boole
         recognizer = GigaamModel.acquire(context)
         Log.i(VOICE_LOG, "engine gigaam_load_ms=${GigaamModel.lastLoadMs}")
         if (voice) {
+            choice = runCatching(eleven).getOrNull()
             silero = SileroModel.acquire(context)
             Log.i(VOICE_LOG, "engine silero_load_ms=${SileroModel.lastLoadMs}")
         }
@@ -68,6 +77,7 @@ internal class ModelParts(private val context: Context, private val voice: Boole
     override fun recognize(samples: ShortArray): String = checkNotNull(recognizer).let { synchronized(it) { it.recognize(samples) } }
 
     override fun speak(sentence: String, speaker: SileroSpeaker, chunk: (ShortArray) -> Unit) {
+        if (choice?.let { speakEleven(elevenVoice, it, sentence, chunk) } == true) return
         val model = checkNotNull(silero)
         synchronized(model) {
             val input = model.input(SileroText.numbers(sentence)) ?: return

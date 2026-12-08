@@ -2035,7 +2035,12 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                 } else if(node.optString("fit") == "width") {
                     // A stored picture of the Content Store fills the width at its own ratio, for any pixel size.
                     val bitmap = checkNotNull(image)
-                    Image(bitmap.asImageBitmap(),text,modifier.fillMaxWidth().aspectRatio(bitmap.width.toFloat() / bitmap.height),contentScale=ContentScale.Fit)
+                    // The picture stays whole on a wide and low screen (an unfolded phone): its height is at most STORED_PICTURE_SHARE of the window.
+                    val highest = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * STORED_PICTURE_SHARE).dp
+                    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+                        val own = maxWidth * bitmap.height / bitmap.width
+                        Image(bitmap.asImageBitmap(),text,Modifier.fillMaxWidth().height(if (own < highest) own else highest),contentScale=ContentScale.Fit)
+                    }
                 } else Image(checkNotNull(image).asImageBitmap(),text,modifier.heightIn(min=80.dp,max=280.dp),contentScale=if(node.optString("fit") == "crop") ContentScale.Crop else ContentScale.Fit)
             }
         }
@@ -3442,3 +3447,6 @@ private fun NativeSpeedChip(label: String, options: List<JSONObject>, enabled: B
         }
     }
 }
+
+/** The share of the window height that a stored picture of the Content Store can take: the title, the caption strip, and the input bar keep the rest. */
+private const val STORED_PICTURE_SHARE = 0.56f

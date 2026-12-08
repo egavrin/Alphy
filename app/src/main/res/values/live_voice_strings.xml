@@ -36,6 +36,25 @@
     <string name="voice_listen_always">Всегда</string>
     <string name="voice_app_listening">Слушать «Альфи» на экране чата</string>
     <string name="voice_app_listening_mark">Слушаю «Альфи»</string>
+    <!-- «Голос на телефоне»: the Silero voice of the phone, or an ElevenLabs voice of the cloud with its key in «Сервис ИИ». -->
+    <string name="phone_voice">Голос на телефоне</string>
+    <string name="phone_voice_silero">Silero · без интернета</string>
+    <string name="phone_voice_eleven">ElevenLabs · облако</string>
+    <string name="phone_voice_eleven_missing">ElevenLabs · нужен ключ в «Сервис ИИ»</string>
+    <string name="phone_voice_eleven_voice">Голос ElevenLabs</string>
+    <string name="phone_voice_eleven_choose">Выберите голос. Пока голос не выбран, говорит Silero.</string>
+    <string name="phone_voice_eleven_note">Модель Eleven v4. Без сети фразу скажет Silero.</string>
+    <string name="phone_voice_eleven_list_failed">Список голосов не загрузился. Проверьте сеть и ключ ElevenLabs.</string>
+    <string name="eleven_key_title">Голос ассистента: ключ ElevenLabs</string>
+    <string name="eleven_key_ready">Ключ ElevenLabs сохранён на устройстве. Голос ElevenLabs можно выбрать в «Голос» → «Голос на телефоне».</string>
+    <string name="eleven_key_missing">Ключ ElevenLabs не добавлен. Без него в голосовом режиме на телефоне говорит Silero.</string>
+    <string name="eleven_key_label">Ключ ElevenLabs</string>
+    <string name="eleven_key_consent">Когда в «Голос на телефоне» выбран ElevenLabs, текст каждой фразы ассистента уходит в ElevenLabs.</string>
+    <string name="eleven_key_save">Согласиться и сохранить ключ ElevenLabs</string>
+    <string name="eleven_key_delete">Удалить ключ ElevenLabs</string>
+    <string name="eleven_key_format">Ключ ElevenLabs содержит пробелы или переносы строк. Замените ключ.</string>
+    <string name="eleven_key_rejected">ElevenLabs отклонил ключ. Проверьте ключ и повторите.</string>
+    <string name="eleven_key_no_credit">Ключ ElevenLabs сохранён, но на счёте нет средств.</string>
     <!-- The Typesafe key of Jev in «Сервис ИИ» (E11). -->
     <string name="typesafe_key_title">Решения по фразам: ключ Typesafe</string>
     <string name="typesafe_key_ready">Ключ Typesafe сохранён на устройстве. Jev решает по фразам, когда он выбран в «Голос» → «Кто понимает команды».</string>

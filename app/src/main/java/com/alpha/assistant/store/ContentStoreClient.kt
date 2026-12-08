@@ -74,7 +74,13 @@ internal class ContentStoreClient(private val base: String, private val cache: F
     }
 
     /** The body of one call of at most [limit] bytes (the bytes that come, not the stated length). A status other than 2xx is http_STATUS. */
-    private suspend fun call(client: OkHttpClient, request: Request, limit: Int): ByteArray = client.newCall(request).await().use { response ->
+    private suspend fun call(client: OkHttpClient, request: Request, limit: Int): ByteArray =
+        // One more try after a connection failure: a kept connection that the store or the path closed ends a call with
+        // "unexpected end of stream" (seen on a phone on 2026-12-08). The calls of the store only read.
+        try { once(client, request, limit) } catch (failure: StoreFailure) { throw failure } catch (cancel: CancellationException) { throw cancel }
+        catch (failure: IOException) { android.util.Log.w("AlphyStore", "call again after ${failure.javaClass.simpleName}: ${failure.message}"); once(client, request, limit) }
+
+    private suspend fun once(client: OkHttpClient, request: Request, limit: Int): ByteArray = client.newCall(request).await().use { response ->
         if (response.code !in 200..299) throw StoreFailure("http_${response.code}")
         withContext(Dispatchers.IO) {
             val source = response.body.source()

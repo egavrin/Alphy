@@ -1036,6 +1036,8 @@ internal class LiveVoiceBridge(
     private fun newDue(messageId: String, words: String, topic: String?, visible: Boolean = false,
         early: Deferred<List<Pair<NextIdeas.Idea, String?>>>? = null) {
         dropDue()
+        // An answer in the middle of a store walk gets no offer: the walk goes on, and its end gives the offer of its links ([finishStore]).
+        if (storeOpen()) { early?.cancel(); return }
         if (lastHadOffer) { lastHadOffer = false; early?.cancel(); return }
         if (refusedTurn || pause > 0) { refusedTurn = false; if (pause > 0) pause--; early?.cancel(); return }
         due = Due(messageId, words, early ?: model.startIdeas(words, topic, lastQuestion, talkStart)).also { it.visible = visible }
@@ -1052,7 +1054,7 @@ internal class LiveVoiceBridge(
      * A task screen and an offer that waits give no offer ([newDue] has the other rules).
      */
     private fun decideDue(pending: Due) {
-        if (pending.job != null || narrator.walking || sceneWaits != null || storeBusy()) return
+        if (pending.job != null || narrator.walking || sceneWaits != null || storeOpen()) return
         val task = model.stageToolId?.let { id -> model.tools.tools.find { it.id == id } }
             ?.let { runCatching { taskCaption(JSONObject(it.ui), JSONObject(it.state)) }.getOrNull() } != null
         if (task || waiting != null) {
@@ -1076,7 +1078,7 @@ internal class LiveVoiceBridge(
         val pending = due?.takeIf { it.visible } ?: return
         val picks = pending.picked ?: return decideDue(pending)
         // A new scene first begins (its narration call), and its walk through steps runs with no offer.
-        if (narrator.walking || sceneWaits != null || storeBusy()) return
+        if (narrator.walking || sceneWaits != null || storeOpen()) return
         if (session.speaksNow) { pending.afterSpeech = false; return }
         if (pending.afterSpeech) return
         due = null
@@ -1209,8 +1211,9 @@ internal class LiveVoiceBridge(
     /** K2: one scene item for the stepped scene on the stage. A new or changed scene deletes the old item first. With no stepped scene, none. */
     private fun syncSceneItem() {
         if (!session.classifierOn) return
-        // A store walk is the scene while it runs: its items are the steps, so the commands of the steps are asked as for a stepped scene.
-        val walk = store?.takeIf { it.begun && !it.done }
+        // A store walk is the scene while it runs, and after its end while its view stays on the stage: its items are the steps, so the
+        // commands of the steps are asked as for a stepped scene, and the continue command after the end gets its answer ([storeContinue]).
+        val walk = store?.takeIf { it.begun && (!it.done || model.stageToolId in it.views.values) }
         val record = model.stageToolId?.let { id -> model.tools.tools.find { it.id == id } }
         val text = if (walk != null) storeSceneText(walk) else record?.takeIf { !model.tools.narrationPending(it.id) }?.let(::sceneText)
         val owner = walk?.key ?: record?.id
@@ -1352,6 +1355,12 @@ internal class LiveVoiceBridge(
     /** The walk takes the offer decision until it ends (A7), unless a speech paused it. */
     private fun storeBusy() = store?.let { !it.done && !it.paused } == true
 
+    /**
+     * The walk is not at its end and its view is on the stage, also while a question paused it: no answer gets an offer of a model idea then.
+     * A walk that another screen replaced is left, so the offers of the talk come back.
+     */
+    private fun storeOpen() = storeBusy() || store?.let { it.begun && !it.done && model.stageToolId in it.views.values } == true
+
     /** A speech or a hand-off paused the walk: the continue command goes on with it. */
     private fun storePaused() = store?.let { it.paused && !it.done } == true
 
@@ -1492,9 +1501,15 @@ internal class LiveVoiceBridge(
 
     /** The continue command goes on with a paused walk at the same item (A8): the voice says its sentence. True when it took the turn. */
     private fun storeContinue(turn: PersonTurn, handOff: String?, words: String): Boolean {
-        val walk = store?.takeIf { it.paused && !it.done } ?: return false
         val command = turn.pieces.lastOrNull()?.let(inputAnswers::get)?.answers?.find { it.name == LiveProtocol.USER_COMMAND }
         if (command == null || command.choice !in setOf("continue", "next") || command.confidence < COMMAND_MIN) return false
+        // After the end of the walk, with its view still on the stage, the command has no next step: the voice says so with no routing call.
+        store?.takeIf { it.done && model.stageToolId in it.views.values }?.let { walk ->
+            turn.command = true
+            StoreWalk.doneLine(walk.language).let { answer(turn, handOff, words)(spoken(LiveProtocol.MARK, it), it) }
+            return true
+        }
+        val walk = store?.takeIf { it.paused && !it.done } ?: return false
         turn.command = true
         walk.pendingWait?.let { k -> walk.pendingWait = null; walk.note { it.copy(waits = it.waits + "$k:${command.choice}") } }
         val say = answer(turn, handOff, words)
@@ -1519,12 +1534,22 @@ internal class LiveVoiceBridge(
         }
     }
 
-    /** The walk ended (A7): the links of its last subject are the options of its next step, else the ideas path runs. */
+    /**
+     * The walk ended (A7): the voice says the done line, and the links of its told subjects are the options of its next step. With no linked
+     * subject in the pack there is no offer, so no model idea opens a screen that the store did not give.
+     */
     private fun finishStore(walk: StoreWalk) {
         walk.done = true
         syncSceneItem()
+        val line = StoreWalk.doneLine(walk.language)
+        session.thinking(spoken(LiveProtocol.MARK, line))
+        model.endAnswerWith(walk.messageId, line)
+        // The offer of the walk is its own: a question in the middle of the walk replaced the offer of its message, and no idea call is read.
+        dropDue()
+        lastHadOffer = false
         val links = walk.linkOptions()
-        if (links.isNotEmpty()) due?.takeIf { it.messageId == walk.messageId }?.links = links
+        if (links.isNotEmpty() && !refusedTurn && pause == 0) due = Due(walk.messageId, walk.record.question,
+            kotlinx.coroutines.CompletableDeferred(emptyList())).also { it.visible = true; it.links = links }
         sendDue()
     }
 

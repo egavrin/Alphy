@@ -43,7 +43,12 @@ internal data class ThreeSceneSnapshot(val state: String, val ui: String, val hu
             val hud = if (result.isNull("hud")) null else hud(result.get("hud"))
             return try {
                 require(result.keys().asSequence().all { it in setOf("state", "ui", "audio", "hud") })
-                val state = spec.validateState(result.getJSONObject("state").toString())
+                // A scene of the Content Store can report more state for the checks of the store. The app takes the fields of its
+                // contract only (`ready` and the wait field), so more state does not fail the scene.
+                val given = result.getJSONObject("state")
+                val state = spec.validateState((if (spec.storedScene == null) given else JSONObject().also { kept ->
+                    spec.schema.keys().forEach { key -> if (given.has(key)) kept.put(key, given.get(key)) }
+                }).toString())
                 val ui = if (result.has("ui")) result.getJSONObject("ui") else JSONObject(fallbackUi)
                 spec.validateUi(ui, state)
                 ThreeSceneSnapshot(state.toString(), ui.toString(), hud)

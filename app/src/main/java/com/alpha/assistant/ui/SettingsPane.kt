@@ -608,6 +608,7 @@ internal fun AiKeyPanel(model: ShellViewModel, scroll: ScrollState) {
     }
     ServiceKeyPanel(model.exaKey)
     ServiceKeyPanel(model.typesafeKey)
+    ServiceKeyPanel(model.elevenKey)
     val dismissDelete = { confirmDelete = false }
     if (confirmDelete) AlertDialog(onDismissRequest = dismissDelete, title = { Text(stringResource(R.string.key_delete_title)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(stringResource(R.string.key_delete_text)) } },

@@ -44,7 +44,8 @@ def digest(path):
 
 
 def adb_command(adb, *args, serial="emulator-5556"):
-    if not re.fullmatch(r"emulator-[0-9]{4,5}", serial):
+    # ALPHY_PHONE_SERIAL names one real phone that its owner permits for a live check (owner's word of 2026-12-08).
+    if not re.fullmatch(r"emulator-[0-9]{4,5}", serial) and serial != os.environ.get("ALPHY_PHONE_SERIAL"):
         raise SystemExit("Use an explicit emulator serial, such as emulator-5556.")
     return [adb, "-s", serial, *args]
 
@@ -241,7 +242,7 @@ def live_instrumentation(args, run_id, evidence, manifest, extras):
     try:
         tested = identity()
         (directory / "identity.json").write_text(json.dumps(tested, indent=2) + "\n")
-        if read_device("shell", "getprop", "ro.kernel.qemu") != "1":
+        if args.serial != os.environ.get("ALPHY_PHONE_SERIAL") and read_device("shell", "getprop", "ro.kernel.qemu") != "1":
             raise RuntimeError("The selected device is not an Android emulator.")
         account = read_live_account()
         provider = account[0]
