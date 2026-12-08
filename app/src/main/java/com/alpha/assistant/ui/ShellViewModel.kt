@@ -226,7 +226,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     // The Typesafe key of Jev (E11). A test passes its own store and a check with no network.
     private val typesafeKeys: SecureKeyStore = SecureKeyStore.typesafe(application),
     private val typesafeCheck: suspend (String) -> KeyCheck = { com.alpha.assistant.cloud.checkTypesafeKey(it, Endpoints.PRODUCTION) },
-    // The ElevenLabs key of «Голос на телефоне». A test passes its own store and a check with no network.
+    // The ElevenLabs key of «Звучание голоса». A test passes its own store and a check with no network.
     private val elevenKeys: SecureKeyStore = SecureKeyStore.eleven(application),
     private val elevenCheck: suspend (String) -> KeyCheck = { com.alpha.assistant.cloud.checkElevenKey(it, Endpoints.PRODUCTION) },
     // The engine on the phone: its audio, its models, and its decisions (split voice design). A device test passes scripted parts.
@@ -1516,24 +1516,29 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     internal val exaKey = ServiceKey(exaKeys, exaCheck, viewModelScope, ServiceKeyTexts(R.string.exa_key_title, R.string.exa_key_ready,
         R.string.exa_key_missing, R.string.exa_key_label, R.string.exa_key_consent, R.string.exa_key_save, R.string.exa_key_delete,
         R.string.failure_exa_key_format, R.string.exa_key_rejected, R.string.exa_key_no_credit)) { text(it) }
-    /** The ElevenLabs key of «Голос на телефоне»: checked with one read of one voice of its account. */
+    /** The ElevenLabs key of «Звучание голоса»: checked with one read of one voice of its account. */
     internal val elevenKey = ServiceKey(elevenKeys, elevenCheck, viewModelScope, ServiceKeyTexts(R.string.eleven_key_title,
         R.string.eleven_key_ready, R.string.eleven_key_missing, R.string.eleven_key_label, R.string.eleven_key_consent,
         R.string.eleven_key_save, R.string.eleven_key_delete, R.string.eleven_key_format, R.string.eleven_key_rejected,
         R.string.eleven_key_no_credit)) { text(it) }
     internal var phoneVoice by mutableStateOf(voice.settings.phoneVoice); private set
+    /** The voice that speaks: the chosen one, and Silero while ElevenLabs has no saved key. */
+    internal val phoneVoiceInUse get() = phoneVoice.takeIf { elevenKey.saved == true } ?: com.alpha.assistant.voice.PhoneVoice.SILERO
     internal fun choosePhoneVoice(choice: com.alpha.assistant.voice.PhoneVoice) { voice.settings.phoneVoice = choice; phoneVoice = choice }
-    internal var elevenVoice by mutableStateOf(voice.settings.elevenVoice); private set
-    internal fun chooseElevenVoice(choice: com.alpha.assistant.voice.ElevenVoice.Voice) { voice.settings.elevenVoice = choice; elevenVoice = choice }
-    /** The voices of the ElevenLabs account, or null before a read and after a failed one. */
-    internal var elevenVoices by mutableStateOf<List<com.alpha.assistant.voice.ElevenVoice.Voice>?>(null); private set
-    internal suspend fun loadElevenVoices() {
-        elevenVoices = withContext(Dispatchers.IO) { runCatching { elevenKeys.serviceKey()?.let(com.alpha.assistant.voice.ElevenVoice()::voices) }.getOrNull() }
-    }
-    /** The ElevenLabs voice of the next voice mode: only with «ElevenLabs» chosen, a saved key, and a chosen voice. Else the Silero voice. */
+    /** The ElevenLabs voice in use: the teacher voice of «Голос ассистента» (female or male). */
+    private fun elevenVoiceInUse() = com.alpha.assistant.voice.ElevenVoice.teacher(voice.settings.liveVoice.male)
+    /** The ElevenLabs voice of the next voice mode: only with «ElevenLabs» chosen and a saved key. Else the Silero voice. */
     private fun elevenChoice(): com.alpha.assistant.voice.ElevenChoice? =
         if (voice.settings.phoneVoice != com.alpha.assistant.voice.PhoneVoice.ELEVENLABS) null
-        else voice.settings.elevenVoice?.let { chosen -> elevenKeys.serviceKey()?.let { com.alpha.assistant.voice.ElevenChoice(it, chosen.id) } }
+        else elevenKeys.serviceKey()?.let { com.alpha.assistant.voice.ElevenChoice(it, elevenVoiceInUse().id) }
+    /** «Прослушать» with ElevenLabs in use: [text] in the teacher voice of «Голос ассистента». False for no key or a failed call. */
+    internal suspend fun playElevenSample(text: String): Boolean {
+        val key = withContext(Dispatchers.IO) { elevenKeys.serviceKey() } ?: return false
+        return try {
+            com.alpha.assistant.voice.elevenSample(com.alpha.assistant.voice.ElevenVoice(), com.alpha.assistant.voice.ElevenChoice(key, elevenVoiceInUse().id), text)
+            true
+        } catch (_: com.alpha.assistant.voice.ElevenFailure) { false }
+    }
 
     /** The Typesafe key of Jev, the decisions of the engine on the phone (E11): checked with one Jev call of one question. */
     internal val typesafeKey = ServiceKey(typesafeKeys, typesafeCheck, viewModelScope, ServiceKeyTexts(R.string.typesafe_key_title,

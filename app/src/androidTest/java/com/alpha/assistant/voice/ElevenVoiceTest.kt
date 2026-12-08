@@ -17,7 +17,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The ElevenLabs voice of «Голос на телефоне» against a local server: the request, the PCM of the reply, the voices, the key check, the failures. */
+/** The ElevenLabs voice of «Звучание голоса» against a local server: the request, the PCM of the reply, the voices, the key check, the failures. */
 class ElevenVoiceTest {
     private val requests = ArrayList<RecordedRequest>()
     @Volatile private var reply: (RecordedRequest) -> MockResponse = { MockResponse.Builder().code(500).build() }
@@ -63,15 +63,10 @@ class ElevenVoiceTest {
         assertTrue(runCatching { speakEleven(voice, choice, "Четыре.") { throw Stop() } }.exceptionOrNull() is Stop)
     }
 
-    @Test fun theVoicesOfTheAccountAreReadAndTheKeyIsChecked() {
-        reply = { request ->
-            if (request.headers["xi-api-key"] != "test-key") MockResponse.Builder().code(401).build()
-            else MockResponse.Builder().body("""{"voices":[{"voice_id":"a1","name":"Анна"},{"name":"no id"},{"voice_id":"b2","name":"Борис"}],"has_more":false}""").build()
-        }
-        assertEquals(listOf(ElevenVoice.Voice("a1", "Анна"), ElevenVoice.Voice("b2", "Борис")), voice.voices("test-key"))
-        assertEquals("/v2/voices", requests.last().url.encodedPath)
+    @Test fun theKeyIsChecked() {
+        reply = { request -> if (request.headers["xi-api-key"] != "test-key") MockResponse.Builder().code(401).build() else MockResponse.Builder().body("{}").build() }
         assertEquals(KeyCheck.ACCEPTED, runBlocking { checkElevenKey("test-key", endpoints) })
+        assertEquals("/v2/voices", requests.last().url.encodedPath)
         assertEquals(KeyCheck.REJECTED, runBlocking { checkElevenKey("other", endpoints) })
-        assertEquals("ElevenLabs: http_401", runCatching { voice.voices("other") }.exceptionOrNull()?.message)
     }
 }

@@ -55,14 +55,10 @@ internal class VoiceSettings(context: Context, name: String = STORE) {
     var decisionModel: DecisionModel
         get() = DecisionModel.entries.firstOrNull { it.name == prefs.getString("decision_model", null) } ?: DecisionModel.PHONE
         set(value) { prefs.edit().putString("decision_model", value.name).apply() }
-    /** «Голос на телефоне»: Silero by default. ElevenLabs needs its key and a chosen voice. The next start of the voice mode takes it. */
+    /** «Звучание голоса» of the engine on the phone: ElevenLabs by default, and Silero speaks while no ElevenLabs key is saved. The next start of the voice mode takes it. */
     var phoneVoice: PhoneVoice
-        get() = PhoneVoice.entries.firstOrNull { it.name == prefs.getString("phone_voice", null) } ?: PhoneVoice.SILERO
+        get() = PhoneVoice.entries.firstOrNull { it.name == prefs.getString("phone_voice", null) } ?: PhoneVoice.ELEVENLABS
         set(value) { prefs.edit().putString("phone_voice", value.name).apply() }
-    /** «Голос ElevenLabs»: the id and the name of the chosen voice of the account, or empty. */
-    var elevenVoice: ElevenVoice.Voice?
-        get() = prefs.getString("eleven_voice", null)?.takeIf { it.isNotEmpty() }?.let { ElevenVoice.Voice(it, prefs.getString("eleven_voice_name", null).orEmpty()) }
-        set(value) { prefs.edit().putString("eleven_voice", value?.id).putString("eleven_voice_name", value?.name).apply() }
     /**
      * «Адрес хранилища» (A1): the base URL of the Content Store, as the person typed it. Empty by default: then no request goes to a store, and the
      * talk is as in Alpha 59. Only an address that StoreAddress checks gets a request.

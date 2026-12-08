@@ -7,7 +7,7 @@ internal const val EXA_BASE = "https://api.exa.ai"
 
 /** The production base of Typesafe, the service of Jev, the decisions on each phrase of the voice mode on the phone (split voice design, section 10). */
 internal const val TYPESAFE_BASE = "https://api.typesafe.ai"
-/** The production base of ElevenLabs, the cloud voice of the engine on the phone («Голос на телефоне»). */
+/** The production base of ElevenLabs, the cloud voice of the engine on the phone («Звучание голоса»). */
 internal const val ELEVEN_BASE = "https://api.elevenlabs.io"
 
 /** Base URL of each provider. Tests replace it with a loopback server. */

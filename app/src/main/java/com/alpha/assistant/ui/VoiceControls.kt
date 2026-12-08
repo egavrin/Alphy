@@ -47,6 +47,7 @@ import com.alpha.assistant.voice.VoiceEngineKind
 import com.alpha.assistant.voice.LocalRun
 import com.alpha.assistant.voice.silero
 import com.alpha.assistant.voice.DecisionModel
+import com.alpha.assistant.voice.ElevenVoice
 import com.alpha.assistant.voice.PhoneVoice
 
 @Composable fun VoiceVisibility(voice: VoiceSession) {
@@ -216,7 +217,10 @@ internal fun VoiceSettingsScreen(model: ShellViewModel) {
         if (phone) OutlinedButton(onClick = {
             playing = true; failed = false
             scope.launch {
-                try { sample = sileroSample(context, sampleText, voice.silero) }
+                try {
+                    if (model.phoneVoiceInUse == PhoneVoice.ELEVENLABS) failed = !model.playElevenSample(sampleText)
+                    else sample = sileroSample(context, sampleText, voice.silero)
+                }
                 catch (stop: CancellationException) { throw stop }
                 catch (_: Exception) { failed = true }
                 finally { playing = false }
@@ -224,7 +228,9 @@ internal fun VoiceSettingsScreen(model: ShellViewModel) {
         }, Modifier.padding(top = 32.dp), enabled = !playing, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.voice_silero_listen)) }
     }
     if (phone && playing) Text(stringResource(R.string.voice_silero_playing), Modifier.then(PoliteLiveRegion))
-    if (phone && failed) Text(stringResource(R.string.voice_silero_failed), Modifier.then(PoliteLiveRegion))
+    if (phone && failed) Text(stringResource(if (model.phoneVoiceInUse == PhoneVoice.ELEVENLABS) R.string.phone_voice_eleven_failed
+        else R.string.voice_silero_failed), Modifier.then(PoliteLiveRegion))
+    if (phone) PhoneVoiceChoice(model)
     ListenerChoice(model)
     if (phone) {
         var way by remember(settings) { mutableStateOf(settings.listenWay) }
@@ -237,7 +243,6 @@ internal fun VoiceSettingsScreen(model: ShellViewModel) {
         }
         // GPT-Live has its own decisions on its server (the triggers of its session), so the row is only for the engine on the phone.
         DecisionModelChoice(model)
-        PhoneVoiceChoice(model)
     }
     SettingsDisclosure(R.string.voice_check) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -310,28 +315,17 @@ private val sourceNames = mapOf(DecisionModel.PHONE to R.string.decision_source_
     DecisionModel.OPENAI to R.string.decision_source_openai)
 
 /**
- * «Голос на телефоне»: Silero, or ElevenLabs with a saved key. With ElevenLabs, «Голос ElevenLabs» lists the voices of the account, read when
- * the row opens. Until a voice is chosen the Silero voice speaks.
+ * «Звучание голоса»: ElevenLabs with a saved key, or Silero. «Голос ассистента» chooses the female or the male voice of both, and its
+ * «Прослушать» plays the one in use. With no key the row shows Silero, which the voice mode then uses.
  */
 @Composable
 private fun PhoneVoiceChoice(model: ShellViewModel) {
     val keyed = model.elevenKey.saved == true
-    val names = mapOf(PhoneVoice.SILERO to stringResource(R.string.phone_voice_silero),
-        PhoneVoice.ELEVENLABS to stringResource(if (keyed) R.string.phone_voice_eleven else R.string.phone_voice_eleven_missing))
-    val chosen = model.phoneVoice.takeIf { it == PhoneVoice.SILERO || keyed } ?: PhoneVoice.SILERO
-    MenuChoice(stringResource(R.string.phone_voice), PhoneVoice.entries, chosen, names::getValue, enabled = true, tag = "phone-voice",
+    val names = mapOf(PhoneVoice.ELEVENLABS to stringResource(if (keyed) R.string.phone_voice_eleven else R.string.phone_voice_eleven_missing),
+        PhoneVoice.SILERO to stringResource(R.string.phone_voice_silero))
+    MenuChoice(stringResource(R.string.phone_voice), names.keys.toList(), model.phoneVoiceInUse, names::getValue, enabled = true, tag = "phone-voice",
+        supporting = stringResource(R.string.phone_voice_eleven_note).takeIf { model.phoneVoiceInUse == PhoneVoice.ELEVENLABS },
         usable = { it == PhoneVoice.SILERO || keyed }, select = model::choosePhoneVoice)
-    if (chosen != PhoneVoice.ELEVENLABS) return
-    LaunchedEffect(Unit) { model.loadElevenVoices() }
-    val voices = model.elevenVoices
-    // The chosen voice stays in the list when the account read failed, so the row never shows an empty choice for a working voice.
-    val options = (voices.orEmpty() + listOfNotNull(model.elevenVoice)).distinctBy { it.id }
-    MenuChoice(stringResource(R.string.phone_voice_eleven_voice), options, model.elevenVoice, { it.name.ifBlank { it.id } }, enabled = options.isNotEmpty(),
-        tag = "eleven-voice", supporting = stringResource(when {
-            voices == null -> R.string.phone_voice_eleven_list_failed
-            model.elevenVoice == null -> R.string.phone_voice_eleven_choose
-            else -> R.string.phone_voice_eleven_note
-        }), select = model::chooseElevenVoice)
 }
 
 /**

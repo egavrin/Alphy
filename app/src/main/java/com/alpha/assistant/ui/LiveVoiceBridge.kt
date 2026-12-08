@@ -819,7 +819,7 @@ internal class LiveVoiceBridge(
         if (request.isBlank()) { session.commentary(id, NOT_HEARD); return }
         // K3: the newest piece of the turn can still wait for its answer, for at most 300 ms.
         val last = turn?.pieces?.lastOrNull()
-        if (turn != null && !turn.ended && last != null && last !in inputAnswers && (classifiedScreen() != null || waiting != null || storePaused())) {
+        if (turn != null && !turn.ended && last != null && last !in inputAnswers && (classifiedScreen() != null || waiting != null || storePaused() || storeEnded() != null)) {
             model.viewModelScope.launch {
                 withTimeoutOrNull(HAND_OFF_WAIT_MS) { while (last !in inputAnswers) delay(10) }
                 handOff(id, request, turn)
@@ -1361,6 +1361,9 @@ internal class LiveVoiceBridge(
      */
     private fun storeOpen() = storeBusy() || store?.let { it.begun && !it.done && model.stageToolId in it.views.values } == true
 
+    /** The walk at its end with its view still on the stage: the continue command gets the done line, so the hand-off waits for its answer. */
+    private fun storeEnded() = store?.takeIf { it.done && model.stageToolId in it.views.values }
+
     /** A speech or a hand-off paused the walk: the continue command goes on with it. */
     private fun storePaused() = store?.let { it.paused && !it.done } == true
 
@@ -1504,7 +1507,7 @@ internal class LiveVoiceBridge(
         val command = turn.pieces.lastOrNull()?.let(inputAnswers::get)?.answers?.find { it.name == LiveProtocol.USER_COMMAND }
         if (command == null || command.choice !in setOf("continue", "next") || command.confidence < COMMAND_MIN) return false
         // After the end of the walk, with its view still on the stage, the command has no next step: the voice says so with no routing call.
-        store?.takeIf { it.done && model.stageToolId in it.views.values }?.let { walk ->
+        storeEnded()?.let { walk ->
             turn.command = true
             StoreWalk.doneLine(walk.language).let { answer(turn, handOff, words)(spoken(LiveProtocol.MARK, it), it) }
             return true

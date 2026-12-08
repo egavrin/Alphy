@@ -21,7 +21,7 @@ class SecureKeyStore(context: Context, name: String = "alpha_ai_credentials", pr
         fun exa(context: Context) = SecureKeyStore(context, "alpha_exa", "alpha.exa.v1")
         /** The Typesafe key of Jev (split voice design, section 10). */
         fun typesafe(context: Context) = SecureKeyStore(context, "alpha_typesafe", "alpha.typesafe.v1")
-        /** The ElevenLabs key of «Голос на телефоне». */
+        /** The ElevenLabs key of «Звучание голоса». */
         fun eleven(context: Context) = SecureKeyStore(context, "alpha_eleven", "alpha.eleven.v1")
     }
     private val preferences = context.getSharedPreferences(name, Context.MODE_PRIVATE)
