@@ -235,6 +235,25 @@ class StoreRehearsalTest {
         }
     }
 
+    /** A7: a yes that the classifier did not take goes to the routing call with the pack of the offered subject, and its walk starts. */
+    @Test fun aYesThatTheClassifierMissedOpensTheOfferedSubject() {
+        setAddress(store.base)
+        val talk = StoreTalk { text, request ->
+            if (text == "Давай") JSONObject(chatDecision("screen", "Сейчас расскажу.", "The thing")).put("show", true).put("family", "explain")
+                .put("view", ChatToolReply.STORE + CABLE).also { assertTrue(request.views.toString(), request.views.any { it.id == ChatToolReply.STORE + CABLE }) }
+            else decide(text, request)
+        }
+        shell.live(talk) { _, _, _ ->
+            say(ARCH_QUESTION, "d1")
+            ARCH_STEPS.forEachIndexed { index, step -> hear(if (index == 0) step else told(step)) }
+            robot.waitUntil(15_000) { MARK + "Кстати, для этого нужно вот что: $CABLE_TITLE." in said() }
+            say("Давай", "d2", classified(USER_OFFER, ACCEPT, 0.5))
+            robot.waitUntil(20_000) { MARK + CABLE_STEPS[0] in said() }
+            assertEquals(listOf(ARCH_QUESTION, CABLE_TITLE), store.questions.toList())
+            assertEquals(emptyList<CloudRequest>(), talk.screens)
+        }
+    }
+
     /** A5: a pack after the wait of the routing call lists nothing, so the routing call decides as in Alpha 59. */
     @Test fun aLatePackGivesThePresentAnswer() {
         setAddress(store.base)
@@ -326,6 +345,24 @@ class StoreRehearsalTest {
             assertEquals(1 to 0, record.routeCalls to record.routeFaults)
             assertTrue(StoreCalls.routeInput(LESSON_QUESTION, com.alpha.assistant.store.PackCheck.check(com.alpha.assistant.store.StorePack.parse(StoreFixtures.BRIDGES)).first)
                 .let { it == talk.routes.single().turns.single().text })
+        }
+    }
+
+    /** A8: a lesson whose first subject has no view starts with the first view of its route, and the walk tells each step. */
+    @Test fun aLessonStartsWhenItsFirstSubjectHasNoView() {
+        setAddress(store.base)
+        store.answer = { JSONObject(StoreFixtures.BRIDGES).also { root ->
+            val views = root.getJSONArray("views")
+            root.put("views", JSONArray((0 until views.length()).map(views::getJSONObject).filter { it.getString("subject") != ARCH }))
+        }.toString() }
+        val talk = StoreTalk()
+        talk.answers += ROUTE
+        shell.live(talk) { _, model, _ ->
+            say(LESSON_QUESTION, "d1")
+            hear(ARCH_STEPS[0])
+            assertEquals("Ванты", stageTitle(model))
+            (ARCH_STEPS.drop(1) + "Карточка c3." + CABLE_STEPS).forEach { hear(told(it)) }
+            assertEquals(listOf(ARCH, CABLE), checkNotNull(StoreLog.last).subjects)
         }
     }
 

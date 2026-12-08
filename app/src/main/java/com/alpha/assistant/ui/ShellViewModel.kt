@@ -707,7 +707,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val subject = view.removePrefix(ChatToolReply.STORE).takeIf { pack.subject(it) != null } ?: bestSubject(pack).id
         if (view == ChatToolReply.LESSON && route == null) faults = 2
         val items = StoreWalk.items(pack, route ?: listOf(RouteCheck.Item(subject, null)))
-        val firstId = StoreWalk.viewAt(pack, items, 1) ?: return no("no view")
+        // A first subject with no view starts with the first view of the walk, so a lesson does not fail on it.
+        val firstId = StoreWalk.viewAt(pack, items, 1) ?: items.firstNotNullOfOrNull { StoreWalk.firstView(pack, it.subject) } ?: return no("no view")
         // A hand-off keeps no generating status (the voice would say its wait line). A follow message is complete from its start, so the
         // bridge reads its end only after a generating status, as for each other follow screen.
         if (follow != null) updateMessage(request, messageId, persist = false) { it.copy(status = "generating") }
@@ -2468,7 +2469,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 if (voiceScreen) request.library = LibrarySearch.start(getApplication(),
                     listOfNotNull(user.text, stage?.let { ShownScreen.of(it)?.title }).joinToString(". "))
                 // A5: the pack request starts with the search, before the routing call. A taken offer of a link asks for its subject title (A7).
-                if (voiceScreen && next.follow == null) startPack(request, user.text)
+                // A short answer to an offer of a store subject that the classifier did not take («Давай»): the pack asks for that subject, so
+                // the routing call can open it and draws no screen of its own for it.
+                val offered = liveBridge?.takeIf { liveVoice.active }?.hintedViews().orEmpty().firstNotNullOfOrNull(storeTitles::get)
+                    ?.takeIf { user.text.split(' ').count { word -> word.any(Char::isLetterOrDigit) } <= LiveVoiceBridge.ACCEPT_WORDS }
+                if (voiceScreen && next.follow == null) startPack(request, offered ?: user.text)
                 next.follow?.takeIf { it.view.startsWith(ChatToolReply.STORE) }?.let { startPack(request, it.brief) }
                 val continueLabel = getApplication<Application>().getString(R.string.stage_continue_steps)
                 val shownScreen = stage?.let { ShownScreen.of(it, tools.privateResults(it.id), withContext(Dispatchers.Main) { liveActions }, continueLabel) }?.line()
