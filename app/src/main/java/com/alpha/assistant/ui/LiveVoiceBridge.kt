@@ -980,6 +980,19 @@ internal class LiveVoiceBridge(
         return true
     }
 
+    /**
+     * The trail starts the store lesson of [entry] (knowledge map plan, R11): the chat keeps [words] as the question, the view opens with no routing
+     * call, and the walk begins when its message completes. Gives the id of its answer message, or null when the queue is full.
+     */
+    fun lesson(words: String, entry: String): String? {
+        model.cancelFollow()
+        narrator.stop(WalkStop.ANSWER)
+        val id = model.openStoredView(words, entry, "", talkLanguage(words)) ?: return null
+        follows[id] = false
+        tracked += id
+        return id
+    }
+
     /** The profile events of a result of [offer]: one for each option, with the same time, so the offer counts once (M1). D3 counts the result. */
     private fun record(offer: Offer, kind: EventKind) {
         val at = model.interests.clock()
@@ -1547,10 +1560,12 @@ internal class LiveVoiceBridge(
         val line = StoreWalk.doneLine(walk.language)
         session.thinking(spoken(LiveProtocol.MARK, line))
         model.endAnswerWith(walk.messageId, line)
+        // A lesson of the trail gets its star, and the trail shows again with no offer (knowledge map plan, R12).
+        val trail = model.landLessonDone(walk)
         // The offer of the walk is its own: a question in the middle of the walk replaced the offer of its message, and no idea call is read.
         dropDue()
         lastHadOffer = false
-        val links = walk.linkOptions()
+        val links = if (trail) emptyList() else walk.linkOptions()
         if (links.isNotEmpty() && !refusedTurn && pause == 0) due = Due(walk.messageId, walk.record.question,
             kotlinx.coroutines.CompletableDeferred(emptyList())).also { it.visible = true; it.links = links }
         sendDue()

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The knowledge map (knowledge map plan, job 1): the words of the drawn target one-loop.html. -->
+<resources>
+    <string name="map_continue">Продолжить</string>
+    <string name="map_start">Начать путешествие</string>
+    <string name="map_card_land">%1$s · ★ %2$d</string>
+    <string name="map_here">Ты здесь!</string>
+    <string name="map_here_chip">Ты здесь</string>
+    <string name="map_all_done">Здесь всё пройдено</string>
+    <string name="map_back">Назад на стол</string>
+    <string name="map_stars">★ %1$d</string>
+    <string name="map_new">новое</string>
+    <string name="map_fog_clouds">Дальше — за облаками</string>
+    <string name="map_fog_stars">Дальше — за звёздами</string>
+    <string name="map_fog_up">наверху</string>
+    <string name="map_fog_deep_space">в глубине космоса</string>
+    <plurals name="map_fog_count">
+        <item quantity="one">Ещё %1$d открытие ждёт %2$s</item>
+        <item quantity="few">Ещё %1$d открытия ждут %2$s</item>
+        <item quantity="many">Ещё %1$d открытий ждут %2$s</item>
+        <item quantity="other">Ещё %1$d открытий ждут %2$s</item>
+    </plurals>
+    <string name="map_wait">Ищу эту землю…</string>
+    <string name="map_no_store">Нет связи с хранилищем</string>
+    <string name="map_go">Поехали!</string>
+    <string name="map_soon">Скоро будет</string>
+    <string name="map_again">Повторить</string>
+    <string name="map_first">Сначала пройди: %1$s</string>
+    <string name="map_close">Закрыть</string>
+    <string name="map_state_got">уже твоё ★</string>
+    <string name="map_state_open">можно начать</string>
+    <string name="map_state_shut">пока закрыто</string>
+    <string name="map_got">пройдено</string>
+    <string name="map_shut">закрыто</string>
+</resources>

@@ -8,6 +8,8 @@ internal sealed interface ShellRoute {
     data class Chat(val id: String) : ShellRoute
     data object NewChat : ShellRoute
     data object MiniAppLibrary : ShellRoute
+    /** The trail of one land of the knowledge map (knowledge map plan, job 1). */
+    data class Land(val topic: String) : ShellRoute
 }
 
 internal enum class ShellDestination(@StringRes val title: Int) : ShellRoute {

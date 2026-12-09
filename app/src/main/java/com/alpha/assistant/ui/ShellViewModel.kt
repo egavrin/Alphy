@@ -55,6 +55,9 @@ import com.alpha.assistant.tools.TestFixStatus
 import com.alpha.assistant.tools.appfile.AppFilePrompt
 import com.alpha.assistant.semantic.LIBRARY_WAIT_MS
 import com.alpha.assistant.store.ContentStoreClient
+import com.alpha.assistant.store.MyMap
+import com.alpha.assistant.store.Subject
+import com.alpha.assistant.ui.world.MapState
 import com.alpha.assistant.store.PackCheck
 import com.alpha.assistant.store.RouteCheck
 import com.alpha.assistant.store.StoreAddress
@@ -109,6 +112,7 @@ import com.alpha.assistant.voice.ModelSpec
 import com.alpha.assistant.voice.PhoneDecisions
 import com.alpha.assistant.voice.GigaamModel
 import com.alpha.assistant.voice.LiveAudio
+import com.alpha.assistant.voice.Listener
 import com.alpha.assistant.voice.LivePhase
 import com.alpha.assistant.voice.ModelParts
 import com.alpha.assistant.voice.PhoneParts
@@ -186,6 +190,11 @@ private const val PHOTO_WAIT_MS = 8_000L
 private const val IDEAS_MS = 15_000L
 /** A5: the longest wait of the routing call for the pack of the Content Store, from the start of its request. A later pack lists nothing. */
 private const val PACK_WAIT_MS = 1_500L
+/** The lesson of the trail waits this long for the voice mode to listen (knowledge map plan, R11). */
+private const val LESSON_START_MS = 20_000L
+/** After the done line of a lesson of the trail, the voice mode waits this long for its speech to start, and then for it to end (R12). */
+private const val DONE_SPEECH_MS = 3_000L
+private const val DONE_END_MS = 15_000L
 /** The decision of a next step waits at most this long for the idea call, then goes on with no ideas (review focus of the plan). */
 private const val IDEAS_WAIT_MS = 3_000L
 /** The earlier spoken turns of the idea call, and the strongest interests and the views of each that are interest candidates. */
@@ -627,6 +636,60 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         return ContentStoreClient(base, File(getApplication<Application>().cacheDir, "store-files")).also { storeClientOf = base to it }
     }
     private var storeClientOf: Pair<String, ContentStoreClient>? = null
+
+    /** The client of the store for the trail: its pictures come by file hash (knowledge map plan, job 1). Null with no store address. */
+    internal fun mapClient(): ContentStoreClient? = storeClient()
+
+    /**
+     * The knowledge map (knowledge map plan, job 1): my map in the files of the app, and the trail on the screen. The age of the child comes from
+     * «Кто слушает».
+     */
+    internal val world = MapState(MyMap(File(application.filesDir, "${store.databaseName}-my-map")), ::storeClient, {
+        when (voice.settings.listener) { Listener.CHILD_4_6 -> 5; Listener.CHILD_7_10 -> 8; Listener.TEEN -> 13; Listener.ADULT -> 18 }
+    }, viewModelScope)
+
+    /** The trail is on the screen: a land is open and no voice mode plays its lesson. */
+    internal val landShown get() = world.topic != null && !liveVoice.active
+
+    /** The subject whose store lesson the trail started (R11), until its walk says its done line (R12). */
+    private var landLesson: Subject? = null
+    /** The answer message of that lesson: its walk gives the star, also when the pack tells the subject under a merged id. */
+    private var landLessonMessage: String? = null
+
+    /**
+     * R11: «Поехали!» or «Повторить» on the trail. The press starts the voice mode beside this call; when the mode listens, the present store lesson of
+     * [subject] runs with its name as the question and the view `store:<id>`, with no routing call.
+     */
+    internal fun startLandLesson(subject: Subject) {
+        landLesson = subject
+        viewModelScope.launch {
+            val ready = withTimeoutOrNull(LESSON_START_MS) { snapshotFlow { liveVoice.active && liveVoice.phase != LivePhase.CONNECTING }.first { it } }
+            val bridge = liveBridge?.takeIf { liveVoice.active }
+            if (landLesson !== subject) return@launch
+            if (ready == null || bridge == null) { landLesson = null; return@launch }
+            storeTitles[ChatToolReply.STORE + subject.id] = subject.name
+            landLessonMessage = bridge.lesson(subject.name, ChatToolReply.STORE + subject.id) ?: run { landLesson = null; return@launch }
+            // A voice mode that ends before the done line leaves no lesson of the trail behind.
+            snapshotFlow { liveVoice.active }.first { !it }
+            if (landLesson === subject) landLesson = null
+        }
+    }
+
+    /**
+     * R12: the walk of the lesson of the trail said its done line. The subject gets its star when the walk told it, and the voice mode ends after the
+     * line sounded, so the trail shows again. True for a walk of the trail: it then gets no link offer.
+     */
+    internal fun landLessonDone(walk: StoreWalk): Boolean {
+        val subject = landLesson?.takeIf { walk.messageId == landLessonMessage } ?: return false
+        landLesson = null
+        world.star(subject)
+        viewModelScope.launch {
+            withTimeoutOrNull(DONE_SPEECH_MS) { snapshotFlow { liveVoice.phase }.first { it == LivePhase.SPEAKING } }
+            withTimeoutOrNull(DONE_END_MS) { snapshotFlow { liveVoice.phase }.first { it != LivePhase.SPEAKING } }
+            endLiveVoice()
+        }
+        return true
+    }
 
     /** A5: the pack request of [question] beside the routing call, checked by PackCheck. With no store address, nothing reaches a store (A1). */
     private fun startPack(request: Active, question: String) {

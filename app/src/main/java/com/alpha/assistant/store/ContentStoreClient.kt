@@ -13,6 +13,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -36,6 +38,7 @@ internal class ContentStoreClient(private val base: String, private val cache: F
         .connectTimeout(CONNECT_MS, TimeUnit.MILLISECONDS).build()
     private val packClient = client.newBuilder().callTimeout(PACK_MS, TimeUnit.MILLISECONDS).build()
     private val fileClient = client.newBuilder().callTimeout(FILE_MS, TimeUnit.MILLISECONDS).build()
+    private val mapClient = client.newBuilder().callTimeout(MAP_MS, TimeUnit.MILLISECONDS).build()
 
     init { require(StoreAddress.base(base) == base) { "The store address is not checked" } }
 
@@ -67,6 +70,27 @@ internal class ContentStoreClient(private val base: String, private val cache: F
         }
     }
 
+    /** An answer of the map with its ETag. */
+    class Tagged(val json: String, val etag: String)
+
+    /**
+     * The land of [topic] in [lang] (`GET /api/land`, knowledge map plan R1), or null when it did not change since [etag] (304). Throws
+     * [StoreFailure] for a failure of any kind, as [file].
+     */
+    suspend fun land(topic: String, lang: String, etag: String?): Tagged? =
+        tagged(base.toHttpUrl().newBuilder().addPathSegments("api/land").addQueryParameter("topic", topic).addQueryParameter("lang", lang).build(), etag)
+
+    /** The world in [lang] (`GET /api/world`), or null when it did not change since [etag] (304). Throws [StoreFailure] as [land]. */
+    suspend fun world(lang: String, etag: String?): Tagged? =
+        tagged(base.toHttpUrl().newBuilder().addPathSegments("api/world").addQueryParameter("lang", lang).build(), etag)
+
+    private suspend fun tagged(url: HttpUrl, etag: String?): Tagged? {
+        val request = Request.Builder().url(url).get().header("Accept", "application/json").apply { etag?.let { header("If-None-Match", it) } }.build()
+        val body = fetch(mapClient, request, MAX_MAP)
+        val bytes = body.bytes ?: return null
+        return Tagged(bytes.decodeToString(), body.etag.orEmpty())
+    }
+
     /** The files of one view, in their order: at most [MAX_FILE] each and [MAX_VIEW] in all by their stated size, checked before a request. */
     suspend fun files(files: List<StorePack.File>): List<File> {
         if (files.any { it.bytes !in 0..MAX_FILE } || files.sumOf { it.bytes } > MAX_VIEW) throw StoreFailure("size")
@@ -75,18 +99,25 @@ internal class ContentStoreClient(private val base: String, private val cache: F
 
     /** The body of one call of at most [limit] bytes (the bytes that come, not the stated length). A status other than 2xx is http_STATUS. */
     private suspend fun call(client: OkHttpClient, request: Request, limit: Int): ByteArray =
+        fetch(client, request, limit).bytes ?: throw StoreFailure("http_304")
+
+    /** The body of one answer and its ETag. The bytes are null for 304, the answer to a request with If-None-Match. */
+    private class Body(val bytes: ByteArray?, val etag: String?)
+
+    private suspend fun fetch(client: OkHttpClient, request: Request, limit: Int): Body =
         // One more try after a connection failure: a kept connection that the store or the path closed ends a call with
         // "unexpected end of stream" (seen on a phone on 2026-12-08). The calls of the store only read.
         try { once(client, request, limit) } catch (failure: StoreFailure) { throw failure } catch (cancel: CancellationException) { throw cancel }
         catch (failure: IOException) { android.util.Log.w("AlphyStore", "call again after ${failure.javaClass.simpleName}: ${failure.message}"); once(client, request, limit) }
 
-    private suspend fun once(client: OkHttpClient, request: Request, limit: Int): ByteArray = client.newCall(request).await().use { response ->
+    private suspend fun once(client: OkHttpClient, request: Request, limit: Int): Body = client.newCall(request).await().use { response ->
+        if (response.code == 304 && request.header("If-None-Match") != null) return@use Body(null, response.header("ETag"))
         if (response.code !in 200..299) throw StoreFailure("http_${response.code}")
         withContext(Dispatchers.IO) {
             val source = response.body.source()
             try { source.request(limit + 1L) } catch (_: InterruptedIOException) { throw StoreFailure("timeout") }
             if (source.buffer.size > limit) throw StoreFailure("size")
-            source.buffer.readByteArray()
+            Body(source.buffer.readByteArray(), response.header("ETag"))
         }
     }
 
@@ -104,10 +135,13 @@ internal class ContentStoreClient(private val base: String, private val cache: F
         /** The question of the pack that warms the store when the voice mode starts (one subject). */
         const val WARM = "урок"
         const val FILE_MS = 8_000L
+        /** The time of a land or world request in all. */
+        const val MAP_MS = 5_000L
         const val LIMIT = 12
         const val MAX_FILE = 2 * 1024 * 1024
         const val MAX_VIEW = 12L * 1024 * 1024
         private const val MAX_PACK = 2 * 1024 * 1024
+        private const val MAX_MAP = 2 * 1024 * 1024
         private val JSON = "application/json; charset=utf-8".toMediaType()
         private val HASH = Regex("[0-9a-f]{64}")
 

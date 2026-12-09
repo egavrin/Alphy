@@ -28,18 +28,12 @@ import com.alpha.assistant.store.StoreRecord
 import com.alpha.assistant.tools.AgentScriptProvider
 import com.alpha.assistant.tools.appfile.plan as appFilePlan
 import com.alpha.assistant.voice.FakeLiveTransport
-import com.alpha.assistant.voice.LIVE_RATE
 import com.alpha.assistant.voice.LiveProtocol.ACCEPT
 import com.alpha.assistant.voice.LiveProtocol.MARK
 import com.alpha.assistant.voice.LiveProtocol.USER_COMMAND
 import com.alpha.assistant.voice.LiveProtocol.USER_OFFER
 import com.alpha.assistant.voice.VoiceSettings
 import com.alpha.assistant.voice.classified
-import com.alpha.assistant.voice.inputDelta
-import com.alpha.assistant.voice.liveDecision
-import com.alpha.assistant.voice.liveDelegation
-import com.alpha.assistant.voice.outputAudio
-import com.alpha.assistant.voice.outputDelta
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.awaitCancellation
@@ -64,6 +58,7 @@ class StoreRehearsalTest {
     private val fixture = ShellFixture("store")
     private val robot = ShellRobot("store")
     private val socket = FakeLiveTransport()
+    private val voice = ScriptedLiveVoice(socket, robot)
     private val shell = TemplateShell(fixture, robot, socket)
     private val store = StoreFixtures.FakeStore(answer = { question -> if (question == CABLE_TITLE) StoreFixtures.only(CABLE) else StoreFixtures.BRIDGES })
     private val decideView = ViewDecider.decide
@@ -145,28 +140,6 @@ class StoreRehearsalTest {
         else JSONObject(chatDecision("screen", "Сейчас расскажу.", "The thing")).put("show", true).put("family", "explain").put("view", view)
     }
 
-    private var at = 100L
-    private var marker = 1
-
-    /** The text of each commentary and thinking append, in their order. */
-    private fun said(): List<String> = socket.sent.map(::JSONObject)
-        .filter { it.getString("type") == "session.commentary.append" || it.getString("type") == "session.thinking.append" }.map { it.optString("content") }
-
-    /** The person says [text] as caption piece [id] with the classifier [answers], and GPT-Live hands it over as [id]. */
-    private fun say(text: String, id: String, vararg answers: Triple<String, String, Double>) {
-        socket.emit(inputDelta(text, at, at + 500, "p$id"))
-        if (answers.isNotEmpty()) socket.emit(liveDecision("p$id", true, *answers))
-        socket.emit(liveDelegation(id, at + 600))
-        at += 2_000
-    }
-
-    /** The host sent [text] with the mark: the voice says it with its audio, so its sentence fires and its reply ends. */
-    private fun hear(text: String) {
-        robot.waitUntil(20_000) { MARK + text in said() }
-        socket.emit(outputDelta(text, at, at + 600))
-        socket.emit(outputAudio(marker++, LIVE_RATE * 6 / 10))
-        at += 1_500
-    }
 
     private fun stageTitle(model: ShellViewModel) = model.stageToolId?.let { id -> model.tools.tools.find { it.id == id } }
         ?.let { com.alpha.assistant.tools.ToolSpec.availablePersisted(it)?.title }
@@ -184,7 +157,7 @@ class StoreRehearsalTest {
         val talk = StoreTalk()
         shell.live(talk) { _, model, _ ->
             val count = shell.messages(model).size
-            say(ARCH_QUESTION, "d1")
+            voice.say(ARCH_QUESTION, "d1")
             shell.waitForTheAnswer(model, count)
             assertEquals(OTHER_ANSWER, shell.messages(model).last().text)
             assertTrue(talk.routed.single().views.none { it.id.startsWith(ChatToolReply.STORE) || it.id == ChatToolReply.LESSON })
@@ -201,8 +174,8 @@ class StoreRehearsalTest {
         setAddress(store.base)
         val talk = StoreTalk()
         shell.live(talk) { _, model, _ ->
-            say(ARCH_QUESTION, "d1")
-            robot.waitUntil(20_000) { MARK + ARCH_STEPS[0] in said() }
+            voice.say(ARCH_QUESTION, "d1")
+            robot.waitUntil(20_000) { MARK + ARCH_STEPS[0] in voice.said() }
             assertEquals(listOf(1), talk.packsAtRouting)
             val views = talk.routed.single().views.map { it.id }
             assertTrue(views.toString(), views.containsAll(listOf(ChatToolReply.STORE + ARCH, ChatToolReply.STORE + CABLE, ChatToolReply.STORE + DECK, ChatToolReply.LESSON)))
@@ -210,14 +183,14 @@ class StoreRehearsalTest {
             assertEquals("Арка", stageTitle(model))
             // The first step sounds with its stored text, and one retell batch fits the rest of the subject.
             robot.waitUntil(10_000) { talk.retells.size == 1 }
-            assertFalse(said().any { "Сейчас расскажу." in it })
+            assertFalse(voice.said().any { "Сейчас расскажу." in it })
             ARCH_STEPS.forEachIndexed { index, step ->
-                hear(if (index == 0) step else told(step))
+                voice.hear(if (index == 0) step else told(step))
                 if (index == 1) robot.waitUntil(10_000) { stageTitle(model) == "Арка сбоку" }
             }
             // A7: the link «needs» of the arch offers the cable bridge.
             val offer = "Кстати, для этого нужно вот что: $CABLE_TITLE."
-            robot.waitUntil(15_000) { MARK + offer in said() }
+            robot.waitUntil(15_000) { MARK + offer in voice.said() }
             assertTrue(decisions.single(), CABLE_TITLE in decisions.single())
             assertEquals(emptyList<CloudRequest>(), talk.screens)
             val record = checkNotNull(StoreLog.last)
@@ -228,8 +201,8 @@ class StoreRehearsalTest {
             assertEquals(listOf("c1" to "https://example.org/c1", "c2" to "https://example.org/c2"), record.cards)
             assertTrue(record.toString(), record.packMs != null && record.viewMs != null && record.wordMs != null && record.retold)
             // The person takes the offer: a new pack request asks for the title, and its walk starts.
-            say("Давай", "d2", classified(USER_OFFER, ACCEPT, 0.9))
-            robot.waitUntil(20_000) { MARK + CABLE_STEPS[0] in said() }
+            voice.say("Давай", "d2", classified(USER_OFFER, ACCEPT, 0.9))
+            robot.waitUntil(20_000) { MARK + CABLE_STEPS[0] in voice.said() }
             assertEquals(listOf(ARCH_QUESTION, CABLE_TITLE), store.questions.toList())
             assertEquals(1, talk.routed.size)
         }
@@ -244,11 +217,11 @@ class StoreRehearsalTest {
             else decide(text, request)
         }
         shell.live(talk) { _, _, _ ->
-            say(ARCH_QUESTION, "d1")
-            ARCH_STEPS.forEachIndexed { index, step -> hear(if (index == 0) step else told(step)) }
-            robot.waitUntil(15_000) { MARK + "Кстати, для этого нужно вот что: $CABLE_TITLE." in said() }
-            say("Давай", "d2", classified(USER_OFFER, ACCEPT, 0.5))
-            robot.waitUntil(20_000) { MARK + CABLE_STEPS[0] in said() }
+            voice.say(ARCH_QUESTION, "d1")
+            ARCH_STEPS.forEachIndexed { index, step -> voice.hear(if (index == 0) step else told(step)) }
+            robot.waitUntil(15_000) { MARK + "Кстати, для этого нужно вот что: $CABLE_TITLE." in voice.said() }
+            voice.say("Давай", "d2", classified(USER_OFFER, ACCEPT, 0.5))
+            robot.waitUntil(20_000) { MARK + CABLE_STEPS[0] in voice.said() }
             assertEquals(listOf(ARCH_QUESTION, CABLE_TITLE), store.questions.toList())
             assertEquals(emptyList<CloudRequest>(), talk.screens)
         }
@@ -261,7 +234,7 @@ class StoreRehearsalTest {
         val talk = StoreTalk()
         shell.live(talk) { _, model, _ ->
             val count = shell.messages(model).size
-            say(ARCH_QUESTION, "d1")
+            voice.say(ARCH_QUESTION, "d1")
             shell.waitForTheAnswer(model, count)
             assertTrue(talk.routed.single().views.none { it.id.startsWith(ChatToolReply.STORE) })
             assertEquals(OTHER_ANSWER, shell.messages(model).last().text)
@@ -282,14 +255,14 @@ class StoreRehearsalTest {
         setAddress(store.base)
         store.answer = { waitingPack() }
         shell.live(StoreTalk()) { _, model, _ ->
-            say(ARCH_QUESTION, "d1")
-            hear(ARCH_STEPS[0])
-            hear(told(ARCH_STEPS[1]))
+            voice.say(ARCH_QUESTION, "d1")
+            voice.hear(ARCH_STEPS[0])
+            voice.hear(told(ARCH_STEPS[1]))
             // The wait starts after the view of step 2 shows and the reply of its sentence ends.
             robot.waitUntil(10_000) { stageTitle(model) == "Арка сбоку" }
-            during(1_500) { assertFalse(MARK + told(ARCH_STEPS[2]) in said()) }
+            during(1_500) { assertFalse(MARK + told(ARCH_STEPS[2]) in voice.said()) }
             waitMet = true
-            hear(told(ARCH_STEPS[2]))
+            voice.hear(told(ARCH_STEPS[2]))
             robot.waitUntil(5_000) { StoreLog.last?.waits == listOf("2:state") }
         }
     }
@@ -299,12 +272,12 @@ class StoreRehearsalTest {
         setAddress(store.base)
         store.answer = { waitingPack() }
         shell.live(StoreTalk()) { _, model, _ ->
-            say(ARCH_QUESTION, "d1")
-            hear(ARCH_STEPS[0])
-            hear(told(ARCH_STEPS[1]))
+            voice.say(ARCH_QUESTION, "d1")
+            voice.hear(ARCH_STEPS[0])
+            voice.hear(told(ARCH_STEPS[1]))
             robot.waitUntil(10_000) { stageTitle(model) == "Арка сбоку" }
-            during(1_000) { assertFalse(MARK + told(ARCH_STEPS[2]) in said()) }
-            say("Продолжай", "d2", classified(USER_COMMAND, "continue", 0.9))
+            during(1_000) { assertFalse(MARK + told(ARCH_STEPS[2]) in voice.said()) }
+            voice.say("Продолжай", "d2", classified(USER_COMMAND, "continue", 0.9))
             robot.waitUntil(10_000) { "d2" to MARK + told(ARCH_STEPS[2]) in socket.commentary() }
             robot.waitUntil(5_000) { StoreLog.last?.waits == listOf("2:continue") }
         }
@@ -316,9 +289,9 @@ class StoreRehearsalTest {
         val talk = StoreTalk()
         talk.answers += ROUTE
         shell.live(talk) { _, _, _ ->
-            say(LESSON_QUESTION, "d1")
-            hear(ARCH_STEPS[0])
-            (ARCH_STEPS.drop(1) + "Карточка c3." + CABLE_STEPS).forEach { hear(told(it)) }
+            voice.say(LESSON_QUESTION, "d1")
+            voice.hear(ARCH_STEPS[0])
+            (ARCH_STEPS.drop(1) + "Карточка c3." + CABLE_STEPS).forEach { voice.hear(told(it)) }
             val record = checkNotNull(StoreLog.last)
             assertEquals("lesson", record.mode)
             assertEquals(listOf(ARCH, CABLE), record.subjects)
@@ -339,10 +312,10 @@ class StoreRehearsalTest {
         val talk = StoreTalk()
         talk.answers += ROUTE
         shell.live(talk) { _, model, _ ->
-            say(LESSON_QUESTION, "d1")
-            hear(ARCH_STEPS[0])
+            voice.say(LESSON_QUESTION, "d1")
+            voice.hear(ARCH_STEPS[0])
             assertEquals("Ванты", stageTitle(model))
-            (ARCH_STEPS.drop(1) + "Карточка c3." + CABLE_STEPS).forEach { hear(told(it)) }
+            (ARCH_STEPS.drop(1) + "Карточка c3." + CABLE_STEPS).forEach { voice.hear(told(it)) }
             assertEquals(listOf(ARCH, CABLE), checkNotNull(StoreLog.last).subjects)
         }
     }
@@ -354,8 +327,8 @@ class StoreRehearsalTest {
         talk.answers += BAD_ROUTE
         talk.answers += ROUTE
         shell.live(talk) { _, _, _ ->
-            say(LESSON_QUESTION, "d1")
-            robot.waitUntil(20_000) { MARK + ARCH_STEPS[0] in said() }
+            voice.say(LESSON_QUESTION, "d1")
+            robot.waitUntil(20_000) { MARK + ARCH_STEPS[0] in voice.said() }
             assertEquals(2, talk.routes.size)
             assertTrue(talk.routes[1].turns.last().text.startsWith("FAULTS of this route:\n- link l1 does not join"))
             val record = checkNotNull(StoreLog.last)
@@ -370,8 +343,8 @@ class StoreRehearsalTest {
         talk.answers += BAD_ROUTE
         talk.answers += BAD_ROUTE
         shell.live(talk) { _, _, _ ->
-            say(LESSON_QUESTION, "d1")
-            robot.waitUntil(20_000) { MARK + ARCH_STEPS[0] in said() }
+            voice.say(LESSON_QUESTION, "d1")
+            robot.waitUntil(20_000) { MARK + ARCH_STEPS[0] in voice.said() }
             val record = checkNotNull(StoreLog.last)
             assertEquals(Triple("live", listOf(ARCH), 2), Triple(record.mode, record.subjects, record.routeFaults))
         }
@@ -382,18 +355,15 @@ class StoreRehearsalTest {
         setAddress(store.base)
         val talk = StoreTalk()
         shell.live(talk) { _, model, _ ->
-            say(ARCH_QUESTION, "d1")
-            hear(ARCH_STEPS[0])
-            robot.waitUntil(20_000) { MARK + told(ARCH_STEPS[1]) in said() }
-            socket.emit(outputDelta(told(ARCH_STEPS[1]), at, at + 600))
-            socket.emit(outputAudio(marker++, LIVE_RATE * 6 / 10))
-            at += 700
+            voice.say(ARCH_QUESTION, "d1")
+            voice.hear(ARCH_STEPS[0])
+            voice.hear(told(ARCH_STEPS[1]), next = 700)
             robot.waitUntil(10_000) { stageTitle(model) == "Арка сбоку" }
             val count = shell.messages(model).size
-            say(OTHER_QUESTION, "d2")
+            voice.say(OTHER_QUESTION, "d2")
             shell.waitForTheAnswer(model, count)
             robot.waitUntil(10_000) { "d2" to MARK + OTHER_ANSWER in socket.commentary() }
-            say("Продолжай", "d3", classified(USER_COMMAND, "continue", 0.9))
+            voice.say("Продолжай", "d3", classified(USER_COMMAND, "continue", 0.9))
             robot.waitUntil(10_000) { "d3" to MARK + told(ARCH_STEPS[1]) in socket.commentary() }
             assertEquals(2, talk.routed.size)
         }

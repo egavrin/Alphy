@@ -197,10 +197,28 @@ internal object StoreFixtures {
     class FakeStore(@Volatile var answer: (String) -> String? = { BRIDGES }, @Volatile var delayMs: Long = 0) : AutoCloseable {
         val questions = CopyOnWriteArrayList<String>()
         val fileReads = ConcurrentHashMap<String, Int>()
+        /** The answers of GET /api/land by topic and of GET /api/world (knowledge map plan, job 1). Each carries the hash of its body as its ETag. */
+        val lands = ConcurrentHashMap<String, String>()
+        @Volatile var world: String? = null
+        /** Each land and world request as (path and topic, its If-None-Match or empty), in order. */
+        val mapRequests = CopyOnWriteArrayList<Pair<String, String>>()
+        /** With [offline], each land and world request fails with 503, as a store that cannot answer. */
+        @Volatile var offline = false
+        private fun tagged(request: RecordedRequest, body: String?): MockResponse {
+            val match = request.headers["If-None-Match"].orEmpty()
+            mapRequests += (request.url.encodedPath + request.url.queryParameter("topic")?.let { "?$it" }.orEmpty()) to match
+            if (offline) return MockResponse.Builder().code(503).build()
+            body ?: return MockResponse.Builder().code(404).body("{}").build()
+            val etag = "\"" + ContentStoreClient.sha256(body.toByteArray()) + "\""
+            if (match == etag) return MockResponse.Builder().code(304).addHeader("ETag", etag).build()
+            return MockResponse.Builder().addHeader("ETag", etag).addHeader("Content-Type", "application/json").body(body).build()
+        }
         private val server = MockWebServer().apply {
             dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse {
                     val path = request.url.encodedPath
+                    if (path == "/api/land") return tagged(request, lands[request.url.queryParameter("topic")])
+                    if (path == "/api/world") return tagged(request, world)
                     if (path == "/api/lesson/pack") {
                         val question = JSONObject(checkNotNull(request.body).utf8()).getString("q")
                         // The warm pack of the start of the voice mode is no question of the talk.

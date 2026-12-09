@@ -58,6 +58,7 @@ import com.alpha.assistant.automations.AutomationResumeResult
 import com.alpha.assistant.courses.CourseSnapshot
 import com.alpha.assistant.tools.ToolRecord
 import com.alpha.assistant.tools.toolErrorMessage
+import com.alpha.assistant.ui.world.ContinueCard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -173,6 +174,8 @@ import java.util.TimeZone
     val slotsWithoutCalendar = if (event == null) 2 else 1
     val attention = automations.filter { it.needsAttention }.take(slotsWithoutCalendar)
     val unfinishedCourse = if (attention.size < slotsWithoutCalendar) courses.firstOrNull { !it.progress.isComplete } else null
+    // The card «Продолжить» of the knowledge map needs a store address (knowledge map plan, job 1, R14).
+    val mapClient = model.mapClient()
     BoxWithConstraints(Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
         val compactText = LocalDensity.current.fontScale < 1.5f
         val columns = if (maxWidth >= 480.dp && compactText) 2 else 1
@@ -196,11 +199,12 @@ import java.util.TimeZone
                             }
                         }
                     }
-                    if (event != null || attention.isNotEmpty() || unfinishedCourse != null) {
+                    if (mapClient != null || event != null || attention.isNotEmpty() || unfinishedCourse != null) {
                         Text(stringResource(R.string.now_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
+            if (mapClient != null) item(key = "now-map", span = { GridItemSpan(maxLineSpan) }) { ContinueCard(model.world, mapClient) }
             attention.forEach { automationItem ->
                 item(key = "attention:${automationItem.rule.id}", span = { GridItemSpan(maxLineSpan) }) {
                     NowCard(Glyph.Repeat, stringResource(R.string.desktop_now_automation_attention),

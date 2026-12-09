@@ -1,5 +1,6 @@
 package com.alpha.assistant.ui
 
+import com.alpha.assistant.ui.world.LandEntry
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -266,6 +267,7 @@ private data class MiniAppOrigin(
     }
     fun back() {
         when {
+            model.landShown && destination == null -> { model.world.close(); model.select(null) }
             focusedMiniApp -> closeMiniApp()
             destination == ShellDestination.Settings && settingsFromMenu && settingsSection != null -> selectSettings(null)
             destination != null -> navigate(null)
@@ -321,7 +323,10 @@ private data class MiniAppOrigin(
                 ShellRoute.NewChat.takeIf { pairedChat && previewingMiniApp && originChat == null && refinementChat == null },
                 refinementChat,
                 destination.takeUnless { narrowRefinement || (libraryVisible && !focusedMiniApp) },
+                // The trail of a land covers the desk and the chat of its last lesson; the voice mode of a lesson shows the chat (knowledge map plan, job 1).
+                model.world.topic?.takeIf { destination == null && model.landShown }?.let { ShellRoute.Land(it) },
             )
+            val landOpen = model.landShown && destination == null
             val sceneStrategies = shellSceneStrategies(paneLayout)
             ShellModalDrawer({
                 ShellDrawerSheet(drawerState, snapshot.conversations, snapshot.selectedId, destination, snapshot.userName.ifBlank { stringResource(R.string.profile) },
@@ -341,7 +346,7 @@ private data class MiniAppOrigin(
                 Column(Modifier.fillMaxSize().then(screenBackground?.let { Modifier.background(it) } ?: Modifier).then(drawingInsets).onGloballyPositioned {
                     if (chatVisible) contextPaneTop = it.boundsInWindow().top
                 }) {
-                    if (!detailVisible && !compact && (!libraryVisible || narrowRefinement) && destination != ShellDestination.Search) {
+                    if (!detailVisible && !compact && (!libraryVisible || narrowRefinement) && destination != ShellDestination.Search && !landOpen) {
                         val title = stringResource(if (chatVisible || destination == ShellDestination.Settings) R.string.app_name else destination?.title ?: R.string.app_name)
                         ShellTopBar(title, onMenu = { focus.clearFocus(); scope.launch { drawerState.open() } },
                             onNewChat = if (destination == null && snapshot.selectedId != null) ::newChat else null)
@@ -444,6 +449,9 @@ private data class MiniAppOrigin(
                             entry<ShellRoute.NewChat>(clazzContentKey = { it.toString() }, metadata = SupportingPaneSceneStrategy.mainPane()) {
                                 ChatEntry(null)
                             }
+                            entry<ShellRoute.Land>(clazzContentKey = { it.toString() }) {
+                                LandEntry(model, ::back)
+                            }
                             entry<ShellRoute.MiniAppLibrary>(clazzContentKey = { it.toString() },
                                 metadata = ListDetailSceneStrategy.listPane() +
                                     ListDetailSceneStrategy.preferredPaneSize(width = 320.dp)) {
@@ -515,7 +523,7 @@ private data class MiniAppOrigin(
                         Text(stringResource(R.string.semantic_preparing), Modifier.padding(horizontal = 16.dp))
                         LinearProgressIndicator(progress = { bytes.toFloat() / com.alpha.assistant.semantic.MODEL_BYTES }, modifier = Modifier.fillMaxWidth())
                     }
-                    if (chatVisible) Composer(model, { contextSheet = true },
+                    if (chatVisible && !landOpen) Composer(model, { contextSheet = true },
                         Modifier.align(Alignment.CenterHorizontally).widthIn(max = 620.dp).fillMaxWidth().testTag("composer"),
                         compact = compact, onContextAnchorChanged = { contextAnchor = it },
                         destination = model.courseSetup?.composer, settings = { openSettings(SettingsSection.Ai) }, liveVoice = true)
