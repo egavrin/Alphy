@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_course_setup">Course setup</string>
+    <string name="shell_course_topic">Topic</string>
+    <string name="shell_course_level">Level</string>
+    <string name="shell_course_goal">Goal</string>
+    <string name="shell_course_plan">Retry outline preparation</string>
+    <string name="shell_course_adaptive_level">Adapts to you</string>
+    <string name="shell_course_level_value">Level · %1$s</string>
+    <string name="shell_course_refine_in_chat">You can refine the outline in chat.</string>
+    <string name="shell_course_review">Course outline</string>
+    <string name="shell_course_start">Start course</string>
+    <string name="shell_course_change_setup">Change course setup</string>
+    <string name="shell_course_input_required">Enter a topic, level, and goal for the course.</string>
+    <string name="shell_course_plan_failed">Could not prepare an outline. Check the AI service settings and try again.</string>
+    <string name="shell_course_save_failed">Could not save the course. Review the outline and try again.</string>
+    <string name="shell_course_setup_in_chat">I will prepare an outline for your course. You can refine it in chat.</string>
+    <string name="shell_course_open_learning">Open Learning to set up a course.</string>
+    <string name="shell_course_continue">Resume</string>
+    <string name="shell_course_progress">Slides completed · %1$d of %2$d</string>
+</resources>

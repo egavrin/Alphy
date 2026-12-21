@@ -45,6 +45,8 @@ import com.alpha.assistant.surfaces.SharedDraft
 import com.alpha.assistant.surfaces.assistantUnavailable
 import com.alpha.assistant.memory.MemoryPageState
 import com.alpha.assistant.memory.MemoryStore
+import com.alpha.assistant.memory.MemoryPurpose
+import com.alpha.assistant.memory.MemoryProvenance
 import com.alpha.assistant.sandbox.SandboxClient
 import com.alpha.assistant.tools.EarlyPlan
 import com.alpha.assistant.tools.WebPictures
@@ -160,7 +162,7 @@ internal data class ShellCourseSetup(
     val id: String,
     val input: CourseSetup,
     val initialAttachments: List<Attachment>,
-    val composer: CourseComposerState,
+    val composer: ComposerState,
     val lastChange: String = "",
     val outline: CourseOutlineDraft? = null,
     val requesting: Boolean = false,
@@ -249,14 +251,14 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         com.alpha.assistant.images.ImageSettings(application, keys, imageStore), imageProviders)
     internal val updates = AppUpdater.get(application)
     private data class VoiceOrigin(
-        val destination: CourseComposerState?,
+        val destination: ComposerState?,
         val draft: Draft,
         val conversationId: String?,
         val assistantInvocation: String?,
         val screenCapture: AssistCapture? = null,
     )
     private var voiceOrigin: VoiceOrigin? = null
-    private var voiceDestination by mutableStateOf<CourseComposerState?>(null)
+    private var voiceDestination by mutableStateOf<ComposerState?>(null)
     private var submitVoiceOnTranscript = false
     /** The composer microphone: GigaAM on the phone for every account and with none. */
     val voice = voiceFactory?.invoke(application, viewModelScope, ::receiveTranscript) ?: com.alpha.assistant.voice.VoiceSession(application,
@@ -329,10 +331,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     /** The activity class that started the voice mode. The shell and the assistant sheet share this model ([ownsLiveVoice]). */
     internal var liveVoiceOwner: Class<*>? = null; private set
 
-    internal fun composerDraft(destination: CourseComposerState?): Draft = destination?.draft ?: snapshot.draft
-    internal fun voiceBelongsTo(destination: CourseComposerState?) = voiceDestination === destination
+    internal fun composerDraft(destination: ComposerState?): Draft = destination?.draft ?: snapshot.draft
+    internal fun voiceBelongsTo(destination: ComposerState?) = voiceDestination === destination
 
-    internal fun editComposerDraft(destination: CourseComposerState?, draft: Draft) {
+    internal fun editComposerDraft(destination: ComposerState?, draft: Draft) {
         if (destination == null) editDraft(draft)
         else if (destination.active && !destination.busy) {
             if (voice.active && voiceBelongsTo(destination) && draft != destination.draft) voiceDraftConflict()
@@ -341,7 +343,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     }
 
     internal fun sendComposer(
-        destination: CourseComposerState?,
+        destination: ComposerState?,
         assistantInvocation: String? = null,
         displayedCapture: AssistCapture? = null,
     ) {
@@ -354,7 +356,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         }
     }
 
-    private fun currentVoiceOrigin(destination: CourseComposerState?, assistantInvocation: String?) =
+    private fun currentVoiceOrigin(destination: ComposerState?, assistantInvocation: String?) =
         VoiceOrigin(destination, composerDraft(destination), snapshot.selectedId.takeIf { destination == null }, assistantInvocation)
 
     private fun validVoiceOrigin(): Boolean {
@@ -386,7 +388,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     fun startVoice() = startComposerVoice(null)
 
     internal fun startComposerVoice(
-        destination: CourseComposerState?,
+        destination: ComposerState?,
         assistantInvocation: String? = null,
         displayedCapture: AssistCapture? = null,
     ) {
@@ -403,13 +405,13 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     /** The latest microphone refusal came from a voice mode start, so the guidance retries the voice mode (spec 5.11.2). */
     internal var voiceModeDenied by mutableStateOf(false); private set
 
-    internal fun denyVoicePermission(destination: CourseComposerState?, voiceMode: Boolean = false) {
+    internal fun denyVoicePermission(destination: ComposerState?, voiceMode: Boolean = false) {
         voiceDestination = destination
         voiceModeDenied = voiceMode
         voice.permissionDenied()
     }
 
-    internal fun closeCourseComposer(destination: CourseComposerState) {
+    internal fun closeComposer(destination: ComposerState) {
         destination.deactivate()
         if (voiceBelongsTo(destination)) {
             voice.stop()
@@ -697,7 +699,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val started = android.os.SystemClock.elapsedRealtime()
         request.packStart = started
         request.pack = viewModelScope.async(Dispatchers.IO) {
-            client.pack(question, scriptLanguage(question))?.let(PackCheck::check).also {
+            client.pack(question, scriptLanguage(question))?.forNarration()?.let(PackCheck::check).also {
                 request.packMs = android.os.SystemClock.elapsedRealtime() - started
                 android.util.Log.i("AlphyStore", "pack in ${request.packMs} ms")
                 if (it == null) android.util.Log.w("AlphyStore", "pack failed: ${client.lastFailure}")
@@ -1222,13 +1224,13 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val id = UUID.randomUUID().toString()
         val level = getApplication<Application>().getString(R.string.shell_course_adaptive_level)
         val input = CourseSetup(topic.trim().take(256), level, user.text.take(1024), conversationId)
-        val composer = CourseComposerState(4096, { requestCoursePlan(id, revise = true) }, { stopCoursePlan(id) })
+        val composer = ComposerState(4096, { requestCoursePlan(id, revise = true) }, { stopCoursePlan(id) })
         courseSetup = ShellCourseSetup(id, input, user.attachments, composer)
         requestCoursePlan(id)
     }
 
     internal fun dismissCourseSetup() {
-        courseSetup?.let { closeCourseComposer(it.composer) }
+        courseSetup?.let { closeComposer(it.composer) }
         courseSetup = null
         courseSetupJob?.cancel()
         courseSetupJob = null
@@ -1289,7 +1291,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             try {
                 val saved = withContext(Dispatchers.IO) { courseOutlines.create(draft) }
                 if (courseSetup === saving) {
-                    closeCourseComposer(setup.composer)
+                    closeComposer(setup.composer)
                     courseSetup = null
                     if (origin != null) chatCourses = listOf(saved) + chatCourses
                     openCourse(saved.id, inChat = origin != null)
@@ -1492,11 +1494,99 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         application,
         if (store.databaseName == "alpha.db") "alpha-memory.db" else "${store.databaseName}-memory.db",
     )
-    internal val memoryPage = MemoryPageState(memoryStore, viewModelScope)
+    internal val memoryPage = MemoryPageState(memoryStore, viewModelScope, ::closeComposer, ::retireMemoryReplies)
+    internal var memoryReview by mutableStateOf<MemoryReview?>(null)
+        private set
+    private var reviewJob: Job? = null
+
+    internal val canReviewMemory get() = !liveVoice.active && accountProvider != null && snapshot.draft.text.isNotBlank() &&
+        snapshot.draft.attachments.isEmpty() && snapshot.selected?.refinementTargetId == null && !attachmentBusy
+
+    internal fun reviewMemory() {
+        if (!canReviewMemory) return
+        val review = MemoryReview(snapshot.draft, snapshot.selectedId, accountProvider ?: return, keys.consentIdentity() ?: return)
+        dismissMemoryReview()
+        memoryReview = review
+        reviewJob = viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    val selection = memoryStore.selectForRequest(review.draft.text, MemoryPurpose.CHAT_ANSWER)
+                    val records = memoryStore.withRequestFacts(selection, MemoryPurpose.CHAT_ANSWER, MemoryProvenance.CLEAN) { it.texts }
+                    review.copy(loading = false, selection = selection, texts = records)
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                review.copy(loading = false)
+            }
+            if (memoryReview === review) memoryReview = result
+        }
+    }
+
+    internal fun dismissMemoryReview() {
+        reviewJob?.cancel()
+        reviewJob = null
+        memoryReview = null
+    }
+
+    internal fun sendReviewedMemory() {
+        val review = memoryReview ?: return
+        val selection = review.selection?.takeIf { review.texts.isNotEmpty() } ?: return
+        dismissMemoryReview()
+        if (!canReviewMemory || review.draft != snapshot.draft || review.chatId != snapshot.selectedId ||
+            review.provider != accountProvider || review.credential != keys.consentIdentity()) {
+            requestError = text(R.string.res_review_changed)
+            return
+        }
+        submitDraft(review.draft, search = false, reviewed = ApprovedRecords(selection, review.credential))
+    }
+
+    internal fun openMemoryRecord(id: String) {
+        memoryPage.endQuestion()
+        memoryPage.query = ""
+        memoryPage.filter = null
+        memoryPage.selectedId = id
+        queueSurface(ShellDestination.Memory)
+    }
+
+    private fun Message.withoutDeletedSource() = copy(text = "", status = "complete", error = "", errorCode = "memory_removed",
+        sources = emptyList(), searchQueries = emptyList(), memoryIds = emptyList(), provenance = MessageProvenance.MEMORY_DERIVED)
+
+    private suspend fun retireMemoryReplies(id: String): Boolean {
+        dismissMemoryReview()
+        snapshot.conversations.flatMap { it.messages }.filter { id in it.memoryIds && it.status in unfinishedStatuses }
+            .forEach { cancelRequest(it.id) }
+        val saves = snapshot.conversations.mapNotNull { chat ->
+            if (chat.messages.none { id in it.memoryIds }) return@mapNotNull null
+            val updated = chat.copy(messages = chat.messages.map { message ->
+                if (id !in message.memoryIds) message
+                else if (message.provenance == MessageProvenance.MEMORY_DERIVED) message.withoutDeletedSource()
+                else message.copy(memoryIds = emptyList())
+            })
+            replace(updated)
+            persist { store.updateConversation(updated) }
+        }
+        val saved = saves.map { it.await() }.all { it }
+        return try {
+            agent.forgetRecord(id)
+            saved
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private val phoneAgent = lazy {
         val database = if (store.databaseName == "alpha.db") "alpha-agent.db" else "${store.databaseName}-agent.db"
         AgentConversation(application, viewModelScope, database, provider, memoryStore, ToolStore(application, toolsDatabase),
-            getKey = { keys.cloudKey(application) }, selectedChat = { snapshot.selectedId }, expectScreen = { expectAlphyScreen() })
+            getKey = { keys.cloudKey(application) }, selectedChat = { snapshot.selectedId }, expectScreen = { expectAlphyScreen() },
+            clearApproval = { liveBridge?.clearApproval() }, closeComposer = ::closeComposer,
+            onClosed = { plan ->
+                plan.messageId?.let { id ->
+                    updateManualCard(plan.conversationId, id) { it.copy(text = plan.closedMessage(application)) }
+                }
+            })
     }
     internal val agent get() = phoneAgent.value
     internal data class ChatAutomationSetup(val conversationId: String, val definition: String)
@@ -1651,7 +1741,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     private data class QueuedRequest(val conversationId: String, val assistantId: String, val originDraft: Draft,
         val saved: CompletableDeferred<Boolean>, val voice: Boolean = false, val voiceTarget: String? = null,
         /** The quiet screen of a follow call (plan "one scene", decision 19): no routing call, and the message keeps the voice words. */
-        val follow: FollowDecision.Screen? = null)
+        val follow: FollowDecision.Screen? = null, val reviewed: ApprovedRecords? = null)
     private class ChooseRefinement(val choices: List<RefinementChoice>) : Exception()
     private val requests = ArrayDeque<QueuedRequest>()
     private var queueOrder = 0L
@@ -1823,10 +1913,19 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         viewModelScope.launch {
             val result = runCatching {
                 val loaded = withContext(Dispatchers.IO) { store.load() }
+                agent.prepareHistory()
+                // Finish a deletion interrupted between committing the record and updating chat history.
+                val sourceIds = if (loaded.conversations.any { chat -> chat.messages.any { it.memoryIds.isNotEmpty() } }) {
+                    withContext(Dispatchers.IO) {
+                        runCatching { memoryStore.recordIds() }.getOrNull()
+                    }
+                } else null
                 val recovered = loaded.copy(conversations = loaded.conversations.map { conversation ->
                     val interruptedUsers = conversation.messages.filter { it.status in unfinishedStatuses }.mapNotNull { it.replyTo }.toSet()
                     val manualReceipts = mutableListOf<Message>()
                     val messages = conversation.messages.mapNotNull { message ->
+                        if (sourceIds != null && message.provenance == MessageProvenance.MEMORY_DERIVED &&
+                            message.memoryIds.any { it !in sourceIds }) return@mapNotNull message.withoutDeletedSource()
                         val manual = message.toolOperationId?.let { manualCardId(it) == message.id } == true
                         var recoveryUnavailable = false
                         val recover = message.status == "generating" || (message.status == "interrupted" && message.errorCode == "tool_storage")
@@ -1841,7 +1940,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                             .also { if (manual) manualReceipts += it }
                         else if (recover && manual) null
                         else if (message.role == "assistant" && (message.status in unfinishedStatuses || recover))
-                            message.copy(status = "interrupted", error = "Приложение закрылось до завершения ответа. Можно повторить запрос.", errorCode = "interrupted", searchStatus = if (message.searchStatus == "searching") "error" else message.searchStatus)
+                            message.copy(status = "interrupted", error = getApplication<Application>().getString(R.string.res_interrupted), errorCode = "interrupted", searchStatus = if (message.searchStatus == "searching") "error" else message.searchStatus)
                         else if(message.status == "pending" && message.id in interruptedUsers) message.copy(status = "not_sent")
                         else message
                     }
@@ -2146,19 +2245,19 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         }
     }
 
-    private fun composerAttachmentCount(destination: CourseComposerState?, draft: Draft): Int =
+    private fun composerAttachmentCount(destination: ComposerState?, draft: Draft): Int =
         draft.attachments.size + if (destination == null && AssistantCapture.current?.forDraft(draft.id)?.screenshot != null) 1 else 0
 
-    internal fun composerContextKey(destination: CourseComposerState?): String? =
+    internal fun composerContextKey(destination: ComposerState?): String? =
         composerDraft(destination).id.takeIf { destination?.active != false && destination?.busy != true }
 
     fun acceptsContext(origin: String): Boolean = acceptsComposerContext(origin, null)
 
-    private fun contextFailure(message: String, destination: CourseComposerState?) {
+    private fun contextFailure(message: String, destination: ComposerState?) {
         if (destination == null) requestError = message else destination.contextError = message
     }
 
-    private fun acceptsComposerContext(origin: String, destination: CourseComposerState?): Boolean {
+    private fun acceptsComposerContext(origin: String, destination: ComposerState?): Boolean {
         if (!loading && !loadFailed && origin == composerContextKey(destination)) return true
         contextFailure(getApplication<Application>().getString(R.string.context_draft_changed), destination)
         return false
@@ -2166,7 +2265,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     fun addReviewedText(text: String, source: String, origin: String): Boolean =
         addReviewedComposerText(text, source, origin, null)
 
-    internal fun addReviewedComposerText(text: String, source: String, origin: String, destination: CourseComposerState?): Boolean {
+    internal fun addReviewedComposerText(text: String, source: String, origin: String, destination: ComposerState?): Boolean {
         if (!acceptsComposerContext(origin, destination)) return false
         val application = getApplication<Application>()
         if (attachmentBusy) {
@@ -2222,7 +2321,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         attachment: Attachment,
         origin: String,
         persistReadAccess: Boolean = false,
-        destination: CourseComposerState? = null,
+        destination: ComposerState? = null,
         canAttach: () -> Boolean = { true },
     ): Boolean {
         if (attachmentBusy || !acceptsComposerContext(origin, destination)) return false
@@ -2430,10 +2529,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     }
 
     /** Returns the assistant message id, or null when the request is not sent. [spoken]: a spoken request of the voice mode. */
-    internal fun submitDraft(draft: Draft, search: Boolean, screenContext: ScreenContext? = null, spoken: Boolean = false): String? {
+    internal fun submitDraft(draft: Draft, search: Boolean, screenContext: ScreenContext? = null, spoken: Boolean = false,
+        reviewed: ApprovedRecords? = null): String? {
         if (loading || loadFailed || attachmentBusy || (draft.text.isBlank() && draft.attachments.isEmpty())) return null
         if (draft.text.length > MAX_CHAT_INPUT) {
-            requestError = "Сообщение превышает 16 000 символов. Сократите текст."
+            requestError = text(R.string.res_message_limit)
             return null
         }
         if (!queueHasRoom()) return null
@@ -2446,7 +2546,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val explicitTarget = selected?.refinementTargetId
         val hostTarget = explicitTarget ?: selected?.let { cachedTarget(it) }
         val assistant = Message(UUID.randomUUID().toString(), "assistant", "", now, "queued", replyTo = user.id,
-            search = search, queueOrder = ++queueOrder, hostTargetId = hostTarget, requiresRefinement = explicitTarget != null)
+            search = search, queueOrder = ++queueOrder, hostTargetId = hostTarget, requiresRefinement = explicitTarget != null,
+            memoryIds = reviewed?.selection?.recordIds.orEmpty())
         // A spoken hand-off is not the composer draft, so the text that the user typed on the voice screen stays.
         val composer = draft.id == snapshot.draft.id
         val updated = if (selected == null) Conversation(UUID.randomUUID().toString(),
@@ -2459,7 +2560,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         snapshot = snapshot.copy(selectedId = updated.id, newDraft = nextNewDraft)
         enqueue(updated, assistant, persist {
             if (selected == null) store.createFromNewDraft(updated, nextNewDraft) else store.updateConversation(updated)
-        }, spoken)
+        }, spoken, reviewed)
         return assistant.id
     }
     fun retry(messageId: String, search: Boolean = true) {
@@ -2480,11 +2581,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     private fun requeue(conversation: Conversation, message: Message) {
         val user = conversation.messages.find { it.id == message.replyTo } ?: return
         if (loading || loadFailed || !queueHasRoom()) return
-        if (user.text.length > MAX_CHAT_INPUT) { requestError = "Сообщение превышает 16 000 символов. Сократите текст."; return }
+        if (user.text.length > MAX_CHAT_INPUT) { requestError = text(R.string.res_message_limit); return }
         requestError = null
         val assistant = message.copy(text = "", status = "queued", searchStatus = "", sources = emptyList(), searchQueries = emptyList(),
             error = "", errorCode = "", queueOrder = ++queueOrder, refinementChoices = emptyList(),
-            hostTargetId = message.hostTargetId ?: cachedTarget(conversation), provenance = MessageProvenance.UNKNOWN)
+            hostTargetId = message.hostTargetId ?: cachedTarget(conversation), provenance = MessageProvenance.UNKNOWN, memoryIds = emptyList())
         val updated = conversation.copy(messages = conversation.messages.map {
             when(it.id) {
                 assistant.id -> assistant
@@ -2495,7 +2596,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         replace(updated)
         enqueue(updated, assistant, persist { store.updateConversation(updated) })
     }
-    private fun enqueue(conversation: Conversation, assistant: Message, saved: CompletableDeferred<Boolean>, spoken: Boolean = false) {
+    private fun enqueue(conversation: Conversation, assistant: Message, saved: CompletableDeferred<Boolean>, spoken: Boolean = false,
+        reviewed: ApprovedRecords? = null) {
         // A5: on the phone engine a newer spoken request cancels each older spoken one that has not started its screen, so it never waits
         // behind it. A GPT-Live delegation keeps its place: the voice model waits for the answer of each delegation id.
         if (spoken && liveVoice === phoneEngine) {
@@ -2505,7 +2607,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 cancelRequest(older.assistantId)
             }
         }
-        requests.addLast(QueuedRequest(conversation.id, assistant.id, snapshot.draft, saved, spoken, stageToolId.takeIf { spoken }))
+        requests.addLast(QueuedRequest(conversation.id, assistant.id, snapshot.draft, saved, spoken, stageToolId.takeIf { spoken }, reviewed = reviewed))
         dispatchNext()
     }
     private fun dispatchNext() {
@@ -2589,7 +2691,12 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 val pending = snapshot.conversations.find { it.id == conversationId } ?: return@launch
                 if(!persist { store.updateConversation(pending) }.await())
                     throw CloudFailure("storage", "Запрос не отправлен: не удалось сохранить историю. Повторите сохранение.")
-                val key = withContext(Dispatchers.IO) { keys.cloudKey(getApplication()) }
+                val key = withContext(Dispatchers.IO) {
+                    val key = keys.cloudKey(getApplication())
+                    if (next.reviewed != null && keys.consentIdentity() != next.reviewed.credential)
+                        throw CloudFailure("stale_account", "The reviewed account changed.")
+                    key
+                }
                 val (sceneAttachments, ordinaryAttachments) = user.attachments.partition { it.mime == ThreeSceneAssets.ATTACHMENT_MIME }
                 val (images, screenImages) = withContext(Dispatchers.IO) {
                     if (user.attachments.size > ImageInput.MAX_IMAGES) throw CloudFailure("image_count", "Можно отправить не более 4 изображений")
@@ -2751,7 +2858,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         spokenContext = if (next.voice) ChatToolReply.spokenContext(before) else null, voice = voice.settings.liveVoice,
                         telling = if (next.voice) telling() else "", tellingWalk = if (next.voice) tellingWalk() else null,
                         allowChatImage = !assistant.requiresRefinement, chatImageEnabled = chatImageSelection != null,
-                        decisionContext = ChatDecisionContext(originalTurn, turns(cleanHistory), toolInstructions, inputProvenance, memoryStore,
+                        decisionContext = ChatDecisionContext(originalTurn, turns(cleanHistory), toolInstructions, inputProvenance,
+                            if (next.reviewed == null) null else memoryStore, reviewedMemory = next.reviewed?.selection,
                             earlierQueries = before.filter { it.searchQueries.isNotEmpty() }.takeLast(2).flatMap { it.searchQueries },
                             shownUrls = before.flatMap { it.sources }.mapTo(HashSet()) { it.url.withoutFragment() }),
                         automationDraftChatId = draftChat, screenContext = user.screenContext, screenImages = screenImages,
@@ -2844,7 +2952,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     fun currentRequest() = isActive(request) && snapshot.selected?.takeIf { it.id == conversationId }
                         ?.messages?.lastOrNull { it.role == "user" }?.id == user.id
                     if (assistant.requiresRefinement || !PhoneActionEvidence.valid(user.text, devicePlanSteps) ||
-                        !agent.propose(conversationId, user.text, selectedText, images, devicePlanSteps, key, request.session, ::currentRequest))
+                        !agent.propose(conversationId, assistant.id, user.text, selectedText, images, devicePlanSteps, key, request.session, ::currentRequest))
                         throw CloudFailure("agent_plan", getApplication<Application>().getString(R.string.agent_plan_error))
                     updateMessage(request, assistant.id) {
                         it.copy(text = getApplication<Application>().getString(R.string.agent_plan_ready), status = "complete",
@@ -3367,7 +3475,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val updated = conversation.copy(messages = conversation.messages.map {
             when {
                 it.id == assistantId -> it.copy(text = partial, status = "cancelled", errorCode = "cancelled",
-                    error = if(partial.isEmpty()) "Запрос остановлен." else "Запрос остановлен. Ответ не завершён.",
+                    error = getApplication<Application>().getString(if (partial.isEmpty()) R.string.res_stopped else R.string.res_stopped_partial),
                     searchStatus = if (it.searchStatus == "searching") "error" else it.searchStatus)
                 it.id == answer.replyTo && it.status == "pending" -> it.copy(status = "not_sent")
                 else -> it

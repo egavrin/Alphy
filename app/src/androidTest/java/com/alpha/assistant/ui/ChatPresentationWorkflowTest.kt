@@ -97,7 +97,7 @@ class ChatPresentationWorkflowTest {
                 val stop = robot.text(R.string.composer_stop)
                 robot.edit(composer, "Start an answer")
                 robot.click(robot.text(R.string.composer_send))
-                robot.waitFor("Отвечаю…")
+                robot.waitFor(robot.text(R.string.chat_request_responding))
                 assertEquals(1, robot.texts().count { it == stop })
                 assertNull(robot.find("Остановить запрос"))
                 robot.diagnostics.capture("single-reply-stop")
@@ -105,7 +105,7 @@ class ChatPresentationWorkflowTest {
                 robot.assertTarget(stop)
                 robot.assertTarget(robot.text(R.string.composer_send))
                 robot.click(stop)
-                robot.waitFor("Запрос остановлен.")
+                robot.waitFor(robot.text(R.string.res_stopped))
                 assertEquals("Keep this draft", robot.field(composer).text.toString())
                 assertEquals(1, fixture.provider.calls)
             }
@@ -133,7 +133,7 @@ class ChatPresentationWorkflowTest {
             fixture.launch().use { scenario ->
                 robot.edit(robot.text(R.string.composer_label), "Проверка ответа")
                 robot.click(robot.text(R.string.composer_send))
-                val incomplete = robot.waitFor("Ответ не завершён")
+                val incomplete = robot.waitFor(robot.text(R.string.chat_answer_incomplete))
                 robot.waitFor(robot.text(R.string.composer_stop))
                 assertTrue(robot.composedText(scenario, fragment))
                 robot.find(fragment)?.let { node ->
@@ -147,12 +147,12 @@ class ChatPresentationWorkflowTest {
                 complete.complete(Unit)
                 val completed = robot.waitFor(answer)
                 assertTrue(generateSequence(completed) { it.parent }.any { it.liveRegion == View.ACCESSIBILITY_LIVE_REGION_POLITE })
-                assertNull(robot.find("Ответ не завершён"))
+                assertNull(robot.find(robot.text(R.string.chat_answer_incomplete)))
                 openActions(answer)
-                robot.waitFor("Копировать")
-                robot.click("Выбрать текст для заметки")
-                robot.waitFor("Передать выбранный текст в заметки")
-                robot.click("Закрыть")
+                robot.waitFor(robot.text(R.string.chat_message_copy))
+                robot.click(robot.text(R.string.chat_message_note))
+                robot.waitFor(robot.text(R.string.res_share_note_title))
+                robot.click(robot.text(R.string.tool_dialog_close))
                 robot.waitFor(answer)
             }
         } finally {
@@ -185,13 +185,13 @@ class ChatPresentationWorkflowTest {
         }
         try {
             fixture.launch().use { scenario ->
-                robot.waitFor("Вложение · карта.png · только в исходном запросе")
-                val valid = "Источник 1. Example. Public article"
+                robot.waitFor(robot.text(R.string.chat_attachment_history, "карта.png"))
+                val valid = robot.text(R.string.chat_source_description, 1, "Example. Public article")
                 assertTrue(robot.waitFor(valid).isVisibleToUser)
                 assertTrue(robot.composedLink(scenario, "[1]", publicUrl))
                 assertFalse(robot.composedLink(scenario, "[2]", "javascript:alert(1)"))
                 assertFalse(robot.composedLink(scenario, "[3]", publicUrl))
-                assertNull(robot.find("Веб-поиск завершён"))
+                assertNull(robot.find(robot.text(R.string.chat_search_found)))
                 assertTrue(robot.composed(scenario, "source-fallback-1"))
                 robot.instrumentation.addMonitor(monitor)
                 try {
@@ -200,11 +200,11 @@ class ChatPresentationWorkflowTest {
                     val intent = launchedIntent.get()
                     assertEquals(Intent.ACTION_VIEW, intent?.action)
                     assertEquals(publicUrl, intent?.dataString)
-                    val invalid = "Источник 2. Unsafe article"
+                    val invalid = robot.text(R.string.chat_source_description, 2, "Unsafe article")
                     assertTrue(robot.waitFor(invalid).isVisibleToUser)
                     assertTrue(robot.composed(scenario, "source-fallback-2"))
                     robot.click(invalid)
-                    robot.waitFor("Не удалось открыть ссылку")
+                    robot.waitFor(robot.text(R.string.chat_link_error))
                     assertEquals(1, monitor.hits)
                 } finally {
                     robot.instrumentation.removeMonitor(monitor)

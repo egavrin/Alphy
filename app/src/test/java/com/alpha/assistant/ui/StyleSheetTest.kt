@@ -136,6 +136,11 @@ class StyleSheetTest {
                 measured["$mode $name ink/surface"] = contrast(tone.ink, s.surface)
                 measured["$mode $name ink/surfaceContainer"] = contrast(tone.ink, s.surfaceContainer)
             }
+            for (context in ResonanceContext.entries) {
+                val mark = context.ink(dark)
+                assertTrue("$mode $context mark", contrast(mark, s.background) >= 3 && contrast(mark, s.surfaceContainer) >= 3)
+                measured["$mode $context text"] = contrast(context.foreground(dark), s.background)
+            }
             // A switch (Alpha 54, S1): its accent track is a control shape on the page and a card, and its thumb lies on the track.
             assertTrue("$mode switch track", contrast(s.primary, s.background) >= 3 && contrast(s.primary, s.surfaceContainer) >= 3)
             assertTrue("$mode switch thumb", contrast(s.onPrimary, s.primary) >= 3)
@@ -167,10 +172,10 @@ class StyleSheetTest {
 
     @Test fun designPaletteAndDimensionsMatchBothThemes() {
         val light = AlphaStyle.light
-        assertEquals(listOf(0xFFFAF8F6, 0xFFFFFFFF, 0xFFDFDDE4, 0xFFF2F1F6, 0xFFE5E4F7, 0xFF191921, 0xFF545565, 0xFF4E52CC, 0xFFFFFFFF, 0xFFEBEAFC)
+        assertEquals(listOf(0xFFF7F6F2, 0xFFFFFFFF, 0xFFDFDDE4, 0xFFF2F1F6, 0xFFE5E4F7, 0xFF20232B, 0xFF626670, 0xFF555AD7, 0xFFFFFFFF, 0xFFEBEAFC)
             .map { Color(it) }, listOf(light.canvas, light.card, light.line, light.stage, light.bubble, light.ink, light.muted, light.accent, light.onAccent, light.accentSoft))
         val dark = AlphaStyle.dark
-        assertEquals(listOf(0xFF16161D, 0xFF20212A, 0xFF3C3D4B, 0xFF292A36, 0xFF34355B, 0xFFF5F4FA, 0xFFBCBCCA, 0xFFB1B3FF, 0xFF181942, 0xFF30315B)
+        assertEquals(listOf(0xFF15171D, 0xFF20232C, 0xFF3C3D4B, 0xFF292A36, 0xFF34355B, 0xFFF1F1F5, 0xFFBCBCCA, 0xFFA5A8FF, 0xFF181942, 0xFF30315B)
             .map { Color(it) }, listOf(dark.canvas, dark.card, dark.line, dark.stage, dark.bubble, dark.ink, dark.muted, dark.accent, dark.onAccent, dark.accentSoft))
         assertEquals(listOf(16.dp, 12.dp), listOf(AlphaStyle.cardCorner, AlphaStyle.blockCorner))
         assertEquals(RoundedCornerShape(20.dp), AlphaStyle.photo)

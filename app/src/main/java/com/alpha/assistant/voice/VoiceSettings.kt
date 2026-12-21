@@ -42,11 +42,11 @@ internal class VoiceSettings(context: Context, name: String = STORE) {
         get() = ListenWay.entries.firstOrNull { it.name == prefs.getString("listen_way", null) } ?: ListenWay.NAME
         set(value) { prefs.edit().putString("listen_way", value.name).apply() }
     /**
-     * «Слушать „Альфи“ на экране чата» (E16): the name opens the voice mode while the chat is on the screen. On by default, and only with the
-     * engine on the phone, so a person who keeps GPT-Live loads no recognition model.
+     * «Слушать „Альфи“ на экране чата» (E16): the name opens the voice mode while the chat is on the screen.
+     * A microphone grant for dictation is not consent to keep listening for the name.
      */
     var appListening: Boolean
-        get() = prefs.getBoolean("app_listening", true)
+        get() = prefs.getBoolean("app_listening", false)
         set(value) { prefs.edit().putBoolean("app_listening", value).apply() }
     /**
      * «Модель решений» of the engine on the phone (Alpha 53). «На телефоне» by default for each install, new or updated: the Alpha 52 switch

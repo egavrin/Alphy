@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools.appfile
 
+import com.alpha.assistant.controls.R as ControlsR
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Rect
@@ -319,19 +320,19 @@ class AppFileLookTest {
      */
     private fun addTwoRows(robot: ShellRobot,model: ShellViewModel,store: ToolStore,id: String,scenario: ActivityScenario<CloudTestActivity>,
         list: ListFields,step: (String)->Unit={}) {
-        val finish=word("it",R.string.tool_live_input_finish_en,"Prodotto")
+        val finish=word("it",ControlsR.string.tool_live_input_finish_en,"Prodotto")
         fun rows()=list.rows(state(store,id))
         fun draft()=list.draft(state(store,id))
         fun empty()=robot.field("Prodotto").text.isNullOrEmpty()
         robot.enter("Prodotto","Latte")
         robot.click("Aggiungi")
-        robot.waitFor(word("it",R.string.tool_live_input_finish_first_en))
+        robot.waitFor(word("it",ControlsR.string.tool_live_input_finish_first_en))
         robot.waitUntil {draft() == "Latte"}
         assertEquals("the press directly after the typing adds no row",0,rows())
         step("1-pressed-after-typing")
         // The host shows its finish button under the field, not an apply button.
         robot.waitFor(finish)
-        assertNull(robot.find(word("it",R.string.tool_generated_apply_en,"Prodotto")))
+        assertNull(robot.find(word("it",ControlsR.string.tool_generated_apply_en,"Prodotto")))
         robot.click(finish)
         robot.waitGone(finish)
         step("2-finish-button")
@@ -414,7 +415,7 @@ class AppFileLookTest {
             // The new total shows, and the slider has no apply button and no finish button.
             fun shownWithNoStep() {
                 robot.waitFor(total())
-                for(resource in listOf(R.string.tool_generated_apply_en,R.string.tool_live_input_finish_en)) assertNull(robot.find(word("en",resource,"Tip %")))
+                for(resource in listOf(ControlsR.string.tool_generated_apply_en,ControlsR.string.tool_live_input_finish_en)) assertNull(robot.find(word("en",resource,"Tip %")))
             }
             // The host's slider takes a share from 0 to 1 of its range (nativeSliderValue): 0.75 of 0 to 30 is a tip of 22.5.
             assertTrue(slider().performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id,Bundle().apply {
@@ -434,10 +435,10 @@ class AppFileLookTest {
             shownWithNoStep()
             // The step buttons and the apply button of a number field send an ordinary action, which the host refuses while a live edit is open.
             published(robot,model,store,id)
-            robot.click(word("en",R.string.tool_number_increase_en,"People"))
-            robot.click(word("en",R.string.tool_generated_apply_en,"People"))
+            robot.click(word("en",ControlsR.string.tool_number_increase_en,"People"))
+            robot.click(word("en",ControlsR.string.tool_generated_apply_en,"People"))
             robot.waitUntil {state(store,id).getInt("people") == 5}
-            assertNull(robot.find(word("en",R.string.tool_live_input_finish_first_en)))
+            assertNull(robot.find(word("en",ControlsR.string.tool_live_input_finish_first_en)))
         }
     }
     /** A typed text that shows a second live text field: a person types into the first, then into the second, and both texts reach the state. */
@@ -509,7 +510,7 @@ class AppFileLookTest {
         val spec=runBlocking {parsedAndSmoked(SandboxClient(instrumentation.targetContext),"tea","tr")}
         // The host's own Russian word, and the word of the other language that miniAppString takes in Turkish.
         val russian=word("ru",R.string.foreground_timer_start)
-        val turkish=word("tr",R.string.foreground_timer_start_en)
+        val turkish=word("tr",ControlsR.string.foreground_timer_start_en)
         assertNotEquals(russian,turkish)
         inShell("appfile-language",mapOf("appfile-tea" to spec)) {robot,model,_,_ ->
             open(robot,model,"appfile-tea",spec)

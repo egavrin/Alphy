@@ -10,7 +10,7 @@ import java.io.File
 /** Stage S1 of docs/superpowers/plans/2026-12-01-system-fixes.md: the person sees a text by the failure code, never the English message. */
 class FailureTextTest {
     /** The codes that show the general text: faults of the model or the host that give the person no step but a retry. */
-    private val general = setOf("decision_changed", "decision_language", "memory_fact", "tool_invalid", "widget_request",
+    private val general = setOf("decision_language", "memory_fact", "widget_request",
         "video_control_required", "video_result_required", "tilt_surface_required")
 
     /** Each `CloudFailure("<code>"` literal of the app. Gradle runs a unit test in the module directory. */

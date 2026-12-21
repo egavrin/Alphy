@@ -54,6 +54,7 @@ class DesktopCourseWorkflowTest {
         fixture.install(saveKey = false)
 
         fixture.launch().use {
+            robot.click(robot.text(R.string.res_workspace))
             reveal(robot.text(R.string.desktop_now_automation_detail, rule.definition.name, rule.attention))
             reveal(robot.text(R.string.desktop_now_course_detail, chosen.setup.topic, 2, 2))
             reveal(robot.text(R.string.desktop_add_course))
@@ -87,6 +88,7 @@ class DesktopCourseWorkflowTest {
         val attention = listOf(seedAutomation("Morning routine"), seedAutomation("Evening routine"))
         fixture.install(saveKey = false)
         fixture.launch().use {
+            robot.click(robot.text(R.string.res_workspace))
             attention.forEach { rule -> reveal(robot.text(R.string.desktop_now_automation_detail, rule.definition.name, rule.attention)) }
             assertNull(robot.find(robot.text(R.string.desktop_now_course_title)))
             reveal(robot.text(R.string.desktop_add_course))
@@ -115,6 +117,7 @@ class DesktopCourseWorkflowTest {
                 put(Events.EVENT_TIMEZONE, "UTC")
             }))
             fixture.launch().use {
+                robot.click(robot.text(R.string.res_workspace))
                 reveal(robot.text(R.string.desktop_now_automation_attention))
                 reveal(robot.text(R.string.desktop_now_calendar))
                 assertTrue(robot.texts().any { it.contains("Synthetic desktop event") })
@@ -133,6 +136,7 @@ class DesktopCourseWorkflowTest {
         fixture.provider.gate = providerGate
         try {
             fixture.launch().use {
+                robot.click(robot.text(R.string.res_workspace))
                 reveal(robot.text(R.string.desktop_now_course_detail, course.setup.topic, 1, 2))
                 robot.instrumentation.waitForIdleSync()
                 assertEquals(0, fixture.provider.calls)
@@ -161,6 +165,7 @@ class DesktopCourseWorkflowTest {
         fixture.install(saveKey = false)
 
         fixture.launch().use { scenario ->
+            robot.click(robot.text(R.string.res_workspace))
             reveal(robot.text(R.string.desktop_grid_title))
             assertNull(robot.find(robot.text(R.string.desktop_open_tile, course.setup.topic)))
             click(R.string.desktop_edit)
@@ -192,9 +197,7 @@ class DesktopCourseWorkflowTest {
             click(R.string.desktop_remove_tile, course.setup.topic)
             robot.waitUntil { layoutIds() == listOf("desktop-tool", automation.id) }
             click(R.string.desktop_done)
-            robot.openDrawer(scenario)
-            click(R.string.course_learning)
-            robot.awaitDrawerClosed(scenario)
+            click(R.string.res_saved_lessons)
             reveal(course.setup.topic)
             assertEquals(0, saved(course.id)?.progress?.completedSlides)
         }
@@ -208,6 +211,7 @@ class DesktopCourseWorkflowTest {
         fixture.install(saveKey = false)
 
         fixture.launch().use {
+            robot.click(robot.text(R.string.res_workspace))
             click(R.string.desktop_edit)
             click(R.string.desktop_add_course)
             click(R.string.desktop_place_course, missing.setup.topic)
@@ -222,6 +226,7 @@ class DesktopCourseWorkflowTest {
         openDatabase(coursesName).use { it.version = version + 1 }
         try {
             fixture.launch().use {
+                robot.click(robot.text(R.string.res_workspace))
                 reveal(robot.text(R.string.desktop_courses_load_failed))
                 reveal(robot.text(R.string.desktop_open_tile, "Desktop tool"))
                 assertEquals(order, layoutIds())
@@ -231,6 +236,7 @@ class DesktopCourseWorkflowTest {
         }
 
         fixture.launch().use {
+            robot.click(robot.text(R.string.res_workspace))
             reveal(robot.text(R.string.desktop_open_tile, missing.setup.topic))
             reveal(robot.text(R.string.desktop_open_tile, surviving.setup.topic))
         }
@@ -239,6 +245,7 @@ class DesktopCourseWorkflowTest {
         }
 
         fixture.launch().use {
+            robot.click(robot.text(R.string.res_workspace))
             reveal(robot.text(R.string.desktop_open_tile, surviving.setup.topic))
             assertNull(robot.find(robot.text(R.string.desktop_open_tile, missing.setup.topic)))
             assertEquals(listOf("desktop-tool", surviving.id), layoutIds().filterNot { it == missing.id })

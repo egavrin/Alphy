@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_timer_idle">Waiting to start</string>
+    <string name="tool_timer_expired">Time is up</string>
+    <string name="tool_timer_unavailable">Time unavailable</string>
+    <string name="tool_timer_remaining">%1$s left</string>
+    <string name="tool_timer_elapsed">%1$s elapsed</string>
+    <string name="tool_timer_clock_days">%1$d d %2$02d:%3$02d:%4$02d</string>
+</resources>

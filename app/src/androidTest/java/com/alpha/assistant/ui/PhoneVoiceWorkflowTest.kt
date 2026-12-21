@@ -500,8 +500,8 @@ class PhoneVoiceWorkflowTest {
             robot.waitUntil(2_000) { model.phone.state != TalkState.THINK }
             leftMs = SystemClock.uptimeMillis() - doneAt
             assertEquals("The weather is fine today. It is sunny.", model.messages().last().text)
-            robot.waitUntil(5_000) { robot.composedText(scenario, ONLY_RUSSIAN) }
-            assertFalse(robot.composedText(scenario, "Alphy говорит"))
+            robot.waitUntil(5_000) { robot.composedText(scenario, robot.text(R.string.live_voice_phone_only_russian)) }
+            assertFalse(robot.composedText(scenario, robot.text(R.string.live_voice_speaking)))
             // Alpha 51, F7: the person sees the text of the reply in the caption line beside the note.
             assertEquals("The weather is fine today. It is sunny.", model.phone.speech)
             robot.awaitFrames(20)
@@ -628,7 +628,6 @@ class PhoneVoiceWorkflowTest {
         const val OWN_TEXT = "Какая планета самая большая в Солнечной системе?"
         const val OWN_WAV = "voice/ask-largest-planet.wav"
         /** The note of a reply that the phone voice cannot say (Alpha 51, R2). */
-        const val ONLY_RUSSIAN = "Голос на телефоне говорит только по-русски. Другие языки говорит GPT-Live: «Голос» → «Голосовой режим»."
     }
 
     /** T6 and E3: mute and a touch close the microphone gate. */
@@ -677,6 +676,13 @@ class PhoneVoiceWorkflowTest {
             robot.click(robot.text(R.string.voice_listen_always))
             robot.waitUntil { VoiceSettings(fixture.context, fixture.voiceStore).listenWay == ListenWay.ALWAYS }
             robot.reveal(robot.text(R.string.voice_app_listening))
+            assertFalse(VoiceSettings(fixture.context, fixture.voiceStore).appListening)
+            robot.click(robot.text(R.string.voice_app_listening))
+            robot.waitUntil { VoiceSettings(fixture.context, fixture.voiceStore).appListening }
+            assertTrue(model.appListeningOn)
+            robot.waitUntil {
+                generateSequence(robot.find(robot.text(R.string.voice_app_listening))) { it.parent }.firstOrNull { it.isCheckable }?.isChecked == true
+            }
             robot.click(robot.text(R.string.voice_app_listening))
             robot.waitUntil { !VoiceSettings(fixture.context, fixture.voiceStore).appListening }
             assertFalse(model.appListeningOn)
@@ -701,8 +707,12 @@ class PhoneVoiceWorkflowTest {
         fixture.launch().use { scenario ->
             val model = checkNotNull(fixture.model)
             robot.waitUntil { !model.loading }
+            assertFalse(model.appListeningOn)
+            assertFalse(robot.composed(scenario, "app_keyword_mark"))
+            assertFalse(model.appKeyWord.listening)
+            scenario.onActivity { model.chooseAppListening(true) }
             val shownAt = SystemClock.uptimeMillis()
-            robot.waitUntil { robot.composed(scenario, "app_keyword_mark") }
+            robot.waitUntil(30_000) { robot.composed(scenario, "app_keyword_mark") }
             note("mark shown after ${SystemClock.uptimeMillis() - shownAt} ms")
             robot.waitUntil(30_000) { model.liveVoice.active }
             note("voice mode opened ${SystemClock.uptimeMillis() - shownAt} ms after the mark")
@@ -733,7 +743,10 @@ class PhoneVoiceWorkflowTest {
         install(parts, setup = setup, voice = { app, scope, transcript ->
             VoiceSession(app, scope, transcript, VoiceSettings(app, fixture.voiceStore), microphone = pacedMicrophone(ShortArray(0)))
         })
-        VoiceSettings(fixture.context, fixture.voiceStore).engine = VoiceEngineKind.PHONE
+        VoiceSettings(fixture.context, fixture.voiceStore).apply {
+            engine = VoiceEngineKind.PHONE
+            appListening = true
+        }
         val density = fixture.context.resources.displayMetrics.density
         val before = Regex("""Override size: (\S+)""").find(robot.shell("wm size"))?.groupValues?.get(1)
         val lines = ArrayList<String>()
@@ -753,7 +766,11 @@ class PhoneVoiceWorkflowTest {
                     if (mark.left < 0 || mark.top < 0 || mark.right > width) faults += "$dp dp: the mark $mark is not inside the window width $width"
                     if (android.graphics.Rect.intersects(mark, card)) faults += "$dp dp: the mark $mark overlaps the greeting card $card"
                     // The switch is stored, so only the last launch turns the listening off.
-                    if (dp == 760) scenario.onActivity { model.chooseAppListening(false) }
+                    if (dp == 760) {
+                        robot.click(robot.text(R.string.res_stop_wake))
+                        robot.waitUntil { !model.appKeyWord.listening && !model.appListeningOn }
+                        assertFalse(VoiceSettings(fixture.context, fixture.voiceStore).appListening)
+                    }
                 }
             }
         } finally { robot.shell("wm size ${before ?: "reset"}") }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mini_app_network_title">Mini-app network access</string>
+    <string name="mini_app_network_explain_grant">You can grant network access to each mini-app separately and revoke it at any time.</string>
+    <string name="mini_app_network_explain_scope">Access covers all internet and local network addresses. It includes redirects and web page content such as images and fonts.</string>
+    <string name="mini_app_network_explain_data">A mini-app with network access can send any data Android lets it access. Alphy does not ask you to confirm each transfer.</string>
+    <string name="mini_app_network_explain_android">Android permissions, including local network access, apply separately. Granting access in Alphy does not grant Android permissions.</string>
+    <string name="mini_app_network_explain_ai">A mini-app can send the data it can access to the Alphy AI service. The consent you give when adding the AI provider key applies. The mini-app can do this without network access.</string>
+    <string name="mini_app_network_unavailable">Network access settings are unavailable.</string>
+    <string name="mini_app_network_empty">No mini-apps.</string>
+    <string name="mini_app_network_granted">Saved setting · access allowed</string>
+    <string name="mini_app_network_not_granted">Saved setting · access blocked</string>
+    <string name="mini_app_network_allow">Allow network access for %1$s</string>
+    <string name="mini_app_network_revoke">Revoke network access for %1$s</string>
+    <string name="mini_app_network_pending">Saving setting…</string>
+    <string name="mini_app_network_allow_failed">Could not save network access permission. Try again.</string>
+    <string name="mini_app_network_revoke_failed">Could not save the access revocation. Access can stay enabled after you restart Alphy. Try again.</string>
+</resources>

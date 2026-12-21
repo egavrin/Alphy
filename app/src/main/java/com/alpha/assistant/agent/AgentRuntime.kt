@@ -12,6 +12,7 @@ import com.alpha.assistant.R
 import com.alpha.assistant.capabilities.CapabilityResult
 import com.alpha.assistant.capabilities.PHOTO_CAPTURE
 import com.alpha.assistant.capabilities.PhotoLens
+import com.alpha.assistant.memory.MemoryCipher
 import com.alpha.assistant.memory.MemoryStore
 import com.alpha.assistant.tools.ToolStore
 import kotlinx.coroutines.CancellationException
@@ -34,21 +35,23 @@ internal class AgentRuntime(
     private val photos = AgentPhotos(context, name)
     private var recoveredPhotos = false
 
-    suspend fun prepare(conversation: String, instruction: String, raw: String, replacing: AgentPlan? = null): AgentPlan {
+    suspend fun prepare(conversation: String, instruction: String, raw: String, replacing: AgentPlan? = null,
+        messageId: String? = replacing?.messageId): AgentPlan {
         val commands = AgentCommand.parse(raw)
-        val plan = resolved(conversation, instruction, commands, replacing)
+        val plan = resolved(conversation, instruction, commands, replacing, messageId)
         if (replacing == null) journal.create(plan) else check(journal.replace(replacing, plan))
         return plan
     }
 
     suspend fun refreshPermissions(plan: AgentPlan): AgentPlan {
         require(plan.phase == AgentPhase.NEEDS_PERMISSION)
-        val next = resolved(plan.conversationId, plan.instruction, plan.steps.map(AgentStep::command), plan)
+        val next = resolved(plan.conversationId, plan.instruction, plan.steps.map(AgentStep::command), plan, plan.messageId)
         check(journal.replace(plan, next))
         return next
     }
 
-    private suspend fun resolved(conversation: String, instruction: String, commands: List<AgentCommand>, replacing: AgentPlan?): AgentPlan {
+    private suspend fun resolved(conversation: String, instruction: String, commands: List<AgentCommand>,
+        replacing: AgentPlan?, messageId: String?): AgentPlan {
         val permissions = commands.flatMap(actions::permissions).distinct().filterNot(actions::hasPermission)
         val steps = commands.map { command ->
             val options = if (permissions.isEmpty()) {
@@ -59,7 +62,7 @@ internal class AgentRuntime(
             AgentStep(command, options, options.indices.filter { options[it].available }.singleOrNull())
         }
         return AgentPlan(replacing?.id ?: UUID.randomUUID().toString(), conversation, instruction,
-            (replacing?.revision ?: 0) + 1, steps, permissions, phase(steps, permissions))
+            (replacing?.revision ?: 0) + 1, steps, permissions, phase(steps, permissions), messageId = messageId)
     }
 
     fun select(id: String, revision: Int, index: Int, candidate: Int): AgentPlan {
@@ -90,12 +93,48 @@ internal class AgentRuntime(
         }
     }
 
-    fun discard(plan: AgentPlan) {
-        if (plan.phase in editable || plan.phase == AgentPhase.WAITING_FOR_CAMERA)
-            journal.replace(plan, plan.copy(phase = AgentPhase.STOPPED))
+    fun discard(plan: AgentPlan, previous: AgentPlan? = null) {
+        if (plan.phase == AgentPhase.RUNNING) return
+        if (previous != null) {
+            check(previous.id == plan.id && previous.conversationId == plan.conversationId && previous.phase in editable)
+            journal.replace(plan, previous)
+            return
+        }
+        val stopped = plan.phase in editable || plan.phase == AgentPhase.WAITING_FOR_CAMERA
+        journal.replace(plan, plan.copy(phase = if (stopped) AgentPhase.STOPPED else plan.phase, dismissed = true))
     }
 
-    fun latest(conversation: String) = journal.latest(conversation)
+    fun latest(conversation: String) = journal.latest(conversation)?.takeUnless { it.dismissed }
+
+    /** Remove linked previews and results without losing unrelated steps or replaying an action. */
+    fun forgetRecord(id: String) = redactRecords { it == id }
+
+    /** Resume cleanup if Android closed the app after the record transaction committed. */
+    fun clearMissingRecords(existing: Set<String>) = redactRecords { it !in existing }
+
+    private fun redactRecords(missing: (String) -> Boolean) {
+        val removed = context.getString(R.string.res_removed_record)
+        journal.redact { plan ->
+            val linked = plan.steps.indices.filter { index ->
+                val step = plan.steps[index]
+                step.command.function in setOf("memory.read", "memory.write") && step.options.any { target ->
+                    target.identity.isNotEmpty() && JSONArray(target.identity).let { refs ->
+                        if (step.command.function == "memory.write") missing(refs.getString(0))
+                        else (0 until refs.length()).any { missing(refs.getString(it).substringBefore(':')) }
+                    }
+                }
+            }
+            if (linked.isEmpty()) return@redact plan
+            val steps = plan.steps.mapIndexed { index, step ->
+                if (index !in linked) step else AgentStep(AgentCommand(step.command.function, "{}"),
+                    listOf(AgentTarget(removed, "", "", "", available = false)), selected = 0)
+            }
+            val results = plan.results.mapIndexed { index, text -> if (index in linked) removed else text }
+            plan.copy(steps = steps, results = results, stopRequested = true,
+                phase = if (plan.phase in editable) AgentPhase.STOPPED else plan.phase)
+        }
+    }
+
     fun forget(conversation: String) = synchronized(photoLock) {
         val owned = journal.photos(conversation)
         journal.forget(conversation)
@@ -217,12 +256,20 @@ internal class AgentRuntime(
                 }
                 val keep = file != null && outcome.status == "succeeded" && !it.stopRequested
                 val message = when {
+                    it.steps[index].target?.available == false -> context.getString(R.string.res_removed_record)
                     file != null && it.stopRequested -> context.getString(R.string.camera_cancelled)
                     returnedAlarm -> context.getString(R.string.agent_alarm_sent)
                     alarmSequence && outcome.status == "unavailable" -> context.getString(R.string.agent_alarm_no_handler)
                     else -> outcome.message
                 }
-                it.copy(claimed = null, phase = phase, results = it.results + message,
+                val created = if (run.steps[index].command.function == "memory.write")
+                    outcome.data.optString("createdRecord").takeIf(String::isNotBlank) else null
+                val steps = if (created == null) it.steps else it.steps.mapIndexed { i, step ->
+                    if (i != index) step else step.copy(options = step.options.map { target ->
+                        target.copy(identity = JSONArray(listOf(created, 1)).toString())
+                    })
+                }
+                it.copy(steps = steps, claimed = null, phase = phase, results = it.results + message, lastOutcome = outcome.status,
                     keptPhotos = if (keep) it.keptPhotos + index else it.keptPhotos)
             }
             kept = index in recorded.keptPhotos
@@ -250,30 +297,69 @@ internal class AgentRuntime(
         }
     }
 
-    private class Journal(context: Context, name: String) : SQLiteOpenHelper(context, name, null, 1) {
+    private class Journal(context: Context, name: String) : SQLiteOpenHelper(context, name, null, 2, { }) {
+        private val cipher = MemoryCipher(name, "alpha.actions.v1")
+
+        override fun onConfigure(db: SQLiteDatabase) {
+            db.rawQuery("PRAGMA secure_delete=ON", null).use { check(it.moveToFirst() && it.getInt(0) == 1) }
+        }
+
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL("CREATE TABLE plans (id TEXT PRIMARY KEY, conversation TEXT NOT NULL, process TEXT NOT NULL, body TEXT NOT NULL)")
         }
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = error("Unknown agent ledger version")
+        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+            check(oldVersion == 1 && newVersion == 2) { "Unknown agent ledger version" }
+            for (id in ids(db)) {
+                val plan = db.rawQuery("SELECT body FROM plans WHERE id=?", arrayOf(id)).use { row ->
+                    check(row.moveToFirst())
+                    decode(row.getString(0)).also { check(it.id == id) }
+                }
+                // SQLiteOpenHelper wraps the entire upgrade in one transaction. Preserve the old process marker.
+                val sealed = cipher.sealOutput(id, encode(plan))
+                check(decode(cipher.openOutput(id, sealed)) == plan)
+                check(db.update("plans", ContentValues().apply { put("body", sealed) }, "id=?", arrayOf(id)) == 1)
+            }
+        }
+
+        private fun ids(db: SQLiteDatabase) = db.rawQuery("SELECT id FROM plans", null).use { rows ->
+            buildList { while (rows.moveToNext()) add(rows.getString(0)) }
+        }
+
+        fun redact(operation: (AgentPlan) -> AgentPlan) {
+            val db = writableDatabase
+            db.beginTransaction()
+            try {
+                for (id in ids(db)) update(id, operation)
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        }
 
         fun create(plan: AgentPlan) {
             writableDatabase.insertOrThrow("plans", null, values(plan).apply { put("id", plan.id); put("conversation", plan.conversationId) })
         }
 
-        fun replace(old: AgentPlan, next: AgentPlan) = writableDatabase.update("plans", values(next),
-            "id=? AND body=?", arrayOf(old.id, encode(old))) == 1
+        // Each encryption has a fresh IV. Compare with the ciphertext that supplied the expected state.
+        fun replace(old: AgentPlan, next: AgentPlan): Boolean {
+            val raw = readableDatabase.rawQuery("SELECT body FROM plans WHERE id=?", arrayOf(old.id)).use { row ->
+                if (row.moveToFirst()) row.getString(0) else return false
+            }
+            if (cipher.openOutput(old.id, raw) != encode(old)) return false
+            return writableDatabase.update("plans", values(next), "id=? AND body=?", arrayOf(old.id, raw)) == 1
+        }
 
         fun read(id: String) = query("id=?", id)
         fun latest(conversation: String) = query("conversation=?", conversation)
         fun forget(conversation: String) { writableDatabase.delete("plans", "conversation=?", arrayOf(conversation)) }
 
         fun photos(conversation: String?): List<AgentPhoto> = readableDatabase.query(
-            "plans", arrayOf("body"), conversation?.let { "conversation=?" }, conversation?.let { arrayOf(it) },
+            "plans", arrayOf("body", "id"), conversation?.let { "conversation=?" }, conversation?.let { arrayOf(it) },
             null, null, "rowid DESC",
         ).use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
-                    val plan = decode(cursor.getString(0))
+                    val plan = decode(cipher.openOutput(cursor.getString(1), cursor.getString(0)))
                     for (index in plan.keptPhotos) {
                         add(AgentPhoto(plan.id, index, PhotoLens.requested(plan.steps[index].command.args())))
                     }
@@ -282,10 +368,10 @@ internal class AgentRuntime(
         }
 
         private fun query(where: String, argument: String): AgentPlan? = readableDatabase.query(
-            "plans", arrayOf("body", "process"), where, arrayOf(argument), null, null, "rowid DESC", "1",
+            "plans", arrayOf("body", "process", "id"), where, arrayOf(argument), null, null, "rowid DESC", "1",
         ).use { cursor ->
             if (!cursor.moveToFirst()) return@use null
-            val plan = decode(cursor.getString(0))
+            val plan = decode(cipher.openOutput(cursor.getString(2), cursor.getString(0)))
             if (plan.phase in setOf(AgentPhase.RUNNING, AgentPhase.WAITING_FOR_CAMERA) && cursor.getString(1) != process) {
                 val interrupted = plan.copy(phase = AgentPhase.INTERRUPTED)
                 replace(plan, interrupted)
@@ -301,13 +387,18 @@ internal class AgentRuntime(
             }
         }
 
-        private fun values(plan: AgentPlan) = ContentValues().apply { put("body", encode(plan)); put("process", process) }
+        private fun values(plan: AgentPlan) = ContentValues().apply {
+            put("body", cipher.sealOutput(plan.id, encode(plan)))
+            put("process", process)
+        }
 
         companion object {
             private val process = UUID.randomUUID().toString()
             private fun encode(plan: AgentPlan) = JSONObject().put("id", plan.id).put("conversation", plan.conversationId)
                 .put("instruction", plan.instruction).put("revision", plan.revision).put("phase", plan.phase.name)
                 .put("claimed", plan.claimed).put("stop", plan.stopRequested).put("results", JSONArray(plan.results))
+                .put("outcome", plan.lastOutcome).put("messageId", plan.messageId)
+                .apply { if (plan.dismissed) put("dismissed", true) }
                 .apply { if (plan.keptPhotos.isNotEmpty()) put("photos", JSONArray(plan.keptPhotos.sorted())) }
                 .put("permissions", JSONArray(plan.permissions)).put("steps", JSONArray().apply {
                     plan.steps.forEach { step -> put(step.command.json().put("selected", step.selected)
@@ -330,7 +421,9 @@ internal class AgentRuntime(
                 return AgentPlan(json.getString("id"), json.getString("conversation"), json.getString("instruction"),
                     json.getInt("revision"), steps, permissions, AgentPhase.valueOf(json.getString("phase")),
                     json.optionalIndex("claimed"), results, json.getBoolean("stop"),
-                    json.optJSONArray("photos")?.items { getInt(it) }?.toSet().orEmpty())
+                    json.optJSONArray("photos")?.items { getInt(it) }?.toSet().orEmpty(),
+                    json.optString("outcome").takeIf(String::isNotEmpty), json.optString("messageId").takeIf(String::isNotEmpty),
+                    json.optBoolean("dismissed"))
             }
 
             private fun JSONObject.optionalIndex(key: String) = if (has(key)) getInt(key) else null

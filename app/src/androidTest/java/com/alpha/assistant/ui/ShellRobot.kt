@@ -67,7 +67,7 @@ import com.alpha.assistant.surfaces.ASSIST_INVOCATION
 import com.alpha.assistant.surfaces.AlphaTileService
 import com.alpha.assistant.surfaces.AssistantCapture
 import com.alpha.assistant.tools.agentReply
-import com.alpha.assistant.voice.FakeLiveAudio
+import com.alpha.assistant.voice.LiveAudio
 import com.alpha.assistant.voice.FakeLiveTransport
 import com.alpha.assistant.voice.LiveTiming
 import com.alpha.assistant.voice.LiveTransport
@@ -252,11 +252,11 @@ internal class ShellFixture(prefix: String, freshVoice: Boolean = false) {
     @Volatile var keyCheck: suspend (AiAccount) -> KeyCheck = { KeyCheck.ACCEPTED }
 
     /** A voice mode with a scripted [socket] and [audio] on a loopback endpoint, so no test reaches OpenAI. */
-    fun liveVoice(socket: FakeLiveTransport, audio: FakeLiveAudio, timing: LiveTiming = LiveTiming()): LiveVoiceFactory =
+    fun liveVoice(socket: FakeLiveTransport, audio: LiveAudio, timing: LiveTiming = LiveTiming()): LiveVoiceFactory =
         liveVoice(socket, audio, Endpoints { "http://127.0.0.1:4000" }, timing)
 
     /** A voice mode with any [transport] on [endpoints], such as a scripted server or a real socket of a paid check. */
-    fun liveVoice(transport: LiveTransport, audio: FakeLiveAudio, endpoints: Endpoints, timing: LiveTiming = LiveTiming()): LiveVoiceFactory {
+    fun liveVoice(transport: LiveTransport, audio: LiveAudio, endpoints: Endpoints, timing: LiveTiming = LiveTiming()): LiveVoiceFactory {
         // An earlier test of the same process can turn the classifier off for the app run (K8) or turn free moves off.
         LiveVoiceBridge.classifierOffForApp = false
         LiveVoiceBridge.FREE_ANSWER_MOVES = true
@@ -368,6 +368,15 @@ internal class ShellRobot(fixture: String) {
         val out = java.io.File(context.getExternalFilesDir(null), "look").apply { mkdirs() }
         val size = if (context.resources.configuration.smallestScreenWidthDp < 600) "phone" else "fold"
         inEachTheme(themes) { theme -> block(theme) { name -> java.io.File(out, "$name-$theme-$size${tag?.let { "-$it" }.orEmpty()}.png") } }
+    }
+
+    /** Only for synthetic journeys. Optional pauses make the screen recordings legible. */
+    fun captureStep(name: String) {
+        automation.waitForIdle(300, 3_000)
+        awaitFrames(12)
+        val out = java.io.File(instrumentation.targetContext.getExternalFilesDir(null), "resonance").apply { mkdirs() }
+        saveScreen(java.io.File(out, "$name.png"))
+        if (InstrumentationRegistry.getArguments().getString("showSteps") == "true") SystemClock.sleep(1_200)
     }
 
     /** The screen as a PNG picture in [target], for the look sheets (StageDataLookTest, StageLibraryLookTest, StageStyleLookTest). */

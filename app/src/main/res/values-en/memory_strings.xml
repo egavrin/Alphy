@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_title">Memory</string>
+    <string name="memory_exit">Exit memory</string>
+    <string name="memory_empty">No saved facts yet.</string>
+    <string name="memory_add">Add fact</string>
+    <string name="memory_edit">Edit</string>
+    <string name="memory_edit_title">Edit fact</string>
+    <string name="memory_edit_fact">Edit fact %1$d</string>
+    <string name="memory_delete">Delete</string>
+    <string name="memory_delete_fact">Delete fact %1$d</string>
+    <string name="memory_delete_title">Delete this fact?</string>
+    <string name="memory_text">Fact text</string>
+    <string name="memory_save">Save</string>
+    <string name="memory_cancel">Cancel</string>
+    <string name="memory_discard_title">Discard draft?</string>
+    <string name="memory_keep_editing">Keep editing</string>
+    <string name="memory_discard">Discard draft</string>
+    <string name="memory_retry">Retry</string>
+    <string name="memory_load_failed">Could not load facts from memory.</string>
+    <string name="memory_save_failed">Could not save the fact. Try again.</string>
+    <string name="memory_delete_failed">Could not delete the fact. Try again.</string>
+    <string name="memory_stale_edit">The fact has changed. Check the saved version. Your draft is still available.</string>
+    <string name="memory_current_text">Saved version</string>
+    <string name="memory_use_latest">Edit this version</string>
+    <string name="memory_missing_edit">The fact was deleted. You can save the draft as a new fact.</string>
+    <string name="memory_convert_draft">Create fact from draft</string>
+    <string name="memory_stale_delete">The fact has changed. Check the saved version before deleting it.</string>
+    <string name="memory_missing_delete">The fact was already deleted.</string>
+</resources>

@@ -38,12 +38,13 @@ class VoiceSettingsScreenTest {
         fixture.remove()
     }
 
-    private val common = listOf("Голосовой режим", PHONE, GPT_LIVE, "Голос ассистента", "Женский", "Мужской")
+    private val common = listOf("Голосовой режим", PHONE, GPT_LIVE)
+    private val speakers = listOf("Голос ассистента", "Женский", "Мужской")
     /** «Кто слушает» is one drop-down row (Alpha 51, R5): its label and the chosen value. The other values are in its menu. */
     private val listeners = listOf("Кто слушает", "Ребёнок 7–10 лет")
-    private val phoneRows = common + "Прослушать" + listeners + listOf("Когда слушать", "По слову «Альфи»", "Всегда",
+    private val phoneRows = common + robot.text(R.string.res_voice_phone) + speakers + listOf("Прослушать", "Звучание голоса", "Silero · без интернета") + listeners + listOf("Когда слушать", "По слову «Альфи»", "Всегда",
         "Слушать «Альфи» на экране чата", MODEL, PHONE_DECISIONS, "Проверка")
-    private val gptLiveRows = common + listeners + "Проверка"
+    private val gptLiveRows = common + robot.text(R.string.res_voice_gpt) + speakers + listeners + "Проверка"
     private val removed = listOf("Источник голоса", "Распознавание речи", "Читать ответы вслух", "Непрерывный голосовой сеанс", "Голос Силеро",
         "Голосовой движок", "Начать непрерывный сеанс", "Проба распознавания")
 
@@ -164,12 +165,13 @@ class VoiceSettingsScreenTest {
             robot.waitUntil { rows(scenario).size == phoneRows.size }
             lines += "Phone rows: ${rows(scenario)}"
             assertEquals(phoneRows, rows(scenario))
-            for (label in listOf(PHONE, "Женский", "По слову «Альфи»", "Слушать «Альфи» на экране чата")) assertTrue(label, checked(scenario, label))
+            for (label in listOf(PHONE, "Женский", "По слову «Альфи»")) assertTrue(label, checked(scenario, label))
+            assertFalse(checked(scenario, "Слушать «Альфи» на экране чата"))
             val stored = VoiceSettings(fixture.context, fixture.voiceStore)
             assertEquals(VoiceEngineKind.PHONE, stored.engine)
             assertEquals(LiveVoice.FEMALE, stored.liveVoice)
             assertEquals(ListenWay.NAME, stored.listenWay)
-            assertTrue(stored.appListening)
+            assertFalse(stored.appListening)
             robot.awaitFrames(30)
             robot.saveScreen(evidence("voice-screen.png"))
             lines += "Phone: ${scrollRange(scenario)}"
@@ -452,7 +454,7 @@ class VoiceSettingsScreenTest {
         const val FALLBACK = "Jev недоступен: команды понимает телефон."
         /** The preference file of the proof of Alpha 52, which Alpha 53 no longer reads. */
         const val ALPHA_52_PROOF = "alpha_local_decisions"
-        const val PHONE = "На телефоне · русский и английский"
+        const val PHONE = "Распознавание на телефоне"
         const val GPT_LIVE = "GPT-Live · другие языки, платно"
         /** The scroll range of the screen of the phone engine with four listener rows (red run of Alpha 51 on emulator-5594). */
         const val SCROLL_BEFORE_PX = 198f

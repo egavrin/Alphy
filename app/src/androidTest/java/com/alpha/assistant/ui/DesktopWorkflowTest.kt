@@ -27,24 +27,28 @@ class DesktopWorkflowTest {
 
     @Test fun desktopGreetsByNameWithoutSyntheticStatusCards() {
         fixture.install(saveKey = false)
-        fixture.store.saveSetting("userName", "Евгений")
+        fixture.store.saveSetting("userName", "Sam")
         fixture.launch().use { scenario ->
-            robot.waitUntil { greetings("Евгений").any { robot.find(it) != null } }
+            robot.waitUntil { greetings("Sam").any { robot.find(it) != null } }
             robot.waitFor(robot.text(R.string.desktop_prompt))
-            robot.reveal("Здесь появятся ваши мини-приложения")
-            robot.reveal("Сделай таймер для готовки")
+            robot.reveal(robot.text(R.string.res_new_note))
+            robot.reveal(robot.text(R.string.res_on_device_search))
             assertNull(robot.find(robot.text(R.string.desktop_edit)))
             assertNull(robot.find(robot.text(R.string.desktop_open_library)))
-            assertNull(robot.find(robot.text(R.string.onboarding_key_title)))
+            robot.assertTarget(robot.text(R.string.res_connect))
+            assertNull(robot.find(robot.text(R.string.onboarding_key_text)))
+            assertNull(robot.find(robot.text(R.string.onboarding_next)))
             assertNull(robot.find(robot.text(R.string.now_day_title)))
             robot.assertTarget(robot.text(R.string.composer_label))
+            robot.click(robot.text(R.string.res_workspace))
+            robot.reveal(robot.text(R.string.desktop_empty))
         }
     }
 
     @Test fun exampleChipAddsItsTextToTheComposer() {
-        fixture.install(saveKey = false)
+        fixture.install()
         val composer = robot.text(R.string.composer_label)
-        val example = robot.text(R.string.desktop_example_list)
+        val example = robot.text(R.string.res_try_create)
         fixture.launch().use {
             robot.waitFor(robot.text(R.string.desktop_prompt))
             robot.edit(composer, "Молоко")
@@ -155,6 +159,7 @@ class DesktopWorkflowTest {
         fixture.install(saveKey = false)
         fixture.launch().use { scenario ->
             val shortcut = robot.text(R.string.desktop_open_tile, spec.title)
+            robot.click(robot.text(R.string.res_workspace))
             robot.waitFor(shortcut)
             robot.reveal("Result: 7")
             robot.click(shortcut)
@@ -178,7 +183,7 @@ class DesktopWorkflowTest {
 
     @Test fun newChatAndSettingsKeepTheirSeparatePurpose() {
         fixture.install(saveKey = false)
-        fixture.store.saveSetting("userName", "Евгений")
+        fixture.store.saveSetting("userName", "Sam")
         val draft = Draft("Unsent desktop draft", listOf(
             Attachment("content://fixture/desktop", "desktop.txt", "text/plain")))
         fixture.store.saveNewDraft(draft)
@@ -189,9 +194,9 @@ class DesktopWorkflowTest {
             assertNull(robot.find(robot.text(R.string.access)))
             robot.click(robot.text(R.string.new_chat))
             robot.awaitDrawerClosed(scenario)
-            robot.waitUntil { greetings("Евгений").any { robot.find(it) != null } }
+            robot.waitUntil { greetings("Sam").any { robot.find(it) != null } }
             robot.waitFor(robot.text(R.string.desktop_prompt))
-            robot.reveal(robot.text(R.string.desktop_grid_title))
+            robot.reveal(robot.text(R.string.res_new_note))
             robot.waitGone("Previous conversation text")
             assertEquals(draft.text, robot.field(robot.text(R.string.composer_label)).text.toString())
             robot.waitFor(robot.text(R.string.composer_remove_file, "desktop.txt"))
@@ -201,7 +206,8 @@ class DesktopWorkflowTest {
             robot.awaitDrawerClosed(scenario)
             robot.reveal(robot.text(R.string.access))
             robot.click(robot.text(R.string.access))
-            robot.reveal(robot.text(R.string.access_calendar))
+            robot.waitFor(robot.text(R.string.access_intro))
+            robot.reveal(robot.text(R.string.access_calendar), forward = null)
             robot.diagnostics.capture("permissions-in-settings")
         }
     }
@@ -261,9 +267,10 @@ class DesktopWorkflowTest {
             insets = checkNotNull(ViewCompat.getRootWindowInsets(activity.window.decorView))
                 .getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
         }
-        val safeWidth = rootWidth - insets.left - insets.right
+        val sidebar = robot.composedBoundsOrNull(scenario, "home-rail")?.first?.width() ?: 0
+        val safeWidth = rootWidth - insets.left - insets.right - sidebar
         val width = minOf(620 * robot.instrumentation.targetContext.resources.displayMetrics.density, safeWidth.toFloat())
-        val left = bounds.left - insets.left
+        val left = bounds.left - insets.left - sidebar
         val right = rootWidth - insets.right - bounds.right
         Log.i("DesktopWorkflowTest", "tag=$tag bounds=$bounds rootWidth=$rootWidth insets=$insets expectedWidth=$width left=$left right=$right")
         assertEquals("Width of $tag", width, bounds.width().toFloat(), 1f)

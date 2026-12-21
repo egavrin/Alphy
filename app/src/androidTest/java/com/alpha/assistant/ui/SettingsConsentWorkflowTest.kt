@@ -287,7 +287,8 @@ class SettingsConsentWorkflowTest {
             send("Long request")
             robot.waitUntil { fixture.provider.calls == 1 }
             openSettings(scenario)
-            robot.reveal(robot.text(R.string.key_delete))
+            robot.waitFor(robot.text(R.string.key_ready))
+            robot.reveal(robot.text(R.string.key_delete), forward = null)
             robot.click(robot.text(R.string.key_delete))
             robot.click(robot.text(R.string.delete))
             robot.waitFor(robot.text(R.string.key_missing))
@@ -316,7 +317,8 @@ class SettingsConsentWorkflowTest {
             robot.waitUntil { fixture.provider.calls == 1 }
             assertEquals(held, fixture.provider.lastRequest?.generationStage)
             openSettings(scenario)
-            robot.reveal(robot.text(R.string.key_delete))
+            robot.waitFor(robot.text(R.string.key_ready))
+            robot.reveal(robot.text(R.string.key_delete), forward = null)
             robot.click(robot.text(R.string.key_delete))
             // A plan call ends at its first-text limit, and the loop then calls. Only a call after the delete is a failure of the delete.
             assertEquals(1, fixture.provider.calls)

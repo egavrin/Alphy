@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_group_app">App</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_system_description">Follow Android settings</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_group_data">Data and permissions</string>
+    <string name="settings_group_maintenance">Maintenance</string>
+    <string name="settings_licenses">Licenses</string>
+    <string name="settings_licenses_textures">Maps in 3D scenes</string>
+    <string name="settings_licenses_credit_invented">%1$s, %2$s. Some regions on some planets show fictional terrain.</string>
+    <string name="settings_licenses_silero">Silero voice</string>
+    <string name="settings_licenses_gigaam">GigaAM speech recognition</string>
+    <string name="settings_licenses_silero_vad">Silero VAD for end-of-speech detection</string>
+    <string name="settings_licenses_mmbert">Decision model · mmBERT-small</string>
+    <string name="settings_licenses_laya">Decision model · Laya</string>
+    <string name="ai_disclosure">What %1$s receives</string>
+    <string name="ai_available">Available features</string>
+    <string name="ai_feature_chat">Answers and mini-apps</string>
+    <string name="ai_feature_vision">Image understanding</string>
+    <string name="ai_feature_vision_detail">photos and screenshots</string>
+    <string name="ai_feature_search">Web search</string>
+    <string name="ai_feature_images">Image generation</string>
+    <string name="ai_feature_images_paid">paid, requires confirmation</string>
+    <string name="ai_feature_images_unavailable">Unavailable with %1$s. Use an OpenAI or OpenRouter key.</string>
+    <string name="capability_voice_input">Voice input</string>
+    <string name="capability_voice_input_phone">on-device, recordings stay on your phone</string>
+    <string name="ai_models">Models</string>
+    <string name="ai_models_chat">Chat and mini-apps</string>
+    <string name="ai_models_images">Images</string>
+    <string name="settings_access_android">Android permissions</string>
+    <string name="settings_access_automation">Notifications and automations</string>
+    <string name="settings_access_scope">How Alphy uses permissions</string>
+    <string name="settings_network_disclosure">How network access works</string>
+    <string name="semantic_preparing">Preparing on-device search…</string>
+    <string name="semantic_searching">Searching this device…</string>
+    <string name="semantic_search_unavailable">Search is unavailable. Clear the query to open the list.</string>
+    <string name="settings_screenshot_review">Review app appearance with screenshots</string>
+    <string name="settings_screenshot_review_hint">This takes more time. The AI service receives a screenshot of the first screen and can adjust the layout. Alphy skips this review for apps with personal data.</string>
+    <string name="settings_plan_step">Use a quick plan to build simple apps</string>
+    <string name="settings_plan_step_hint">This is faster. Alphy builds simple mini-apps from one plan and uses full generation for other apps.</string>
+</resources>

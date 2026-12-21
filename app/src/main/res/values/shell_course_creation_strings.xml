@@ -17,5 +17,5 @@
     <string name="shell_course_setup_in_chat">Подготовлю план курса. Его можно уточнить в чате.</string>
     <string name="shell_course_open_learning">Откройте «Обучение», чтобы настроить курс.</string>
     <string name="shell_course_continue">Продолжить</string>
-    <string name="shell_course_progress">%1$d из %2$d слайдов</string>
+    <string name="shell_course_progress">Пройдено слайдов · %1$d из %2$d</string>
 </resources>

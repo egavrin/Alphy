@@ -67,6 +67,7 @@ class DesktopGridWorkflowTest {
             messages = listOf(Message("app", "assistant", "Your counter", 1, "complete", toolId = id, toolRevision = 1))))
         fixture.install(saveKey = false)
         fixture.launch().use { scenario ->
+            robot.click(robot.text(R.string.res_workspace))
             reveal("Shared total: 0")
             click("Add one")
             reveal("Shared total: 1")
@@ -109,11 +110,13 @@ class DesktopGridWorkflowTest {
             reveal(robot.text(R.string.tool_open))
             reveal("Shared total: 2")
             robot.back()
+            click(R.string.res_workspace)
             reveal(robot.text(R.string.desktop_open_tile, title))
             reveal("Shared total: 2")
             robot.diagnostics.capture("desktop-shared-counter")
         }
         fixture.launch().use {
+            robot.click(robot.text(R.string.res_workspace))
             reveal("Shared total: 2")
             assertEquals(2, count(id))
         }
@@ -125,6 +128,7 @@ class DesktopGridWorkflowTest {
         seedTool(id, "Effect counter", "Effect total", "Try alert", placed = true, alert = true)
         fixture.install(saveKey = false)
         fixture.launch().use {
+            robot.click(robot.text(R.string.res_workspace))
             val before = record(id)
             reveal("Effect total: 0")
             click("Try alert")
@@ -145,6 +149,7 @@ class DesktopGridWorkflowTest {
         fixture.install(saveKey = false)
         ToolStore(fixture.context, toolsName).use { store ->
             fixture.launch().use { scenario ->
+                robot.click(robot.text(R.string.res_workspace))
                 val controller = checkNotNull(fixture.model).tools
                 suspend fun queueAction(change: () -> Unit) = coroutineScope {
                     val entered = CompletableDeferred<Unit>()
@@ -202,11 +207,10 @@ class DesktopGridWorkflowTest {
         fixture.install()
 
         fixture.launch().use { scenario ->
+            robot.click(robot.text(R.string.res_workspace))
             click(R.string.desktop_open_library)
             placeFromLibrary("water", "Water counter")
-            robot.openDrawer(scenario)
-            click(R.string.mini_apps)
-            robot.awaitDrawerClosed(scenario)
+            click(R.string.res_saved_apps)
             placeFromLibrary("steps", "Steps counter")
 
             click(R.string.desktop_open_tile, "Water counter")
@@ -219,12 +223,14 @@ class DesktopGridWorkflowTest {
             robot.waitUntil { count("water") == 2 }
             click(R.string.tool_options)
             click(R.string.tool_chat)
+            click(R.string.res_workspace)
 
             click(R.string.desktop_open_tile, "Steps counter")
             click("Add a step")
             robot.waitUntil { count("steps") == 1 }
             click(R.string.tool_options)
             click(R.string.tool_chat)
+            click(R.string.res_workspace)
             // The app bar also has an «Изменить» button, so wait until the app has left the screen.
             robot.waitGone(robot.text(R.string.tool_options))
 
@@ -241,6 +247,7 @@ class DesktopGridWorkflowTest {
         }
 
         fixture.launch().use {
+            robot.click(robot.text(R.string.res_workspace))
             click(R.string.desktop_edit)
             val stepsLater = robot.text(R.string.desktop_move_later, "Steps counter")
             reveal(stepsLater)
@@ -258,18 +265,19 @@ class DesktopGridWorkflowTest {
             reveal("Steps: 1")
         }
         fixture.launch().use { scenario ->
+            robot.click(robot.text(R.string.res_workspace))
             click(R.string.desktop_open_tile, "Steps counter")
             reveal("Steps: 1")
             assertFalse(checkNotNull(record("water")).onDesktop)
             click(R.string.tool_options)
             click(R.string.tool_chat)
-            robot.openDrawer(scenario)
-            click(R.string.mini_apps)
-            robot.awaitDrawerClosed(scenario)
+            click(R.string.res_workspace)
+            click(R.string.res_saved_apps)
             click("Water counter")
             reveal("Glasses: 2")
             click(R.string.tool_options)
             click(R.string.tool_chat)
+            click(R.string.res_workspace)
             robot.waitGone(robot.text(R.string.tool_options))
             click(R.string.desktop_edit)
             click(R.string.desktop_remove_tile, "Steps counter")
@@ -286,6 +294,7 @@ class DesktopGridWorkflowTest {
         fixture.install()
 
         fixture.launch().use {
+            robot.click(robot.text(R.string.res_workspace))
             click(R.string.desktop_edit)
             val earlier = robot.text(R.string.desktop_move_earlier, "Second counter")
             reveal(earlier)
@@ -298,6 +307,7 @@ class DesktopGridWorkflowTest {
             assertTrue(reveal(earlier).isEnabled)
         }
         fixture.launch().use {
+            robot.click(robot.text(R.string.res_workspace))
             click(R.string.desktop_edit)
             val earlier = robot.text(R.string.desktop_move_earlier, "Second counter")
             reveal(earlier)
@@ -314,6 +324,7 @@ class DesktopGridWorkflowTest {
         fixture.install()
 
         fixture.launch().use {
+            robot.click(robot.text(R.string.res_workspace))
             robot.waitFor(robot.text(R.string.desktop_now_automation_attention))
             assertEquals(null, robot.find(robot.text(R.string.desktop_now_calendar)))
             reveal(robot.text(R.string.desktop_add_automation))
@@ -325,7 +336,7 @@ class DesktopGridWorkflowTest {
             reveal(switch)
             robot.assertTarget(switch)
             robot.click(switch)
-            reveal("Проверить и включить")
+            reveal(robot.text(R.string.automation_review_enable))
             AutomationStore(fixture.context, rulesName).use { rules ->
                 val unchanged = rules.rule(rule.id)
                 assertNotNull(unchanged)
@@ -349,6 +360,7 @@ class DesktopGridWorkflowTest {
             AutomationStore(context, rulesName).use { it.next(rule.id, rule.revision, scheduledAt) }
             fixture.install()
             fixture.launch().use {
+                robot.click(robot.text(R.string.res_workspace))
                 val switch = placeAutomation(rule)
                 val beforePause = checkNotNull(automation(rule.id))
                 assertTrue("Placement preserves the active rule: $beforePause",
@@ -394,6 +406,7 @@ class DesktopGridWorkflowTest {
         val rule = seedAutomation("Desktop stale fixture")
         fixture.install()
         fixture.launch().use {
+            robot.click(robot.text(R.string.res_workspace))
             val switch = placeAutomation(rule)
             val replacement = AutomationStore(fixture.context, rulesName).use { store ->
                 store.save(rule.id, JSONObject(rule.definition.json).put("name", "Desktop updated fixture"), rule.revision)
@@ -410,6 +423,7 @@ class DesktopGridWorkflowTest {
             "toolId":"missing-${UUID.randomUUID()}","revision":1,"field":"count","value":2}}"""))
         fixture.install()
         fixture.launch().use {
+            robot.click(robot.text(R.string.res_workspace))
             robot.click(placeAutomation(rule))
             assertReviewRequired(rule)
             assertTrue(checkNotNull(automation(rule.id)).attention.contains("Целевой инструмент"))
@@ -423,6 +437,7 @@ class DesktopGridWorkflowTest {
             "args":{"calendarId":1,"from":1000,"to":2000}}"""))
         fixture.install()
         fixture.launch().use {
+            robot.click(robot.text(R.string.res_workspace))
             robot.click(placeAutomation(rule))
             assertReviewRequired(rule)
             assertTrue(checkNotNull(automation(rule.id)).attention.contains("Доступ Android"))
@@ -436,6 +451,7 @@ class DesktopGridWorkflowTest {
         val sibling = seedAutomation("Desktop unrelated fixture")
         fixture.install()
         fixture.launch().use {
+            robot.click(robot.text(R.string.res_workspace))
             val switch = placeAutomation(rule)
             AutomationStore(fixture.context, rulesName).use { store -> store.removeStoppedRule(rule.id, rule.revision) }
             robot.click(switch)
@@ -459,7 +475,7 @@ class DesktopGridWorkflowTest {
     private fun assertReviewRequired(rule: AutomationRule) {
         robot.waitFor(robot.text(R.string.automation_all))
         reveal(rule.definition.name)
-        reveal("Проверить и включить")
+        reveal(robot.text(R.string.automation_review_enable))
         val current = checkNotNull(automation(rule.id))
         assertEquals(rule.revision, current.revision)
         assertFalse(current.enabled)
@@ -481,11 +497,12 @@ class DesktopGridWorkflowTest {
     private fun placeFromLibrary(id: String, title: String) {
         click(title)
         click(R.string.tool_options)
-        robot.click("Закрепить")
+        robot.click(robot.text(R.string.tool_pin))
         click(R.string.tool_desktop_add)
         robot.waitUntil { record(id)?.onDesktop == true }
         click(R.string.tool_options)
         click(R.string.tool_chat)
+        click(R.string.res_workspace)
         reveal(robot.text(R.string.desktop_open_tile, title))
     }
 

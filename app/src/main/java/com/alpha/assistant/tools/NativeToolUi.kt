@@ -1,5 +1,7 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.capabilities.actionSummary
+import com.alpha.assistant.controls.R as ControlsR
 import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaField
 import com.alpha.assistant.ui.alphaFieldColors
@@ -490,60 +492,60 @@ private val LocalCenteredContent = staticCompositionLocalOf { false }
 
 // The text for an app in another language than Russian. values/ holds English, and values-<language>/ holds translations.
 private val miniAppOtherLanguage = mapOf(
-    R.string.tool_generated_apply to R.string.tool_generated_apply_en,
-    R.string.tool_generated_search to R.string.tool_generated_search_en,
-    R.string.tool_generated_remove to R.string.tool_generated_remove_en,
-    R.string.tool_live_input_finish to R.string.tool_live_input_finish_en,
-    R.string.tool_number_increase to R.string.tool_number_increase_en,
-    R.string.tool_number_decrease to R.string.tool_number_decrease_en,
-    R.string.tool_live_input_pending to R.string.tool_live_input_pending_en,
-    R.string.tool_live_input_unsaved to R.string.tool_live_input_unsaved_en,
-    R.string.tool_live_input_unavailable to R.string.tool_live_input_unavailable_en,
-    R.string.tool_live_input_finish_first to R.string.tool_live_input_finish_first_en,
-    R.string.tool_timer_idle to R.string.tool_timer_idle_en,
-    R.string.tool_timer_expired to R.string.tool_timer_expired_en,
-    R.string.tool_timer_unavailable to R.string.tool_timer_unavailable_en,
-    R.string.tool_timer_remaining to R.string.tool_timer_remaining_en,
-    R.string.tool_timer_elapsed to R.string.tool_timer_elapsed_en,
-    R.string.tool_timer_clock_days to R.string.tool_timer_clock_days_en,
-    R.string.foreground_timer_start to R.string.foreground_timer_start_en,
-    R.string.foreground_timer_resume to R.string.foreground_timer_resume_en,
-    R.string.foreground_timer_reset to R.string.foreground_timer_reset_en,
-    R.string.foreground_timer_ready to R.string.foreground_timer_ready_en,
-    R.string.foreground_timer_paused to R.string.foreground_timer_paused_en,
-    R.string.foreground_timer_vibration to R.string.foreground_timer_vibration_en,
-    R.string.foreground_timer_notification to R.string.foreground_timer_notification_en,
-    R.string.foreground_timer_denied to R.string.foreground_timer_denied_en,
-    R.string.foreground_timer_unavailable to R.string.foreground_timer_unavailable_en,
-    R.string.foreground_timer_uncertain to R.string.foreground_timer_uncertain_en,
-    R.string.foreground_timer_suppressed to R.string.foreground_timer_suppressed_en,
-    R.string.foreground_timer_failed to R.string.foreground_timer_failed_en,
-    R.string.tool_records_empty to R.string.tool_records_empty_en,
-    R.string.tool_chart_empty to R.string.tool_chart_empty_en,
-    R.string.tool_chart_log to R.string.tool_chart_log_en,
-    R.string.tool_generated_dialog_close to R.string.tool_generated_dialog_close_en,
-    R.string.tool_route_back to R.string.tool_route_back_en,
-    R.string.tool_page to R.string.tool_page_en,
-    R.string.tool_page_previous to R.string.tool_page_previous_en,
-    R.string.tool_page_next to R.string.tool_page_next_en,
-    R.string.tool_part_count to R.string.tool_part_count_en,
-    R.string.tool_rows_more to R.string.tool_rows_more_en,
-    R.string.tool_reorder_handle to R.string.tool_reorder_handle_en,
-    R.string.tool_reorder_move_up to R.string.tool_reorder_move_up_en,
-    R.string.tool_reorder_move_down to R.string.tool_reorder_move_down_en,
-    R.string.tool_image_unavailable to R.string.tool_image_unavailable_en,
-    R.string.tool_game_start to R.string.tool_game_start_en,
-    R.string.tool_game_pause to R.string.tool_game_pause_en,
-    R.string.tool_game_resume to R.string.tool_game_resume_en,
-    R.string.tool_game_restart to R.string.tool_game_restart_en,
-    R.string.tool_scene_paused to R.string.tool_scene_paused_en,
+    R.string.tool_generated_apply to ControlsR.string.tool_generated_apply_en,
+    R.string.tool_generated_search to ControlsR.string.tool_generated_search_en,
+    R.string.tool_generated_remove to ControlsR.string.tool_generated_remove_en,
+    R.string.tool_live_input_finish to ControlsR.string.tool_live_input_finish_en,
+    R.string.tool_number_increase to ControlsR.string.tool_number_increase_en,
+    R.string.tool_number_decrease to ControlsR.string.tool_number_decrease_en,
+    R.string.tool_live_input_pending to ControlsR.string.tool_live_input_pending_en,
+    R.string.tool_live_input_unsaved to ControlsR.string.tool_live_input_unsaved_en,
+    R.string.tool_live_input_unavailable to ControlsR.string.tool_live_input_unavailable_en,
+    R.string.tool_live_input_finish_first to ControlsR.string.tool_live_input_finish_first_en,
+    R.string.tool_timer_idle to ControlsR.string.tool_timer_idle_en,
+    R.string.tool_timer_expired to ControlsR.string.tool_timer_expired_en,
+    R.string.tool_timer_unavailable to ControlsR.string.tool_timer_unavailable_en,
+    R.string.tool_timer_remaining to ControlsR.string.tool_timer_remaining_en,
+    R.string.tool_timer_elapsed to ControlsR.string.tool_timer_elapsed_en,
+    R.string.tool_timer_clock_days to ControlsR.string.tool_timer_clock_days_en,
+    R.string.foreground_timer_start to ControlsR.string.foreground_timer_start_en,
+    R.string.foreground_timer_resume to ControlsR.string.foreground_timer_resume_en,
+    R.string.foreground_timer_reset to ControlsR.string.foreground_timer_reset_en,
+    R.string.foreground_timer_ready to ControlsR.string.foreground_timer_ready_en,
+    R.string.foreground_timer_paused to ControlsR.string.foreground_timer_paused_en,
+    R.string.foreground_timer_vibration to ControlsR.string.foreground_timer_vibration_en,
+    R.string.foreground_timer_notification to ControlsR.string.foreground_timer_notification_en,
+    R.string.foreground_timer_denied to ControlsR.string.foreground_timer_denied_en,
+    R.string.foreground_timer_unavailable to ControlsR.string.foreground_timer_unavailable_en,
+    R.string.foreground_timer_uncertain to ControlsR.string.foreground_timer_uncertain_en,
+    R.string.foreground_timer_suppressed to ControlsR.string.foreground_timer_suppressed_en,
+    R.string.foreground_timer_failed to ControlsR.string.foreground_timer_failed_en,
+    R.string.tool_records_empty to ControlsR.string.tool_records_empty_en,
+    R.string.tool_chart_empty to ControlsR.string.tool_chart_empty_en,
+    R.string.tool_chart_log to ControlsR.string.tool_chart_log_en,
+    R.string.tool_generated_dialog_close to ControlsR.string.tool_generated_dialog_close_en,
+    R.string.tool_route_back to ControlsR.string.tool_route_back_en,
+    R.string.tool_page to ControlsR.string.tool_page_en,
+    R.string.tool_page_previous to ControlsR.string.tool_page_previous_en,
+    R.string.tool_page_next to ControlsR.string.tool_page_next_en,
+    R.string.tool_part_count to ControlsR.string.tool_part_count_en,
+    R.string.tool_rows_more to ControlsR.string.tool_rows_more_en,
+    R.string.tool_reorder_handle to ControlsR.string.tool_reorder_handle_en,
+    R.string.tool_reorder_move_up to ControlsR.string.tool_reorder_move_up_en,
+    R.string.tool_reorder_move_down to ControlsR.string.tool_reorder_move_down_en,
+    R.string.tool_image_unavailable to ControlsR.string.tool_image_unavailable_en,
+    R.string.tool_game_start to ControlsR.string.tool_game_start_en,
+    R.string.tool_game_pause to ControlsR.string.tool_game_pause_en,
+    R.string.tool_game_resume to ControlsR.string.tool_game_resume_en,
+    R.string.tool_game_restart to ControlsR.string.tool_game_restart_en,
+    R.string.tool_scene_paused to ControlsR.string.tool_scene_paused_en,
 )
 
 /** Host text inside a mini-app in the app language. A language without a translation gets English. */
 @Composable internal fun miniAppString(resource: Int, vararg args: Any): String {
     val tag = LocalMiniAppControlsLanguage.current
-    val other = miniAppOtherLanguage[resource]
-    if (tag == null || tag == "ru" || other == null) return stringResource(resource, *args)
+    if (tag == null) return stringResource(resource, *args)
+    val control = if (tag == "ru") resource else miniAppOtherLanguage[resource] ?: return stringResource(resource, *args)
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val resources = remember(context, configuration, tag) {
@@ -551,7 +553,7 @@ private val miniAppOtherLanguage = mapOf(
             setLocale(java.util.Locale.forLanguageTag(tag))
         }).resources
     }
-    return resources.getString(other, *args)
+    return resources.getString(control, *args)
 }
 
 @Composable internal fun ToolContent(ui: String, state: String, enabled: Boolean,
@@ -1790,7 +1792,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                         if(selected.entries.isNotEmpty())Column(Modifier.fillMaxWidth().heightIn(max=240.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                             selected.entries.forEach {entry ->
                                 val args=JSONObject(entry.details.toString()).put("version",1).put("eventRef",entry.eventRef)
-                                Text(com.alpha.assistant.capabilities.OwnedCalendarContract.label(com.alpha.assistant.capabilities.CapabilityRequest("selected","calendar.deleteOwned",args)))
+                                Text(LocalContext.current.actionSummary(com.alpha.assistant.capabilities.CapabilityRequest("selected","calendar.deleteOwned",args)))
                             }
                         }
                         AlphaButton(onClick={calendarHost?.deleteAll(action,selected)},enabled=enabled,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
@@ -1799,14 +1801,14 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                     }
                 }
             } else AlphaButton(onClick={event(action,null)},enabled=enabled,modifier=modifier.heightIn(min=48.dp)) {
-                Text(com.alpha.assistant.capabilities.OwnedCalendarContract.label(com.alpha.assistant.capabilities.OwnedCalendarContract.request(node)))
+                Text(LocalContext.current.actionSummary(com.alpha.assistant.capabilities.OwnedCalendarContract.request(node)))
             }
         }
         "medicine" -> AlphaButton(onClick={event(action,null)},enabled=enabled,modifier=modifier.heightIn(min=48.dp)) {
-            Text(com.alpha.assistant.capabilities.MedicineContract.label(com.alpha.assistant.capabilities.MedicineContract.request(node)))
+            Text(LocalContext.current.actionSummary(com.alpha.assistant.capabilities.MedicineContract.request(node)))
         }
         "navigation" -> AlphaButton(onClick={event(action,null)},enabled=enabled,modifier=modifier.heightIn(min=48.dp)) {
-            Text(com.alpha.assistant.capabilities.NavigationContract.label(com.alpha.assistant.capabilities.NavigationContract.request(node)))
+            Text(LocalContext.current.actionSummary(com.alpha.assistant.capabilities.NavigationContract.request(node)))
         }
         "button" -> {
             val label: @Composable () -> Unit = {

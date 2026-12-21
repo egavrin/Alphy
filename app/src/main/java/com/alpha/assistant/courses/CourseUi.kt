@@ -98,8 +98,11 @@ import com.alpha.assistant.tools.ToolUiCatalog
 import com.alpha.assistant.ui.AdaptiveShellLayout
 import com.alpha.assistant.ui.AlphaIcon
 import com.alpha.assistant.ui.CourseComposer
-import com.alpha.assistant.ui.CourseComposerState
+import com.alpha.assistant.ui.ComposerState
 import com.alpha.assistant.ui.Glyph
+import com.alpha.assistant.ui.Resonance
+import com.alpha.assistant.ui.ResonanceContext
+import com.alpha.assistant.ui.ResonanceState
 import com.alpha.assistant.ui.ShellViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -427,6 +430,7 @@ internal fun CourseLibraryScreen(
                 )
             }
             is CoursePage.Slide -> key(current.course.id, current.step.slide.id) {
+                val imageFailure by rememberUpdatedState(stringResource(R.string.image_provider_error))
                 LaunchedEffect(store, slide?.course?.id, slide?.step?.slide?.id, slide?.course?.outlineRevision, imageDefinition?.json, sceneCovered) {
                     val reached = slide ?: return@LaunchedEffect
                     val definition = imageDefinition ?: return@LaunchedEffect
@@ -464,7 +468,7 @@ internal fun CourseLibraryScreen(
                         throw cancel
                     } catch (failure: Exception) {
                         imageError = (failure as? com.alpha.assistant.images.ImageFailure)?.message
-                            ?: context.getString(R.string.image_provider_error)
+                            ?: imageFailure
                     } finally {
                         lease.close()
                     }
@@ -1049,8 +1053,8 @@ private fun CourseOutlineRefinementPanel(
     }
 
     val composer = remember {
-        lateinit var destination: CourseComposerState
-        destination = CourseComposerState(4096, send = {
+        lateinit var destination: ComposerState
+        destination = ComposerState(4096, send = {
             val draft = destination.draft
             if (error != R.string.course_refinement_stale && (draft.text.isNotBlank() || draft.attachments.isNotEmpty())) {
                 run(CourseRefinementWork.PROPOSE, {
@@ -1071,7 +1075,7 @@ private fun CourseOutlineRefinementPanel(
         destination
     }
     SideEffect { composer.busy = pending != null }
-    DisposableEffect(composer) { onDispose { model.closeCourseComposer(composer) } }
+    DisposableEffect(composer) { onDispose { model.closeComposer(composer) } }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val review = proposal
@@ -1206,11 +1210,17 @@ private fun CourseScene(
     DisposableEffect(host) {
         onDispose { host.dispose() }
     }
-    NativeToolSurface(host.initial, host.spec, true, canvasHeight, host, covered = !enabled, content = {
-        val accepted = snapshot
-        val record = accepted?.tool ?: host.initial
-        ToolContent(record.ui, record.state, enabled && accepted != null, embedded = true, courseSceneLayout = true,
-            liveInput = accepted?.let { NativeLiveInput.automatic(host, it, enabled) },
+    NativeToolSurface(host.initial, host.spec, true, canvasHeight, host, covered = !enabled, opening = {
+        Row(Modifier.fillMaxWidth().padding(vertical = 20.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Resonance(Modifier.size(32.dp), ResonanceState.Working, ResonanceContext.Learning)
+            CourseNextNotice(R.string.res_opening_lesson)
+        }
+    }, content = {
+        val accepted = snapshot ?: return@NativeToolSurface
+        val record = accepted.tool
+        ToolContent(record.ui, record.state, enabled, embedded = true, courseSceneLayout = true,
+            liveInput = NativeLiveInput.automatic(host, accepted, enabled),
             onLiveInputState = { unfinished, _ -> onEditing(unfinished) }) { action, value ->
             scope.launch {
                 try {
@@ -1394,7 +1404,7 @@ private class CourseTutorSession(
 ) {
     var open by mutableStateOf(false)
         private set
-    val composer = CourseComposerState(2000, ::send, ::cancel).apply { active = false }
+    val composer = ComposerState(2000, ::send, ::cancel).apply { active = false }
     var history by mutableStateOf(emptyList<CourseTutorExchange>())
         private set
     var status by mutableStateOf(CourseTutorStatus.IDLE)
@@ -1409,7 +1419,7 @@ private class CourseTutorSession(
 
     fun close() {
         cancel()
-        if (model != null) model.closeCourseComposer(composer) else composer.deactivate()
+        if (model != null) model.closeComposer(composer) else composer.deactivate()
         open = false
     }
 

@@ -4,8 +4,11 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.HorizontalDivider
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -44,7 +47,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -54,6 +56,7 @@ import com.alpha.assistant.R
 import com.alpha.assistant.automations.AutomationResumeResult
 import com.alpha.assistant.courses.CourseSnapshot
 import com.alpha.assistant.tools.ToolRecord
+import com.alpha.assistant.tools.ToolSpec
 import com.alpha.assistant.tools.toolErrorMessage
 import com.alpha.assistant.ui.world.ContinueCard
 import kotlinx.coroutines.CancellationException
@@ -61,7 +64,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
-import java.time.LocalTime
 import java.util.Date
 import java.util.TimeZone
 
@@ -76,6 +78,7 @@ import java.util.TimeZone
     model: ShellViewModel,
     open: (ShellDestination) -> Unit,
     isDesktopVisible: Boolean,
+    onMenu: () -> Unit,
 ) {
     val context = LocalContext.current
     val tools = model.tools
@@ -116,6 +119,7 @@ import java.util.TimeZone
         if (layoutReady) layout.sync(placed, unplaced)
     }
     val visibleTools = tools.tools.filter { it.saved && it.onDesktop && !it.archived }.associateBy { it.id }
+    val recent = tools.tools.filter { it.saved && !it.archived && !it.onDesktop }.sortedByDescending { it.createdAt }.take(3)
     val automationById = automations.associateBy { it.rule.id }
     val order = layout.order.orEmpty()
     val visible = (order + placed).distinct().filter { ref ->
@@ -166,8 +170,6 @@ import java.util.TimeZone
             })
     }
 
-    val greeting = stringResource(greetingRes(LocalTime.now().hour))
-    val name = model.snapshot.userName.trim()
     val slotsWithoutCalendar = if (event == null) 2 else 1
     val attention = automations.filter { it.needsAttention }.take(slotsWithoutCalendar)
     val unfinishedCourse = if (attention.size < slotsWithoutCalendar) courses.firstOrNull { !it.progress.isComplete } else null
@@ -176,26 +178,18 @@ import java.util.TimeZone
     BoxWithConstraints(Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
         val compactText = LocalDensity.current.fontScale < 1.5f
         val columns = if (maxWidth >= 480.dp && compactText) 2 else 1
-        val showMascot = maxWidth >= 320.dp && compactText
         LazyVerticalGrid(GridCells.Fixed(columns), modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item(key = "desktop-header", span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Surface(Modifier.testTag("desktop_greeting"), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
-                        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            if (showMascot) {
-                                Image(painterResource(R.drawable.alphy_welcome), contentDescription = null,
-                                    modifier = Modifier.size(76.dp).clip(MaterialTheme.shapes.large))
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(if (name.isEmpty()) greeting else stringResource(R.string.greeting_named, greeting, name),
-                                    Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall.merge(RussianHyphenation))
-                                Text(stringResource(R.string.desktop_prompt), style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.res_workspace), Modifier.weight(1f).semantics { heading() },
+                            style = AlphaStyle.readingTitle)
+                        ProfileMenuButton(onMenu)
                     }
+                    Text(stringResource(R.string.res_workspace_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    WorkspaceLibraries(open, openLibrary)
                     if (mapClient != null || event != null || attention.isNotEmpty() || unfinishedCourse != null) {
                         Text(stringResource(R.string.now_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     }
@@ -228,11 +222,29 @@ import java.util.TimeZone
                     openCourse(unfinishedCourse.id)
                 }
             }
+            if (recent.isNotEmpty() && !editing) item(key = "recent-apps", span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.res_recent_apps), Modifier.weight(1f).semantics { heading() }, style = AlphaStyle.heading)
+                        if (empty) TextButton(onClick = openLibrary) { Text(stringResource(R.string.desktop_open_library)) }
+                    }
+                    for (tool in recent) {
+                        val title = remember(tool.spec) { ToolSpec.storedTitle(tool.spec) }
+                        Row(Modifier.fillMaxWidth().clip(AlphaStyle.block).clickable(role = Role.Button) { model.openSurface(tool.id) }
+                            .heightIn(min = 58.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            MiniAppIcon(title)
+                            Text(title, Modifier.weight(1f), style = AlphaStyle.body)
+                            AlphaIcon(Glyph.Chevron, Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
             item(key = "grid-header", span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.desktop_grid_title), Modifier.weight(1f).semantics { heading() },
-                            style = MaterialTheme.typography.titleLarge)
+                            style = MaterialTheme.typography.titleMedium)
                         if (!empty) TextButton(onClick = { editing = !editing }, modifier = Modifier.heightIn(min = 48.dp)) {
                             Text(stringResource(if (editing) R.string.desktop_done else R.string.desktop_edit))
                         }
@@ -271,12 +283,6 @@ import java.util.TimeZone
                     }
                     if (empty && desktopLoaded && tools.error == null) {
                         Text(stringResource(R.string.desktop_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        ExampleRequests(model::addExample)
-                    }
-                    if (empty && tools.tools.any { it.saved && !it.archived }) {
-                        TextButton(onClick = openLibrary, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(stringResource(R.string.desktop_open_library))
-                        }
                     }
                 }
             }
@@ -367,6 +373,28 @@ private val CourseSnapshot.lessonPosition: Int
                 Text(title, style = MaterialTheme.typography.titleMedium.merge(RussianHyphenation))
                 Text(text, style = MaterialTheme.typography.bodyMedium.merge(RussianHyphenation), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+    }
+}
+
+@Composable private fun WorkspaceLibraries(open: (ShellDestination) -> Unit, apps: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.surfaceContainer, shape = AlphaStyle.card) {
+        Column {
+            @Composable fun Library(glyph: Glyph, label: Int, context: ResonanceContext, select: () -> Unit) {
+                Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = select)
+                    .heightIn(min = 62.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AlphaIcon(glyph, color = context.ink(isSystemInDarkTheme()))
+                    Text(stringResource(label), Modifier.weight(1f), style = AlphaStyle.heading)
+                    AlphaIcon(Glyph.Chevron, Modifier.size(18.dp))
+                }
+            }
+            Library(Glyph.Grid, R.string.res_saved_apps, ResonanceContext.Creation, apps)
+            HorizontalDivider(Modifier.padding(start = 52.dp), color = colors.outlineVariant)
+            Library(Glyph.Notebook, R.string.res_saved_lessons, ResonanceContext.Learning) { open(ShellDestination.Courses) }
+            HorizontalDivider(Modifier.padding(start = 52.dp), color = colors.outlineVariant)
+            Library(Glyph.Repeat, R.string.automations, ResonanceContext.Control) { open(ShellDestination.Automations) }
         }
     }
 }

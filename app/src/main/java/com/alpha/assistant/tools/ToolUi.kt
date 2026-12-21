@@ -235,7 +235,7 @@ internal const val CHAT_CARD_TAG = "chat_card"
 /** The card of an app in a chat (target `.card`): the card color with a line, the card corner, and the gaps of a card. */
 @Composable private fun ChatCard(content: @Composable ColumnScope.() -> Unit) =
     AlphaCard(Modifier.fillMaxWidth().testTag(CHAT_CARD_TAG)) {
-        Column(Modifier.padding(AlphaStyle.space2), verticalArrangement = Arrangement.spacedBy(AlphaStyle.space2), content = content)
+        Column(Modifier.padding(AlphaStyle.space3), verticalArrangement = Arrangement.spacedBy(AlphaStyle.space2), content = content)
     }
 
 /** The title row of a chat card: the title in the heading style, then [actions] at its end. */
@@ -265,9 +265,11 @@ internal val InlineToolViewportCornerRadius = AlphaStyle.blockCorner
     val handle = remember(tool.id, tool.revision, host) { Any() }
     var latestSnapshot by remember(handle) { mutableStateOf<ArtifactSnapshot?>(null) }
     // The last drawing of the tool outlives its host, so an accepted change goes from the old drawing to the new one.
-    val lastDrawing = remember(tool.id) { mutableStateOf<ArtifactSnapshot?>(null) }
-    // A new seed, such as the last preview of the dialogue stage, is the last drawing in this composition: an effect would leave one empty frame.
-    if (drawingSeed != null) remember(drawingSeed) { lastDrawing.value = drawingSeed }
+    val retained = remember(tool.id) { mutableStateOf<ArtifactSnapshot?>(null) }
+    // Use a new stage preview in the first frame and keep later snapshots when the preview leaves.
+    val lastDrawing = remember(retained, drawingSeed) {
+        retained.apply { if (drawingSeed != null) value = drawingSeed }
+    }
     DisposableEffect(host, enabled) {
         onDispose { if (enabled) (host as? LiveArtifactUiHost)?.cancelLiveInput() }
     }

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_open_app">Open</string>
+    <string name="assistant_close">Close assistant</string>
+    <string name="assistant_ask">Ask Alphy</string>
+    <string name="assistant_unlock_title">Unlock your device</string>
+    <string name="assistant_unlock">Unlock</string>
+    <string name="assistant_locked_dismiss">Cancel</string>
+    <string name="assistant_screen_source">Screen · %1$s</string>
+    <string name="assistant_page_text">Page text</string>
+    <string name="assistant_page_loading">Loading page text…</string>
+    <string name="assistant_page_unavailable">Page text unavailable</string>
+    <string name="assistant_page_remove">Remove page text</string>
+    <string name="assistant_selection_value">Selected text · %1$s</string>
+    <string name="assistant_context_truncated">This includes only part of the text.</string>
+    <string name="assistant_review_title">Review screen text</string>
+    <string name="assistant_review_detail">The message includes this context when you send it. You can remove the context first.</string>
+    <string name="assistant_screen_text">Screen text</string>
+    <string name="assistant_screen_image">Screenshot</string>
+    <string name="assistant_image_attached">Screenshot attached</string>
+    <string name="assistant_image_remove">Remove screenshot</string>
+    <string name="assistant_image_send_hint">The message includes the screenshot when you send it.</string>
+    <string name="assistant_review_done">Done</string>
+    <string name="assistant_discard_capture">Remove screen text</string>
+    <string name="assistant_image_error">Could not attach the screenshot. Alphy did not send screen data.</string>
+    <string name="assistant_load_error">Could not open the chat. Your saved data is still available.</string>
+    <string name="assistant_retry">Retry</string>
+    <string name="assistant_request_error">The attachment or request is unavailable</string>
+    <string name="assistant_save_error">Could not save</string>
+    <string name="assistant_save_detail">Your current session is open. Retry saving before you close the app.</string>
+    <string name="assistant_save_retry">Retry save</string>
+    <string name="assistant_history">History</string>
+    <string name="assistant_history_search">Search history</string>
+    <string name="assistant_provider_settings">AI service settings</string>
+</resources>

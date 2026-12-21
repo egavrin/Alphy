@@ -57,6 +57,7 @@ import com.alpha.assistant.voice.PhoneVoice
     DisposableEffect(owner, voice) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) voice.stop()
+            if (event == Lifecycle.Event.ON_RESUME) voice.clearGrantedPermission()
         }
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) { voice.stop(locked) }
@@ -69,7 +70,7 @@ import com.alpha.assistant.voice.PhoneVoice
 
 @Composable internal fun rememberVoiceStart(
     model: ShellViewModel,
-    destination: CourseComposerState? = null,
+    destination: ComposerState? = null,
     assistantInvocation: String? = null,
     displayedCapture: AssistCapture? = null,
 ): () -> Unit {
@@ -142,8 +143,11 @@ import com.alpha.assistant.voice.PhoneVoice
 @Composable internal fun MicrophonePermissionGuidance(voice: VoiceSession, retry: () -> Unit) {
     val context = LocalContext.current
     Text(stringResource(R.string.voice_mic_permission), style = MaterialTheme.typography.bodySmall)
-    Row {
-        TextButton(onClick = retry) { Text(stringResource(R.string.voice_mic_allow)) }
+    val activity = androidx.activity.compose.LocalActivity.current
+    val canPrompt = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ||
+        activity?.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) == true
+    FlowRow {
+        if (canPrompt) TextButton(onClick = retry) { Text(stringResource(R.string.voice_mic_allow)) }
         TextButton(onClick = {
             runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }
                 .onFailure { voice.permissionDenied() }
@@ -164,22 +168,15 @@ import com.alpha.assistant.voice.PhoneVoice
             if (!recording) {
                 Text(stringResource(R.string.voice_transcribing), Modifier.weight(1f).then(PoliteLiveRegion),
                     color = color, style = MaterialTheme.typography.bodySmall)
-                CircularProgressIndicator(Modifier.padding(end = 12.dp).size(18.dp), strokeWidth = 2.dp)
+                Resonance(Modifier.padding(end = 12.dp).size(28.dp), ResonanceState.Working)
             } else {
-                Canvas(Modifier.weight(1f).height(40.dp).semantics {
-                contentDescription = levelLabel
-                progressBarRangeInfo = ProgressBarRangeInfo(voice.levels.lastOrNull() ?: 0f, 0f..1f)
-                }) {
-                    val spacing = size.width / 48
-                    repeat(48) { index ->
-                        val level = voice.levels.getOrNull(index - (48 - voice.levels.size)) ?: 0f
-                        val height = 2.dp.toPx() + level * (size.height - 2.dp.toPx())
-                        val x = spacing * (index + 0.5f)
-                        drawLine(color, Offset(x, (size.height - height) / 2), Offset(x, (size.height + height) / 2), minOf(3.dp.toPx(), spacing * 0.6f), StrokeCap.Round)
-                    }
-                }
+                Resonance(Modifier.size(30.dp).semantics {
+                    contentDescription = levelLabel
+                    progressBarRangeInfo = ProgressBarRangeInfo(voice.levels.lastOrNull() ?: 0f, 0f..1f)
+                }, ResonanceState.Listening) { voice.levels.lastOrNull() ?: 0f }
+                Text(stringResource(R.string.live_voice_mic_on), Modifier.weight(1f), color = color, style = AlphaStyle.small)
                 RoundAction(Glyph.Stop, stringResource(R.string.voice_finish), voice::finishRecording)
-                RoundAction(Glyph.Arrow, stringResource(R.string.voice_send), model::sendVoice, primary = true)
+                RoundAction(Glyph.Send, stringResource(R.string.voice_send), model::sendVoice, primary = true)
             }
         }
     }
@@ -199,6 +196,7 @@ internal fun VoiceSettingsScreen(model: ShellViewModel) {
     val engines = mapOf(VoiceEngineKind.PHONE to stringResource(R.string.voice_engine_phone),
         VoiceEngineKind.GPT_LIVE to stringResource(R.string.voice_engine_gpt_live))
     SettingsChoice(R.string.voice_engine, engines.keys.toList(), model.voiceEngineKind, engines::getValue, model::chooseVoiceEngine)
+    Text(voiceProcessing(model), style = AlphaStyle.small, color = MaterialTheme.colorScheme.onSurfaceVariant)
     // «Прослушать» keeps its last run here, so «Проверка» shows its timing lines.
     var sample by remember { mutableStateOf<SileroRun?>(null) }
     var playing by remember { mutableStateOf(false) }
@@ -311,6 +309,18 @@ private fun RecognitionSample(model: ShellViewModel) {
 }
 
 /** The short name of each source of the decisions: in the fallback line and in «Решения фраз». */
+/** Describe only the services selected and usable for the next turn. */
+@Composable internal fun voiceProcessing(model: ShellViewModel): String {
+    if (model.accountProvider != AiProvider.OPENAI) return stringResource(R.string.res_voice_missing)
+    if (model.voiceEngineKind == VoiceEngineKind.GPT_LIVE) return stringResource(R.string.res_voice_gpt)
+    return listOfNotNull(
+        stringResource(R.string.res_voice_phone),
+        if (model.decisionModelInUse == DecisionModel.PHONE) null else stringResource(R.string.res_voice_decisions,
+            stringResource(sourceNames.getValue(model.decisionModelInUse))),
+        if (model.phoneVoiceInUse == PhoneVoice.ELEVENLABS) stringResource(R.string.res_voice_eleven) else null,
+    ).joinToString(" ")
+}
+
 private val sourceNames = mapOf(DecisionModel.PHONE to R.string.decision_source_phone, DecisionModel.JEV to R.string.decision_source_jev,
     DecisionModel.OPENAI to R.string.decision_source_openai)
 
@@ -441,17 +451,21 @@ internal fun AppKeyWordListening(model: ShellViewModel, chatVisible: Boolean, mo
     val resumed by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val granted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     val listener = model.appKeyWord
-    val on = chatVisible && resumed.isAtLeast(Lifecycle.State.RESUMED) && granted && !model.liveVoice.active && !model.voice.active &&
-        model.voiceEngineKind == VoiceEngineKind.PHONE && model.appListeningOn && !listener.failed && model.accountProvider == AiProvider.OPENAI
+    val requested = chatVisible && resumed.isAtLeast(Lifecycle.State.RESUMED) && granted && !model.liveVoice.active && !model.voice.active &&
+        model.voiceEngineKind == VoiceEngineKind.PHONE && model.appListeningOn && model.accountProvider == AiProvider.OPENAI
+    val on = requested && !listener.failed
     LaunchedEffect(on, listener.listening) { if (on && !listener.listening) listener.start(model.viewModelScope) else if (!on) listener.stop() }
     DisposableEffect(listener) { onDispose { listener.forget() } }
-    if (!listener.listening) return
-    Surface(modifier.padding(top = 6.dp).testTag("app_keyword_mark"), shape = MaterialTheme.shapes.extraLarge,
+    if (!requested || !listener.listening && !listener.failed) return
+    Surface(modifier.padding(horizontal = 12.dp, vertical = 4.dp).testTag("app_keyword_mark"), shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.secondaryContainer) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            AlphaIcon(Glyph.Mic, Modifier.size(16.dp))
-            Text(stringResource(R.string.voice_app_listening_mark), style = MaterialTheme.typography.labelMedium)
+            AlphaIcon(if (listener.failed) Glyph.MicOff else Glyph.Mic, Modifier.size(18.dp))
+            Text(stringResource(if (listener.failed) R.string.res_wake_failed else R.string.voice_app_listening_mark),
+                Modifier.weight(1f, fill = false).then(PoliteLiveRegion), style = AlphaStyle.small)
+            if (listener.failed) TextButton(listener::forget) { Text(stringResource(R.string.retry)) }
+            TextButton({ model.chooseAppListening(false) }) { Text(stringResource(R.string.res_stop_wake)) }
         }
     }
 }

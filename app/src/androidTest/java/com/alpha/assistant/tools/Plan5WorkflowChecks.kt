@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.controls.R as ControlsR
 import android.graphics.Color
 import android.graphics.Rect
 import android.os.Bundle
@@ -244,7 +245,7 @@ internal class Plan5WorkflowChecks(
         }
         check(node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, progress))
         if (!ToolUiCatalog.isLiveInput(control)) {
-            val apply = robot.text(R.string.tool_generated_apply_en, label)
+            val apply = robot.text(ControlsR.string.tool_generated_apply_en, label)
             robot.reveal(apply, null)
             robot.click(apply)
         }
@@ -291,8 +292,8 @@ internal class Plan5WorkflowChecks(
         val label = controlLabel(control)
         robot.reveal(label, null)
         robot.edit(label, value)
-        val apply = robot.text(R.string.tool_generated_apply_en, label)
-        val finish = robot.text(R.string.tool_live_input_finish_en, label)
+        val apply = robot.text(ControlsR.string.tool_generated_apply_en, label)
+        val finish = robot.text(ControlsR.string.tool_live_input_finish_en, label)
         // A field can commit the typed value at once. Its Apply or Finish button is then disabled or absent.
         fun committed() = control.optString("bind").takeIf(String::isNotEmpty)
             ?.let { runCatching { ToolUiCatalog.value(JSONObject(saved().state), it).toString() }.getOrNull() }

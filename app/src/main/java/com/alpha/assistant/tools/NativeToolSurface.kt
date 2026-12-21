@@ -107,6 +107,7 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
 @Composable internal fun NativeToolSurface(tool: ToolRecord,spec: ToolSpec,enabled: Boolean,maxCanvasHeight: Dp,host: ArtifactUiHost,immersive: Boolean=false,covered: Boolean=false,onCoverReady: (Boolean)->Unit = {},topControls: @Composable () -> Unit = {},stageAvailableHeight: Dp? = null,
     // False turns off only the touch of the drawing and its playback buttons: the frames and timers go on, as on the stage during a change.
     input: Boolean = true,
+    opening: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit = {},drawingBefore: () -> ArtifactSnapshot? = {null},onSnapshot: (ArtifactSnapshot) -> Unit = {}) {
     val context=LocalContext.current
     val view=LocalView.current
@@ -527,7 +528,9 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
             }
         }
         val appControls: @Composable () -> Unit = {
-            CompositionLocalProvider(LocalToolCanvas provides stage, content = content)
+            if (opening != null && snapshot == null) {
+                if (shownError == null && !slotWait) opening()
+            } else CompositionLocalProvider(LocalToolCanvas provides stage, content = content)
         }
         if (!inline && stageAvailableHeight != null) {
             ToolStageLayout(stageAvailableHeight,

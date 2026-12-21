@@ -396,9 +396,9 @@ internal val AutomationEditorSection.glyph: Glyph
                 }
             }
             if (run.status == "awaitingUser") {
-                Text("Alphy откроет только указанную цель. Действие внутри приложения выполняешь ты.",
+                Text(stringResource(R.string.res_continue_target),
                     style = MaterialTheme.typography.bodySmall)
-                TextButton(enabled = canContinue, onClick = continueRun) { Text("Продолжить в приложении") }
+                TextButton(enabled = canContinue, onClick = continueRun) { Text(stringResource(R.string.res_continue_app)) }
             }
         }
     }

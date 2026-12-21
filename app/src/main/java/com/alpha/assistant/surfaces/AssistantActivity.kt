@@ -333,7 +333,7 @@ private fun CompactAssistant(
                     ContextRows()
                     Composer(
                         model, context = { menu = AssistantMenu.Context }, modifier = Modifier.widthIn(max = 620.dp),
-                        compact = compact, placeholder = R.string.assistant_ask,
+                        compact = compact, placeholder = R.string.assistant_ask, destination = model.agent.correction,
                         assistantInvocation = capture?.id, requiresQuestion = screenshot != null, displayedCapture = shown,
                         settings = providerSettings, liveVoice = true,
                     )

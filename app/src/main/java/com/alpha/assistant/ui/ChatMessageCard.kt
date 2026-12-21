@@ -1,11 +1,11 @@
 package com.alpha.assistant.ui
 
-import androidx.compose.runtime.remember
-
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.net.Uri
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -55,10 +55,24 @@ import com.alpha.assistant.data.Source
         body.isBlank() -> R.string.chat_request_responding
         else -> null
     }
+    val mark = when {
+        message.status == "generating" -> ResonanceState.Working
+        message.status in listOf("pending", "streaming") -> if (weatherLocationBusy || message.searchStatus == "searching")
+            ResonanceState.Working else ResonanceState.Preparing
+        message.status == "error" -> ResonanceState.Unavailable
+        else -> ResonanceState.Ready
+    }
+    @Composable fun ReplyMark() {
+        Box(Modifier.size(32.dp).clip(AlphaStyle.pill).background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center) {
+            Resonance(Modifier.size(21.dp), mark,
+                if (message.toolOperationId != null || message.toolId != null) ResonanceContext.Creation else ResonanceContext.Chat)
+        }
+    }
     if (progress != null && body.isBlank() && message.sources.isEmpty() && message.error.isBlank()) {
         Row(Modifier.padding(horizontal = 4.dp, vertical = 5.dp).then(PoliteLiveRegion),
             horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+            ReplyMark()
             Text(stringResource(progress), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
         return
@@ -76,108 +90,120 @@ import com.alpha.assistant.data.Source
         .pointerInput(Unit) { detectTapGestures(onLongPress = { menuOpen = true }) }
         .semantics { onLongClick(actionLabel) { menuOpen = true; true } }
     else Modifier
-    Box {
-        Surface(
-            modifier = Modifier.fillMaxWidth().then(actions),
-            shape = AlphaStyle.card,
-            // The question of the user is a bubble. The answer is plain text on the canvas, with no frame (targets `.me` and `.it`).
-            color = if (user) colors.secondaryContainer else colors.background,
-            contentColor = if (user) colors.onSecondaryContainer else colors.onSurface,
-        ) {
-            Column(if (user) Modifier.padding(horizontal = 14.dp, vertical = 10.dp) else Modifier.padding(horizontal = AlphaStyle.space1, vertical = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                if (message.spoken) Text(stringResource(R.string.chat_spoken_label), style = MaterialTheme.typography.labelSmall)
-                if (fragment != null || (!accepted && message.text.isNotBlank() && message.status in listOf("cancelled", "interrupted"))) {
-                    Text(stringResource(R.string.chat_answer_incomplete), style = MaterialTheme.typography.labelSmall)
-                }
-                if (message.status == "generating") {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                }
-                if (body.isNotEmpty()) {
-                    val semantics = when {
-                        fragment != null -> Modifier.semantics { hideFromAccessibility() }
-                        publicUpdate != null -> PoliteLiveRegion
-                        else -> Modifier
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (user) Arrangement.End else Arrangement.spacedBy(4.dp)) {
+        if (!user) ReplyMark()
+        Box(if (user) Modifier else Modifier.weight(1f)) {
+            Surface(
+                modifier = actions,
+                shape = AlphaStyle.card,
+                // The question of the user is a bubble. The answer is plain text on the canvas, with no frame (targets `.me` and `.it`).
+                color = if (user) colors.secondaryContainer else colors.background,
+                contentColor = if (user) colors.onSecondaryContainer else colors.onSurface,
+            ) {
+                Column(if (user) Modifier.padding(horizontal = 14.dp, vertical = 10.dp) else Modifier.padding(horizontal = AlphaStyle.space1, vertical = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    if (message.errorCode == "memory_removed") {
+                        Text(stringResource(R.string.res_source_deleted), color = colors.onSurfaceVariant, style = AlphaStyle.small)
                     }
-                    if (accepted) {
-                        MarkdownText(body, semantics, announce = !user && fragment == null,
-                            sources = if (user) emptyList() else message.sources.distinctBy { it.url }, linkError = linkError)
-                    } else {
-                        Text(body, semantics, style = MaterialTheme.typography.bodyLarge)
+                    if (message.spoken) Text(stringResource(R.string.chat_spoken_label), style = MaterialTheme.typography.labelSmall)
+                    if (fragment != null || (!accepted && message.text.isNotBlank() && message.status in listOf("cancelled", "interrupted"))) {
+                        Text(stringResource(R.string.chat_answer_incomplete), style = MaterialTheme.typography.labelSmall)
                     }
-                }
-                message.screenContext?.let { screen ->
-                    if (screen.withoutPage().nonempty() != null) {
-                        Text(stringResource(R.string.assistant_screen_text), style = MaterialTheme.typography.bodySmall)
+                    if (message.status == "generating" && publicUpdate.isNullOrBlank()) {
+                        Text(stringResource(R.string.res_status_app), PoliteLiveRegion, style = AlphaStyle.label)
                     }
-                    if (screen.pageText != null) {
-                        Text(stringResource(R.string.assistant_page_text), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-                message.attachments.forEach {
-                    if (!user && it.mime == com.alpha.assistant.images.GeneratedImage.ATTACHMENT) {
-                        val image = remember(it) { runCatching {
-                            com.alpha.assistant.images.GeneratedImage.read(org.json.JSONObject(it.contextText.orEmpty()))
-                        }.getOrNull() }
-                        image?.let { com.alpha.assistant.images.GeneratedImageView(it) }
-                    } else {
-                        Text(stringResource(R.string.chat_attachment_history, it.name), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-                progress?.let { Text(stringResource(it), style = MaterialTheme.typography.labelSmall) }
-                if (message.sources.isNotEmpty()) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        message.sources.distinctBy { it.url }.forEachIndexed { index, source -> SourceChip(source, index + 1, linkError) }
-                    }
-                }
-                if (message.error.isNotBlank()) {
-                    val canRecover = sourceProblem || emptyReply
-                    Surface(shape = AlphaStyle.block, color = if (canRecover) colors.secondaryContainer else colors.errorContainer,
-                        contentColor = if (canRecover) colors.onSecondaryContainer else colors.onErrorContainer) {
-                        val error = when {
-                            errorText != null -> errorText
-                            sourceProblem -> stringResource(R.string.chat_source_attribution)
-                            emptyReply -> stringResource(R.string.chat_empty_answer)
-                            else -> message.error
+                    if (body.isNotEmpty()) {
+                        val semantics = when {
+                            fragment != null -> Modifier.semantics { hideFromAccessibility() }
+                            publicUpdate != null -> PoliteLiveRegion
+                            else -> Modifier
                         }
-                        Text(error,
-                            Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall)
+                        if (accepted) {
+                            MarkdownText(body, semantics, announce = !user && fragment == null,
+                                sources = if (user) emptyList() else message.sources.distinctBy { it.url }, linkError = linkError)
+                        } else {
+                            Text(body, semantics, style = MaterialTheme.typography.bodyLarge)
+                        }
                     }
-                    if (canRecover && retry != null) {
-                        TextButton(onClick = retry, enabled = retryEnabled) { Text(stringResource(R.string.chat_message_retry)) }
+                    message.screenContext?.let { screen ->
+                        if (screen.withoutPage().nonempty() != null) {
+                            Text(stringResource(R.string.assistant_screen_text), style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (screen.pageText != null) {
+                            Text(stringResource(R.string.assistant_page_text), style = MaterialTheme.typography.bodySmall)
+                        }
                     }
-                }
-                if (!user && message.errorCode in KEY_ERRORS) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = settings) { Text(stringResource(R.string.open_settings)) }
-                        if (retry != null) TextButton(onClick = retry, enabled = retryEnabled) { Text(stringResource(R.string.chat_message_retry)) }
+                    message.attachments.forEach {
+                        if (!user && it.mime == com.alpha.assistant.images.GeneratedImage.ATTACHMENT) {
+                            val image = remember(it) { runCatching {
+                                com.alpha.assistant.images.GeneratedImage.read(org.json.JSONObject(it.contextText.orEmpty()))
+                            }.getOrNull() }
+                            image?.let { com.alpha.assistant.images.GeneratedImageView(it) }
+                        } else {
+                            Text(stringResource(R.string.chat_attachment_history, it.name), style = MaterialTheme.typography.bodySmall)
+                        }
                     }
-                }
-                if (message.status == "queued") Text(stringResource(R.string.chat_request_queued), style = MaterialTheme.typography.labelSmall)
-                if (cancelQueued != null) TextButton(onClick = cancelQueued, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.chat_cancel_queued))
-                }
-                message.refinementChoices.forEach { choice ->
-                    TextButton(onClick = { chooseRefinement(choice.toolId) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(choice.title)
+                    progress?.let { Text(stringResource(it), style = MaterialTheme.typography.labelSmall) }
+                    if (message.sources.isNotEmpty()) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            message.sources.distinctBy { it.url }.forEachIndexed { index, source -> SourceChip(source, index + 1, linkError) }
+                        }
+                    }
+                    if (message.status == "cancelled") {
+                        Text(stringResource(if (body.isBlank()) R.string.res_stopped else R.string.res_stopped_partial),
+                            color = colors.onSurfaceVariant, style = AlphaStyle.small)
+                        if (retry != null) TextButton(onClick = retry, enabled = retryEnabled) {
+                            Text(stringResource(R.string.chat_message_retry))
+                        }
+                    } else if (message.error.isNotBlank()) {
+                        val canRecover = sourceProblem || emptyReply
+                        Surface(shape = AlphaStyle.block, color = if (canRecover) colors.secondaryContainer else colors.errorContainer,
+                            contentColor = if (canRecover) colors.onSecondaryContainer else colors.onErrorContainer) {
+                            val error = when {
+                                errorText != null -> errorText
+                                sourceProblem -> stringResource(R.string.chat_source_attribution)
+                                emptyReply -> stringResource(R.string.chat_empty_answer)
+                                message.errorCode == "interrupted" -> stringResource(R.string.res_interrupted)
+                                else -> message.error
+                            }
+                            Text(error, Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (message.errorCode !in KEY_ERRORS && retry != null) {
+                            TextButton(onClick = retry, enabled = retryEnabled) { Text(stringResource(R.string.chat_message_retry)) }
+                        }
+                    }
+                    if (!user && message.errorCode in KEY_ERRORS) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = settings) { Text(stringResource(R.string.open_settings)) }
+                            if (retry != null) TextButton(onClick = retry, enabled = retryEnabled) { Text(stringResource(R.string.chat_message_retry)) }
+                        }
+                    }
+                    if (message.status == "queued") Text(stringResource(R.string.chat_request_queued), style = MaterialTheme.typography.labelSmall)
+                    if (cancelQueued != null) TextButton(onClick = cancelQueued, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.chat_cancel_queued))
+                    }
+                    message.refinementChoices.forEach { choice ->
+                        TextButton(onClick = { chooseRefinement(choice.toolId) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(choice.title)
+                        }
                     }
                 }
             }
-        }
-        if (hasMenu) {
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                if (hasTextActions) {
-                    val appName = stringResource(R.string.app_name)
-                    DropdownMenuItem(text = { Text(stringResource(R.string.chat_message_copy)) }, onClick = {
-                        menuOpen = false
-                        val clipboard = context.getSystemService(ClipboardManager::class.java)
-                        clipboard.setPrimaryClip(ClipData.newPlainText(appName, message.text))
-                    })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.chat_message_note)) }, onClick = { menuOpen = false; share() })
-                }
-                if (retry != null && !sourceProblem && !emptyReply) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.chat_message_retry)) },
-                        onClick = { menuOpen = false; retry() }, enabled = retryEnabled)
+            if (hasMenu) {
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    if (hasTextActions) {
+                        val appName = stringResource(R.string.app_name)
+                        DropdownMenuItem(text = { Text(stringResource(R.string.chat_message_copy)) }, onClick = {
+                            menuOpen = false
+                            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                            clipboard.setPrimaryClip(ClipData.newPlainText(appName, message.text))
+                        })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.chat_message_note)) }, onClick = { menuOpen = false; share() })
+                    }
+                    if (retry != null && !sourceProblem && !emptyReply) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.chat_message_retry)) },
+                            onClick = { menuOpen = false; retry() }, enabled = retryEnabled)
+                    }
                 }
             }
         }

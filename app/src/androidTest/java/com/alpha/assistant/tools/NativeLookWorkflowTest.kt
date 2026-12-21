@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.controls.R as ControlsR
 import android.graphics.Bitmap
 import android.graphics.Rect
 import com.alpha.assistant.R
@@ -175,7 +176,7 @@ class NativeLookWorkflowTest {
         assertEquals(null, validateNativeUi(ui, JSONObject("""{"guests":"number"}"""), JSONObject("""{"guests":4}""")))
         render(ui, "End of grid", """{"guests":4}""") {
             val field = Rect().also(robot.field("Guests")::getBoundsInScreen)
-            for (button in listOf(R.string.tool_number_decrease_en, R.string.tool_number_increase_en)) {
+            for (button in listOf(ControlsR.string.tool_number_decrease_en, ControlsR.string.tool_number_increase_en)) {
                 val bounds = robot.bounds(robot.text(button, "Guests"))
                 assertTrue("the step button is on the field line", bounds.centerY() in field.top until field.bottom)
             }

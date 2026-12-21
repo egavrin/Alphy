@@ -39,7 +39,8 @@ import java.io.InputStreamReader
     model: ShellViewModel,
     anchor: ContextMenuAnchor? = null,
     paneTop: Float = 0f,
-    destination: CourseComposerState? = null,
+    destination: ComposerState? = null,
+    importMemory: ((Uri?) -> Unit)? = null,
     dismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -51,6 +52,7 @@ import java.io.InputStreamReader
     var pickedText by rememberSaveable { mutableStateOf("") }
     var pickerSource by rememberSaveable { mutableStateOf<String?>(null) }
     var pickedUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var document by rememberSaveable { mutableStateOf<String?>(null) }
     var cameraUri by rememberSaveable { mutableStateOf<String?>(null) }
     var cameraReady by rememberSaveable { mutableStateOf(false) }
     var cameraPending by rememberSaveable { mutableStateOf(false) }
@@ -111,6 +113,11 @@ import java.io.InputStreamReader
                     val name = displayName(imageName)
                     if (checkOrigin() && model.attachImage(Attachment(uri.toString(), name, mime), origin, persistReadAccess = true, destination = destination)) close()
                 }
+                "application/pdf", "text/markdown", "text/x-markdown" ->
+                    if (pickerSource == "file" && destination == null && importMemory != null && checkOrigin()) {
+                        document = uri.toString()
+                        page = "document"
+                    } else error = R.string.context_file_limit
                 "text/plain" -> if (pickerSource == "file") {
                     val text = withContext(Dispatchers.IO) { runCatching { readTextContext(resolver, uri) }.getOrNull() }
                     if (checkOrigin()) {
@@ -165,6 +172,16 @@ import java.io.InputStreamReader
                 ContextSourceAction(R.string.context_file, Glyph.File) { launchPicker("file") { files.launch(arrayOf("*/*")) } },
             ),
             rows = buildList {
+                if (destination == null && importMemory != null) {
+                    if (model.canReviewMemory) add(ContextSourceAction(R.string.res_review_memory, Glyph.Layers) {
+                        close()
+                        model.reviewMemory()
+                    })
+                    add(ContextSourceAction(R.string.res_import_doc, Glyph.File) {
+                        if (!model.memoryPage.canOpenEditor) error = R.string.res_memory_in_use
+                        else { close(); importMemory(null) }
+                    })
+                }
                 add(ContextSourceAction(R.string.context_calendar, Glyph.Calendar) { if (checkOrigin()) page = "calendar" })
                 add(ContextSourceAction(R.string.context_paste, Glyph.Clipboard) { if (checkOrigin()) page = "paste" })
                 if (destination == null) add(ContextSourceAction(R.string.context_three_asset, Glyph.File) {
@@ -201,9 +218,14 @@ import java.io.InputStreamReader
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (page != "sources") {
-                    Text(stringResource(R.string.context_title), style = MaterialTheme.typography.titleLarge)
-                    Text(stringResource(if (page == "contact") R.string.contact_privacy else R.string.context_privacy))
-                    TextButton(onClick = { page = "sources"; error = null }, enabled = canClose) {
+                    Text(stringResource(if (page == "document") R.string.res_file_preview else R.string.context_title),
+                        style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(when (page) {
+                        "contact" -> R.string.contact_privacy
+                        "document" -> R.string.res_private_file
+                        else -> R.string.context_privacy
+                    }))
+                    TextButton(onClick = { page = "sources"; error = null; document = null }, enabled = canClose) {
                         Text(stringResource(R.string.context_back_to_sources))
                     }
                 }
@@ -228,6 +250,12 @@ import java.io.InputStreamReader
                         }
                         TextButton(onClick = ::takePicture, enabled = !cameraPending && !model.attachmentBusy) { Text(if (cameraUri == null) stringResource(R.string.context_camera_open) else stringResource(R.string.context_camera_retake)) }
                         Text(stringResource(R.string.context_camera_cancel_info), style = MaterialTheme.typography.bodySmall)
+                    }
+                    "document" -> document?.let { uri ->
+                        AlphaButton(onClick = {
+                            if (!model.memoryPage.canOpenEditor) error = R.string.res_memory_in_use
+                            else if (checkOrigin() && importMemory != null) { close(); importMemory(Uri.parse(uri)) }
+                        }) { Text(stringResource(R.string.res_review_file)) }
                     }
                     "calendar" -> CalendarContextReview(model, origin, destination, ::close)
                     "paste", "file-text" -> {
@@ -267,7 +295,7 @@ private fun readTextContext(resolver: ContentResolver, uri: Uri): String {
     }
 }
 
-@Composable private fun CalendarContextReview(model: ShellViewModel, origin: String, destination: CourseComposerState?, attached: () -> Unit) {
+@Composable private fun CalendarContextReview(model: ShellViewModel, origin: String, destination: ComposerState?, attached: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var calendars by remember { mutableStateOf<List<Pair<Long, String>>>(emptyList()) }
@@ -347,22 +375,26 @@ private fun readTextContext(resolver: ContentResolver, uri: Uri): String {
 
 @Composable internal fun ShareTextToNotes(text: String, dismiss: () -> Unit) {
     val context = LocalContext.current
+    val chooser = stringResource(R.string.res_share_note_chooser)
     var value by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(text.take(8000), TextRange(0, minOf(text.length, 8000)))) }
-    var message by rememberSaveable { mutableStateOf<String?>(null) }
-    AlertDialog(onDismissRequest = dismiss, title = { Text("Передать выбранный текст в заметки") }, text = {
+    var message by rememberSaveable { mutableStateOf<Int?>(null) }
+    AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.res_share_note_title)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Выделите нужный фрагмент или отредактируйте текст. В системном окне выберите установленное приложение заметок и сохраните текст в нём.")
-            if (text.length > 8000) Text("Исходный текст сокращён до первых 8000 символов.")
-            AlphaField(value, { if (it.text.length <= 8000) value = it else message = "Текст превышает 8000 символов. Предыдущий текст сохранён." }, modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp), label = { Text("Текст для заметки") })
-            Text("Открытие приложения не подтверждает сохранение заметки.", style = MaterialTheme.typography.bodySmall)
-            message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            Text(stringResource(R.string.res_share_note_help))
+            if (text.length > 8000) Text(stringResource(R.string.res_share_note_cut))
+            AlphaField(value, { if (it.text.length <= 8000) value = it else message = R.string.res_share_note_limit }, modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp), label = { Text(stringResource(R.string.res_share_note_input)) })
+            Text(stringResource(R.string.res_share_note_status), style = MaterialTheme.typography.bodySmall)
+            message?.let {
+                Text(stringResource(it), PoliteLiveRegion,
+                    color = if (it == R.string.res_share_note_opened) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+            }
         }
     }, confirmButton = { TextButton(onClick = {
         val chosen = if (value.selection.collapsed) value.text else value.text.substring(value.selection.min, value.selection.max)
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, chosen)
-        if (context.packageManager.queryIntentActivities(send, PackageManager.MATCH_DEFAULT_ONLY).isEmpty()) message = "Нет установленного приложения для передачи текста. Можно скопировать текст вручную."
-        else runCatching { context.startActivity(Intent.createChooser(send, "Выберите приложение заметок")) }
-            .onSuccess { message = "Открыт выбор приложения. Сохранение заметки не подтверждено." }
-            .onFailure { message = "Не удалось открыть приложение. Текст остался доступен здесь." }
-    }, enabled = value.text.isNotBlank() && value.text.length <= 8000) { Text("Передать выбранный текст") } }, dismissButton = { TextButton(onClick = dismiss) { Text("Закрыть") } })
+        if (context.packageManager.queryIntentActivities(send, PackageManager.MATCH_DEFAULT_ONLY).isEmpty()) message = R.string.res_share_note_unavailable
+        else runCatching { context.startActivity(Intent.createChooser(send, chooser)) }
+            .onSuccess { message = R.string.res_share_note_opened }
+            .onFailure { message = R.string.res_share_note_failed }
+    }, enabled = value.text.isNotBlank() && value.text.length <= 8000) { Text(stringResource(R.string.res_share_note_send)) } }, dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.tool_dialog_close)) } })
 }

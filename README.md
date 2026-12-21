@@ -1,22 +1,20 @@
 # Alphy
 
-Alphy is an Android assistant with cloud chat, voice input and output, generated tools, and automations. It is an early development project. The current interface is primarily in Russian.
+Alphy is a personal Android assistant. It follows the system language and text size. The interface supports English and Russian. See the [interaction and design guide](docs/resonance.md) for user journeys, visual roles, accessibility checks and data boundaries.
 
 ## Features
 
-- Connect one AI service with your own API key from OpenAI, Anthropic, OpenRouter, or DeepSeek. Alphy does not ask for a second key. The key runs chat, web search, image input, image generation, and voice. You give consent one time, at key entry. «Настройки» → «Сервис ИИ» show the consent text again. [Provider details](docs/cloud-integration.md)
-- Create interactive tools with native controls and isolated JavaScript execution.
-- Use widgets and approved device capabilities, including notifications and calendar access.
-- Configure local automations for schedules, location, charging, and selected notifications.
-- Speak to Alphy. The phone recognizes the speech of the composer microphone with GigaAM, with every key and with no key. With an OpenAI key, «Голосовой режим» gives a spoken dialog that hands each task to Alphy: on the phone (Russian and English) by default, or with GPT-Live for other languages at $0.05 per minute. [Voice details](docs/voice-integration.md)
+- **Assistant** accepts a typed or dictated question in one conversation. Add context, start voice mode, review a proposed phone action, or stop a reply. Connect a service for AI answers.
+- **Memory** lets you save, search, correct, export and remove notes, preferences, health records and documents. You can ask for matching passages on the device. A separate review lets you share selected text with the named AI service for one reply.
+- **Workspace** reopens generated apps, lessons and automations. You can pin items, revise an app, and continue a saved lesson. The existing app host runs native controls and isolated JavaScript.
 
-Alphy stores conversations and tool data on the device. It stores the provider key with Android Keystore. Cloud requests send the content that the consent text names to the provider of your key and can incur provider charges. «Удалить ключ» stops all cloud requests. Device actions and permissions require user approval.
+Alphy stores conversations and app data on the device. Android Keystore protects the provider credential, private Memory content, linked replies and the action journal. Ordinary chat history and exported text have different storage rules. See [cloud integration](docs/cloud-integration.md) before sharing sensitive material.
 
 ## Requirements
 
-- Android 10 or later on an ARM64 device.
-- Git LFS, JDK 17, Android SDK platform 37, Android NDK 27.0.12077973, and CMake 3.22.1.
-- An API key from OpenAI, Anthropic, OpenRouter, or DeepSeek for cloud chat and tool generation. An OpenRouter key enables every feature. Anthropic and DeepSeek keys have no image generation.
+- An ARM64 device with Android 16 or later (API 36 or later).
+- Git LFS, JDK 17 and Android SDK platform 37.
+- A supported provider key for cloud chat and generation. Available functions depend on the provider. Alphy accepts OpenAI, Anthropic, OpenRouter or DeepSeek. Requests may incur charges. Review access in Settings before connecting.
 
 ## Build
 
@@ -54,7 +52,7 @@ GitHub provides the asset size and SHA-256 digest that Alphy uses to verify the 
 
 ## Voice
 
-The APK contains no speech model. Voice input and output use your API key or the phone. With an OpenAI key, the voice mode («Голосовой режим») talks with OpenAI GPT-Live. See [Voice integration](docs/voice-integration.md).
+The APK includes GigaAM for English and Russian dictation and Silero for Russian speech. Dictation works without a key. Voice mode requires OpenAI. Phone mode recognizes speech locally and sends text for an AI reply. GPT-Live sends microphone audio to OpenAI. Listening for Alphy’s name is off by default for new installs. See [voice integration](docs/voice-integration.md).
 
 ## Tests
 

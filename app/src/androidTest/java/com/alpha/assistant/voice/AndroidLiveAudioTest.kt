@@ -51,6 +51,64 @@ class AndroidLiveAudioTest {
         played("A 100 ms chunk after a flush", 1_000)
     }
 
+    @Test fun playbackMeterFollowsTheFramesAtTheSpeaker() {
+        val quiet = ShortArray(4 * CHUNK)
+        val first = voice(5 * CHUNK)
+        val second = voice(5 * CHUNK).also { samples ->
+            for (index in samples.indices) samples[index] = (samples[index] * 2).toShort()
+        }
+        audio.play(quiet + first + quiet + second)
+        assertTrue(audio.playbackActive)
+        assertSilentMeter()
+
+        await("first tone") { audio.playbackAudible }
+        val firstLevel = audio.playbackLevel
+        assertTrue(firstLevel > 0f)
+        audio.pausePlayback()
+        assertSilentMeter()
+        SystemClock.sleep(100)
+        assertSilentMeter()
+        audio.resumePlayback()
+        await("resumed tone") { audio.playbackAudible }
+        await("silence between tones") { !audio.playbackAudible }
+        assertTrue(audio.playbackActive)
+        assertSilentMeter()
+        await("second tone") { audio.playbackAudible }
+        assertTrue(audio.playbackLevel > firstLevel)
+        assertTrue(audio.playbackLevel <= 1f)
+
+        audio.flushPlayback()
+        assertSilentMeter()
+        audio.play(first)
+        await("tone after flush") { audio.playbackAudible }
+        played("tone after flush", 1_000)
+        await("meter at the end of playback") { !audio.playbackAudible }
+        assertSilentMeter()
+    }
+
+    @Test fun captureMeterReportsWhenTheRecorderIsAvailable() {
+        assertTrue(audio.captureActive)
+        audio.setCaptureMuted(true)
+        assertFalse(audio.captureActive)
+        audio.setCaptureMuted(false)
+        assertTrue(audio.captureActive)
+        audio.close()
+        assertFalse(audio.captureActive)
+    }
+
+    private fun assertSilentMeter() {
+        assertFalse(audio.playbackAudible)
+        assertEquals(0f, audio.playbackLevel, 0f)
+    }
+
+    private fun await(what: String, condition: () -> Boolean) {
+        val deadline = SystemClock.uptimeMillis() + 2_000
+        while (!condition()) {
+            if (SystemClock.uptimeMillis() > deadline) fail("Timed out waiting for $what.")
+            SystemClock.sleep(10)
+        }
+    }
+
     /**
      * Plan "one scene", Task 30: the played frames never go down, stay at or below the written frames, reach them when the chunks have
      * played, and count the frames that a flush dropped.

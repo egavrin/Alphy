@@ -2,7 +2,8 @@ package com.alpha.assistant.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,9 +33,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -56,7 +59,7 @@ private const val ONBOARDING_STEPS = 3
     }
 }
 
-/** The first-run flow: what Alphy does, the AI key, and a first request. */
+/** Optional introduction from the privacy panel. */
 @Composable internal fun OnboardingPane(model: ShellViewModel) {
     var step by rememberSaveable { mutableIntStateOf(1) }
     BackHandler(step > 1) { step-- }
@@ -107,13 +110,11 @@ private const val ONBOARDING_STEPS = 3
 
 @Composable private fun WelcomeCard() {
     Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
-        // The desktop greeting card uses the same rule for the mascot.
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val showMascot = maxWidth >= 320.dp && LocalDensity.current.fontScale < 1.5f
+            val showMark = maxWidth >= 320.dp && LocalDensity.current.fontScale < 1.5f
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                if (showMascot) Image(painterResource(R.drawable.alphy_welcome), contentDescription = null,
-                    modifier = Modifier.size(104.dp).clip(MaterialTheme.shapes.large))
+                if (showMark) Resonance(Modifier.size(78.dp))
                 Text(stringResource(R.string.onboarding_welcome_title), Modifier.semantics { heading() },
                     style = MaterialTheme.typography.headlineMedium.merge(RussianHyphenation))
             }
@@ -129,5 +130,56 @@ private const val ONBOARDING_STEPS = 3
     Row(Modifier.heightIn(min = 40.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         AlphaIcon(glyph, accent = true)
         Text(stringResource(text), style = MaterialTheme.typography.bodyLarge.merge(RussianHyphenation))
+    }
+}
+
+/** Suggestions put editable text in the same composer. Local actions need no provider. */
+@Composable internal fun AssistantWelcome(model: ShellViewModel, connect: () -> Unit, ask: () -> Unit, note: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val hasAccount = model.keyStatus == KeyStatus.Ready
+    val name = model.snapshot.userName.trim()
+    val scale = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.widthIn(max = 620.dp).fillMaxSize()) {
+        val short = maxHeight < 410.dp || scale > 1.4f
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Resonance(Modifier.size(if (short) 58.dp else 92.dp))
+            if (name.isNotEmpty()) {
+                val greeting = stringResource(greetingRes(java.time.LocalTime.now().hour))
+                Text(stringResource(R.string.greeting_named, greeting, name), Modifier.padding(top = 12.dp),
+                    style = AlphaStyle.heading, textAlign = TextAlign.Center)
+            }
+            Text(stringResource(R.string.desktop_prompt), Modifier.testTag("desktop_greeting").padding(top = 14.dp).semantics { heading() },
+                style = AlphaStyle.readingTitle, textAlign = TextAlign.Center)
+            Text(stringResource(if (hasAccount) R.string.res_ready_hint else R.string.res_local_hint),
+                Modifier.widthIn(max = 350.dp).padding(top = 8.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+            if (!hasAccount) TextButton(onClick = connect, modifier = Modifier.padding(top = 5.dp)) {
+                Text(stringResource(R.string.res_connect))
+            }
+            Column(Modifier.widthIn(max = 420.dp).padding(top = if (short) 12.dp else 30.dp)) {
+                @Composable fun Choice(label: Int, icon: Glyph, context: ResonanceContext, action: (() -> Unit)? = null) {
+                    val text = stringResource(label)
+                    Row(Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                        if (action == null) model.addExample(text) else action()
+                    }.heightIn(min = 58.dp).padding(horizontal = 4.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        AlphaIcon(icon, color = context.ink(isSystemInDarkTheme()))
+                        Text(text, Modifier.weight(1f), style = AlphaStyle.body)
+                        AlphaIcon(if (action == null) Glyph.Open else Glyph.Chevron, Modifier.size(18.dp))
+                    }
+                }
+                if (hasAccount) {
+                    Choice(R.string.res_try_plan, Glyph.Calendar, ResonanceContext.Control)
+                    HorizontalDivider(color = colors.outlineVariant)
+                    Choice(R.string.res_try_lesson, Glyph.Notebook, ResonanceContext.Learning)
+                    HorizontalDivider(color = colors.outlineVariant)
+                    Choice(R.string.res_try_create, Glyph.Grid, ResonanceContext.Creation)
+                } else {
+                    Choice(R.string.res_new_note, Glyph.Compose, ResonanceContext.Chat, note)
+                    HorizontalDivider(color = colors.outlineVariant)
+                    Choice(R.string.res_on_device_search, Glyph.Layers, ResonanceContext.Chat, ask)
+                }
+            }
+        }
     }
 }

@@ -16,7 +16,6 @@ import com.alpha.assistant.surfaces.WidgetConfigurationActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeFalse
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicReference
 
@@ -25,13 +24,13 @@ class AppLocaleWorkflowTest {
     private val robot = ShellRobot("app-locale")
     @After fun remove() = fixture.remove()
 
-    @Test fun activitiesUseRussianOnAnotherDeviceLocale() {
-        assumeFalse("The device locale is Russian", Resources.getSystem().configuration.locales[0].language == "ru")
+    @Test fun activitiesFollowAppLanguage() {
         fixture.install()
         fixture.launch().use { scenario ->
             scenario.onActivity {
-                assertEquals("ru", it.resources.configuration.locales[0].language)
-                assertEquals("Закрыть меню навигации", it.getString(androidx.compose.ui.R.string.close_drawer))
+                val language = fixture.context.resources.configuration.locales[0].language
+                assertEquals(language, it.resources.configuration.locales[0].language)
+                assertEquals(if (language == "en") "Memory" else "Память", it.getString(R.string.memory_title))
                 assertEquals("Alphy", it.getString(R.string.app_name))
             }
         }
@@ -40,8 +39,8 @@ class AppLocaleWorkflowTest {
             assertTrue("${type.simpleName} extends AlphyActivity", AlphyActivity::class.java.isAssignableFrom(type.java))
     }
 
-    // Failure case: the font size setting of Android changes the text and the layout inside the app.
-    @Test fun mainActivityKeepsFontScaleOneAtAnotherSystemFontScale() {
+    // Failure case: the activity or Compose overrides the Android font size.
+    @Test fun mainActivityFollowsSystemFontScale() {
         val app = robot.instrumentation.targetContext.applicationContext as AssistantFixtureApplication
         val scale = robot.shell("settings get system font_scale")
         fixture.install()
@@ -52,11 +51,11 @@ class AppLocaleWorkflowTest {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 val composed = AtomicReference<Pair<Float, Float>>()
                 scenario.onActivity {
-                    assertEquals(1f, it.resources.configuration.fontScale)
+                    assertEquals(1.3f, it.resources.configuration.fontScale)
                     it.setContent { composed.set(LocalDensity.current.fontScale to LocalConfiguration.current.fontScale) }
                 }
                 robot.waitUntil { composed.get() != null }
-                assertEquals("LocalDensity and LocalConfiguration font scales", 1f to 1f, composed.get())
+                assertEquals("LocalDensity and LocalConfiguration font scales", 1.3f to 1.3f, composed.get())
             }
         } finally {
             robot.instrumentation.runOnMainSync { app.removeAssistantFixture() }

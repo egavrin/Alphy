@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_step">Step %1$d of %2$d</string>
+    <string name="onboarding_welcome_title">Hello, I am Alphy</string>
+    <string name="onboarding_feature_answers">I answer questions and search the web</string>
+    <string name="onboarding_feature_apps">I build mini-apps from your description</string>
+    <string name="onboarding_feature_vision">I understand photos and screenshots</string>
+    <string name="onboarding_feature_voice">I read answers aloud in voice mode</string>
+    <string name="onboarding_feature_more">I prepare lessons and configure automations</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_key_title">Connect an AI service</string>
+    <string name="onboarding_key_text">Paste a key from OpenAI, Anthropic, OpenRouter, or DeepSeek. An OpenRouter key supports all features.</string>
+    <string name="onboarding_later">Later</string>
+    <string name="onboarding_ready_title">All set</string>
+    <string name="onboarding_ready_text">Try a suggested prompt or write your own.</string>
+    <string name="onboarding_ready_no_images">Image generation is unavailable with %1$s. Change your key under AI service in Settings.</string>
+    <string name="onboarding_ready_voice">The microphone beside the message field recognizes speech on this phone. Choose the assistant voice under Voice.</string>
+    <string name="onboarding_start">Start</string>
+    <string name="key_help">Where to get a key</string>
+    <string name="key_help_failed">Could not open the browser. Address: %1$s</string>
+    <string name="key_guide_all">all features</string>
+    <string name="key_guide_without_one">except %1$s</string>
+    <string name="key_guide_images">image generation</string>
+    <string name="legacy_deepseek">Alphy found a DeepSeek key.</string>
+    <string name="legacy_deepseek_use">Use key</string>
+    <string name="legacy_openrouter">Alphy found an OpenRouter key.</string>
+    <string name="legacy_openrouter_use">Use for all features</string>
+    <string name="legacy_delete">Delete</string>
+</resources>

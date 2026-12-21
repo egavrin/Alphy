@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="course_refinement_open">Edit outline</string>
+    <string name="course_refinement_unavailable">Outline editing is unavailable.</string>
+    <string name="course_refinement_instruction">What should change in the outline?</string>
+    <string name="course_refinement_request">Request a new outline</string>
+    <string name="course_refinement_waiting">Preparing a new outline…</string>
+    <string name="course_refinement_review">Review the new outline</string>
+    <string name="course_refinement_apply">Apply changes</string>
+    <string name="course_refinement_saving">Saving changes…</string>
+    <string name="course_refinement_cancel">Cancel</string>
+    <string name="course_refinement_request_failed">Could not prepare a new outline. You can retry the request.</string>
+    <string name="course_refinement_apply_failed">Could not save changes.</string>
+    <string name="course_refinement_stale">The outline changed. Open the current course outline and retry the request.</string>
+    <string name="course_refinement_protected">The changes affect a part of the course you already completed.</string>
+</resources>

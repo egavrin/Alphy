@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_source_title">Data source</string>
+    <string name="live_source_review">Review source</string>
+    <string name="live_source_approve">Approve source</string>
+    <string name="live_source_field">Response field · %1$s · %2$s</string>
+    <string name="live_source_type_text">text</string>
+    <string name="live_source_type_number">number</string>
+    <string name="live_source_type_boolean">yes or no</string>
+    <string name="live_source_consent">The mini-app and its widget show the value from this field. The request also needs network access in Alphy settings.</string>
+    <string name="live_source_schedule_consent">Alphy requests this field about once per hour, including in the background. Android chooses when to refresh. You can turn off the schedule here.</string>
+    <string name="live_source_refresh">Refresh now</string>
+    <string name="live_source_start">Refresh in background</string>
+    <string name="live_source_stop">Stop updates</string>
+    <string name="live_source_hourly">Hourly background refresh</string>
+    <string name="live_source_fresh">Data as of %1$s</string>
+    <string name="live_source_stale">Last value as of %1$s · refresh failed</string>
+    <string name="live_source_unavailable">Source unavailable</string>
+    <string name="live_source_error">Could not complete the action. Check network access for this mini-app.</string>
+    <string name="live_source_widget_stale">%1$s · %2$s · refresh failed</string>
+    <string name="recurring_search_title">Recurring search</string>
+    <string name="recurring_search_query">Search query</string>
+    <string name="recurring_search_consent">Alphy sends this query to the AI service about every six hours and shows headlines and links here. Android chooses when to run it. You can stop the search here.</string>
+    <string name="recurring_search_start">Allow recurring search</string>
+    <string name="recurring_search_error">The schedule was not saved. Check the AI service key and the number of active schedules.</string>
+</resources>

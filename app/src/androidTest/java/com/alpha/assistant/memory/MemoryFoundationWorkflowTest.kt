@@ -118,6 +118,52 @@ class MemoryFoundationWorkflowTest {
     }
 
     @Test
+    fun savedTextAndMetadataStayEncryptedAcrossReopenAndTamperingFailsClosed() = withDatabase { name, file ->
+        val marker = "protected-text-aa28d698"
+        val saved = MemoryStore(context, name).use { it.saveExplicitFact(marker) }
+        assertTrue(saved.savedAt > 0)
+        assertFalse(file.readBytes().toString(Charsets.ISO_8859_1).contains(marker))
+        MemoryStore(context, name).use { assertEquals(saved, it.list().single()) }
+        openFixture(file).use { db ->
+            db.execSQL("UPDATE memory_facts SET revision=revision+1")
+        }
+        MemoryStore(context, name).use { store ->
+            assertThrows(IllegalStateException::class.java) { store.list() }
+        }
+        openFixture(file).use { db -> db.execSQL("UPDATE memory_facts SET revision=revision-1") }
+        MemoryStore(context, name).use { assertEquals(saved, it.list().single()) }
+    }
+
+    @Test
+    fun existingFactsKeepTheirRevisionAndEncryptDuringUpgrade() = withDatabase { name, file ->
+        val marker = "retained-memory-885b0015"
+        openFixture(file).use { db ->
+            db.execSQL("""CREATE TABLE memory_facts(
+            id TEXT PRIMARY KEY NOT NULL,
+            text TEXT NOT NULL,
+            source TEXT NOT NULL CHECK(source IN ('EXPLICIT_SAVE_COMMAND', 'ACCEPTED_SUGGESTION')),
+            revision INTEGER NOT NULL CHECK(revision >= 1)
+        )""")
+            db.execSQL("""CREATE TABLE memory_suggestion_receipts(
+            acceptance_id TEXT PRIMARY KEY NOT NULL,
+            fingerprint BLOB NOT NULL CHECK(typeof(fingerprint) = 'blob' AND length(fingerprint) = 32)
+        )""")
+            db.execSQL("INSERT INTO memory_facts VALUES ('retained', ?, 'EXPLICIT_SAVE_COMMAND', 7)", arrayOf(marker))
+            db.version = 2
+        }
+        repeat(2) {
+            MemoryStore(context, name).use { store ->
+                val saved = store.list().single()
+                assertEquals("retained", saved.id)
+                assertEquals(7L, saved.revision)
+                assertEquals(marker, saved.text)
+                assertEquals(0L, saved.savedAt)
+            }
+        }
+        assertFalse(file.readBytes().toString(Charsets.ISO_8859_1).contains(marker))
+    }
+
+    @Test
     fun closingAnUnusedStoreKeepsItsDatabaseUnopened() = withDatabase { name, file ->
         val store = MemoryStore(context, name)
         store.close()
@@ -153,7 +199,7 @@ class MemoryFoundationWorkflowTest {
 
     @Test
     fun unknownVersionAndUnknownSchemaPreserveTheDatabase() {
-        for (version in listOf(0, 1, 2, 42)) {
+        for (version in listOf(0, 1, 2, 3, 42)) {
             withDatabase { name, file ->
                 openFixture(file).use { database ->
                     database.execSQL("CREATE TABLE memory_facts(id TEXT, text TEXT, source TEXT, revision INTEGER)")

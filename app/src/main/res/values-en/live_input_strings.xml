@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_live_input_pending">Saving input</string>
+    <string name="tool_live_input_unsaved">Input was not saved</string>
+    <string name="tool_live_input_unavailable">Open the mini-app to enter text</string>
+    <string name="tool_live_input_finish_first">Finish editing and wait for your changes to save</string>
+    <string name="tool_live_input_finish">Finish editing %1$s</string>
+</resources>

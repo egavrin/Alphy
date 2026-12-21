@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="ru">
-    <string name="app_name">Alphy</string>
+    <string name="app_name" translatable="false">Alphy</string>
     <string name="menu">Меню</string>
     <string name="settings">Настройки</string>
     <string name="new_chat">Новый чат</string>
@@ -37,7 +37,7 @@
     <string name="chat_request_responding">Отвечаю…</string>
     <string name="chat_message_not_sent">Не отправлено · сохранённое локальное сообщение</string>
     <string name="chat_markdown_image_prefix">"[Изображение: "</string>
-    <string name="chat_source_number">[%1$d]</string>
+    <string name="chat_source_number" translatable="false">[%1$d]</string>
     <string name="chat_source_description">Источник %1$d. %2$s</string>
     <string name="chat_link_error">Не удалось открыть ссылку</string>
     <string name="chat_link_error_detail">Проверьте адрес ссылки и наличие браузера.</string>
@@ -62,9 +62,9 @@
     <string name="key_no_credit">Ключ принят, но на балансе нет средств. Пополните счёт у %1$s.</string>
     <string name="key_admin">Это административный ключ Anthropic. Введите обычный API-ключ.</string>
     <string name="key_format">Ключ содержит недопустимые символы. Проверьте ключ и повторите.</string>
-    <string name="consent_text">%1$s получает ваши сообщения, историю текущего чата и названия его мини-приложений, поисковые запросы и содержимое, которое вы добавляете сами: экран, вставленный текст, фото, файлы и события календаря. Для вопросов о погоде %1$s получает примерное местоположение. Когда вы просите изменить мини-приложение, %1$s получает его код, интерфейс и сохранённые данные. Когда вы запускаете запрос к %1$s в мини-приложении, %1$s получает текст, который мини-приложение передаёт для этого запроса. Включённая автоматизация отправляет данные, которые перечислены в её карточке. Запрос также получает сохранённые вами факты из памяти, если они относятся к запросу. Ключ хранится на устройстве в зашифрованном виде. %1$s может взимать плату по вашему тарифу.</string>
+    <string name="consent_text">%1$s получает ваши сообщения, историю текущего чата и названия его мини-приложений, поисковые запросы и содержимое, которое вы добавляете сами: экран, вставленный текст, фото, файлы и события календаря. Для вопросов о погоде %1$s получает примерное местоположение. Когда вы просите изменить мини-приложение, %1$s получает его код, интерфейс и сохранённые данные. Когда вы запускаете запрос к %1$s в мини-приложении, %1$s получает текст, который мини-приложение передаёт для этого запроса. Включённая автоматизация отправляет данные, которые перечислены в её карточке. Альфи не отправляет сохранённые записи из памяти автоматически. Ключ хранится на устройстве в зашифрованном виде. %1$s может взимать плату по вашему тарифу.</string>
     <string name="consent_openrouter">OpenRouter передаёт запрос поставщику выбранной модели.</string>
-    <string name="consent_voice_input">Записи голоса в голосовом режиме GPT-Live</string>
+    <string name="consent_voice_input">При запуске GPT-Live звук с микрофона и контекст беседы получает OpenAI. При распознавании на телефоне в OpenAI поступает текст для ответов ИИ. При диктовке текст остаётся на устройстве до отправки.</string>
     <string name="consent_and_save">Согласиться и сохранить</string>
     <string name="key_delete">Удалить ключ</string>
     <string name="exa_key_title">Поиск в интернете: ключ Exa</string>
@@ -89,7 +89,7 @@
     <string name="settings_name_hint">Alphy использует имя в приветствии.</string>
     <string name="settings_voice">Голос</string>
     <string name="settings_assistant">Ассистент</string>
-    <string name="app_version">Alphy · %1$s</string>
+    <string name="app_version" translatable="false">Alphy · %1$s</string>
     <string name="assistant_title">Системный ассистент</string>
     <string name="assistant_selected">Подключён</string>
     <string name="assistant_not_selected">Не подключён</string>
@@ -102,7 +102,7 @@
     <string name="greeting_day">Добрый день</string>
     <string name="greeting_evening">Добрый вечер</string>
     <string name="greeting_night">Доброй ночи</string>
-    <string name="greeting_named">%1$s, %2$s</string>
+    <string name="greeting_named" translatable="false">%1$s, %2$s</string>
     <string name="desktop_prompt">Чем помочь?</string>
     <string name="now_title">Сейчас</string>
     <string name="now_day_title">Мой день</string>
@@ -176,7 +176,7 @@
     <string name="context_pasted_text_name">Вставленный текст</string>
     <string name="context_calendar_selection_name">Выбранные события календаря</string>
     <string name="context_text_count_review">%1$d / 8000 · проверьте и при необходимости сократите текст</string>
-    <string name="context_text_count">%1$d / 8000</string>
+    <string name="context_text_count" translatable="false">%1$d / 8000</string>
     <string name="context_wait_for_image_check">Дождитесь проверки изображения перед добавлением текста.</string>
     <string name="context_text_attachment_limit">Уберите одно вложение или уже добавленный текст перед добавлением контекста.</string>
     <string name="context_text_invalid">Текст пуст или превышает 8000 символов.</string>
@@ -203,7 +203,7 @@
     <string name="voice_review">Микрофон выключен · проверьте текст перед отправкой</string>
     <string name="voice_recognizing_phone">Микрофон выключен · телефон распознаёт речь</string>
     <string name="voice_silero_sample">Проба голоса</string>
-    <string name="voice_silero_sample_text">Привет! Я читаю этот текст прямо на телефоне. Сколько времени нужно на каждое предложение?</string>
+    <string name="voice_silero_sample_text" translatable="false">Привет! Я читаю этот текст прямо на телефоне. Сколько времени нужно на каждое предложение?</string>
     <string name="voice_silero_listen">Прослушать</string>
     <string name="voice_silero_playing">Читаю пробу…</string>
     <string name="voice_silero_result">Предложение %1$d: первый звук %2$d мс, всё предложение %3$d мс, длина звука %4$d мс</string>
@@ -298,8 +298,8 @@
     <string name="tool_shortcut_add">Ярлык на главный экран Android</string>
     <string name="tool_widget_add">Виджет на главный экран Android</string>
     <string name="tool_versions">Версии</string>
-    <string name="tool_version">v%1$d</string>
-    <string name="tool_version_label">v%1$d · %2$s</string>
+    <string name="tool_version" translatable="false">v%1$d</string>
+    <string name="tool_version_label" translatable="false">v%1$d · %2$s</string>
     <string name="tool_version_current">Текущая версия</string>
     <string name="tool_version_checking">Проверяем версию на текущих данных…</string>
     <string name="tool_versions_unavailable">Не удалось открыть версии.</string>

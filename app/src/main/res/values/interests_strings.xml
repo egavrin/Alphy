@@ -3,7 +3,7 @@
     <string name="interests_title">Интересы</string>
     <string name="interests_intro">Здесь то, что ты спрашивал и открывал в голосовом режиме. По этим событиям Alphy выбирает, что предложить дальше. События хранятся только на этом телефоне.</string>
     <string name="interests_empty">Событий пока нет.</string>
-    <string name="interests_event">%1$s: %2$s</string>
+    <string name="interests_event" translatable="false">%1$s: %2$s</string>
     <string name="interests_delete">Удалить всё</string>
     <string name="interests_delete_title">Удалить все события?</string>
     <string name="interests_delete_text">Alphy забудет, что ты спрашивал и открывал. Это нельзя отменить.</string>

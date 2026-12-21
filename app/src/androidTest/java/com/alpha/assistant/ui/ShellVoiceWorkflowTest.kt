@@ -25,7 +25,7 @@ class ShellVoiceWorkflowTest {
             robot.waitUntil { !model.loading && robot.composed(scenario, "desktop") }
             scenario.onActivity { model.startVoice() }
             robot.waitUntil { model.voice.phase == "listening" }
-            val course = CourseComposerState(4096, {}, {})
+            val course = ComposerState(4096, {}, {})
             scenario.onActivity { model.startComposerVoice(destination = course) }
             assertTrue(model.voiceBelongsTo(null))
             heard.complete(question)

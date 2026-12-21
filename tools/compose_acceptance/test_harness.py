@@ -370,7 +370,7 @@ class HarnessBoundaries(unittest.TestCase):
     LIVE_CHECK = "com.alpha.assistant.cloud.LiveProviderFunctionsTest#chatAnswers"
 
     def fake_live_check(self, temporary, device_report, environment, test=LIVE_CHECK):
-        args = harness.argparse.Namespace(serial="emulator-5564", label="live", test=test, adb="adb", output=Path(temporary) / "out")
+        args = harness.argparse.Namespace(serial="emulator-5564", label="live", test=test, adb="adb", extra=[], output=Path(temporary) / "out")
         code, transfers, calls = self.fake_device(temporary, environment, device_report, lambda: harness.live_check(args))
         return code, transfers, calls, next((args.output / "live").iterdir())
 
@@ -508,8 +508,8 @@ class HarnessBoundaries(unittest.TestCase):
         fingerprint = hashlib.sha256(json.dumps(keys, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
         self.assertEqual("d0847fb9440e832b9c2babbf641a3bde2d5acb1bf2f39060d9db4197fb1d67c0", fingerprint)
         self.assertEqual("7ee06af1941729b00a110493ad9d1d9b5b127d17", coverage["reference_commit"])
-        self.assertEqual(72, len(coverage["catalog_types"]))
-        self.assertEqual(72, len(set(coverage["catalog_types"])))
+        self.assertEqual(75, len(coverage["catalog_types"]))
+        self.assertEqual(75, len(set(coverage["catalog_types"])))
         for path, expected in coverage["source_sha256"].items():
             self.assertEqual(expected, harness.digest(harness.ROOT / path), path)
 

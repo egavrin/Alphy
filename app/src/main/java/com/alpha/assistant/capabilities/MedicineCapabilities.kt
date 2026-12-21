@@ -1,5 +1,6 @@
 package com.alpha.assistant.capabilities
 
+import com.alpha.assistant.R
 import android.app.*
 import android.content.*
 import android.database.sqlite.SQLiteDatabase
@@ -61,14 +62,34 @@ internal object MedicineContract {
         require(node.getString("type")=="medicine" && node.getString("capability") in ids)
         return CapabilityCatalog.request(JSONObject().put("id","selected").put("capability",node.getString("capability")).put("args",node.getJSONObject("args")))
     }
-    fun label(request: CapabilityRequest): String = CapabilityCatalog.definition(request.capability).title+"\n"+request.args.keys().asSequence().filter {it!="version"}.joinToString("\n") {key ->
-        val value=request.args.get(key)
-        "$key: "+when {
-            key=="minuteOfDay" -> LocalTime.of((value as Number).toInt()/60,value.toInt()%60).toString()
-            key in setOf("at","from","to") -> Instant.ofEpochMilli((value as Number).toLong()).atZone(if(request.args.has("timeZone")) ZoneId.of(request.args.getString("timeZone")) else ZoneOffset.UTC).toString()
-            else -> value.toString()
-        }
-    } + if(request.capability=="medicine.remindMeal" && request.args.getInt("offsetMinutes")==0) "\nZero offset: if the selected meal time has passed, request delivery now within its 30-minute window. This does not record delivery at the meal time." else ""
+    fun details(context: Context, request: CapabilityRequest): String = with(context) {
+        val args = request.args
+        val zone = if (args.has("timeZone")) ZoneId.of(args.getString("timeZone")) else ZoneOffset.UTC
+        buildList {
+            for (key in args.keys()) {
+                val title = when (key) {
+                    "recordKey" -> R.string.res_effect_record_key
+                    "mealKey" -> R.string.res_effect_meal_key
+                    "reminderKey" -> R.string.res_effect_reminder_key
+                    "medicine" -> R.string.res_effect_medicine
+                    "at", "minuteOfDay" -> R.string.res_effect_time
+                    "offsetMinutes" -> R.string.res_effect_after
+                    "timeZone" -> R.string.res_effect_zone
+                    "from" -> R.string.res_effect_from
+                    "to" -> R.string.res_effect_to
+                    "cursor" -> R.string.res_effect_cursor
+                    else -> continue
+                }
+                val value = when (key) {
+                    "minuteOfDay" -> LocalTime.ofSecondOfDay(args.getLong(key) * 60)
+                    "at", "from", "to" -> Instant.ofEpochMilli(args.getLong(key)).atZone(zone)
+                    else -> args.get(key)
+                }
+                add(getString(title) + " · " + value)
+            }
+            if (request.capability == "medicine.remindMeal" && args.getInt("offsetMinutes") == 0) add(getString(R.string.res_effect_now))
+        }.joinToString("\n")
+    }
     fun validateResult(id: String,result: CapabilityResult) {
         val data=result.data
         if(result.status!="succeeded") {require(data.length()==0);return}

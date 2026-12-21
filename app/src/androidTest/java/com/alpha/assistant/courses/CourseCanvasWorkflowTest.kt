@@ -111,6 +111,11 @@ class CourseCanvasWorkflowTest {
                 val canvas = "Diagram. "
                 val slider = "Speed"
                 robot.waitFor(finish)
+                robot.waitUntil {
+                    assertTrue("A lesson must never direct the reader to a different app",
+                        robot.find(robot.text(R.string.tool_live_input_unavailable)) == null)
+                    robot.find(canvas)?.isVisibleToUser == true && robot.find(slider)?.isVisibleToUser == true
+                }
                 robot.diagnostics.capture("portrait-initial")
                 assertTrue("The lesson map must be closed at the initial position", robot.find("1. Shape") == null)
                 robot.assertScreenshotShows(canvas)
@@ -122,6 +127,7 @@ class CourseCanvasWorkflowTest {
                 robot.diagnostics.capture("portrait-initial")
 
                 val checker = CanvasLiveChecks(robot, JSONObject()) { robot.diagnostics.capture(it) }
+                robot.captureStep("lesson-portrait")
                 val accepted = checker.slider(slider, canvas.trimEnd())
                 assertEquals(saved, fixture.model?.courseStore?.course(saved.id))
                 assertTrue(checkNotNull(fixture.model).courseStore.answers(saved.id).isEmpty())
@@ -130,6 +136,7 @@ class CourseCanvasWorkflowTest {
                 robot.waitFor(instruction)
                 robot.assertScreenshotShows(canvas)
                 robot.diagnostics.capture("landscape-initial")
+                robot.captureStep("lesson-landscape")
                 val scene = robot.bounds(canvas)
                 val control = robot.bounds(slider)
                 assertTrue("The safe landscape pane must place the scene and slider side by side: $scene / $control",

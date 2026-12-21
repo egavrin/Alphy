@@ -52,7 +52,7 @@ class OwnedCalendarAuthorizationWorkflowTest {
             node=find(label)
             if(node?.isVisibleToUser==true)return@waitUntil true
             if(node!=null)node?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.id)
-            else find("Содержимое мини-приложения")?.let { viewport ->
+            else find(context.getString(R.string.tool_content))?.let { viewport ->
                 if(viewport.actionList.none {it.id==direction})direction=if(direction==AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
                     AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD else AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
                 // A refused scroll is not a failure: a running scroll animation can move the range after the read.
@@ -126,7 +126,7 @@ class OwnedCalendarAuthorizationWorkflowTest {
                     assertEquals(tool.stateVersion,store.tool(tool.id)!!.stateVersion)
                     shown(context.getString(R.string.tool_calendar_delete_all, 1))
                 }
-                val label=if(bulk)context.getString(R.string.tool_calendar_delete_all, if(lateCreate) 1 else 5) else if(semantic)OwnedCalendarContract.label(OwnedCalendarContract.request(node)) else "Show details"
+                val label=if(bulk)context.getString(R.string.tool_calendar_delete_all, if(lateCreate) 1 else 5) else if(semantic)context.actionSummary(OwnedCalendarContract.request(node)) else "Show details"
                 click(label)
                 waitUntil {!model.tools.busy && store.effects(tool.id).lastOrNull()?.request?.capability==capability}
                 val effect=store.effects(tool.id).last()

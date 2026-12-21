@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="health_title">Health</string>
+    <string name="health_privacy">Alphy reads steps, sleep, and workouts from Health Connect to show this summary. Alphy saves only workouts you confirm to Health Connect. Alphy keeps this data out of chat and the cloud.</string>
+    <string name="health_unavailable">Health Connect is unavailable on this device.</string>
+    <string name="health_read_title">Read Health Connect data</string>
+    <string name="health_partial_access">Alphy can read some data.</string>
+    <string name="health_period">7-day summary · %1$s to %2$s</string>
+    <string name="health_steps">Steps</string>
+    <string name="health_sleep">Sleep</string>
+    <string name="health_exercise">Workouts</string>
+    <string name="health_minutes">%1$d min</string>
+    <string name="health_no_access">no access</string>
+    <string name="health_no_data">no data</string>
+    <string name="health_loading">loading…</string>
+    <string name="health_read_error">could not read data</string>
+    <string name="health_refresh">Refresh summary</string>
+    <string name="health_write_title">Record a workout</string>
+    <string name="health_write_access">Permission to record workouts</string>
+    <string name="health_record">Record workout</string>
+    <string name="health_walk">Walking</string>
+    <string name="health_run">Running</string>
+    <string name="health_other">Other</string>
+    <string name="health_date">Start date (YYYY-MM-DD)</string>
+    <string name="health_time">Start time (HH:MM)</string>
+    <string name="health_duration">Duration in minutes</string>
+    <string name="health_workout_title">Name (optional)</string>
+    <string name="health_invalid_workout">Enter a date, time, and duration of 1 to 1,440 minutes. The workout must have ended.</string>
+    <string name="health_review">Review workout</string>
+    <string name="health_workout_summary">%1$s\nStart · %2$s\nEnd · %3$s</string>
+    <string name="health_save">Save to Health Connect</string>
+    <string name="health_saving">Saving…</string>
+    <string name="health_saved">Workout saved to Health Connect.</string>
+    <string name="health_write_error">Could not save the workout. Check access and try again.</string>
+</resources>

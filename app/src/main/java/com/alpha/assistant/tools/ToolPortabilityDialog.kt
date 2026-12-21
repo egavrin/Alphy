@@ -28,6 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.alpha.assistant.ui.PoliteLiveRegion
 import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.CloudFailure
@@ -66,18 +69,19 @@ internal fun ToolPortabilityDialog(controller: ToolController, tool: ToolRecord,
                     if (hasCollections) Text(stringResource(R.string.tool_export_collections))
                 } else {
                     Text(stringResource(R.string.tool_manual_edit_notice))
+                    val field = stringResource(R.string.tool_manual_edit_definition)
                     AlphaField(definition, {
                         val limit = ToolSpec.MAX_DEFINITION_BYTES
                         oversized = it.length > limit || it.toByteArray(Charsets.UTF_8).size > limit
                         if (!oversized) definition = it
-                    }, label = { Text(stringResource(R.string.tool_manual_edit_definition)) },
-                        isError = oversized, maxLines = 12, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                    }, label = { Text(field) }, isError = oversized, maxLines = 12, enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = field })
                     if (oversized) Text(stringResource(R.string.tool_manual_edit_size, ToolSpec.MAX_DEFINITION_BYTES / 1024),
                         color = MaterialTheme.colorScheme.error)
                 }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (stale) Text(stringResource(R.string.tool_refinement_current_version), color = MaterialTheme.colorScheme.error)
-                else if (failed) Text(refusal ?: failure, color = MaterialTheme.colorScheme.error)
+                else if (failed) Text(refusal ?: failure, PoliteLiveRegion, color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {

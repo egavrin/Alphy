@@ -14,6 +14,14 @@ class OnboardingWorkflowTest {
     private val robot = ShellRobot("onboarding")
     @After fun remove() = fixture.remove()
 
+    private fun openGuide() {
+        robot.waitFor(robot.text(R.string.composer_label))
+        robot.click(robot.text(R.string.res_privacy))
+        robot.reveal(robot.text(R.string.res_guide))
+        robot.click(robot.text(R.string.res_guide))
+        robot.waitFor(robot.text(R.string.onboarding_welcome_title))
+    }
+
     // The hour can change between composition and the check.
     private fun greetings(name: String) = (-1..1)
         .map { greetingRes((LocalTime.now().hour + it + 24) % 24) }
@@ -23,6 +31,7 @@ class OnboardingWorkflowTest {
         fixture.install(saveKey = false, onboarding = true)
         val composer = robot.text(R.string.composer_label)
         fixture.launch().use { scenario ->
+            openGuide()
             robot.waitFor(robot.text(R.string.onboarding_welcome_title))
             robot.waitFor(robot.text(R.string.onboarding_step, 1, 3))
             assertNull(robot.find(robot.text(R.string.desktop_prompt)))
@@ -63,11 +72,13 @@ class OnboardingWorkflowTest {
     @Test fun laterOpensTheDesktopAndTheFlowDoesNotReturn() {
         fixture.install(saveKey = false, onboarding = true)
         fixture.launch().use {
+            openGuide()
             robot.click(robot.text(R.string.onboarding_next))
             robot.waitFor(robot.text(R.string.onboarding_step, 2, 3))
             robot.reveal(robot.text(R.string.onboarding_later))
             robot.click(robot.text(R.string.onboarding_later))
             robot.waitFor(robot.text(R.string.desktop_prompt))
+            robot.click(robot.text(R.string.res_workspace))
             robot.reveal(robot.text(R.string.desktop_empty))
             robot.waitUntil { fixture.store.load().onboarded }
         }
@@ -80,6 +91,7 @@ class OnboardingWorkflowTest {
     @Test fun backReturnsToThePreviousStep() {
         fixture.install(saveKey = false, onboarding = true)
         fixture.launch().use {
+            openGuide()
             robot.click(robot.text(R.string.onboarding_next))
             robot.waitFor(robot.text(R.string.onboarding_step, 2, 3))
             robot.back()
@@ -105,6 +117,7 @@ class OnboardingWorkflowTest {
     @Test fun welcomeListsVisionAndVoice() {
         fixture.install(saveKey = false, onboarding = true)
         fixture.launch().use {
+            openGuide()
             robot.waitFor(robot.text(R.string.onboarding_welcome_title))
             val rows = listOf(R.string.onboarding_feature_answers, R.string.onboarding_feature_apps, R.string.onboarding_feature_vision,
                 R.string.onboarding_feature_voice, R.string.onboarding_feature_more).map { robot.bounds(robot.text(it)).top }
@@ -116,6 +129,7 @@ class OnboardingWorkflowTest {
         fixture.install(saveKey = false, onboarding = true)
         fixture.seedLegacyDeepSeek()
         fixture.launch().use {
+            openGuide()
             robot.click(robot.text(R.string.onboarding_next))
             robot.waitFor(robot.text(R.string.onboarding_step, 2, 3))
             assertTrue(robot.bounds(robot.text(R.string.legacy_deepseek)).bottom <= robot.bounds(robot.text(R.string.key_label)).top)
@@ -139,6 +153,7 @@ class OnboardingWorkflowTest {
     @Test fun readyStepNamesMissingImages() {
         fixture.install(saveKey = false, onboarding = true)
         fixture.launch().use {
+            openGuide()
             saveKeyAndContinue("sk-ant-api03-alpha-test-only", "Anthropic")
             robot.waitFor(robot.text(R.string.onboarding_ready_no_images, "Anthropic"))
             robot.waitFor(robot.text(R.string.onboarding_ready_voice))
@@ -148,6 +163,7 @@ class OnboardingWorkflowTest {
     @Test fun readyStepWithOpenRouterHasNoImageLine() {
         fixture.install(saveKey = false, onboarding = true)
         fixture.launch().use {
+            openGuide()
             saveKeyAndContinue("sk-or-v1-alpha-test-only", "OpenRouter")
             // The voice line shows with the other step 3 lines, so the step is complete before the check.
             robot.waitFor(robot.text(R.string.onboarding_ready_voice))

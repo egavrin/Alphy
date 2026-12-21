@@ -6,6 +6,12 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -60,6 +66,7 @@ import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventHandler
@@ -73,6 +80,8 @@ import com.alpha.assistant.data.Attachment
 import com.alpha.assistant.data.Conversation
 import com.alpha.assistant.data.Message
 import com.alpha.assistant.memory.MemoryScreen
+import com.alpha.assistant.memory.MemoryInquiry
+import androidx.activity.compose.BackHandler
 import com.alpha.assistant.tools.ArtifactCard
 import com.alpha.assistant.tools.GeneratedToolPreview
 import com.alpha.assistant.tools.LocalMiniAppLiveAllowed
@@ -82,6 +91,13 @@ import com.alpha.assistant.tools.MiniAppLibrary
 import com.alpha.assistant.tools.ToolsPane
 import com.alpha.assistant.tools.miniAppDeviceUnlocked
 import kotlinx.coroutines.launch
+
+// Navigation 3 releases shared entries when a scene transition settles. With two instant
+// transitions, the outgoing scene can keep the library entry and leave the next pane blank.
+// Only the incoming pane fades in. Remove the outgoing content immediately, including private text.
+private fun AnimatedContentTransitionScope<Scene<ShellRoute>>.shellTransition() =
+    (if (initialState.entries.size > 1 || targetState.entries.size > 1) fadeIn(tween(100))
+    else EnterTransition.None) togetherWith ExitTransition.None
 
 private data class MiniAppOrigin(
     val destination: ShellDestination?,
@@ -95,6 +111,10 @@ private data class MiniAppOrigin(
 @Composable fun AlphaShell(model: ShellViewModel) {
     val context = LocalContext.current
     var destination by rememberSaveable { mutableStateOf<ShellDestination?>(null) }
+    var privacy by rememberSaveable { mutableStateOf(false) }
+    var guide by rememberSaveable { mutableStateOf(false) }
+    var fromWorkspace by rememberSaveable { mutableStateOf(false) }
+    val memory = model.memoryPage
     var settingsSection by rememberSaveable { mutableStateOf<SettingsSection?>(null) }
     var settingsFromMenu by rememberSaveable { mutableStateOf(true) }
     val updateHandoff = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -116,9 +136,11 @@ private data class MiniAppOrigin(
     }
     var search by rememberSaveable { mutableStateOf("") }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val courseChatVisible = destination == null && !contextSheet && !model.loading && !model.loadFailed &&
-        model.courseSetup == null && model.courseEntry?.inChat != true
-    val courseChatHost = remember(model, courseChatVisible) { Any() }
+    // Only the current foreground host can finish a course lookup. Switching tabs expires its token.
+    val courseHostVisible = (destination == null || destination == ShellDestination.Workspace) &&
+        !contextSheet && !model.loading && !model.loadFailed && model.courseSetup == null &&
+        model.courseEntry?.inChat != true && memory.question == null
+    val courseChatHost = remember(model, destination, courseHostVisible) { Any() }
     val shellLifecycle = LocalLifecycleOwner.current.lifecycle
     val shellState by shellLifecycle.currentStateFlow.collectAsState()
     LifecycleEventEffect(Lifecycle.Event.ON_START) { model.updates.check() }
@@ -130,7 +152,7 @@ private data class MiniAppOrigin(
                 else -> Unit
             }
         }
-        if (courseChatVisible) shellLifecycle.addObserver(observer)
+        if (courseHostVisible) shellLifecycle.addObserver(observer)
         onDispose {
             shellLifecycle.removeObserver(observer)
             model.detachCourseChat(courseChatHost)
@@ -151,6 +173,8 @@ private data class MiniAppOrigin(
                 model.cancelCourseRequests()
             }
             val target = model.surfaceDestination
+            if (target != ShellDestination.Memory) memory.endQuestion()
+            fromWorkspace = destination == ShellDestination.Workspace
             val refinement = model.surfaceRefinementToolId
             if (target == ShellDestination.MiniApps && model.tools.selectedId != null) {
                 if (refinement != null && miniAppOrigin == null) {
@@ -191,6 +215,9 @@ private data class MiniAppOrigin(
     val compact = imeVisible && window.containerSize.height < with(density) { 480.dp.roundToPx() }
     val scope = rememberCoroutineScope()
     fun navigate(target: ShellDestination?) {
+        fromWorkspace = destination == ShellDestination.Workspace && target in setOf(
+            ShellDestination.Courses, ShellDestination.Automations, ShellDestination.MiniApps)
+        if (target != null) memory.endQuestion()
         model.invalidateRefinementHandoff()
         model.dismissCourseSetup()
         if (target != null) model.dismissAutomationSetup()
@@ -221,7 +248,13 @@ private data class MiniAppOrigin(
         settingsSection = section
         settingsFromMenu = true
     }
+    fun askMemory(fact: com.alpha.assistant.memory.MemoryFact?) {
+        navigate(null)
+        model.voice.stop()
+        memory.startQuestion(fact)
+    }
     fun newChat() {
+        memory.endQuestion()
         model.select(null)
         model.dismissAutomationSetup()
         navigate(null)
@@ -270,6 +303,7 @@ private data class MiniAppOrigin(
             model.landShown && destination == null -> { model.world.close(); model.select(null) }
             focusedMiniApp -> closeMiniApp()
             destination == ShellDestination.Settings && settingsFromMenu && settingsSection != null -> selectSettings(null)
+            fromWorkspace && destination != null -> navigate(ShellDestination.Workspace)
             destination != null -> navigate(null)
             else -> model.select(null)
         }
@@ -300,7 +334,8 @@ private data class MiniAppOrigin(
                 Text(stringResource(R.string.load_failed_text))
                 AlphaButton(onClick = model::load) { Text(stringResource(R.string.retry)) }
             }
-        } else if (model.onboarding) {
+        } else if (guide && model.onboarding) {
+            BackHandler { guide = false }
             OnboardingPane(model)
         } else AdaptiveShellLayout(
             immersive, previewingMiniApp || editingMiniApp, systemInsets,
@@ -308,6 +343,9 @@ private data class MiniAppOrigin(
             pairSettings = destination == ShellDestination.Settings,
         ) { paneLayout ->
             val narrowRefinement = editingMiniApp && !paneLayout.paired
+            LaunchedEffect(model.landShown, destination) {
+                if (model.landShown && destination == ShellDestination.Workspace) navigate(null)
+            }
             val chatVisible = destination == null || narrowRefinement
             val detailVisible = focusedMiniApp && !narrowRefinement
             val pairedLibrary = paneLayout.paired && libraryOrigin && !editingMiniApp
@@ -333,7 +371,7 @@ private data class MiniAppOrigin(
                     {
                         if (it == ShellDestination.MiniApps) model.tools.select(null)
                         navigate(it); closeDrawer()
-                    }, { model.select(it); navigate(null); closeDrawer() }) { newChat(); closeDrawer() }
+                    }, { memory.endQuestion(); model.select(it); navigate(null); closeDrawer() }) { newChat(); closeDrawer() }
             }, drawerState = drawerState, gesturesEnabled = drawerState.isOpen || destination == null) {
                 val drawingInsets = when {
                     immersive -> Modifier
@@ -343,190 +381,217 @@ private data class MiniAppOrigin(
                 // An open app alone on the screen also colors the system bar areas.
                 val screenBackground = miniAppBackground.takeIf { detailVisible && !paneLayout.paired }
                 SystemBarIcons(screenBackground)
-                Column(Modifier.fillMaxSize().then(screenBackground?.let { Modifier.background(it) } ?: Modifier).then(drawingInsets).onGloballyPositioned {
-                    if (chatVisible) contextPaneTop = it.boundsInWindow().top
-                }) {
-                    if (!detailVisible && !compact && (!libraryVisible || narrowRefinement) && destination != ShellDestination.Search && !landOpen) {
-                        val title = stringResource(if (chatVisible || destination == ShellDestination.Settings) R.string.app_name else destination?.title ?: R.string.app_name)
-                        ShellTopBar(title, onMenu = { focus.clearFocus(); scope.launch { drawerState.open() } },
-                            onNewChat = if (destination == null && snapshot.selectedId != null) ::newChat else null)
-                    }
-                    @Composable fun SaveFailure() {
-                        Surface(color = MaterialTheme.colorScheme.errorContainer) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                ProvideTextStyle(MaterialTheme.typography.bodySmall) {
-                                    StatusLine(Glyph.Close, MaterialTheme.colorScheme.onErrorContainer, stringResource(R.string.save_failed), Modifier.weight(1f).then(PoliteLiveRegion))
-                                }
-                                TextButton(onClick = model::retrySave, colors = ButtonDefaults.textButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer)) { Text(stringResource(R.string.retry)) }
+                val primary = !landOpen && !detailVisible && !narrowRefinement && chatCourseEntry == null &&
+                    model.courseSetup == null && Home.entries.any { it.destination == destination }
+                BoxWithConstraints(Modifier.fillMaxSize().then(screenBackground?.let { Modifier.background(it) } ?: Modifier).then(drawingInsets)) {
+                    val rail = primary && maxWidth >= 660.dp && maxHeight >= 400.dp
+                    val bottomBar = primary && !rail && !imeVisible && maxHeight >= 360.dp
+                    Row(Modifier.fillMaxSize()) {
+                        if (rail) HomeNavigation(destination, true, ::navigate)
+                        Column(Modifier.weight(1f).fillMaxHeight().onGloballyPositioned {
+                            if (chatVisible) contextPaneTop = it.boundsInWindow().top
+                        }) {
+                            if (!detailVisible && !compact && (!libraryVisible || narrowRefinement) &&
+                                destination != ShellDestination.Search && (!primary || destination == null) && !landOpen) {
+                                val title = stringResource(if (chatVisible || destination == ShellDestination.Settings) R.string.app_name else destination?.title ?: R.string.app_name)
+                                ShellTopBar(title.takeUnless { rail && chatVisible }, onMenu = { focus.clearFocus(); scope.launch { drawerState.open() } },
+                                    onNewChat = if (destination == null && snapshot.selectedId != null) ::newChat else null,
+                                    privacy = if (destination == null) ({ privacy = true }) else null)
+                                if (chatVisible && !imeVisible) OfflineNotice()
                             }
-                        }
-                    }
-                    UpdateNotice(model.updates, visible = !immersive && !compact && destination != ShellDestination.Settings) {
-                        openSettings(SettingsSection.Updates)
-                    }
-                    if (model.saveFailed && !immersive && !compact && !pairedChat) SaveFailure()
-                    // The mark has its own row above the content, so no card covers it (a screenshot of the owner's phone, 2026-12-03).
-                    AppKeyWordListening(model, chatVisible, Modifier.align(Alignment.CenterHorizontally))
-                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
-                        // A recording of the composer microphone continues while the shell shows a composer.
-                        val voiceShown = chatVisible || pairedChat
-                        LaunchedEffect(voiceShown) { if (!voiceShown) model.voice.stop() }
-                        // The voice mode screen is over the chat. A screen of the shell that leaves the chat ends the mode without a status,
-                        // and it clears the status of an earlier end. It keeps a mode that the sheet started (review m3).
-                        val shellActivity = androidx.activity.compose.LocalActivity.current
-                        LaunchedEffect(chatVisible) {
-                            if (!chatVisible && (!model.liveVoice.active || model.ownsLiveVoice(shellActivity))) model.endLiveVoice()
-                        }
-                        // Navigation 3 retains each entry by content key when the scene changes.
-                        val currentLayout by rememberUpdatedState(paneLayout)
-                        val currentSnapshot by rememberUpdatedState(snapshot)
-                        val currentImmersive by rememberUpdatedState(immersive)
-                        val currentCompact by rememberUpdatedState(compact)
-                        val currentLibraryOrigin by rememberUpdatedState(libraryOrigin)
-                        val currentPairedLibrary by rememberUpdatedState(pairedLibrary)
-                        val currentPairedChat by rememberUpdatedState(pairedChat)
-                        val currentChatVisible by rememberUpdatedState(chatVisible)
-                        val currentLibraryArchive by rememberUpdatedState(libraryArchive && hasArchive)
-                        val currentHasArchive by rememberUpdatedState(hasArchive)
-                        @Composable fun ChatEntry(conversation: Conversation?) {
-                            BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().testTag("chat").then(
-                                if (currentLayout.tabletopGap != null) Modifier.imePadding() else Modifier,
-                            )) {
-                                val paired = currentPairedChat
-                                val compactComposer = currentCompact || (imeVisible && maxHeight < 250.dp)
-                                Column(Modifier.fillMaxSize().onGloballyPositioned {
-                                    if (paired) contextPaneTop = it.boundsInWindow().top
-                                }, horizontalAlignment = Alignment.CenterHorizontally) {
-                                    if (paired && model.saveFailed && !compactComposer) SaveFailure()
-                                    ChatPane(model, conversation, ::openMiniApp,
-                                        settings = { openSettings(SettingsSection.Ai) }, modifier = Modifier.weight(1f).testTag("chat-content"),
-                                        actions = miniAppActions, openAutomation = ::openAutomation,
-                                        pairedToolId = model.tools.selectedId.takeIf { paired },
-                                        pairedDraftId = model.tools.selectedDraftId.takeIf { paired },
-                                        // The voice layer covers the chat, so its cards run no app and the stage gets the one drawing slot.
-                                        showLivePreviews = (paired || currentChatVisible) && !(model.liveVoice.active && model.ownsLiveVoice(shellActivity)),
-                                        resumeCourse = if (destination == null) model::resumeChatCourse else null)
-                                    if (paired) Composer(model, { contextSheet = true }, Modifier.widthIn(max = 620.dp).testTag("composer"),
-                                        compact = compactComposer, onContextAnchorChanged = { contextAnchor = it },
-                                        settings = { openSettings(SettingsSection.Ai) })
-                                }
-                            }
-                        }
-                        // The tool and capability gates read RESUMED as "Alphy is in the foreground". NavDisplay holds a scene at STARTED
-                        // during its transition, so each entry in the back stack keeps the shell lifecycle. A leaving entry is CREATED, as in Navigation 3.
-                        val shellLifecycle = LocalLifecycleOwner.current
-                        val currentBackStack by rememberUpdatedState(backStack)
-                        val liveEntries by rememberUpdatedState(backStack.takeLast(if (paneLayout.paired) 2 else 1))
-                        val liveUncovered by rememberUpdatedState(deviceUnlocked && !drawerTargetsOpen && !drawerState.isOpen &&
-                            !contextSheet && model.requestError == null && !model.liveVoice.active &&
-                            miniAppActions.request == null && miniAppActions.restore == null && model.chatAutomationSetup == null)
-                        val desktopVisible by rememberUpdatedState(courseChatVisible && snapshot.selectedId == null &&
-                            model.courseEntry == null && liveUncovered && shellState == Lifecycle.State.RESUMED)
-                        // Each entry<…> needs clazzContentKey = { it.toString() }, or it stays CREATED.
-                        val keepShellLifecycle = remember(shellLifecycle, dispatcherOwner) { NavEntryDecorator<ShellRoute> { entry ->
-                            val maxLifecycle = if (currentBackStack.any { it.toString() == entry.contentKey }) Lifecycle.State.RESUMED else Lifecycle.State.CREATED
-                            CompositionLocalProvider(
-                                LocalLifecycleOwner provides rememberLifecycleOwner(maxLifecycle, shellLifecycle),
-                                LocalNavigationEventDispatcherOwner provides dispatcherOwner,
-                                LocalMiniAppLiveAllowed provides (liveUncovered && liveEntries.any { it.toString() == entry.contentKey }),
-                            ) { entry.Content() }
-                        } }
-                        // NavDisplay gives each entry fixed constraints. The Box loosens them, so a pane keeps its maximum width and stays centered.
-                        val centerEntry = remember { NavEntryDecorator<ShellRoute> { entry -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { entry.Content() } } }
-                        NavDisplay(backStack, Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter, onBack = ::back,
-                            sceneStrategies = sceneStrategies,
-                            entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), keepShellLifecycle, centerEntry), entryProvider = entryProvider {
-                            entry<ShellRoute.Desktop>(clazzContentKey = { it.toString() }) {
-                                Box(Modifier.testTag("desktop")) {
-                                    DesktopPane(model, ::navigate, isDesktopVisible = desktopVisible)
-                                }
-                            }
-                            // The route gives the conversation, so a chat keeps its messages during its exit animation.
-                            entry<ShellRoute.Chat>(clazzContentKey = { it.toString() }, metadata = ListDetailSceneStrategy.listPane()) { route ->
-                                ChatEntry(currentSnapshot.conversations.find { it.id == route.id })
-                            }
-                            entry<ShellRoute.NewChat>(clazzContentKey = { it.toString() }, metadata = SupportingPaneSceneStrategy.mainPane()) {
-                                ChatEntry(null)
-                            }
-                            entry<ShellRoute.Land>(clazzContentKey = { it.toString() }) {
-                                LandEntry(model, ::back)
-                            }
-                            entry<ShellRoute.MiniAppLibrary>(clazzContentKey = { it.toString() },
-                                metadata = ListDetailSceneStrategy.listPane() +
-                                    ListDetailSceneStrategy.preferredPaneSize(width = 320.dp)) {
-                                Box(Modifier.fillMaxSize()) {
-                                    MiniAppLibrary(model.tools, currentLibraryArchive, currentHasArchive, onArchiveChange = {
-                                        if (currentLibraryArchive != it) {
-                                            libraryArchive = it
-                                            model.tools.select(null)
+                            @Composable fun SaveFailure() {
+                                Surface(color = MaterialTheme.colorScheme.errorContainer) {
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        ProvideTextStyle(MaterialTheme.typography.bodySmall) {
+                                            StatusLine(Glyph.Close, MaterialTheme.colorScheme.onErrorContainer, stringResource(R.string.save_failed), Modifier.weight(1f).then(PoliteLiveRegion))
                                         }
-                                    }, onOpen = ::openMiniApp, onMenu = {
-                                        focus.clearFocus()
-                                        scope.launch { drawerState.open() }
-                                    }, settings = { navigate(ShellDestination.Settings) })
-                                    if (currentPairedLibrary && currentLayout.wide) {
-                                        VerticalDivider(Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                                            color = MaterialTheme.colorScheme.outlineVariant)
+                                        TextButton(onClick = model::retrySave, colors = ButtonDefaults.textButtonColors(
+                                            contentColor = MaterialTheme.colorScheme.onErrorContainer)) { Text(stringResource(R.string.retry)) }
                                     }
                                 }
                             }
-                            entry<ShellDestination>(clazzContentKey = { it.toString() }, metadata = { route ->
-                                if (route == ShellDestination.MiniApps) {
-                                    ListDetailSceneStrategy.detailPane() + SupportingPaneSceneStrategy.supportingPane()
-                                } else emptyMap()
-                            }) { route ->
-                                when (route) {
-                                    ShellDestination.MiniApps -> Box(Modifier.fillMaxSize().clipToBounds().testTag("mini-app")) {
-                                        if (model.tools.storageUnavailable) ToolLibraryUnavailablePane()
-                                        else Surface(Modifier.fillMaxSize()) {
-                                            ToolsPane(model.tools, currentSnapshot.selectedId.takeUnless { currentLibraryOrigin }, miniAppActions, miniAppRequests,
-                                                accept = model::acceptToolDraft,
-                                                refine = model::refineTool, immersive = currentImmersive,
-                                                alignDetailStart = currentPairedLibrary && currentLayout.wide,
-                                                standalone = !currentLayout.paired,
-                                                exitImmersive = { immersiveExited = true },
-                                                settings = { openSettings(SettingsSection.Ai) },
-                                                close = ::closeMiniApp, goToChat = { navigate(null) },
-                                                appBackground = { miniAppBackground = it })
+                            UpdateNotice(model.updates, visible = !immersive && !compact && destination != ShellDestination.Settings) {
+                                openSettings(SettingsSection.Updates)
+                            }
+                            if (model.saveFailed && !immersive && !compact && !pairedChat) SaveFailure()
+                            AppKeyWordListening(model, chatVisible && memory.question == null && model.memoryReview == null &&
+                                !memory.reviewingChatFact && !privacy && !guide && !drawerTargetsOpen && !contextSheet,
+                                Modifier.align(Alignment.CenterHorizontally))
+                            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
+                                // A recording of the composer microphone continues while the shell shows a composer.
+                                val voiceShown = chatVisible || pairedChat
+                                LaunchedEffect(voiceShown) { if (!voiceShown) model.voice.stop() }
+                                // The voice mode screen is over the chat. A screen of the shell that leaves the chat ends the mode without a status,
+                                // and it clears the status of an earlier end. It keeps a mode that the sheet started (review m3).
+                                val shellActivity = androidx.activity.compose.LocalActivity.current
+                                LaunchedEffect(chatVisible) {
+                                    if (!chatVisible && (!model.liveVoice.active || model.ownsLiveVoice(shellActivity))) model.endLiveVoice()
+                                }
+                                // Navigation 3 retains each entry by content key when the scene changes.
+                                val currentLayout by rememberUpdatedState(paneLayout)
+                                val currentSnapshot by rememberUpdatedState(snapshot)
+                                val currentImmersive by rememberUpdatedState(immersive)
+                                val currentCompact by rememberUpdatedState(compact)
+                                val currentLibraryOrigin by rememberUpdatedState(libraryOrigin)
+                                val currentPairedLibrary by rememberUpdatedState(pairedLibrary)
+                                val currentPairedChat by rememberUpdatedState(pairedChat)
+                                val currentChatVisible by rememberUpdatedState(chatVisible)
+                                val currentLibraryArchive by rememberUpdatedState(libraryArchive && hasArchive)
+                                val currentHasArchive by rememberUpdatedState(hasArchive)
+                                @Composable fun ChatEntry(conversation: Conversation?) {
+                                    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().testTag("chat").then(
+                                        if (currentLayout.tabletopGap != null) Modifier.imePadding() else Modifier,
+                                    )) {
+                                        val paired = currentPairedChat
+                                        val compactComposer = currentCompact || (imeVisible && maxHeight < 250.dp)
+                                        Column(Modifier.fillMaxSize().onGloballyPositioned {
+                                            if (paired) contextPaneTop = it.boundsInWindow().top
+                                        }, horizontalAlignment = Alignment.CenterHorizontally) {
+                                            if (paired && model.saveFailed && !compactComposer) SaveFailure()
+                                            ChatPane(model, conversation, ::openMiniApp,
+                                                settings = { openSettings(SettingsSection.Ai) }, modifier = Modifier.weight(1f).testTag("chat-content"),
+                                                actions = miniAppActions, openAutomation = ::openAutomation,
+                                                pairedToolId = model.tools.selectedId.takeIf { paired },
+                                                pairedDraftId = model.tools.selectedDraftId.takeIf { paired },
+                                                // The voice layer covers the chat, so its cards run no app and the stage gets the one drawing slot.
+                                                showLivePreviews = (paired || currentChatVisible) && !(model.liveVoice.active && model.ownsLiveVoice(shellActivity)),
+                                                resumeCourse = if (destination == null) model::resumeChatCourse else null)
+                                            if (paired) Composer(model, { contextSheet = true }, Modifier.widthIn(max = 620.dp).testTag("composer"),
+                                                compact = compactComposer, destination = model.agent.correction, onContextAnchorChanged = { contextAnchor = it },
+                                                settings = { openSettings(SettingsSection.Ai) })
                                         }
                                     }
-                                    ShellDestination.Search -> SearchPane(
-                                        currentSnapshot.conversations, search, { search = it },
-                                        select = { if (model.openHistoryResult(it)) navigate(null) }, retrieve = model::searchHistory,
-                                        rename = model::renameConversation, delete = model::deleteConversation, clear = model::clearHistory,
-                                        back = ::back, focusReady = destination == ShellDestination.Search && drawerState.isClosed && !drawerTargetsOpen,
-                                    )
-                                    ShellDestination.Automations -> if (model.tools.storageUnavailable) ToolLibraryUnavailablePane()
-                                        else com.alpha.assistant.automations.AutomationsPane(model.tools,
-                                            openRuleId = automationRuleId, showAll = { automationRuleId = null },
-                                            split = currentLayout.automationSplit, createInChat = ::newChat, exit = ::back,
-                                            chatTitle = model::automationChatTitle, agentTest = model::testAutomation)
-                                    ShellDestination.Courses -> CourseLibraryScreen(
-                                        model.courseStore, model.courseController, onExit = { navigate(null) },
-                                        tutor = model.courseTutor, generation = model.courseGeneration,
-                                        nextGeneration = model.courseNextGeneration,
-                                        refinement = model.courseRefinement, sourcedGeneration = sourcedCourseGeneration,
-                                        entryRequest = model.courseEntry?.takeUnless { it.inChat }?.request,
-                                        onEntryHandled = model::courseEntryHandled, composerModel = model,
-                                    )
-                                    ShellDestination.Settings -> SettingsPane(
-                                        model, settingsSection, currentLayout.settingsHinge, ::selectSettings,
-                                        openUpdateInstaller = { model.updates.handoff { updateHandoff.launch(it) } },
-                                    )
                                 }
+                                // The tool and capability gates read RESUMED as "Alphy is in the foreground". NavDisplay holds a scene at STARTED
+                                // during its transition, so each entry in the back stack keeps the shell lifecycle. A leaving entry is CREATED, as in Navigation 3.
+                                val shellLifecycle = LocalLifecycleOwner.current
+                                val currentBackStack by rememberUpdatedState(backStack)
+                                val liveEntries by rememberUpdatedState(backStack.takeLast(if (paneLayout.paired) 2 else 1))
+                                val liveUncovered by rememberUpdatedState(deviceUnlocked && !drawerTargetsOpen && !drawerState.isOpen &&
+                                    !contextSheet && model.requestError == null && !model.liveVoice.active &&
+                                    miniAppActions.request == null && miniAppActions.restore == null && model.chatAutomationSetup == null)
+                                val desktopVisible by rememberUpdatedState(destination == ShellDestination.Workspace &&
+                                    model.courseEntry == null && liveUncovered && shellState == Lifecycle.State.RESUMED)
+                                // Each entry<…> needs clazzContentKey = { it.toString() }, or it stays CREATED.
+                                val keepShellLifecycle = remember(shellLifecycle, dispatcherOwner) { NavEntryDecorator<ShellRoute> { entry ->
+                                    val maxLifecycle = if (currentBackStack.any { it.toString() == entry.contentKey }) Lifecycle.State.RESUMED else Lifecycle.State.CREATED
+                                    CompositionLocalProvider(
+                                        LocalLifecycleOwner provides rememberLifecycleOwner(maxLifecycle, shellLifecycle),
+                                        LocalNavigationEventDispatcherOwner provides dispatcherOwner,
+                                        LocalMiniAppLiveAllowed provides (liveUncovered && liveEntries.any { it.toString() == entry.contentKey }),
+                                    ) { entry.Content() }
+                                } }
+                                // NavDisplay gives each entry fixed constraints. The Box loosens them, so a pane keeps its maximum width and stays centered.
+                                val centerEntry = remember { NavEntryDecorator<ShellRoute> { entry -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { entry.Content() } } }
+                                if (chatVisible && memory.question != null) {
+                                    MemoryInquiry(memory, openSource = { fact ->
+                                        memory.selectedId = fact.id
+                                        navigate(ShellDestination.Memory)
+                                    })
+                                } else NavDisplay(backStack, Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter, onBack = ::back,
+                                    transitionSpec = { shellTransition() },
+                                    popTransitionSpec = { shellTransition() },
+                                    sceneStrategies = sceneStrategies,
+                                    entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), keepShellLifecycle, centerEntry), entryProvider = entryProvider {
+                                    entry<ShellRoute.Desktop>(clazzContentKey = { it.toString() }) {
+                                        Box(Modifier.testTag("desktop")) {
+                                            AssistantWelcome(model, connect = { openSettings(SettingsSection.Ai) },
+                                                ask = { askMemory(null) },
+                                                note = { navigate(ShellDestination.Memory); memory.openEditor() })
+                                        }
+                                    }
+                                    // The route gives the conversation, so a chat keeps its messages during its exit animation.
+                                    entry<ShellRoute.Chat>(clazzContentKey = { it.toString() }, metadata = ListDetailSceneStrategy.listPane()) { route ->
+                                        ChatEntry(currentSnapshot.conversations.find { it.id == route.id })
+                                    }
+                                    entry<ShellRoute.NewChat>(clazzContentKey = { it.toString() }, metadata = SupportingPaneSceneStrategy.mainPane()) {
+                                        ChatEntry(null)
+                                    }
+                                    entry<ShellRoute.Land>(clazzContentKey = { it.toString() }) {
+                                        LandEntry(model, ::back)
+                                    }
+                                    entry<ShellRoute.MiniAppLibrary>(clazzContentKey = { it.toString() },
+                                        metadata = ListDetailSceneStrategy.listPane() +
+                                            ListDetailSceneStrategy.preferredPaneSize(width = 320.dp)) {
+                                        Box(Modifier.fillMaxSize()) {
+                                            MiniAppLibrary(model.tools, currentLibraryArchive, currentHasArchive, onArchiveChange = {
+                                                if (currentLibraryArchive != it) {
+                                                    libraryArchive = it
+                                                    model.tools.select(null)
+                                                }
+                                            }, onOpen = ::openMiniApp, onMenu = {
+                                                focus.clearFocus()
+                                                scope.launch { drawerState.open() }
+                                            }, settings = { navigate(ShellDestination.Settings) })
+                                            if (currentPairedLibrary && currentLayout.wide) {
+                                                VerticalDivider(Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                                                    color = MaterialTheme.colorScheme.outlineVariant)
+                                            }
+                                        }
+                                    }
+                                    entry<ShellDestination>(clazzContentKey = { it.toString() }, metadata = { route ->
+                                        if (route == ShellDestination.MiniApps) {
+                                            ListDetailSceneStrategy.detailPane() + SupportingPaneSceneStrategy.supportingPane()
+                                        } else emptyMap()
+                                    }) { route ->
+                                        when (route) {
+                                            ShellDestination.MiniApps -> Box(Modifier.fillMaxSize().clipToBounds().testTag("mini-app")) {
+                                                if (model.tools.storageUnavailable) ToolLibraryUnavailablePane()
+                                                else Surface(Modifier.fillMaxSize()) {
+                                                    ToolsPane(model.tools, currentSnapshot.selectedId.takeUnless { currentLibraryOrigin }, miniAppActions, miniAppRequests,
+                                                        accept = model::acceptToolDraft,
+                                                        refine = model::refineTool, immersive = currentImmersive,
+                                                        alignDetailStart = currentPairedLibrary && currentLayout.wide,
+                                                        standalone = !currentLayout.paired,
+                                                        exitImmersive = { immersiveExited = true },
+                                                        settings = { openSettings(SettingsSection.Ai) },
+                                                        close = ::closeMiniApp, goToChat = { navigate(null) },
+                                                        appBackground = { miniAppBackground = it })
+                                                }
+                                            }
+                                            ShellDestination.Memory -> MemoryScreen(memory, ask = ::askMemory)
+                                            ShellDestination.Workspace -> DesktopPane(model, ::navigate, isDesktopVisible = desktopVisible,
+                                                onMenu = { focus.clearFocus(); scope.launch { drawerState.open() } })
+                                            ShellDestination.Search -> SearchPane(
+                                                currentSnapshot.conversations, search, { search = it },
+                                                select = { if (model.openHistoryResult(it)) navigate(null) }, retrieve = model::searchHistory,
+                                                rename = model::renameConversation, delete = model::deleteConversation, clear = model::clearHistory,
+                                                back = ::back, focusReady = destination == ShellDestination.Search && drawerState.isClosed && !drawerTargetsOpen,
+                                            )
+                                            ShellDestination.Automations -> if (model.tools.storageUnavailable) ToolLibraryUnavailablePane()
+                                                else com.alpha.assistant.automations.AutomationsPane(model.tools,
+                                                    openRuleId = automationRuleId, showAll = { automationRuleId = null },
+                                                    split = currentLayout.automationSplit, createInChat = ::newChat, exit = ::back,
+                                                    chatTitle = model::automationChatTitle, agentTest = model::testAutomation)
+                                            ShellDestination.Courses -> CourseLibraryScreen(
+                                                model.courseStore, model.courseController, onExit = ::back,
+                                                tutor = model.courseTutor, generation = model.courseGeneration,
+                                                nextGeneration = model.courseNextGeneration,
+                                                refinement = model.courseRefinement, sourcedGeneration = sourcedCourseGeneration,
+                                                entryRequest = model.courseEntry?.takeUnless { it.inChat }?.request,
+                                                onEntryHandled = model::courseEntryHandled, composerModel = model,
+                                            )
+                                            ShellDestination.Settings -> SettingsPane(
+                                                model, settingsSection, currentLayout.settingsHinge, ::selectSettings,
+                                                openUpdateInstaller = { model.updates.handoff { updateHandoff.launch(it) } },
+                                            )
+                                        }
+                                    }
+                                })
                             }
-                        })
+                            if (destination == ShellDestination.Search) modelBytes?.let { bytes ->
+                                Text(stringResource(R.string.semantic_preparing), Modifier.padding(horizontal = 16.dp))
+                                LinearProgressIndicator(progress = { bytes.toFloat() / com.alpha.assistant.semantic.MODEL_BYTES }, modifier = Modifier.fillMaxWidth())
+                            }
+                            if (chatVisible && !landOpen) Composer(model, { contextSheet = true },
+                                Modifier.align(Alignment.CenterHorizontally).widthIn(max = 620.dp).fillMaxWidth().testTag("composer"),
+                                compact = compact, onContextAnchorChanged = { contextAnchor = it },
+                                destination = memory.question?.composer ?: model.agent.correction ?: model.courseSetup?.composer,
+                                placeholder = if (memory.question != null) R.string.res_local_ask else R.string.res_ask,
+                                settings = { openSettings(SettingsSection.Ai) }, liveVoice = memory.question == null)
+                            if (bottomBar) HomeNavigation(destination, false, ::navigate)
+                        }
                     }
-                    // One call place keeps the voice start state when the Chat route replaces the Desktop route.
-                    modelBytes?.let { bytes ->
-                        Text(stringResource(R.string.semantic_preparing), Modifier.padding(horizontal = 16.dp))
-                        LinearProgressIndicator(progress = { bytes.toFloat() / com.alpha.assistant.semantic.MODEL_BYTES }, modifier = Modifier.fillMaxWidth())
-                    }
-                    if (chatVisible && !landOpen) Composer(model, { contextSheet = true },
-                        Modifier.align(Alignment.CenterHorizontally).widthIn(max = 620.dp).fillMaxWidth().testTag("composer"),
-                        compact = compact, onContextAnchorChanged = { contextAnchor = it },
-                        destination = model.courseSetup?.composer, settings = { openSettings(SettingsSection.Ai) }, liveVoice = true)
                 }
             }
         }
@@ -535,6 +600,9 @@ private data class MiniAppOrigin(
             openTool = { id -> model.tools.select(id); openMiniApp() }, openAutomation = ::openAutomation,
             settings = { openSettings(SettingsSection.Ai) }, onEnd = { model.endLiveVoice() })
     }
+    model.memoryReview?.let { MemoryReviewDialog(model, it) }
+    if (privacy) PrivacyPanel(model, settings = { privacy = false; openSettings(it) },
+        guide = { privacy = false; guide = true }, close = { privacy = false })
     if (destination == null && chatCourseEntry != null) key(chatCourseEntry.request.requestId) {
         CourseLibraryScreen(model.courseStore, model.courseController,
             onExit = { model.closeChatCourse(chatCourseEntry.request.requestId) },
@@ -549,8 +617,9 @@ private data class MiniAppOrigin(
     model.requestError?.let { error ->
         AlertDialog(onDismissRequest = model::clearRequestError, title = { Text(stringResource(R.string.send_failed)) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(error) } }, confirmButton = { TextButton(onClick = model::clearRequestError) { Text(stringResource(R.string.understood)) } })
     }
+    val importMemory = com.alpha.assistant.memory.rememberMemoryImport(memory) { navigate(ShellDestination.Memory) }
     if (contextSheet && !model.loadFailed && !model.loading) {
-        ReviewedContextDialog(model, contextAnchor, contextPaneTop, destination = model.courseSetup?.composer) {
+        ReviewedContextDialog(model, contextAnchor, contextPaneTop, destination = model.courseSetup?.composer, importMemory = importMemory) {
             contextSheet = false
         }
     }
@@ -593,24 +662,32 @@ private data class MiniAppOrigin(
         }
         Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainerLow) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.shell_course_review), style = MaterialTheme.typography.labelLarge)
-                Text(setup.input.topic, style = MaterialTheme.typography.titleLarge)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Resonance(Modifier.size(28.dp),
+                        if (working) ResonanceState.Working else ResonanceState.Waiting,
+                        ResonanceContext.Learning)
+                    Text(stringResource(when {
+                        setup.saving -> R.string.res_status_save_course
+                        setup.requesting -> R.string.res_status_outline
+                        else -> R.string.shell_course_review
+                    }), PoliteLiveRegion, style = AlphaStyle.label, color = colors.onSurfaceVariant)
+                }
+                Text(setup.input.topic, style = AlphaStyle.readingTitle)
                 Text(stringResource(R.string.shell_course_level_value, setup.input.level),
                     style = MaterialTheme.typography.bodySmall)
                 if (outline != null) {
                     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 220.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(outline.lessons, key = { it.id }) { lesson ->
-                            Surface(shape = MaterialTheme.shapes.medium, color = colors.surfaceContainer) {
-                                Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                                    Text(lesson.title, style = MaterialTheme.typography.titleSmall)
-                                    lesson.slides.forEach { Text(it.goal, style = MaterialTheme.typography.bodySmall) }
-                                }
+                            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                HorizontalDivider(color = colors.outlineVariant)
+                                Text(lesson.title, style = AlphaStyle.heading)
+                                lesson.slides.forEach { Text(it.goal, style = AlphaStyle.small, color = colors.onSurfaceVariant) }
                             }
                         }
                     }
                 }
-                if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
                 setup.error?.let { Text(stringResource(it), color = colors.error) }
                 if (outline != null) {
                     AlphaButton(onClick = { model.startPreparedCourse(setup.id) }, enabled = !working && !model.attachmentBusy,
@@ -644,10 +721,17 @@ private data class MiniAppOrigin(
     var linkError by remember { mutableStateOf(false) }
     if (linkError) ChatLinkErrorDialog { linkError = false }
     Column(modifier.fillMaxHeight().widthIn(max = 620.dp).fillMaxWidth()) {
+        if (model.agent.historyFailed) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.res_history_failed), Modifier.weight(1f).then(PoliteLiveRegion), style = AlphaStyle.small)
+                TextButton(onClick = model.agent::retryHistory) { Text(stringResource(R.string.retry)) }
+            }
+        }
         AgentRunBar(model.agent)
         if (conversation != null) {
             val chat = conversation
             val phonePhotos = model.agent.keptPhotos(chat.id)
+            val phonePlan = model.agent.plan?.takeIf { it.conversationId == chat.id }
             model.tools.error?.let { error ->
                 Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                     Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -671,8 +755,8 @@ private data class MiniAppOrigin(
                     listState.requestScrollToItem(0)
                 }
             }
-            LaunchedEffect(chat.id, plan?.id) {
-                if (plan != null) listState.requestScrollToItem(0)
+            LaunchedEffect(chat.id, plan?.id, phonePlan?.id, phonePlan?.revision, phonePlan?.phase) {
+                if (plan != null || phonePlan != null) listState.requestScrollToItem(0)
             }
             LaunchedEffect(chat.id, openCourse, courses, chat.messages.size) {
                 if (openCourse != null) {
@@ -690,7 +774,7 @@ private data class MiniAppOrigin(
                 if (target?.conversationId == chat.id && !target.draft) {
                     val index = chat.messages.asReversed().indexOfFirst { it.id == target.messageId }
                     if (index >= 0) {
-                        val before = listOfNotNull(plan, model.agent.plan?.takeIf { it.conversationId == chat.id }).size + phonePhotos.size
+                        val before = listOfNotNull(plan, phonePlan).size + phonePhotos.size
                         listState.scrollToItem(index + before)
                     }
                     model.consumeHistoryTarget(target)
@@ -699,9 +783,9 @@ private data class MiniAppOrigin(
             val chatMessages = stringResource(R.string.chat_messages)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 LazyColumn(Modifier.fillMaxSize().semantics { contentDescription = chatMessages },
-                    state = listState, reverseLayout = true, contentPadding = PaddingValues(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(15.dp)) {
-                    model.agent.plan?.takeIf { it.conversationId == chat.id }?.let { phonePlan ->
+                    state = listState, reverseLayout = true, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 22.dp),
+                    verticalArrangement = Arrangement.spacedBy(22.dp, Alignment.Top)) {
+                    if (phonePlan != null) {
                         item(key = "agent-plan-${phonePlan.id}") { AgentPlanCard(model.agent, phonePlan) }
                     }
                     if (plan != null) item(key = "course-plan-${plan.id}") { CoursePlanCard(model, plan) }
@@ -756,6 +840,13 @@ private data class MiniAppOrigin(
             linkError = linkError,
             errorText = errorText,
         )
+        if (message.provenance == com.alpha.assistant.data.MessageProvenance.MEMORY_DERIVED && message.text.isNotEmpty()) {
+            message.memoryIds.forEachIndexed { index, id ->
+                TextButton(onClick = { model.openMemoryRecord(id) }, modifier = Modifier.padding(start = 32.dp)) {
+                    Text(stringResource(R.string.res_review_source, index + 1))
+                }
+            }
+        }
         if (message.toolId != null && message.toolRevision != null) {
             Spacer(Modifier.height(8.dp))
             ArtifactCard(model.tools, message.toolId, cardActions, openTool, openAutomation,
@@ -787,15 +878,25 @@ private data class MiniAppOrigin(
     openOutline: () -> Unit,
     refineOutline: () -> Unit,
 ) {
-    AlphaCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(course.setup.topic, style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.shell_course_progress, course.progress.completedSlides, course.progress.totalSlides))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = resume) { Text(stringResource(R.string.shell_course_continue)) }
-                TextButton(onClick = openOutline) { Text(stringResource(R.string.shell_course_open_outline)) }
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Resonance(Modifier.padding(top = 8.dp).size(27.dp), context = ResonanceContext.Learning)
+        AlphaCard(Modifier.weight(1f)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(course.setup.topic, style = AlphaStyle.readingTitle)
+                Text(stringResource(R.string.res_interactive_course), style = AlphaStyle.label, color = muted)
+                Text(stringResource(R.string.shell_course_progress, course.progress.completedSlides, course.progress.totalSlides),
+                    style = AlphaStyle.small, color = muted)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AlphaButton(onClick = resume) {
+                        Text(stringResource(R.string.shell_course_continue))
+                        Spacer(Modifier.width(6.dp))
+                        AlphaIcon(Glyph.Chevron, Modifier.size(18.dp), color = LocalContentColor.current)
+                    }
+                    TextButton(onClick = openOutline) { Text(stringResource(R.string.shell_course_open_outline)) }
+                    TextButton(onClick = refineOutline) { Text(stringResource(R.string.course_refinement_open)) }
+                }
             }
-            TextButton(onClick = refineOutline) { Text(stringResource(R.string.course_refinement_open)) }
         }
     }
 }

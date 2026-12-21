@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="failure_general">Could not complete the request. Try again.</string>
+    <string name="failure_service">AI service</string>
+    <string name="failure_auth">%1$s rejected the key. Replace the API key in Settings.</string>
+    <string name="failure_quota">%1$s reports insufficient funds. Check your account balance.</string>
+    <string name="failure_rate_limit">%1$s reached the request limit. Try again later.</string>
+    <string name="failure_unavailable">%1$s is temporarily unavailable. Try again later.</string>
+    <string name="failure_refused">%1$s rejected the request. Check it and try again.</string>
+    <string name="failure_refusal">%1$s declined to answer. Change the request.</string>
+    <string name="failure_network">Cannot connect to %1$s. Check your connection and try again.</string>
+    <string name="failure_timeout">%1$s did not respond. Try again.</string>
+    <string name="failure_broken">The response from %1$s was interrupted or incomplete. Try again.</string>
+    <string name="failure_stale_account">The AI key changed during the request. Retry the request.</string>
+    <string name="failure_too_big">The request or response exceeds the limit. Shorten the request and retry.</string>
+    <string name="failure_context_text">Attach the selected text as one attachment with up to 8,000 characters.</string>
+    <string name="failure_search_empty">Search found no matching sources. Refine the request or ask without search.</string>
+    <string name="failure_search_unavailable">Search is unavailable. Try again or continue without sources.</string>
+    <string name="failure_search_disabled">The answer needs web search. Turn on search and retry the request.</string>
+    <string name="failure_search_query">Could not create a search query. Refine the request and try again.</string>
+    <string name="failure_exa_key_missing">Add an Exa key in Settings to use search.</string>
+    <string name="failure_exa_key_link">Add an Exa key in Settings to read links.</string>
+    <string name="failure_exa_key_read">The Exa key is unavailable. Enter a new key in Settings. Your saved data is still available.</string>
+    <string name="failure_exa_key_format">The Exa key contains spaces or line breaks. Replace it in Settings.</string>
+    <string name="failure_exa_key_changed">The Exa key changed during the request. Retry the request.</string>
+    <string name="failure_search_context">Alphy could not confirm that the request needs search. Specify what to find.</string>
+    <string name="failure_weather_search">Current weather requires web sources. Retry the request with a city and forecast period.</string>
+    <string name="failure_weather_location">Could not get your approximate location. Enter a city for the forecast.</string>
+    <string name="failure_image_access">Alphy cannot access the image. Select it again.</string>
+    <string name="failure_image_format">Could not read the image. Choose a JPEG, PNG, GIF, or WebP file.</string>
+    <string name="failure_image_size">The image exceeds 5 MiB.</string>
+    <string name="failure_image_dimensions">The image is damaged or exceeds 8,192 pixels on one side.</string>
+    <string name="failure_image_count">You can send up to 4 images.</string>
+    <string name="failure_image_generation">Could not generate the image. Check image generation under AI service in Settings or ask without an image.</string>
+    <string name="failure_memory_changed">Memory changed during the request. Retry the request.</string>
+    <string name="failure_memory_unavailable">Could not read memory. Retry the request.</string>
+    <string name="failure_storage">Could not save data. Retry the request.</string>
+    <string name="failure_tool_unavailable">The mini-app is unavailable in this chat.</string>
+    <string name="failure_tool_delete_cleanup">The mini-app was deleted. Cleanup will finish when you reopen it.</string>
+    <string name="failure_tool_changed">The mini-app changed. Open the current version.</string>
+    <string name="failure_widget_busy">The mini-app is running another action. Try again when it finishes.</string>
+    <string name="failure_open_app">Open the mini-app to perform this action.</string>
+    <string name="failure_automation_draft">Could not prepare an automation. Refine the request.</string>
+    <string name="failure_cancelled">Request stopped.</string>
+    <string name="failure_app">Could not build the mini-app. Refine the request and try again.</string>
+</resources>

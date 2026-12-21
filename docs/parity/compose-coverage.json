@@ -4,13 +4,13 @@
   "base_revision": "62179af217478075a1d7a10960c949440dcc4ad8",
   "scope": "Bounded native mappings, not complete Compose or reference parity. Device status requires the evidence record.",
   "source_sha256": {
-    "app/src/main/java/com/alpha/assistant/tools/ToolUiCatalog.kt": "a5add0e3bd721ade4f02c02fba1e4e390bc67fdac993a0b9809210343a5b3bf9",
-    "app/src/main/java/com/alpha/assistant/tools/NativeToolUi.kt": "119e96629b692091d2374d94a287f19e4e7ae01d8bf0a773f3a384327de2178d",
+    "app/src/main/java/com/alpha/assistant/tools/ToolUiCatalog.kt": "da26a0f42db5bd1ad5b2219657daa037e500f7dd98a735eb385814f4434aa9d2",
+    "app/src/main/java/com/alpha/assistant/tools/NativeToolUi.kt": "4f7b54b8f65a214c273df184ca4e6a40e9747547b39399aa186acc242a5bcab5",
     "app/src/main/java/com/alpha/assistant/tools/ArtifactProtocol.kt": "e0872fb381ef2585741614a9f2377598d0bc1cf552e29041c34389e03ae07ae7",
     "app/src/main/java/com/alpha/assistant/tools/GraphicsContract.kt": "8959ccd787b234f64a77a065610b9164301ec4f885a1976484ff35ad127d02fd",
     "app/src/main/java/com/alpha/assistant/capabilities/CapabilityContract.kt": "aaa34d681d71face2cec2e3d51dba057f80f29a284b731779396a8073eb4dfdf",
-    "app/src/main/java/com/alpha/assistant/capabilities/MedicineCapabilities.kt": "89a148d2f00bc46270d0d4a459b75da7d7449edc4a53e5273970aab24662ec52",
-    "app/build.gradle.kts": "939b243cd08a135609410d883363041ff3fee6c4cb364e7164ba69e21757a515"
+    "app/src/main/java/com/alpha/assistant/capabilities/MedicineCapabilities.kt": "636080844ae51f8a5806ca222f31d316c0711f9edc1077246bdee6cac98980f6",
+    "app/build.gradle.kts": "f30745575ee7252332d000b83939eed6c8fd8c5422578fd38c3ec6f709b85889"
   },
   "catalog_types": [
     "actionChip",
@@ -22,6 +22,7 @@
     "box",
     "button",
     "calendar",
+    "canvas",
     "card",
     "chart",
     "checkbox",
@@ -31,6 +32,7 @@
     "dateRangeInput",
     "dialog",
     "divider",
+    "emoji",
     "emptyState",
     "fact",
     "facts",
@@ -56,6 +58,7 @@
     "navigationRail",
     "numberInput",
     "pager",
+    "plot",
     "progress",
     "progressRing",
     "rangeSlider",

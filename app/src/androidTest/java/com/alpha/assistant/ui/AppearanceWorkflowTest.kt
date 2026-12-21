@@ -11,9 +11,9 @@ import org.junit.Test
 class AppearanceWorkflowTest {
     private val fixture = ShellFixture("appearance")
     private val robot = ShellRobot("appearance")
-    private val system = "Как в системе"
-    private val light = "Светлая"
-    private val dark = "Тёмная"
+    private val system get() = robot.text(R.string.settings_theme_system)
+    private val light get() = robot.text(R.string.settings_theme_light)
+    private val dark get() = robot.text(R.string.settings_theme_dark)
 
     @After fun remove() = fixture.remove()
 
@@ -68,8 +68,8 @@ class AppearanceWorkflowTest {
         robot.openDrawer(scenario)
         robot.click(robot.text(R.string.settings))
         robot.awaitDrawerClosed(scenario)
-        robot.click("Оформление")
-        robot.waitFor("Тема")
+        robot.click(robot.text(R.string.settings_appearance))
+        robot.waitFor(robot.text(R.string.settings_theme))
     }
 
     private fun setSystemDark(dark: Boolean) {

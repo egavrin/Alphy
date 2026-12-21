@@ -10,7 +10,6 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
@@ -66,19 +65,34 @@ internal data class AlphaColors(
     )
 }
 
+/** The mark can use the exact context hue. Small text needs the stronger foreground. */
+internal enum class ResonanceContext(private val light: Color, private val text: Color, private val night: Color) {
+    Chat(Color(0xFF555AD7), Color(0xFF494EC4), Color(0xFFA5A8FF)),
+    Learning(Color(0xFFA86A20), Color(0xFF885211), Color(0xFFF0BB75)),
+    Health(Color(0xFF287D69), Color(0xFF1E6957), Color(0xFF80D6BD)),
+    Control(Color(0xFF397EAB), Color(0xFF28648C), Color(0xFF8FCAF5)),
+    Creation(Color(0xFF9C639E), Color(0xFF844D87), Color(0xFFDEAAE0));
+
+    fun ink(dark: Boolean) = if (dark) night else light
+    fun foreground(dark: Boolean) = if (dark) night else text
+}
+
 /** Shared visual roles for the shell, widgets and generated screens. */
 internal object AlphaStyle {
+    val voiceGlow = Color(0xFFA7A8F5)
+    val voiceGlowDark = Color(0xFF7479D5)
+    val composer = RoundedCornerShape(28.dp)
     val light = AlphaColors(
-        canvas = Color(0xFFFAF8F6), card = Color(0xFFFFFFFF), line = Color(0xFFDFDDE4), stage = Color(0xFFF2F1F6), bubble = Color(0xFFE5E4F7),
-        ink = Color(0xFF191921), muted = Color(0xFF545565), accent = Color(0xFF4E52CC), onAccent = Color(0xFFFFFFFF), accentSoft = Color(0xFFEBEAFC),
+        canvas = Color(0xFFF7F6F2), card = Color(0xFFFFFFFF), line = Color(0xFFDFDDE4), stage = Color(0xFFF2F1F6), bubble = Color(0xFFE5E4F7),
+        ink = Color(0xFF20232B), muted = Color(0xFF626670), accent = ResonanceContext.Chat.ink(false), onAccent = Color(0xFFFFFFFF), accentSoft = Color(0xFFEBEAFC),
         error = Color(0xFFBA1A1A), onError = Color(0xFFFFFFFF), errorSoft = Color(0xFFFFDAD6), onErrorSoft = Color(0xFF93000A),
         success = AlphaTone(Color(0xFF19743C), Color(0xFFCFEFD8), Color(0xFF174E2D)),
         warning = AlphaTone(Color(0xFF835400), Color(0xFFFFE9BF), Color(0xFF693B10)),
         dot = Color(0xFFCCCBD7),
     )
     val dark = AlphaColors(
-        canvas = Color(0xFF16161D), card = Color(0xFF20212A), line = Color(0xFF3C3D4B), stage = Color(0xFF292A36), bubble = Color(0xFF34355B),
-        ink = Color(0xFFF5F4FA), muted = Color(0xFFBCBCCA), accent = Color(0xFFB1B3FF), onAccent = Color(0xFF181942), accentSoft = Color(0xFF30315B),
+        canvas = Color(0xFF15171D), card = Color(0xFF20232C), line = Color(0xFF3C3D4B), stage = Color(0xFF292A36), bubble = Color(0xFF34355B),
+        ink = Color(0xFFF1F1F5), muted = Color(0xFFBCBCCA), accent = ResonanceContext.Chat.ink(true), onAccent = Color(0xFF181942), accentSoft = Color(0xFF30315B),
         error = Color(0xFFFFB4AB), onError = Color(0xFF690005), errorSoft = Color(0xFF93000A), onErrorSoft = Color(0xFFFFDAD6),
         success = AlphaTone(Color(0xFF8ADEA4), Color(0xFF1A462B), Color(0xFFCFEFD8)),
         warning = AlphaTone(Color(0xFFFFB957), Color(0xFF4C3314), Color(0xFFFFE9BF)),
@@ -232,8 +246,7 @@ internal val RussianHyphenation = TextStyle(hyphens = Hyphens.Auto, localeList =
 /** The activity configuration reflects Alphy's appearance preference. */
 @Composable
 fun AlphaTheme(content: @Composable () -> Unit) {
-    val fonts = LocalFontFamilyResolver.current
-    remember(fonts) { DrawingFont.load(fonts) }
+    DrawingFont.load(LocalFontFamilyResolver.current)
     MaterialExpressiveTheme(colorScheme = alphaColorScheme(isSystemInDarkTheme()), motionScheme = MotionScheme.expressive(),
         shapes = AlphaShapes, typography = AlphaTypography, content = content)
 }

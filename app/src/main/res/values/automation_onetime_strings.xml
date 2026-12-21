@@ -15,7 +15,7 @@
     <string name="automation_test_calendar">Календарь %1$s</string>
     <string name="automation_test_calendar_empty">Событий в выбранном периоде нет.</string>
     <string name="automation_test_calendar_limit">Показаны первые 50 событий выбранного периода.</string>
-    <string name="automation_test_event">%1$s · %2$s — %3$s</string>
+    <string name="automation_test_event" translatable="false">%1$s · %2$s — %3$s</string>
     <string name="automation_test_notification">Уведомление Alphy: %1$s</string>
     <string name="automation_test_link">Открыть ссылку: %1$s</string>
     <string name="automation_test_app">Открыть приложение: %1$s</string>

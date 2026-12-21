@@ -358,8 +358,10 @@ def identity(apks=True):
     paths = {ROOT / os.fsdecode(name) for name in listed.split(b"\0") if name}
     # Android packages assets from app/src even when Git ignores them.
     paths.update((ROOT / "app/src").rglob("*"))
+    paths.update((ROOT / "generated-controls/src").rglob("*"))
     paths = sorted(path for path in paths if path.is_file() and "__pycache__" not in path.parts)
-    paths += [ROOT / "app/build.gradle.kts", ROOT / "docs/parity/compose-coverage.json", SCENARIOS]
+    paths += [ROOT / "app/build.gradle.kts", ROOT / "generated-controls/build.gradle.kts",
+              ROOT / "build.gradle.kts", ROOT / "settings.gradle.kts", ROOT / "docs/parity/compose-coverage.json", SCENARIOS]
     files = {str(path.relative_to(ROOT)): digest(path) for path in paths}
     aggregate = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
     tested = {"revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, env=child_environment()).strip(),

@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ActivityScenario
 import com.alpha.assistant.CloudTestActivity
+import com.alpha.assistant.R
 import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.ChatProvider
 import com.alpha.assistant.cloud.ChatToolReply
@@ -42,6 +43,12 @@ import com.alpha.assistant.ui.TemplateTalk.Companion.SCREEN_BRIEF
 import com.alpha.assistant.ui.TemplateTalk.Companion.SCREEN_REQUEST
 import com.alpha.assistant.ui.TemplateTalk.Companion.SCREEN_TEXT
 import com.alpha.assistant.voice.FakeLiveAudio
+import com.alpha.assistant.voice.LiveAudio
+import com.alpha.assistant.voice.AndroidLiveAudio
+import com.alpha.assistant.voice.SileroVoice
+import com.alpha.assistant.voice.SileroSpeaker
+import com.alpha.assistant.voice.LIVE_RATE
+import com.alpha.assistant.voice.outputChunk
 import com.alpha.assistant.voice.FakeLiveTransport
 import com.alpha.assistant.voice.LIVE_STARTED
 import com.alpha.assistant.voice.LivePhase
@@ -72,6 +79,61 @@ class StageTemplateWorkflowTest {
     private val ship get() = shipTemplate()
     private val prompt get() = AppFilePrompt.load(fixture.context)
     @After fun remove() = shell.remove()
+
+    /** The scripted socket carries locally synthesized speech. Android owns the playback queue and its meter. */
+    @Test fun aLessonRemainsInteractiveAcrossNativePlaybackAndAnInterruption() {
+        val audio = AndroidLiveAudio(fixture.context)
+        val samples = SileroVoice(fixture.context).use { voice ->
+            val chunks = mutableListOf<ShortArray>()
+            voice.synthesize(checkNotNull(voice.input(SHIP_CAPTION)), SileroSpeaker.XENIA) { pcm ->
+                // The test socket expects 16 kHz. Average each 24 kHz group of three into two frames.
+                chunks += ShortArray(pcm.size / 3 * 2) { i ->
+                    val j = i / 2 * 3
+                    val value = (2 * pcm[j + (i % 2) * 2] + pcm[j + 1]) / 3
+                    (value.coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
+                }
+            }
+            chunks.fold(ShortArray(0)) { all, chunk -> all + chunk }
+        }
+        assertTrue(samples.size > LIVE_RATE * 2)
+        val second = samples.size + LIVE_RATE
+        val explanation = "Сталь плотнее воды"
+        val nail = """
+            s4 = polygon([129, 133, 171, 133, 171, 140, 155, 140, 155, 194, 150, 207, 145, 194, 145, 140, 129, 140], "ink", visible=$/v == "$NAIL")
+            s5 = text(150, 50, "$explanation", "ink", 14, visible=$/v == "$NAIL")
+        """.trimIndent()
+        val comparison = ship.replace("caption = ", "$nail\ncaption = ")
+        shell.live(TemplateTalk(AgentScriptProvider(comparison)), audio = audio) { scenario, model, _ ->
+            robot.waitFor(robot.text(R.string.live_voice_listening))
+            robot.captureStep("lesson-ready")
+            socket.say(SCREEN_REQUEST, "d1", 100)
+            socket.emit(outputChunk(samples + ShortArray(LIVE_RATE) + samples))
+            robot.waitUntil { audio.playbackAudible }
+            val app = shell.shown(model)
+            robot.waitUntil { robot.composedTextIn(scenario, STAGE, SHIP_CAPTION) }
+            robot.waitUntil { audio.playbackAudible && robot.find(robot.text(R.string.live_voice_speaking)) != null }
+            assertTrue("The lesson must appear before the pause", audio.playedFrames() < samples.size)
+            val dir = java.io.File(fixture.context.getExternalFilesDir(null), "resonance").apply { mkdirs() }
+            robot.saveScreen(java.io.File(dir, "lesson-narrated.png"))
+            robot.waitUntil { audio.playedFrames() >= samples.size + LIVE_RATE / 5 && !audio.playbackAudible }
+            assertTrue(audio.playbackActive)
+            robot.waitUntil { robot.find(robot.text(R.string.res_voice_paused)) != null && !audio.playbackAudible }
+            assertTrue("The silence belongs to the current utterance", audio.playedFrames() < second)
+            robot.saveScreen(java.io.File(dir, "lesson-pause.png"))
+            robot.waitUntil { audio.playedFrames() > second && audio.playbackAudible }
+            robot.click(robot.text(R.string.res_voice_interrupt))
+            robot.waitUntil { !audio.playbackActive && !audio.playbackAudible }
+            assertTrue(model.liveVoice.active)
+            assertEquals(app.id, model.stageToolId)
+            robot.click(NAIL)
+            robot.waitUntil { shipSubject(shell.stored(model, app.id)) == NAIL }
+            robot.waitUntil { drew(scenario, explanation) && !drew(scenario, SHIP_AIR) }
+            robot.captureStep("lesson-interrupted")
+            robot.click(robot.text(R.string.live_voice_end))
+            robot.waitUntil { !model.liveVoice.active }
+            assertTrue(shell.messages(model).any { it.toolId == app.id })
+        }
+    }
 
     @Test fun aSpokenExplainScreenIsAStoredTemplate() {
         val talk = TemplateTalk(AgentScriptProvider(ship))
@@ -486,7 +548,7 @@ internal class TemplateShell(private val fixture: ShellFixture, private val robo
      * of each operation in their order, each as name or name:detail. [observe] gets each phase after the list, on the thread that marks it.
      * [audio] is the speaker and the microphone of the mode.
      */
-    fun live(talk: ChatProvider, observe: (String) -> Unit = {}, audio: FakeLiveAudio = FakeLiveAudio(),
+    fun live(talk: ChatProvider, observe: (String) -> Unit = {}, audio: LiveAudio = FakeLiveAudio(),
         test: (ActivityScenario<CloudTestActivity>, ShellViewModel, List<String>) -> Unit) =
         withPlanStep(fixture.context, AiProvider.OPENAI, true) {
             fixture.install(chat = talk, liveVoice = fixture.liveVoice(socket, audio))

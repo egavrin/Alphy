@@ -50,10 +50,11 @@ import com.alpha.assistant.ui.SettingsPanel
 @Composable
 internal fun MemoryScreen(
     state: MemoryPageState,
-    onExit: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onExit: (() -> Unit)? = null,
     settingsPage: Boolean = false,
     profile: (@Composable () -> Unit)? = null,
+    ask: ((MemoryFact?) -> Unit)? = null,
 ) {
     LifecycleResumeEffect(state) {
         state.refresh()
@@ -62,7 +63,11 @@ internal fun MemoryScreen(
     val scroll = rememberLazyListState()
     val draft = state.draft
     BackHandler(enabled = draft != null || state.deleteTarget != null || state.busy) {
-        if (state.deleteTarget != null) state.cancelDelete() else state.cancelEditor()
+        when {
+            state.importing -> state.cancelImport()
+            state.deleteTarget != null -> state.cancelDelete()
+            else -> state.cancelEditor()
+        }
     }
 
     BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -77,6 +82,8 @@ internal fun MemoryScreen(
                     }
                 } else MemoryEditor(draft, state)
             }
+        } else if (ask != null) {
+            MemoryLibrary(state, ask, scroll)
         } else {
             val facts = state.facts
             LazyColumn(
@@ -133,7 +140,12 @@ internal fun MemoryScreen(
         AlertDialog(
             onDismissRequest = state::cancelDelete,
             title = { Text(stringResource(R.string.memory_delete_title)) },
-            text = { Text(fact.text, style = AlphaStyle.readingBody, maxLines = 4, overflow = TextOverflow.Ellipsis) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(fact.text, style = AlphaStyle.readingBody, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.res_delete_effect))
+                }
+            },
             confirmButton = {
                 TextButton(onClick = state::confirmDelete, enabled = !state.busy) {
                     Text(stringResource(R.string.memory_delete), color = MaterialTheme.colorScheme.error)
@@ -178,16 +190,27 @@ private fun MemoryFactAction(label: Int, accessibleLabel: Int, number: Int, enab
 private fun MemoryEditor(draft: MemoryDraft, state: MemoryPageState) {
     val issue = state.draftIssue
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SettingsHeading(if (draft.original == null) R.string.memory_add else R.string.memory_edit_title, MaterialTheme.typography.titleLarge)
+        val title = when {
+            draft.original != null -> R.string.res_edit_record
+            draft.file != null -> R.string.res_file_preview
+            else -> R.string.res_new_record
+        }
+        SettingsHeading(title, AlphaStyle.readingTitle)
+        draft.file?.let {
+            Text(it.name, style = AlphaStyle.heading)
+            if (draft.original == null) Text(stringResource(R.string.res_import_review))
+        }
         AlphaField(
             value = draft.text,
             onValueChange = state::changeDraft,
             modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.memory_text)) },
+            label = { Text(stringResource(if (draft.file == null) R.string.memory_text else R.string.res_document_summary)) },
             enabled = !state.busy,
             minLines = 3,
             maxLines = 6,
         )
+        MemoryKindMenu(draft.kind, state::changeKind, enabled = !state.busy, allowDocument = draft.file != null)
+        if (draft.kind == MemoryKind.HEALTH) Text(stringResource(R.string.res_health_note), style = AlphaStyle.small)
         if (state.saveFailed) MemoryNotice(R.string.memory_save_failed)
         when (issue) {
             MemoryRejection.STALE_REVISION -> {
@@ -219,12 +242,15 @@ private fun MemoryEditor(draft: MemoryDraft, state: MemoryPageState) {
 }
 
 @Composable
-private fun MemoryNotice(label: Int) {
-    Text(stringResource(label), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
+internal fun MemoryNotice(label: Int) {
+    val neutral = label == R.string.res_import_success || label == R.string.res_export_done ||
+        label == R.string.res_search_stopped || label == R.string.res_local_empty
+    Text(stringResource(label), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        color = if (neutral) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
 }
 
 @Composable
-private fun MemoryLoadFailure(state: MemoryPageState) {
+internal fun MemoryLoadFailure(state: MemoryPageState) {
     Column {
         MemoryNotice(R.string.memory_load_failed)
         TextButton(onClick = state::refresh, enabled = !state.busy) { Text(stringResource(R.string.memory_retry)) }

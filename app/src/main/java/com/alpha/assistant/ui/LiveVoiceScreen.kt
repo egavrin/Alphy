@@ -1,6 +1,5 @@
 package com.alpha.assistant.ui
 
-import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -9,14 +8,11 @@ import android.content.IntentFilter
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -26,18 +22,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigationevent.NavigationEventDispatcher
@@ -49,9 +40,6 @@ import com.alpha.assistant.agent.AgentRunBar
 import com.alpha.assistant.data.Conversation
 import com.alpha.assistant.tools.MiniAppActionDialogs
 import com.alpha.assistant.tools.MiniAppActions
-import com.alpha.assistant.voice.LivePhase
-import com.alpha.assistant.voice.VoiceEngine
-import kotlinx.coroutines.flow.collectLatest
 
 /** Implementation choice: a launch can return without a pause (a granted permission, or a failed startActivity), so it lapses. */
 private const val EXPECTATION_MS = 5_000L
@@ -105,11 +93,7 @@ internal fun ShellViewModel.ownsLiveVoice(activity: Activity?): Boolean = liveVo
     }
 }
 
-/**
- * The voice mode screen (spec 5.2, plan D): the stage with the app of the talk, and the strip with the status and a composer row with
- * «+», the field, the microphone, and ✕. The full chat shows it over the chat. [compact] makes the composer one row for the assistant
- * sheet (spec 5.11.3). [onEnd] ends the mode, and ✕ and Back call it. [aboveComposer] is the screen context of the sheet.
- */
+/** Keep a single voice session and conversation when the user types or opens a generated activity. */
 @Composable internal fun LiveVoiceLayer(model: ShellViewModel, chat: Conversation?, compact: Boolean, openTool: (String) -> Unit,
     openAutomation: (String) -> Unit, settings: () -> Unit, onEnd: () -> Unit, aboveComposer: @Composable () -> Unit = {}) {
     val end by rememberUpdatedState(onEnd)
@@ -128,34 +112,17 @@ internal fun ShellViewModel.ownsLiveVoice(activity: Activity?): Boolean = liveVo
     val title = stringResource(R.string.live_voice)
     // The pane covers the chat, so the chat under it is out of the accessibility tree.
     Surface(Modifier.fillMaxSize().testTag("live_voice_layer").semantics { paneTitle = title }) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            AgentRunBar(model.agent)
-            DialogueStage(model, chat, cardActions, openTool, openAutomation, settings, Modifier.weight(1f))
-            aboveComposer()
-            DialogueStrip(model, compact, onEnd, { contextOpen = true }, settings) { anchor = it }
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+            val short = compact || maxHeight < 420.dp
+            Column(Modifier.fillMaxSize()) {
+                AgentRunBar(model.agent)
+                if (!short) VoiceHeading(model)
+                DialogueStage(model, chat, cardActions, openTool, openAutomation, settings, Modifier.weight(1f))
+                aboveComposer()
+                DialogueStrip(model, short, onEnd, { contextOpen = true }, settings) { anchor = it }
+            }
         }
     }
     MiniAppActionDialogs(model.tools, cardActions)
     if (contextOpen) ReviewedContextDialog(model, anchor) { contextOpen = false }
-}
-
-/**
- * The Alphy character (spec 5.2.2). Its scale and glow follow the microphone level, and they pulse while Alphy speaks.
- * Implementation choice: one image for both poses. The status line and the motion show the phase. With reduced motion it is still.
- */
-@Composable internal fun AlphyCharacter(voice: VoiceEngine, size: Dp, modifier: Modifier = Modifier) {
-    val level = remember { Animatable(0f) }
-    val glow = MaterialTheme.colorScheme.primary
-    LaunchedEffect(voice) {
-        if (!ValueAnimator.areAnimatorsEnabled()) return@LaunchedEffect
-        // shortcut: the playback level is not measured (LiveAudio has none), so a fixed pulse stands for Alphy's voice.
-        snapshotFlow { voice.level.takeUnless { voice.phase == LivePhase.SPEAKING } }.collectLatest { target ->
-            if (target != null) level.animateTo(target, tween(120))
-            else while (true) { level.animateTo(0.6f, tween(600)); level.animateTo(0.2f, tween(600)) }
-        }
-    }
-    // The level is read in the draw and layer blocks, so a new level redraws without a recomposition.
-    Image(painterResource(R.drawable.alphy_welcome), contentDescription = null, modifier = modifier.size(size)
-        .drawBehind { drawCircle(glow.copy(alpha = 0.12f + 0.4f * level.value), radius = this.size.minDimension * (0.45f + 0.15f * level.value)) }
-        .graphicsLayer { val scale = 1f + 0.1f * level.value; scaleX = scale; scaleY = scale })
 }

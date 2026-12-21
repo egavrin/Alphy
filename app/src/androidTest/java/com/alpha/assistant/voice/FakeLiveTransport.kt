@@ -35,7 +35,7 @@ internal const val SILENT_SAMPLE: Short = 100
 /** 100 ms of the near-silent audio that GPT-Live streams between replies (ruling R24). */
 internal fun silentAudio() = outputChunk(ShortArray(LIVE_RATE / 10) { (if (it % 2 == 0) SILENT_SAMPLE else -SILENT_SAMPLE).toShort() })
 /** An output chunk has the PCM16 encoding of an input append, which `audioIsBase64LittleEndian` pins. */
-private fun outputChunk(samples: ShortArray) = JSONObject().put("type", "session.output_audio.delta")
+internal fun outputChunk(samples: ShortArray) = JSONObject().put("type", "session.output_audio.delta")
     .put("delta", JSONObject(LiveProtocol.audio(samples)).getString("audio")).toString()
 private fun liveTranscript(type: String, delta: String, startMs: Long, endMs: Long, eventId: String?) =
     JSONObject().put("type", type).put("delta", delta).put("start_ms", startMs).put("end_ms", endMs).apply { eventId?.let { put("event_id", it) } }.toString()

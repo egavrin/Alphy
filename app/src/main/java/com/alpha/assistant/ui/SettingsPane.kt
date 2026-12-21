@@ -112,7 +112,7 @@ internal enum class SettingsSection(@StringRes val label: Int, val glyph: Glyph)
     Access(R.string.access, Glyph.Shield),
     Health(R.string.health_title, Glyph.Bolt),
     Memory(R.string.memory_title, Glyph.Notebook),
-    Interests(R.string.interests_title, Glyph.Spark),
+    Interests(R.string.interests_title, Glyph.Heart),
     Updates(R.string.update_title, Glyph.Refresh),
     Licenses(R.string.settings_licenses, Glyph.Info),
 }

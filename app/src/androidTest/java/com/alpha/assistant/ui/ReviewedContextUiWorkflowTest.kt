@@ -55,9 +55,9 @@ class ReviewedContextUiWorkflowTest {
         fixture.install()
         try {
             fixture.launch().use { scenario ->
-                val supported = "Выберите JPEG, PNG, GIF, WebP или текст UTF-8 до 8000 символов."
+                val supported = robot.text(R.string.context_file_limit)
                 fun rejectFile(uri: Uri) {
-                    pick("Файл", Intent.ACTION_OPEN_DOCUMENT, uri)
+                    pick(robot.text(R.string.context_file), Intent.ACTION_OPEN_DOCUMENT, uri)
                     waitFor(supported)
                     assertEquals(original, fixture.store.load().newDraft)
                 }
@@ -73,44 +73,45 @@ class ReviewedContextUiWorkflowTest {
                     }
                     assertEquals(original, fixture.store.load().newDraft)
                 }
-                click("Добавить контекст")
-                click("Камера")
-                waitFor("Открыть камеру")
-                click("К источникам")
-                click("Календарь")
-                waitFor("Календарь · только чтение")
-                click("К источникам")
-                rejectFile(document("pdf", "application/pdf", "%PDF-1.4".toByteArray()))
-                cancelPick("Фото", MediaStore.ACTION_PICK_IMAGES)
+                click(robot.text(R.string.composer_add_context))
+                click(robot.text(R.string.context_camera))
+                waitFor(robot.text(R.string.context_camera_open))
+                click(robot.text(R.string.context_back_to_sources))
+                click(robot.text(R.string.context_calendar))
+                waitFor(robot.text(R.string.context_calendar_read_only))
+                click(robot.text(R.string.context_back_to_sources))
+                rejectFile(document("zip", "application/zip", byteArrayOf(1, 2, 3)))
+                cancelPick(robot.text(R.string.context_photo), MediaStore.ACTION_PICK_IMAGES)
                 rejectFile(document("txt", "text/plain", byteArrayOf(0xc3.toByte(), 0x28)))
-                cancelPick("Файл", Intent.ACTION_OPEN_DOCUMENT)
+                cancelPick(robot.text(R.string.context_file), Intent.ACTION_OPEN_DOCUMENT)
                 rejectFile(document("txt", "text/plain", tooLong))
-                cancelPick("Файл", Intent.ACTION_OPEN_DOCUMENT)
+                cancelPick(robot.text(R.string.context_file), Intent.ACTION_OPEN_DOCUMENT)
 
                 val valid = document("txt", "text/plain", limit.toByteArray())
-                pick("Файл", Intent.ACTION_OPEN_DOCUMENT, valid) { fixture.model!!.editDraft(other) }
-                waitFor("Черновик изменился. Откройте добавление контекста в нужном чате ещё раз.")
+                pick(robot.text(R.string.context_file), Intent.ACTION_OPEN_DOCUMENT, valid) { fixture.model!!.editDraft(other) }
+                waitFor(robot.text(R.string.context_draft_changed))
                 waitUntil { fixture.store.load().newDraft == other }
-                click("Отмена")
+                click(robot.text(R.string.cancel))
                 scenario.onActivity { fixture.model!!.editDraft(original) }
 
-                click("Добавить контекст")
-                pick("Файл", Intent.ACTION_OPEN_DOCUMENT, valid)
-                assertEquals(limit, field("Выбранный текст · до 8000 символов").text.toString())
+                click(robot.text(R.string.composer_add_context))
+                pick(robot.text(R.string.context_file), Intent.ACTION_OPEN_DOCUMENT, valid)
+                assertEquals(limit, field(robot.text(R.string.context_text_label)).text.toString())
                 assertEquals(original, fixture.store.load().newDraft)
-                click("Отмена")
+                click(robot.text(R.string.cancel))
                 assertEquals(original, fixture.store.load().newDraft)
 
-                click("Добавить контекст")
-                pick("Файл", Intent.ACTION_OPEN_DOCUMENT, valid)
+                click(robot.text(R.string.composer_add_context))
+                pick(robot.text(R.string.context_file), Intent.ACTION_OPEN_DOCUMENT, valid)
                 val excerpt = "Фрагмент для проверки"
-                edit("Выбранный текст · до 8000 символов", excerpt)
-                waitFor("${excerpt.length} / 8000 · проверьте и при необходимости сократите текст")
-                click("Прикрепить проверенный текст")
+                edit(robot.text(R.string.context_text_label), excerpt)
+                waitFor(robot.text(R.string.context_text_count_review, excerpt.length))
+                click(robot.text(R.string.context_text_attach))
                 waitUntil { fixture.store.load().newDraft.attachments.size == 1 }
                 val reviewed = fixture.store.load().newDraft
                 assertEquals(original, reviewed.copy(attachments = emptyList()))
                 assertEquals(excerpt, reviewed.attachments.single().contextText)
+                waitFor(robot.text(R.string.res_send_attached, checkNotNull(fixture.model?.accountProvider).displayName))
 
                 click(robot.text(R.string.composer_add_context))
                 waitFor(robot.text(R.string.context_title))
@@ -118,6 +119,51 @@ class ReviewedContextUiWorkflowTest {
                 assertNull(find(diagnostics.freshRoot(), robot.text(R.string.context_automation)))
                 click(robot.text(R.string.cancel))
                 assertEquals(reviewed, fixture.store.load().newDraft)
+                assertEquals(0, fixture.provider.calls)
+            }
+        } finally {
+            documents.forEach { resolver.delete(it, null, null) }
+            fixture.remove()
+        }
+    }
+
+    @Test fun pickingAPdfFromFilesOffersLocalReviewAndNeverUploadsOrLosesTheChatDraft() {
+        val fixture = ShellFixture("file-to-memory")
+        val draft = Draft("Question to keep")
+        val resolver = fixture.context.contentResolver
+        val documents = mutableListOf<Uri>()
+        fun choosePdf(bytes: ByteArray) {
+            val uri = checkNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, "Reading-" + UUID.randomUUID() + ".pdf")
+                put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
+            }))
+            documents += uri
+            checkNotNull(resolver.openOutputStream(uri)).use { it.write(bytes) }
+            click(robot.text(R.string.composer_add_context))
+            pick(robot.text(R.string.context_file), Intent.ACTION_OPEN_DOCUMENT, uri)
+            waitFor(robot.text(R.string.res_private_file))
+            assertEquals(draft, fixture.store.load().newDraft)
+        }
+        try {
+            fixture.store.saveNewDraft(draft)
+            fixture.install()
+            fixture.launch().use { scenario ->
+                choosePdf("%PDF-1.4".toByteArray())
+                click(robot.text(R.string.res_review_file))
+                robot.waitFor(robot.text(R.string.res_import_unreadable))
+                assertNull(fixture.model!!.memoryPage.draft)
+                click(robot.text(R.string.res_assistant))
+                choosePdf(instrumentation.context.assets.open("memory/Workshop.pdf").use { it.readBytes() })
+                scenario.recreate()
+                click(robot.text(R.string.res_review_file))
+                robot.waitFor(robot.text(R.string.res_import_review))
+                robot.reveal(robot.text(R.string.memory_cancel))
+                click(robot.text(R.string.memory_cancel))
+                click(robot.text(R.string.memory_discard))
+                click(robot.text(R.string.res_assistant))
+                assertEquals(draft.text, robot.field(robot.text(R.string.composer_label)).text.toString())
+                assertEquals(draft, fixture.store.load().newDraft)
+                assertTrue(fixture.model!!.memoryStore.list().isEmpty())
                 assertEquals(0, fixture.provider.calls)
             }
         } finally {
@@ -166,32 +212,33 @@ class ReviewedContextUiWorkflowTest {
         }, store, keys, legacy = isolatedLegacyKeys(app), models = isolatedModels(app), imageStore = ISOLATED_IMAGES, voiceStore = ISOLATED_VOICE).openSeededChat(store) }
         try {
             ActivityScenario.launch(CloudTestActivity::class.java).use { scenario ->
-                val menu = Rect().also { waitFor("Меню").getBoundsInScreen(it) }
+                val menu = Rect().also { waitFor(robot.text(R.string.menu)).getBoundsInScreen(it) }
                 val identity = Rect().also { waitFor("Alphy").getBoundsInScreen(it) }
-                assertTrue("Menu is on the first row at the left", menu.left < identity.left && menu.top < identity.bottom)
-                click("Добавить контекст")
-                click("Вставить текст")
-                edit("Выбранный текст · до 8000 символов", "Explicitly selected note content")
+                assertTrue("The menu shares the header with Alphy", identity.right <= menu.left && menu.top < identity.bottom && menu.bottom > identity.top)
+                click(robot.text(R.string.composer_add_context))
+                click(robot.text(R.string.context_paste))
+                edit(robot.text(R.string.context_text_label), "Explicitly selected note content")
                 scenario.recreate()
-                assertEquals("Explicitly selected note content", field("Выбранный текст · до 8000 символов").text.toString())
-                click("Прикрепить проверенный текст")
+                assertEquals("Explicitly selected note content", field(robot.text(R.string.context_text_label)).text.toString())
+                click(robot.text(R.string.context_text_attach))
                 waitUntil { store.load().conversations.single { it.id == chat.id }.draft.attachments.size == 2 }
                 val reviewed = store.load().conversations.single { it.id == chat.id }.draft
                 assertEquals(original.id, reviewed.id)
                 assertEquals(original.text, reviewed.text)
                 assertEquals(original.attachments.single(), reviewed.attachments.first())
                 assertEquals("Explicitly selected note content", reviewed.attachments.last().contextText)
-                click("Добавить контекст"); click("Отмена")
+                click(robot.text(R.string.composer_add_context)); click(robot.text(R.string.cancel))
                 assertEquals(reviewed, store.load().conversations.single { it.id == chat.id }.draft)
                 val note = "Text selected for my note"
                 val message = robot.find(note)?.takeIf { it.isVisibleToUser } ?: robot.reveal(note)
                 val actions = generateSequence(message) { it.parent }.first { it.isLongClickable }
                 assertTrue(actions.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK))
-                click("Выбрать текст для заметки"); waitFor("Передать выбранный текст в заметки"); click("Закрыть")
+                click(robot.text(R.string.chat_message_note)); waitFor(robot.text(R.string.res_share_note_title)); click(robot.text(R.string.tool_dialog_close))
                 assertEquals(reviewed, store.load().conversations.single { it.id == chat.id }.draft)
                 robot.openDrawer(scenario); robot.click(robot.text(R.string.settings)); robot.awaitDrawerClosed(scenario)
                 robot.reveal(robot.text(R.string.access)); robot.click(robot.text(R.string.access))
-                robot.reveal(robot.text(R.string.access_calendar))
+                robot.waitFor(robot.text(R.string.access_intro))
+                robot.reveal(robot.text(R.string.access_calendar), forward = null)
                 assertEquals(reviewed, store.load().conversations.single { it.id == chat.id }.draft)
                 assertEquals(0, sends)
                 val evidence = File(context.getExternalFilesDir(null), "reviewed-context-evidence").apply { mkdirs() }

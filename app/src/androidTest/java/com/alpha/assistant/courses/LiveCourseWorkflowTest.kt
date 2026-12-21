@@ -130,6 +130,7 @@ class LiveCourseWorkflowTest {
                         row.put("result", "received")
                     } catch (failure: CloudFailure) {
                         row.put("result", failure.code)
+                        failure.shape?.let { row.put("rule", it.rule).put("path", it.path) }
                         throw failure
                     } finally {
                         val output = completed ?: fragments.toString()
@@ -153,6 +154,9 @@ class LiveCourseWorkflowTest {
                     synchronized(report) {
                         val decision = (0 until events.length()).map { events.getJSONObject(it) }
                             .firstOrNull { it.optString("stage") == "DECISION" }
+                        check(decision == null || decision.optString("result") == "received") {
+                            "Chat failed before the outline. ${decision?.optString("result")} ${decision?.optString("rule")}"
+                        }
                         val outcome = decision?.optString("response")?.let { runCatching { JSONObject(it) }.getOrNull() }
                         check(outcome == null || outcome.optString("tool") == "prepare_course") {
                             "Chat did not authorize a course: ${outcome?.optString("kind")}"
@@ -220,11 +224,19 @@ class LiveCourseWorkflowTest {
                             .put("until_next_ready_ms", SystemClock.elapsedRealtime() - eligibleAt))
                     }
                     if (!baseline && index != 0 && exercise == null) recordReadiness(visibleAt)
+                    val label = when {
+                        rectangleWorkflow && index == 0 -> input.getString("control")
+                        moonWorkflow && index < 2 -> if (index == 0) "Speed" else "Orbit radius"
+                        else -> null
+                    }
+                    if (label != null) robot.waitUntil {
+                        check(robot.find(robot.text(R.string.tool_live_input_unavailable)) == null)
+                        robot.find(label)?.isVisibleToUser == true
+                    }
                     screenshot("slide-${index + 1}")
-                    if (moonWorkflow && index < 2 || rectangleWorkflow && index == 0) {
+                    if (label != null) {
                         val proof = JSONObject()
                         val checker = CanvasLiveChecks(robot, proof) { screenshot("slide-${index + 1}-$it") }
-                        val label = if (rectangleWorkflow) input.getString("control") else if (index == 0) "Speed" else "Orbit radius"
                         val scene = if (rectangleWorkflow) input.getString("scene") else "Orbit illustration"
                         val progress = checkNotNull(store.course(course.id)).progress
                         val accepted = checker.slider(label, scene, expandsHorizontally = rectangleWorkflow)

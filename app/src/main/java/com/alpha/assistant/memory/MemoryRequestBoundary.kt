@@ -17,7 +17,9 @@ internal enum class MemoryProvenance {
 }
 
 /** An opaque set of fact revisions for one active request. */
-internal sealed interface MemoryRequestSelection
+internal sealed interface MemoryRequestSelection {
+    val recordIds: List<String>
+}
 
 internal class MemoryRequestFacts(
     val texts: List<String>,

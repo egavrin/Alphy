@@ -15,6 +15,9 @@ import org.junit.Test
 class MiniAppHostLanguageWorkflowTest {
     private val robot = ShellRobot("mini-app-host-language")
 
+    @Test fun aRussianAppKeepsItsOwnControlsInAnEnglishInterface() =
+        hostText("ru", "Шаги", "На этой странице нет записей", "Далее: Шаги")
+
     @Test fun anEnglishAppShowsEnglishHostText() = hostText("en", "Steps", "No records yet", "Next: Steps")
 
     // Failure case: an Italian app showed English host text, and its live-input messages in Russian.
@@ -55,7 +58,7 @@ class MiniAppHostLanguageWorkflowTest {
         {"type":"pager","text":"$steps","bind":"page","action":"page","children":[
             {"type":"text","text":"1"},{"type":"text","text":"2"}]}]}""", JSONObject().put("notes", org.json.JSONArray()).put("page", 0), empty, next)
 
-    /** Shows the app in this language, waits for each text, and finds no Russian host text. */
+    /** Match the requested language even when the shell uses a different one. */
     private fun hostText(language: String, ui: String, state: JSONObject, vararg texts: String) {
         val fixture = ShellFixture("host-language")
         try {
@@ -71,7 +74,8 @@ class MiniAppHostLanguageWorkflowTest {
                     }
                 }
                 texts.forEach { robot.waitFor(it) }
-                assertFalse(robot.texts().toString(), robot.texts().any { Regex("\\p{IsCyrillic}").containsMatchIn(it) })
+                if (language == "ru") assertFalse(robot.texts().any { it == "No records yet" || it.startsWith("Next") })
+                else assertFalse(robot.texts().toString(), robot.texts().any { Regex("\\p{IsCyrillic}").containsMatchIn(it) })
             }
         } finally { fixture.remove() }
     }

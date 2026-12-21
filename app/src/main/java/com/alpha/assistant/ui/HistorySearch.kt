@@ -3,6 +3,7 @@ package com.alpha.assistant.ui
 import android.content.Context
 import com.alpha.assistant.data.ShellStore
 import com.alpha.assistant.data.Conversation
+import com.alpha.assistant.data.MessageProvenance
 import com.alpha.assistant.semantic.SemanticIndex
 import com.alpha.assistant.semantic.SemanticRecord
 import com.alpha.assistant.semantic.semanticRevision
@@ -53,7 +54,7 @@ internal class HistorySearch(context: Context, private val store: ShellStore) {
             val draft = chat.composerDraft
             if (draft.text.isNotBlank()) add(record(chat.id, "draft", draft.id, draft.text))
             for (message in chat.messages) {
-                if (message.text.isNotBlank()) add(record(chat.id, "message", message.id, message.text))
+                if (message.provenance != MessageProvenance.MEMORY_DERIVED && message.text.isNotBlank()) add(record(chat.id, "message", message.id, message.text))
             }
         }
     }
@@ -67,7 +68,7 @@ internal class HistorySearch(context: Context, private val store: ShellStore) {
         val text = when (kind) {
             "title" -> chat.title
             "draft" -> chat.composerDraft.takeIf { it.id == id }?.text
-            "message" -> chat.messages.firstOrNull { it.id == id }?.text
+            "message" -> chat.messages.firstOrNull { it.id == id && it.provenance != MessageProvenance.MEMORY_DERIVED }?.text
             else -> null
         } ?: return null
         return record(chat.id, kind, id, text)

@@ -112,7 +112,7 @@ class SavedCourseShellWorkflowTest {
             val store = checkNotNull(fixture.model).courseStore
             assertEquals(listOf(CourseAnswer.Choice("b")), store.answers(saved.id).map { it.answer })
             robot.diagnostics.capture("restored-final-choice-feedback")
-            robot.click("Завершить")
+            robot.click(robot.text(R.string.course_finish))
             robot.waitFor(robot.text(R.string.course_complete))
             assertEquals(1, store.answers(saved.id).size)
         }

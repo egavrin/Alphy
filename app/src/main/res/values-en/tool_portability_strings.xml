@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_import">Import mini-app</string>
+    <string name="tool_export">Export mini-app</string>
+    <string name="tool_export_contents">The file includes the mini-app definition. It excludes access permissions, device files, and keys.</string>
+    <string name="tool_export_state">Include saved state</string>
+    <string name="tool_export_collections">For a mini-app with separate collections, you can export without saved state.</string>
+    <string name="tool_export_share">Share file</string>
+    <string name="tool_export_failed">Could not prepare the mini-app file.</string>
+    <string name="tool_manual_edit">Edit manually</string>
+    <string name="tool_manual_edit_notice">Edit the JSON definition. When you save, Alphy checks the data and pauses linked automations.</string>
+    <string name="tool_manual_edit_definition">Mini-app definition (JSON)</string>
+    <string name="tool_manual_edit_save">Check and save</string>
+    <string name="tool_manual_edit_size">The definition exceeds the size limit (%1$d KiB).</string>
+    <string name="tool_manual_edit_failed">Could not save changes. Check the JSON and the current mini-app version.</string>
+    <string name="tool_manual_edit_app_file">Edit only appFile. Alphy builds the other fields from appFile.</string>
+</resources>

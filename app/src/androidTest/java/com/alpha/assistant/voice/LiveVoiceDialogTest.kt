@@ -706,7 +706,7 @@ internal class LiveDialog(transport: LiveTransport, endpoints: Endpoints, accoun
         const val LONG_ANSWER = "${LiveProtocol.MARK}Луна — единственный естественный спутник Земли. Она находится примерно в трёхстах восьмидесяти " +
             "четырёх тысячах километров от нас и всегда повёрнута к Земле одной стороной. Приливы и отливы в океанах возникают в основном " +
             "из-за притяжения Луны, а полный цикл её фаз длится около двадцати девяти с половиной суток."
-        const val PROPOSAL = LiveVoiceBridge.PROPOSE + "Таймер, 5 минут." + LiveVoiceBridge.ASK
+        const val PROPOSAL = "Предлагаю: Таймер, 5 минут. Скажи «да», чтобы выполнить, или «нет», чтобы отменить."
         const val STARTED = "Запускаю."
         val MUTES = setOf("session.input_audio.mute", "session.input_audio.unmute")
         val CLAIMS = listOf("поставил", "поставлен", "запустил", "запускаю", "готово")

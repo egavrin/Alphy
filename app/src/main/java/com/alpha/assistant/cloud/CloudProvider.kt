@@ -21,6 +21,7 @@ import com.alpha.assistant.memory.MemoryProvenance
 import com.alpha.assistant.memory.MemoryPurpose
 import com.alpha.assistant.memory.MemoryRequestInvalidatedException
 import com.alpha.assistant.memory.MemoryStore
+import com.alpha.assistant.memory.MemoryRequestSelection
 import com.alpha.assistant.tools.GenerationLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -74,6 +75,8 @@ class ChatDecisionContext internal constructor(
     internal val earlierQueries: List<String> = emptyList(),
     /** The source URLs that this chat already showed, with no fragment: a search puts them after the new ones (spec 7.3). */
     internal val shownUrls: Set<String> = emptySet(),
+    /** A single request can carry only the exact revisions the person reviewed. */
+    internal val reviewedMemory: MemoryRequestSelection? = null,
 ) {
     constructor(originalUserTurn: CloudTurn, cleanHistory: List<CloudTurn>, cleanInstructions: String,
         inputProvenance: MessageProvenance) : this(originalUserTurn, cleanHistory, cleanInstructions, inputProvenance, null)
@@ -771,7 +774,7 @@ class CloudChatProvider internal constructor(
         if (inventory != null) decisionTools.put(discoveryTool(strict = true))
         val decisionChoice = if (decisionTools.length() == 1) JSONObject().put("type", "function")
             .put("function", JSONObject().put("name", SUBMIT_CHAT_DECISION)) else "required"
-        val selection = memory?.let { readChatMemory { it.selectForRequest(current.text, MemoryPurpose.CHAT_ANSWER) } }
+        val selection = decisionContext?.reviewedMemory
         suspend fun admitAnswerBody(input: JSONArray, contextLength: Int): AdmittedChatBody {
             if (memory == null || selection == null) return AdmittedChatBody(completionBody(input), false)
             val coroutine = currentCoroutineContext()
@@ -829,6 +832,8 @@ Use the device plan to change an existing memory record.
 """.trimIndent()
         val devicePlanInstructions = if (!allowDevicePlan) "" else """
 Call prepare_device_plan for a direct request to use supported phone functions or change local records.
+Only this Android device is connected. If the person names another computer or device, explain the limit.
+Never substitute an action on this phone for a request about another device.
 Return one {context,anchor} object per explicitly requested phone action. Copy both fields verbatim from
 the latest request, preserving case, spaces and punctuation. Context is a short continuous clause with the
 action verb. Anchor is a distinct target or argument within that clause. Contexts can repeat or overlap.
@@ -1053,6 +1058,8 @@ The user reviews and approves the plan before any device action.
                     } else if (shape.rule.startsWith("decision.device_steps")) {
                         "For $PREPARE_DEVICE_PLAN, return one {context,anchor} per action. Copy both fields exactly. " +
                             "Repeat a shared verb clause when needed. Give each action a distinct, ordered anchor inside its context."
+                    } else if (shape.rule == "decision.course_topic") {
+                        "Call $PREPARE_COURSE with one topic string. Give only a subject title of 1 to 256 characters on one line."
                     } else if (shape.rule == "decision.clarification_language") {
                         "Keep kind clarify and the same search policy. Write the clarification in English, the language of the short user request."
                     } else if (failure.code == "source_attribution") {

@@ -104,7 +104,10 @@ class ShellLiveVoiceWorkflowTest {
     @Test fun startPreloadsTheSelectedConversation() {
         fixture.store.saveConversation(Conversation("chat", "Чат", 1, 2, messages = listOf(
             // A sent request and its answer, as the chat saves them (ruling R13).
-            Message("m1", "user", "Первый вопрос", 1, "sent"), Message("m2", "assistant", "Первый ответ", 2, "complete"))))
+            Message("m1", "user", "Первый вопрос", 1, "sent"), Message("m2", "assistant", "Первый ответ", 2, "complete"),
+            Message("m3", "user", "Private question", 3, "sent"),
+            Message("m4", "assistant", "PRIVATE_ANSWER", 4, "complete", replyTo = "m3",
+                provenance = com.alpha.assistant.data.MessageProvenance.MEMORY_DERIVED))))
         fixture.store.seedOpenChat("chat")
         install()
         live { _, _ ->
@@ -1267,7 +1270,7 @@ class ShellLiveVoiceWorkflowTest {
         live(voiceApproval = true) { _, model ->
             assertEquals(AgentPhase.NEEDS_PERMISSION, proposed(model, "Take a selfie.", "d1", 100).phase)
             SystemClock.sleep(500)
-            assertEquals(listOf("d1" to "Нажми «Запросить доступ» на экране."), commentary())
+            assertEquals(listOf("d1" to robot.text(R.string.res_action_button, robot.text(R.string.agent_permission_allow))), commentary())
         }
     }
 
@@ -1288,6 +1291,19 @@ class ShellLiveVoiceWorkflowTest {
         robot.waitUntil { commentary().size == 2 }
         assertEquals(listOf("d1" to PROPOSAL_ADD, "d1" to DETAILS), commentary())
         gate.complete(Unit)
+    }
+
+    @Test fun editingClosesThePreviousVoiceApprovalWindow() = reviewed { _, model, review ->
+        robot.click(robot.text(R.string.agent_edit))
+        robot.waitFor(robot.text(R.string.agent_edit_instruction))
+        answer("да", 6_000)
+        assertFalse(model.agent.busy)
+        assertEquals(review, model.agent.plan)
+        robot.click(robot.text(R.string.res_cancel_edit))
+        robot.waitFor(robot.text(R.string.agent_execute))
+        answer("да", 8_000)
+        assertFalse(model.agent.busy)
+        assertEquals(review, model.agent.plan)
     }
 
     /** Plan "one scene", Task 45 (decision 21): a waiting plan card leaves the stage at a follow clear, and the chat still holds the plan. */
@@ -1431,12 +1447,24 @@ class ShellLiveVoiceWorkflowTest {
     @Test fun reviewPlanIsReadAndYesRunsIt() = reviewed { _, model, review ->
         assertEquals(AgentPhase.REVIEW, review.phase)
         // No delegation follows this turn, so it ends after the turn gap, and the plan's hand-off gets «Запускаю.».
-        socket.emit(inputDelta("да", 6_000, 6_400))
+        socket.emit(inputDelta(if (fixture.context.resources.configuration.locales[0].language == "en") "yes" else "да", 6_000, 6_400))
         robot.waitUntil { model.agent.plan?.phase == AgentPhase.COMPLETED }
         assertEquals(review.id to review.revision, checkNotNull(model.agent.plan).let { it.id to it.revision })
         assertEquals(listOf("Favorite color is green"), MemoryStore(fixture.context, memory).use { it.list().map { fact -> fact.text } })
         robot.waitUntil { commentary().size == 3 }
         assertEquals(listOf("d1" to PROPOSAL_ADD, "d1" to STARTED, "d1" to DONE), commentary())
+    }
+
+    @Test fun aSavedRecordInAPlanNeedsScreenReviewAndStaysOutOfVoice() {
+        val privateText = "Favorite color is blue"
+        MemoryStore(fixture.context, memory).use { it.saveExplicitFact(privateText) }
+        reviewed(prepare = { plan(EDIT) }) { _, model, review ->
+            assertEquals(privateText, review.steps.single().target?.before)
+            assertEquals(listOf("d1" to onScreen(AgentPhase.REVIEW)), commentary())
+            assertTrue(socket.sent.none { privateText in it })
+            answer("да", 6_000)
+            assertEquals(review, model.agent.plan)
+        }
     }
 
     @Test fun noDismissesThePlan() = reviewed { _, model, _ ->
@@ -1514,7 +1542,7 @@ class ShellLiveVoiceWorkflowTest {
         val facts = listOf("A", "B").map { it.repeat(500) }
         reviewed(prepare = { writes(facts) }) { _, _, _ ->
             val proposal = commentary().single().second
-            assertEquals("${LiveVoiceBridge.PROPOSE}${added(facts[0])}; ${added(facts[1])}.$ASK", proposal)
+            assertEquals(robot.text(R.string.res_action_propose, "${added(facts[0])}; ${added(facts[1])}."), proposal)
             assertTrue(proposal.length <= 1_200)
         }
     }
@@ -1551,7 +1579,8 @@ class ShellLiveVoiceWorkflowTest {
             MemoryStore(fixture.context, memory).use { it.edit(fact.id, fact.revision, "Favorite color is purple") }
             scenario.onActivity { model.agent.execute(stale) }
             robot.waitUntil { model.agent.plan?.phase == AgentPhase.FAILED }
-            val failed = "Не получилось. " + checkNotNull(model.agent.plan).results.last()
+            val failed = robot.text(R.string.res_action_failure)
+            assertTrue(commentary().none { "Favorite color is purple" in it.second })
             plan(ADD)
             val add = proposed(model, PLAN_REQUEST, "d2", 1_000)
             scenario.onActivity { model.agent.execute(add) }
@@ -1957,6 +1986,15 @@ class ShellLiveVoiceWorkflowTest {
 
     private fun messages(model: ShellViewModel) = model.snapshot.selected?.messages.orEmpty()
 
+    private val PROPOSAL_ADD get() = robot.text(R.string.res_action_propose, added("Favorite color is green") + ".")
+    private val STARTED get() = robot.text(R.string.res_action_start)
+    private val CANCELLED get() = robot.text(R.string.res_action_stop)
+    private val DONE get() = robot.text(R.string.agent_completed)
+    private val DETAILS get() = robot.text(R.string.res_action_details)
+
+    private fun added(fact: String) = listOf(robot.text(R.string.memory_add), robot.text(R.string.agent_after, fact),
+        robot.text(R.string.agent_non_reversible).trimEnd('.')).joinToString(", ")
+
     private companion object {
         const val STAGE = "dialogue_stage"
         const val STRIP = "dialogue_strip"
@@ -2040,16 +2078,7 @@ class ShellLiveVoiceWorkflowTest {
         const val PLAN_REQUEST = "Change my memory of my favorite color to green"
         const val ADD = """{"steps":[{"function":"memory.write","args":{"text":"Favorite color is green"}}]}"""
         const val EDIT = """{"steps":[{"function":"memory.write","args":{"match":"Favorite color","text":"Favorite color is green"}}]}"""
-        const val ASK = LiveVoiceBridge.ASK
-        val PROPOSAL_ADD = "${LiveVoiceBridge.PROPOSE}${added("Favorite color is green")}.$ASK"
-        const val STARTED = "Запускаю."
-        const val CANCELLED = "Действие отменено."
-        const val DONE = "Готово. План завершён."
-        /** The screen line when no button of the plan card waits. */
-        const val DETAILS = "Подробности на экране."
 
-        /** A memory-add step as the proposal reads its card: the label, the «after» text, and the non-reversible note. */
-        fun added(fact: String) = "Добавить факт, После: $fact, Нельзя отменить через Alphy"
     }
 }
 

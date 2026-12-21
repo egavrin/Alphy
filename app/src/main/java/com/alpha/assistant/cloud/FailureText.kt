@@ -13,6 +13,7 @@ private val texts: Map<String, Int> = mapOf(
     "consent" to R.string.cloud_consent, "auth" to R.string.failure_auth, "quota" to R.string.failure_quota,
     "rate_limit" to R.string.failure_rate_limit, "unavailable" to R.string.failure_unavailable, "refusal" to R.string.failure_refusal,
     "stale_account" to R.string.failure_stale_account,
+    "tool_invalid" to R.string.res_invalid_action, "decision_changed" to R.string.res_invalid_action,
     "network" to R.string.failure_network, "pre_headers_io" to R.string.failure_network, "stream_io" to R.string.failure_network,
     "timeout" to R.string.failure_timeout, "pre_headers_timeout" to R.string.failure_timeout, "stream_timeout" to R.string.failure_timeout,
     "provider" to R.string.failure_broken, "empty_response" to R.string.failure_broken, "incomplete" to R.string.failure_broken,

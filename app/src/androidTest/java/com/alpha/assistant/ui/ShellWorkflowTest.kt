@@ -48,10 +48,10 @@ class ShellWorkflowTest {
         store.close(); context.deleteDatabase("$fixtureName.db"); context.deleteDatabase("$fixtureName.db-tools.db"); removeShellIndexes(context, "$fixtureName.db"); keys.clear(); context.deleteSharedPreferences(fixtureName)
         java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(fixtureName) }
     }
-    // Failure cases: duplicate or bottom navigation, clipped touch targets, obsolete composer controls,
+    // Failure cases: duplicate navigation actions, clipped touch targets, obsolete composer controls,
     // keyboard-blocked navigation, or a lost draft after the top bar or the drawer changes the route.
     private fun assertHeaderAndComposer(statusBarBottom: Int = 0, keyboardTop: Int? = null, home: Boolean = false) {
-        val input = Rect().also { waitFor("Сообщение ассистенту").getBoundsInScreen(it) }
+        val input = Rect().also { waitFor(context.getString(R.string.composer_label)).getBoundsInScreen(it) }
         val newChat = context.getString(R.string.new_chat)
         if (home) assertNull(find(diagnostics.freshRoot(), newChat))
         for (label in if (home) listOf(context.getString(R.string.menu)) else listOf(context.getString(R.string.menu), newChat)) {
@@ -74,7 +74,7 @@ class ShellWorkflowTest {
         }
         val providerLabels = com.alpha.assistant.cloud.AiProvider.entries.flatMap { listOf("Веб-поиск ${it.displayName}",
             "${it.displayName} processes this chat and current attachments. Widget changes also send that tool’s code and data. History stays on this device.") }
-        for (label in providerLabels + listOf("Облако", "Облачная обработка")) {
+        for (label in providerLabels + listOf("Облако", "Облачная обработка", "Cloud", "Cloud processing")) {
             assertNull("Removed composer content: $label", find(diagnostics.freshRoot(), label))
         }
         fun checkbox(node: AccessibilityNodeInfo?): Boolean {
@@ -85,9 +85,9 @@ class ShellWorkflowTest {
         }
         assertFalse("No search checkbox", checkbox(diagnostics.freshRoot()))
         // Spec 5.1.2: the home field is empty, so the OpenAI fixture shows the voice-mode button in place of the send button.
-        waitFor("Добавить контекст"); waitFor("Голосовой запрос"); waitFor(if (home) "Голосовой режим" else "Отправить сообщение")
+        waitFor(context.getString(R.string.composer_add_context)); waitFor(context.getString(R.string.composer_voice)); waitFor(if (home) context.getString(R.string.live_voice) else context.getString(R.string.composer_send))
         if (keyboardTop != null) {
-            val send = Rect().also { waitFor("Отправить сообщение").getBoundsInScreen(it) }
+            val send = Rect().also { waitFor(context.getString(R.string.composer_send)).getBoundsInScreen(it) }
             val maxGap = (32 * context.resources.displayMetrics.density).toInt()
             keyboardComparison = "Assertion uptimeMs=${SystemClock.uptimeMillis()} keyboardTop=$keyboardTop sendBounds=$send maxGap=$maxGap"
             assertTrue("Composer stays above the keyboard", send.bottom <= keyboardTop)
@@ -105,12 +105,12 @@ class ShellWorkflowTest {
         ActivityScenario.launch(CloudTestActivity::class.java).use { scenario ->
             assertHeaderAndComposer(home = true)
             screenshot("header-and-composer")
-            edit("Сообщение ассистенту", "Shell workflow message")
-            click("Отправить сообщение")
+            edit(context.getString(R.string.composer_label), "Shell workflow message")
+            click(context.getString(R.string.composer_send))
             assertTrue(waitFor("Navigation fixture response").isVisibleToUser)
             // The Desktop entry leaves composition at the end of the push transition.
             waitUntil { !robot.composed(scenario, "desktop") }
-            edit("Сообщение ассистенту", "Existing conversation draft")
+            edit(context.getString(R.string.composer_label), "Existing conversation draft")
             val imeFrames = java.util.concurrent.CopyOnWriteArrayList<String>()
             scenario.onActivity { activity ->
                 val decor = activity.window.decorView
@@ -147,7 +147,7 @@ class ShellWorkflowTest {
                         }
                     })
             }
-            field("Сообщение ассистенту").performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            field(context.getString(R.string.composer_label)).performAction(AccessibilityNodeInfo.ACTION_CLICK)
             automation.waitForIdle(100, 3000)
             var keyboardTop = 0
             var statusBarBottom = 0
@@ -166,7 +166,7 @@ class ShellWorkflowTest {
                         layoutReady = !decor.isLayoutRequested && !imeAnimating.get()
                     }
                 }
-                val send = find(diagnostics.freshRoot(), "Отправить сообщение")
+                val send = find(diagnostics.freshRoot(), context.getString(R.string.composer_send))
                 val bounds = Rect().also { send?.getBoundsInScreen(it) }
                 val sample = "$keyboardTop:$statusBarBottom:$bounds"
                 val now = SystemClock.uptimeMillis()
@@ -187,18 +187,18 @@ class ShellWorkflowTest {
             click(robot.text(R.string.new_chat))
             // The Chat entry leaves composition at the end of the pop transition.
             waitUntil { !robot.composedText(scenario, "Navigation fixture response") }
-            assertEquals("", field("Сообщение ассистенту").text?.toString().orEmpty())
-            edit("Сообщение ассистенту", "Separate new draft")
+            assertEquals("", field(context.getString(R.string.composer_label)).text?.toString().orEmpty())
+            edit(context.getString(R.string.composer_label), "Separate new draft")
             robot.openDrawer(scenario)
             robot.click(robot.text(R.string.search))
             robot.awaitDrawerClosed(scenario)
-            edit("Поиск разговоров", "Shell workflow")
+            edit(context.getString(R.string.search_field), "Shell workflow")
             click("Shell workflow message")
-            assertEquals("Existing conversation draft", field("Сообщение ассистенту").text.toString())
+            assertEquals("Existing conversation draft", field(context.getString(R.string.composer_label)).text.toString())
             scenario.recreate()
-            assertEquals("Existing conversation draft", field("Сообщение ассистенту").text.toString())
+            assertEquals("Existing conversation draft", field(context.getString(R.string.composer_label)).text.toString())
             click(robot.text(R.string.new_chat))
-            assertEquals("Separate new draft", field("Сообщение ассистенту").text.toString())
+            assertEquals("Separate new draft", field(context.getString(R.string.composer_label)).text.toString())
         }
     }
 

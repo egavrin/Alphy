@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_test_once">Test</string>
+    <string name="automation_test_title">Test once?</string>
+    <string name="automation_test_run">Run once</string>
+    <string name="automation_test_cancel">Cancel</string>
+    <string name="automation_test_cancel_remaining">Cancel remaining actions</string>
+    <string name="automation_test_running">Running one-time test…</string>
+    <string name="automation_test_explanation">The automation stays off. Approval applies only to the listed actions for this test.</string>
+    <string name="automation_test_tool_target">Mini-app %1$s · version %2$d</string>
+    <string name="automation_test_before">Before · %1$s</string>
+    <string name="automation_test_after">After · %1$s</string>
+    <string name="automation_test_ui_changed">The mini-app display also updates.</string>
+    <string name="automation_test_range">Period · %1$s to %2$s</string>
+    <string name="automation_test_calendar_source">Alphy read the data at %1$s. The test uses this snapshot.</string>
+    <string name="automation_test_calendar">Calendar %1$s</string>
+    <string name="automation_test_calendar_empty">No events in this period.</string>
+    <string name="automation_test_calendar_limit">Showing the first 50 events in this period.</string>
+    <string name="automation_test_notification">Alphy notification · %1$s</string>
+    <string name="automation_test_link">Open link · %1$s</string>
+    <string name="automation_test_app">Open app · %1$s</string>
+    <string name="automation_test_maps">Open map search · %1$s</string>
+    <string name="automation_test_calendar_form">Open event form · %1$s</string>
+    <string name="automation_test_calendar_location">Location · %1$s</string>
+    <string name="automation_test_external">Alphy opens the interface. Complete the action in the other app.</string>
+    <string name="automation_test_permission_denied">The one-time test needs Android access. The automation stayed off.</string>
+    <string name="automation_test_app_settings">Android settings</string>
+    <string name="automation_test_app_camera">Camera</string>
+    <string name="automation_test_app_browser">Browser</string>
+    <string name="automation_test_app_calendar">Calendar</string>
+</resources>

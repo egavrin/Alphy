@@ -1,5 +1,6 @@
 package com.alpha.assistant.capabilities
 
+import com.alpha.assistant.R
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -29,11 +30,17 @@ internal object NavigationContract {
         return CapabilityCatalog.request(JSONObject().put("id","selected").put("capability",node.getString("capability")).put("args",node.getJSONObject("args")))
     }
     private fun decimal(args: JSONObject, key: String) = BigDecimal.valueOf(args.getLong(key),6).setScale(6).toPlainString()
-    fun label(request: CapabilityRequest): String {
-        val args=request.args
-        val operation=if(request.capability == "maps.markReached") "Mark reached" else "Route to"
-        return "$operation: ${args.getString("label")} [${args.getString("stopId")}] · ${decimal(args,"latE6")},${decimal(args,"lonE6")} ${args.getString("coordinateSystem")}" +
-            if(request.capability == "maps.route") " · ${args.getString("mode")}" else ""
+    fun details(context: Context, request: CapabilityRequest): String {
+        val args = request.args
+        val stop = args.getString("label") + " [" + args.getString("stopId") + "] · " +
+            decimal(args, "latE6") + ", " + decimal(args, "lonE6") + " " + args.getString("coordinateSystem")
+        if (request.capability != "maps.route") return stop
+        return stop + " · " + context.getString(when (args.getString("mode")) {
+            "walking" -> R.string.res_mode_walking
+            "driving" -> R.string.res_mode_driving
+            "transit" -> R.string.res_mode_transit
+            else -> R.string.res_mode_cycling
+        })
     }
     fun stop(args: JSONObject) = JSONObject().put("id",args.getString("stopId")).put("label",args.getString("label"))
         .put("latE6",args.getInt("latE6")).put("lonE6",args.getInt("lonE6")).put("coordinateSystem",args.getString("coordinateSystem"))

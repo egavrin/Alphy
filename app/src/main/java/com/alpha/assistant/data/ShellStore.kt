@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.alpha.assistant.chat.RefinementChoice
+import com.alpha.assistant.memory.MemoryCipher
 import com.alpha.assistant.tools.three.ThreeSceneAssetCleanup
 import org.json.JSONArray
 import org.json.JSONObject
@@ -30,7 +31,9 @@ data class Message(val id: String, val role: String, val text: String, val creat
     /** A turn that the voice answered alone, saved as a spoken pair (plan "one scene", decision 20). */
     val spoken: Boolean = false,
     /** The web search queries of this reply: a later search of the chat does not repeat them (Exa search spec, 7.2). */
-    val searchQueries: List<String> = emptyList())
+    val searchQueries: List<String> = emptyList(),
+    /** Source references for an explicitly reviewed answer. Never serialize these for a provider. */
+    val memoryIds: List<String> = emptyList())
 data class Conversation(val id: String, val title: String, val createdAt: Long, val updatedAt: Long, val draft: Draft = Draft(), val messages: List<Message> = emptyList(),
     val refinementTargetId: String? = null, val refinementDraft: Draft? = null) {
     val cardIds: List<String> get() = messages.mapNotNull { it.toolId }.distinct()
@@ -43,10 +46,16 @@ data class ShellSnapshot(val conversations: List<Conversation> = emptyList(), va
 }
 
 /** The chat body and background results have independent writers. */
-class ShellStore(private val context: Context, name: String = "alpha.db") : SQLiteOpenHelper(context, name, null, 2) {
+class ShellStore(private val context: Context, name: String = "alpha.db") : SQLiteOpenHelper(context, name, null, 2, { }) {
     companion object {
         internal const val AUTOMATION_RESULT_CHANGED = "com.alpha.assistant.AUTOMATION_RESULT_CHANGED"
         internal val deliveryLock = Any()
+    }
+
+    private val protectedAnswers = MemoryCipher(name, "alpha.memory.replies.v1")
+
+    override fun onConfigure(db: SQLiteDatabase) {
+        db.rawQuery("PRAGMA secure_delete=ON", null).use { check(it.moveToFirst() && it.getInt(0) == 1) }
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -125,7 +134,13 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
                 val needsIdentity = body.getJSONObject("draft").optString("id").isBlank()
                 val conversation = decodeConversation(body)
                 conversations += conversation
-                if (needsIdentity) draftIdentities += conversation.id to body.toString()
+                val legacyReply = conversation.messages.any { it.provenance == MessageProvenance.MEMORY_DERIVED } &&
+                    body.getJSONArray("messages").let { rows -> (0 until rows.length()).any { index ->
+                        val row = rows.getJSONObject(index)
+                        row.optString("provenance") == MessageProvenance.MEMORY_DERIVED.name && row.optString("text").isNotEmpty()
+                    } }
+                if (legacyReply) draftIdentities += conversation.id to encodeConversation(conversation).toString()
+                else if (needsIdentity) draftIdentities += conversation.id to body.toString()
             }
         }
         // Persist identities before exposing drafts, including existing drafts with no identity.
@@ -224,9 +239,26 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
         if (json.optString("id").isBlank()) json.put("id", java.util.UUID.randomUUID().toString())
         return Draft(json.getString("text"), decodeAttachments(json.getJSONArray("attachments")), json.getString("id"))
     }
+    private fun JSONObject.putReply(message: Message): JSONObject {
+        if (message.memoryIds.isNotEmpty()) put("memoryIds", JSONArray(message.memoryIds))
+        if (message.provenance != MessageProvenance.MEMORY_DERIVED || message.text.isEmpty()) return put("text", message.text)
+        val reference = message.id + ":" + message.memoryIds.joinToString(",")
+        return put("text", "").put("protectedReply", protectedAnswers.sealOutput(reference, message.text))
+    }
+
+    private fun JSONObject.memoryIds(): List<String> = optJSONArray("memoryIds")?.let { ids ->
+        List(ids.length()) { ids.getString(it) }
+    }.orEmpty()
+
+    private fun JSONObject.reply(): String {
+        if (!has("protectedReply")) return getString("text")
+        val reference = getString("id") + ":" + memoryIds().joinToString(",")
+        return protectedAnswers.openOutput(reference, getString("protectedReply"))
+    }
+
     private fun encodeConversation(c: Conversation) = JSONObject().put("id", c.id).put("title", c.title).put("createdAt", c.createdAt).put("updatedAt", c.updatedAt)
         .put("draft", encodeDraft(c.draft)).put("refinementTargetId",c.refinementTargetId)
-        .put("refinementDraft",c.refinementDraft?.let(::encodeDraft)).put("messages", JSONArray().apply { c.messages.filterNot { it.automationResult }.forEach { m -> put(JSONObject().put("id", m.id).put("role", m.role).put("text", m.text).put("createdAt", m.createdAt).put("status", m.status).put("attachments", encodeAttachments(m.attachments)).put("replyTo", m.replyTo).put("search", m.search)
+        .put("refinementDraft",c.refinementDraft?.let(::encodeDraft)).put("messages", JSONArray().apply { c.messages.filterNot { it.automationResult }.forEach { m -> put(JSONObject().put("id", m.id).put("role", m.role).putReply(m).put("createdAt", m.createdAt).put("status", m.status).put("attachments", encodeAttachments(m.attachments)).put("replyTo", m.replyTo).put("search", m.search)
             .put("provenance", m.provenance.name).put("screenContext", m.screenContext?.json()).put("spoken", m.spoken)
             .put("toolId",m.toolId).put("toolRevision",m.toolRevision).put("toolOperationId",m.toolOperationId)
             .put("queueOrder",m.queueOrder).put("hostTargetId",m.hostTargetId).put("requiresRefinement",m.requiresRefinement)
@@ -235,7 +267,7 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
             } }).put("searchStatus", m.searchStatus).put("error", m.error).put("errorCode", m.errorCode).put("sources", encodeSources(m.sources))
             .put("searchQueries", JSONArray(m.searchQueries))) } })
     private fun decodeConversation(j: JSONObject) = Conversation(j.getString("id"), j.getString("title"), j.getLong("createdAt"), j.getLong("updatedAt"), decodeDraft(j.getJSONObject("draft")),
-        j.getJSONArray("messages").let { a -> List(a.length()) { i -> a.getJSONObject(i).let { Message(it.getString("id"), it.getString("role"), it.getString("text"), it.getLong("createdAt"), it.getString("status"), decodeAttachments(it.getJSONArray("attachments")),
+        j.getJSONArray("messages").let { a -> List(a.length()) { i -> a.getJSONObject(i).let { Message(it.getString("id"), it.getString("role"), it.reply(), it.getLong("createdAt"), it.getString("status"), decodeAttachments(it.getJSONArray("attachments")),
             it.optString("replyTo").takeIf { value -> value.isNotEmpty() && value != "null" }, it.optBoolean("search"), it.optString("searchStatus"),
             it.optJSONArray("sources")?.let(::decodeSources).orEmpty(), it.optString("error"), it.optString("errorCode"), it.optString("toolId").takeIf { value -> value.isNotEmpty() && value != "null" },
             if(it.isNull("toolRevision")) null else it.getInt("toolRevision"), it.opt("toolOperationId") as? String,
@@ -249,6 +281,7 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
                 MessageProvenance.entries.firstOrNull { value -> value.name == name }
             } ?: MessageProvenance.UNKNOWN,
             screenContext = it.optJSONObject("screenContext")?.let(ScreenContext::fromJson), spoken = it.optBoolean("spoken"),
+            memoryIds = it.memoryIds(),
             searchQueries = it.optJSONArray("searchQueries")?.let { queries -> List(queries.length()) { index -> queries.optString(index) }.filter(String::isNotEmpty) }.orEmpty()) } } },
             j.opt("refinementTargetId") as? String, j.optJSONObject("refinementDraft")?.let(::decodeDraft))
 }

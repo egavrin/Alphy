@@ -1,7 +1,7 @@
 <resources>
-    <color name="alphy_canvas">#16161D</color>
-    <color name="alphy_accent">#B1B3FF</color>
-    <color name="alphy_ink">#F5F4FA</color>
+    <color name="alphy_canvas">#15171D</color>
+    <color name="alphy_accent">#A5A8FF</color>
+    <color name="alphy_ink">#F1F1F5</color>
     <style name="Theme.Alpha" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">@font/inter</item>
         <item name="android:colorAccent">@color/alphy_accent</item>

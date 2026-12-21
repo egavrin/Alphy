@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.controls.R as ControlsR
 import com.alpha.assistant.ui.seedOpenChat
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -49,7 +50,7 @@ class PlotWorkflowTest {
             .put("notes", JSONArray(listOf(note(1971.0, 2300.0, "Intel 4004"), note(2000.0, counts[9].second, "Pentium 4"), note(2023.0, counts.last().second, "M2 Ultra"))))
         withSavedPlot(plot) { _ ->
             val canvas = settled(plot)
-            assertTrue(robot.texts().contains(robot.text(R.string.tool_chart_log_en)))
+            assertTrue(robot.texts().contains(robot.text(ControlsR.string.tool_chart_log_en)))
             assertTrue(description(plot), "Transistors: 20, 1971; 2300 – 2023; 145 billion." in description(plot))
             assertTrue(colorsIn(canvas).getValue("primary") > 40)
             assertInside("Year", canvas)

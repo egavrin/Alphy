@@ -86,7 +86,7 @@ internal class ScriptedParts(private val sentenceMs: Int = 600, private val piec
 
 /** The wait phrases of the engine on the phone (Alpha 51, R4): the first set, the second set, and the phrase of a web search. */
 internal val WAIT_FIRST = listOf("Секунду.", "Сейчас посмотрю.", "Дай подумать.")
-internal val WAIT_SECOND = listOf("Ещё немного.", "Почти готово.")
+internal val WAIT_SECOND = listOf("Запрос ещё выполняется.", "Пока жду ответ.")
 internal const val WAIT_SEARCH = "Ищу в интернете."
 internal val WAIT_PHRASES = WAIT_FIRST + WAIT_SECOND + WAIT_SEARCH
 /** The scripted sound of a wait phrase is long, so a stop and an echo can come while it sounds. */

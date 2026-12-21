@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_device_actions">System features</string>
+    <string name="tool_device_actions_details">The mini-app can use these features when you take an action. Android can ask for permission or open a picker for some features.</string>
+    <string name="tool_device_history">System action history</string>
+    <string name="tool_device_android_permissions">Android permissions</string>
+    <string name="tool_device_open_android_settings">Open Android settings</string>
+    <string name="tool_calendar_choose_writable">Select a calendar</string>
+    <string name="tool_calendar_no_writable">No calendar supports reminders. Set up a calendar in Android and try again.</string>
+    <string name="tool_calendar_unnamed">Untitled calendar</string>
+    <string name="tool_camera_review_title">Save this photo?</string>
+    <string name="tool_camera_review_image">Photo preview</string>
+    <string name="tool_camera_review_details">The saved photo stays on this device.</string>
+    <string name="tool_camera_keep">Save photo</string>
+    <string name="camera_front">Front camera</string>
+    <string name="camera_rear">Rear camera</string>
+    <string name="camera_shutter">Take photo</string>
+    <string name="camera_unavailable">Could not capture a photo with the selected camera.</string>
+    <string name="camera_cancelled">Photo was not saved.</string>
+    <string name="tool_medicine_reactivate">Enable your saved reminders again. Select the same reminder action in the mini-app to enable it.</string>
+</resources>

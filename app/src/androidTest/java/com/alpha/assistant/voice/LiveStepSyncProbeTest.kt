@@ -178,7 +178,7 @@ private fun probeInstructions(exact: Boolean): String {
 
 private enum class Send { COMMENTARY, THINKING }
 /** Two host lines of plan Task 3 with no text of Alphy, so with no mark: `FULL_WAIT` and the screen line of `NEEDS_PERMISSION`. */
-private const val FULL_WAIT_LINE = "Быстро не получилось. Экран соберётся заново, это займёт около минуты."
+private const val FULL_WAIT_LINE = "Готовлю экран другим способом."
 private const val PERMISSION_LINE = "Нажми «Запросить доступ» на экране."
 
 /**

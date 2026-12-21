@@ -1,5 +1,7 @@
 package com.alpha.assistant.agent
 
+import android.content.Context
+import com.alpha.assistant.R
 import com.alpha.assistant.capabilities.CapabilityCatalog
 import com.alpha.assistant.semantic.SemanticRuntime
 import com.alpha.assistant.cloud.ChatToolReply
@@ -36,6 +38,12 @@ data class PhoneActionEvidence(val context: String, val anchor: String) {
 
 internal data class AgentCommand(val function: String, val arguments: String) {
     fun args() = JSONObject(arguments)
+
+    fun timerDuration(context: Context): String {
+        val seconds = args().getInt("seconds")
+        return if (seconds % 60 == 0) context.getString(R.string.res_minutes, seconds / 60)
+            else context.getString(R.string.agent_seconds, seconds)
+    }
     fun json() = JSONObject().put("function", function).put("args", args())
     val grant: String get() = if (function == "calendar.createOwned" && args().optBoolean("repeatDaily"))
         "calendar.createOwned.daily" else function
@@ -113,7 +121,31 @@ private val noUndoNeeded = setOf("calendar.read", "calendar.readOwned", "calenda
 internal data class AgentPlan(val id: String, val conversationId: String, val instruction: String, val revision: Int,
     val steps: List<AgentStep>, val permissions: List<String> = emptyList(), val phase: AgentPhase,
     val claimed: Int? = null, val results: List<String> = emptyList(), val stopRequested: Boolean = false,
-    val keptPhotos: Set<Int> = emptySet()) {
+    val keptPhotos: Set<Int> = emptySet(), val lastOutcome: String? = null,
+    val messageId: String? = null, val dismissed: Boolean = false) {
+    val completionMessage: Int get() = when {
+        alarmSequence() -> R.string.agent_alarms_sent
+        lastOutcome == "launched" -> R.string.agent_launched
+        lastOutcome == "succeeded" -> R.string.agent_completed
+        else -> R.string.agent_step_unknown
+    }
+
+    /** Retain the approved duration after a correction. Keep labels and private results out of chat. */
+    fun closedMessage(context: Context): String {
+        val timer = steps.singleOrNull()?.command?.takeIf { it.function == "clock.setTimer" }
+        if (phase == AgentPhase.COMPLETED && lastOutcome == "launched" && timer != null)
+            return context.getString(R.string.res_timer_handoff, timer.timerDuration(context))
+        return context.getString(closedStatus)
+    }
+
+    private val closedStatus: Int get() = when (phase) {
+        AgentPhase.COMPLETED -> completionMessage
+        AgentPhase.INTERRUPTED -> R.string.agent_interrupted
+        AgentPhase.FAILED -> if (lastOutcome == "unknownOutcome") R.string.agent_step_unknown else R.string.agent_failed
+        AgentPhase.WAITING_FOR_CAMERA, AgentPhase.STOPPED -> R.string.agent_stopped
+        else -> R.string.res_action_cancelled
+    }
+
     fun alarmSequence() = steps.size > 1 && steps.all { it.command.function == "clock.setAlarm" }
 
     fun timerThenPhoto() = steps.size == 2 && steps[0].command.function == "clock.setTimer" &&

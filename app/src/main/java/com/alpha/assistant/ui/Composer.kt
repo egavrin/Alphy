@@ -49,7 +49,7 @@ import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.surfaces.AssistCapture
 import com.alpha.assistant.data.Draft
 
-internal class CourseComposerState(
+internal class ComposerState(
     val maxText: Int,
     val send: () -> Unit,
     val cancel: () -> Unit,
@@ -69,7 +69,7 @@ internal class CourseComposerState(
 
 @Composable internal fun CourseComposer(
     model: ShellViewModel,
-    destination: CourseComposerState,
+    destination: ComposerState,
     @StringRes placeholder: Int,
 ) {
     var contextOpen by remember(destination) { mutableStateOf(false) }
@@ -91,7 +91,7 @@ internal class CourseComposerState(
     compact: Boolean = false,
     @StringRes placeholder: Int = R.string.composer_placeholder,
     onContextAnchorChanged: ((ContextMenuAnchor) -> Unit)? = null,
-    destination: CourseComposerState? = null,
+    destination: ComposerState? = null,
     @StringRes label: Int = R.string.composer_label,
     assistantInvocation: String? = null,
     requiresQuestion: Boolean = false,
@@ -101,6 +101,8 @@ internal class CourseComposerState(
     actions: (@Composable (hasInput: Boolean) -> Unit)? = null,
 ) {
     val draft = model.composerDraft(destination)
+    val privateTurn = destination != null && destination === model.memoryPage.question?.composer
+    val correcting = destination != null && destination === model.agent.correction
     val searchFocus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     val historyTarget = model.historyTarget
     androidx.compose.runtime.LaunchedEffect(historyTarget, destination) {
@@ -136,6 +138,11 @@ internal class CourseComposerState(
                         trailingIcon = { AlphaIcon(Glyph.Close) }, modifier = Modifier.semantics { contentDescription = remove })
                 }
             }
+            if (draft.attachments.isNotEmpty()) model.accountProvider?.let { provider ->
+                Text(stringResource(R.string.res_send_attached, provider.displayName),
+                    Modifier.padding(horizontal = 8.dp, vertical = 4.dp).then(PoliteLiveRegion),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = AlphaStyle.small)
+            }
             // The permission guidance retries the start that asked for the microphone, also the voice mode start of a press.
             if (ownsVoice && model.voice.permissionRequired) MicrophonePermissionGuidance(model.voice,
                 startLiveVoice?.takeIf { model.voiceModeDenied } ?: startVoice)
@@ -149,14 +156,23 @@ internal class CourseComposerState(
         val colors = MaterialTheme.colorScheme
         val fieldInteractions = remember { MutableInteractionSource() }
         val focused by fieldInteractions.collectIsFocusedAsState()
-        Surface(shape = AlphaStyle.card, color = colors.surfaceContainer,
-            border = if (focused) BorderStroke(2.dp, colors.primary) else BorderStroke(1.dp, colors.outlineVariant)) {
+        Surface(shape = AlphaStyle.composer, color = colors.surfaceContainer,
+            border = if (focused) BorderStroke(2.dp, colors.primary) else BorderStroke(1.dp, colors.outline)) {
             BoxWithConstraints(Modifier.fillMaxWidth().padding(4.dp)) {
                 val singleRow = compact || maxWidth >= 270.dp && LocalDensity.current.fontScale < 1.4f
                 Column {
                     if (ownsVoice && model.voice.active) InlineVoiceRecorder(model)
                     else {
                         @Composable fun AddContext() {
+                            if (correcting) {
+                                RoundAction(Glyph.Close, stringResource(R.string.res_cancel_edit), model.agent::cancelRevision,
+                                    enabled = !busy)
+                                return
+                            }
+                            if (privateTurn) {
+                                RoundAction(Glyph.Lock, stringResource(R.string.res_local_cancel), model.memoryPage::endQuestion)
+                                return
+                            }
                             val anchorModifier = if (onContextAnchorChanged == null) Modifier else Modifier.onGloballyPositioned { button ->
                                 val row = checkNotNull(button.parentLayoutCoordinates)
                                 onContextAnchorChanged(ContextMenuAnchor(
@@ -165,7 +181,7 @@ internal class CourseComposerState(
                                 ))
                             }
                             Box(anchorModifier) {
-                                RoundAction(Glyph.Plus, stringResource(R.string.composer_add_context), context, enabled = editable)
+                                RoundAction(Glyph.Clip, stringResource(R.string.composer_add_context), context, enabled = editable)
                             }
                         }
                         @Composable fun VoiceAndSend() {
@@ -182,19 +198,19 @@ internal class CourseComposerState(
                                 if (startLiveVoice != null && destination == null && !hasInput && model.accountProvider == AiProvider.OPENAI) {
                                     RoundAction(Glyph.Voice, stringResource(R.string.live_voice), startLiveVoice, primary = true,
                                         enabled = editable && !model.attachmentBusy)
-                                } else RoundAction(Glyph.Arrow, stringResource(R.string.composer_send), send, primary = true,
+                                } else RoundAction(Glyph.Send, stringResource(if (correcting) R.string.agent_revise else R.string.composer_send), send, primary = true,
                                     enabled = editable && !model.attachmentBusy && hasInput)
                             }
                         }
                         // The field keeps one call place in both layouts, so a change of compact keeps its focus and the keyboard.
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             if (singleRow) AddContext()
-                            val composerLabel = stringResource(label)
+                            val composerLabel = stringResource(if (correcting) R.string.agent_edit_instruction else label)
                             // The vertical space is inside the decoration, so the field node keeps the 48 dp minimum height.
                             // In compact, the shell column above the keyboard limits the height, and the field scrolls inside it.
                             BasicTextField(value = draft.text, enabled = editable, interactionSource = fieldInteractions, onValueChange = { text -> updateDraft { it.copy(text = text) } }, modifier = Modifier.weight(1f).focusRequester(searchFocus).heightIn(max = 120.dp).padding(horizontal = 6.dp).semantics { contentDescription = composerLabel }, textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), decorationBox = { inner ->
                                 Box(Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp), contentAlignment = Alignment.CenterStart) {
-                                    if (draft.text.isEmpty()) Text(stringResource(placeholder), color = colors.onSurfaceVariant,
+                                    if (draft.text.isEmpty()) Text(stringResource(if (correcting) R.string.agent_edit_instruction else placeholder), color = colors.onSurfaceVariant,
                                         style = MaterialTheme.typography.bodyLarge, maxLines = if (singleRow) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
                                     inner()
                                 }

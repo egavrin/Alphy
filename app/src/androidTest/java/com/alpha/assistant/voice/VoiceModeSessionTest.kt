@@ -788,6 +788,39 @@ class VoiceModeSessionTest {
         assertEquals(LivePhase.LISTENING, main { rig.session.phase })
     }
 
+    @Test fun resonanceUsesAudioStatusThroughMuteAwayAndFocusLoss() {
+        val rig = Rig()
+        rig.start()
+        waitUntil("connect") { rig.socket.connected }
+        assertFalse(main { rig.session.microphoneActive })
+        assertFalse(main { rig.session.playbackAudible })
+        rig.socket.emit(LIVE_STARTED)
+        waitUntil("microphone available") { rig.session.microphoneActive }
+
+        main { rig.audio.playbackLevel = 0.3f }
+        assertTrue(main { rig.session.playbackAudible })
+        assertEquals(0.3f, main { rig.session.playbackLevel }, 0f)
+        main { rig.session.mute(true) }
+        assertFalse(main { rig.session.microphoneActive })
+        assertTrue(main { rig.session.playbackAudible })
+        main { rig.session.mute(false) }
+        assertTrue(main { rig.session.microphoneActive })
+
+        main { rig.session.away(true) }
+        assertFalse(main { rig.session.microphoneActive })
+        assertFalse(main { rig.session.playbackAudible })
+        assertEquals(0f, main { rig.session.playbackLevel }, 0f)
+        main { rig.session.away(false) }
+        assertTrue(main { rig.session.microphoneActive })
+
+        main { rig.audio.playbackLevel = 0.3f }
+        rig.audio.loseFocus()
+        waitUntil("focus loss") { !rig.session.active }
+        assertFalse(main { rig.session.microphoneActive })
+        assertFalse(main { rig.session.playbackAudible })
+        assertEquals(0f, main { rig.session.playbackLevel }, 0f)
+    }
+
     @Test fun awayMutesAndFlushesAndReturnUnmutes() {
         val rig = Rig().started()
         main { rig.session.away(true) }

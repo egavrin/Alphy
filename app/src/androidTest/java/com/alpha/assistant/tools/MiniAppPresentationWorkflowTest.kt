@@ -66,6 +66,7 @@ import com.alpha.assistant.ui.ISOLATED_VOICE
 class MiniAppPresentationWorkflowTest {
     private val diagnostics = UiFailureDiagnostics("miniapp")
     private val instrumentation=InstrumentationRegistry.getInstrumentation()
+    private fun label(id: Int) = instrumentation.targetContext.getString(id)
     private val automation get()=instrumentation.uiAutomation
     private var injectedDownTime: Long?=null
     private fun injectTouch(event: android.view.MotionEvent): Boolean {
@@ -1518,7 +1519,7 @@ class MiniAppPresentationWorkflowTest {
             click("Открыть")
             shown("Содержимое мини-приложения"); shown("Stops: 1")
             click("Add a stop"); waitUntil {state().getInt("count")==2}
-            click("Изменить")
+            click(label(R.string.tool_refine))
             waitUntil {model.snapshot.selected?.refinementTargetId == "lake" && model.snapshot.draft.text.isEmpty()}
             shown(composer)
             assertEquals("Keep my ordinary draft",model.snapshot.selected?.draft?.text)
@@ -1553,9 +1554,9 @@ class MiniAppPresentationWorkflowTest {
             shown("Lake day")
             assertNull("Thumbnail contents are absent from accessibility",find("Review embedded choice"))
             click("Make the day shorter")
-            shown("Предпросмотр · управление станет доступно после сохранения")
-            shown("Применить изменения");screenshot("embedded-dialog-preview")
-            click("Удалить предпросмотр")
+            shown(label(R.string.tool_preview_label))
+            shown(label(R.string.tool_apply_changes));screenshot("embedded-dialog-preview")
+            click(label(R.string.tool_discard_preview))
             click("Закрыть: Review embedded choice")
             waitUntil { !JSONObject(checkNotNull(store.tool("lake")).state).getBoolean("dialog") && !model.tools.busy }
         }
@@ -1668,16 +1669,16 @@ class MiniAppPresentationWorkflowTest {
         instrumentation.runOnMainSync {model.tools.selectDraft("candidate"); model.openSurface("lake")}
         waitUntil {!model.tools.busy}
         instrumentation.runOnMainSync {model.tools.selectDraft("candidate")}
-        shown("Предпросмотр · управление станет доступно после сохранения"); shown("Применить изменения"); shown("Удалить предпросмотр")
+        shown(label(R.string.tool_preview_label)); shown(label(R.string.tool_apply_changes)); shown(label(R.string.tool_discard_preview))
         val back = Rect().also(shown(instrumentation.targetContext.getString(R.string.tool_library_back))::getBoundsInScreen)
         val title = Rect().also(shown("Revised lake day")::getBoundsInScreen)
         assertTrue("The candidate title shares the Back row", back.centerY() in title.top until title.bottom)
-        assertNull("A candidate cannot be edited before acceptance", find("Изменить"))
+        assertNull("A candidate cannot be edited before acceptance", find(label(R.string.tool_refine)))
         screenshot("candidate-preview")
         assertEquals(1,store.tool("lake")!!.revision)
-        click("Удалить предпросмотр")
-        shown("Lake day"); shown("Изменить")
-        assertNull(find("Опишите изменения"))
+        click(label(R.string.tool_discard_preview))
+        shown("Lake day"); shown(label(R.string.tool_refine))
+        assertNull(find(label(R.string.tool_refine_request)))
         assertEquals("lake",model.tools.selectedId); assertNull(store.draft("candidate"))
         assertEquals(1,store.tool("lake")!!.revision)
     }
@@ -1685,10 +1686,10 @@ class MiniAppPresentationWorkflowTest {
         instrumentation.runOnMainSync {model.openSurface("lake")}
         waitUntil {!model.tools.busy}
         instrumentation.runOnMainSync {model.tools.selectDraft("candidate")}
-        click("Применить изменения")
+        click(label(R.string.tool_apply_changes))
         waitUntil {!model.tools.busy && store.tool("lake")!!.revision == 2}
-        shown("Revised lake day"); shown("Изменить")
-        assertNull(find("Опишите изменения"))
+        shown("Revised lake day"); shown(label(R.string.tool_refine))
+        assertNull(find(label(R.string.tool_refine_request)))
         // The draft belongs to a chat, so it stays as that chat's receipt for revision 2, not as an editable draft.
         assertEquals(2, store.draft("candidate")?.acceptedRevision)
         screenshot("accepted-refinement")
@@ -1718,7 +1719,7 @@ class MiniAppPresentationWorkflowTest {
             robot.awaitDrawerClosed(scenario)
             click(prompt)
             shown(prompt)
-            assertNull(find("Опишите изменения"))
+            assertNull(find(label(R.string.tool_refine_request)))
             click("Повторить предпросмотр")
             waitUntil {calls.get() == 1}
             shown("Lake day"); click(instrumentation.targetContext.getString(R.string.cancel))
@@ -1733,9 +1734,9 @@ class MiniAppPresentationWorkflowTest {
             assertEquals(original,store.tool("lake"))
             screenshot("refinement-error")
             click("Повторить предпросмотр")
-            shown("Предпросмотр · управление станет доступно после сохранения"); shown("Recovered lake day")
+            shown(label(R.string.tool_preview_label)); shown("Recovered lake day")
             assertEquals(original,store.tool("lake")); assertEquals(3,calls.get())
-            click("Удалить предпросмотр")
+            click(label(R.string.tool_discard_preview))
             shown("Lake day")
             assertNull(store.draft("candidate"))
             assertEquals(original,store.tool("lake"))
@@ -1746,12 +1747,12 @@ class MiniAppPresentationWorkflowTest {
         instrumentation.runOnMainSync {model.openSurface("lake")}
         waitUntil {!model.tools.busy}
         instrumentation.runOnMainSync {model.tools.selectDraft("candidate")}
-        shown("Применить изменения")
+        shown(label(R.string.tool_apply_changes))
         val old=store.tool("lake")!!
         val nextState=JSONObject(old.state).apply {getJSONArray("stops").getJSONObject(0).put("detail","Concurrent saved edit")}
         val changed=old.copy(stateVersion=old.stateVersion+1,state=nextState.toString())
         store.commitTool(changed,old,false)
-        click("Применить изменения")
+        click(label(R.string.tool_apply_changes))
         waitUntil {!model.tools.busy && store.tool("lake")!!.revision == 2}
         assertNull(model.tools.error)
         // The row of revision 2 starts from the concurrent commit: it holds each saved value of that commit, and no value from before it.

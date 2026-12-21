@@ -2,14 +2,31 @@ package com.alpha.assistant.memory
 
 enum class MemorySource {
     EXPLICIT_SAVE_COMMAND,
+    ACCEPTED_SUGGESTION,
 }
+
+enum class MemoryKind { PERSONAL, PREFERENCE, HEALTH, DOCUMENT }
+
+data class MemoryAttachment(
+    val uri: String,
+    val name: String,
+    val mime: String,
+    val text: String,
+    val retainedAccess: Boolean,
+)
 
 data class MemoryFact(
     val id: String,
     val text: String,
     val source: MemorySource,
     val revision: Long,
-)
+    val savedAt: Long = 0,
+    val kind: MemoryKind = MemoryKind.PERSONAL,
+    val attachment: MemoryAttachment? = null,
+) {
+    internal val title get() = attachment?.name ?: text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().take(96)
+    internal val body get() = if (attachment == null && text.startsWith("$title\n")) text.substringAfter('\n') else text
+}
 
 enum class MemoryPurpose {
     CHAT_DECISION,

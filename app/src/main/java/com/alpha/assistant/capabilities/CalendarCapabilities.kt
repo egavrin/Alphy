@@ -1,5 +1,6 @@
 package com.alpha.assistant.capabilities
 
+import com.alpha.assistant.R
 import android.Manifest
 import android.content.ContentProviderOperation
 import android.content.ContentValues
@@ -61,22 +62,26 @@ internal object OwnedCalendarContract {
         require(node.getString("type")=="calendar" && node.getString("capability") in ids)
         return CapabilityCatalog.request(JSONObject().put("id","selected").put("capability",node.getString("capability")).put("args",node.getJSONObject("args")))
     }
-    fun label(request: CapabilityRequest): String {
-        val args=request.args
-        return when(request.capability) {
-            "calendar.select" -> "Select a writable calendar"
-            "calendar.deleteAllOwned" -> "Delete all events this app added"
-            "calendar.open" -> "Open calendar"
-            "calendar.readOwned" -> "Read owned event · ${args.getString("eventRef").take(8)}"
-            else -> {
-                val zone=ZoneId.of(args.getString("timeZone"))
-                val start=Instant.ofEpochMilli(args.getLong("start")).atZone(zone)
-                val end=Instant.ofEpochMilli(args.getLong("end")).atZone(zone)
-                "${if(request.capability=="calendar.createOwned")"Create" else "Delete"} event: ${args.getString("title")}\n$start — $end\n"+
-                    "Device timezone at creation: ${args.getString("deviceTimeZone")} · now: ${ZoneId.systemDefault().id}\nLocation: ${args.optString("location","")}\nReminder: ${args.getInt("reminderMinutes")} minutes before"+
-                    (if (args.optBoolean("repeatDaily")) "\nRepeats daily at the selected local time" else "") +
-                    if(request.capability=="calendar.createOwned")"\nSelected calendar: ${args.getString("calendarRef").take(8)}" else "\nOwned event: ${args.getString("eventRef").take(8)}"
+    fun details(context: Context, request: CapabilityRequest): String = with(context) {
+        val args = request.args
+        when (request.capability) {
+            "calendar.readOwned" -> getString(R.string.res_effect_ref, args.getString("eventRef").take(8))
+            "calendar.createOwned", "calendar.deleteOwned" -> {
+                val zone = ZoneId.of(args.getString("timeZone"))
+                val start = Instant.ofEpochMilli(args.getLong("start")).atZone(zone)
+                val end = Instant.ofEpochMilli(args.getLong("end")).atZone(zone)
+                buildList {
+                    add(args.getString("title"))
+                    add("$start – $end")
+                    add(getString(R.string.res_effect_time_zone, args.getString("deviceTimeZone"), ZoneId.systemDefault().id))
+                    if (args.optString("location").isNotBlank()) add(getString(R.string.agent_calendar_location, args.getString("location")))
+                    add(getString(R.string.agent_calendar_alert, args.getInt("reminderMinutes")))
+                    if (args.optBoolean("repeatDaily")) add(getString(R.string.agent_calendar_daily))
+                    if (request.capability == "calendar.createOwned") add(getString(R.string.res_calendar_ref, args.getString("calendarRef").take(8)))
+                    else add(getString(R.string.res_effect_ref, args.getString("eventRef").take(8)))
+                }.joinToString("\n")
             }
+            else -> ""
         }
     }
     val resultSchema="""{"version":{"type":"integer","const":1},"calendarRef":{"type":"string","format":"opaque-owner-handle"},"calendarName":{"type":"string","maxLength":120},"eventRef":{"type":"string","format":"opaque-owner-handle"},"event":{"type":"object"},"deleted":{"type":"boolean"},"reminderDeliveryVerified":{"type":"boolean","const":false}}"""

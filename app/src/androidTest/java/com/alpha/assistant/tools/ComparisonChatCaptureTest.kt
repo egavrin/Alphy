@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.controls.R as ControlsR
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
@@ -765,8 +766,8 @@ class ComparisonChatCaptureTest {
         fun state() = JSONObject(saved().state)
         fun equal(actual: Double?, expected: Double) = actual != null && kotlin.math.abs(actual - expected) < 0.00001
         fun apply(node: JSONObject) {
-            val apply = robot.text(R.string.tool_generated_apply_en, label(node))
-            val finish = robot.text(R.string.tool_live_input_finish_en, label(node))
+            val apply = robot.text(ControlsR.string.tool_generated_apply_en, label(node))
+            val finish = robot.text(ControlsR.string.tool_live_input_finish_en, label(node))
             val text = if (ToolUiCatalog.isLiveInput(node) &&
                 (robot.find(finish) != null || robot.find(apply) == null)) finish else apply
             robot.reveal(text, null)
@@ -839,7 +840,7 @@ class ComparisonChatCaptureTest {
             if (!ToolUiCatalog.isLiveInput(slider)) apply(slider)
             try {
                 if (ToolUiCatalog.isLiveInput(slider)) {
-                    val fallback = robot.text(R.string.tool_generated_apply_en, label(slider))
+                    val fallback = robot.text(ControlsR.string.tool_generated_apply_en, label(slider))
                     await(5_000) { equal(value(slider, state()), amount) || robot.find(fallback)?.isEnabled == true }
                     if (!equal(value(slider, state()), amount)) {
                         sliderProof.put("used_apply_fallback", true)

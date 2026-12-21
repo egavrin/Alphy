@@ -1,5 +1,6 @@
 package com.alpha.assistant.surfaces
 
+import com.alpha.assistant.R
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -16,7 +17,7 @@ internal object ReviewedCalendar {
             arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME),
             null, null, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME)?.use { cursor ->
             buildList { while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getString(1).orEmpty()) }
-        } ?: error("Календари недоступны")
+        } ?: error(context.getString(R.string.res_action_calendar_missing))
     }
     fun instances(context: Context, calendar: Long, from: Long, days: Int): Pair<List<ReviewedCalendarEvent>, Boolean> {
         require(context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED)
@@ -31,14 +32,14 @@ internal object ReviewedCalendar {
             val events = buildList {
                 while (size < 51 && cursor.moveToNext()) {
                     val begin = cursor.getLong(2)
-                    val title = cursor.getString(1).orEmpty().ifBlank { "Без названия" }
+                    val title = cursor.getString(1).orEmpty().ifBlank { context.getString(R.string.res_untitled_event) }
                     val location = cursor.getString(4).orEmpty()
                     if (title.length > 1000 || location.length > 1000) shortened = true
                     add(ReviewedCalendarEvent("${cursor.getLong(0)}:$begin", title.take(1000), begin, cursor.getLong(3), location.take(1000)))
                 }
             }
             events.take(50) to (events.size > 50 || shortened)
-        } ?: error("События недоступны")
+        } ?: error(context.getString(R.string.res_action_calendar_missing))
     }
     fun encode(events: List<ReviewedCalendarEvent>) = JSONArray().apply { events.forEach {
         put(JSONObject().put("key", it.key).put("title", it.title).put("begin", it.begin).put("end", it.end).put("location", it.location))

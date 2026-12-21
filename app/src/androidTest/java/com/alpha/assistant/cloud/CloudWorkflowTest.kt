@@ -118,6 +118,18 @@ class CloudWorkflowTest {
             waitUntil { !model.loading }
         }
         fun submit(text: String, search: Boolean = false) { main { model.editDraft(model.snapshot.draft.copy(text = text)); model.send(search = search) } }
+        fun review(text: String) {
+            main {
+                model.editDraft(model.snapshot.draft.copy(text = text))
+                model.reviewMemory()
+            }
+            waitUntil(60_000) { model.memoryReview?.loading == false }
+        }
+        fun submitReviewed(text: String) {
+            review(text)
+            check(model.memoryReview!!.texts.isNotEmpty())
+            main { model.sendReviewedMemory() }
+        }
         // A first generation also loads the embedding model, which takes over 15 s on a loaded emulator.
         fun idle() { waitUntil(60_000) { model.activeConversationId == null } }
         fun restart() {
@@ -1222,6 +1234,57 @@ class CloudWorkflowTest {
         }
     }
 
+    @Test fun ordinaryChatAndDismissedReviewsNeverSendSavedRecords() {
+        val secret = "PRIVATE_RECORD_733"
+        val prompt = "What is my favorite color?"
+        Server { request, output ->
+            assertFalse(request.json.toString().contains(secret))
+            assertFalse(request.json.toString().contains("localMemory"))
+            if (request.answering) output.answer("No record was shared.")
+            else output.classification(decision("Clean decision"))
+        }.use { server -> Fixture(CloudChatProvider(deepSeek, Endpoints { server.url }, exaKey = { EXA_TEST_KEY })).use { fixture ->
+            fixture.model.memoryStore.saveExplicitFact("My favorite color is green. $secret")
+            fixture.review(prompt)
+            assertTrue(fixture.model.memoryReview!!.texts.single().contains(secret))
+            assertTrue(server.requests.isEmpty())
+            main { fixture.model.dismissMemoryReview() }
+            fixture.submit(prompt)
+            fixture.idle()
+            assertTrue(server.failures.toString(), server.failures.isEmpty())
+            assertEquals(2, server.requests.size)
+            assertEquals(MessageProvenance.CLEAN, fixture.last.provenance)
+        } }
+    }
+
+    @Test fun reviewedReplyIsProtectedAndDeletionRetiresOnlyItsDerivedAnswer() {
+        val marker = "PROTECTED_REPLY_918"
+        val prompt = "What is my favorite color?"
+        Server { request, output ->
+            if (request.answering) {
+                assertTrue(request.json.toString().contains("APPROVED_COLOR"))
+                output.answer(marker)
+            } else output.classification(decision("Clean decision"))
+        }.use { server -> Fixture(CloudChatProvider(deepSeek, Endpoints { server.url }, exaKey = { EXA_TEST_KEY })).use { fixture ->
+            val memory = fixture.model.memoryStore
+            val record = memory.saveExplicitFact("My favorite color is green. APPROVED_COLOR")
+            val other = memory.saveExplicitFact("I own two guitars.")
+            fixture.submitReviewed(prompt)
+            fixture.idle()
+            assertTrue(server.failures.toString(), server.failures.isEmpty())
+            val reply = fixture.persisted().selected!!.messages.last()
+            assertEquals(marker, reply.text)
+            assertEquals(listOf(record.id), reply.memoryIds)
+            assertFalse(app.getDatabasePath(fixture.store.databaseName).readBytes().toString(Charsets.ISO_8859_1).contains(marker))
+            fixture.restart()
+            val page = fixture.model.memoryPage
+            main { page.requestDelete(record); page.confirmDelete() }
+            waitUntil { !page.busy && fixture.model.snapshot.selected!!.messages.none { it.text.contains(marker) } }
+            waitUntil { fixture.store.load().conversations.all { chat -> chat.messages.none { it.text.contains(marker) } } }
+            assertEquals(listOf(other), fixture.model.memoryStore.list())
+            assertTrue(fixture.model.snapshot.selected!!.messages.any { it.text == prompt })
+        } }
+    }
+
     @Test fun chatSendsAtMostFiveMatchedFactsOnlyForTheAnswer() {
         val prompt = "Какие растения я выращиваю в моём саду?"
         Server { request, output ->
@@ -1237,7 +1300,7 @@ class CloudWorkflowTest {
         }.use { server -> Fixture(CloudChatProvider(deepSeek, Endpoints { server.url }, exaKey = { EXA_TEST_KEY })).use { fixture ->
             val facts = (1..7).map { fixture.model.memoryStore.saveExplicitFact("В моём саду я выращиваю растения сорта MATCHED_FACT_$it.") }
             val unrelated = fixture.model.memoryStore.saveExplicitFact("Мой код банковского сейфа UNRELATED_FACT.")
-            fixture.submit(prompt, search = true)
+            fixture.submitReviewed(prompt)
             fixture.idle()
             assertTrue(server.failures.toString(), server.failures.isEmpty())
             assertEquals("Ответ о садоводстве", fixture.last.text)
@@ -1273,7 +1336,7 @@ class CloudWorkflowTest {
                 val fact = memory.saveExplicitFact("В моём саду я выращиваю растения сорта STALE_MEMORY_MARKER.")
                 val prompt = "Какие растения я выращиваю в моём саду?"
                 try {
-                    fixture.submit(prompt)
+                    fixture.submitReviewed(prompt)
                     assertTrue(cleanReceived.await(10, TimeUnit.SECONDS))
                     if (delete) memory.delete(fact.id, fact.revision) else memory.edit(fact.id, fact.revision, "В моём саду я выращиваю растения сорта REVISED_MEMORY_MARKER.")
                 } finally { resume.countDown() }
@@ -1313,7 +1376,7 @@ class CloudWorkflowTest {
                 fixture.model.memoryStore.saveExplicitFact("В моём саду я выращиваю растения сорта MEMORY_FOR_ANSWER.")
                 val prompt = "Какие растения я выращиваю в моём саду?"
                 try {
-                    fixture.submit(prompt)
+                    fixture.submitReviewed(prompt)
                     assertTrue(paused.await(10, TimeUnit.SECONDS))
                     if (removeKey) main { fixture.model.clearKey() }
                     else {
@@ -1353,7 +1416,7 @@ class CloudWorkflowTest {
                     if (unavailable) memory.beginClose()
                     else memory.saveExplicitFact("В моём саду я выращиваю растения. ".repeat(8) + "А".repeat(100_000))
                     val prompt = "Какие растения я выращиваю в моём саду?"
-                    fixture.submit(prompt)
+                    if (unavailable) fixture.submit(prompt) else fixture.submitReviewed(prompt)
                     fixture.idle()
                     assertEquals(if (unavailable) 2 else 1, server.requests.size)
                     assertTrue(server.failures.toString(), server.failures.isEmpty())

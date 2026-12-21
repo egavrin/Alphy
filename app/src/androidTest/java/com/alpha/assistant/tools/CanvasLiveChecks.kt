@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.controls.R as ControlsR
 import android.graphics.Rect
 import android.os.SystemClock
 import android.view.InputDevice
@@ -22,7 +23,11 @@ internal class CanvasLiveChecks(
         val initial = progress(label)
         val track = bounds(slider)
         check(drawing.top < track.top || drawing.right <= track.left || track.right <= drawing.left)
-        val x = track.left + track.width() * (0.06f + 0.88f * fraction(slider))
+        val start = fraction(slider)
+        val x = track.left + track.width() * (0.06f + 0.88f * start)
+        // Moving a five-position slider from 50% to 55% stays on the same detent.
+        val firstDrag = if (!expandsHorizontally && start in 0.36f..0.74f) 0.18f else 0.55f
+        val lastDrag = if (start >= 0.60f) 0.97f else 0.82f
         val y = track.exactCenterY()
         var widthBefore = 0
         if (expandsHorizontally) {
@@ -34,7 +39,7 @@ internal class CanvasLiveChecks(
         touch(down, MotionEvent.ACTION_DOWN, x, y)
         var middle = initial
         try {
-            touch(down, MotionEvent.ACTION_MOVE, track.left + track.width() * 0.55f, y)
+            touch(down, MotionEvent.ACTION_MOVE, track.left + track.width() * firstDrag, y)
             robot.waitUntil { progress(label) != initial && pixels(drawing) != before }
             if (expandsHorizontally) {
                 robot.waitUntil { horizontalExtent(drawing) > widthBefore }
@@ -43,15 +48,15 @@ internal class CanvasLiveChecks(
             }
             middle = progress(label)
             screenshot("scene-during-drag")
-            touch(down, MotionEvent.ACTION_MOVE, track.left + track.width() * 0.82f, y)
+            touch(down, MotionEvent.ACTION_MOVE, track.left + track.width() * lastDrag, y)
             robot.waitUntil { progress(label) != middle }
         } finally {
-            touch(down, MotionEvent.ACTION_UP, track.left + track.width() * 0.82f, y)
+            touch(down, MotionEvent.ACTION_UP, track.left + track.width() * lastDrag, y)
         }
         robot.waitUntil {
             fun visible(id: Int) = robot.find(robot.text(id))?.isVisibleToUser == true
-            check(!visible(R.string.tool_live_input_unsaved) && !visible(R.string.tool_live_input_unsaved_en)) { "$label was not saved." }
-            !visible(R.string.tool_live_input_pending) && !visible(R.string.tool_live_input_pending_en)
+            check(!visible(R.string.tool_live_input_unsaved) && !visible(ControlsR.string.tool_live_input_unsaved_en)) { "$label was not saved." }
+            !visible(R.string.tool_live_input_pending) && !visible(ControlsR.string.tool_live_input_pending_en)
         }
         val after = progress(label)
         check(after > initial && after != middle)

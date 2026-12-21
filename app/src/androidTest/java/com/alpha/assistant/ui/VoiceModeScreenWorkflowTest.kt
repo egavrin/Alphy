@@ -1,6 +1,8 @@
 package com.alpha.assistant.ui
 
 import android.Manifest
+import android.animation.ValueAnimator
+import android.graphics.Color
 import android.accessibilityservice.AccessibilityService
 import android.app.Instrumentation
 import android.content.IntentFilter
@@ -21,6 +23,7 @@ import com.alpha.assistant.agent.AgentPhase
 import com.alpha.assistant.agent.PhoneActionEvidence
 import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.providerFailure
+import com.alpha.assistant.cloud.text
 import com.alpha.assistant.tools.withPlanStep
 import com.alpha.assistant.voice.FakeLiveAudio
 import com.alpha.assistant.voice.FakeLiveTransport
@@ -28,6 +31,8 @@ import com.alpha.assistant.voice.LIVE_STARTED
 import com.alpha.assistant.voice.LivePhase
 import com.alpha.assistant.voice.LiveProtocol
 import com.alpha.assistant.voice.outputAudio
+import com.alpha.assistant.voice.pcmBlock
+import kotlin.random.Random
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -86,7 +91,7 @@ class VoiceModeScreenWorkflowTest {
             assertTrue(robot.composedNode(scenario) { it.getOrNull(SemanticsProperties.ContentDescription)?.contains(voiceButton) == true })
             assertNull(robot.find(voiceButton))
             socket.say("Какая погода", "d1", 100)
-            robot.waitFor(robot.text(R.string.live_voice_working))
+            robot.waitFor(robot.text(R.string.res_status_preparing))
             checkNotNull(fixture.provider.gate).complete(Unit)
             // Plan D: the voice retells a text answer, and the stage shows no card for it.
             robot.waitUntil { "d1" to "${LiveProtocol.MARK}Fixture response." in socket.commentary() }
@@ -117,7 +122,7 @@ class VoiceModeScreenWorkflowTest {
             start(model)
             socket.fail(401)
             robot.waitUntil { !robot.composed(scenario, LAYER) }
-            val failure = providerFailure(AiProvider.OPENAI, 401, null).message
+            val failure = providerFailure(AiProvider.OPENAI, 401, null).text(fixture.context)
             robot.waitFor(failure)
             robot.click(robot.text(R.string.open_settings))
             robot.waitUntil { robot.composed(scenario, "settings-pane") }
@@ -155,21 +160,118 @@ class VoiceModeScreenWorkflowTest {
         install()
         voiceMode { scenario, model ->
             socket.say(PLAN_REQUEST, "d1", 100)
-            robot.waitUntil(60_000) { model.agent.plan?.phase == AgentPhase.REVIEW }
+            robot.waitUntil(60_000) {
+                model.agent.plan != null || model.snapshot.selected?.messages?.lastOrNull()?.status == "error"
+            }
+            assertEquals("Voice plan error: ${model.snapshot.selected?.messages?.lastOrNull()?.errorCode}",
+                AgentPhase.REVIEW, model.agent.plan?.phase)
             robot.waitUntil { inLayer(scenario, robot.text(R.string.agent_plan_title)) }
             assertTrue(inLayer(scenario, robot.text(R.string.agent_execute)))
+            robot.click(robot.text(R.string.agent_edit))
+            robot.waitFor(robot.text(R.string.agent_edit_instruction))
+            assertTrue(model.liveVoice.active)
+            assertFalse(inLayer(scenario, robot.text(R.string.agent_execute)))
+            robot.click(robot.text(R.string.res_cancel_edit))
+            robot.waitFor(robot.text(R.string.agent_execute))
+            assertTrue(model.liveVoice.active)
         }
     }
 
-    /** Plan D, Da1 and Da2 ruling 2: before the first hand-off, the stage holds the character and no app, and only the strip holds the status. */
-    @Test fun stageShowsTheCharacterBeforeTheFirstScreen() {
+    @Test fun stageShowsTheMarkAndLabelsBeforeTheFirstScreen() {
         install()
         voiceMode { scenario, model ->
-            robot.waitUntil { inStrip(scenario, robot.text(R.string.live_voice_listening)) }
+            robot.waitUntil { inStatus(scenario, robot.text(R.string.live_voice_listening)) }
             assertTrue(robot.composedIn(scenario, STAGE) { it.getOrNull(SemanticsProperties.TestTag) == CHARACTER })
             assertFalse(inStage(scenario, robot.text(R.string.live_voice_listening)))
             assertFalse(robot.composedIn(scenario, STRIP) { it.getOrNull(SemanticsProperties.TestTag) == CHARACTER })
             assertNull(model.stageToolId)
+        }
+    }
+
+    /** Compare the ink in the rendered mark, including the static alternative on a device with animations off. */
+    @Test fun theMarkFollowsMicrophoneAndPlaybackLevelsAndStopsInSilence() {
+        install()
+        voiceMode { scenario, model ->
+            fun coverage(): Float {
+                robot.awaitFrames(6)
+                val rect = robot.composedBounds(scenario, CHARACTER).first
+                val shot = checkNotNull(robot.automation.takeScreenshot())
+                try {
+                    val pixels = IntArray(rect.width() * rect.height())
+                    shot.getPixels(pixels, 0, rect.width(), rect.left, rect.top, rect.width(), rect.height())
+                    return pixels.count { Color.blue(it) - Color.red(it) > 48 }.toFloat() / pixels.size
+                } finally { shot.recycle() }
+            }
+            robot.waitFor(robot.text(R.string.live_voice_listening))
+            val quiet = coverage()
+            assertTrue("Expected all four strokes, coverage $quiet", quiet in 0.18f..0.54f)
+            val moving = ValueAnimator.areAnimatorsEnabled()
+            fun checkLevel(name: String, signal: Boolean) {
+                val ratio = coverage() / quiet
+                println("Resonance $name relative ink $ratio, animation enabled $moving")
+                if (moving && signal) assertTrue("$name must increase the mark, ratio $ratio", ratio > 1.035f)
+                else assertEquals("$name must preserve the calm mark", 1f, ratio, 0.012f)
+            }
+            checkLevel("quiet", false)
+            val random = Random(31)
+            audio.level = 0.95f
+            audio.capture(random.pcmBlock(0.08))
+            robot.waitUntil { model.liveVoice.level == 0.95f }
+            checkLevel("microphone", true)
+            audio.level = 0f
+            audio.capture(random.pcmBlock(0.0))
+            robot.waitUntil { model.liveVoice.level == 0f }
+            checkLevel("microphone pause", false)
+            audio.playbackActive = true
+            socket.emit(outputAudio(1))
+            scenario.onActivity { audio.playbackLevel = 0.16f }
+            robot.waitFor(robot.text(R.string.live_voice_speaking))
+            checkLevel("playback", true)
+            scenario.onActivity { audio.playbackLevel = 0f }
+            robot.waitGone(robot.text(R.string.live_voice_speaking))
+            checkLevel("playback pause", false)
+            scenario.onActivity { audio.playbackLevel = 0.16f }
+            robot.click(robot.text(R.string.res_voice_interrupt))
+            robot.waitFor(robot.text(R.string.live_voice_listening))
+            checkLevel("interrupted", false)
+        }
+    }
+
+    @Test fun audiblePlaybackAndInterruptionControlTheMarkAndPreserveTheChat() {
+        install()
+        voiceMode { scenario, model ->
+            robot.waitFor(robot.text(R.string.live_voice_listening))
+            robot.captureStep("voice-listen")
+            audio.playbackActive = true
+            socket.emit(outputAudio(1))
+            robot.waitUntil { model.liveVoice.phase == LivePhase.SPEAKING }
+            assertNull(robot.find(robot.text(R.string.live_voice_speaking)))
+            robot.waitFor(robot.text(R.string.res_playback_starting))
+            scenario.onActivity { audio.playbackLevel = 0.14f }
+            robot.waitFor(robot.text(R.string.live_voice_speaking))
+            robot.captureStep("voice-speaking")
+            scenario.onActivity { audio.playbackLevel = 0f }
+            robot.waitUntil { robot.find(robot.text(R.string.live_voice_speaking)) == null }
+            robot.waitFor(robot.text(R.string.res_voice_paused))
+            scenario.onActivity { audio.playbackLevel = 0.16f }
+            robot.waitFor(robot.text(R.string.live_voice_speaking))
+            val flushes = audio.flushes.get()
+            robot.click(robot.text(R.string.res_voice_interrupt))
+            robot.waitUntil { audio.flushes.get() > flushes && !model.liveVoice.playbackAudible }
+            assertTrue(model.liveVoice.active)
+            robot.waitFor(robot.text(R.string.live_voice_listening))
+            robot.captureStep("voice-interrupted")
+            robot.click(robot.text(R.string.res_type))
+            robot.edit(robot.text(R.string.composer_label), "Continue with text")
+            robot.captureStep("voice-typing")
+            scenario.recreate()
+            robot.waitFor(robot.text(R.string.live_voice_end))
+            assertTrue(model.liveVoice.active)
+            robot.click(robot.text(R.string.live_voice_end))
+            robot.waitUntil { !model.liveVoice.active }
+            assertEquals("Continue with text", model.snapshot.draft.text)
+            robot.waitFor(send)
+            robot.captureStep("voice-return")
         }
     }
 
@@ -195,15 +297,15 @@ class VoiceModeScreenWorkflowTest {
         }
     }
 
-    /** Plan D, Da1: the first line of the strip holds the status and the microphone state, and the strip holds mute and end. */
+    /** Plan D, Da1: the header shows the session and microphone state. Mute and end stay underneath the stage. */
     @Test fun stripShowsStatusMicStateAndButtons() {
         install()
         voiceMode { scenario, _ ->
-            robot.waitUntil { inStrip(scenario, robot.text(R.string.live_voice_listening)) && inStrip(scenario, robot.text(R.string.live_voice_mic_on)) }
+            robot.waitUntil { inStatus(scenario, robot.text(R.string.live_voice_listening)) && inStatus(scenario, robot.text(R.string.live_voice_mic_on)) }
             assertTrue(stripButton(scenario, robot.text(R.string.live_voice_mute)))
             assertTrue(stripButton(scenario, robot.text(R.string.live_voice_end)))
             robot.click(robot.text(R.string.live_voice_mute))
-            robot.waitUntil { inStrip(scenario, robot.text(R.string.live_voice_mic_off)) }
+            robot.waitUntil { inStatus(scenario, robot.text(R.string.live_voice_mic_off)) }
             assertTrue(audio.captureMuted)
             assertTrue(stripButton(scenario, robot.text(R.string.live_voice_unmute)))
         }
@@ -218,11 +320,11 @@ class VoiceModeScreenWorkflowTest {
             robot.waitUntil { "session.start" in socket.types() }
             assertEquals(LivePhase.CONNECTING, model.liveVoice.phase)
             robot.click(robot.text(R.string.live_voice_mute))
-            robot.waitUntil { inStrip(scenario, robot.text(R.string.live_voice_mic_off)) }
+            robot.waitUntil { inStatus(scenario, robot.text(R.string.live_voice_mic_off)) }
             assertTrue(audio.captureMuted)
             socket.emit(LIVE_STARTED)
             robot.waitUntil { model.liveVoice.phase == LivePhase.MUTED }
-            assertTrue(inStrip(scenario, robot.text(R.string.live_voice_mic_off)))
+            assertTrue(inStatus(scenario, robot.text(R.string.live_voice_mic_off)))
         }
     }
 
@@ -295,6 +397,7 @@ class VoiceModeScreenWorkflowTest {
     @Test fun landscapeKeyboardKeepsTheControls() {
         install()
         voiceMode { scenario, _ ->
+            robot.find(robot.text(R.string.res_type))?.let { robot.click(robot.text(R.string.res_type)) }
             robot.assertAboveLandscapeKeyboard(scenario, listOf(R.string.live_voice_mute, R.string.live_voice_end).map { robot.text(it) }) {
                 assertTrue(robot.field(robot.text(R.string.composer_label)).performAction(AccessibilityNodeInfo.ACTION_CLICK))
             }
@@ -485,7 +588,7 @@ class VoiceModeScreenWorkflowTest {
         robot.composedTextFit(scenario, LAYER).any { it.first.trimEnd() == text }
 
     private fun inStage(scenario: ActivityScenario<CloudTestActivity>, text: String) = robot.composedTextIn(scenario, STAGE, text)
-    private fun inStrip(scenario: ActivityScenario<CloudTestActivity>, text: String) = robot.composedTextIn(scenario, STRIP, text)
+    private fun inStatus(scenario: ActivityScenario<CloudTestActivity>, text: String) = robot.composedTextIn(scenario, "dialogue_strip_status", text)
     private fun stripButton(scenario: ActivityScenario<CloudTestActivity>, label: String) =
         robot.composedIn(scenario, STRIP) { it.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true }
 

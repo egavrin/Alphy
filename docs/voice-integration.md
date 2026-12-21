@@ -7,7 +7,7 @@ The spec of the first voice input is `docs/superpowers/specs/2026-11-16-unified-
 
 «Настройки» → «Голос» (`VoiceSettingsScreen` in `ui/VoiceControls.kt`) holds these rows, in this order:
 
-1. «Голосовой режим»: «На телефоне · русский и английский» (the default of a new install) or «GPT-Live · другие языки, платно». The choice is the engine of the next start of the voice mode.
+1. «Голосовой режим»: «Распознавание на телефоне» (the default of a new install) or «GPT-Live · другие языки, платно». The choice is the engine of the next start of the voice mode.
 2. «Голос ассистента»: «Женский» (the default) or «Мужской». One choice serves both engines (`VoiceSettings.liveVoice`). «Женский» is the Silero speaker `XENIA` and the GPT-Live voice `bossa`. «Мужской» is the Silero speaker `EUGENE` and the GPT-Live voice `flitz`. With the engine on the phone, «Прослушать» speaks a sample with the chosen Silero voice.
 3. «Кто слушает» (section "The listener and the rules of telling").
 4. Only with the engine on the phone: «Когда слушать» («По слову «Альфи»» or «Всегда»), then the switch «Слушать «Альфи» на экране чата».
@@ -110,7 +110,7 @@ The spec is `docs/superpowers/specs/2026-11-18-live-voice-dialog-design.md`.
 
 ### The engine on the phone
 
-«Голос» → «Голосовой режим» chooses the engine of the next start of the voice mode: «На телефоне · русский и английский» (the default of a new install) or «GPT-Live · другие языки, платно».
+«Голос» → «Голосовой режим» chooses the engine of the next start of the voice mode: «Распознавание на телефоне» (the default of a new install) or «GPT-Live · другие языки, платно».
 The design is `docs/superpowers/specs/2026-12-03-split-voice-pipeline-design.md`. The engine on the phone replaces GPT-Live fully: it opens no GPT-Live socket.
 The bridge, the stage, the chat, and the hand-offs stay the same for both engines (`VoiceEngine` in `voice/VoiceEngine.kt`).
 
@@ -149,7 +149,7 @@ The bridge, the stage, the chat, and the hand-offs stay the same for both engine
 - The log tag `AlphyVoice` holds numbers only: the load times, the times of each turn, and each stop with its cause.
 - The Silero voice is licensed for non-commercial use only («Лицензии» shows the license). Its speaker follows «Голос ассистента» (section "The Silero voice").
 
-«Слушать «Альфи» на экране чата» (on by default, shown only with the engine on the phone) listens for the name while the chat is on the screen,
+«Слушать «Альфи» на экране чата» (off until enabled, shown only with the engine on the phone) listens for the name while the chat is on the screen,
 the app is in the foreground, the microphone permission is granted, and the voice mode and the voice input are closed. The mark «Слушаю «Альфи»» shows while it listens, in its own row above the content of the chat, so no card covers it.
 The name with a question opens the voice mode with that question as its first turn. No listening runs with the app in the background.
 

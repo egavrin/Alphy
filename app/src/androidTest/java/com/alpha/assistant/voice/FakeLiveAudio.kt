@@ -1,6 +1,10 @@
 package com.alpha.assistant.voice
 
 import android.os.SystemClock
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
@@ -34,6 +38,8 @@ internal class FakeLiveAudio(private val realTime: Boolean = false, @Volatile va
         set(value) { held = value }
     val paused get() = synchronized(lock) { pausedAt != null }
     @Volatile override var level = 0f
+    override var playbackLevel by mutableFloatStateOf(0f)
+    override var captureActive by mutableStateOf(false); private set
     /** False answers [open] as a denied audio focus does. */
     @Volatile var focusGranted = true
     /** True makes an unmute throw, as [AndroidLiveAudio] does when the microphone does not start again. */
@@ -45,9 +51,14 @@ internal class FakeLiveAudio(private val realTime: Boolean = false, @Volatile va
 
     override fun open(onCapture: (ShortArray) -> Unit, onFocusLost: () -> Unit): Boolean {
         this.onCapture = onCapture; this.onFocusLost = onFocusLost
+        captureActive = focusGranted && !captureMuted
         return focusGranted
     }
-    override fun setCaptureMuted(muted: Boolean) { check(muted || !failUnmute) { "Microphone recording failed" }; captureMuted = muted }
+    override fun setCaptureMuted(muted: Boolean) {
+        check(muted || !failUnmute) { "Microphone recording failed" }
+        captureMuted = muted
+        captureActive = opened && focusGranted && !muted
+    }
     /** The uptime at which the frame clock starts the next written frame, and the frames before that frame. */
     private var clockAt = 0L
     private var clockFrames = 0L
@@ -76,10 +87,12 @@ internal class FakeLiveAudio(private val realTime: Boolean = false, @Volatile va
     /** The written frames, for a check that [playedFrames] stays at or below them. */
     fun writtenFrames(): Long = synchronized(lock) { writtenFrames }
     override fun flushPlayback() {
+        playbackLevel = 0f
         synchronized(lock) { playEnd = 0; flushedFrames = writtenFrames; clockFrames = writtenFrames; clockAt = 0; pausedAt = null }
         flushes.incrementAndGet()
     }
     override fun pausePlayback() {
+        playbackLevel = 0f
         synchronized(lock) { if (pausedAt == null) pausedAt = SystemClock.uptimeMillis() }
         pauses.incrementAndGet()
     }
@@ -93,7 +106,11 @@ internal class FakeLiveAudio(private val realTime: Boolean = false, @Volatile va
         }
         resumes.incrementAndGet()
     }
-    override fun close() { closes.incrementAndGet() }
+    override fun close() {
+        playbackLevel = 0f
+        captureActive = false
+        closes.incrementAndGet()
+    }
 
     /** Delivers one block as the capture thread does. It delivers even while muted, so a test sees what the session sends. */
     fun capture(block: ShortArray) = checkNotNull(onCapture).invoke(block)

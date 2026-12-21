@@ -32,11 +32,12 @@ import kotlinx.coroutines.CancellationException
 
 @Composable fun ToolCapabilityPanel(controller: ToolController, tool: ToolRecord, showDetails: Boolean = true) {
     if (!showDetails) return
+    val context = LocalContext.current
     val spec = remember(tool.spec) { ToolSpec.availablePersisted(tool.spec) } ?: return
     if (!tool.archived && spec.capabilities.isNotEmpty()) {
         Text(stringResource(R.string.tool_device_actions), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.tool_device_actions_details))
-        spec.capabilities.forEach { Text(CapabilityCatalog.definition(it).title) }
+        spec.capabilities.forEach { Text(stringResource(actionLabel(it))) }
         if (spec.capabilities.any { it in MedicineContract.reminderIds }) {
             val reactivation by produceState(false, controller, tool.id, tool.revision, controller.effects) {
                 value = try { controller.remindersNeedReactivation(tool.id) }
@@ -51,14 +52,16 @@ import kotlinx.coroutines.CancellationException
     effects.asReversed().forEach { effect ->
         AlphaCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(CapabilityCatalog.definition(effect.request.capability).title)
-                Text(actionDetails(effect.request), style = MaterialTheme.typography.bodySmall)
-                Text("${resultLabel(effect.result.status)}: ${effect.result.message}", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(actionLabel(effect.request.capability)))
+                val details = context.actionDetails(effect.request)
+                if (details.isNotBlank()) Text(details, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(resultLabel(effect.result.status)), style = MaterialTheme.typography.labelLarge)
+                if (effect.result.message.isNotBlank()) Text(effect.result.message, style = MaterialTheme.typography.bodySmall)
                 effect.result.data.optJSONArray("events")?.let { events ->
-                    if (events.length() == 0) Text("За этот период событий нет", style = MaterialTheme.typography.bodySmall)
+                    if (events.length() == 0) Text(stringResource(R.string.automation_test_calendar_empty), style = MaterialTheme.typography.bodySmall)
                     repeat(events.length()) { index ->
                         val event = events.getJSONObject(index)
-                        Text("${event.getString("title").ifBlank { "Без названия" }} · ${eventTime(event.getLong("start"))} — ${eventTime(event.getLong("end"))}",
+                        Text("${event.getString("title").ifBlank { stringResource(R.string.res_untitled_event) }} · ${eventTime(event.getLong("start"))} — ${eventTime(event.getLong("end"))}",
                             style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -202,44 +205,5 @@ import kotlinx.coroutines.CancellationException
             launched=true
             try { check(canLaunch()); launcher.launch(intent) } catch(_: Exception) { onFailure(launch) }
         }
-    }
-}
-
-private fun resultLabel(status: String) = when(status) {
-    "succeeded" -> "Выполнено"
-    "denied" -> "Доступ не разрешён"
-    "revoked" -> "Доступ отозван"
-    "unavailable" -> "Недоступно"
-    "failed" -> "Ошибка"
-    "cancelled" -> "Отменено"
-    "awaitingUser" -> "Ожидает твоего действия"
-    "unknownOutcome" -> "Результат не подтверждён"
-    "launched" -> "Открыто"
-    else -> "Неизвестное состояние"
-}
-
-private fun eventTime(value: Long) = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(java.util.Date(value))
-
-private fun actionDetails(request: CapabilityRequest): String {
-    val args = request.args
-    return when(request.capability) {
-        "notification.post" -> "Заголовок: ${args.getString("title")}\nТекст: ${args.getString("text")}"
-        "calendar.read" -> "Календарь: ${args.getLong("calendarId")}\nС: ${eventTime(args.getLong("from"))}\nДо: ${eventTime(args.getLong("to"))}"
-        "calendar.create" -> "Событие: ${args.getString("title")}\nНачало: ${eventTime(args.getLong("start"))}\nОкончание: ${eventTime(args.getLong("end"))}" + if(args.has("location")) "\nМесто: ${args.getString("location")}" else ""
-        "link.open" -> "Ссылка: ${args.getString("url")}"
-        "app.open" -> "Приложение: " + when(args.getString("app")) { "settings" -> "Настройки"; "browser" -> "Браузер"; "calendar" -> "Календарь"; else -> "Камера" }
-        in MedicineContract.ids -> MedicineContract.label(request)
-        in OwnedCalendarContract.ids -> OwnedCalendarContract.label(request)
-        "maps.markReached", "maps.route" -> NavigationContract.label(request)
-        "maps.open" -> "Место для поиска: ${args.getString("query")}"
-        "vibration.play" -> "Длительность: ${args.getLong("milliseconds")} мс"
-        "flashlight.set" -> if(args.getBoolean("enabled")) "Включить фонарик" else "Выключить фонарик"
-        "file.pick" -> "Тип файла: ${args.getString("mime")}"
-        VideoContract.PICK -> "Выбрать видео в Android"
-        VideoContract.PLAY -> "Воспроизвести выбранное видео"
-        NetworkEffectContract.ID -> "Метод запроса: ${args.getString("method")}"
-        "photo.pick" -> "Выбрать одну фотографию в системном окне"
-        PHOTO_CAPTURE -> "Сделать и сохранить снимок на устройстве"
-        else -> "Функция недоступна"
     }
 }

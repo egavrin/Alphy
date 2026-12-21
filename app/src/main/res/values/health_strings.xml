@@ -9,7 +9,7 @@
     <string name="health_steps">Шаги</string>
     <string name="health_sleep">Сон</string>
     <string name="health_exercise">Тренировки</string>
-    <string name="health_metric">%1$s · %2$s</string>
+    <string name="health_metric" translatable="false">%1$s · %2$s</string>
     <string name="health_minutes">%1$d мин</string>
     <string name="health_no_access">нет доступа</string>
     <string name="health_no_data">нет данных</string>

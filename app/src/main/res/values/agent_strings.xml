@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="agent_plan_title">План действий на телефоне</string>
-    <string name="agent_plan_ready">Проверьте действия на карточке плана.</string>
+    <string name="agent_plan_title">Действия на телефоне</string>
+    <string name="agent_plan_ready">Вот что я могу сделать.</string>
     <string name="agent_plan_error">Не удалось подготовить план действий. Уточните запрос и повторите попытку.</string>
     <string name="agent_permission_reason">Чтобы показать точные изменения, Alphy нужен доступ Android.</string>
     <string name="agent_permission_allow">Запросить доступ</string>
@@ -19,15 +19,15 @@
     <string name="agent_selected">Выбрано</string>
     <string name="agent_before">До: %1$s</string>
     <string name="agent_after">После: %1$s</string>
-    <string name="agent_non_reversible">Нельзя отменить через Alphy.</string>
+    <string name="agent_non_reversible">Alphy не сможет отменить эти изменения.</string>
     <string name="agent_execute">Выполнить</string>
     <string name="agent_stop">Остановить</string>
     <string name="agent_edit">Изменить</string>
-    <string name="agent_edit_instruction">Что изменить в плане?</string>
-    <string name="agent_revise">Подготовить новый план</string>
-    <string name="agent_close">Закрыть план</string>
+    <string name="agent_edit_instruction">Что изменить?</string>
+    <string name="agent_revise">Проверить изменения</string>
+    <string name="agent_close">Закрыть</string>
     <string name="agent_running">Выполняется шаг %1$d из %2$d.</string>
-    <string name="agent_completed">План завершён.</string>
+    <string name="agent_completed">Готово.</string>
     <string name="agent_failed">План остановлен после ошибки.</string>
     <string name="agent_stopped">Оставшиеся действия остановлены.</string>
     <string name="agent_interrupted">Выполнение прервано. Alphy не повторит действия автоматически.</string>
@@ -37,7 +37,7 @@
     <string name="agent_target_changed">Данные или доступ изменились. Подготовьте новый план.</string>
     <string name="agent_unavailable">Действие недоступно. Проверьте разрешения, владельца или уточните запрос.</string>
     <string name="agent_no_handler">Нет приложения для этого системного действия.</string>
-    <string name="agent_launched">Системное приложение открыто. Завершение действия не подтверждено.</string>
+    <string name="agent_launched">Запрос передан другому приложению. Проверьте результат в нём.</string>
     <string name="agent_alarm_sent">Запрос передан в «Часы». Создание будильника не подтверждено.</string>
     <string name="agent_alarms_sent">Запросы на будильники переданы в «Часы».</string>
     <string name="agent_alarm_no_handler">Выберите приложение «Часы» по умолчанию или установите совместимое приложение.</string>
@@ -65,7 +65,7 @@
     <string name="agent_alarm">Будильник</string>
     <string name="agent_timer">Таймер</string>
     <string name="agent_route">Маршрут</string>
-    <string name="agent_memory_saved">Факт сохранён в памяти.</string>
+    <string name="agent_memory_saved">Сохранено в памяти.</string>
     <string name="agent_artifact_saved">Данные мини-приложения обновлены.</string>
     <string name="agent_interval">Каждые %1$d мин. после сохранения.</string>
     <string name="agent_rule_inactive">Сохранён неактивный сценарий. Для запуска проверьте его и выберите «Включить».</string>

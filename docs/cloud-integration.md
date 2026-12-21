@@ -2,6 +2,12 @@
 
 Alphy connects to one AI service. The user enters one API key from OpenAI, Anthropic, OpenRouter, or DeepSeek. That key runs chat, image input, image generation, and the GPT-Live voice mode (OpenAI only). The spec is `docs/superpowers/specs/2026-11-16-unified-ai-provider-design.md`. Web search uses a second key, for Exa (`docs/superpowers/specs/2026-12-01-exa-search-design.md`).
 
+## Private Memory
+
+The [interaction guide](resonance.md) describes the storage and sharing boundaries. A normal chat, device plan or voice request receives no automatic Memory matches. The local question view shows source passages without a cloud call. To include saved text in one cloud answer, type the question, open the attachment menu and review the matches. Check the named provider, question, chat context disclosure and record text before selecting **Send once**.
+
+The request holds record IDs, revisions and the consent identity. The provider verifies the selection again before serialization. It does not enable web search for this turn. Alphy protects linked answer text in the local database and excludes the private exchange from later model context. Removing a record retires linked answers on this device. It cannot revoke a request that a provider already received.
+
 ## Account and key
 
 `data/SecureKeyStore.kt` holds the account in the preference file `alpha_ai_credentials`, with the Android Keystore alias `alpha.ai.v1`. One commit writes the key, the provider ID (`openai`, `anthropic`, `openrouter`, or `deepseek`), and the consent record. The consent identity is the IV of the key. Alphy never reads the old stores (`alpha_credentials` and `alpha_images_credentials`) for requests. `data/LegacyKeys.kt` only reports an old key. «Сервис ИИ» then shows a card with «Использовать» and «Удалить».

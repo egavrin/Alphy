@@ -15,7 +15,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 
 /**
  * The one text field of the app (stage S2 of docs/superpowers/plans/2026-12-01-system-fixes.md). It has the look of the input bar
- * (Composer.kt), which the owner approved: the card color and the soft card line when idle. A focused field gets the accent line, which
+ * (Composer.kt), which the owner approved: the card color and a visible outline when idle. A focused field gets the accent line, which
  * reads at 3 to 1 on the page, and an error gets the error tone. StyleSheetTest fails on a raw Material field in any other file.
  */
 @Composable internal fun AlphaField(
@@ -42,5 +42,5 @@ import androidx.compose.ui.text.input.VisualTransformation
         disabledContainerColor = surfaceVariant, errorContainerColor = surfaceContainer,
         disabledTextColor = onSurfaceVariant, disabledLabelColor = onSurfaceVariant, disabledPlaceholderColor = onSurfaceVariant,
         disabledLeadingIconColor = onSurfaceVariant, disabledTrailingIconColor = onSurfaceVariant, disabledBorderColor = outlineVariant,
-        focusedBorderColor = primary, unfocusedBorderColor = outlineVariant, errorBorderColor = error)
+        focusedBorderColor = primary, unfocusedBorderColor = outline, errorBorderColor = error)
 }

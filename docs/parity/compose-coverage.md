@@ -4,7 +4,7 @@ This record describes protocol 3 above baseline `62179af217478075a1d7a10960c9494
 The pinned reference is `deal-studio-ohos@7ee06af1941729b00a110493ad9d1d9b5b127d17`.
 The reference working tree is not an input. [Reproduce the pinned source inventory](README.md#files-and-reproduction)
 
-The machine record contains all 62 pinned reference UI entries and all 72 current native catalog types.
+The machine record contains all 62 pinned reference UI entries and all 75 current native catalog types. The current catalog also includes `canvas`, `emoji` and `plot`. The 62 pinned entries and the reference commit are unchanged.
 It also records current source hashes. [Coverage data](compose-coverage.json)
 A mapping identifies a native composition approach. It does not certify identical reference properties, behavior, style, or performance.
 The historical inventory and baseline keep their earlier status. This record supplies the current mapping.
@@ -12,7 +12,7 @@ The historical inventory and baseline keep their earlier status. This record sup
 The current-source hashes include the recovery changes. They do not replace historical run identities or artifact hashes.
 The host harness passed all 15 checks. [Host check evidence](../../evidence/compose-execution/recovery-diagnostics-host.log)
 Navigation diagnostics now capture the full tree before editable-node selection and after the text action, including failure.
-The repaired navigation workflow still requires device verification. No new real-scenario acceptance result accompanies this source refresh.
+The [navigation authorization run](../../evidence/resonance/controls-09/run.json) covers the restored shell flow on an Android 16 emulator. The [Resonance guide](../resonance.md) lists the separate checks for live voice and lessons.
 Physical displayed frame rate and touch-to-display latency still require a suitable physical device.
 
 ## Reference UI families
@@ -163,6 +163,6 @@ The debug-only `MiniAppGalleryActivity` uses the production Compose and canvas r
 
 The test checks 4.5:1 contrast for sampled rendered body text, including text in disabled containers. It records actual contrast for inactive Material control labels and platform picker buttons. It checks selected 48 dp targets, disabled state, editable fields, slider actions, and visible chart, loading, and canvas pixels. The test checks the visible characters in the lazy-grid record and the rendered extent of both date-range labels and values. The compact date-range workflow verifies that an out-of-order range disables Apply until the dates are corrected.
 
-The app sets font scale 1.0 itself, and the Android font size setting has no effect. The test verifies the scale 1.0 in each captured window and disables transitions for settled captures. It restores the previous settings after the test. The app saves `matrix.json` and screenshots in `plan3-gallery-sections` in app external files. The canvas pixel check and the reduced-motion workflow save evidence in `plan3-gallery`. The accessibility checks use the Android node tree. A separate workflow checks the Android date and time picker actions in normal and short windows. Short windows use the Android time spinner with its text fade disabled.
+The app follows the Android font size setting. The gallery baseline uses scale 1.0 and disables transitions for settled captures. Separate journeys check the shell at 1.3 and 2.0. It restores the previous settings after the test. The app saves `matrix.json` and screenshots in `plan3-gallery-sections` in app external files. The canvas pixel check and the reduced-motion workflow save evidence in `plan3-gallery`. The accessibility checks use the Android node tree. A separate workflow checks the Android date and time picker actions in normal and short windows. Short windows use the Android time spinner with its text fade disabled.
 
 The date-range tests set and restore the display size on an owned emulator. At font scale 1.0, only a compact window uses the text editor. A wider window uses the calendar. The keyboard workflow checks invalid dates, Apply, and cancellation in compact portrait and short landscape.

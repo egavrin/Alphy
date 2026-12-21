@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.controls.R as ControlsR
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.AiProvider
@@ -176,6 +177,46 @@ class AppFileChatWorkflowTest {
         val coordinator = ArtifactCoordinator.get(store, saved.id)
         // The open adds its host in one ordered block after its event leaves the slot. Before the open, the snapshot fails or has no host.
         robot.waitUntil { runBlocking { coordinator.ordered { runCatching { snapshot(store).sessionGeneration }.getOrDefault(0L) } } > 0 }
+    }
+
+    @Test fun createUseAndReopenFromWorkspace() {
+        val script = AgentScriptProvider(listOf(Scripted.Text(plan("calc"))))
+        val decision = chatDecision("create", "Here’s a calculator to split the bill.", "A tip calculator for four")
+        fun click(id: Int) = robot.click(robot.text(id))
+        launch(script, listOf(CloudEvent.RoundComplete(decision, false))) { model ->
+            robot.edit(robot.text(R.string.composer_label), "Make a tip calculator for four people.")
+            click(R.string.composer_send)
+            robot.waitUntil(60_000) { robot.find(robot.text(R.string.tool_open)) != null }
+            val saved = saved(model, checkNotNull(model.snapshot.selected).messages.last())
+            robot.captureStep("app-chat")
+            click(R.string.tool_open)
+            robot.waitFor("Bill")
+            robot.captureStep("app-bill")
+            robot.edit("Bill", "120")
+            robot.click(robot.text(ControlsR.string.tool_generated_apply_en, "Bill"))
+            robot.waitUntil { record(model, saved.id).stateVersion > saved.stateVersion }
+            robot.waitUntil { robot.texts().any { "34.50" in it } }
+            robot.captureStep("app-result")
+            robot.back()
+            robot.waitFor(robot.text(R.string.res_workspace))
+            click(R.string.res_workspace)
+            robot.waitFor(robot.text(R.string.res_recent_apps))
+            robot.waitFor("Tip split")
+            robot.captureStep("app-workspace")
+            robot.click("Tip split")
+            robot.waitFor("Bill")
+            robot.waitUntil { robot.texts().any { "34.50" in it } }
+            robot.back()
+            robot.waitFor(robot.text(R.string.res_recent_apps))
+            click(R.string.res_saved_apps)
+            robot.waitFor("Tip split")
+            robot.captureStep("app-library")
+            robot.click("Tip split")
+            robot.waitFor("Bill")
+            robot.waitUntil { robot.texts().any { "34.50" in it } }
+            robot.captureStep("app-reopen")
+            assertEquals(listOf(APP_FILE), script.calls.map { it.generationStage })
+        }
     }
 
     // Failure case: the plan step worked only below the chat, so a person never got the fast app.

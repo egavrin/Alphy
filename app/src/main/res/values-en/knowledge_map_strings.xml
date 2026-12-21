@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_continue">Continue</string>
+    <string name="map_start">Start your journey</string>
+    <string name="map_here">You are here!</string>
+    <string name="map_here_chip">You are here</string>
+    <string name="map_all_done">Everything here is complete</string>
+    <string name="map_back">Back to workspace</string>
+    <string name="map_new">new</string>
+    <string name="map_fog_clouds">Beyond the clouds</string>
+    <string name="map_fog_stars">Beyond the stars</string>
+    <string name="map_fog_up">above you</string>
+    <string name="map_fog_deep_space">in deep space</string>
+    <plurals name="map_fog_count">
+        <item quantity="one">%1$d more discovery awaits %2$s</item>
+        <item quantity="other">%1$d more discoveries await %2$s</item>
+    </plurals>
+    <string name="map_wait">Looking for this land…</string>
+    <string name="map_no_store">Cannot connect to the store</string>
+    <string name="map_go">Start</string>
+    <string name="map_soon">Coming soon</string>
+    <string name="map_again">Try again</string>
+    <string name="map_first">Complete this first · %1$s</string>
+    <string name="map_close">Close</string>
+    <string name="map_state_got">already yours ★</string>
+    <string name="map_state_open">ready to start</string>
+    <string name="map_state_shut">locked for now</string>
+    <string name="map_got">complete</string>
+    <string name="map_shut">locked</string>
+</resources>

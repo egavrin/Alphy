@@ -48,6 +48,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,12 +57,32 @@ import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
 import com.alpha.assistant.data.Conversation
 
-@Composable internal fun ShellTopBar(title: String?, onMenu: () -> Unit, onNewChat: (() -> Unit)?) {
-    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphButton(Glyph.Menu, stringResource(R.string.menu), onMenu)
+@Composable internal fun ProfileMenuButton(onMenu: () -> Unit) {
+    val menu = stringResource(R.string.menu)
+    val history = stringResource(R.string.res_history)
+    Box(Modifier.size(48.dp).clip(CircleShape)
+        .clickable(onClickLabel = history, role = Role.Button, onClick = onMenu)
+        .semantics { contentDescription = menu }, contentAlignment = Alignment.Center) {
+        Image(painterResource(R.drawable.profile_landscape), contentDescription = null, Modifier.size(38.dp).clip(CircleShape))
+    }
+}
+
+@Composable internal fun ShellTopBar(
+    title: String?,
+    onMenu: () -> Unit,
+    onNewChat: (() -> Unit)?,
+    privacy: (() -> Unit)? = null,
+) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (privacy == null) GlyphButton(Glyph.Menu, stringResource(R.string.menu), onMenu)
         if (title == null) Spacer(Modifier.weight(1f))
-        else Text(title, Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        else Text(title, Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (onNewChat != null) GlyphButton(Glyph.NewChat, stringResource(R.string.new_chat), onNewChat)
+        if (privacy != null) {
+            GlyphButton(Glyph.Lock, stringResource(R.string.res_privacy), privacy)
+            ProfileMenuButton(onMenu)
+        }
     }
 }
 
@@ -101,8 +123,7 @@ import com.alpha.assistant.data.Conversation
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 4.dp, bottom = 4.dp)
                 .heightIn(min = 52.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.alphy_drawer_mark), contentDescription = null,
-                    modifier = Modifier.size(28.dp).clip(AlphaStyle.block))
+                Resonance(Modifier.size(30.dp))
                 Text(stringResource(R.string.app_name), Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.headlineSmall)
                 GlyphButton(Glyph.Search, stringResource(R.string.search)) { open(ShellDestination.Search) }

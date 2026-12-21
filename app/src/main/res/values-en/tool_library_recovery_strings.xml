@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_library_unavailable">Could not open mini-apps. Saved data stays on this device.</string>
+</resources>

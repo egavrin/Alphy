@@ -1452,7 +1452,7 @@ class ToolController internal constructor(private val app: Application, private 
                     returned==null -> CapabilityResult("unavailable","Android не открыл окно выбора.")
                     launch.capability == VideoContract.CAPTURE && returned.resultCode == Activity.RESULT_OK ->
                         withContext(Dispatchers.IO) { CapabilityResources(app, store).videoCaptureResult(launch) }
-                    else -> AndroidCapabilities.selectionResult(returned.resultCode,returned.data)
+                    else -> AndroidCapabilities.selectionResult(app, returned.resultCode, returned.data)
                 }
                 finishPickerResult(launch,origin) { result }
             } catch(cancel: CancellationException) {

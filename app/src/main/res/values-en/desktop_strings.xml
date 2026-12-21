@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_grid_title">Pinned</string>
+    <string name="desktop_edit">Edit</string>
+    <string name="desktop_done">Done</string>
+    <string name="desktop_empty">Pin an app, lesson or automation to keep it here.</string>
+    <string name="desktop_example_list">Make a shopping list</string>
+    <string name="desktop_example_habits">Make a habit tracker</string>
+    <string name="desktop_example_timer">Make a cooking timer</string>
+    <string name="desktop_open_library">Open library</string>
+    <string name="desktop_open_tile">Open “%1$s”</string>
+    <string name="desktop_remove_tile">Remove “%1$s” from workspace</string>
+    <string name="desktop_move_earlier">Move “%1$s” closer to the start</string>
+    <string name="desktop_move_later">Move “%1$s” closer to the end</string>
+    <string name="desktop_layout_failed">Could not save or read the tile order. Your saved data is available.</string>
+    <string name="desktop_open_graphics">Open the mini-app to use its graphics controls.</string>
+    <string name="desktop_add_automation">Add automation</string>
+    <string name="desktop_choose_automation">Which automation do you want to add?</string>
+    <string name="desktop_place_automation">Add “%1$s”</string>
+    <string name="desktop_automation_active">Enabled</string>
+    <string name="desktop_automation_paused">Paused</string>
+    <string name="desktop_automation_switch">State of automation “%1$s”</string>
+    <string name="desktop_automation_no_run">No runs yet</string>
+    <string name="desktop_automation_last_run">Last run %1$s · %2$s</string>
+    <string name="desktop_automation_read_failed">Could not open saved automations.</string>
+    <string name="desktop_automation_pause_failed">Could not pause the automation. Check its state in the automation list.</string>
+    <string name="desktop_automation_resume_failed">Could not enable the automation. Check its state in the automation list.</string>
+    <string name="desktop_now_automation_attention">Automation needs attention</string>
+    <string name="desktop_now_calendar">Next event</string>
+    <string name="desktop_now_calendar_untitled">Untitled event</string>
+    <string name="desktop_calendar_open_failed">Could not open the calendar app.</string>
+</resources>

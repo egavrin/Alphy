@@ -32,6 +32,11 @@ internal data class StorePack(val subjects: List<Subject>, val cards: List<Card>
     data class Scene(val contract: Int, val code: String, val textures: List<Texture>, val data: List<String>)
     data class Texture(val slot: String, val file: String, val width: Int, val height: Int)
 
+    /** Keep the wire contract complete. A narrated walk omits question steps before route validation. */
+    fun forNarration() = copy(subjects = subjects.map { subject ->
+        subject.copy(steps = subject.steps.filter { it.ask == null })
+    })
+
     fun subject(id: String) = subjects.find { it.id == id }
     fun view(id: String) = views.find { it.id == id }
     /** The card [id] of [subject]: a card id is unique only inside its subject, so a step names the cards of its subject, and a link the card of its claim subject. */
@@ -53,8 +58,7 @@ internal data class StorePack(val subjects: List<Subject>, val cards: List<Card>
 
         private fun subject(value: JsonElement): Subject = (value as JsonObject).let {
             Subject(it.text("id"), it.text("title"), it.text("line"), it.number("score"),
-                // Decision of the owner (2026-12-08): a control question breaks the telling, so a question step of the store is left out.
-                it.list("steps").map(::step).filter { step -> step.ask == null })
+                it.list("steps").map(::step))
         }
 
         private fun step(value: JsonElement): Step = (value as JsonObject).let { step ->

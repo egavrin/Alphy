@@ -5,6 +5,12 @@ import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.alpha.assistant.R
+import com.alpha.assistant.data.Conversation
+import com.alpha.assistant.data.Message
+import com.alpha.assistant.ui.ShellFixture
+import com.alpha.assistant.ui.ShellRobot
+import com.alpha.assistant.ui.seedOpenChat
 import com.alpha.assistant.tools.*
 import com.alpha.assistant.cloud.*
 import com.alpha.assistant.sandbox.SandboxClient
@@ -22,6 +28,7 @@ class CapabilityWorkflowTest {
     // invalid arguments, unsupported actions, and stale picker results.
     @Test fun catalogDiscoveryAndGenerationPromptUseOnlyBoundActions() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertTrue("Every action needs a localized title", CapabilityCatalog.ids.none { actionLabel(it) == R.string.tool_device_actions })
         val discovery = AndroidCapabilities(context).discover()
         val implemented = discovery.getJSONArray("implemented")
         assertEquals(CapabilityCatalog.ids, (0 until implemented.length()).map(implemented::getJSONObject).filter { it.getBoolean("callable") }.map { it.getString("id") }.toSet())
@@ -182,6 +189,38 @@ class CapabilityWorkflowTest {
         .put("initialState",JSONObject("""{"items":[]}"""))
         .put("ui",JSONObject("""{"type":"column","children":[{"type":"list","text":"Items","bind":"items"},{"type":"button","text":"Add","action":"add"}]}"""))
         .put("source",source).toString()
+
+    @Test fun accessHistoryNamesTheDestinationAndReportsOnlyAHandoff() {
+        val fixture = ShellFixture("access-history")
+        val robot = ShellRobot("access-history")
+        val url = "https://example.com/reading"
+        try {
+            ToolStore(fixture.context, "${fixture.name}.db-tools.db").use { store ->
+                val spec = ToolSpec.parse(spec("return {state:input.state};").replace("notification.post", "link.open"))
+                val app = ToolRecord("history", 1, 1, spec.json, spec.initialState, spec.ui.toString(), "chat", true)
+                val request = CapabilityRequest("open", "link.open", JSONObject().put("url", url))
+                store.commitTool(app, null, revision = true, effects = listOf(request))
+                val key = store.effects(app.id).single().key
+                checkNotNull(store.claimEffect(key))
+                store.finishEffect(key, CapabilityResult("launched", "Check the other app."))
+            }
+            fixture.store.saveConversation(Conversation("chat", "Reading", 1, 1, messages = listOf(
+                Message("artifact", "assistant", "", 1, "complete", toolId = "history", toolRevision = 1),
+            )))
+            fixture.store.seedOpenChat("chat")
+            fixture.install()
+            fixture.launch().use {
+                robot.click(robot.text(R.string.tool_open))
+                robot.click(robot.text(R.string.tool_options))
+                robot.click(robot.text(R.string.tool_access_history))
+                robot.reveal(robot.text(R.string.res_action_link))
+                robot.reveal(url)
+                robot.reveal(robot.text(R.string.res_effect_launched))
+                robot.reveal("Check the other app.")
+                robot.captureStep("app-history")
+            }
+        } finally { fixture.remove() }
+    }
 
     @Test fun collectionsAndEffectsSurviveReopenAndRejectStaleOrDuplicateExecution() = runBlocking {
         val context = object : ContextWrapper(InstrumentationRegistry.getInstrumentation().targetContext) {

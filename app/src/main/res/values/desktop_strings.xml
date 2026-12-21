@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="desktop_grid_title">Мой стол</string>
+    <string name="desktop_grid_title">Закреплённое</string>
     <string name="desktop_edit">Изменить</string>
     <string name="desktop_done">Готово</string>
-    <string name="desktop_empty">Здесь появятся ваши мини-приложения</string>
+    <string name="desktop_empty">Здесь появятся закреплённые приложения, уроки и автоматизации.</string>
     <string name="desktop_example_list">Создай список покупок</string>
     <string name="desktop_example_habits">Сделай счётчик привычек</string>
     <string name="desktop_example_timer">Сделай таймер для готовки</string>
@@ -26,9 +26,9 @@
     <string name="desktop_automation_pause_failed">Не удалось поставить сценарий на паузу. Проверьте его состояние в списке сценариев.</string>
     <string name="desktop_automation_resume_failed">Не удалось включить сценарий. Проверьте его состояние в списке сценариев.</string>
     <string name="desktop_now_automation_attention">Сценарий требует внимания</string>
-    <string name="desktop_now_automation_detail">%1$s · %2$s</string>
+    <string name="desktop_now_automation_detail" translatable="false">%1$s · %2$s</string>
     <string name="desktop_now_calendar">Следующее событие</string>
     <string name="desktop_now_calendar_untitled">Событие без названия</string>
-    <string name="desktop_now_calendar_detail">%1$s · %2$s</string>
+    <string name="desktop_now_calendar_detail" translatable="false">%1$s · %2$s</string>
     <string name="desktop_calendar_open_failed">Не удалось открыть приложение календаря.</string>
 </resources>

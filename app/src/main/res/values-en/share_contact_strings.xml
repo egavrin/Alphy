@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_draft_text">Text from the Share menu</string>
+    <string name="share_draft_image">Image from the Share menu</string>
+    <string name="share_draft_unavailable">Could not add the shared content. Share one image or up to 8,000 characters of text after Alphy opens.</string>
+    <string name="share_draft_course">Alphy added the shared content to the chat draft. It will be available when you exit the course.</string>
+    <string name="contact_title">Contacts</string>
+    <string name="contact_privacy">Alphy uses the selected number only to open the dialer or SMS app. Contacts stay on this device.</string>
+    <string name="contact_choose">Select one number</string>
+    <string name="contact_search_open">Search contacts</string>
+    <string name="contact_search_close">Hide search</string>
+    <string name="contact_search_hint">Name or number</string>
+    <string name="contact_search_empty">No contacts found</string>
+    <string name="contact_dial">Open dialer</string>
+    <string name="contact_sms">Write SMS</string>
+    <string name="contact_picker_error">Could not get the selected number.</string>
+    <string name="contact_search_error">Could not read contacts.</string>
+    <string name="contact_handoff_error">No app on this device can handle this action.</string>
+</resources>

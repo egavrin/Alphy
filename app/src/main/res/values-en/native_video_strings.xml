@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_video_ready">Video ready to play</string>
+    <string name="tool_video_play">Play %1$s</string>
+    <string name="tool_video_no_selection">No video selected</string>
+    <string name="tool_video_open_app">Open the mini-app to watch the video</string>
+    <string name="tool_video_preparing">Preparing video</string>
+    <string name="tool_video_playing">Video is playing</string>
+    <string name="tool_video_unavailable">Video unavailable</string>
+    <string name="tool_video_failed">Could not play video</string>
+</resources>

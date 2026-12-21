@@ -27,7 +27,7 @@
     <string name="automation_editor_interval_minutes">Интервал, 15–10080 минут</string>
     <string name="automation_editor_time">Время</string>
     <string name="automation_editor_date">Дата</string>
-    <string name="automation_editor_picker_value">%1$s: %2$s</string>
+    <string name="automation_editor_picker_value" translatable="false">%1$s: %2$s</string>
     <string name="automation_editor_device_zone">Часовой пояс устройства (%1$s)</string>
     <string name="automation_editor_zone">Часовой пояс</string>
     <string name="automation_editor_exact">Точное напоминание Android</string>
@@ -106,7 +106,7 @@
     <string name="automation_run_metadata">%1$s · версия %2$d</string>
     <string name="automation_time_today">сегодня, %1$s</string>
     <string name="automation_time_yesterday">вчера, %1$s</string>
-    <string name="automation_schedule_summary">%1$s, %2$s</string>
+    <string name="automation_schedule_summary" translatable="false">%1$s, %2$s</string>
     <string name="automation_interval_summary">Каждые %1$d мин.</string>
     <string name="automation_editor_trigger">Тип запуска</string>
     <string name="automation_editor_frequency">Расписание</string>

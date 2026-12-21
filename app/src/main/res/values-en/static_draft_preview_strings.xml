@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_preview_provisional">Preview · verification in progress</string>
+    <string name="tool_preview_drawing">Preview drawing</string>
+    <string name="tool_preview_drawing_unavailable">Preview drawing unavailable.</string>
+</resources>

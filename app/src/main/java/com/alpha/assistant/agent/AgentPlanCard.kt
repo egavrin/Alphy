@@ -13,11 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.Image
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import com.alpha.assistant.ui.Resonance
+import com.alpha.assistant.ui.ResonanceContext
+import com.alpha.assistant.ui.ResonanceState
 import androidx.compose.material3.MaterialTheme
 import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaCard
-import com.alpha.assistant.ui.AlphaField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,7 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,17 +58,25 @@ internal fun AgentChatHost(agent: AgentConversation, chatId: String?) {
 
 @Composable
 internal fun AgentPlanCard(agent: AgentConversation, plan: AgentPlan) {
-    var edit by rememberSaveable(plan.id, plan.revision) { mutableStateOf(false) }
-    var instruction by rememberSaveable(plan.id, plan.revision) { mutableStateOf("") }
+    val editing = agent.correction != null
     var permissionPlan by remember { mutableStateOf<AgentPlan?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         permissionPlan?.let(agent::refreshPermissions)
         permissionPlan = null
     }
     AlphaCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.agent_plan_title), style = MaterialTheme.typography.titleMedium)
-            if (agent.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val state = if (editing && agent.busy) ResonanceState.Working else when (plan.phase) {
+                AgentPhase.RUNNING -> if (plan.stopRequested) ResonanceState.Waiting else ResonanceState.Working
+                AgentPhase.UNAVAILABLE, AgentPhase.FAILED, AgentPhase.INTERRUPTED -> ResonanceState.Unavailable
+                AgentPhase.NEEDS_PERMISSION, AgentPhase.NEEDS_SELECTION, AgentPhase.REVIEW,
+                AgentPhase.WAITING_FOR_CAMERA -> ResonanceState.Waiting
+                else -> ResonanceState.Ready
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Resonance(Modifier.size(24.dp), state, ResonanceContext.Control)
+                Text(stringResource(R.string.agent_plan_title), style = MaterialTheme.typography.titleMedium)
+            }
             if (agent.error) Text(stringResource(R.string.agent_plan_error), color = MaterialTheme.colorScheme.error)
             AgentStatus(plan)
             if (plan.phase == AgentPhase.NEEDS_PERMISSION) {
@@ -77,10 +87,13 @@ internal fun AgentPlanCard(agent: AgentConversation, plan: AgentPlan) {
                         R.string.agent_permission_photo else R.string.agent_permission_flashlight
                 } }.distinct().forEach { Text(stringResource(it)) }
                 AlphaButton(onClick = { permissionPlan = plan; agent.expectScreen(); launcher.launch(plan.permissions.toTypedArray()) },
-                    enabled = !agent.busy && permissionPlan == null) { Text(stringResource(R.string.agent_permission_allow)) }
+                    enabled = !agent.busy && !editing && permissionPlan == null) { Text(stringResource(R.string.agent_permission_allow)) }
             } else plan.steps.forEachIndexed { index, step ->
                 AgentStepCard(agent, plan, index, step)
             }
+            if (plan.phase == AgentPhase.REVIEW && plan.steps.any { it.irreversible })
+                Text(stringResource(R.string.agent_non_reversible), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             when {
                 plan.phase == AgentPhase.RUNNING -> Unit
                 plan.phase == AgentPhase.WAITING_FOR_CAMERA -> {
@@ -89,18 +102,14 @@ internal fun AgentPlanCard(agent: AgentConversation, plan: AgentPlan) {
                     }
                     TextButton(onClick = { agent.stop(plan) }, enabled = !agent.busy) { Text(stringResource(R.string.cancel)) }
                 }
-                plan.phase in AgentRuntime.editable -> {
-                    if (edit) {
-                        AlphaField(instruction, { if (it.length <= 2000) instruction = it },
-                            label = { Text(stringResource(R.string.agent_edit_instruction)) }, modifier = Modifier.fillMaxWidth())
-                        AlphaButton(onClick = { agent.revise(plan, instruction) }, enabled = instruction.isNotBlank() && !agent.busy) {
-                            Text(stringResource(R.string.agent_revise))
-                        }
-                    } else {
-                        if (plan.phase == AgentPhase.REVIEW) AlphaButton(onClick = { agent.execute(plan) }, enabled = !agent.busy) {
-                            Text(stringResource(R.string.agent_execute))
-                        }
-                        TextButton(onClick = { edit = true }, enabled = !agent.busy) { Text(stringResource(R.string.agent_edit)) }
+                editing -> Text(stringResource(if (agent.busy) R.string.res_action_revising else R.string.res_action_edit_prompt),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                plan.phase in AgentRuntime.editable -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (plan.phase == AgentPhase.REVIEW) AlphaButton(onClick = { agent.execute(plan) }, enabled = !agent.busy) {
+                        Text(stringResource(R.string.agent_execute))
+                    }
+                    TextButton(onClick = { agent.edit(plan) }, enabled = !agent.busy && permissionPlan == null) {
+                        Text(stringResource(R.string.agent_edit))
                     }
                     TextButton(onClick = { agent.dismiss(plan) }, enabled = !agent.busy) { Text(stringResource(R.string.cancel)) }
                 }
@@ -115,8 +124,12 @@ internal fun AgentRunBar(agent: AgentConversation) {
     val run = agent.plan?.takeIf { it.phase == AgentPhase.RUNNING } ?: return
     AlphaCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.agent_running, (run.results.size + 1).coerceAtMost(run.steps.size), run.steps.size),
-                Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
+            Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) {
+                run.steps.getOrNull(run.claimed ?: run.results.size)?.target?.let {
+                    Text(it.label, style = MaterialTheme.typography.titleSmall)
+                }
+                AgentStatus(run)
+            }
             TextButton(onClick = { agent.stop(run) }, enabled = !run.stopRequested) { Text(stringResource(R.string.agent_stop)) }
         }
     }
@@ -128,10 +141,11 @@ private fun AgentStatus(plan: AgentPlan) {
         AgentPhase.NEEDS_PERMISSION -> stringResource(R.string.agent_permission_reason)
         AgentPhase.NEEDS_SELECTION -> stringResource(R.string.agent_select_target)
         AgentPhase.UNAVAILABLE -> stringResource(R.string.agent_unavailable)
-        AgentPhase.RUNNING -> stringResource(R.string.agent_running, (plan.results.size + 1).coerceAtMost(plan.steps.size), plan.steps.size)
+        AgentPhase.RUNNING -> if (plan.stopRequested) stringResource(R.string.res_stopping)
+            else stringResource(R.string.agent_running, (plan.results.size + 1).coerceAtMost(plan.steps.size), plan.steps.size)
         AgentPhase.WAITING_FOR_CAMERA -> stringResource(R.string.agent_waiting_for_camera)
-        AgentPhase.COMPLETED -> stringResource(if (plan.alarmSequence()) R.string.agent_alarms_sent else R.string.agent_completed)
-        AgentPhase.FAILED -> stringResource(R.string.agent_failed)
+        AgentPhase.COMPLETED -> stringResource(plan.completionMessage)
+        AgentPhase.FAILED -> stringResource(if (plan.lastOutcome == "unknownOutcome") R.string.agent_step_unknown else R.string.agent_failed)
         AgentPhase.STOPPED -> stringResource(R.string.agent_stopped)
         AgentPhase.INTERRUPTED -> stringResource(R.string.agent_interrupted)
         AgentPhase.REVIEW -> return
@@ -165,19 +179,19 @@ private fun AgentStepCard(agent: AgentConversation, plan: AgentPlan, index: Int,
             Text(candidate.label)
             if (candidate.before.isNotEmpty()) Text(stringResource(R.string.agent_before, candidate.before))
             if (candidate.after.isNotEmpty()) Text(stringResource(R.string.agent_after, candidate.after))
-            if (candidate.available) TextButton(onClick = { agent.select(plan, index, option) }, enabled = !agent.busy) {
+            if (candidate.available) TextButton(onClick = { agent.select(plan, index, option) }, enabled = !agent.busy && agent.correction == null) {
                 Text(stringResource(R.string.agent_select))
             }
         }
         return
     }
-    Text("${index + 1}. ${target.label}", style = MaterialTheme.typography.titleSmall)
+    Text(if (plan.steps.size == 1) target.label else "${index + 1}. ${target.label}", style = MaterialTheme.typography.titleSmall)
     if (target.before.isNotEmpty()) Text(stringResource(R.string.agent_before, target.before))
-    if (target.after.isNotEmpty()) Text(stringResource(R.string.agent_after, target.after))
-    if (step.irreversible) Text(stringResource(R.string.agent_non_reversible), style = MaterialTheme.typography.bodySmall)
+    if (target.after.isNotEmpty()) Text(if (target.before.isEmpty()) target.after else stringResource(R.string.agent_after, target.after))
     val result = plan.results.getOrNull(index)
     when {
-        result != null -> Text(result)
+        result != null -> if (result != target.after && (plan.phase != AgentPhase.COMPLETED || result != stringResource(plan.completionMessage)))
+            Text(result)
         plan.phase == AgentPhase.INTERRUPTED && plan.claimed == index -> Text(stringResource(R.string.agent_step_unknown))
         plan.phase in setOf(AgentPhase.FAILED, AgentPhase.STOPPED, AgentPhase.INTERRUPTED) -> Text(stringResource(R.string.agent_skipped))
     }

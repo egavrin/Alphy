@@ -1271,13 +1271,13 @@ internal class LiveVoiceBridge(
         val agent = model.agent
         // Rule 5: only the spoken revision, still in REVIEW, runs or closes. On any doubt, nothing runs and the card waits for a tap.
         val plan = agent.plan?.takeIf {
-            it.id == window.planId && it.revision == window.revision && it.phase == AgentPhase.REVIEW && !agent.busy
+            it.id == window.planId && it.revision == window.revision && it.phase == AgentPhase.REVIEW && !agent.busy && agent.correction == null
         }
         val text = when {
             // The card disables its execute button while the agent is busy, so a busy plan in REVIEW names no button.
-            plan == null -> onScreen(agent.plan?.takeIf { !agent.busy }?.phase)
-            answer == SpokenAnswer.APPROVE -> { agent.execute(plan); if (agent.busy) STARTED else onScreen(agent.plan?.phase) }
-            else -> { agent.dismiss(plan); if (agent.plan == null) CANCELLED else onScreen(null) }
+            plan == null -> onScreen(agent.plan?.takeIf { !agent.busy && agent.correction == null }?.phase)
+            answer == SpokenAnswer.APPROVE -> { agent.execute(plan); if (agent.busy) string(R.string.res_action_start) else onScreen(agent.plan?.phase) }
+            else -> { agent.dismiss(plan); if (agent.plan == null) string(R.string.res_action_stop) else onScreen(null) }
         }
         val decided = answer to text
         answered = decided
@@ -1299,6 +1299,8 @@ internal class LiveVoiceBridge(
     override fun handOffRunning() = working || handOffs.values.any { it !in done } || typed.keys.any { it !in done }
 
     override fun searching() = (handOffs.values + typed.keys).any { it !in done && message(it)?.searchStatus == "searching" }
+    fun clearApproval() { approval = null }
+
     override fun appended(eventId: String) { approval?.takeIf { it.proposal == eventId }?.acknowledged = true }
 
     // shortcut: the window opens at the first output end after the acknowledgment (rule 3), which can be the tail of an earlier
@@ -1647,6 +1649,7 @@ internal class LiveVoiceBridge(
             message.toolId?.let { stageToolId = it }
             // A typed plan has no hand-off, so GPT-Live neither reads nor approves it.
             if (message.text == planReady) planHandOff = null
+            if (message.provenance == com.alpha.assistant.data.MessageProvenance.MEMORY_DERIVED) continue
             // The typed words go before the mark, so the voice says only the reply (Task 15 probed this form).
             session.thinking(spoken("Пользователь написал: ${LiveProtocol.spoken(text, TYPED_MAX)} ${LiveProtocol.MARK}", message.text))
         }
@@ -1661,13 +1664,14 @@ internal class LiveVoiceBridge(
         // Any other revision or phase closes the voice approval of the spoken one (rules 6 and 8).
         if (plan != approval?.plan) approval = null
         if (plan == null || !planStates.add(Triple(plan.id, plan.revision, plan.phase))) return
-        val voiceProposal = plan.takeIf { it.phase == AgentPhase.REVIEW && voiceApproval }?.let(::proposal)
+        val voiceProposal = plan.takeIf { it.phase == AgentPhase.REVIEW && voiceApproval && model.agent.correction == null }?.let(::proposal)
         val text = when (plan.phase) {
             AgentPhase.REVIEW -> voiceProposal ?: onScreen(plan.phase)
             in SCREEN_PHASES -> onScreen(plan.phase)
-            AgentPhase.COMPLETED -> spoken(DONE, string(if (plan.alarmSequence()) R.string.agent_alarms_sent else R.string.agent_completed))
-            AgentPhase.FAILED -> spoken(NOT_DONE, plan.results.lastOrNull().orEmpty())
-            AgentPhase.STOPPED -> CANCELLED
+            AgentPhase.COMPLETED -> string(plan.completionMessage)
+            // Errors can contain a private device result. Keep the details on the plan card.
+            AgentPhase.FAILED -> string(if (plan.lastOutcome == "unknownOutcome") R.string.agent_step_unknown else R.string.res_action_failure)
+            AgentPhase.STOPPED -> string(R.string.res_action_stop)
             else -> return
         }
         val event = session.commentary(delegation, text)
@@ -1676,10 +1680,14 @@ internal class LiveVoiceBridge(
 
     /** The full step list of the plan card (rule 2, ruling R16), or null when it does not fit in one append. */
     private fun proposal(plan: AgentPlan): String? {
+        // The voice provider has the spoken instruction, never permission to read back private device data.
+        if (plan.steps.any { it.command.function == "memory.read" || it.command.function == "memory.write" &&
+                it.command.args().has("match") || it.command.function.startsWith("calendar.") &&
+                it.command.function !in setOf("calendar.open", "calendar.createOwned") }) return null
         // A step holds its own commas, so «; » separates the steps. The list is not cut here.
         val list = LiveProtocol.spoken(plan.steps.joinToString("; ", transform = ::spokenStep), Int.MAX_VALUE)
         // A shorter list would let a «да» run steps that the user did not hear, so only a tap can approve it (review I1).
-        return (PROPOSE + list + ASK).takeIf { it.length <= MAX }
+        return string(R.string.res_action_propose, list).takeIf { it.length <= MAX }
     }
 
     /** One step as the plan card shows it: the label, the «before» and «after» texts, and the non-reversible note. */
@@ -1730,7 +1738,7 @@ internal class LiveVoiceBridge(
         // Each host line holds no text of Alphy, so it goes with no mark (plan of 2026-11-22, decisions 7 and 8).
         const val NOT_HEARD = "Не удалось расслышать. Повтори, пожалуйста."
         const val BUSY = "Подожди немного: предыдущий ответ ещё готовится."
-        const val MINI_APP_STARTED = "Это появится на экране через несколько секунд."
+        const val MINI_APP_STARTED = "Готовлю приложение."
         /** A spoken press named no single control of the shown screen, so nothing ran. */
         const val PRESS_MISSING = "На экране нет такой кнопки."
         /** A spoken press named a control, but no stage ran its tap, so nothing changed. */
@@ -1756,7 +1764,7 @@ internal class LiveVoiceBridge(
         /** Changes of one control by tap less than this apart are one action (decision 10). */
         const val TAP_MERGE_MS = 1_000L
         /** The full generation of a screen that the fast path did not give starts (ruling FX-4). */
-        const val FULL_WAIT = "Быстро не получилось. Экран соберётся заново, это займёт около минуты."
+        const val FULL_WAIT = "Готовлю экран другим способом."
         /** The reason groups of a failed full generation, each with [FULL_HINT] after it (ruling FX-5). */
         const val FULL_NO_ANSWER = "Экран не собран: сервис ИИ не ответил."
         const val FULL_TOO_BIG = "Экран не собран: это не помещается на один экран."
@@ -1811,12 +1819,6 @@ internal class LiveVoiceBridge(
         @Volatile var classifierOffForApp = false
         private const val SENTENCE_ENDS = ".!?…"
         const val FAILED = "Не получилось: "
-        const val PROPOSE = "Предлагаю: "
-        const val ASK = " Скажи «да», чтобы выполнить, или «нет», чтобы отменить."
-        const val STARTED = "Запускаю."
-        const val CANCELLED = "Действие отменено."
-        const val DONE = "Готово. "
-        const val NOT_DONE = "Не получилось. "
         /** The plan card needs a tap or a system dialog in these phases (rule 9). */
         val SCREEN_PHASES =
             setOf(AgentPhase.NEEDS_PERMISSION, AgentPhase.NEEDS_SELECTION, AgentPhase.UNAVAILABLE, AgentPhase.WAITING_FOR_CAMERA)
@@ -1826,14 +1828,14 @@ internal class LiveVoiceBridge(
          * or the plan card in [phase]. Only REVIEW names the execute button. Each other phase, and no plan, names no button.
          */
         fun onScreenLine(context: Context, phase: AgentPhase?, refinement: Boolean = false): String {
-            fun press(label: Int) = "Нажми «${context.getString(label)}» на экране."
+            fun press(label: Int) = context.getString(R.string.res_action_button, context.getString(label))
             return when {
-                refinement -> "Выбери на экране, что изменить."
+                refinement -> context.getString(R.string.res_action_change)
                 phase == AgentPhase.NEEDS_PERMISSION -> press(R.string.agent_permission_allow)
                 phase == AgentPhase.WAITING_FOR_CAMERA -> press(R.string.agent_continue_camera)
-                phase == AgentPhase.NEEDS_SELECTION -> "Выбери вариант на экране."
-                phase == AgentPhase.REVIEW -> "Подтверди на экране: нажми «${context.getString(R.string.agent_execute)}»."
-                else -> "Подробности на экране."
+                phase == AgentPhase.NEEDS_SELECTION -> context.getString(R.string.res_action_choose)
+                phase == AgentPhase.REVIEW -> context.getString(R.string.res_action_review, context.getString(R.string.agent_execute))
+                else -> context.getString(R.string.res_action_details)
             }
         }
     }

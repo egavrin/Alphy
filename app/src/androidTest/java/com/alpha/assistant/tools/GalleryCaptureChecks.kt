@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.capabilities.actionSummary
 import android.content.Context
 import com.alpha.assistant.GallerySamples
 import com.alpha.assistant.GalleryToneLabels
@@ -39,9 +40,9 @@ internal fun galleryCaptureChecks(context: Context): Map<String, GalleryCaptureC
     fun dropdown(title: String) = GalleryCaptureCheck(body = listOf(title), targets = listOf("Неделя"),
         next = GalleryCaptureStep("open", GalleryCaptureCheck(targets = listOf("Месяц")), click = "Неделя", dismiss = "Месяц"))
     fun capabilityNode(section: String) = GallerySamples.getValue("device").spec(section).ui.getJSONArray("children").getJSONObject(0)
-    val calendar = OwnedCalendarContract.label(OwnedCalendarContract.request(capabilityNode("calendar")))
-    val medicine = MedicineContract.label(MedicineContract.request(capabilityNode("medicine")))
-    val navigation = NavigationContract.label(NavigationContract.request(capabilityNode("navigation")))
+    val calendar = context.actionSummary(OwnedCalendarContract.request(capabilityNode("calendar")))
+    val medicine = context.actionSummary(MedicineContract.request(capabilityNode("medicine")))
+    val navigation = context.actionSummary(NavigationContract.request(capabilityNode("navigation")))
     val albumNext = context.getString(R.string.tool_page_next, "Альбом")
     val albumPrevious = context.getString(R.string.tool_page_previous, "Альбом")
     val routeBack = context.getString(R.string.tool_route_back)

@@ -152,6 +152,8 @@ internal class LiveVoiceSession(
     override var active by mutableStateOf(false); private set
     override var phase by mutableStateOf(LivePhase.IDLE); private set
     override var level by mutableStateOf(0f); private set
+    override val playbackLevel get() = if (active) live?.playbackLevel ?: 0f else 0f
+    override val microphoneActive get() = active && phase != LivePhase.CONNECTING && live?.captureActive == true
     /** The end status. It is empty while the session runs, and [stop] without a session clears it. */
     override var status by mutableStateOf(""); private set
     /** The end status is a key error, so the chat offers «Сервис ИИ» (spec 5.8). */
@@ -174,7 +176,7 @@ internal class LiveVoiceSession(
     private var generation = 0
     private var host: LiveVoiceHost? = null
     private var connection: LiveConnection? = null
-    private var live: LiveAudio? = null
+    private var live by mutableStateOf<LiveAudio?>(null)
     private var transcript = LiveTranscript()
     private var detector = BargeInDetector()
     private var started = false
@@ -351,6 +353,14 @@ internal class LiveVoiceSession(
      * counts, as it can go on.
      */
     override val speaksNow: Boolean get() = active && speaking() && !dropping
+    override val stopsByTap get() = (phase == LivePhase.SPEAKING || playbackAudible) && speaksNow
+
+    override fun tapStop() {
+        if (!speaksNow) return
+        flush()
+        cancelOnset()
+        refresh()
+    }
 
     /**
      * The sync rule of plan "one scene", decision 13. The target is the first voiced chunk received after [armedNanos] with a quiet run of
@@ -519,7 +529,10 @@ internal class LiveVoiceSession(
         override fun onText(text: String) { val event = LiveProtocol.parse(text); onMain(token) { handle(event) } }
         override fun onFailure(status: Int?, message: String) = onMain(token) {
             if (status == null) { if (!retryWithoutTriggers(socketOpen = false)) end(string(R.string.live_voice_connection), socketOpen = false) }
-            else end(message, providerFailure(AiProvider.OPENAI, status, null).code in KEY_ERRORS, socketOpen = false)
+            else {
+                val failure = providerFailure(AiProvider.OPENAI, status, null)
+                end(failure.text(context), failure.code in KEY_ERRORS, socketOpen = false)
+            }
         }
         override fun onClosed() = onMain(token) { if (!retryWithoutTriggers(socketOpen = false)) end(string(R.string.live_voice_connection), socketOpen = false) }
     }

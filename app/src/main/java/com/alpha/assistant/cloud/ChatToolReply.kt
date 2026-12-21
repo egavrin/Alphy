@@ -108,7 +108,8 @@ Always include search. Use "search":"none" for a local app that needs no web fac
 
     internal val courseInstructions = """
 Call prepare_course when the user directly asks to learn a subject, take a course, or receive a series of lessons. An interactive illustration or slider requested inside a lesson is part of the course.
-Use a concise topic in the user's language, even when the request has typos. For example, «Хочу научиться читать
+Use a short subject title in the user's language, without line breaks and at most 256 characters.
+The course planner gets the full request separately. Omit layout instructions and exercise details from the title. For example, «Хочу научиться читать
 ноты» has topic «Чтение нот». Use the ordinary answer for a one-off explanation or quoted request. Ask for the
 missing detail if the topic or requested action is unclear. Use create for a separate mini-app. The course tool
 opens outline review. The user starts and saves the course from that review.
@@ -312,6 +313,7 @@ ${viewLists(views)}
         fun text(message: Message) =
             if (message.provenance == MessageProvenance.CLEAN && message.sources.isEmpty() && message.text.isNotBlank()) message.text else HIDDEN_TEXT
         val pairs = messages.filter { it.role == "assistant" && (it.status == "complete" || it.status == "error") }.mapNotNull { reply ->
+            if (reply.provenance == MessageProvenance.MEMORY_DERIVED) return@mapNotNull null
             val request = messages.find { it.id == reply.replyTo && it.role == "user" } ?: return@mapNotNull null
             // The text of an error can hold generated text, so an error is a note only. A run that gave no app is a failed change or screen.
             text(request) to when {

@@ -7,6 +7,7 @@ import android.provider.CalendarContract.Events
 import android.provider.CalendarContract.Reminders
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.alpha.assistant.R
 import com.alpha.assistant.capabilities.SyntheticOwnedCalendar
 import com.alpha.assistant.memory.MemoryStore
 import com.alpha.assistant.tools.ToolStore
@@ -62,7 +63,9 @@ class AgentWorkflowTest {
                 assertTrue(posted().isEmpty())
                 if (allowed) {
                     val run = checkNotNull(agent.approve(plan.id, plan.revision))
-                    assertEquals(AgentPhase.COMPLETED, agent.execute(run, { true }, {}).phase)
+                    val finished = agent.execute(run, { true }, {})
+                    assertEquals("Notification outcome: ${finished.lastOutcome}", AgentPhase.COMPLETED, finished.phase)
+                    assertEquals("succeeded", finished.lastOutcome)
                     assertEquals(1, posted().size)
                 } else {
                     assertEquals(AgentPhase.NEEDS_PERMISSION, plan.phase)
@@ -103,7 +106,10 @@ class AgentWorkflowTest {
                 val intents = mutableListOf<android.content.Intent>()
                 assertEquals(AgentPhase.REVIEW, plan.phase)
                 val run = checkNotNull(agent.approve(plan.id, plan.revision))
-                assertEquals(AgentPhase.COMPLETED, agent.execute(run, { true }, { intents += it }).phase)
+                val finished = agent.execute(run, { true }, { intents += it })
+                assertEquals(AgentPhase.COMPLETED, finished.phase)
+                assertEquals(R.string.agent_launched, finished.completionMessage)
+                assertEquals("launched", agent.latest("handoff-$index")?.lastOutcome)
                 val intent = intents.single()
                 when (function) {
                     "app.open" -> assertEquals(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA, intent.action)
@@ -297,6 +303,44 @@ class AgentWorkflowTest {
                     assertFalse(rows.moveToNext())
                 }
             }
+        }
+    }
+
+    @Test fun previousPlanSurvivesEncryptionAndDeletionRemovesTheRecordedResult(): Unit = runBlocking {
+        val name = "plan-upgrade-${UUID.randomUUID()}"
+        val marker = "PRIVATE_OUTCOME_298"
+        val body = """{"id":"plan","conversation":"chat","instruction":"Check my preferences","revision":4,
+            "phase":"COMPLETED","stop":false,"permissions":[],"results":["$marker"],
+            "steps":[{"function":"memory.read","args":{"match":"color"},"selected":0,
+            "options":[["Preference","","$marker","[\"source:3\"]",true]]}]}"""
+        try {
+            context.openOrCreateDatabase(name, 0, null).use { db ->
+                db.execSQL("CREATE TABLE plans (id TEXT PRIMARY KEY, conversation TEXT NOT NULL, process TEXT NOT NULL, body TEXT NOT NULL)")
+                db.execSQL("INSERT INTO plans VALUES('plan','chat','previous',?)", arrayOf(body))
+                db.version = 1
+            }
+            MemoryStore(context, "$name-memory").use { memory ->
+                ToolStore(context, "$name-tools").use { tools ->
+                    AgentRuntime(context, name, memory, tools).use { runtime ->
+                        assertEquals(listOf(marker), runtime.latest("chat")?.results)
+                        assertFalse(context.getDatabasePath(name).readBytes().toString(Charsets.ISO_8859_1).contains(marker))
+                        runtime.forgetRecord("other")
+                        assertEquals(listOf(marker), runtime.latest("chat")?.results)
+                        // The process closed between deleting the source and retiring the result.
+                    }
+                    AgentRuntime(context, name, memory, tools).use { runtime ->
+                        runtime.clearMissingRecords(emptySet())
+                    }
+                    AgentRuntime(context, name, memory, tools).use { runtime ->
+                        val plan = checkNotNull(runtime.latest("chat"))
+                        assertFalse(plan.toString().contains(marker))
+                        assertEquals(AgentPhase.COMPLETED, plan.phase)
+                        assertNull(runtime.approve(plan.id, plan.revision))
+                    }
+                }
+            }
+        } finally {
+            listOf(name, "$name-memory", "$name-tools").forEach(context::deleteDatabase)
         }
     }
 

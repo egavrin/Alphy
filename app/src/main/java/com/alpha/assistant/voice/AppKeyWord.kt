@@ -29,19 +29,26 @@ internal class AppKeyWord(private val parts: () -> PhoneParts, private val micro
 
     fun start(scope: CoroutineScope) {
         if (job?.isActive == true) return
-        listening = true
         job = scope.launch(Dispatchers.IO) {
             val mine = coroutineContext[Job]
             val models = parts()
             try {
                 models.open()
-                val input = microphone().open().also { stream = it }
                 val phraseEnd = models.phraseEnd()
+                var input: PcmStream? = null
                 try {
+                    val capture = microphone().open()
+                    input = capture
+                    withContext(Dispatchers.Main) {
+                        if (job === mine) {
+                            stream = capture
+                            listening = true
+                        }
+                    }
                     val stretches = Stretches(phraseEnd)
                     val block = ShortArray(LIVE_BLOCK)
                     while (isActive) {
-                        val count = input.read(block)
+                        val count = capture.read(block)
                         if (count <= 0) break
                         val stretch = stretches.accept(block.copyOf(count)) ?: continue
                         val after = SpokenWords.afterName(models.recognize(stretch)) ?: continue
@@ -49,16 +56,17 @@ internal class AppKeyWord(private val parts: () -> PhoneParts, private val micro
                         withContext(Dispatchers.Main) { if (isActive) heard(after) }
                         break
                     }
-                } finally { input.close(); phraseEnd.close() }
+                } finally { input?.close(); phraseEnd.close() }
             } catch (error: Exception) {
                 if (error !is CancellationException) {
                     Log.w(VOICE_LOG, "app listening failed: ${error.javaClass.simpleName}")
-                    withContext(Dispatchers.Main + NonCancellable) { failed = true }
+                    withContext(Dispatchers.Main + NonCancellable) { if (job === mine) failed = true }
                 }
             } finally {
-                stream = null
                 models.close()
-                withContext(Dispatchers.Main + NonCancellable) { if (job === mine) { job = null; listening = false } }
+                withContext(Dispatchers.Main + NonCancellable) {
+                    if (job === mine) { job = null; stream = null; listening = false }
+                }
             }
         }
     }
@@ -67,6 +75,7 @@ internal class AppKeyWord(private val parts: () -> PhoneParts, private val micro
     fun stop() {
         job?.cancel(); job = null
         stream?.close()
+        stream = null
         listening = false
     }
 

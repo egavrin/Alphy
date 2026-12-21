@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="foreground_timer_start">Start timer</string>
+    <string name="foreground_timer_resume">Resume timer</string>
+    <string name="foreground_timer_reset">Reset timer</string>
+    <string name="foreground_timer_ready">Ready · %1$s</string>
+    <string name="foreground_timer_paused">Paused · %1$s</string>
+    <string name="foreground_timer_vibration">The phone vibrates when time is up</string>
+    <string name="foreground_timer_notification">At the end, show notification “%1$s”. %2$s</string>
+    <string name="foreground_timer_denied">Time is up. Android did not allow the alert.</string>
+    <string name="foreground_timer_unavailable">Time is up. The alert is unavailable.</string>
+    <string name="foreground_timer_uncertain">Time is up. Alphy could not confirm the alert result.</string>
+    <string name="foreground_timer_suppressed">Time is up. Alphy reached the alert limit.</string>
+    <string name="foreground_timer_failed">Could not save the timer state.</string>
+</resources>

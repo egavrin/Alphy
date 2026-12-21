@@ -19,6 +19,8 @@ import android.os.Vibrator
 import android.provider.CalendarContract
 import android.provider.MediaStore
 import android.provider.Settings
+import com.alpha.assistant.R
+import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -99,43 +101,52 @@ class AndroidCapabilities internal constructor(private val context: Context,priv
             buildList { while(c.moveToNext() && size < 50) add(c.getLong(0) to c.getString(1).orEmpty()) }
         }.orEmpty()
     }
+    // Android queues notify(). Only read back the original ID. Retrying the post can duplicate an alert.
+    private suspend fun NotificationManager.confirmPosted(id: Int): Boolean {
+        fun visible() = activeNotifications.any {
+            it.id == id && it.tag == null && it.notification.channelId == "alpha-tools"
+        }
+        if (visible()) return true
+        for (pause in longArrayOf(25, 50, 100, 200, 400)) {
+            delay(pause)
+            if (visible()) return true
+        }
+        return false
+    }
+
     suspend fun execute(request: CapabilityRequest, foreground: Boolean, launch: suspend (Intent) -> Unit): CapabilityResult {
         val r = CapabilityCatalog.request(request.json())
         val definition = CapabilityCatalog.definition(r.capability)
         val available = availability(r.capability).getString("state")
         if(available in setOf("unsupportedApi","missingHardware"))
-            return CapabilityResult("unavailable", if (available == "unsupportedApi") "Недоступно в этой версии Android" else "Нужное оборудование отсутствует")
-        if(!permissionGranted(r.capability)) return CapabilityResult("denied",context.getString(com.alpha.assistant.R.string.capability_permission_required))
+            return CapabilityResult("unavailable", if (available == "unsupportedApi") context.getString(R.string.res_action_android) else context.getString(R.string.res_action_hardware))
+        if(!permissionGranted(r.capability)) return CapabilityResult("denied",context.getString(R.string.capability_permission_required))
         val args = r.args
         suspend fun open(intent: Intent, selection: Boolean = false): CapabilityResult {
-            if(!foreground) return CapabilityResult("awaitingUser","Открой Alphy, чтобы продолжить системное действие.")
+            if(!foreground) return CapabilityResult("awaitingUser",context.getString(R.string.res_action_continue))
             return try {
                 launch(intent)
-                if(selection) CapabilityResult("awaitingUser","Открыто системное окно выбора. Данные сохранятся только после получения результата.",JSONObject().put("launched",true))
-                else CapabilityResult("launched","Открыто системное окно или приложение. Выполнение действия в нём не подтверждено.")
-            } catch(_: android.content.ActivityNotFoundException) { CapabilityResult("unavailable","На устройстве нет приложения, которое поддерживает это системное действие.") }
+                if(selection) CapabilityResult("awaitingUser",context.getString(R.string.res_action_picker),JSONObject().put("launched",true))
+                else CapabilityResult("launched",context.getString(R.string.agent_launched))
+            } catch(_: android.content.ActivityNotFoundException) { CapabilityResult("unavailable",context.getString(R.string.agent_no_handler)) }
         }
         return when(definition.action) {
-            CapabilityAction.TILT_STREAM -> CapabilityResult("unavailable", "Tilt requires an active mini-app host.")
-            CapabilityAction.DEVICE_READ -> CapabilityResult("unavailable","Чтение доступно только из открытого мини-приложения.")
-            CapabilityAction.NETWORK_REQUEST -> CapabilityResult("unavailable","Сетевой запрос требует текущего сеанса мини-приложения.")
-            CapabilityAction.IMAGE_GENERATE -> CapabilityResult("unavailable", "Для генерации изображения откройте мини-приложение.")
-            CapabilityAction.AI_ASK -> CapabilityResult("unavailable","Для запроса к сервису ИИ откройте мини-приложение.")
-            CapabilityAction.AUDIO_PLAYBACK -> CapabilityResult("unavailable","Воспроизведение доступно только из открытого мини-приложения.")
-            CapabilityAction.VIDEO_PLAYBACK -> CapabilityResult("unavailable","Видео требует видимого элемента воспроизведения.")
+            CapabilityAction.TILT_STREAM, CapabilityAction.DEVICE_READ, CapabilityAction.NETWORK_REQUEST,
+            CapabilityAction.IMAGE_GENERATE, CapabilityAction.AI_ASK, CapabilityAction.AUDIO_PLAYBACK,
+            CapabilityAction.VIDEO_PLAYBACK -> CapabilityResult("unavailable", context.getString(R.string.res_action_miniapp))
             CapabilityAction.NOTIFICATION_POST -> {
                 val manager = context.getSystemService(NotificationManager::class.java)
-                manager.createNotificationChannel(NotificationChannel("alpha-tools","Инструменты Alphy",NotificationManager.IMPORTANCE_DEFAULT))
+                manager.createNotificationChannel(NotificationChannel("alpha-tools",context.getString(R.string.res_action_notifications),NotificationManager.IMPORTANCE_DEFAULT))
                 if(!manager.areNotificationsEnabled() || manager.getNotificationChannel("alpha-tools").importance == NotificationManager.IMPORTANCE_NONE)
-                    CapabilityResult("denied","Уведомления Alphy или их канал выключены в настройках Android.")
+                    CapabilityResult("denied",context.getString(R.string.res_action_notifications_off))
                 else {
                     val notificationId = java.util.UUID.randomUUID().hashCode()
                     manager.notify(notificationId,Notification.Builder(context,"alpha-tools")
-                        .setSmallIcon(com.alpha.assistant.R.drawable.ic_alpha).setContentTitle(args.getString("title"))
+                        .setSmallIcon(R.drawable.ic_alpha).setContentTitle(args.getString("title"))
                         .setContentText(args.getString("text")).setAutoCancel(true).build())
-                    if(manager.activeNotifications.any { it.id == notificationId && it.notification.channelId == "alpha-tools" })
-                        CapabilityResult("succeeded","Уведомление активно в Android. Его показ и прочтение не подтверждены.")
-                    else CapabilityResult("unknownOutcome","Android принял запрос уведомления, но его активное состояние не подтверждено.")
+                    if (manager.confirmPosted(notificationId))
+                        CapabilityResult("succeeded",context.getString(R.string.res_action_posted))
+                    else CapabilityResult("unknownOutcome",context.getString(R.string.res_action_post_uncertain))
                 }
             }
             CapabilityAction.MEDICINE -> CapabilityResult("denied","Medicine actions require a claimed native owner context.")
@@ -160,15 +171,15 @@ class AndroidCapabilities internal constructor(private val context: Context,priv
             })
             CapabilityAction.VIBRATION_PLAY -> {
                 val vibrator = context.getSystemService(Vibrator::class.java)
-                if(!vibrator.hasVibrator()) CapabilityResult("unavailable","На этом устройстве нет вибрации.")
-                else { vibrator.vibrate(VibrationEffect.createOneShot(args.getLong("milliseconds"),VibrationEffect.DEFAULT_AMPLITUDE)); CapabilityResult("unknownOutcome","Android принял запрос вибрации. Её фактическое выполнение не подтверждено.") }
+                if(!vibrator.hasVibrator()) CapabilityResult("unavailable",context.getString(R.string.res_action_vibrate_unavailable))
+                else { vibrator.vibrate(VibrationEffect.createOneShot(args.getLong("milliseconds"),VibrationEffect.DEFAULT_AMPLITUDE)); CapabilityResult("unknownOutcome",context.getString(R.string.res_action_vibrate_uncertain)) }
             }
             CapabilityAction.FLASHLIGHT_SET -> {
                 val manager = context.getSystemService(CameraManager::class.java)
                 val id = manager.cameraIdList.firstOrNull { manager.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
-                if(id == null) CapabilityResult("unavailable","Доступный фонарик не найден.")
-                else try { manager.setTorchMode(id,args.getBoolean("enabled")); CapabilityResult("unknownOutcome","Android принял запрос фонарика. Его фактическое состояние не подтверждено.") }
-                catch(_: android.hardware.camera2.CameraAccessException) { CapabilityResult("unavailable","Камера или фонарик заняты либо недоступны.") }
+                if(id == null) CapabilityResult("unavailable",context.getString(R.string.res_action_flashlight_unavailable))
+                else try { manager.setTorchMode(id,args.getBoolean("enabled")); CapabilityResult("unknownOutcome",context.getString(R.string.res_action_flashlight_uncertain)) }
+                catch(_: android.hardware.camera2.CameraAccessException) { CapabilityResult("unavailable",context.getString(R.string.res_action_camera_busy)) }
             }
             CapabilityAction.PHOTO_PICK -> open(if(Build.VERSION.SDK_INT >= 33) Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
                 else Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),true)
@@ -189,7 +200,7 @@ class AndroidCapabilities internal constructor(private val context: Context,priv
         if(permissionGranted(valid.capability)) {
             try {return readCalendar(valid.args,includeIds=true)} catch(_: SecurityException) { /* Android can revoke access during the query. */ }
         }
-        return CapabilityResult("denied",context.getString(com.alpha.assistant.R.string.capability_permission_required))
+        return CapabilityResult("denied",context.getString(R.string.capability_permission_required))
     }
 
     private fun readCalendar(args: JSONObject,includeIds: Boolean): CapabilityResult {
@@ -197,7 +208,7 @@ class AndroidCapabilities internal constructor(private val context: Context,priv
         val uri=CalendarContract.Instances.CONTENT_URI.buildUpon().appendPath(args.getLong("from").toString()).appendPath(args.getLong("to").toString()).build()
         val cursor=context.contentResolver.query(uri,arrayOf(CalendarContract.Instances.EVENT_ID,CalendarContract.Instances.TITLE,CalendarContract.Instances.BEGIN,CalendarContract.Instances.END),
             "${CalendarContract.Instances.CALENDAR_ID}=?",arrayOf(args.getLong("calendarId").toString()),"${CalendarContract.Instances.BEGIN} ASC")
-            ?: return CapabilityResult("unavailable","Системный календарь недоступен.")
+            ?: return CapabilityResult("unavailable",context.getString(R.string.res_action_calendar_missing))
         cursor.use { c ->
             while(events.length()<50 && c.moveToNext()) {
                 events.put(JSONObject().put("title",c.getString(1).orEmpty().take(500)).put("start",c.getLong(2)).put("end",c.getLong(3)).apply {
@@ -205,16 +216,16 @@ class AndroidCapabilities internal constructor(private val context: Context,priv
                 })
             }
         }
-        return CapabilityResult("succeeded","События выбранного календаря за указанный период прочитаны на устройстве. Данные не отправлялись в сервис ИИ.",JSONObject().put("events",events).put("limit",50))
+        return CapabilityResult("succeeded",context.getString(R.string.res_action_calendar_read),JSONObject().put("events",events).put("limit",50))
     }
 
     companion object {
-        fun selectionResult(resultCode: Int, intent: Intent?): CapabilityResult {
-            if(resultCode == Activity.RESULT_CANCELED) return CapabilityResult("cancelled","Выбор в системном окне отменён.")
-            if(resultCode != Activity.RESULT_OK) return CapabilityResult("unknownOutcome","Android не подтвердил результат выбора.")
+        fun selectionResult(context: Context, resultCode: Int, intent: Intent?): CapabilityResult {
+            if(resultCode == Activity.RESULT_CANCELED) return CapabilityResult("cancelled",context.getString(R.string.res_action_pick_cancel))
+            if(resultCode != Activity.RESULT_OK) return CapabilityResult("unknownOutcome",context.getString(R.string.res_action_pick_unknown))
             val uri = intent?.data
-            return if(uri?.scheme == "content") CapabilityResult("succeeded","Выбранные данные остаются на устройстве. Они не отправлялись в сервис ИИ.",JSONObject().put("uri",uri.toString()))
-                else CapabilityResult("unknownOutcome","Android не вернул выбранные данные в поддерживаемом формате.")
+            return if(uri?.scheme == "content") CapabilityResult("succeeded",context.getString(R.string.res_action_pick_saved),JSONObject().put("uri",uri.toString()))
+                else CapabilityResult("unknownOutcome",context.getString(R.string.res_action_pick_invalid))
         }
     }
 }

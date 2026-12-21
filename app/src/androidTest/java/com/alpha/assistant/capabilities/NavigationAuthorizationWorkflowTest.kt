@@ -1,6 +1,7 @@
 package com.alpha.assistant.capabilities
 
 import com.alpha.assistant.diagnostics.UiFailureDiagnostics
+import com.alpha.assistant.R
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
@@ -99,7 +100,7 @@ class NavigationAuthorizationWorkflowTest {
         diagnostics.capture("before-set-text")
         var field: AccessibilityNodeInfo?=null
         // The covered Desktop composer stays in the window during the push fade, so search only the mini-app content.
-        waitUntil {field=editable(find("Содержимое мини-приложения"));field!=null}
+        waitUntil {field=editable(find(context.getString(R.string.tool_content)));field!=null}
         try {
             assertTrue(field!!.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,android.os.Bundle().apply {
                 putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,"Changed")
@@ -107,24 +108,24 @@ class NavigationAuthorizationWorkflowTest {
         } finally {
             diagnostics.capture("after-set-text",field)
         }
-        click("Применить: Name");waitUntil {!model.tools.busy && store.effects(tool.id).isNotEmpty()}
+        click(context.getString(R.string.tool_generated_apply, "Name"));waitUntil {!model.tools.busy && store.effects(tool.id).isNotEmpty()}
         assertEquals("denied",store.effects(tool.id).single().result.status)
         assertEquals(0,store.readableDatabase.rawQuery("SELECT COUNT(*) FROM maps_reached",null).use {it.moveToFirst();it.getInt(0)})
     }
     @Test fun semanticMarkACannotSubstituteB() = fixture(navigation(),stop("B")) { model,store,tool ->
-        click("Mark reached: Stop A [A] · 31.230000,121.473000 wgs84")
+        click(context.getString(R.string.res_action_arrived) + "\nStop A [A] · 31.230000, 121.473000 wgs84")
         waitUntil {!model.tools.busy && store.effects(tool.id).isNotEmpty()}
         assertEquals("denied",store.effects(tool.id).single().result.status)
         assertEquals(0,store.readableDatabase.rawQuery("SELECT COUNT(*) FROM maps_reached",null).use {it.moveToFirst();it.getInt(0)})
     }
     @Test fun legitimateSemanticClickMarksAWithoutAnotherDialog() = fixture(navigation(),null) { model,store,tool ->
-        click("Mark reached: Stop A [A] · 31.230000,121.473000 wgs84")
+        click(context.getString(R.string.res_action_arrived) + "\nStop A [A] · 31.230000, 121.473000 wgs84")
         waitUntil {!model.tools.busy && store.effects(tool.id).firstOrNull()?.result?.status=="succeeded"}
         assertEquals("A",store.effects(tool.id).single().result.data.getJSONObject("stop").getString("id"))
         assertNull(find("Подтвердить системное действие"))
     }
     @Test fun semanticRouteCCannotSubstituteB() = fixture(navigation("maps.route",stop("C").put("mode","walking").put("reachedRef","a".repeat(64))),stop("B").put("mode","walking").put("reachedRef","a".repeat(64))) { model,store,tool ->
-        click("Route to: Stop C [C] · 31.250000,121.513000 wgs84 · walking")
+        click(context.getString(R.string.res_action_route) + "\nStop C [C] · 31.250000, 121.513000 wgs84 · " + context.getString(R.string.res_mode_walking))
         waitUntil {!model.tools.busy && store.effects(tool.id).isNotEmpty()}
         assertEquals("denied",store.effects(tool.id).single().result.status)
     }

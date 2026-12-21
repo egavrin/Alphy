@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_format">Widget size</string>
+    <string name="widget_format_adaptive">Auto</string>
+    <string name="widget_format_compact">Compact</string>
+    <string name="widget_format_wide">Wide</string>
+    <string name="widget_details">Show details</string>
+    <string name="widget_preview">Preview. Size depends on the Android home screen.</string>
+    <string name="widget_preview_failed">Could not show the preview.</string>
+    <string name="widget_shortcut_detail">Opens this mini-app in Alphy.</string>
+    <string name="widget_pin_explanation">The widget shares the mini-app state. Buttons and switches work in the widget. Other actions open Alphy. Android confirms when it adds the widget.</string>
+    <string name="widget_configure_title">Alphy widget</string>
+    <string name="widget_configure_detail">Select a saved mini-app. Widgets share the mini-app state and can look different.</string>
+    <string name="widget_read_failed">Could not load saved mini-apps.</string>
+    <string name="widget_no_apps">Save a mini-app in Alphy first.</string>
+    <string name="widget_save_failed">Could not save the widget. Select a saved mini-app and try again.</string>
+    <string name="widget_save">Save widget</string>
+    <string name="widget_cancel">Cancel</string>
+    <string name="widget_locked">Unlock your device</string>
+    <string name="widget_archived">This mini-app is archived. Restore it in Alphy.</string>
+    <string name="widget_deleted">Mini-app deleted</string>
+    <string name="widget_unavailable">Select a saved mini-app in widget settings.</string>
+    <string name="widget_open">Open Alphy</string>
+    <string name="widget_open_more">More in Alphy (%1$d)</string>
+    <string name="widget_settings">Widget settings</string>
+    <string name="widget_toggle_on">%1$s. On</string>
+    <string name="widget_toggle_off">%1$s. Off</string>
+    <string name="widget_surface">Interactive content · Open in Alphy</string>
+    <string name="widget_open_content">%1$s · Open in Alphy</string>
+    <string name="widget_calendar">Calendar</string>
+    <string name="widget_medicine">Medicine</string>
+    <string name="widget_navigation">Navigation</string>
+    <string name="widget_interactive_content">Interactive content</string>
+    <string name="widget_animated_content">Animation</string>
+    <string name="widget_selected_resource">Selected asset</string>
+    <string name="widget_pin_not_requested">Request has yet to be sent.</string>
+    <string name="widget_pin_unavailable">You cannot add this mini-app to your home screen.</string>
+    <string name="widget_pin_unsupported">This launcher does not accept requests. Open the Android widget or shortcut list.</string>
+    <string name="widget_pin_pending">Request sent. Android confirms when it adds the item. Android sends no notification if you cancel.</string>
+    <string name="widget_pin_confirmed">Android confirmed the item was added to the home screen.</string>
+    <string name="widget_pin_mismatch">The Android response did not match the request. Select the mini-app in widget settings.</string>
+    <string name="widget_pin_declined">The launcher rejected the request to add the item.</string>
+    <string name="widget_pin_failed">Could not request to add the item to the home screen.</string>
+</resources>

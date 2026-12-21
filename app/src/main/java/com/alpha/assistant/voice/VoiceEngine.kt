@@ -11,6 +11,11 @@ internal interface VoiceEngine {
     val active: Boolean
     val phase: LivePhase
     val level: Float
+    /** The normalized level of audio at the speaker, from 0 to 1. */
+    val playbackLevel: Float get() = 0f
+    val playbackAudible: Boolean get() = playbackLevel > 0f
+    /** The microphone can supply audio to this engine. */
+    val microphoneActive: Boolean get() = false
     /** The end status. It is empty while the mode runs. */
     val status: String
     /** A short note while the mode runs, such as a reply that the voice cannot say (Alpha 51, R2), or empty. */
@@ -63,7 +68,7 @@ internal interface VoiceEngine {
     fun stop(status: String = "")
     /** Counts the time with no speech again. */
     fun countSilence()
-    /** A tap on the strip while Alphy speaks stops the reply (E8). GPT-Live has its own barge-in, so it has no tap stop. */
+    /** Stop only the current reply. Leave the session and the conversation open. */
     val stopsByTap: Boolean get() = false
     fun tapStop() {}
 }

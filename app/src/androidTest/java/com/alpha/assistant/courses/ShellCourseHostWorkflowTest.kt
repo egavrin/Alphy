@@ -75,8 +75,15 @@ class ShellCourseHostWorkflowTest {
 
             click(R.string.course_exit)
             robot.waitUntil { model.courseEntry == null }
-            robot.waitFor(robot.text(R.string.shell_course_continue))
+            // The chat is composed behind the outline dialog. Wait for Android to return focus to it.
+            robot.waitUntil {
+                var focused = false
+                scenario.onActivity { focused = it.hasWindowFocus() }
+                focused
+            }
+            robot.awaitTarget(robot.text(R.string.shell_course_continue))
             click(R.string.shell_course_continue)
+            robot.waitUntil { model.courseEntry?.request?.courseId == saved.id }
             robot.waitFor(slideText)
             val plan = provider.calls.first { it.request.generationStage == CloudGenerationStage.AGENT }
             assertTrue(plan.request.turns.single().text.contains("Explain the next fraction with an example"))

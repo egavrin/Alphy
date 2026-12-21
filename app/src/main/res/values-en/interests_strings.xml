@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="interests_title">Interests</string>
+    <string name="interests_intro">See what you asked and opened in voice mode. Alphy uses these events to choose what to suggest next. Events stay on this phone.</string>
+    <string name="interests_empty">No events yet.</string>
+    <string name="interests_delete">Delete all</string>
+    <string name="interests_delete_title">Delete all events?</string>
+    <string name="interests_delete_text">Alphy will forget what you asked and opened. You cannot undo this.</string>
+    <string name="interests_question">Question</string>
+    <string name="interests_offer">Suggested</string>
+    <string name="interests_taken">Accepted</string>
+    <string name="interests_refused">Declined</string>
+    <string name="interests_no_answer">No answer</string>
+    <string name="interests_lost">Not selected</string>
+    <string name="interests_view">Opened</string>
+    <string name="interests_action">Action</string>
+</resources>

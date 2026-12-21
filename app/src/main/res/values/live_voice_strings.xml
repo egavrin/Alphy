@@ -28,7 +28,7 @@
     <string name="live_voice_idle_end">Голосовой режим завершён: долго не было речи</string>
     <string name="voice_engine">Голосовой режим</string>
     <string name="voice_engine_gpt_live">GPT-Live · другие языки, платно</string>
-    <string name="voice_engine_phone">На телефоне · русский и английский</string>
+    <string name="voice_engine_phone">Распознавание на телефоне</string>
     <string name="voice_check">Проверка</string>
     <string name="voice_silero_hint">Нажмите «Прослушать», и здесь появится время голоса.</string>
     <string name="voice_listen_way">Когда слушать</string>
@@ -98,8 +98,8 @@
     <string name="decision_model_fallback">%s недоступен: команды понимает телефон.</string>
     <!-- The short name of each source, in the fallback line and in «Решения фраз». -->
     <string name="decision_source_phone">телефон</string>
-    <string name="decision_source_jev">Jev</string>
-    <string name="decision_source_openai">OpenAI</string>
+    <string name="decision_source_jev" translatable="false">Jev</string>
+    <string name="decision_source_openai" translatable="false">OpenAI</string>
     <!-- «Решения фраз» in «Проверка» (Alpha 53, D4): the source and the time in plain words, the model version last (Alpha 54). -->
     <string name="decisions_check">Решения фраз</string>
     <string name="decisions_check_model">Версия модели: %s</string>
@@ -114,7 +114,7 @@
     <string name="store_address_invalid">Адрес не подходит: http — только адрес домашней сети, иначе https.</string>
     <string name="store_check">Последний ответ из хранилища</string>
     <string name="store_check_none">Ответов из хранилища ещё не было.</string>
-    <string name="store_check_head">%1$s, %2$s: %3$s</string>
+    <string name="store_check_head" translatable="false">%1$s, %2$s: %3$s</string>
     <string name="store_mode_live">живой ответ</string>
     <string name="store_mode_lesson">урок</string>
     <string name="store_check_subjects">Темы: %s</string>
@@ -153,16 +153,16 @@
     <!-- Alpha 51, R2: the note of a reply that the phone voice cannot say. -->
     <string name="live_voice_phone_only_russian">Голос на телефоне говорит только по-русски. Другие языки говорит GPT-Live: «Голос» → «Голосовой режим».</string>
     <!-- Alpha 51, R4: the wait phrases of the phone voice, said in turn. No phrase holds a stop word or the name. -->
-    <string-array name="voice_wait_first">
+    <string-array name="voice_wait_first" translatable="false">
         <item>Секунду.</item>
         <item>Сейчас посмотрю.</item>
         <item>Дай подумать.</item>
     </string-array>
-    <string-array name="voice_wait_second">
-        <item>Ещё немного.</item>
-        <item>Почти готово.</item>
+    <string-array name="voice_wait_second" translatable="false">
+        <item>Запрос ещё выполняется.</item>
+        <item>Пока жду ответ.</item>
     </string-array>
     <!-- Alpha 52, L3: the question of the voice for the city of a spoken weather request with no location permission. -->
-    <string name="voice_weather_place">Назови город или разреши геопозицию в настройках.</string>
-    <string name="voice_wait_search">Ищу в интернете.</string>
+    <string name="voice_weather_place" translatable="false">Назови город или разреши геопозицию в настройках.</string>
+    <string name="voice_wait_search" translatable="false">Ищу в интернете.</string>
 </resources>

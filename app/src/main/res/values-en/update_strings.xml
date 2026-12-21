@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Alphy updates</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_current">You have the latest version of Alphy.</string>
+    <string name="update_available">Update %1$s available</string>
+    <string name="update_download">Download update</string>
+    <string name="update_downloading">Downloaded %1$d%%</string>
+    <string name="update_waiting">The download will resume automatically. Downloaded %1$d%%</string>
+    <string name="update_cancel_download">Cancel download</string>
+    <string name="update_ready">Update %1$s is ready to install.</string>
+    <string name="update_allow_install">Allow installation</string>
+    <string name="update_install">Install update</string>
+    <string name="update_discard">Delete downloaded APK</string>
+    <string name="update_details">What’s new</string>
+    <string name="update_size">APK size · %1$s</string>
+    <string name="update_no_notes">No release notes.</string>
+    <string name="update_close_details">Close</string>
+    <string name="update_dismiss_notice">Hide</string>
+    <string name="update_check_failed">Could not check for updates. Try again.</string>
+    <string name="update_download_failed">Could not download the update. Try again.</string>
+    <string name="update_invalid_apk">Could not verify the APK authenticity or compatibility.</string>
+    <string name="update_download_missing">The downloaded APK is unavailable. Download the update again.</string>
+    <string name="update_installer_failed">Could not open the installer or Android settings.</string>
+</resources>

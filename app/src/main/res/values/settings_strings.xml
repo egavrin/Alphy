@@ -11,13 +11,13 @@
     <string name="settings_group_maintenance">Обслуживание</string>
     <string name="settings_licenses">Лицензии</string>
     <string name="settings_licenses_textures">Карты в 3D-сценах</string>
-    <string name="settings_licenses_credit">%1$s, %2$s</string>
+    <string name="settings_licenses_credit" translatable="false">%1$s, %2$s</string>
     <string name="settings_licenses_credit_invented">%1$s, %2$s. Некоторые области некоторых планет — придуманный рельеф.</string>
-    <string name="settings_licenses_three">three.js</string>
+    <string name="settings_licenses_three" translatable="false">three.js</string>
     <string name="settings_licenses_silero">Голос Силеро</string>
     <string name="settings_licenses_gigaam">Распознавание речи GigaAM</string>
     <string name="settings_licenses_silero_vad">Конец фразы Silero VAD</string>
-    <string name="settings_licenses_onnx">ONNX Runtime</string>
+    <string name="settings_licenses_onnx" translatable="false">ONNX Runtime</string>
     <string name="settings_licenses_mmbert">Модель решений: mmBERT-small</string>
     <string name="settings_licenses_laya">Модель решений: Laya</string>
     <string name="ai_disclosure">Что получает %1$s</string>
@@ -38,7 +38,7 @@
     <string name="settings_access_automation">Уведомления и автоматизации</string>
     <string name="settings_access_scope">Как Alphy использует разрешения</string>
     <string name="settings_network_disclosure">Как работает доступ к сети</string>
-    <string name="semantic_preparing">Подготавливаем модель поиска…</string>
+    <string name="semantic_preparing">Готовим поиск на устройстве…</string>
     <string name="semantic_searching">Ищем на устройстве…</string>
     <string name="semantic_search_unavailable">Поиск недоступен. Очистите запрос, чтобы открыть список.</string>
     <string name="settings_screenshot_review">Проверять вид приложений по снимку экрана</string>

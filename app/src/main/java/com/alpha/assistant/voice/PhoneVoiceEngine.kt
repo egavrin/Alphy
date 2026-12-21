@@ -80,9 +80,11 @@ internal class PhoneVoiceEngine(
     override var active by mutableStateOf(false); private set
     override var phase by mutableStateOf(LivePhase.IDLE); private set
     override var level by mutableStateOf(0f); private set
+    override val playbackLevel get() = if (active) live?.playbackLevel ?: 0f else 0f
+    override val microphoneActive get() = active && phase != LivePhase.CONNECTING && live?.captureActive == true
     override var status by mutableStateOf(""); private set
     override val settingsRequired = false
-    override val stopsByTap = true
+    override val stopsByTap get() = active && (sounding || state == TalkState.THINK)
     override var userSpeaking by mutableStateOf(false); private set
     override var userMuted by mutableStateOf(false); private set
     override var speech by mutableStateOf(""); private set
@@ -96,7 +98,7 @@ internal class PhoneVoiceEngine(
     /** The hand-off of the newest turn: a late text of an earlier hand-off is not spoken (E8). */
     private var newest: String? = null
     private var host: LiveVoiceHost? = null
-    private var live: LiveAudio? = null
+    private var live by mutableStateOf<LiveAudio?>(null)
     private var models: PhoneParts? = null
     private var blocks = Channel<ShortArray>(Channel.UNLIMITED)
     private var listenJob: Job? = null
@@ -171,7 +173,7 @@ internal class PhoneVoiceEngine(
     /** The note of a reply that the voice cannot say (Alpha 51, R2), until the next turn. */
     override var note by mutableStateOf(""); private set
     /** A sentence sounds now, its text, and the next report starts a reply. */
-    private var sounding = false
+    private var sounding by mutableStateOf(false)
     /**
      * The word forms of the sentences that sounded in the last reply or sound in this one, in order, so a stop phrase of the reply stays
      * Alphy's own; and the last uptime of Alphy's sound.
@@ -577,7 +579,7 @@ internal class PhoneVoiceEngine(
         refresh()
     }
 
-    override fun tapStop() { if (active && (sounding || state == TalkState.THINK)) stopReply("tap", SystemClock.uptimeMillis()) }
+    override fun tapStop() { if (stopsByTap) stopReply("tap", SystemClock.uptimeMillis()) }
 
     /**
      * Recognition is open for [ms] in [open], then the mode waits for the name again, or listens on in the way «Всегда». After a false stop by

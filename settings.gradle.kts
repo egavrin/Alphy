@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "Alpha"
-include(":app")
+include(":app", ":generated-controls")

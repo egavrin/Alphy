@@ -7,14 +7,10 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.util.Log
 import com.alpha.assistant.semantic.SemanticIndex
-import com.alpha.assistant.semantic.SemanticRecord
+import com.alpha.assistant.semantic.SemanticRuntime
 import com.alpha.assistant.semantic.SemanticUnavailable
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.Closeable
 import java.util.UUID
 
@@ -26,28 +22,28 @@ class MemoryStore(context: Context, name: String = "alpha-memory.db") : Closeabl
         }
     }
 
-    private val helper = MemoryDatabase(context.applicationContext, name)
-    private val index = SemanticIndex.get(context.applicationContext, "memory:$name")
-    private val changes = Channel<Unit>(Channel.CONFLATED)
-    private val indexing = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    internal val app = context.applicationContext
+    private val cipher = MemoryCipher(name)
+    private val helper = MemoryDatabase(app, name)
     private val lifecycleLock = Any()
     @Volatile private var closeRequested = false
 
-    init {
-        indexing.launch {
-            for (change in changes) try {
-                index.update(::records, ::isCurrent)
-            } catch (failure: SemanticUnavailable) {
-                Log.w("AlphySemantic", "Saved memory indexing unavailable", failure)
-            }
+    /** Upgrade existing records without waiting for a visit to Memory. Retry old index cleanup on each launch. */
+    internal suspend fun prepareExisting() = withContext(Dispatchers.IO) {
+        val name = checkNotNull(helper.databaseName)
+        if (!app.getDatabasePath(name).exists()) return@withContext
+        try {
+            SemanticIndex.get(app, "memory:$name").update({ emptyList() }) { _, _ -> false }
+        } catch (_: SemanticUnavailable) {
+            Log.w("AlphySemantic", "Could not remove the old memory search index.")
         }
+        list()
+        Unit
     }
 
     /** Reject new operations immediately. Call close to release the database. */
     fun beginClose() {
         closeRequested = true
-        changes.close()
-        indexing.cancel()
     }
 
     /** Finish the current operation and close this store permanently. */
@@ -57,46 +53,69 @@ class MemoryStore(context: Context, name: String = "alpha-memory.db") : Closeabl
     }
 
     /** The caller must verify that the user issued an explicit save command. */
-    fun saveExplicitFact(text: String): MemoryFact = withOpenStore {
+    fun saveExplicitFact(
+        text: String,
+        kind: MemoryKind = MemoryKind.PERSONAL,
+        attachment: MemoryAttachment? = null,
+    ): MemoryFact = withOpenStore {
         require(text.isNotBlank()) { "The memory fact requires text." }
-        transaction { insertFact(text, MemorySource.EXPLICIT_SAVE_COMMAND) }.also { changes.trySend(Unit) }
+        transaction {
+            val fact = MemoryFact(UUID.randomUUID().toString(), text, MemorySource.EXPLICIT_SAVE_COMMAND,
+                1, System.currentTimeMillis(), kind, attachment)
+            val empty = rawQuery("SELECT 1 FROM $TABLE LIMIT 1", null).use { !it.moveToFirst() }
+            insertOrThrow(TABLE, null, ContentValues().apply {
+                put("id", fact.id)
+                put("text", cipher.seal(fact, create = empty))
+                put("source", fact.source.name)
+                put("revision", fact.revision)
+            })
+            verifyWrite(fact)
+        }
     }
 
-    fun list(): List<MemoryFact> = withOpenStore { readFacts() }
+    internal fun current(fact: MemoryFact): MemoryFact = withOpenStore {
+        writableDatabase.requireRevision(fact.id, fact.revision)
+    }
 
-    fun edit(id: String, expectedRevision: Long, text: String): MemoryFact = withOpenStore {
+    internal fun recordIds(): Set<String> = withOpenStore {
+        if (!app.getDatabasePath(checkNotNull(helper.databaseName)).exists()) return@withOpenStore emptySet()
+        readableDatabase.rawQuery("SELECT id FROM $TABLE", null).use { rows ->
+            buildSet { while (rows.moveToNext()) add(rows.getString(0)) }
+        }
+    }
+
+    fun list(): List<MemoryFact> = withOpenStore { readFacts().sortedByDescending { it.savedAt } }
+
+    fun edit(id: String, expectedRevision: Long, text: String, kind: MemoryKind? = null): MemoryFact = withOpenStore {
         require(text.isNotBlank()) { "The memory fact requires text." }
         transaction {
             val current = requireRevision(id, expectedRevision)
-            val edited = current.copy(text = text, revision = Math.incrementExact(current.revision))
+            val edited = current.copy(text = text, kind = kind ?: current.kind, revision = Math.incrementExact(current.revision))
             val changed = update(TABLE, ContentValues().apply {
-                put("text", edited.text)
+                put("text", cipher.seal(edited))
                 put("revision", edited.revision)
             }, "id=?", arrayOf(id))
             check(changed == 1) { "The memory edit failed." }
             verifyWrite(edited)
-        }.also { changes.trySend(Unit) }
+        }
     }
 
     fun delete(id: String, expectedRevision: Long): Unit = withOpenStore {
         transaction {
             requireRevision(id, expectedRevision)
             check(delete(TABLE, "id=?", arrayOf(id)) == 1) { "The memory deletion failed." }
-        }.also { changes.trySend(Unit) }
-    }
-
-    private fun records() = list().map { SemanticRecord(it.id, it.revision.toString(), it.text) }
-
-    private fun isCurrent(id: String, revision: String) = withOpenStore {
-        writableDatabase.read(id)?.revision?.toString() == revision
-    }
-
-    internal suspend fun search(query: String, cutoff: Float, limit: Int): List<MemoryFact> =
-        index.search(query, cutoff, limit, ::records, ::isCurrent).let { hits ->
-            withOpenStore {
-                hits.mapNotNull { hit -> writableDatabase.read(hit.id)?.takeIf { it.revision.toString() == hit.revision } }
-            }
         }
+    }
+
+    // Private text and its embeddings have the same lifetime. Never put them in the persistent search catalog.
+    internal suspend fun search(query: String, cutoff: Float, limit: Int): List<MemoryFact> = withContext(Dispatchers.IO) {
+        val ranked = SemanticRuntime.get(app).rank(query, list(), { it.text })
+        withOpenStore {
+            ranked.asSequence().filter { it.score >= cutoff }.mapNotNull { (hit, _) ->
+                writableDatabase.read(hit.id)?.takeIf { it.revision == hit.revision }
+            }.take(limit).toList()
+        }
+    }
 
     /** Select once when the request starts. Keep only the matched IDs and revisions. */
     internal suspend fun selectForRequest(query: String, purpose: MemoryPurpose): MemoryRequestSelection {
@@ -143,7 +162,9 @@ class MemoryStore(context: Context, name: String = "alpha-memory.db") : Closeabl
 
     private enum class RequestFamily { CHAT, AGENT_PLAN }
 
-    private class SelectedFacts(val family: RequestFamily, val revisions: List<FactRevision>) : MemoryRequestSelection
+    private class SelectedFacts(val family: RequestFamily, val revisions: List<FactRevision>) : MemoryRequestSelection {
+        override val recordIds get() = revisions.map { it.id }
+    }
 
     private data class FactRevision(val id: String, val revision: Long)
 
@@ -172,28 +193,14 @@ class MemoryStore(context: Context, name: String = "alpha-memory.db") : Closeabl
         return fact
     }
 
-    private fun SQLiteDatabase.insertFact(text: String, source: MemorySource): MemoryFact {
-        val fact = MemoryFact(UUID.randomUUID().toString(), text, source, 1)
-        insertOrThrow(TABLE, null, ContentValues().apply {
-            put("id", fact.id)
-            put("text", fact.text)
-            put("source", fact.source.name)
-            put("revision", fact.revision)
-        })
-        return verifyWrite(fact)
-    }
-
     private fun SQLiteDatabase.verifyWrite(fact: MemoryFact): MemoryFact {
         // An SQLite write can succeed even when Android cannot read the row through a cursor.
         check(read(fact.id) == fact) { "The memory write failed verification." }
         return fact
     }
 
-    private fun Cursor.fact() = MemoryFact(
-        id = getString(0),
-        text = getString(1),
-        source = MemorySource.valueOf(getString(2)),
-        revision = getLong(3),
+    private fun Cursor.fact() = cipher.open(
+        getString(0), getBlob(1), MemorySource.valueOf(getString(2)), getLong(3),
     )
 
     private fun checkOpen() {
@@ -220,7 +227,7 @@ class MemoryStore(context: Context, name: String = "alpha-memory.db") : Closeabl
         }
     }
 
-    private class MemoryDatabase(context: Context, name: String) : SQLiteOpenHelper(
+    private inner class MemoryDatabase(context: Context, name: String) : SQLiteOpenHelper(
         context,
         name,
         VERSION,
@@ -230,6 +237,10 @@ class MemoryStore(context: Context, name: String = "alpha-memory.db") : Closeabl
             .setErrorHandler { }
             .build(),
     ) {
+        override fun onConfigure(db: SQLiteDatabase) {
+            db.rawQuery("PRAGMA secure_delete=ON", null).use { check(it.moveToFirst() && it.getInt(0) == 1) }
+        }
+
         override fun onCreate(db: SQLiteDatabase) {
             // A second helper can finish creation before this helper acquires the transaction.
             if (db.version == VERSION) return
@@ -242,7 +253,23 @@ class MemoryStore(context: Context, name: String = "alpha-memory.db") : Closeabl
             db.requireSchema(CREATE_TABLE, CREATE_RECEIPTS)
         }
 
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int): Unit = unknownVersion(oldVersion)
+        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+            if (oldVersion != 2 || newVersion != VERSION) unknownVersion(oldVersion)
+            db.requireSchema(CREATE_TABLE, CREATE_RECEIPTS)
+            // SQLiteOpenHelper wraps the upgrade in one transaction. Verify each row before committing the new version.
+            val ids = db.rawQuery("SELECT id FROM $TABLE", null).use { rows ->
+                buildList { while (rows.moveToNext()) add(rows.getString(0)) }
+            }
+            for (id in ids) {
+                val fact = db.rawQuery("SELECT $COLUMNS FROM $TABLE WHERE id=?", arrayOf(id)).use { row ->
+                    check(row.moveToFirst() && row.getType(1) == Cursor.FIELD_TYPE_STRING)
+                    MemoryFact(id, row.getString(1), MemorySource.valueOf(row.getString(2)), row.getLong(3))
+                }
+                val sealed = cipher.seal(fact, create = true)
+                check(db.update(TABLE, ContentValues().apply { put("text", sealed) }, "id=?", arrayOf(id)) == 1)
+                db.verifyWrite(fact)
+            }
+        }
 
         override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int): Unit = unknownVersion(oldVersion)
 
@@ -259,12 +286,11 @@ class MemoryStore(context: Context, name: String = "alpha-memory.db") : Closeabl
     }
 
     private companion object {
-        const val VERSION = 2
+        const val VERSION = 3
         const val TABLE = "memory_facts"
         const val COLUMNS = "id, text, source, revision"
         const val SCHEMA_QUERY = "SELECT sql FROM sqlite_master WHERE substr(name, 1, 7) <> 'sqlite_'"
-        // Alpha 12 created this schema, and onOpen compares it exactly. The unused suggestion source and the empty
-        // receipts table stay because a schema change would make every existing memory database unavailable.
+        // Keep the exact v2 schema. SQLite stores encrypted bytes with the BLOB storage class in the text column.
         const val CREATE_TABLE = """CREATE TABLE memory_facts(
             id TEXT PRIMARY KEY NOT NULL,
             text TEXT NOT NULL,

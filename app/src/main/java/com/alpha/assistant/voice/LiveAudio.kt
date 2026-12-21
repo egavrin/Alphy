@@ -12,6 +12,12 @@ import android.media.AudioTrack
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.NoiseSuppressor
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.sqrt
 
@@ -26,10 +32,10 @@ internal const val LIVE_BLOCK = 320
 internal const val LIVE_VOICED_RMS = 0.01
 
 /** The root mean square of PCM16 [samples], 0 to 1. */
-internal fun rms(samples: ShortArray): Double {
+internal fun rms(samples: ShortArray, from: Int = 0, to: Int = samples.size): Double {
     var sum = 0.0
-    for (sample in samples) { val value = sample / 32768.0; sum += value * value }
-    return if (samples.isEmpty()) 0.0 else sqrt(sum / samples.size)
+    for (index in from until to) { val value = samples[index] / 32768.0; sum += value * value }
+    return if (from == to) 0.0 else sqrt(sum / (to - from))
 }
 
 /**
@@ -54,6 +60,10 @@ internal interface LiveAudio {
     fun resumePlayback()
     /** The playback buffer still holds audio that the speaker has not played. */
     val playbackActive: Boolean
+    /** The level of audio at the playback head, 0 to 1. */
+    val playbackLevel: Float
+    val playbackAudible: Boolean get() = playbackLevel > 0f
+    val captureActive: Boolean
     /** The level of the last captured block, 0 to 1. */
     val level: Float
     /**
@@ -73,6 +83,32 @@ internal class AndroidLiveAudio(context: Context, private val playRate: Int = LI
     private val audioManager = context.getSystemService(AudioManager::class.java)
     private val lock = Any()
     private val written = AtomicLong()
+    private val meterHandler = Handler(Looper.getMainLooper())
+    private val windowFrames = playRate * METER_MS.toInt() / 1000
+    private class PlaybackLevels(val start: Long, var frames: Int, val levels: FloatArray) {
+        val end: Long get() = start + frames
+    }
+    // Store levels in playback-head coordinates. The meter holds no PCM.
+    private val playbackLevels = ArrayDeque<PlaybackLevels>()
+    private var playbackFocused = false
+    override var playbackLevel by mutableFloatStateOf(0f); private set
+    override var captureActive by mutableStateOf(false); private set
+    private val meter = object : Runnable {
+        override fun run() {
+            synchronized(written) {
+                meterHandler.removeCallbacks(this)
+                val output = track ?: return
+                if (paused || !playbackFocused) return
+                val position = head(output)
+                while (playbackLevels.firstOrNull()?.let { position >= it.end } == true) playbackLevels.removeFirst()
+                val chunk = playbackLevels.firstOrNull()
+                playbackLevel = if (chunk != null && position > chunk.start) {
+                    chunk.levels[((position - 1 - chunk.start) / windowFrames).toInt()]
+                } else 0f
+                if (chunk != null) meterHandler.postDelayed(this, METER_MS)
+            }
+        }
+    }
     private var focus: AudioFocusRequest? = null
     private var previousMode = AudioManager.MODE_NORMAL
     private var record: AudioRecord? = null
@@ -101,9 +137,19 @@ internal class AndroidLiveAudio(context: Context, private val playRate: Int = LI
         try {
             val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 .setAudioAttributes(attributes(AudioAttributes.USAGE_VOICE_COMMUNICATION))
-                .setOnAudioFocusChangeListener { if (it != AudioManager.AUDIOFOCUS_GAIN) onFocusLost() }.build()
+                .setOnAudioFocusChangeListener {
+                    if (it != AudioManager.AUDIOFOCUS_GAIN) {
+                        synchronized(written) {
+                            playbackFocused = false
+                            stopMeter()
+                        }
+                        captureActive = false
+                        onFocusLost()
+                    }
+                }.build()
             if (audioManager.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { release(); return false }
             focus = request
+            synchronized(written) { playbackFocused = true }
             previousMode = audioManager.mode
             audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
             routed = true
@@ -136,33 +182,68 @@ internal class AndroidLiveAudio(context: Context, private val playRate: Int = LI
     override fun setCaptureMuted(muted: Boolean) = synchronized(lock) {
         this.muted = muted
         val input = record ?: return@synchronized
-        if (muted) { runCatching { input.stop() }; level = 0f } else startRecording(input)
+        if (muted) {
+            captureActive = false
+            runCatching { input.stop() }
+            level = 0f
+        } else startRecording(input)
     }
 
     override fun play(samples: ShortArray) {
+        if (samples.isEmpty()) return
         val output = track ?: return
         // shortcut: a write that a flush cuts short counts its whole chunk as given, as the session counts it; the difference is one chunk.
-        val before = synchronized(written) { given += samples.size; generation }
+        val stamp = synchronized(written) {
+            if (track !== output) return
+            given += samples.size
+            generation
+        }
+        val levels = FloatArray((samples.size - 1) / windowFrames + 1) { window ->
+            val start = window * windowFrames
+            val level = rms(samples, start, minOf(start + windowFrames, samples.size))
+            if (level > LIVE_VOICED_RMS) level.toFloat() else 0f
+        }
+        val chunk = synchronized(written) {
+            if (generation != stamp) return
+            PlaybackLevels(written.get(), samples.size, levels).also {
+                playbackLevels.addLast(it)
+                scheduleMeter()
+            }
+        }
         var offset = 0
         while (offset < samples.size) {
             // A pause cuts a blocked write short and keeps the buffer, so the rest of the chunk waits for the resume. A flush drops it.
-            while (paused && synchronized(written) { generation } == before) Thread.sleep(PAUSE_POLL_MS)
-            if (synchronized(written) { generation } != before) return
-            val count = output.write(samples, offset, samples.size - offset, AudioTrack.WRITE_BLOCKING)
-            if (count < 0 || count == 0 && !paused) return
-            synchronized(written) { if (generation == before) written.addAndGet(count.toLong()) }
+            while (paused && synchronized(written) { generation } == stamp) Thread.sleep(PAUSE_POLL_MS)
+            if (synchronized(written) { generation } != stamp) return
+            // Publish accepted frames before a long utterance fills the track and blocks the next write.
+            val count = output.write(samples, offset, minOf(samples.size - offset, playRate / 10), AudioTrack.WRITE_BLOCKING)
+            if (count < 0 || count == 0 && !paused) {
+                synchronized(written) { chunk.frames = offset }
+                return
+            }
+            synchronized(written) { if (generation == stamp) written.addAndGet(count.toLong()) }
             offset += count
         }
     }
 
     override fun pausePlayback() {
         val output = track ?: return
-        synchronized(written) { paused = true; output.pause() }
+        synchronized(written) {
+            paused = true
+            stopMeter()
+            output.pause()
+        }
     }
 
     override fun resumePlayback() {
         val output = track ?: return
-        synchronized(written) { if (paused) { paused = false; output.play() } }
+        synchronized(written) {
+            if (paused) {
+                paused = false
+                output.play()
+                scheduleMeter()
+            }
+        }
     }
 
     override fun flushPlayback() {
@@ -170,6 +251,8 @@ internal class AndroidLiveAudio(context: Context, private val playRate: Int = LI
         synchronized(written) {
             generation++
             paused = false
+            playbackLevels.clear()
+            stopMeter()
             output.pause()
             output.flush()
             output.play()
@@ -191,19 +274,36 @@ internal class AndroidLiveAudio(context: Context, private val playRate: Int = LI
 
     override fun close() = synchronized(lock) { release() }
 
+    private fun scheduleMeter() {
+        if (playbackFocused && !paused && playbackLevels.isNotEmpty() && !meterHandler.hasCallbacks(meter)) meterHandler.post(meter)
+    }
+
+    private fun stopMeter() {
+        meterHandler.removeCallbacks(meter)
+        playbackLevel = 0f
+    }
+
     /** Frees everything that [open] acquired. It is safe after a partial [open] and after a close. */
     private fun release() {
         running = false
-        paused = false
+        captureActive = false
+        val output = synchronized(written) {
+            generation++
+            paused = false
+            playbackFocused = false
+            playbackLevels.clear()
+            stopMeter()
+            given = 0; flushedBase = 0; flushHead = 0
+            written.set(0)
+            track.also { track = null }
+        }
         record?.let { runCatching { it.stop() } }
         thread?.let { if (it !== Thread.currentThread()) runCatching { it.join(500) } }
         thread = null
         echoCanceler?.release(); echoCanceler = null
         noiseSuppressor?.release(); noiseSuppressor = null
         record?.release(); record = null
-        track?.let { runCatching { it.stop() }; it.release() }; track = null
-        written.set(0)
-        synchronized(written) { given = 0; flushedBase = 0; flushHead = 0 }
+        output?.let { runCatching { it.stop() }; it.release() }
         level = 0f
         if (routed) {
             audioManager.clearCommunicationDevice()
@@ -217,6 +317,7 @@ internal class AndroidLiveAudio(context: Context, private val playRate: Int = LI
     private fun startRecording(input: AudioRecord) {
         input.startRecording()
         check(input.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Microphone recording failed" }
+        captureActive = true
     }
 
     private fun captureLoop(input: AudioRecord, onCapture: (ShortArray) -> Unit) {
@@ -247,6 +348,7 @@ internal class AndroidLiveAudio(context: Context, private val playRate: Int = LI
         .setSampleRate(rate).setChannelMask(channels).build()
 
     private companion object {
+        const val METER_MS = 25L
         const val PAUSE_POLL_MS = 10L
         val HEADSETS = setOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_USB_HEADSET,
             AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_HEARING_AID)
