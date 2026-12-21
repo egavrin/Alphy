@@ -13,10 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.Image
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import com.alpha.assistant.ui.AlphaButton
+import com.alpha.assistant.ui.AlphaCard
 import com.alpha.assistant.ui.AlphaField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,8 +63,8 @@ internal fun AgentPlanCard(agent: AgentConversation, plan: AgentPlan) {
         permissionPlan?.let(agent::refreshPermissions)
         permissionPlan = null
     }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    AlphaCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.agent_plan_title), style = MaterialTheme.typography.titleMedium)
             if (agent.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (agent.error) Text(stringResource(R.string.agent_plan_error), color = MaterialTheme.colorScheme.error)
@@ -76,7 +76,7 @@ internal fun AgentPlanCard(agent: AgentConversation, plan: AgentPlan) {
                     else -> if (plan.steps.any { it.command.function == PHOTO_CAPTURE })
                         R.string.agent_permission_photo else R.string.agent_permission_flashlight
                 } }.distinct().forEach { Text(stringResource(it)) }
-                Button(onClick = { permissionPlan = plan; agent.expectScreen(); launcher.launch(plan.permissions.toTypedArray()) },
+                AlphaButton(onClick = { permissionPlan = plan; agent.expectScreen(); launcher.launch(plan.permissions.toTypedArray()) },
                     enabled = !agent.busy && permissionPlan == null) { Text(stringResource(R.string.agent_permission_allow)) }
             } else plan.steps.forEachIndexed { index, step ->
                 AgentStepCard(agent, plan, index, step)
@@ -84,7 +84,7 @@ internal fun AgentPlanCard(agent: AgentConversation, plan: AgentPlan) {
             when {
                 plan.phase == AgentPhase.RUNNING -> Unit
                 plan.phase == AgentPhase.WAITING_FOR_CAMERA -> {
-                    Button(onClick = { agent.execute(plan) }, enabled = !agent.busy && agent.canContinue(plan)) {
+                    AlphaButton(onClick = { agent.execute(plan) }, enabled = !agent.busy && agent.canContinue(plan)) {
                         Text(stringResource(R.string.agent_continue_camera))
                     }
                     TextButton(onClick = { agent.stop(plan) }, enabled = !agent.busy) { Text(stringResource(R.string.cancel)) }
@@ -93,11 +93,11 @@ internal fun AgentPlanCard(agent: AgentConversation, plan: AgentPlan) {
                     if (edit) {
                         AlphaField(instruction, { if (it.length <= 2000) instruction = it },
                             label = { Text(stringResource(R.string.agent_edit_instruction)) }, modifier = Modifier.fillMaxWidth())
-                        Button(onClick = { agent.revise(plan, instruction) }, enabled = instruction.isNotBlank() && !agent.busy) {
+                        AlphaButton(onClick = { agent.revise(plan, instruction) }, enabled = instruction.isNotBlank() && !agent.busy) {
                             Text(stringResource(R.string.agent_revise))
                         }
                     } else {
-                        if (plan.phase == AgentPhase.REVIEW) Button(onClick = { agent.execute(plan) }, enabled = !agent.busy) {
+                        if (plan.phase == AgentPhase.REVIEW) AlphaButton(onClick = { agent.execute(plan) }, enabled = !agent.busy) {
                             Text(stringResource(R.string.agent_execute))
                         }
                         TextButton(onClick = { edit = true }, enabled = !agent.busy) { Text(stringResource(R.string.agent_edit)) }
@@ -113,7 +113,7 @@ internal fun AgentPlanCard(agent: AgentConversation, plan: AgentPlan) {
 @Composable
 internal fun AgentRunBar(agent: AgentConversation) {
     val run = agent.plan?.takeIf { it.phase == AgentPhase.RUNNING } ?: return
-    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+    AlphaCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.agent_running, (run.results.size + 1).coerceAtMost(run.steps.size), run.steps.size),
                 Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
@@ -147,8 +147,8 @@ internal fun AgentPhotoCard(agent: AgentConversation, conversation: String, phot
         }
     }
     val title = stringResource(R.string.agent_photo_title, stringResource(photo.lens.label))
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    AlphaCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             image?.let { Image(it.asImageBitmap(), stringResource(R.string.tool_camera_review_image), Modifier.fillMaxWidth().height(220.dp)) }
             TextButton(onClick = { agent.deletePhoto(conversation, photo) }) { Text(stringResource(R.string.agent_delete_photo)) }

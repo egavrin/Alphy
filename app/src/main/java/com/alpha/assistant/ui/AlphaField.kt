@@ -39,6 +39,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 /** The colors of [AlphaField], also for a Material part that draws its own field, such as the date input of a date picker. */
 @Composable internal fun alphaFieldColors(): TextFieldColors = MaterialTheme.colorScheme.run {
     OutlinedTextFieldDefaults.colors(focusedContainerColor = surfaceContainer, unfocusedContainerColor = surfaceContainer,
-        disabledContainerColor = surfaceContainer, errorContainerColor = surfaceContainer,
+        disabledContainerColor = surfaceVariant, errorContainerColor = surfaceContainer,
+        disabledTextColor = onSurfaceVariant, disabledLabelColor = onSurfaceVariant, disabledPlaceholderColor = onSurfaceVariant,
+        disabledLeadingIconColor = onSurfaceVariant, disabledTrailingIconColor = onSurfaceVariant, disabledBorderColor = outlineVariant,
         focusedBorderColor = primary, unfocusedBorderColor = outlineVariant, errorBorderColor = error)
 }

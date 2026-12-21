@@ -53,15 +53,12 @@ internal fun surfaceLabels(commands: JSONArray,availableImages: Set<String> = em
 /** Where a text command draws: the left end of its baseline and its box, in surface coordinates. */
 internal class SurfaceTextPlace(val x: Float,val baseline: Float,val box: RectF)
 
-/**
- * The font of the texts of a drawing: Nunito, the font of the screen (AlphaStyle.font), at the weight of its small text, so the labels of a
- * drawing look as the texts of the screen do (the owner's word of 2026-12-02). AlphaTheme loads it before a screen draws.
- */
+/** Preserve the Nunito SemiBold metrics used to place diagram labels. */
 internal object DrawingFont {
     @Volatile var typeface: Typeface?=null
         private set
     fun load(fonts: FontFamily.Resolver) {
-        if(typeface==null) typeface=fonts.resolve(AlphaStyle.font,AlphaStyle.small.fontWeight ?: FontWeight.Normal).value as? Typeface
+        if(typeface==null) typeface=fonts.resolve(AlphaStyle.drawingFont, FontWeight.SemiBold).value as? Typeface
     }
 }
 

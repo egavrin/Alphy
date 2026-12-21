@@ -33,7 +33,7 @@ internal enum class Glyph(val path: String) {
     MicOff("M9 5A3 3 0 0 1 15 5V11A3 3 0 0 1 9 11ZM5 10V11A7 7 0 0 0 19 11V10M12 18V22M8 22H16M3 3L21 21"),
     Voice("M4 10V14M8 7V17M12 4V20M16 7V17M20 10V14"),
     Grid("M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z"),
-    Spark("M12 3L14.5 9.5L21 12L14.5 14.5L12 21L9.5 14.5L3 12L9.5 9.5ZM20 2V6M18 4H22"),
+    Spark("M12 2C13.4 8.7 15.3 10.6 22 12C15.3 13.4 13.4 15.3 12 22C10.6 15.3 8.7 13.4 2 12C8.7 10.6 10.6 8.7 12 2Z"),
     Calendar("M5 4H19Q21 4 21 6V19Q21 21 19 21H5Q3 21 3 19V6Q3 4 5 4ZM3 10H21M8 2V6M16 2V6M8 14H10M14 14H16M8 18H10"),
     Repeat("M3 7H17L14 4M17 7L14 10M21 17H7L10 14M7 17L10 20M3 7V13M21 17V11"),
     Settings("M4 6H20M4 12H20M4 18H20M8 3V9M16 9V15M9 15V21"),
@@ -56,6 +56,7 @@ internal enum class Glyph(val path: String) {
     Check("M5 12L10 17L20 7"),
     Compose("M4 20L5 15L16 4L20 8L9 19ZM14 6L18 10M5 15L9 19"),
     NewChat("M11 4H6Q4 4 4 6V18Q4 20 6 20H18Q20 20 20 18V13M9 15L9.8 11.7L18.4 3.1Q19.7 1.8 20.9 3.1Q22.2 4.4 20.9 5.6L12.3 14.2Z"),
+    Lock("M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17"),
     Shield("M12 3L19 6V11C19 15.5 16 19.5 12 21C8 19.5 5 15.5 5 11V6Z"),
     Stop("M6 6H18V18H6Z"),
     Alarm("M20 13A8 8 0 1 1 4 13A8 8 0 1 1 20 13ZM12 8V13L15 15M3 6L6 3M18 3L21 6M6 19L4 21M18 19L20 21"),
@@ -87,9 +88,9 @@ internal enum class Glyph(val path: String) {
 /** Draws a 24-unit stroke path, such as a [Glyph] or a domain icon of a generated app. */
 @Composable internal fun StrokeIcon(path: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     val shape = remember(path) { PathParser().parsePathString(path).toPath() }
-    Canvas(modifier.size(21.dp)) {
+    Canvas(modifier.size(22.dp)) {
         scale(size.width / 24f, size.height / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero) {
-            drawPath(shape, color, style = Stroke(1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(shape, color, style = Stroke(1.75f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
 }

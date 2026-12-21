@@ -20,10 +20,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaField
+import com.alpha.assistant.ui.AlphaStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -70,7 +71,7 @@ internal fun MemoryScreen(
         if (draft != null) {
             Column(content.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
                 if (settingsPage) {
-                    SettingsHeading(R.string.memory_title, MaterialTheme.typography.headlineMedium)
+                    SettingsHeading(R.string.memory_title, AlphaStyle.readingTitle)
                     Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 480.dp).padding(top = 14.dp)) {
                         SettingsPanel { MemoryEditor(draft, state) }
                     }
@@ -83,7 +84,7 @@ internal fun MemoryScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 item {
-                    SettingsHeading(R.string.memory_title, MaterialTheme.typography.headlineMedium)
+                    SettingsHeading(R.string.memory_title, AlphaStyle.readingTitle)
                     onExit?.let { exit ->
                         TextButton(onClick = exit, enabled = !state.busy) { Text(stringResource(R.string.memory_exit)) }
                     }
@@ -132,7 +133,7 @@ internal fun MemoryScreen(
         AlertDialog(
             onDismissRequest = state::cancelDelete,
             title = { Text(stringResource(R.string.memory_delete_title)) },
-            text = { Text(fact.text, maxLines = 4, overflow = TextOverflow.Ellipsis) },
+            text = { Text(fact.text, style = AlphaStyle.readingBody, maxLines = 4, overflow = TextOverflow.Ellipsis) },
             confirmButton = {
                 TextButton(onClick = state::confirmDelete, enabled = !state.busy) {
                     Text(stringResource(R.string.memory_delete), color = MaterialTheme.colorScheme.error)
@@ -147,7 +148,7 @@ internal fun MemoryScreen(
 
 @Composable
 private fun AddFactButton(state: MemoryPageState) {
-    Button(onClick = { state.openEditor() }, enabled = !state.busy, shape = MaterialTheme.shapes.small) {
+    AlphaButton(onClick = { state.openEditor() }, enabled = !state.busy) {
         Text(stringResource(R.string.memory_add))
     }
 }
@@ -156,7 +157,7 @@ private fun AddFactButton(state: MemoryPageState) {
 @Composable
 private fun MemoryFactCard(fact: MemoryFact, number: Int, state: MemoryPageState) {
     SettingsPanel {
-        Text(fact.text, style = MaterialTheme.typography.bodyLarge)
+        Text(fact.text, style = AlphaStyle.readingBody)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MemoryFactAction(R.string.memory_edit, R.string.memory_edit_fact, number, !state.busy) { state.openEditor(fact) }
             MemoryFactAction(R.string.memory_delete, R.string.memory_delete_fact, number, !state.busy) { state.requestDelete(fact) }
@@ -194,7 +195,7 @@ private fun MemoryEditor(draft: MemoryDraft, state: MemoryPageState) {
                 val latest = state.currentRevision
                 if (latest != null) {
                     SettingsHeading(R.string.memory_current_text, MaterialTheme.typography.titleLarge)
-                    Text(latest.text)
+                    Text(latest.text, style = AlphaStyle.readingBody)
                     TextButton(onClick = state::useCurrentRevision, enabled = !state.busy) {
                         Text(stringResource(R.string.memory_use_latest))
                     }
@@ -209,7 +210,7 @@ private fun MemoryEditor(draft: MemoryDraft, state: MemoryPageState) {
             null -> Unit
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = state::saveDraft, enabled = !state.busy && draft.hasChanges && draft.text.isNotBlank() && issue == null) {
+            AlphaButton(onClick = state::saveDraft, enabled = !state.busy && draft.hasChanges && draft.text.isNotBlank() && issue == null) {
                 Text(stringResource(R.string.memory_save))
             }
             TextButton(onClick = state::cancelEditor, enabled = !state.busy) { Text(stringResource(R.string.memory_cancel)) }

@@ -1,5 +1,6 @@
 package com.alpha.assistant.automations
 
+import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaStyle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -156,10 +157,9 @@ private val automationTimeFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.R
                 }
             }
         }
-        Button(
+        AlphaButton(
             onClick = create, enabled = enabled,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 48.dp),
-            shape = MaterialTheme.shapes.small,
         ) {
             AlphaIcon(Glyph.Chat, Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary)
             Spacer(Modifier.width(8.dp))
@@ -317,19 +317,18 @@ internal val AutomationEditorSection.glyph: Glyph
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Button(
+        AlphaButton(
             onClick = toggle, enabled = primaryEnabled,
-            modifier = Modifier.heightIn(min = 48.dp),
-            shape = MaterialTheme.shapes.small, contentPadding = actionPadding,
+            modifier = Modifier.heightIn(min = 48.dp), contentPadding = actionPadding,
         ) {
             AlphaIcon(if (rule.enabled) Glyph.Pause else Glyph.Play, Modifier.size(16.dp), color = LocalContentColor.current)
             Spacer(Modifier.width(4.dp))
             Text(primary)
         }
-        OutlinedButton(
+        AlphaButton(
+            outlined = true,
             onClick = edit, enabled = !busy,
-            modifier = Modifier.heightIn(min = 48.dp),
-            shape = MaterialTheme.shapes.small, contentPadding = actionPadding,
+            modifier = Modifier.heightIn(min = 48.dp), contentPadding = actionPadding,
         ) {
             AlphaIcon(Glyph.Compose, Modifier.size(16.dp), color = LocalContentColor.current)
             Spacer(Modifier.width(4.dp))

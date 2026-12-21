@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.alpha.assistant.ui.AlphaCard
 import com.alpha.assistant.R
 import com.alpha.assistant.tools.ToolController
 import com.alpha.assistant.tools.ToolRecord
@@ -48,7 +49,7 @@ import kotlinx.coroutines.CancellationException
     val effects = controller.effects.filter { it.owner == tool.id }.takeLast(30)
     if (effects.isNotEmpty()) Text(stringResource(R.string.tool_device_history), style = MaterialTheme.typography.titleMedium)
     effects.asReversed().forEach { effect ->
-        OutlinedCard(Modifier.fillMaxWidth()) {
+        AlphaCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(CapabilityCatalog.definition(effect.request.capability).title)
                 Text(actionDetails(effect.request), style = MaterialTheme.typography.bodySmall)

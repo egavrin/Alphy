@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.alpha.assistant.R
 import com.alpha.assistant.network.ui.MiniAppNetworkAccessHost
 import com.alpha.assistant.network.ui.MiniAppNetworkAccessSection
+import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaIcon
 import com.alpha.assistant.ui.Glyph
 import com.alpha.assistant.ui.PoliteLiveRegion
@@ -105,11 +106,11 @@ private fun Context.activity(): Activity? = when (this) {
     SettingsPanel { MiniAppNetworkAccessSection(network, showDisclosure = true) }
     SettingsPanel {
         Text(stringResource(R.string.access_note))
-        OutlinedButton(onClick = {
+        AlphaButton(onClick = {
             openFailed = try {
                 context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))); false
             } catch (_: ActivityNotFoundException) { true }
-        }) { Text(stringResource(R.string.access_system_settings), textAlign = TextAlign.Center) }
+        }, outlined = true) { Text(stringResource(R.string.access_system_settings), textAlign = TextAlign.Center) }
         if (openFailed) StatusLine(Glyph.Close, MaterialTheme.colorScheme.error, stringResource(R.string.access_app_settings_failed), PoliteLiveRegion)
     }
 }
@@ -217,7 +218,7 @@ private fun AccessGroup(grouped: Boolean, @StringRes title: Int, content: @Compo
             }
         }
         Text(stringResource(R.string.assistant_invoke_hint))
-        Button(modifier = Modifier.fillMaxWidth(), onClick = {
+        AlphaButton(modifier = Modifier.fillMaxWidth(), onClick = {
             openFailed = try { context.startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)); false } catch (_: ActivityNotFoundException) { true }
         }) { Text(stringResource(R.string.assistant_open), textAlign = TextAlign.Center) }
         if (openFailed) StatusLine(Glyph.Close, colors.error, stringResource(R.string.assistant_open_failed), PoliteLiveRegion)

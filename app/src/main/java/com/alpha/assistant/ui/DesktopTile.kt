@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -152,8 +150,7 @@ internal fun DesktopTile(title: String, editing: Boolean, actions: DesktopTileAc
     val removeLabel = stringResource(R.string.desktop_remove_tile, title)
     val opener = if (editing) Modifier else Modifier.combinedClickable(role = Role.Button, onClick = actions.open,
         onLongClick = actions.remove, onLongClickLabel = removeLabel).semantics { contentDescription = openLabel }
-    Card(Modifier.fillMaxWidth().then(if (openFromHeader) Modifier else opener),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+    AlphaCard(Modifier.fillMaxWidth().then(if (openFromHeader) Modifier else opener)) {
         Column(Modifier.fillMaxWidth().padding(desktopTilePadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (openFromHeader) opener else Modifier),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

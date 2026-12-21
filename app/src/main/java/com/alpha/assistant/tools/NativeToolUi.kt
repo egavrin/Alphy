@@ -1,5 +1,6 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaField
 import com.alpha.assistant.ui.alphaFieldColors
 import com.alpha.assistant.ui.AlphaStyle
@@ -53,7 +54,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardActions
@@ -1793,19 +1793,19 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                                 Text(com.alpha.assistant.capabilities.OwnedCalendarContract.label(com.alpha.assistant.capabilities.CapabilityRequest("selected","calendar.deleteOwned",args)))
                             }
                         }
-                        Button(onClick={calendarHost?.deleteAll(action,selected)},enabled=enabled,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
+                        AlphaButton(onClick={calendarHost?.deleteAll(action,selected)},enabled=enabled,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
                             Text(stringResource(R.string.tool_calendar_delete_all, selected.entries.size))
                         }
                     }
                 }
-            } else Button(onClick={event(action,null)},enabled=enabled,modifier=modifier.heightIn(min=48.dp)) {
+            } else AlphaButton(onClick={event(action,null)},enabled=enabled,modifier=modifier.heightIn(min=48.dp)) {
                 Text(com.alpha.assistant.capabilities.OwnedCalendarContract.label(com.alpha.assistant.capabilities.OwnedCalendarContract.request(node)))
             }
         }
-        "medicine" -> Button(onClick={event(action,null)},enabled=enabled,modifier=modifier.heightIn(min=48.dp)) {
+        "medicine" -> AlphaButton(onClick={event(action,null)},enabled=enabled,modifier=modifier.heightIn(min=48.dp)) {
             Text(com.alpha.assistant.capabilities.MedicineContract.label(com.alpha.assistant.capabilities.MedicineContract.request(node)))
         }
-        "navigation" -> Button(onClick={event(action,null)},enabled=enabled,modifier=modifier.heightIn(min=48.dp)) {
+        "navigation" -> AlphaButton(onClick={event(action,null)},enabled=enabled,modifier=modifier.heightIn(min=48.dp)) {
             Text(com.alpha.assistant.capabilities.NavigationContract.label(com.alpha.assistant.capabilities.NavigationContract.request(node)))
         }
         "button" -> {
@@ -1822,16 +1822,13 @@ private fun courseSceneSlot(root: JSONObject): Int? {
             val padding = if (LocalAnswerRow.current) ANSWER_ROW_PADDING else if (LocalFixedRow.current) FIXED_ROW_PADDING else ButtonDefaults.ContentPadding
             val variant = node.optString("variant", fallback)
             val scheme = MaterialTheme.colorScheme
-            // Rule 8 on every generated screen: an answer is an option row with a soft outline, and the chosen answer is filled with the soft
-            // accent; the main button is filled with the accent and a soft shadow. Each stays fully rounded or a block, at least 48 dp high.
+            // Answers keep their option shape and selection fill. Other actions use the shared button styles.
             if (LocalAnswerSet.current && variant == "tonal") OutlinedButton(click,buttonModifier,enabled=enabled,shape=OPTION_SHAPE,contentPadding=padding,
                 border=BorderStroke(1.5.dp,scheme.outlineVariant),colors=ButtonDefaults.outlinedButtonColors(contentColor=scheme.onSurface)) {label()}
             else if (LocalAnswerSet.current) Button(click,buttonModifier,enabled=enabled,shape=OPTION_SHAPE,contentPadding=padding,
                 colors=ButtonDefaults.buttonColors(scheme.primaryContainer,scheme.onPrimaryContainer)) {label()}
-            else if (variant == "filled") Button(click,buttonModifier,enabled=enabled,contentPadding=padding,
-                elevation=ButtonDefaults.buttonElevation(defaultElevation=2.dp,pressedElevation=1.dp)) {label()}
             else when(variant) {
-                "outlined" -> OutlinedButton(click,buttonModifier,enabled=enabled,contentPadding=padding) {label()}
+                "outlined" -> AlphaButton(click,buttonModifier,enabled=enabled,contentPadding=padding, outlined = true) {label()}
                 "text" -> TextButton(click,buttonModifier,enabled=enabled) {label()}
                 "tonal" -> FilledTonalButton(click,buttonModifier,enabled=enabled,contentPadding=padding) {label()}
                 // Over the stage picture the tonal container has the tint of the picture card, so the button takes the surface color (AH5).
@@ -1843,7 +1840,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                     if(node.getString("variant")=="fab") FloatingActionButton(click,modifier.semantics {contentDescription=text}) {ToolGlyph(node.getString("icon"))}
                     else ExtendedFloatingActionButton(click,buttonModifier) {label()}
                 } else FilledTonalButton(click,buttonModifier,enabled=false) {label()}
-                else -> Button(click,buttonModifier,enabled=enabled,contentPadding=padding) {label()}
+                else -> AlphaButton(click,buttonModifier,enabled=enabled,contentPadding=padding) {label()}
             }
         }
         "actionChip" -> if(node.optString("variant")=="suggestion") SuggestionChip(onClick={event(action,null)},label={Text(text)},enabled=enabled,modifier=modifier.heightIn(min=48.dp))
@@ -1903,7 +1900,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
             val compactTimePicker=LocalConfiguration.current.screenHeightDp in 1..399
             val current=ToolUiCatalog.value(state,binding)
             val label=if(type == "timeInput") (current as Number).toInt().let {"%02d:%02d".format(java.util.Locale.ROOT,it/60,it%60)} else current.toString()
-            OutlinedButton(onClick={
+            AlphaButton(onClick={
                 if(type == "timeInput") {
                     val minutes=(current as Number).toInt()
                     val theme=if(compactTimePicker) R.style.Theme_Alpha_CompactTimePicker else 0
@@ -1921,7 +1918,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                     val date=LocalDate.parse(current.toString())
                     DatePickerDialog(context,{_,year,month,day -> event(action,LocalDate.of(year,month+1,day).toString())},date.year,date.monthValue-1,date.dayOfMonth).show()
                 }
-            },enabled=enabled,modifier=modifier.heightIn(min=48.dp)) {NativeButtonIcon(node); Text("$text: $label")}
+            },enabled=enabled,modifier=modifier.heightIn(min=48.dp), outlined = true) {NativeButtonIcon(node); Text("$text: $label")}
         }
         "slider" -> {
             val (low,high)=ToolUiCatalog.bounds(node)
@@ -1960,7 +1957,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                 } else {
                     var expanded by remember {mutableStateOf(false)}
                     Box {
-                        OutlinedButton(onClick={expanded=true},enabled=enabled,modifier=Modifier.heightIn(min=48.dp)) {
+                        AlphaButton(onClick={expanded=true},enabled=enabled,modifier=Modifier.heightIn(min=48.dp), outlined = true) {
                             val option=(0 until options.length()).map {options.getJSONObject(it)}.first {scalarEqual(it.get("value"),selected)}
                             NativeButtonIcon(node)
                             Text(option.getString("text"))
@@ -2116,7 +2113,7 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                     Modifier.fillMaxWidth().heightIn(min = 96.dp, max = 240.dp).aspectRatio(16f / 9f)
                         .onGloballyPositioned { inWindow = !it.boundsInWindow().isEmpty })
                 val ready = status == NativeVideoStatus.Idle || status == NativeVideoStatus.Failed
-                Button(onClick = {
+                AlphaButton(onClick = {
                     val current = surfaceLease
                     if (active && current?.isCurrent == true && video.allowAction()) host.play(control, current)
                 }, enabled = active && ready && surfaceLease != null, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
@@ -2589,8 +2586,8 @@ private data class NativeRecordEntry(val key: String,val group: String? = null,v
                         val rowAction=actions.getJSONObject(index)
                         val available=enabled && ToolUiCatalog.rowActionEnabled(rowAction,record)
                         val dispatch={event(rowAction.getString("action"),ToolUiCatalog.stableKey(record))}
-                        if(rowAction.optString("emphasis") == "primary") Button(onClick=dispatch,enabled=available,modifier=Modifier.heightIn(min=48.dp)) {Text(rowAction.getString("text"))}
-                        else OutlinedButton(onClick=dispatch,enabled=available,modifier=Modifier.heightIn(min=48.dp)) {Text(rowAction.getString("text"))}
+                        if(rowAction.optString("emphasis") == "primary") AlphaButton(onClick=dispatch,enabled=available,modifier=Modifier.heightIn(min=48.dp)) {Text(rowAction.getString("text"))}
+                        else AlphaButton(onClick=dispatch,enabled=available,modifier=Modifier.heightIn(min=48.dp), outlined = true) {Text(rowAction.getString("text"))}
                     }
                 }
             }
@@ -3067,7 +3064,7 @@ internal fun rootThemeColors(ui: String, shellDark: Boolean): ColorScheme? =
             "menu" -> {
                 var expanded by remember {mutableStateOf(false)}
                 Box {
-                    OutlinedButton(onClick={expanded=true},enabled=enabled,modifier=Modifier.heightIn(min=48.dp)) {
+                    AlphaButton(onClick={expanded=true},enabled=enabled,modifier=Modifier.heightIn(min=48.dp), outlined = true) {
                         Text(values.first {selected(it.get("value"))}.getString("text"))
                     }
                     DropdownMenu(expanded && enabled,{expanded=false}) {
@@ -3304,7 +3301,7 @@ private fun NativeSpeedChip(label: String, options: List<JSONObject>, enabled: B
     val dates=ToolUiCatalog.value(state,node.getString("bind")) as JSONArray
     var open by remember {mutableStateOf(false)}
     val text=node.getString("text")
-    OutlinedButton(onClick={open=true},enabled=enabled,modifier=modifier.heightIn(min=48.dp)) {Text("$text: ${dates.getString(0)} – ${dates.getString(1)}")}
+    AlphaButton(onClick={open=true},enabled=enabled,modifier=modifier.heightIn(min=48.dp), outlined = true) {Text("$text: ${dates.getString(0)} – ${dates.getString(1)}")}
     if(open && enabled) {
         val configuration = LocalConfiguration.current
         val shortWindow = configuration.screenHeightDp in 1..399

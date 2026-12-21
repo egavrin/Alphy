@@ -21,6 +21,7 @@ import com.alpha.assistant.capabilities.CapabilityRequest
 import com.alpha.assistant.tools.ToolController
 import com.alpha.assistant.tools.ToolRecord
 import com.alpha.assistant.tools.ToolSpec
+import com.alpha.assistant.ui.AlphaCard
 import com.alpha.assistant.ui.AlphaIcon
 import com.alpha.assistant.ui.Glyph
 import kotlinx.coroutines.Dispatchers
@@ -116,7 +117,7 @@ internal val automationActionLabels=linkedMapOf(
     }
     actions.forEachIndexed { index, action ->
         key(action.id) {
-            OutlinedCard(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small) {
+            AlphaCard(Modifier.fillMaxWidth()) {
                 val expanded = selectedId == action.id
                 val title = labels.getValue(action.capability)
                 val number = stringResource(R.string.automation_editor_action_number, index + 1)

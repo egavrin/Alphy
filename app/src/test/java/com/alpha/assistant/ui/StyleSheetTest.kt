@@ -1,6 +1,7 @@
 package com.alpha.assistant.ui
 
 import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -13,10 +14,7 @@ import org.junit.Test
 import java.io.File
 import kotlin.math.pow
 
-/**
- * The one style sheet of the app (docs/superpowers/specs/2026-11-30-style-system-design.md, section 4 and stage 1, R1 and R6). The owner
- * rejected Alpha 31 as a patchwork of fonts, blocks, and colors: every color, text style, corner, and space value lives in AlphaTheme.kt.
- */
+/** The shell and generated UI share the same color, type and shape roles. */
 class StyleSheetTest {
     /** The one source. Gradle runs a unit test in the module directory. */
     private val source = "com/alpha/assistant/ui/AlphaTheme.kt"
@@ -127,16 +125,7 @@ class StyleSheetTest {
         "inverseOnSurface/inverseSurface" to (s.inverseOnSurface to s.inverseSurface),
     )
 
-    /**
-     * The pairs of the owner's values (section 4) under 4.5 to 1. He chose these colors from the target pictures, so the job keeps them and
-     * reports the conflict with R6: the dark accent on the soft accent and on the stage. The light muted text got a darker value in the review.
-     * The label of a filled accent control reads at 4.5 to 1 in both themes (Alpha 54, S1): white on the dark accent read at 3.38.
-     */
-    private val belowBody = mapOf(
-        "dark primary/surfaceVariant" to 4.25, "dark primary/primaryContainer" to 3.49,
-    )
-
-    @Test fun eachTextPairOfTheSourceReadsAt4Point5Or3WithANamedException() {
+    @Test fun allTextPairsReadAt4Point5To1() {
         val measured = mutableMapOf<String, Double>()
         for (dark in listOf(false, true)) {
             val mode = if (dark) "dark" else "light"
@@ -159,13 +148,7 @@ class StyleSheetTest {
             for (surface in listOf(s.background, s.surfaceContainerLow, s.secondaryContainer))
                 assertTrue("$mode outline on $surface", contrast(s.outline, surface) >= 3)
         }
-        val low = measured.filter { (pair, ratio) -> ratio < 4.5 && pair !in belowBody }
-        assertEquals("pairs under 4.5 to 1 with no named exception", emptyMap<String, Double>(), low)
-        for ((pair, expected) in belowBody) {
-            val ratio = checkNotNull(measured[pair]) { pair }
-            assertEquals(pair, expected, ratio, 0.01)
-            assertTrue("$pair keeps 3 to 1", ratio >= 3)
-        }
+        assertEquals("pairs under 4.5 to 1", emptyMap<String, Double>(), measured.filterValues { it < 4.5 })
     }
 
     private fun Any.slots(type: Class<*>): Map<String, Any?> = javaClass.methods
@@ -182,25 +165,33 @@ class StyleSheetTest {
         }
     }
 
-    @Test fun theSectionFourValuesAreTheSource() {
+    @Test fun designPaletteAndDimensionsMatchBothThemes() {
         val light = AlphaStyle.light
-        assertEquals(listOf(0xFFFBF5EC, 0xFFFFFDF8, 0xFFEBDFCC, 0xFFF3EBDC, 0xFF1E2B28, 0xFF5F6A65, 0xFF0E6B5B, 0xFFDCEEE7).map { Color(it) },
-            listOf(light.canvas, light.card, light.line, light.stage, light.ink, light.muted, light.accent, light.accentSoft))
+        assertEquals(listOf(0xFFFAF8F6, 0xFFFFFFFF, 0xFFDFDDE4, 0xFFF2F1F6, 0xFFE5E4F7, 0xFF191921, 0xFF545565, 0xFF4E52CC, 0xFFFFFFFF, 0xFFEBEAFC)
+            .map { Color(it) }, listOf(light.canvas, light.card, light.line, light.stage, light.bubble, light.ink, light.muted, light.accent, light.onAccent, light.accentSoft))
         val dark = AlphaStyle.dark
-        assertEquals(listOf(0xFF1A1714, 0xFF24201C, 0xFF3A342C, 0xFF2E2924, 0xFF2B2621, 0xFFF4ECDF, 0xFFB7AC9C, 0xFF2E9C84, 0xFF1A1714, 0xFF1F3D36)
+        assertEquals(listOf(0xFF16161D, 0xFF20212A, 0xFF3C3D4B, 0xFF292A36, 0xFF34355B, 0xFFF5F4FA, 0xFFBCBCCA, 0xFFB1B3FF, 0xFF181942, 0xFF30315B)
             .map { Color(it) }, listOf(dark.canvas, dark.card, dark.line, dark.stage, dark.bubble, dark.ink, dark.muted, dark.accent, dark.onAccent, dark.accentSoft))
-        assertEquals(listOf(24.dp, 16.dp), listOf(AlphaStyle.cardCorner, AlphaStyle.blockCorner))
+        assertEquals(listOf(16.dp, 12.dp), listOf(AlphaStyle.cardCorner, AlphaStyle.blockCorner))
+        assertEquals(RoundedCornerShape(20.dp), AlphaStyle.photo)
         assertEquals(listOf(8.dp, 12.dp, 16.dp, 24.dp), listOf(AlphaStyle.space1, AlphaStyle.space2, AlphaStyle.space3, AlphaStyle.space4))
     }
 
-    @Test fun fiveTextStylesInTheOneFontFillEveryTypographySlot() {
+    @Test fun fiveInterfaceStylesFillMaterialSlotsAndReadingStylesStaySeparate() {
         fun style(size: Int, line: Int, weight: Int) = Triple(size.sp, line.sp, FontWeight(weight))
-        val styles = mapOf(AlphaStyle.title to style(22, 28, 800), AlphaStyle.heading to style(17, 22, 800), AlphaStyle.body to style(15, 22, 500),
-            AlphaStyle.label to style(13, 18, 700), AlphaStyle.small to style(12, 16, 600))
-        for ((text, expected) in styles) {
+        val styles = mapOf(AlphaStyle.title to style(26, 32, 700), AlphaStyle.heading to style(17, 23, 600), AlphaStyle.body to style(16, 24, 400),
+            AlphaStyle.label to style(14, 20, 600), AlphaStyle.small to style(13, 18, 400))
+        val reading = mapOf(AlphaStyle.readingTitle to style(28, 34, 600), AlphaStyle.readingBody to style(18, 27, 400))
+        assertTrue(AlphaStyle.readingFont != AlphaStyle.font)
+        for ((text, expected) in styles + reading) {
             assertEquals(expected, Triple(text.fontSize, text.lineHeight, text.fontWeight))
-            assertEquals(AlphaStyle.font, text.fontFamily)
-            assertEquals(0.sp, text.letterSpacing)
+            assertEquals(if (text in reading) AlphaStyle.readingFont else AlphaStyle.font, text.fontFamily)
+            val tracking = when (text) {
+                AlphaStyle.title -> (-0.7).sp
+                AlphaStyle.readingTitle -> (-0.65).sp
+                else -> 0.sp
+            }
+            assertEquals(tracking, text.letterSpacing)
         }
         val slots = AlphaTypography.slots(TextStyle::class.java)
         assertEquals("Typography has 30 styles", 30, slots.size)

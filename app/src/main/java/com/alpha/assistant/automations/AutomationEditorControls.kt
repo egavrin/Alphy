@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaField
 import com.alpha.assistant.R
 import com.alpha.assistant.ui.AlphaIcon
@@ -115,16 +116,12 @@ private val pickerTimeFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
 }
 
 @Composable private fun AutomationControlButton(value: String, modifier: Modifier, enabled: Boolean = true, open: () -> Unit) {
-    OutlinedButton(
+    AlphaButton(
+        outlined = true,
         onClick = open,
         enabled = enabled,
         modifier = modifier.heightIn(min = 48.dp),
-        shape = MaterialTheme.shapes.small,
         contentPadding = PaddingValues(horizontal = 12.dp),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
     ) {
         Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.width(6.dp))

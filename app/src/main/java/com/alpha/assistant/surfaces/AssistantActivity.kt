@@ -217,7 +217,7 @@ class AssistantActivity : AlphyActivity() {
 private fun UnlockAssistant(unlock: () -> Unit, dismiss: () -> Unit) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.assistant_unlock_title), style = MaterialTheme.typography.titleLarge)
-        Button(onClick = unlock) { Text(stringResource(R.string.assistant_unlock)) }
+        AlphaButton(onClick = unlock) { Text(stringResource(R.string.assistant_unlock)) }
         TextButton(onClick = dismiss) { Text(stringResource(R.string.assistant_locked_dismiss)) }
     }
 }
@@ -286,7 +286,7 @@ private fun CompactAssistant(
             }
             model.loadFailed -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp)) {
                 Text(stringResource(R.string.assistant_load_error))
-                Button(onClick = model::load) { Text(stringResource(R.string.assistant_retry)) }
+                AlphaButton(onClick = model::load) { Text(stringResource(R.string.assistant_retry)) }
             }
             else -> Box(Modifier.weight(1f)) {
                 // The rows show what goes to Alphy, in the sheet and in its voice view (spec 5.11.3).

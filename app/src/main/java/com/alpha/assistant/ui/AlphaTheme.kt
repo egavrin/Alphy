@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,45 +66,50 @@ internal data class AlphaColors(
     )
 }
 
-/**
- * The one style sheet of the app (docs/superpowers/specs/2026-11-30-style-system-design.md, section 4): the shell and every generated screen
- * read these values, and no other code sets a color, a text style, or a corner (StyleSheetTest). The owner chose the warm light look and the
- * warm night of the dark variants from his target pictures.
- */
+/** Shared visual roles for the shell, widgets and generated screens. */
 internal object AlphaStyle {
     val light = AlphaColors(
-        canvas = Color(0xFFFBF5EC), card = Color(0xFFFFFDF8), line = Color(0xFFEBDFCC), stage = Color(0xFFF3EBDC), bubble = Color(0xFFF1E8D9),
-        ink = Color(0xFF1E2B28), muted = Color(0xFF5F6A65), accent = Color(0xFF0E6B5B), onAccent = Color(0xFFFFFFFF), accentSoft = Color(0xFFDCEEE7),
+        canvas = Color(0xFFFAF8F6), card = Color(0xFFFFFFFF), line = Color(0xFFDFDDE4), stage = Color(0xFFF2F1F6), bubble = Color(0xFFE5E4F7),
+        ink = Color(0xFF191921), muted = Color(0xFF545565), accent = Color(0xFF4E52CC), onAccent = Color(0xFFFFFFFF), accentSoft = Color(0xFFEBEAFC),
         error = Color(0xFFBA1A1A), onError = Color(0xFFFFFFFF), errorSoft = Color(0xFFFFDAD6), onErrorSoft = Color(0xFF93000A),
         success = AlphaTone(Color(0xFF19743C), Color(0xFFCFEFD8), Color(0xFF174E2D)),
         warning = AlphaTone(Color(0xFF835400), Color(0xFFFFE9BF), Color(0xFF693B10)),
-        dot = Color(0xFFD9CCB6),
+        dot = Color(0xFFCCCBD7),
     )
     val dark = AlphaColors(
-        canvas = Color(0xFF1A1714), card = Color(0xFF24201C), line = Color(0xFF3A342C), stage = Color(0xFF2E2924), bubble = Color(0xFF2B2621),
-        // The label on the accent is the dark canvas (Alpha 54, S1): white read at 3.38 to 1, and a darker accent would fade its links on the canvas.
-        ink = Color(0xFFF4ECDF), muted = Color(0xFFB7AC9C), accent = Color(0xFF2E9C84), onAccent = Color(0xFF1A1714), accentSoft = Color(0xFF1F3D36),
+        canvas = Color(0xFF16161D), card = Color(0xFF20212A), line = Color(0xFF3C3D4B), stage = Color(0xFF292A36), bubble = Color(0xFF34355B),
+        ink = Color(0xFFF5F4FA), muted = Color(0xFFBCBCCA), accent = Color(0xFFB1B3FF), onAccent = Color(0xFF181942), accentSoft = Color(0xFF30315B),
         error = Color(0xFFFFB4AB), onError = Color(0xFF690005), errorSoft = Color(0xFF93000A), onErrorSoft = Color(0xFFFFDAD6),
         success = AlphaTone(Color(0xFF8ADEA4), Color(0xFF1A462B), Color(0xFFCFEFD8)),
         warning = AlphaTone(Color(0xFFFFB957), Color(0xFF4C3314), Color(0xFFFFE9BF)),
-        dot = Color(0xFF6A6052),
+        dot = Color(0xFF656679),
     )
 
     fun colors(dark: Boolean): AlphaColors = if (dark) this.dark else light
 
-    /** Nunito, a variable font with a weight axis (assets/licenses/OFL-Nunito.txt). A script outside it, such as Korean, takes the system font. */
-    val font = FontFamily((400..900 step 100).map {
-        Font(R.font.nunito, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it)))
+    private fun variableFont(resource: Int, vararg weights: Int) = FontFamily(weights.map {
+        Font(resource, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it)))
     })
 
-    private fun text(size: Int, line: Int, weight: Int) =
-        TextStyle(fontFamily = font, fontWeight = FontWeight(weight), fontSize = size.sp, lineHeight = line.sp, letterSpacing = 0.sp)
+    val font = variableFont(R.font.inter, 400, 500, 600, 700, 800, 900)
+    val readingFont = variableFont(R.font.sourceserif4, 400, 600)
+    // Diagram layout in kit/src/neat.js uses Nunito advances.
+    val drawingFont = variableFont(R.font.nunito, 600)
 
-    val title = text(22, 28, 800)
-    val heading = text(17, 22, 800)
-    val body = text(15, 22, 500)
-    val label = text(13, 18, 700)
-    val small = text(12, 16, 600)
+    // Keep the full line box on both ends when a label wraps.
+    private val lineBox = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
+    private fun text(size: Int, line: Int, weight: Int, family: FontFamily = font, tracking: Double = 0.0) =
+        TextStyle(fontFamily = family, fontWeight = FontWeight(weight), fontSize = size.sp, lineHeight = line.sp,
+            lineHeightStyle = lineBox, letterSpacing = tracking.sp)
+
+    val title = text(26, 32, 700, tracking = -0.7)
+    val heading = text(17, 23, 600)
+    val body = text(16, 24, 400)
+    val label = text(14, 20, 600)
+    val small = text(13, 18, 400)
+    val readingTitle = text(28, 34, 600, readingFont, tracking = -0.65)
+    val readingBody = text(18, 27, 400, readingFont)
 
     /** The smallest size that a fitted text of a narrow control shrinks to when its style does not fit. It is not a text style. */
     val fitFloor = 10.sp
@@ -125,16 +131,17 @@ internal object AlphaStyle {
     /** White as ARGB: the lightest color that a backdrop under a text can have. */
     val lightest = 0xFFFFFFFF.toInt()
 
-    val cardCorner = 24.dp
-    val blockCorner = 16.dp
+    val cardCorner = 16.dp
+    val blockCorner = 12.dp
     /** A card. */
     val card = RoundedCornerShape(cardCorner)
+    val sheet = RoundedCornerShape(topStart = cardCorner, topEnd = cardCorner)
+    val header = RoundedCornerShape(bottomStart = cardCorner, bottomEnd = cardCorner)
     /** A block inside a card, such as a row, a stage, or a field. */
     val block = RoundedCornerShape(blockCorner)
     /** A pill, a chip, a button, and a dot. */
     val pill = CircleShape
-    /** The photo card of web photos (the target `.photo`, evidence/carousel-target-2026-12-01): the owner approved its 22 dp corner. */
-    val photo = RoundedCornerShape(22.dp)
+    val photo = RoundedCornerShape(20.dp)
     /** The site pill on a web photo, the same in both themes because it lies on the photo: dark at 58 %, and its white text and glyph. */
     val photoPill = Color(0x94141414)
     val onPhoto = Color(0xFFFFFFFF)
@@ -155,12 +162,51 @@ internal object AlphaStyle {
     }
 }
 
+/** Illustration paints stay the same in both themes. Map controls use the active Material scheme. */
+internal object MapArt {
+    val white = Color.White
+    val black = Color.Black
+    val meadowRoad = Color(0xFFF3E2B8)
+    val meadowDone = Color(0xFFFFB84D)
+    val meadowFog = Color(0xFF4A5273)
+    val sky = Color(0xFFAEDBFF)
+    val horizon = Color(0xFFD8F0FF)
+    val farHill = Color(0xFFBFE5A8)
+    val meadow = Color(0xFF9FD488)
+    val sun = Color(0xFFFFD76A)
+    val mountain = Color(0xFF9DB3C8)
+    val hill = Color(0xFFA9DB93)
+    val slope = Color(0xFFB6E19C)
+    val trunk = Color(0xFF8A6A4A)
+    val leaves = Color(0xFF6FBF73)
+    val foliage = Color(0xFF7FCB80)
+    val spaceRoad = Color(0xFF4A5890)
+    val gold = Color(0xFFFFC857)
+    val spaceFog = Color(0xFFC9D2F0)
+    val spaceTop = Color(0xFF0B1030)
+    val spaceMiddle = Color(0xFF1D2647)
+    val spaceBottom = Color(0xFF3B2E6B)
+    val starlight = Color(0xFFFFE9A8)
+    val planetRing = Color(0xFFE9C98A)
+    val planet = Color(0xFFE7A86B)
+    val moon = Color(0xFFE8EAF2)
+    val moonShadow = Color(0xFF141B33)
+    val cometTail = Color(0xFF9FD0FF)
+    val comet = Color(0xFFDDF0FF)
+    val ocean = Color(0xFF2E7BD6)
+    val land = Color(0xFF5DBB7A)
+    val atmosphere = Color(0xFF8FD0FF)
+    val completedRing = Color(0xFF6FCF97)
+    val lockedRing = Color(0xFFC9CCD6)
+    val lockedFill = Color(0xFFEEF0F4)
+}
+
 internal val AlphaLightColors: ColorScheme = AlphaStyle.light.scheme()
 internal val AlphaDarkColors: ColorScheme = AlphaStyle.dark.scheme()
 
 internal fun alphaColorScheme(dark: Boolean): ColorScheme = if (dark) AlphaDarkColors else AlphaLightColors
 
-/** The three corner sizes: blocks below a card, cards from large up. */
+/** Material uses the block radius below large and the card radius from large up. */
 internal val AlphaShapes = Shapes(extraSmall = AlphaStyle.block, small = AlphaStyle.block, medium = AlphaStyle.block, large = AlphaStyle.card,
     extraLarge = AlphaStyle.card, largeIncreased = AlphaStyle.card, extraLargeIncreased = AlphaStyle.card, extraExtraLarge = AlphaStyle.card)
 
@@ -186,7 +232,6 @@ internal val RussianHyphenation = TextStyle(hyphens = Hyphens.Auto, localeList =
 /** The activity configuration reflects Alphy's appearance preference. */
 @Composable
 fun AlphaTheme(content: @Composable () -> Unit) {
-    // The texts of a drawing take the font of the screen (tools/SurfaceDrawing.kt DrawingFont).
     val fonts = LocalFontFamilyResolver.current
     remember(fonts) { DrawingFont.load(fonts) }
     MaterialExpressiveTheme(colorScheme = alphaColorScheme(isSystemInDarkTheme()), motionScheme = MotionScheme.expressive(),

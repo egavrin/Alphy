@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
 import com.alpha.assistant.tools.*
+import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaTheme
 import com.alpha.assistant.ui.AlphyActivity
 
@@ -58,7 +59,7 @@ class WidgetConfigurationActivity : AlphyActivity() {
                         WidgetOptions(prefs) { prefs = it }
                         tools.find { it.id == selected }?.let { WidgetPreview(it,prefs) }
                         error?.let { Text(it,color = MaterialTheme.colorScheme.error) }
-                        Button(onClick = {
+                        AlphaButton(onClick = {
                             runCatching {
                                 ToolStore(this@WidgetConfigurationActivity).use { store ->
                                     check(generation==store.library.generation) {"The widget library changed."}

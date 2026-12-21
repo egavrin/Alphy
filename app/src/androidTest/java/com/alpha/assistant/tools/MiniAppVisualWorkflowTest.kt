@@ -738,7 +738,7 @@ class MiniAppVisualWorkflowTest {
             for ((text, color, style) in texts) {
                 val font = Paint().apply {
                     textSize = with(density) { style.fontSize.toPx() }
-                    typeface = androidx.core.content.res.ResourcesCompat.getFont(context, com.alpha.assistant.R.font.nunito)
+                    typeface = androidx.core.content.res.ResourcesCompat.getFont(context, com.alpha.assistant.R.font.inter)
                     fontVariationSettings = "'wght' ${checkNotNull(style.fontWeight).weight}"
                 }
                 val expected = Rect().also { font.getTextBounds(text, 0, text.length, it) }

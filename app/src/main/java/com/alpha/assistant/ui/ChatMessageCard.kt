@@ -8,7 +8,6 @@ import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,7 +23,6 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.KEY_ERRORS
 import com.alpha.assistant.cloud.validSourceUrl
@@ -86,7 +84,7 @@ import com.alpha.assistant.data.Source
             color = if (user) colors.secondaryContainer else colors.background,
             contentColor = if (user) colors.onSecondaryContainer else colors.onSurface,
         ) {
-            Column(if (user) Modifier.padding(horizontal = AlphaStyle.space3, vertical = AlphaStyle.space2) else Modifier.padding(horizontal = AlphaStyle.space1, vertical = 2.dp),
+            Column(if (user) Modifier.padding(horizontal = 14.dp, vertical = 10.dp) else Modifier.padding(horizontal = AlphaStyle.space1, vertical = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (message.spoken) Text(stringResource(R.string.chat_spoken_label), style = MaterialTheme.typography.labelSmall)
                 if (fragment != null || (!accepted && message.text.isNotBlank() && message.status in listOf("cancelled", "interrupted"))) {

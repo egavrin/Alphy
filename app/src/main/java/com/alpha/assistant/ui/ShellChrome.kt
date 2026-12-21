@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -37,7 +35,6 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -110,13 +107,17 @@ import com.alpha.assistant.data.Conversation
                     style = MaterialTheme.typography.headlineSmall)
                 GlyphButton(Glyph.Search, stringResource(R.string.search)) { open(ShellDestination.Search) }
             }
+            val itemColors = NavigationDrawerItemDefaults.colors(
+                selectedContainerColor = colors.primaryContainer, selectedTextColor = colors.primary, selectedIconColor = colors.primary,
+            )
             @Composable fun Destination(target: ShellDestination, glyph: Glyph) {
                 NavigationDrawerItem(
                     label = { Text(stringResource(target.title), style = MaterialTheme.typography.labelLarge.merge(RussianHyphenation)) },
                     selected = target == destination,
                     onClick = { open(target) },
                     modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-                    icon = { AlphaIcon(glyph) },
+                    icon = { AlphaIcon(glyph, color = LocalContentColor.current) },
+                    shape = AlphaStyle.block, colors = itemColors,
                 )
             }
             LazyColumn(Modifier.weight(1f)) {
@@ -145,9 +146,7 @@ import com.alpha.assistant.data.Conversation
                             { AlphaIcon(Glyph.Check, Modifier.size(18.dp), color = colors.primary) }
                         } else null,
                         shape = AlphaStyle.block,
-                        colors = NavigationDrawerItemDefaults.colors(
-                            selectedContainerColor = colors.primaryContainer, selectedTextColor = colors.onPrimaryContainer,
-                        ),
+                        colors = itemColors,
                     )
                 }
             }
@@ -158,7 +157,6 @@ import com.alpha.assistant.data.Conversation
 }
 
 @Composable private fun DrawerFooter(profileName: String, newChat: () -> Unit, settings: () -> Unit) {
-    val shape = AlphaStyle.pill
     val padding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
     val settingsLabel = stringResource(R.string.settings)
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -167,12 +165,12 @@ import com.alpha.assistant.data.Conversation
         val stackIcons = !separateRows && (maxWidth <= 260.dp || fontScale >= 1.3f)
         val showProfile = maxWidth >= 320.dp && !stackIcons
         @Composable fun Actions(action: Modifier) {
-            Button(newChat, action, shape = shape, contentPadding = padding) {
+            AlphaButton(newChat, action, contentPadding = padding) {
                 DrawerActionContent(stackIcons, icon = { AlphaIcon(Glyph.NewChat, color = LocalContentColor.current) }) {
                     Text(stringResource(R.string.new_chat))
                 }
             }
-            OutlinedButton(settings, action.semantics { contentDescription = settingsLabel }, shape = shape, contentPadding = padding) {
+            AlphaButton(settings, action.semantics { contentDescription = settingsLabel }, contentPadding = padding, outlined = true) {
                 DrawerActionContent(stackIcons, icon = {
                     if (showProfile) {
                         Box(

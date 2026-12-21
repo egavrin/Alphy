@@ -1,5 +1,7 @@
 package com.alpha.assistant.tools
 
+import com.alpha.assistant.ui.AlphaButton
+import com.alpha.assistant.ui.AlphaCard
 import com.alpha.assistant.ui.AlphaField
 import com.alpha.assistant.ui.AlphaStyle
 import com.alpha.assistant.ui.PHOTO_DOTS_HEIGHT
@@ -17,13 +19,11 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.PowerManager
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -234,9 +234,8 @@ internal const val CHAT_CARD_TAG = "chat_card"
 
 /** The card of an app in a chat (target `.card`): the card color with a line, the card corner, and the gaps of a card. */
 @Composable private fun ChatCard(content: @Composable ColumnScope.() -> Unit) =
-    Surface(Modifier.fillMaxWidth().testTag(CHAT_CARD_TAG), shape = AlphaStyle.card, color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Column(Modifier.padding(AlphaStyle.space3), verticalArrangement = Arrangement.spacedBy(AlphaStyle.space2), content = content)
+    AlphaCard(Modifier.fillMaxWidth().testTag(CHAT_CARD_TAG)) {
+        Column(Modifier.padding(AlphaStyle.space2), verticalArrangement = Arrangement.spacedBy(AlphaStyle.space2), content = content)
     }
 
 /** The title row of a chat card: the title in the heading style, then [actions] at its end. */
@@ -246,13 +245,11 @@ internal const val CHAT_CARD_TAG = "chat_card"
         actions()
     }
 
-/** The Open chip of a chat card (target `.open`): the label and an arrow in the accent on the soft accent, a pill of at least 48 dp to touch. */
 @Composable private fun OpenChip(open: () -> Unit) =
-    Surface(onClick = open, shape = AlphaStyle.pill, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.primary) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.tool_open), style = MaterialTheme.typography.labelLarge)
-            AlphaIcon(Glyph.Open, Modifier.size(14.dp), color = MaterialTheme.colorScheme.primary)
-        }
+    AlphaButton(open, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)) {
+        Text(stringResource(R.string.tool_open))
+        Spacer(Modifier.width(6.dp))
+        AlphaIcon(Glyph.Chevron, Modifier.size(18.dp), color = LocalContentColor.current)
     }
 
 internal val InlineToolViewportCornerRadius = AlphaStyle.blockCorner
@@ -874,7 +871,7 @@ catch (_: Exception) { null }
                 }
                 if(tool != null && details == "details") {
                     Text(stringResource(R.string.tool_changes_privacy),style=MaterialTheme.typography.bodySmall)
-                    if(!tool.saved && !tool.archived) Button(onClick={controller.save(tool.id)},enabled=!controller.busy) {Text(stringResource(R.string.tool_save_library))}
+                    if(!tool.saved && !tool.archived) AlphaButton(onClick={controller.save(tool.id)},enabled=!controller.busy) {Text(stringResource(R.string.tool_save_library))}
                 }
             }
             if (!standaloneStage || details != null) AccessAndEffects()
@@ -882,7 +879,7 @@ catch (_: Exception) { null }
             else if(tool != null) {
                 if(tool.archived) {
                     Text(stringResource(R.string.tool_archived_detail), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick={controller.recover(tool)}, enabled=!controller.busy, shape = AlphaStyle.pill,
+                    AlphaButton(onClick={controller.recover(tool)}, enabled=!controller.busy,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         AlphaIcon(Glyph.History, Modifier.size(18.dp), color = LocalContentColor.current)
                         Spacer(Modifier.width(8.dp))
@@ -920,18 +917,17 @@ catch (_: Exception) { null }
                 .semantics {contentDescription=refinementLabel}.padding(horizontal=detailGutter,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 if(readyDraft != null) {
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        val shape = AlphaStyle.block
                         val actionPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-                        OutlinedButton(onClick = { controller.reject(readyDraft.id) }, enabled = !controller.busy,
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = shape, contentPadding = actionPadding) {
+                        AlphaButton(onClick = { controller.reject(readyDraft.id) }, enabled = !controller.busy,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp), contentPadding = actionPadding, outlined = true) {
                             if (showPreviewIcons) {
                                 AlphaIcon(Glyph.Trash, Modifier.size(18.dp), color = LocalContentColor.current)
                                 Spacer(Modifier.width(8.dp))
                             }
                             Text(stringResource(R.string.tool_discard_preview))
                         }
-                        Button(onClick = { accept(readyDraft.id) }, enabled = !controller.busy,
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = shape, contentPadding = actionPadding) {
+                        AlphaButton(onClick = { accept(readyDraft.id) }, enabled = !controller.busy,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp), contentPadding = actionPadding) {
                             if (showPreviewIcons) {
                                 AlphaIcon(Glyph.Check, Modifier.size(18.dp), color = LocalContentColor.current)
                                 Spacer(Modifier.width(8.dp))
@@ -945,7 +941,7 @@ catch (_: Exception) { null }
                         TextButton(onClick={controller.reject(savedDraft.id)},enabled=!controller.busy,
                             modifier=Modifier.heightIn(min=48.dp)) { Text(stringResource(R.string.tool_discard_draft)) }
                         if (tool?.archived == false && spec != null) {
-                            Button(onClick={controller.retry(savedDraft.id)},enabled=!controller.busy,
+                            AlphaButton(onClick={controller.retry(savedDraft.id)},enabled=!controller.busy,
                                 modifier=Modifier.heightIn(min=48.dp)) { Text(stringResource(R.string.tool_retry_preview)) }
                         }
                     }
@@ -956,7 +952,7 @@ catch (_: Exception) { null }
                     FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                         if(draft != null && !controller.busy) TextButton(onClick={controller.reject(draft.id)}, modifier=Modifier.heightIn(min=48.dp)) {Text(stringResource(R.string.tool_discard_draft))}
                         val retry=draft != null && prompt == draft.prompt
-                        Button(onClick=if(retry) {{controller.retry(checkNotNull(draft).id)}} else submit,
+                        AlphaButton(onClick=if(retry) {{controller.retry(checkNotNull(draft).id)}} else submit,
                             enabled=!controller.busy && isValidToolPrompt(prompt),modifier=Modifier.heightIn(min=48.dp)) {Text(stringResource(if(retry) R.string.tool_retry_preview else R.string.tool_preview_changes))}
                     }
                 }

@@ -24,6 +24,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.alpha.assistant.R
 import com.alpha.assistant.tools.ToolController
 import com.alpha.assistant.tools.ToolSpec
+import com.alpha.assistant.ui.AlphaButton
+import com.alpha.assistant.ui.AlphaCard
 import com.alpha.assistant.ui.AlphaIcon
 import com.alpha.assistant.ui.AutomationPaneSplit
 import kotlinx.coroutines.CancellationException
@@ -97,7 +99,7 @@ internal fun conditionText(d: AutomationDefinition): String = buildList {
         }))
         else -> step.target
     }
-    OutlinedCard(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small) {
+    AlphaCard(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -347,7 +349,7 @@ internal fun conditionText(d: AutomationDefinition): String = buildList {
                 Text(stringResource(R.string.automation_test_explanation))
                 proposal.steps.forEachIndexed {index,step -> OneTimeStep(index,step)}
                 if(testRunning) Text(stringResource(R.string.automation_test_running))
-            }},confirmButton={Button(enabled=!busy && !testRunning,shape=MaterialTheme.shapes.small,onClick={
+            }},confirmButton={AlphaButton(enabled=!busy && !testRunning,onClick={
                 testRunning=true
                 operation(proposal.request.ruleId) {store ->
                     try {
@@ -403,7 +405,7 @@ internal fun conditionText(d: AutomationDefinition): String = buildList {
                 }
             },
             confirmButton = {
-                Button(enabled = !busy && activating == null, shape = MaterialTheme.shapes.small, onClick = {
+                AlphaButton(enabled = !busy && activating == null, onClick = {
                     requestedPermissions = emptySet()
                     visitedSettings = emptySet()
                     activating = pending

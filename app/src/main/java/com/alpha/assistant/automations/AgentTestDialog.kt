@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -13,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.CloudFailure
 import com.alpha.assistant.cloud.CloudSession
@@ -51,7 +51,7 @@ import java.time.Instant
             }
         },
         confirmButton = {
-            if (result == null) Button(enabled = !running, onClick = {
+            if (result == null) AlphaButton(enabled = !running, onClick = {
                 running = true
                 scope.launch {
                     try { result = run(definition, target, session).getString("text") }

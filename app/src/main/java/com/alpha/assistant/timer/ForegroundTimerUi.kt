@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.R
 import com.alpha.assistant.timer.ForegroundTimerLedger.Phase
 import com.alpha.assistant.tools.ToolController
@@ -87,7 +87,7 @@ internal class ForegroundTimerUiHost(val controller: ToolController, val tool: T
             spec.alert.notification?.let { Text(miniAppString(R.string.foreground_timer_notification, it.title, it.text)) }
             if (driver.failed) Text(miniAppString(R.string.foreground_timer_failed))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (phase != Phase.RUNNING) Button(driver::start, Modifier.heightIn(min = 48.dp), enabled = driver.eligible && enabled) {
+                if (phase != Phase.RUNNING) AlphaButton(driver::start, Modifier.heightIn(min = 48.dp), enabled = driver.eligible && enabled) {
                     Text(miniAppString(if (phase == Phase.PAUSED) R.string.foreground_timer_resume else R.string.foreground_timer_start))
                 }
                 if (phase != null && phase != Phase.IDLE) TextButton(driver::reset, Modifier.heightIn(min = 48.dp), enabled = driver.eligible && enabled) {

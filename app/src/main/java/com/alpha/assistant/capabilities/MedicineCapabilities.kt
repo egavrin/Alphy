@@ -18,6 +18,7 @@ import com.alpha.assistant.automations.AutomationDefinition
 import com.alpha.assistant.automations.AutomationRuntime
 import com.alpha.assistant.tools.ToolStore
 import com.alpha.assistant.tools.ToolLibraryStorage
+import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaTheme
 import com.alpha.assistant.ui.AlphyActivity
 import org.json.JSONArray
@@ -439,7 +440,7 @@ class MedicineReportActivity: AlphyActivity() {
             Text("Review medicine report",style=MaterialTheme.typography.titleLarge)
             Text("Only explicit records appear. A missing record does not prove missed intake. Select Share after review.")
             Text(body)
-            Button(onClick={if(!com.alpha.assistant.surfaces.ToolWidgets.isLocked(this@MedicineReportActivity) && snapshot()==body) {
+            AlphaButton(onClick={if(!com.alpha.assistant.surfaces.ToolWidgets.isLocked(this@MedicineReportActivity) && snapshot()==body) {
                 try {startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,body),"Share reviewed medicine report"))} catch(_: ActivityNotFoundException) {android.widget.Toast.makeText(this@MedicineReportActivity,"No share app is available.",android.widget.Toast.LENGTH_LONG).show()}
             }}) {Text("Share reviewed report")}
             TextButton(onClick={finish()}) {Text("Close")}

@@ -214,7 +214,7 @@ internal fun VoiceSettingsScreen(model: ShellViewModel) {
                 voice = it
             }
         }
-        if (phone) OutlinedButton(onClick = {
+        if (phone) AlphaButton(onClick = {
             playing = true; failed = false
             scope.launch {
                 try {
@@ -225,7 +225,7 @@ internal fun VoiceSettingsScreen(model: ShellViewModel) {
                 catch (_: Exception) { failed = true }
                 finally { playing = false }
             }
-        }, Modifier.padding(top = 32.dp), enabled = !playing, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.voice_silero_listen)) }
+        }, Modifier.padding(top = 32.dp), enabled = !playing, outlined = true) { Text(stringResource(R.string.voice_silero_listen)) }
     }
     if (phone && playing) Text(stringResource(R.string.voice_silero_playing), Modifier.then(PoliteLiveRegion))
     if (phone && failed) Text(stringResource(if (model.phoneVoiceInUse == PhoneVoice.ELEVENLABS) R.string.phone_voice_eleven_failed
@@ -295,7 +295,7 @@ private fun RecognitionSample(model: ShellViewModel) {
         }
     })
     Text(stringResource(R.string.voice_local_sample), style = MaterialTheme.typography.titleSmall)
-    Button(onClick = start, enabled = !recording, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.voice_local_record)) }
+    AlphaButton(onClick = start, enabled = !recording) { Text(stringResource(R.string.voice_local_record)) }
     if (recording) Text(stringResource(R.string.voice_local_recording), Modifier.then(PoliteLiveRegion))
     failure?.let { Text(stringResource(it), Modifier.then(PoliteLiveRegion)) }
     result?.let { (text, run) ->

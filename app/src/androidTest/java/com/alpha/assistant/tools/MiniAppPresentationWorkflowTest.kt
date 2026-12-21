@@ -285,7 +285,7 @@ class MiniAppPresentationWorkflowTest {
     }
 
     /**
-     * An inline canvas has the block corner of the one style sheet (16 dp, AlphaStyle.blockCorner). The theme of an app sets no corner since
+     * An inline canvas has the block corner of the one style sheet (12 dp, AlphaStyle.blockCorner). The theme of an app sets no corner since
      * the style sheet (StyleSheetTest): before it, this test held the 32 dp corner of a playful theme.
      */
     @Test fun anInlineCanvasHasTheBlockCornerOfTheStyleSheet() {
@@ -300,9 +300,9 @@ class MiniAppPresentationWorkflowTest {
             try {
                 fun red(inset: Int) = shot.getPixel(board.left + inset * shot.density / 160, board.top + inset * shot.density / 160) shr 16 and 0xFF
                 val middle = shot.getPixel(board.centerX(), board.centerY()) shr 16 and 0xFF
-                // The arc of a 16 dp corner passes 4.7 dp from the corner on its diagonal: 2 dp in is outside the clip, and 8 dp in is inside.
-                assertTrue("2 dp in ${red(2)} is outside the 16 dp clip of $middle", abs(red(2) - middle) > 40)
-                assertTrue("8 dp in ${red(8)} is inside the 16 dp clip of $middle", abs(red(8) - middle) <= 40)
+                // The arc of a 12 dp corner passes 3.5 dp from the corner on its diagonal: 2 dp in is outside the clip, and 5 dp in is inside.
+                assertTrue("2 dp in ${red(2)} is outside the 12 dp clip of $middle", abs(red(2) - middle) > 40)
+                assertTrue("5 dp in ${red(5)} is inside the 12 dp clip of $middle", abs(red(5) - middle) <= 40)
             } finally { shot.recycle() }
         }
     }

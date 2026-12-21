@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -22,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.alpha.assistant.ui.AlphaCard
+import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.R
 
 @Composable
@@ -51,13 +51,13 @@ internal fun WidgetAuthoringPreview(
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.widget_preview), style = MaterialTheme.typography.labelMedium)
-        Card(Modifier.fillMaxWidth()) {
+        AlphaCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(review.content.title, style = MaterialTheme.typography.titleMedium)
                 for (row in review.content.rows) {
                     when (row) {
                         is WidgetPreviewRow.Text -> Text(row.label)
-                        is WidgetPreviewRow.Button -> Button(onClick = {}, enabled = false) { Text(row.label) }
+                        is WidgetPreviewRow.Button -> AlphaButton(onClick = {}, enabled = false) { Text(row.label) }
                         is WidgetPreviewRow.Toggle -> Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -77,7 +77,7 @@ internal fun WidgetAuthoringPreview(
         }
         error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
+            AlphaButton(
                 onClick = { failure = null; submitting = true },
                 enabled = onProposal != null && !closed && !submitting && failure != WidgetAuthoringResult.Rejected.STALE,
             ) { Text(stringResource(R.string.widget_save)) }

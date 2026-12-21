@@ -2,4 +2,5 @@
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@drawable/widget_background"
     android:gravity="center" android:text="@string/widget_configure_title"
-    android:textColor="?android:attr/textColorPrimary" android:textSize="18sp" />
+    android:fontFamily="@font/inter" android:textFontWeight="600"
+    android:textColor="@color/alphy_ink" android:textSize="17sp" />

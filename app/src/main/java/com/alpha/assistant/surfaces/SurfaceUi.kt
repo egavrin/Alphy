@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaField
 import com.alpha.assistant.R
 import com.alpha.assistant.surfaces.widgetauthoring.WidgetAuthoringPreview
@@ -148,7 +149,7 @@ internal enum class PinToolKind { Widget, Shortcut }
             label = { Text(stringResource(R.string.widget_layout_instruction)) }, enabled = !working,
             modifier = Modifier.fillMaxWidth(), maxLines = 4)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
+            AlphaButton(onClick = {
                 failed = false
                 working = true
                 scope.launch {

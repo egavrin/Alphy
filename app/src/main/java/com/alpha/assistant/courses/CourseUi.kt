@@ -34,7 +34,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -44,7 +43,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -620,8 +619,8 @@ private fun CoursePlayerLayout(
                     val lessons = slide.course.outline.lessons
                     val lesson = lessons.indexOfFirst { it.id == slide.step.lessonId } + 1
                     val lessonPosition = stringResource(R.string.course_lesson_position, lesson, lessons.size)
-                    OutlinedButton(onClick = { mapOpen = true }, enabled = !busy, contentPadding = PaddingValues(horizontal = 12.dp),
-                        modifier = Modifier.padding(end = 8.dp).semantics { contentDescription = lessonPosition }) {
+                    AlphaButton(onClick = { mapOpen = true }, enabled = !busy, contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.padding(end = 8.dp).semantics { contentDescription = lessonPosition }, outlined = true) {
                         Text(if (roomy) lessonPosition else stringResource(R.string.course_lesson_position_short, lesson, lessons.size),
                             maxLines = 1)
                         AlphaIcon(Glyph.Chevron, Modifier.padding(start = 4.dp).size(16.dp).rotate(90f))
@@ -630,10 +629,14 @@ private fun CoursePlayerLayout(
                     FilledTonalButton(
                         onClick = { if (session.open) session.close() else session.show() },
                         enabled = !busy || session.open,
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.primary,
+                        ),
                         contentPadding = if (roomy) ButtonDefaults.ContentPadding else PaddingValues(horizontal = 12.dp),
                         modifier = Modifier.semantics { contentDescription = chat },
                     ) {
-                        AlphaIcon(Glyph.Chat)
+                        AlphaIcon(Glyph.Chat, color = LocalContentColor.current)
                         if (roomy) Text(chat, Modifier.padding(start = 6.dp))
                     }
                 }
@@ -795,7 +798,7 @@ private fun CourseTutorPanel(session: CourseTutorSession, model: ShellViewModel?
 @Composable
 private fun SavedCourses(courses: List<CourseSnapshot>, onStartCourse: (() -> Unit)?, onOpen: (String) -> Unit) {
     CourseHeading(stringResource(R.string.course_library))
-    if (onStartCourse != null) Button(onClick = onStartCourse) { Text(stringResource(R.string.course_new)) }
+    if (onStartCourse != null) AlphaButton(onClick = onStartCourse) { Text(stringResource(R.string.course_new)) }
     if (courses.isEmpty()) Text(stringResource(R.string.course_empty))
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(courses, key = { it.id }) { course ->
@@ -824,7 +827,7 @@ private fun SavedOutline(
             CourseOutlineRefinementPanel(course, refinement, model, onApplying, onApplied) { onRefining(false) }
         }
     } else {
-        Button(onClick = onResume) {
+        AlphaButton(onClick = onResume) {
             Text(stringResource(when {
                 course.progress.isComplete -> R.string.course_view_completion
                 course.progress.completedSlides > 0 -> R.string.course_resume
@@ -972,7 +975,7 @@ private fun CourseSourcedPreparationDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { prepare(sourced = true) }, enabled = query.isNotBlank() && waiting == null && !stale) {
+            AlphaButton(onClick = { prepare(sourced = true) }, enabled = query.isNotBlank() && waiting == null && !stale) {
                 Text(stringResource(R.string.course_sourced_submit))
             }
         },
@@ -1083,7 +1086,7 @@ private fun CourseOutlineRefinementPanel(
         }
         Row {
             if (review != null) {
-                Button(enabled = pending == null && !model.attachmentBusy, onClick = {
+                AlphaButton(enabled = pending == null && !model.attachmentBusy, onClick = {
                     run(CourseRefinementWork.APPLY, {
                         host.apply(review).also { check(it.id == course.id) }
                     }) {
@@ -1127,7 +1130,7 @@ private fun CourseSlidePlayer(
     @Composable fun NextAction() {
         when {
             slide.nextRequest == null || nextPreparation is CourseNextPreparation.Ready ->
-                Button(onClick = onNext, enabled = !busy && !sceneEditing, modifier = Modifier.fillMaxWidth()) {
+                AlphaButton(onClick = onNext, enabled = !busy && !sceneEditing, modifier = Modifier.fillMaxWidth()) {
                     val action = if (slide.number == slide.course.progress.totalSlides) R.string.course_finish else R.string.course_next
                     Text(stringResource(action))
                 }
@@ -1279,7 +1282,7 @@ private fun CourseExerciseControls(
         }
         else -> error("The slide does not accept an answer.")
     }
-    Button(onClick = onSubmit, enabled = enabled && prompt.answerFor(text, order) != null, modifier = Modifier.fillMaxWidth()) {
+    AlphaButton(onClick = onSubmit, enabled = enabled && prompt.answerFor(text, order) != null, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.course_check))
     }
 }
@@ -1330,7 +1333,7 @@ private fun CourseGenerationPage(
                 TextButton(onClick = onCancel) { Text(stringResource(R.string.course_generation_cancel)) }
             }
             hostAvailable && page.generationRequest != null -> {
-                Button(onClick = onRetry) {
+                AlphaButton(onClick = onRetry) {
                     Text(stringResource(if (page.issue == CourseSlideIssue.INVALID) R.string.course_slide_rebuild
                         else R.string.course_generation_retry))
                 }

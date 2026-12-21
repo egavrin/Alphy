@@ -215,7 +215,7 @@ import java.io.InputStreamReader
                         if (cameraReady && cameraUri != null) {
                             ImagePreview(Attachment(cameraUri!!, cameraCaptureName, "image/jpeg"), Modifier.fillMaxWidth().height(260.dp))
                             Text(stringResource(R.string.context_camera_review))
-                            Button(onClick = {
+                            AlphaButton(onClick = {
                                 val attachment = Attachment(cameraUri!!, cameraCaptureName, "image/jpeg")
                                 scope.launch {
                                     if (checkOrigin() && model.attachImage(attachment, origin, destination = destination)) {
@@ -238,7 +238,7 @@ import java.io.InputStreamReader
                             else if (fromFile) pickedText = it else pasted = it
                         }, label = { Text(stringResource(R.string.context_text_label)) }, modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp))
                         Text(stringResource(R.string.context_text_count_review, text.length))
-                        Button(onClick = {
+                        AlphaButton(onClick = {
                             if (checkOrigin() && model.addReviewedComposerText(text, if (fromFile) textFileName else pastedTextName, origin, destination)) close()
                         }, enabled = text.isNotBlank() && !model.loading && !model.loadFailed && !model.attachmentBusy) { Text(stringResource(R.string.context_text_attach)) }
                     }
@@ -326,7 +326,7 @@ private fun readTextContext(resolver: ContentResolver, uri: Uri): String {
                 Text(AssistContext.calendarText(listOf(event), truncate = true).take(600), modifier = Modifier.weight(1f))
             }
         }
-        Button(onClick = {
+        AlphaButton(onClick = {
             val chosen = events.filter { it.key in selection }
             truncatedText = runCatching { AssistContext.calendarText(chosen) }.isFailure
             review = AssistContext.calendarText(chosen, truncate = true)
@@ -335,7 +335,7 @@ private fun readTextContext(resolver: ContentResolver, uri: Uri): String {
         if (truncatedText) Text(stringResource(R.string.context_calendar_text_limit))
         AlphaField(review.orEmpty(), { if (it.length <= 8000) review = it else error = R.string.context_calendar_text_edit_limit }, label = { Text(stringResource(R.string.context_calendar_text_label)) }, modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp), isError = review.orEmpty().length > 8000)
         Text(stringResource(R.string.context_text_count, review.orEmpty().length))
-        Button(onClick = {
+        AlphaButton(onClick = {
             if (!permitted()) error = R.string.context_calendar_review_permission_lost
             else if (model.addReviewedComposerText(review.orEmpty(), calendarSelectionName, origin, destination)) attached()
         }, enabled = review.orEmpty().isNotBlank() && review.orEmpty().length <= 8000) { Text(stringResource(R.string.context_calendar_attach)) }

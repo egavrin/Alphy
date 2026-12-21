@@ -1,10 +1,17 @@
 <resources>
+    <color name="alphy_canvas">#FAF8F6</color>
+    <color name="alphy_accent">#4E52CC</color>
+    <color name="alphy_ink">#191921</color>
     <style name="Theme.Alpha" parent="android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:fontFamily">sans</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:colorAccent">@color/alphy_accent</item>
+        <item name="android:colorBackground">@color/alphy_canvas</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
     <style name="Theme.Alpha.CompactTimePicker" parent="android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:colorAccent">@color/alphy_accent</item>
         <item name="android:timePickerStyle">@style/Widget.Alpha.CompactTimePicker</item>
     </style>
     <style name="Widget.Alpha.CompactTimePicker" parent="android:style/Widget.Material.Light.TimePicker">

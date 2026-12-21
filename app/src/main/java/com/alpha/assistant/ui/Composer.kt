@@ -2,6 +2,8 @@ package com.alpha.assistant.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -42,7 +44,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
-import androidx.compose.ui.unit.sp
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.surfaces.AssistCapture
@@ -146,9 +147,10 @@ internal class CourseComposerState(
             if (model.attachmentBusy) ProvideTextStyle(MaterialTheme.typography.labelSmall) { StatusLine(Glyph.File, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.composer_image_check)) }
         }
         val colors = MaterialTheme.colorScheme
-        // The bar is a card of the style sheet (target `.send`): the card color, the soft line of a card, and room around the round buttons.
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = colors.surfaceContainer,
-            border = BorderStroke(1.dp, colors.outlineVariant)) {
+        val fieldInteractions = remember { MutableInteractionSource() }
+        val focused by fieldInteractions.collectIsFocusedAsState()
+        Surface(shape = AlphaStyle.card, color = colors.surfaceContainer,
+            border = if (focused) BorderStroke(2.dp, colors.primary) else BorderStroke(1.dp, colors.outlineVariant)) {
             BoxWithConstraints(Modifier.fillMaxWidth().padding(4.dp)) {
                 val singleRow = compact || maxWidth >= 270.dp && LocalDensity.current.fontScale < 1.4f
                 Column {
@@ -190,7 +192,7 @@ internal class CourseComposerState(
                             val composerLabel = stringResource(label)
                             // The vertical space is inside the decoration, so the field node keeps the 48 dp minimum height.
                             // In compact, the shell column above the keyboard limits the height, and the field scrolls inside it.
-                            BasicTextField(value = draft.text, enabled = editable, onValueChange = { text -> updateDraft { it.copy(text = text) } }, modifier = Modifier.weight(1f).focusRequester(searchFocus).heightIn(max = 120.dp).padding(horizontal = 6.dp).semantics { contentDescription = composerLabel }, textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), decorationBox = { inner ->
+                            BasicTextField(value = draft.text, enabled = editable, interactionSource = fieldInteractions, onValueChange = { text -> updateDraft { it.copy(text = text) } }, modifier = Modifier.weight(1f).focusRequester(searchFocus).heightIn(max = 120.dp).padding(horizontal = 6.dp).semantics { contentDescription = composerLabel }, textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), decorationBox = { inner ->
                                 Box(Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp), contentAlignment = Alignment.CenterStart) {
                                     if (draft.text.isEmpty()) Text(stringResource(placeholder), color = colors.onSurfaceVariant,
                                         style = MaterialTheme.typography.bodyLarge, maxLines = if (singleRow) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
@@ -215,8 +217,9 @@ internal class CourseComposerState(
     val colors = MaterialTheme.colorScheme
     // A circle of 40 dp in a touch target of 48 dp (target `.round`): the node of the label keeps the 48 dp.
     FilledIconButton(onClick = action, enabled = enabled, modifier = Modifier.size(48.dp).semantics { contentDescription = label }.padding(4.dp),
-        colors = IconButtonDefaults.filledIconButtonColors(containerColor = if (primary) colors.primary else colors.secondaryContainer,
-            contentColor = if (primary) colors.onPrimary else colors.onSecondaryContainer)) {
+        colors = IconButtonDefaults.filledIconButtonColors(containerColor = if (primary) colors.primary else colors.surfaceVariant,
+            contentColor = if (primary) colors.onPrimary else colors.onSurface,
+            disabledContainerColor = colors.surfaceVariant, disabledContentColor = colors.onSurfaceVariant)) {
         AlphaIcon(glyph, color = LocalContentColor.current)
     }
 }

@@ -23,9 +23,6 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -361,18 +358,15 @@ private val CourseSnapshot.lessonPosition: Int
 
 @Composable private fun NowCard(glyph: Glyph, title: String, text: String, onClick: (() -> Unit)? = null) {
     val modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)
-    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    val content: @Composable () -> Unit = {
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
-                AlphaIcon(glyph, Modifier.padding(9.dp), color = LocalContentColor.current)
+    AlphaCard(modifier, onClick) {
+        Row(Modifier.padding(AlphaStyle.space2), horizontalArrangement = Arrangement.spacedBy(AlphaStyle.space2), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = AlphaStyle.block, color = MaterialTheme.colorScheme.primaryContainer) {
+                AlphaIcon(glyph, Modifier.padding(10.dp), accent = true)
             }
             Column {
                 Text(title, style = MaterialTheme.typography.titleMedium.merge(RussianHyphenation))
-                Text(text, style = MaterialTheme.typography.bodyMedium.merge(RussianHyphenation))
+                Text(text, style = MaterialTheme.typography.bodyMedium.merge(RussianHyphenation), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
-    if (onClick == null) Card(modifier, shape = MaterialTheme.shapes.medium, colors = colors) { content() }
-    else Card(onClick, modifier, shape = MaterialTheme.shapes.medium, colors = colors) { content() }
 }

@@ -22,9 +22,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -185,7 +185,7 @@ private suspend fun <T> awaitHealth(operation: (OutcomeReceiver<T, HealthConnect
     var feedback by rememberSaveable { mutableStateOf<Int?>(null) }
     Text(stringResource(R.string.health_write_title), style = MaterialTheme.typography.titleMedium)
     if (!formOpen) {
-        Button(onClick = { formOpen = true; feedback = null }) { Text(stringResource(R.string.health_record)) }
+        AlphaButton(onClick = { formOpen = true; feedback = null }) { Text(stringResource(R.string.health_record)) }
     } else if (!canWrite) {
         AndroidPermissionControl(stringResource(R.string.health_write_access), listOf(WRITE_EXERCISE), onChanged = onChanged, divider = false)
     } else {
@@ -202,7 +202,7 @@ private suspend fun <T> awaitHealth(operation: (OutcomeReceiver<T, HealthConnect
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(stringResource(R.string.health_duration)) })
         AlphaField(title, { title = it.take(100) }, Modifier.fillMaxWidth(), enabled = !saving, singleLine = true,
             label = { Text(stringResource(R.string.health_workout_title)) })
-        Button(enabled = !saving, onClick = {
+        AlphaButton(enabled = !saving, onClick = {
             feedback = null
             review = runCatching {
                 val zone = ZoneId.systemDefault()

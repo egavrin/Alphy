@@ -19,6 +19,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
 import com.alpha.assistant.tools.ToolController
+import com.alpha.assistant.ui.AlphaButton
+import com.alpha.assistant.ui.AlphaCard
 import com.alpha.assistant.ui.AlphaIcon
 import com.alpha.assistant.ui.Glyph
 import org.json.JSONArray
@@ -168,8 +170,7 @@ private val automationJsonSaver = Saver<JSONObject, String>(save = { it.toString
                         Text(stringResource(R.string.automation_test_run))
                     }
                 }
-                Button(enabled = !busy, onClick = { validatedDraft { save(JSONObject(it.json)) } }, modifier = Modifier.heightIn(min = 48.dp),
-                    shape = MaterialTheme.shapes.small) {
+                AlphaButton(enabled = !busy, onClick = { validatedDraft { save(JSONObject(it.json)) } }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.automation_editor_save))
                 }
             }
@@ -252,7 +253,7 @@ private val automationJsonSaver = Saver<JSONObject, String>(save = { it.toString
     fun edit(block: JSONObject.()->Unit) {changed(JSONObject(conditions.toString()).apply(block))}
     val power = if (conditions.has("charging")) conditions.getBoolean("charging") else null
     val hasWindow = conditions.has("fromMinute")
-    OutlinedCard(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small) {
+    AlphaCard(Modifier.fillMaxWidth()) {
         Column {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                 AutomationSwitch(Glyph.Bolt, stringResource(R.string.automation_editor_only_charging), power == true) { enabled ->

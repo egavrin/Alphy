@@ -298,7 +298,7 @@ private data class MiniAppOrigin(
             Column(Modifier.safeDrawingPadding().padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(stringResource(R.string.load_failed), style = MaterialTheme.typography.headlineSmall)
                 Text(stringResource(R.string.load_failed_text))
-                Button(onClick = model::load) { Text(stringResource(R.string.retry)) }
+                AlphaButton(onClick = model::load) { Text(stringResource(R.string.retry)) }
             }
         } else if (model.onboarding) {
             OnboardingPane(model)
@@ -613,10 +613,10 @@ private data class MiniAppOrigin(
                 if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
                 setup.error?.let { Text(stringResource(it), color = colors.error) }
                 if (outline != null) {
-                    Button(onClick = { model.startPreparedCourse(setup.id) }, enabled = !working && !model.attachmentBusy,
+                    AlphaButton(onClick = { model.startPreparedCourse(setup.id) }, enabled = !working && !model.attachmentBusy,
                         modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shell_course_start)) }
                 } else if (!working) {
-                    Button(onClick = { model.requestCoursePlan(setup.id) }, enabled = !model.attachmentBusy) {
+                    AlphaButton(onClick = { model.requestCoursePlan(setup.id) }, enabled = !model.attachmentBusy) {
                         Text(stringResource(R.string.shell_course_plan))
                     }
                 }
@@ -787,8 +787,8 @@ private data class MiniAppOrigin(
     openOutline: () -> Unit,
     refineOutline: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    AlphaCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(course.setup.topic, style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.shell_course_progress, course.progress.completedSlides, course.progress.totalSlides))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

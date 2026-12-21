@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
@@ -78,14 +77,14 @@ private const val ONBOARDING_STEPS = 3
                     Feature(Glyph.Mic, R.string.onboarding_feature_voice)
                     Feature(Glyph.Repeat, R.string.onboarding_feature_more)
                     NameSettings(model)
-                    Button(onClick = { step = 2 }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_next)) }
+                    AlphaButton(onClick = { step = 2 }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_next)) }
                 }
                 2 -> {
                     StepTitle(R.string.onboarding_key_title)
                     Text(stringResource(R.string.onboarding_key_text), style = MaterialTheme.typography.bodyLarge.merge(RussianHyphenation))
                     AiKeyPanel(model, scroll)
                     val ready = model.keyStatus == KeyStatus.Ready
-                    Button(onClick = { step = 3 }, Modifier.fillMaxWidth(), enabled = ready) { Text(stringResource(R.string.onboarding_next)) }
+                    AlphaButton(onClick = { step = 3 }, Modifier.fillMaxWidth(), enabled = ready) { Text(stringResource(R.string.onboarding_next)) }
                     if (!ready) TextButton(onClick = { model.finishOnboarding() }, Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.onboarding_later))
                     }
@@ -99,7 +98,7 @@ private const val ONBOARDING_STEPS = 3
                     }
                     Text(stringResource(R.string.onboarding_ready_voice), style = MaterialTheme.typography.bodyLarge.merge(RussianHyphenation))
                     ExampleRequests { model.finishOnboarding(it) }
-                    Button(onClick = { model.finishOnboarding() }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_start)) }
+                    AlphaButton(onClick = { model.finishOnboarding() }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_start)) }
                 }
             }
         }

@@ -18,6 +18,7 @@ import com.alpha.assistant.memory.MemoryStore
 import com.alpha.assistant.next.EventKind
 import com.alpha.assistant.next.InterestProfile
 import com.alpha.assistant.next.Interests
+import com.alpha.assistant.tools.textLayout
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -61,6 +62,12 @@ class MemoryShellWorkflowTest {
             robot.click(save)
             robot.waitFor(UPDATED_FACT)
             robot.waitFor(robot.text(R.string.memory_edit_fact, 1))
+            for ((label, expected) in listOf(robot.text(R.string.memory_title) to AlphaStyle.readingTitle, UPDATED_FACT to AlphaStyle.readingBody)) {
+                val style = textLayout(scenario, label).layoutInput.style
+                assertEquals(label, expected.fontFamily, style.fontFamily)
+                assertEquals(label, expected.fontSize, style.fontSize)
+                assertEquals(label, expected.lineHeight, style.lineHeight)
+            }
             robot.diagnostics.capture("saved-after-recreation")
 
             robot.back()

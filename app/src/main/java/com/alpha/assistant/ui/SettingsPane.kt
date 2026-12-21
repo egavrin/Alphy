@@ -1,7 +1,6 @@
 package com.alpha.assistant.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,11 +25,9 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -39,10 +36,8 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -220,7 +215,7 @@ private fun SettingsMenu(model: ShellViewModel, selected: SettingsSection?, sele
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            val foreground = if (active) colors.onPrimaryContainer else colors.onSurface
+                            val foreground = if (active) colors.primary else colors.onSurface
                             AlphaIcon(section.glyph, color = foreground)
                             Text(stringResource(section.label), Modifier.weight(1f), color = foreground)
                             AlphaIcon(Glyph.Chevron)
@@ -369,12 +364,8 @@ private fun SettingsRadioRow(selected: Boolean, select: () -> Unit, content: @Co
 
 @Composable
 internal fun SettingsPanel(content: @Composable ColumnScope.() -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        Modifier.fillMaxWidth(), color = colors.surface,
-        shape = AlphaStyle.block, border = BorderStroke(1.dp, colors.outlineVariant),
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+    AlphaCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(AlphaStyle.space3), verticalArrangement = Arrangement.spacedBy(AlphaStyle.space2), content = content)
     }
 }
 
@@ -576,7 +567,7 @@ internal fun AiKeyPanel(model: ShellViewModel, scroll: ScrollState) {
         if (status != KeyStatus.Checking) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val idle = !model.keyBusy
             when (status) {
-                KeyStatus.Unreadable -> Button(onClick = { confirmDelete = true }, enabled = idle) { Text(stringResource(R.string.key_delete)) }
+                KeyStatus.Unreadable -> AlphaButton(onClick = { confirmDelete = true }, enabled = idle) { Text(stringResource(R.string.key_delete)) }
                 else -> {
                     val chosen = typedProvider
                     val save = {
@@ -597,8 +588,8 @@ internal fun AiKeyPanel(model: ShellViewModel, scroll: ScrollState) {
                     val modifier = Modifier.bringIntoViewRequester(saveInView).onSizeChanged { saveSize = it }.semantics { reason?.let { stateDescription = it } }
                     val enabled = idle && typing && chosen != null
                     val text = @Composable { Text(stringResource(R.string.consent_and_save)) }
-                    if (model.accountProvider == null) Button(onClick = save, modifier, enabled = enabled, shape = MaterialTheme.shapes.small) { text() }
-                    else OutlinedButton(onClick = save, modifier, enabled = enabled, shape = MaterialTheme.shapes.small) { text() }
+                    if (model.accountProvider == null) AlphaButton(onClick = save, modifier, enabled = enabled) { text() }
+                    else AlphaButton(onClick = save, modifier, enabled = enabled, outlined = true) { text() }
                 }
             }
         }
@@ -643,7 +634,7 @@ internal fun ServiceKeyPanel(key: ServiceKey) {
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label })
         Text(stringResource(texts.consent), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { key.save(value) { if (it) value = "" } }, enabled = idle && value.isNotBlank(), shape = MaterialTheme.shapes.small) {
+            AlphaButton(onClick = { key.save(value) { if (it) value = "" } }, enabled = idle && value.isNotBlank(), outlined = true) {
                 Text(stringResource(texts.save))
             }
             if (saved) TextButton(onClick = key::clear, enabled = idle) { Text(stringResource(texts.delete)) }
@@ -667,8 +658,8 @@ internal fun LegacyKeyCard(model: ShellViewModel) {
         val (title, use) = texts.getValue(provider)
         SettingsHeading(title)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (usable) Button(onClick = { model.useLegacyKey(provider) }, enabled = idle) { Text(stringResource(use)) }
-            OutlinedButton(onClick = { model.clearLegacyKey(provider) }, enabled = idle) { Text(stringResource(R.string.legacy_delete)) }
+            if (usable) AlphaButton(onClick = { model.useLegacyKey(provider) }, enabled = idle) { Text(stringResource(use)) }
+            AlphaButton(onClick = { model.clearLegacyKey(provider) }, enabled = idle, outlined = true) { Text(stringResource(R.string.legacy_delete)) }
         }
     }
     model.legacyFailure?.let { StatusLine(Glyph.Close, MaterialTheme.colorScheme.error, it, PoliteLiveRegion) }

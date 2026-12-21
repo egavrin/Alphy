@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alpha.assistant.R
+import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.PoliteLiveRegion
 import com.alpha.assistant.ui.SettingsDisclosure
 import kotlinx.coroutines.CoroutineScope
@@ -113,7 +113,8 @@ private fun MiniAppNetworkAccessRow(app: MiniAppNetworkAccessApp, write: Network
             )
             null -> Unit
         }
-        OutlinedButton(
+        AlphaButton(
+            outlined = true,
             onClick = change,
             modifier = Modifier.heightIn(min = 48.dp),
             enabled = write != NetworkGrantWrite.PENDING,

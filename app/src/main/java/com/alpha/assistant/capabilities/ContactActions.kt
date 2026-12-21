@@ -12,7 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
+import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -97,7 +97,7 @@ private fun ContentResolver.contactNumbers(uri: Uri, limit: Int): List<ContactNu
         pickerUri = null
         pickerPending = false
     }
-    Button(enabled = !pickerPending, onClick = {
+    AlphaButton(enabled = !pickerPending, onClick = {
         error = null
         selectedNumber = null
         searchOpen = false
