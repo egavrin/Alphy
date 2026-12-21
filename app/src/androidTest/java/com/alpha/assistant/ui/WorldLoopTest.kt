@@ -105,10 +105,17 @@ class WorldLoopTest {
         fixture.launch().use { scenario ->
             val model = checkNotNull(fixture.model)
             robot.waitUntil { !model.loading }
+            openWorkspace()
             test(scenario, model)
         }
     }
 
+
+    // Assistant opens first. The map and its resume card live in Workspace.
+    private fun openWorkspace() {
+        robot.click(robot.text(R.string.res_workspace))
+        robot.waitFor(robot.text(R.string.res_workspace_hint))
+    }
 
     private fun here(model: ShellViewModel) = model.world.trail()?.here
 
@@ -140,6 +147,7 @@ class WorldLoopTest {
         // The link offer of the walk does not follow a lesson of the trail.
         assertFalse(voice.said().any { it.startsWith(MARK + "Кстати") })
         robot.back()
+        openWorkspace()
         robot.waitFor(robot.text(R.string.map_continue))
         robot.waitFor(CABLE_TITLE)
     }
@@ -173,6 +181,7 @@ class WorldLoopTest {
         assertEquals("/api/land?$LAND" to "\"old\"", store.mapRequests.last())
         // The same land again: the store answers 304, and nothing is new.
         robot.back()
+        openWorkspace()
         robot.click(robot.text(R.string.map_continue))
         robot.waitUntil { store.mapRequests.size == 2 }
         robot.waitFor(ROPE_TITLE)
@@ -227,6 +236,7 @@ class WorldLoopTest {
                 robot.click(robot.text(R.string.map_start))
                 show(NUMBER, "trail-meadow-360dp")
                 robot.back()
+                openWorkspace()
                 robot.waitFor(robot.text(R.string.map_continue))
                 // The exit of the trail ends before the picture.
                 Thread.sleep(1_200)
