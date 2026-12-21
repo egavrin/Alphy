@@ -1,0 +1,168 @@
+{
+  "subjects": [
+    {
+      "id": "ai.next_token",
+      "title": "How a model continues a sentence",
+      "line": "Choose the next token, then see how the context changes.",
+      "steps": [
+        {
+          "id": "s1",
+          "idea": "A token at a time",
+          "text": "A language model breaks text into tokens. A token can be a word, part of a word, or punctuation. A causal model uses the tokens so far to estimate which token comes next.",
+          "cards": [
+            "s1"
+          ]
+        },
+        {
+          "id": "s2",
+          "idea": "Make a prediction",
+          "text": "Imagine the prompt “Please pour a cup of”. In our example the next-token probabilities are tea 0.6, coffee 0.3 and rain 0.1.",
+          "cards": [
+            "s2"
+          ],
+          "ask": {
+            "text": "Which token has the highest probability?",
+            "answer": "tea",
+            "card": "s2"
+          },
+          "choices": [
+            "coffee",
+            "tea",
+            "rain"
+          ],
+          "hint": "Compare the three probabilities. The largest is 0.6."
+        },
+        {
+          "id": "s3",
+          "idea": "Change the context",
+          "text": "Now the prompt ends in “Please pour a cup of tea”. The model calculates a fresh distribution for the next step.",
+          "cards": [
+            "s3"
+          ],
+          "ask": {
+            "text": "What does it use for this prediction?",
+            "answer": "The original prompt plus tea",
+            "card": "s3"
+          },
+          "choices": [
+            "The original prompt plus tea",
+            "Only the first word",
+            "The unseen end of the sentence"
+          ],
+          "hint": "The new token is part of the context."
+        }
+      ]
+    },
+    {
+      "id": "ai.experts",
+      "title": "Mixture of experts",
+      "line": "Route a token through a layer with four experts.",
+      "steps": [
+        {
+          "id": "s1",
+          "idea": "One layer, several paths",
+          "text": "An expert is a small network inside a larger model. In a sparse mixture of experts, a router scores the experts for each token. Only a subset processes that token.",
+          "cards": [
+            "s1"
+          ]
+        },
+        {
+          "id": "s2",
+          "idea": "Route the first token",
+          "text": "This example uses the two highest scores. The router gives A 0.1, B 0.4, C 0.2 and D 0.3.",
+          "cards": [
+            "s2"
+          ],
+          "ask": {
+            "text": "Which experts process the token?",
+            "answer": "B and D",
+            "card": "s2"
+          },
+          "choices": [
+            "A and B",
+            "B and D",
+            "C and D"
+          ],
+          "hint": "Find the two largest scores, 0.4 and 0.3."
+        },
+        {
+          "id": "s3",
+          "idea": "Try a different token",
+          "text": "The next scores are A 0.5, B 0.1, C 0.3 and D 0.1. The same two-expert rule applies.",
+          "cards": [
+            "s3"
+          ],
+          "ask": {
+            "text": "Which path does this token take?",
+            "answer": "A and C",
+            "card": "s3"
+          },
+          "choices": [
+            "B and D again",
+            "All four experts",
+            "A and C"
+          ],
+          "hint": "This token has a new set of scores."
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "s1",
+      "subject": "ai.next_token",
+      "text": "A language model breaks text into tokens. A token can be a word, part of a word, or punctuation. A causal model uses the tokens so far to estimate which token comes next.",
+      "source": {
+        "title": "Causal language modeling",
+        "link": "https://huggingface.co/docs/transformers/tasks/language_modeling"
+      }
+    },
+    {
+      "id": "s2",
+      "subject": "ai.next_token",
+      "text": "Tea leads in this example. A model that samples can also choose another token.",
+      "source": {
+        "title": "Causal language modeling",
+        "link": "https://huggingface.co/docs/transformers/tasks/language_modeling"
+      }
+    },
+    {
+      "id": "s3",
+      "subject": "ai.next_token",
+      "text": "The model can use the whole context so far. A likely continuation can still be factually wrong.",
+      "source": {
+        "title": "Causal language modeling",
+        "link": "https://huggingface.co/docs/transformers/tasks/language_modeling"
+      }
+    },
+    {
+      "id": "s1",
+      "subject": "ai.experts",
+      "text": "An expert is a small network inside a larger model. In a sparse mixture of experts, a router scores the experts for each token. Only a subset processes that token.",
+      "source": {
+        "title": "Mixture of Experts Explained",
+        "link": "https://huggingface.co/blog/moe"
+      }
+    },
+    {
+      "id": "s2",
+      "subject": "ai.experts",
+      "text": "B and D run. The layer combines their outputs using routing weights.",
+      "source": {
+        "title": "Mixture of Experts Explained",
+        "link": "https://huggingface.co/blog/moe"
+      }
+    },
+    {
+      "id": "s3",
+      "subject": "ai.experts",
+      "text": "A and C run. Routing can change with each token. Shared parts of the model still run for all tokens.",
+      "source": {
+        "title": "Mixture of Experts Explained",
+        "link": "https://huggingface.co/blog/moe"
+      }
+    }
+  ],
+  "links": [],
+  "views": []
+}
