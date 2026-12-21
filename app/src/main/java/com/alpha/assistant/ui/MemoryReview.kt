@@ -5,7 +5,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,7 +29,9 @@ import com.alpha.assistant.data.Draft
 import com.alpha.assistant.memory.MemoryRequestSelection
 
 /** Only references to the exact reviewed revisions survive the dialog. No reusable authorization. */
-internal data class ApprovedRecords(val selection: MemoryRequestSelection, val credential: String)
+internal class ApprovedRecords(val grant: com.alpha.assistant.memory.MemoryGrant, val credential: String) {
+    val selection get() = grant.selection
+}
 
 internal data class MemoryReview(
     val draft: Draft,
@@ -30,14 +41,28 @@ internal data class MemoryReview(
     val loading: Boolean = true,
     val selection: MemoryRequestSelection? = null,
     val texts: List<String> = emptyList(),
-)
+    val requested: kotlinx.coroutines.CompletableDeferred<Set<String>?>? = null,
+    val replyId: String? = null,
+) {
+    // Keep exclusions across an activity recreation without writing private IDs to a saved-state bundle.
+    var keep by mutableStateOf(selection?.recordIds.orEmpty().toSet())
+    override fun toString() = "MemoryReview(provider=${provider.id}, loading=$loading)"
+}
 
 @Composable internal fun MemoryReviewDialog(model: ShellViewModel, review: MemoryReview) {
-    val ready = review.texts.isNotEmpty()
+    val ids = review.selection?.recordIds.orEmpty()
+    val ready = ids.isNotEmpty() && ids.size == review.texts.size
+    val keep = review.keep
     AlertDialog(
         onDismissRequest = model::dismissMemoryReview,
-        title = { Text(stringResource(if (ready) R.string.res_review_service else R.string.res_review_title,
-            review.provider.displayName)) },
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(if (ready) R.string.res_review_service else R.string.res_review_title,
+                    review.provider.displayName))
+                if (ready && ids.size > 1) Text(stringResource(R.string.cloud_selection_count, keep.size, ids.size),
+                    PoliteLiveRegion, style = AlphaStyle.label, color = MaterialTheme.colorScheme.primary)
+            }
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when {
@@ -45,20 +70,28 @@ internal data class MemoryReview(
                     review.selection == null -> Text(stringResource(R.string.res_review_failed), PoliteLiveRegion)
                     !ready -> Text(stringResource(R.string.res_review_empty), PoliteLiveRegion)
                     else -> {
-                        Text(stringResource(R.string.res_review_service_hint))
+                        if (review.requested == null) Text(stringResource(R.string.res_review_service_hint))
+                        else Text(stringResource(R.string.cloud_request, review.provider.displayName))
                         Text(stringResource(R.string.res_review_sending), style = MaterialTheme.typography.labelLarge)
                         Text(review.draft.text)
                         Text(stringResource(R.string.res_review_title), style = MaterialTheme.typography.labelLarge)
-                        review.texts.forEach { text ->
+                        review.texts.forEachIndexed { index, text ->
                             HorizontalDivider()
-                            Text(text)
+                            val id = ids[index]
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .toggleable(id in keep, role = Role.Checkbox) { review.keep = if (it) keep + id else keep - id },
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(id in keep, onCheckedChange = null)
+                                Text(text, Modifier.weight(1f))
+                            }
                         }
                     }
                 }
             }
         },
         confirmButton = {
-            if (ready) Button(onClick = model::sendReviewedMemory) { Text(stringResource(R.string.res_review_send)) }
+            if (ready) AlphaButton({ model.sendReviewedMemory(review.keep) }, enabled = keep.isNotEmpty()) { Text(stringResource(R.string.res_review_send)) }
         },
         dismissButton = {
             TextButton(onClick = model::dismissMemoryReview) { Text(stringResource(R.string.cancel)) }

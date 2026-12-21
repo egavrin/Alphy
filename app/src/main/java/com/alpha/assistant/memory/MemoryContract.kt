@@ -13,6 +13,7 @@ data class MemoryAttachment(
     val mime: String,
     val text: String,
     val retainedAccess: Boolean,
+    val pages: List<String> = emptyList(),
 )
 
 data class MemoryFact(
@@ -23,6 +24,7 @@ data class MemoryFact(
     val savedAt: Long = 0,
     val kind: MemoryKind = MemoryKind.PERSONAL,
     val attachment: MemoryAttachment? = null,
+    val details: MemoryDetails = MemoryDetails.explicit(kind, attachment),
 ) {
     internal val title get() = attachment?.name ?: text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().take(96)
     internal val body get() = if (attachment == null && text.startsWith("$title\n")) text.substringAfter('\n') else text

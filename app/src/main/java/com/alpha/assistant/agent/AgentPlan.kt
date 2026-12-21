@@ -122,7 +122,8 @@ internal data class AgentPlan(val id: String, val conversationId: String, val in
     val steps: List<AgentStep>, val permissions: List<String> = emptyList(), val phase: AgentPhase,
     val claimed: Int? = null, val results: List<String> = emptyList(), val stopRequested: Boolean = false,
     val keptPhotos: Set<Int> = emptySet(), val lastOutcome: String? = null,
-    val messageId: String? = null, val dismissed: Boolean = false) {
+    val messageId: String? = null, val dismissed: Boolean = false, val memorySession: String? = null) {
+    val usesMemory get() = steps.any { it.command.function in setOf("memory.read", "memory.write") }
     val completionMessage: Int get() = when {
         alarmSequence() -> R.string.agent_alarms_sent
         lastOutcome == "launched" -> R.string.agent_launched

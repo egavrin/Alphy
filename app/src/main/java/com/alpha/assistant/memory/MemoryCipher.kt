@@ -30,15 +30,6 @@ internal class MemoryCipher(private val database: String, private val alias: Str
     private fun aad(id: String, source: MemorySource, revision: Long) =
         "memory:3\u0000$database\u0000$id\u0000${source.name}\u0000$revision".toByteArray()
 
-    fun seal(fact: MemoryFact, create: Boolean = false): ByteArray = protectedOperation {
-        val payload = JSONObject().put("text", fact.text).put("savedAt", fact.savedAt).put("kind", fact.kind.name)
-        fact.attachment?.let {
-            payload.put("file", JSONObject().put("uri", it.uri).put("name", it.name)
-                .put("mime", it.mime).put("text", it.text).put("retained", it.retainedAccess))
-        }
-        encrypt(payload.toString(), aad(fact.id, fact.source, fact.revision), create)
-    }
-
     private fun encrypt(text: String, associated: ByteArray, create: Boolean): ByteArray {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key(create))

@@ -65,6 +65,7 @@ class UiFailureDiagnostics(private val fixture: String) {
 
     fun capture(reason: String, selected: AccessibilityNodeInfo? = null, before: String? = null) {
         try {
+            if (com.alpha.assistant.ui.SyntheticWindow.restricted) return
             val directory = File(instrumentation.targetContext.getExternalFilesDir(null), "suite-failure-diagnostics/$fixture").apply { mkdirs() }
             val stem = "$reason-${SystemClock.uptimeMillis()}"
             File(directory, "$stem.txt").writeText((before?.let { "Before action:\n$it\nAfter action:\n" } ?: "") + snapshot(selected))

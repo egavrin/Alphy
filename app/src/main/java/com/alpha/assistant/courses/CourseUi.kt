@@ -127,6 +127,7 @@ internal data class CourseEntryRequest(
     val destination: CourseEntryDestination,
     val exitToHostOnBack: Boolean = false,
     val refineOutline: Boolean = false,
+    val autoPrepare: Boolean = true,
 )
 
 /** The caller owns the injected store and controller. */
@@ -337,6 +338,7 @@ internal fun CourseLibraryScreen(
                 play = request.destination == CourseEntryDestination.REACHED_SLIDE,
                 exitToHost = request.exitToHostOnBack,
                 refine = request.refineOutline,
+                autoPrepare = request.autoPrepare,
             )
         } else if (!dismissMissingOverlay) {
             notice = R.string.course_entry_unavailable

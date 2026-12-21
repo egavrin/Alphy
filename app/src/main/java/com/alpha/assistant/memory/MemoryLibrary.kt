@@ -8,6 +8,10 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -22,7 +26,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -35,13 +38,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
 import com.alpha.assistant.ui.*
-import java.text.DateFormat
-import java.util.Date
 
-@Composable internal fun rememberMemoryImport(state: MemoryPageState, show: () -> Unit = {}): (Uri?) -> Unit {
+@Composable internal fun rememberMemoryImport(state: MemoryPageState, immediate: Boolean = true, show: () -> Unit = {}): (Uri?) -> Unit {
     fun review(uri: Uri) {
         show()
-        state.importDocument(uri)
+        if (immediate) state.saveDocument(uri) else state.importDocument(uri)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data
@@ -59,13 +60,6 @@ import java.util.Date
     }
 }
 
-private val MemoryKind.label get() = when (this) {
-    MemoryKind.PERSONAL -> R.string.res_personal
-    MemoryKind.PREFERENCE -> R.string.res_preferences
-    MemoryKind.HEALTH -> R.string.res_health
-    MemoryKind.DOCUMENT -> R.string.res_documents
-}
-
 private val MemoryKind.icon get() = when (this) {
     MemoryKind.PERSONAL -> Glyph.Notebook
     MemoryKind.PREFERENCE -> Glyph.Settings
@@ -73,64 +67,44 @@ private val MemoryKind.icon get() = when (this) {
     MemoryKind.DOCUMENT -> Glyph.File
 }
 
-@Composable private fun date(fact: MemoryFact): String {
-    if (fact.savedAt == 0L) return stringResource(R.string.res_unknown_date)
-    val locale = LocalConfiguration.current.locales[0]
-    return remember(fact.savedAt, locale) { DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(fact.savedAt)) }
-}
-
-@Composable internal fun MemoryKindMenu(
-    kind: MemoryKind?,
-    choose: (MemoryKind) -> Unit,
-    enabled: Boolean,
-    allowDocument: Boolean,
-    clear: (() -> Unit)? = null,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        TextButton(onClick = { expanded = true }, enabled = enabled) {
-            AlphaIcon(if (clear == null) kind?.icon ?: Glyph.Notebook else Glyph.Filter, Modifier.size(18.dp), accent = true)
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(kind?.label ?: R.string.res_all))
-            AlphaIcon(Glyph.Down, Modifier.size(18.dp), accent = true)
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            if (clear != null) DropdownMenuItem(text = { Text(stringResource(R.string.res_all)) },
-                onClick = { expanded = false; clear() })
-            MemoryKind.entries.filter { it != MemoryKind.DOCUMENT || allowDocument }.forEach { item ->
-                DropdownMenuItem(text = { Text(stringResource(item.label)) },
-                    leadingIcon = { AlphaIcon(item.icon) },
-                    onClick = { expanded = false; choose(item) })
-            }
-        }
-    }
-}
-
-@Composable private fun LocalBadge() {
+@Composable private fun LocalBadge(cloud: Boolean = false) {
     val tint = ResonanceContext.Chat.foreground(isSystemInDarkTheme())
     Row(Modifier.clip(AlphaStyle.pill).background(MaterialTheme.colorScheme.primaryContainer)
         .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         AlphaIcon(Glyph.Lock, Modifier.size(16.dp), color = tint)
-        Text(stringResource(R.string.res_local_only), style = AlphaStyle.small, color = tint)
+        Text(stringResource(if (cloud) R.string.cloud_stored else R.string.res_local_only), style = AlphaStyle.small, color = tint)
     }
 }
 
-@Composable internal fun MemoryLibrary(state: MemoryPageState, ask: (MemoryFact?) -> Unit, scroll: LazyListState) {
+
+@Composable internal fun MemoryLibrary(state: MemoryPageState, ask: (MemoryFact?) -> Unit, scroll: LazyListState,
+    courses: (@Composable () -> Unit)? = null) {
     val facts = state.facts
+    val area = state.area
     val query = state.query.trim()
-    val filter = state.filter
-    val visible = remember(facts, query, filter) {
-        facts.orEmpty().filter {
-            (filter == null || it.kind == filter || filter == MemoryKind.DOCUMENT && it.attachment != null) &&
-                (query.isBlank() || it.text.contains(query, true) || it.attachment?.name?.contains(query, true) == true ||
-                    it.attachment?.text?.contains(query, true) == true)
+    val records = remember(facts, area) { facts.orEmpty().filter { area == null || it.details.area == area } }
+    val results by key(query, records) {
+        val firstPage = remember { literalPage(query, records) }
+        produceState(firstPage) {
+            if (query.isNotBlank()) value = withContext(Dispatchers.Default) {
+                lexicalPassages(query, records, records.size).map { it.record }
+            }
         }
     }
     val import = rememberMemoryImport(state)
     val colors = MaterialTheme.colorScheme
-    val focus = LocalFocusManager.current
     val density = LocalDensity.current
+    val focus = LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    LaunchedEffect(area, state.panel, state.space.id) {
+        focus.clearFocus()
+        keyboard?.hide()
+    }
+    val select: (MemoryFact) -> Unit = { record ->
+        state.selectedId = record.id
+        focus.clearFocus()
+    }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         val target = state.exportTarget
         state.exportTarget = null
@@ -146,133 +120,135 @@ private val MemoryKind.icon get() = when (this) {
                 Text(stringResource(R.string.res_export))
             } })
     }
-
+    CaptureDialogs(state)
+    val now by rememberMemoryTime(state)
+    val panel = state.panel
+    val home = area == null && panel == MemoryPanel.LIBRARY && query.isEmpty()
+    val selection = facts?.find { it.id == state.selectedId }
+    val list = when {
+        panel == MemoryPanel.LIBRARY && query.isNotEmpty() -> results.orEmpty()
+        panel == MemoryPanel.UPCOMING -> MemoryAgenda.upcoming(records, now)
+        panel == MemoryPanel.VIEWS -> state.openedView?.records.orEmpty()
+        else -> records
+    }
+    val content = key(area, panel, state.space.id, state.openedView?.view?.id) {
+        if (area == null && panel == MemoryPanel.LIBRARY) scroll else androidx.compose.foundation.lazy.rememberLazyListState()
+    }
+    if (panel == MemoryPanel.REMEMBER) {
+        val first = state.suggestions.book.pending.firstOrNull()
+        LaunchedEffect(first?.id) {
+            if (first != null) content.scrollToItem(0)
+        }
+    }
+    BackHandler(state.canGoBack && state.deleteTarget == null && !state.busy) { state.back() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth >= 510.dp && density.fontScale <= 1.3f && maxHeight >= 360.dp
-        val selected = visible.find { it.id == state.selectedId } ?: visible.firstOrNull()?.takeIf { wide }
-        val showList = wide || selected == null
-        BackHandler(!wide && selected != null && state.deleteTarget == null && !state.busy) { state.selectedId = null }
-        val inset = if (wide) 14.dp else 20.dp
-        Row(Modifier.fillMaxSize().padding(vertical = if (wide) 8.dp else 0.dp)) {
-            if (showList) {
-                val listArea = if (wide) Modifier.fillMaxWidth(0.42f).clip(AlphaStyle.card).background(colors.surfaceContainer)
-                    else Modifier.fillMaxWidth()
-                LazyColumn(listArea.fillMaxHeight(), state = scroll,
-                    contentPadding = PaddingValues(horizontal = inset, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (wide) 6.dp else 10.dp)) {
-                    item {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.res_your_memory), Modifier.weight(1f).semantics { heading() },
-                                style = AlphaStyle.readingTitle)
-                            var add by remember { mutableStateOf(false) }
-                            Box {
-                                val label = stringResource(R.string.res_list_menu)
-                                IconButton(onClick = { add = true }, enabled = !state.busy,
-                                    modifier = Modifier.semantics { contentDescription = label }) {
-                                    AlphaIcon(Glyph.Plus, accent = true)
-                                }
-                                DropdownMenu(add, { add = false }) {
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.memory_add)) }, leadingIcon = { AlphaIcon(Glyph.Compose) },
-                                        onClick = { add = false; state.openEditor() })
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.res_import_short)) }, leadingIcon = { AlphaIcon(Glyph.Clip) },
-                                        onClick = { add = false; import(null) })
-                                }
-                            }
-                        }
-                    }
-                    item {
-                        val search = stringResource(R.string.res_search_memory)
-                        AlphaField(value = state.query, onValueChange = { state.query = it; state.selectedId = null },
-                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = search },
-                            placeholder = { Text(search, style = AlphaStyle.small) }, singleLine = true,
-                            leadingIcon = { AlphaIcon(Glyph.Search, Modifier.size(20.dp)) },
-                            trailingIcon = if (state.query.isEmpty()) null else ({
-                                val clear = stringResource(R.string.res_clear_search)
-                                IconButton(onClick = { state.query = "" }, modifier = Modifier.semantics { contentDescription = clear }) {
-                                    AlphaIcon(Glyph.Close)
-                                }
-                            }))
-                    }
-                    item {
-                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalArrangement = Arrangement.Center) {
-                            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) { LocalBadge() }
-                            if (!wide) MemoryKindMenu(filter, { state.filter = it; state.selectedId = null }, !state.busy, true) {
-                                state.filter = null; state.selectedId = null
-                            }
-                        }
-                    }
-                    if (wide && !facts.isNullOrEmpty() && query.isEmpty()) {
-                        items(MemoryKind.entries) { kind ->
-                            val active = state.filter == kind
-                            Row(Modifier.fillMaxWidth().clip(AlphaStyle.block).selectable(active) {
-                                state.filter = kind.takeUnless { active }; state.selectedId = null
-                            }.heightIn(min = 48.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                AlphaIcon(kind.icon, accent = active)
-                                Text(stringResource(kind.label), Modifier.weight(1f), style = AlphaStyle.body)
-                                AlphaIcon(if (active) Glyph.Check else Glyph.Chevron, Modifier.size(18.dp))
-                            }
-                        }
-                        item { HorizontalDivider(Modifier.padding(vertical = 10.dp)) }
-                        item { Text(stringResource(R.string.res_recent), style = AlphaStyle.label, color = colors.onSurfaceVariant) }
-                    }
-                    if (selected == null) state.notice?.let { label -> item { MemoryNotice(label) } }
+        val wide = maxWidth >= 540.dp && density.fontScale <= 1.3f && maxHeight >= 360.dp
+        val split = wide && state.openedView?.view?.binding?.component != MemoryComponent.Exercise &&
+            (panel == MemoryPanel.LIBRARY || panel == MemoryPanel.UPCOMING || state.openedView != null)
+        val active = selection ?: if (!split || home) null
+            else if (area != null && panel == MemoryPanel.LIBRARY && query.isEmpty()) area.firstInLayout(list) else list.firstOrNull()
+        val left = when {
+            split -> Modifier.fillMaxWidth(0.48f)
+            else -> Modifier.widthIn(max = 660.dp).fillMaxWidth()
+        }
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center) {
+            if (split || selection == null) {
+                LazyColumn(left.fillMaxHeight(), state = content,
+                    contentPadding = PaddingValues(horizontal = if (split) 15.dp else 20.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    item("header") { MemoryHeader(state, home, import) }
+                    if (selection == null || split) state.notice?.let { label -> item { MemoryNotice(label) } }
+                    if (state.importing) item { ImportStatus(state) }
                     when {
-                        state.importing -> item { ImportStatus(state) }
                         state.loadFailed -> item { MemoryLoadFailure(state) }
                         facts == null -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                        facts.isEmpty() -> item {
-                            Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(stringResource(R.string.memory_empty), style = AlphaStyle.heading)
-                                Text(stringResource(R.string.res_record_empty), color = colors.onSurfaceVariant)
-                                AlphaButton({ state.openEditor() }, enabled = !state.busy) { Text(stringResource(R.string.memory_add)) }
-                                TextButton({ import(null) }, enabled = !state.busy) { Text(stringResource(R.string.res_import_short)) }
-                                Text(stringResource(R.string.res_import_hint), style = AlphaStyle.small, color = colors.onSurfaceVariant)
-                            }
-                        }
-                        visible.isEmpty() -> item { Text(stringResource(R.string.res_no_matches)) }
-                        else -> {
-                            items(visible, key = { it.id }) { fact ->
-                                val active = selected?.id == fact.id
-                                val tint = when {
-                                    active -> colors.primaryContainer
-                                    wide -> colors.surfaceContainer
-                                    else -> colors.surfaceContainer
+                        panel == MemoryPanel.LIBRARY -> {
+                            if (home) {
+                                item {
+                                    if (facts.isEmpty()) Text(stringResource(R.string.memory_empty),
+                                        style = AlphaStyle.body, color = colors.onSurfaceVariant)
+                                    else if (facts.size <= 3 && !split) RecordRow(facts.first(), false, select)
+                                    else Text(stringResource(R.string.vault_intro), style = AlphaStyle.body, color = colors.onSurfaceVariant)
                                 }
-                                Row(Modifier.fillMaxWidth().clip(AlphaStyle.card).background(tint)
-                                    .selectable(active, role = Role.Button) { state.selectedId = fact.id; focus.clearFocus() }
-                                    .padding(horizontal = if (wide) 10.dp else 16.dp, vertical = if (wide) 12.dp else 16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    AlphaIcon(fact.kind.icon, Modifier.size(if (wide) 22.dp else 27.dp), accent = active)
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text(fact.title, style = if (wide) AlphaStyle.label else AlphaStyle.heading,
-                                            maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        Text(date(fact), style = AlphaStyle.small, color = colors.onSurfaceVariant)
+                            } else if (query.isEmpty() && area != null) {
+                                item {
+                                    Text(stringResource(area.hint), style = AlphaStyle.body, color = colors.onSurfaceVariant)
+                                    if (area == MemoryArea.WORK || area == MemoryArea.LEARNING) SpaceMenu(state, area)
+                                }
+                            }
+                            item("search") { FindMemory(state) }
+                            when {
+                                home -> {
+                                    if (state.suggestions.available && state.suggestions.book.pending.isNotEmpty()) item {
+                                        DirectoryRow(Glyph.Chat,stringResource(R.string.suggest_home),stringResource(R.string.suggest_title),
+                                            count = state.suggestions.book.pending.size,accent = true) { state.showPanel(MemoryPanel.REMEMBER) }
                                     }
-                                    if (active) AlphaIcon(Glyph.Check, Modifier.size(18.dp), accent = true)
+                                    item { AreaDirectory(state, facts, now) }
+                                    if (!split && facts.size > 3) {
+                                        item { SectionTitle(R.string.res_recent) }
+                                        items(facts.take(4), key = { "recent-" + it.id }) { RecordRow(it, false, select) }
+                                    }
+                                }
+                                query.isNotEmpty() -> {
+                                    if (results == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                                    else if (list.isEmpty()) item { Text(stringResource(R.string.res_no_matches)) }
+                                    else items(list, key = { it.id }) { RecordRow(it, it.id == active?.id, select) }
+                                }
+                                area != null -> {
+                                    if (area == MemoryArea.LEARNING && state.space.id == SELF && !state.temporary && courses != null) {
+                                        item("saved-courses") { courses() }
+                                    }
+                                    if (list.isEmpty()) item {
+                                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            val learning = area == MemoryArea.LEARNING
+                                            Text(stringResource(if (learning) R.string.vault_no_skills else R.string.memory_empty),
+                                                style = AlphaStyle.readingSection)
+                                            Text(stringResource(if (learning) R.string.vault_skills_hint else R.string.vault_empty_area),
+                                                color = colors.onSurfaceVariant)
+                                            AlphaButton({ state.openEditor(type = if (learning) RecordType.SKILL else null) }) {
+                                                Text(stringResource(if (learning) R.string.vault_new_skill else R.string.memory_add))
+                                            }
+                                        }
+                                    } else areaContents(area, list, state, active?.id, now, select)
                                 }
                             }
-                            item {
-                                TextButton(onClick = { ask(null) }) {
-                                    AlphaIcon(Glyph.Chat, Modifier.size(18.dp), accent = true)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(stringResource(R.string.res_try_local))
-                                }
+                            if (list.isNotEmpty() && !state.temporary && area != MemoryArea.INBOX && (!home || !split)) {
+                                item { AskAboutArea(area, ask, state.busy) }
                             }
+                            if (area != null && area != MemoryArea.INBOX && query.isEmpty()) item { SaveViewMenu(state, area) }
                         }
+                        panel == MemoryPanel.UPCOMING -> agendaItems(state, records, now, select)
+                        panel == MemoryPanel.VIEWS -> viewItems(state, select)
+                        panel == MemoryPanel.CONNECTORS -> if (state.space.id == SELF) item { SourcePanel(state) }
+                        panel == MemoryPanel.SETTINGS -> item { MemorySettings(state) }
+                        panel == MemoryPanel.CLOUD -> item { CloudMemoryPanel(state) }
+                        panel == MemoryPanel.REMEMBER -> item { RememberPanel(state) }
+                        panel == MemoryPanel.BACKUP -> item { BackupPanel(state) }
+                        panel == MemoryPanel.DEVICES -> item { DevicePanel(state) }
                     }
                 }
             }
-            if (wide) VerticalDivider(color = colors.outlineVariant)
-            if (wide || selected != null) {
-                Box(Modifier.weight(1f).fillMaxHeight().then(
-                    if (wide) Modifier.clip(AlphaStyle.card).background(colors.surfaceContainer) else Modifier),
-                    contentAlignment = Alignment.Center) {
+            if (split) VerticalDivider(color = colors.outlineVariant)
+            if (split || selection != null) {
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
                     when {
-                        state.importing && !showList -> ImportStatus(state)
-                        selected == null -> Text(stringResource(R.string.res_memory_choose), Modifier.padding(24.dp), color = colors.onSurfaceVariant)
-                        else -> key(selected.id) { MemoryDetail(state, selected, wide, ask) }
+                        active != null -> key(active.id) { MemoryDetail(state, active, split, ask) }
+                        home -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            item { SectionTitle(R.string.vault_coming) }
+                            val upcoming = MemoryAgenda.upcoming(records, now)
+                            if (upcoming.isEmpty()) item { Text(stringResource(R.string.vault_none_due), color = colors.onSurfaceVariant) }
+                            items(upcoming.take(3)) { RecordRow(it, false, select) }
+                            if (facts.isNullOrEmpty()) {
+                                item { Text(stringResource(R.string.res_record_empty), style = AlphaStyle.readingBody) }
+                                item { AlphaButton({ state.openEditor() }) { Text(stringResource(R.string.memory_add)) } }
+                            } else {
+                                item { SectionTitle(R.string.res_recent) }
+                                items(records.take(5)) { RecordRow(it, false, select) }
+                                if (!state.temporary) item { AskAboutArea(null, ask, state.busy) }
+                            }
+                        }
+                        else -> Text(stringResource(R.string.res_memory_choose), Modifier.padding(24.dp), color = colors.onSurfaceVariant)
                     }
                 }
             }
@@ -280,6 +256,143 @@ private val MemoryKind.icon get() = when (this) {
     }
 }
 
+@Composable private fun rememberMemoryTime(state: MemoryPageState): State<Long> =
+    produceState(System.currentTimeMillis(), state.facts, state.panel, state.openedView) {
+        val now = System.currentTimeMillis()
+        value = now
+        // Refresh visible dates once at their next boundary. Background work belongs to JobScheduler.
+        val period = state.openedView?.view?.binding?.days?.let { it * MemoryAgenda.DAY }
+        val next = state.facts.orEmpty().flatMap { row -> listOfNotNull(row.details.validUntil,
+            period?.let { row.eventTime + it + 1 },
+            row.details.commitment?.nextCheck, row.details.commitment?.dueAt?.minus(7 * MemoryAgenda.DAY)) }
+            .filter { it > now }.distinct().sorted()
+        for (boundary in next) {
+            delay((boundary - System.currentTimeMillis()).coerceAtLeast(1L))
+            value = System.currentTimeMillis()
+            state.checkTime(value)
+        }
+    }
+
+@Composable private fun MemoryHeader(state: MemoryPageState, home: Boolean, import: (Uri?) -> Unit) {
+    val title = when (state.panel) {
+        MemoryPanel.LIBRARY -> state.area?.label ?: R.string.res_your_memory
+        MemoryPanel.UPCOMING -> R.string.vault_coming
+        MemoryPanel.VIEWS -> state.openedView?.view?.binding?.component?.label ?: R.string.vault_views
+        MemoryPanel.CONNECTORS -> R.string.memory_connector_title
+        MemoryPanel.SETTINGS -> R.string.vault_preferences
+        MemoryPanel.CLOUD -> R.string.cloud_memory_title
+        MemoryPanel.REMEMBER -> R.string.suggest_title
+        MemoryPanel.BACKUP -> R.string.vault_archive
+        MemoryPanel.DEVICES -> R.string.vault_peers
+    }
+    val back = stringResource(R.string.res_memory_back)
+    val options = stringResource(R.string.vault_options)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (!home) IconButton(state::back, Modifier.semantics { contentDescription = back }, enabled = !state.busy) {
+            AlphaIcon(Glyph.Back, color = MaterialTheme.colorScheme.onSurface)
+        }
+        LocalBadge(cloud = state.panel == MemoryPanel.CLOUD ||
+            state.recipient?.let { state.cloudRules.accessFor(it) != CloudMode.DEVICE } == true)
+        Spacer(Modifier.weight(1f))
+        if (state.panel == MemoryPanel.LIBRARY) {
+            Box {
+                var more by remember { mutableStateOf(false) }
+                IconButton({ more = true }, Modifier.semantics { contentDescription = options }, enabled = !state.busy) {
+                    AlphaIcon(Glyph.More)
+                }
+                DropdownMenu(more, { more = false }) {
+                    fun open(target: MemoryPanel) { more = false; state.showPanel(target) }
+                    DropdownMenuItem(text = { Text(stringResource(R.string.vault_coming)) },
+                        leadingIcon = { AlphaIcon(Glyph.Calendar) }, onClick = { open(MemoryPanel.UPCOMING) })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.vault_views)) },
+                        leadingIcon = { AlphaIcon(Glyph.Layers) }, onClick = { open(MemoryPanel.VIEWS) })
+                    if (state.space.id == SELF) DropdownMenuItem(text = { Text(stringResource(R.string.memory_connector_title)) },
+                        leadingIcon = { AlphaIcon(Glyph.Link) }, onClick = { open(MemoryPanel.CONNECTORS) })
+                    if (state.space.id == SELF) DropdownMenuItem(text = { Text(stringResource(R.string.suggest_title)) },
+                        leadingIcon = { AlphaIcon(Glyph.Chat) }, onClick = { open(MemoryPanel.REMEMBER) })
+                    if (state.space.id == SELF) DropdownMenuItem(text = { Text(stringResource(R.string.cloud_memory_title)) },
+                        leadingIcon = { AlphaIcon(Glyph.Cloud) }, onClick = { open(MemoryPanel.CLOUD) })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.vault_archive)) },
+                        leadingIcon = { AlphaIcon(Glyph.Archive) }, onClick = { open(MemoryPanel.BACKUP) })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.vault_peers)) },
+                        leadingIcon = { AlphaIcon(Glyph.Lock) }, onClick = { open(MemoryPanel.DEVICES) })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.vault_preferences)) },
+                        leadingIcon = { AlphaIcon(Glyph.Settings) }, onClick = { open(MemoryPanel.SETTINGS) })
+                }
+            }
+            CaptureMenu(state, import)
+        }
+    }
+    Text(stringResource(title), Modifier.fillMaxWidth().semantics { heading() }, style = AlphaStyle.readingTitle)
+}
+
+@Composable private fun FindMemory(state: MemoryPageState) {
+    val search = stringResource(R.string.res_search_memory)
+    AlphaField(value = state.query, onValueChange = { state.query = it.take(512); state.selectedId = null },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = search },
+        placeholder = { Text(search, style = AlphaStyle.label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal)) },
+        singleLine = true, leadingIcon = { AlphaIcon(Glyph.Search, Modifier.size(20.dp)) },
+        trailingIcon = if (state.query.isEmpty()) null else ({
+            val clear = stringResource(R.string.res_clear_search)
+            IconButton(onClick = { state.query = "" }, modifier = Modifier.semantics { contentDescription = clear }) {
+                AlphaIcon(Glyph.Close)
+            }
+        }))
+}
+
+@Composable private fun AreaDirectory(state: MemoryPageState, facts: List<MemoryFact>, now: Long) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().clip(AlphaStyle.card).background(colors.surfaceContainer)
+            .border(1.dp, colors.outlineVariant, AlphaStyle.card)) {
+            for (area in MemoryArea.entries) {
+                val count = facts.count { it.details.area == area }
+                if (area == MemoryArea.INBOX && count == 0) continue
+                if (area != MemoryArea.ME) HorizontalDivider(Modifier.padding(start = 52.dp))
+                DirectoryRow(area.icon, stringResource(area.label), stringResource(area.hint), count = count) {
+                    state.showArea(area)
+                }
+            }
+        }
+        val upcoming = MemoryAgenda.upcoming(facts, now)
+        Box(Modifier.clip(AlphaStyle.card).background(colors.primaryContainer)) {
+            DirectoryRow(Glyph.Calendar, stringResource(R.string.vault_coming),
+                stringResource(if (upcoming.isEmpty()) R.string.vault_none_due else R.string.vault_count, upcoming.size),
+                accent = true) { state.showPanel(MemoryPanel.UPCOMING) }
+        }
+        if (state.views.isNotEmpty()) DirectoryRow(Glyph.Layers, stringResource(R.string.vault_views),
+            stringResource(R.string.vault_view_fresh)) { state.showPanel(MemoryPanel.VIEWS) }
+    }
+}
+
+@Composable internal fun DirectoryRow(icon: Glyph, label: String, hint: String, count: Int? = null,
+    accent: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = 55.dp)
+        .padding(horizontal = 13.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+        AlphaIcon(icon, Modifier.size(25.dp), color = if (accent) colors.primary else colors.onSurface)
+        Column(Modifier.weight(1f)) {
+            Text(label, style = AlphaStyle.heading)
+            Text(hint, style = AlphaStyle.small, color = colors.onSurfaceVariant)
+        }
+        if (count != null && count > 0) Text(count.toString(), style = AlphaStyle.small, color = colors.onSurfaceVariant)
+        if (enabled) AlphaIcon(Glyph.Chevron, Modifier.size(16.dp), accent = accent)
+    }
+}
+
+@Composable private fun AskAboutArea(area: MemoryArea?, ask: (MemoryFact?) -> Unit, busy: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val color = area?.ink() ?: scheme.primary
+    MaterialTheme(colorScheme = scheme.copy(primary = color)) {
+        AlphaButton({ ask(null) }, Modifier.fillMaxWidth().heightIn(min = 50.dp), enabled = !busy) {
+            AlphaIcon(Glyph.Chat, Modifier.size(20.dp), color = scheme.onPrimary)
+            Spacer(Modifier.width(10.dp))
+            Text(if (area == null) stringResource(R.string.res_try_local)
+                else stringResource(R.string.vault_ask_area, stringResource(area.label)))
+        }
+    }
+}
 @Composable private fun ImportStatus(state: MemoryPageState) {
     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.res_import_busy), PoliteLiveRegion)
@@ -293,9 +406,10 @@ private val MemoryKind.icon get() = when (this) {
     val context = LocalContext.current
     val file = fact.attachment
     val title = fact.title
-    var readFull by remember { mutableStateOf(false) }
+    val initialPage = state.selectedPage.takeIf { state.selectedId == fact.id }
+    var readFull by remember(fact.id, initialPage) { mutableStateOf(initialPage != null) }
     var openOriginal by remember { mutableStateOf(false) }
-    if (openOriginal && file != null) {
+    if (openOriginal && file != null && file.uri.isNotBlank()) {
         AlertDialog(onDismissRequest = { openOriginal = false }, title = { Text(file.name) },
             text = { Text(stringResource(R.string.res_choose_source)) },
             dismissButton = { TextButton({ openOriginal = false }) { Text(stringResource(R.string.cancel)) } },
@@ -313,7 +427,7 @@ private val MemoryKind.icon get() = when (this) {
                 val back = stringResource(R.string.res_memory_back)
                 IconButton({ state.selectedId = null }, Modifier.semantics { contentDescription = back }) { AlphaIcon(Glyph.Back) }
             }
-            Text(stringResource(fact.kind.label), Modifier.weight(1f), style = AlphaStyle.label, color = colors.onSurfaceVariant)
+            Text(stringResource(fact.details.area.label) + " · " + stringResource(fact.details.type.label), Modifier.weight(1f), style = AlphaStyle.label, color = colors.onSurfaceVariant)
             val export = stringResource(R.string.res_export)
             IconButton({ state.exportTarget = fact; state.exportWarning = true },
                 Modifier.semantics { contentDescription = export }, enabled = !state.busy) { AlphaIcon(Glyph.Export) }
@@ -326,36 +440,46 @@ private val MemoryKind.icon get() = when (this) {
                 Row(Modifier.heightIn(min = 32.dp), horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     AlphaIcon(Glyph.Calendar, Modifier.size(18.dp))
-                    Text(date(fact), style = AlphaStyle.small, color = colors.onSurfaceVariant)
+                    Text(localDate(fact.savedAt), style = AlphaStyle.small, color = colors.onSurfaceVariant)
                 }
-                LocalBadge()
+                LocalBadge(cloud = state.cloudRules.rule(fact).mode != CloudMode.DEVICE)
             }
             HorizontalDivider()
-            if (file != null || title != fact.text.trim()) {
+            if (fact.cloudEligible) CloudRecordControl(state, fact)
+            RecordProperties(state, fact)
+            OriginalMedia(state, fact)
+            if (fact.reviewable && !state.temporary && state.space.id == SELF) {
+                state.homeModel?.let { ReviewHomeReply(it, fact) }
+            }
+            if (title != fact.text.trim()) {
                 Text(fact.body, style = AlphaStyle.readingBody)
             }
             if (fact.kind == MemoryKind.HEALTH) Text(stringResource(R.string.res_health_note), color = colors.onSurfaceVariant)
             Text(stringResource(R.string.res_record_source), style = AlphaStyle.label, color = colors.onSurfaceVariant)
             if (file == null) {
-                Text(stringResource(if (fact.source == MemorySource.ACCEPTED_SUGGESTION) R.string.res_original_legacy else R.string.res_record_note))
+                Text(stringResource(if (fact.source == MemorySource.ACCEPTED_SUGGESTION && fact.details.origin != Origin.MESSAGE) R.string.res_original_legacy else fact.details.origin.label))
             } else {
-                Row(Modifier.fillMaxWidth().clip(AlphaStyle.block).clickable { openOriginal = true }.padding(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
                     AlphaIcon(Glyph.File, accent = true)
                     Column(Modifier.weight(1f)) {
                         Text(file.name, style = AlphaStyle.label)
-                        Text(stringResource(R.string.res_open_doc), style = AlphaStyle.small, color = colors.onSurfaceVariant)
+                        Text(stringResource(fact.details.origin.label), style = AlphaStyle.small, color = colors.onSurfaceVariant)
                     }
-                    AlphaIcon(Glyph.Open)
+                    if (file.uri.isNotBlank()) TextButton({ openOriginal = true }) { Text(stringResource(R.string.res_open_doc)) }
                 }
-                TextButton({ readFull = !readFull }) {
-                    Text(stringResource(if (readFull) R.string.res_hide_full else R.string.res_read_full))
+                if (file.text.isNotEmpty()) {
+                    TextButton({ readFull = !readFull }) {
+                        Text(stringResource(if (readFull) R.string.res_hide_full else R.string.res_read_full))
+                    }
+                    if (readFull) SourcePages(file, initialPage ?: fact.details.sourcePage)
                 }
-                if (readFull) Text(file.text, style = AlphaStyle.readingBody)
             }
+        }
+        Column {
             HorizontalDivider()
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AlphaButton({ state.openEditor(fact) }, enabled = !state.busy, outlined = true) {
+                AlphaButton({ state.openEditor(fact) }, enabled = !state.busy && fact.details.processing != Processing.PENDING, outlined = true) {
                     AlphaIcon(Glyph.Compose, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.memory_edit))
@@ -367,7 +491,8 @@ private val MemoryKind.icon get() = when (this) {
                 }
             }
         }
-        AlphaButton({ ask(fact) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !state.busy) {
+        if (!state.temporary) AlphaButton({ ask(fact) }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            enabled = !state.busy && fact.details.processing == Processing.READY && fact.details.validAt(System.currentTimeMillis())) {
             AlphaIcon(Glyph.Chat, color = colors.onPrimary)
             Spacer(Modifier.width(12.dp))
             Text(stringResource(R.string.res_ask_record))
@@ -389,6 +514,7 @@ private val MemoryKind.icon get() = when (this) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.res_local_explain), style = AlphaStyle.small, color = colors.onSurfaceVariant)
+            InquiryScope(state, question)
             if (question.prompt.isBlank()) {
                 question.source?.let { Text(it.title, style = AlphaStyle.readingTitle) }
             } else {
@@ -398,15 +524,18 @@ private val MemoryKind.icon get() = when (this) {
                     Resonance(Modifier.size(26.dp),
                         if (question.composer.busy) ResonanceState.Working else ResonanceState.Ready,
                         if (question.source?.kind == MemoryKind.HEALTH) ResonanceContext.Health else ResonanceContext.Chat)
-                    Text(stringResource(when {
-                        question.composer.busy -> R.string.res_local_searching
-                        question.notice != null -> R.string.res_local_scope
-                        question.source == null -> R.string.res_local_results
-                        else -> R.string.res_local_record
-                    }), PoliteLiveRegion, style = AlphaStyle.heading)
+                    val heading = when {
+                        question.composer.busy -> stringResource(R.string.res_local_searching)
+                        question.notice != null -> stringResource(R.string.res_local_scope)
+                        question.passages.size > 1 -> stringResource(R.string.vault_source_count, question.passages.size)
+                        question.source == null -> stringResource(R.string.res_local_results)
+                        else -> stringResource(R.string.res_local_record)
+                    }
+                    Text(heading, PoliteLiveRegion, style = AlphaStyle.heading)
                 }
                 question.notice?.let { MemoryNotice(it) }
-                for ((fact, passage) in question.passages) {
+                for (evidence in question.passages) {
+                    val (fact, passage) = evidence
                     Text(passage, style = AlphaStyle.readingBody)
                     val label = stringResource(R.string.res_local_source)
                     Row(Modifier.fillMaxWidth().clip(AlphaStyle.block).background(colors.surfaceContainer)
@@ -414,8 +543,11 @@ private val MemoryKind.icon get() = when (this) {
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         AlphaIcon(fact.kind.icon, accent = true)
                         Column(Modifier.weight(1f)) {
-                            Text(fact.title, style = AlphaStyle.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(date(fact), style = AlphaStyle.small, color = colors.onSurfaceVariant)
+                            val title = if (fact.title == passage) listOf(stringResource(fact.details.area.label),
+                                stringResource(fact.details.type.label)).joinToString(" · ") else fact.title
+                            Text(title, style = AlphaStyle.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(listOfNotNull(localDate(fact.eventTime), evidence.page?.let { stringResource(R.string.vault_page, it) })
+                                .joinToString(" · "), style = AlphaStyle.small, color = colors.onSurfaceVariant)
                         }
                         AlphaIcon(Glyph.Chevron)
                     }

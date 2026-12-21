@@ -123,6 +123,7 @@ internal object AlphaStyle {
     val label = text(14, 20, 600)
     val small = text(13, 18, 400)
     val readingTitle = text(28, 34, 600, readingFont, tracking = -0.65)
+    val readingSection = text(21, 27, 600, readingFont, tracking = -0.3)
     val readingBody = text(18, 27, 400, readingFont)
 
     /** The smallest size that a fitted text of a narrow control shrinks to when its style does not fit. It is not a text style. */

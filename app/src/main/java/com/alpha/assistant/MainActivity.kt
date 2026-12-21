@@ -37,6 +37,10 @@ class MainActivity : AlphyActivity() {
     private fun receiveEntry(intent: Intent) {
         // Recents repeats the old intent. A launcher tap on a live task keeps its current screen.
         if (intent.isFromRecents() || intent.isPlainLauncher()) return
+        if (intent.action == com.alpha.assistant.memory.MemoryJobs.OPEN_AGENDA) {
+            model.openMemoryAgenda()
+            return
+        }
         if (intent.action == Intent.ACTION_SEND) {
             model.receiveSharedDraft(SharedDraft.from(intent))
             return
@@ -64,7 +68,13 @@ class MainActivity : AlphyActivity() {
         outState.putString("taskChatId", model.taskChatId)
         outState.putString("taskModelId", model.taskModelId)
     }
-    override fun onResume() { super.onResume(); model.tools.reload(); model.refreshAutomationMessages(); com.alpha.assistant.automations.AutomationRuntime.refresh(this) }
+    override fun onResume() {
+        super.onResume()
+        model.checkMemoryDeadlines()
+        model.tools.reload()
+        model.refreshAutomationMessages()
+        com.alpha.assistant.automations.AutomationRuntime.refresh(this)
+    }
     override fun onDestroy() { unregisterReceiver(surfaceUpdates); super.onDestroy() }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

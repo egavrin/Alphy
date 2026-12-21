@@ -128,6 +128,12 @@ internal class ComposerState(
     val ownsVoice = model.voiceBelongsTo(destination)
     val editable = destination == null || destination.active && !destination.busy
     Column(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+        if (destination == null && assistantInvocation == null && !model.liveVoice.active &&
+            !model.voice.active && draft.attachments.isEmpty() && model.snapshot.selected?.refinementTargetId == null) {
+            com.alpha.assistant.memory.ChatMemoryStatus(model.memoryPage)
+            if (!compact && draft.text.isBlank() && request == null)
+                com.alpha.assistant.memory.ChatSuggestion(model.memoryPage.suggestions,model.snapshot.selectedId)
+        }
         if (!compact) {
             Column(Modifier.fillMaxWidth().heightIn(max = 180.dp).verticalScroll(rememberScrollState())) {
                 draft.attachments.forEach { attachment ->

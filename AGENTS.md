@@ -25,3 +25,13 @@ Test the shared generation path with an app workflow and a game workflow.
 Never write unit tests after you write code.
 Highly prefer E2E tests as the sole testing mechanism. Use them to verify that complex features work.
 At the end of E2E tests, produce a verifiable and repeatable artifact.
+
+## Personal Memory
+
+- Keep the installed Memory database and the other Alphy stores intact. An upgrade must verify every migrated row before commit. Fail closed on an unknown schema or unavailable key.
+- Use the trusted host and a scoped `MemoryAccess` for reads. Apply space, area, entity and purpose checks before ranking. Check current revisions again at the point of use.
+- Require an explicit save, an approved connector selection or a prior Automatic choice for the exact area of a new typed message. Default to Suggest. See [Remember from chat](docs/remember-from-chat.md). An inferred classification cannot schedule an action. A sync link cannot authorize model access.
+- Offer `search_memory` only for a new typed chat with explicit access. The phone owns the scope, provider identity and record selection. Keep the tool result out of general chat history, other tools and logs. See [Cloud memory](docs/cloud-memory.md).
+- Keep provider projections inside the one-reply boundary. Never route a private answer, raw source, local query or derived content into an unrelated provider, log, tool, course or automation.
+- Use synthetic profiles and a separate application ID for hardware tests. Preserve the installed app and its permissions. Record the base revision, changed file hashes, exact commands, expected outcomes and observed results.
+- Read [the Memory implementation record](docs/personal-memory.md) for storage, capability boundaries and repeatable Android workflows.

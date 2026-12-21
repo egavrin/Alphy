@@ -32,8 +32,10 @@ data class Message(val id: String, val role: String, val text: String, val creat
     val spoken: Boolean = false,
     /** The web search queries of this reply: a later search of the chat does not repeat them (Exa search spec, 7.2). */
     val searchQueries: List<String> = emptyList(),
-    /** Source references for an explicitly reviewed answer. Never serialize these for a provider. */
-    val memoryIds: List<String> = emptyList())
+    /** Local provenance for answers that used Memory. Never serialize these references for a provider. */
+    val memoryIds: List<String> = emptyList(),
+    val memoryRevisions: List<Long> = emptyList(),
+    val memoryProvider: String? = null)
 data class Conversation(val id: String, val title: String, val createdAt: Long, val updatedAt: Long, val draft: Draft = Draft(), val messages: List<Message> = emptyList(),
     val refinementTargetId: String? = null, val refinementDraft: Draft? = null) {
     val cardIds: List<String> get() = messages.mapNotNull { it.toolId }.distinct()
@@ -240,7 +242,11 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
         return Draft(json.getString("text"), decodeAttachments(json.getJSONArray("attachments")), json.getString("id"))
     }
     private fun JSONObject.putReply(message: Message): JSONObject {
-        if (message.memoryIds.isNotEmpty()) put("memoryIds", JSONArray(message.memoryIds))
+        if (message.memoryIds.isNotEmpty()) {
+            put("memoryIds", JSONArray(message.memoryIds))
+            message.memoryProvider?.let { put("memoryProvider", it) }
+        }
+        if (message.memoryRevisions.isNotEmpty()) put("memoryRevisions", JSONArray(message.memoryRevisions))
         if (message.provenance != MessageProvenance.MEMORY_DERIVED || message.text.isEmpty()) return put("text", message.text)
         val reference = message.id + ":" + message.memoryIds.joinToString(",")
         return put("text", "").put("protectedReply", protectedAnswers.sealOutput(reference, message.text))
@@ -282,6 +288,10 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
             } ?: MessageProvenance.UNKNOWN,
             screenContext = it.optJSONObject("screenContext")?.let(ScreenContext::fromJson), spoken = it.optBoolean("spoken"),
             memoryIds = it.memoryIds(),
+            memoryProvider = it.opt("memoryProvider") as? String,
+            memoryRevisions = it.optJSONArray("memoryRevisions")?.let { revisions ->
+                List(revisions.length()) { index -> revisions.getLong(index) }
+            }.orEmpty(),
             searchQueries = it.optJSONArray("searchQueries")?.let { queries -> List(queries.length()) { index -> queries.optString(index) }.filter(String::isNotEmpty) }.orEmpty()) } } },
             j.opt("refinementTargetId") as? String, j.optJSONObject("refinementDraft")?.let(::decodeDraft))
 }

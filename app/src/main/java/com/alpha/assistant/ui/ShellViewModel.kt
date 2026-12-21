@@ -134,6 +134,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
@@ -542,6 +543,83 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     /** The walk of the listener of «Кто слушает», by which the answer step checks a spoken answer with no screen (G9). */
     private fun tellingWalk() = AppFilePrompt.load(getApplication()).walk(voice.settings.listener.key)
 
+    internal data class VoiceConsent(val generation: Long, val identity: String)
+
+    @Volatile private var voiceConsentGeneration = 0L
+    @Volatile private var changingVoiceAccount = false
+    private var observedVoiceIdentity by mutableStateOf(keys.consentIdentity())
+    private val voiceHelpers = LinkedHashMap<Job, CloudSession>()
+    private val voiceConsentObserver = keys.observeConsent { viewModelScope.launch { voiceAccountChanged() } }
+
+    internal fun voiceConsent(): VoiceConsent? {
+        if (changingVoiceAccount || keys.provider() != AiProvider.OPENAI) return null
+        return keys.consentIdentity()?.let { VoiceConsent(voiceConsentGeneration, it) }
+    }
+
+    internal fun hasVoiceConsent(consent: VoiceConsent): Boolean =
+        !changingVoiceAccount && consent.generation == voiceConsentGeneration &&
+            consent.identity == keys.consentIdentity() && keys.provider() == AiProvider.OPENAI
+
+    private suspend fun voiceHelperKey(consent: VoiceConsent): String? {
+        if (!hasVoiceConsent(consent)) return null
+        val account = withContext(Dispatchers.IO) { keys.account().getOrNull() }
+        return account?.takeIf { it.provider == AiProvider.OPENAI && hasVoiceConsent(consent) }?.key
+    }
+
+    private suspend fun <T> withVoiceHelper(consent: VoiceConsent, priority: Boolean = false, block: suspend (CloudSession) -> T): T? =
+        coroutineScope {
+            if (!hasVoiceConsent(consent)) return@coroutineScope null
+            val job = checkNotNull(currentCoroutineContext()[Job])
+            val session = CloudSession(priority).apply {
+                beforeHttp = {
+                    if (!hasVoiceConsent(consent)) throw CancellationException("Voice helper consent changed")
+                }
+            }
+            voiceHelpers[job] = session
+            val disconnect = launch(Dispatchers.Unconfined, start = CoroutineStart.UNDISPATCHED) {
+                try { awaitCancellation() } finally { session.cancel() }
+            }
+            try {
+                block(session).takeIf { hasVoiceConsent(consent) }
+            } finally {
+                disconnect.cancel()
+                voiceHelpers.remove(job)
+            }
+        }
+
+    private fun invalidateVoiceHelpers() {
+        voiceConsentGeneration++
+        val work = voiceHelpers.toMap()
+        work.forEach { (job, session) -> session.cancel(); job.cancel() }
+        liveBridge?.invalidateVoiceHelpers()
+        active?.let { request ->
+            request.early?.takeUnless { it.kept }?.let { early ->
+                early.job?.cancel()
+                early.record?.let { record -> liveBridge?.earlyLeft(request.assistantId, record.id, early.before) }
+            }
+        }
+    }
+
+    private fun voiceAccountChanged() {
+        val identity = keys.consentIdentity()
+        if (identity == observedVoiceIdentity) return
+        observedVoiceIdentity = identity
+        memoryStore.revokeApprovals()
+        cancelMemoryRequests()
+        invalidateVoiceHelpers()
+        liveBridge?.accountChanged(keys.provider())
+    }
+
+    private fun beginVoiceAccountChange() {
+        changingVoiceAccount = true
+        invalidateVoiceHelpers()
+    }
+
+    private fun finishVoiceAccountChange() {
+        voiceAccountChanged()
+        changingVoiceAccount = false
+    }
+
     /**
      * I1, I2, C3: starts the idea call when the turn of the person ends (fix list 1), beside the routing step or the voice, so the ideas are ready
      * when the voice ends its answer. The call gets the earlier spoken turns, the [words] of the person, the [topic] on the stage, the interest
@@ -551,27 +629,34 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * with its ready entry ([NextCandidates.bind]): the entry of its liked topic, else the nearest of the first views that the search finds for
      * it, each only when the entry shows what the idea promises, else null. A failure or a late call gives no ideas.
      */
-    internal fun startIdeas(words: String, topic: String?, lastQuestion: Boolean, since: Long): Deferred<List<Pair<NextIdeas.Idea, String?>>> {
+    internal fun startIdeas(words: String, topic: String?, lastQuestion: Boolean, since: Long,
+        consent: VoiceConsent? = voiceConsent()): Deferred<List<Pair<NextIdeas.Idea, String?>>> {
+        if (consent == null) return CompletableDeferred(emptyList())
         // The turns before this one: the turn of the person is not in the chat yet.
         val before = ChatToolReply.spokenContext(snapshot.selected?.messages.orEmpty()).takeLast(IDEA_TURNS)
         val started = android.os.SystemClock.elapsedRealtime()
         return viewModelScope.async {
             try {
                 withTimeoutOrNull(IDEAS_MS) {
-                    val events = interests.events()
-                    val now = interests.clock()
-                    val language = if (words.any { Character.UnicodeBlock.of(it) == Character.UnicodeBlock.CYRILLIC }) "ru" else "en"
-                    val base = withContext(Dispatchers.IO) { ContentBase.get(getApplication()) }
-                    val search = LibrarySearch.get(getApplication())
-                    val interest = Interests.strongest(events, now, INTEREST_SOURCES)
-                        .flatMap { event -> search.found(event.text, scenes = true).views.take(INTEREST_SOURCES).map { it.id } }
-                    val liked = NextCandidates.liked(base, interest, language, viewEntry(stageToolId), offered(events, since), Interests.seen(events, now),
-                        INTEREST_SOURCES)
-                    val key = withContext(Dispatchers.IO) { keys.cloudKey(getApplication()) }
-                    val telling = withContext(Dispatchers.IO) { telling() }
-                    val request = NextIdeas.request(before + CloudTurn("user", words.trim()), topic, Interests.lines(events, now), liked.map { it.second }, telling)
-                    NextIdeas.parse(NextIdeas.ask(key, request, CloudSession(priority = true)), lastQuestion, liked.size).map { idea ->
-                        idea to NextCandidates.bind(getApplication(), base, search, idea, liked.getOrNull(idea.liked - 1)?.first, language)
+                    withVoiceHelper(consent, priority = true) { session ->
+                        val events = interests.events()
+                        val now = interests.clock()
+                        val language = if (words.any { Character.UnicodeBlock.of(it) == Character.UnicodeBlock.CYRILLIC }) "ru" else "en"
+                        val base = withContext(Dispatchers.IO) { ContentBase.get(getApplication()) }
+                        val search = LibrarySearch.get(getApplication())
+                        val interest = Interests.strongest(events, now, INTEREST_SOURCES)
+                            .flatMap { event -> search.found(event.text, scenes = true).views.take(INTEREST_SOURCES).map { it.id } }
+                        val liked = NextCandidates.liked(base, interest, language, viewEntry(stageToolId), offered(events, since), Interests.seen(events, now),
+                            INTEREST_SOURCES)
+                        val telling = withContext(Dispatchers.IO) { telling() }
+                        val request = NextIdeas.request(before + CloudTurn("user", words.trim()), topic, Interests.lines(events, now), liked.map { it.second }, telling)
+                        val key = voiceHelperKey(consent) ?: return@withVoiceHelper emptyList()
+                        val reply = NextIdeas.ask(key, request, session)
+                        currentCoroutineContext().ensureActive()
+                        if (!hasVoiceConsent(consent)) return@withVoiceHelper emptyList()
+                        NextIdeas.parse(reply, lastQuestion, liked.size).map { idea ->
+                            idea to NextCandidates.bind(getApplication(), base, search, idea, liked.getOrNull(idea.liked - 1)?.first, language)
+                        }
                     }
                 }.orEmpty().also { android.util.Log.i("AlphyNext", "ideas ${it.size} in ${android.os.SystemClock.elapsedRealtime() - started} ms") }
             } catch (cancel: CancellationException) {
@@ -592,25 +677,31 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * start of the talk, whose offers are no candidates. Empty for no offer: an empty list makes no call (D2), and a failed or late call gives none.
      */
     internal suspend fun nextOffer(words: String, ideas: Deferred<List<Pair<NextIdeas.Idea, String?>>>?, since: Long,
-        links: List<Candidate> = emptyList()): List<Candidate> = try {
-        val stage = stageToolId
-        val events = interests.events()
-        // A7: after a walk of the Content Store, the links of its last subject are the candidates, and the ideas are not read.
-        val found = if (links.isNotEmpty()) emptyList() else withTimeoutOrNull(IDEAS_WAIT_MS) { ideas?.await() }.orEmpty()
-        val candidates = links.ifEmpty { NextCandidates.build(found, viewEntry(stage), offered(events, since), Interests.seen(events, interests.clock())) }
-        android.util.Log.i("AlphyNext", "next step: ideas ${found.size}, candidates ${candidates.size}")
-        if (candidates.isEmpty()) emptyList() else {
-            val topic = stage?.let { id -> tools.tools.find { it.id == id } }?.let { ShownScreen.of(it)?.title }
-            val input = NextStepDecider.input(words, topic, Interests.rhythm(events).map { it.name.lowercase() }, NextCandidates.lines(candidates))
-            val key = withContext(Dispatchers.IO) { keys.cloudKey(getApplication()) }
-            val picks = withTimeoutOrNull(NextStepDecider.WAIT_MS) { NextStepDecider.decide(key, input, candidates.map { it.id }, CloudSession()) }.orEmpty()
-            picks.mapNotNull { id -> candidates.find { it.id == id } }
+        links: List<Candidate> = emptyList(), consent: VoiceConsent? = voiceConsent()): List<Candidate> {
+        if (consent == null) return emptyList()
+        return try {
+            withVoiceHelper(consent) { session ->
+                val stage = stageToolId
+                val events = interests.events()
+                // A7: after a walk of the Content Store, the links of its last subject are the candidates, and the ideas are not read.
+                val found = if (links.isNotEmpty()) emptyList() else withTimeoutOrNull(IDEAS_WAIT_MS) { ideas?.await() }.orEmpty()
+                val candidates = links.ifEmpty { NextCandidates.build(found, viewEntry(stage), offered(events, since), Interests.seen(events, interests.clock())) }
+                android.util.Log.i("AlphyNext", "next step: ideas ${found.size}, candidates ${candidates.size}")
+                if (candidates.isEmpty()) return@withVoiceHelper emptyList()
+                val topic = stage?.let { id -> tools.tools.find { it.id == id } }?.let { ShownScreen.of(it)?.title }
+                val input = NextStepDecider.input(words, topic, Interests.rhythm(events).map { it.name.lowercase() }, NextCandidates.lines(candidates))
+                val key = voiceHelperKey(consent) ?: return@withVoiceHelper emptyList()
+                val picks = withTimeoutOrNull(NextStepDecider.WAIT_MS) {
+                    NextStepDecider.decide(key, input, candidates.map { it.id }, session)
+                }.orEmpty()
+                picks.mapNotNull { id -> candidates.find { it.id == id } }
+            }.orEmpty()
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (failure: Exception) {
+            android.util.Log.w("AlphyNext", "next step failed: ${(failure as? CloudFailure)?.code ?: failure.javaClass.simpleName}")
+            emptyList()
         }
-    } catch (cancel: CancellationException) {
-        throw cancel
-    } catch (failure: Exception) {
-        android.util.Log.w("AlphyNext", "next step failed: ${(failure as? CloudFailure)?.code ?: failure.javaClass.simpleName}")
-        emptyList()
     }
 
     /** The hint [sentence] ends the answer [messageId] in the chat too, so the routing step of the next turn reads what the voice offered. */
@@ -752,8 +843,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * the walk tells (the telling rules of «Кто слушает», with the stored texts as the only facts): an item that is due before its batch
      * came is said with its stored text. False for a late or failed pack, no subject, or a failed first view: the present screen path runs.
      */
-    private suspend fun storeAnswer(request: Active, question: String, messageId: String, view: String, key: String, early: ToolRecord?,
-        follow: FollowDecision.Screen?, provenance: MessageProvenance,
+    private suspend fun storeAnswer(request: Active, question: String, messageId: String, view: String, key: String, early: EarlyView?,
+        follow: FollowDecision.Screen?, provenance: MessageProvenance, voiceConsent: VoiceConsent?,
         // The message keeps no generating status (the voice would say its wait line), so the view commits while the request is active.
         canCommit: () -> Boolean): Boolean {
         fun no(reason: String) = false.also { android.util.Log.i("AlphyStore", "$view: present path, $reason") }
@@ -780,14 +871,16 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         // A hand-off keeps no generating status (the voice would say its wait line). A follow message is complete from its start, so the
         // bridge reads its end only after a generating status, as for each other follow screen.
         if (follow != null) updateMessage(request, messageId, persist = false) { it.copy(status = "generating") }
-        var viewMs = 0L
-        val opened = viewModelScope.async {
-            (early ?: try { openStoreView(pack, firstId, language, request.conversationId, canCommit).also { bridge.showScene(messageId, it.id) } }
-                catch (cancel: CancellationException) { throw cancel }
-                catch (failure: Exception) { android.util.Log.w("AlphyStore", "$firstId: view ${(failure as? StoreFailure)?.kind ?: failure.javaClass.simpleName}", failure); null })
-                .also { viewMs = android.os.SystemClock.elapsedRealtime() - request.startedAt }
+        val earlyRecord = early?.takeIf { hasVoiceConsent(it.consent) }?.record
+        val record = earlyRecord ?: try {
+            openStoreView(pack, firstId, language, request.conversationId, canCommit).also { bridge.showScene(messageId, it.id) }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (failure: Exception) {
+            android.util.Log.w("AlphyStore", "$firstId: view ${(failure as? StoreFailure)?.kind ?: failure.javaClass.simpleName}", failure)
+            return no("the first view failed")
         }
-        val record = opened.await() ?: return no("the first view failed")
+        val viewMs = android.os.SystemClock.elapsedRealtime() - request.startedAt
         val walkItems = items
         val mode = if (route != null) "lesson" else "live"
         val subjects = walkItems.map { it.subject }.distinct()
@@ -804,7 +897,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         walk.views[firstId] = record.id
         android.util.Log.i("AlphyStore", "walk of ${subjects.joinToString()} mode=$mode items=${walkItems.size} active=${isActive(request)}")
         if (!isActive(request)) return true
-        bridge.storeStarted(walk)
+        if (earlyRecord != null) checkNotNull(early).kept = true
+        bridge.storeStarted(walk, voiceConsent)
         updateMessage(request, messageId) {
             it.copy(text = walkItems.joinToString(" ") { item -> item.sentence }, status = "complete", toolId = record.id, toolRevision = record.revision,
                 provenance = provenance)
@@ -844,7 +938,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         // A7: a subject of a link of the Content Store opens from a new pack request for its title.
         val line = storeTitles[view] ?: ContentBase.get(getApplication()).entry(view)?.let { LibraryEntry.of(it).line }.orEmpty()
         requests.addLast(QueuedRequest(pair.conversationId, pair.assistantId, snapshot.draft, saved, voice = true,
-            follow = FollowDecision.Screen(line.ifBlank { view }, view = view, language = language)))
+            follow = FollowDecision.Screen(line.ifBlank { view }, view = view, language = language), voiceConsent = voiceConsent()))
         dispatchNext()
         return pair.assistantId
     }
@@ -1124,10 +1218,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     }
 
     /** The quiet screen of a follow call: the pair persists, and its assistant message builds a scene with no routing call. Null when the queue is full. */
-    internal fun followScreen(pair: SpokenPair, decision: FollowDecision.Screen): String? {
+    internal fun followScreen(pair: SpokenPair, decision: FollowDecision.Screen, consent: VoiceConsent?): String? {
         if (!queueHasRoom()) return null
         val saved = persistSpokenPair(pair)
-        requests.addLast(QueuedRequest(pair.conversationId, pair.assistantId, snapshot.draft, saved, voice = true, follow = decision))
+        requests.addLast(QueuedRequest(pair.conversationId, pair.assistantId, snapshot.draft, saved, voice = true, follow = decision, voiceConsent = consent))
         followScreenId = pair.assistantId
         dispatchNext()
         return pair.assistantId
@@ -1323,6 +1417,17 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
 
     internal fun resumeChatCourse(id: String) = openChatCourse(id, CourseEntryDestination.REACHED_SLIDE)
 
+    /** Only the selected course ID crosses this boundary. Opening Learning never requests a generated lesson. */
+    internal fun openLearningCourse(id: String) {
+        val page = memoryPage
+        if (page.space.id != com.alpha.assistant.memory.SELF || page.temporary ||
+            page.area != com.alpha.assistant.memory.MemoryArea.LEARNING || page.busy) return
+        val request = CourseEntryRequest(UUID.randomUUID().toString(), id, CourseEntryDestination.REACHED_SLIDE,
+            exitToHostOnBack = true, autoPrepare = false)
+        courseEntry = ShellCourseEntry(request, inChat = false)
+        queueSurface(ShellDestination.Courses)
+    }
+
     internal fun openChatCourseOutline(courseId: String, refine: Boolean = false) =
         openChatCourse(courseId, CourseEntryDestination.OUTLINE, refine)
 
@@ -1494,12 +1599,45 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         application,
         if (store.databaseName == "alpha.db") "alpha-memory.db" else "${store.databaseName}-memory.db",
     )
-    internal val memoryPage = MemoryPageState(memoryStore, viewModelScope, ::closeComposer, ::retireMemoryReplies)
+    private fun memoryRecipient(): com.alpha.assistant.memory.MemoryRecipient? {
+        val provider = accountProvider ?: return null
+        val identity = keys.consentIdentity()?.takeIf { it == observedVoiceIdentity } ?: return null
+        return if (keys.provider() == provider) com.alpha.assistant.memory.MemoryRecipient(provider, identity) else null
+    }
+    internal val memoryPage = MemoryPageState(memoryStore, viewModelScope, ::closeComposer, ::retireMemoryReplies,
+        ::cancelMemoryRequests, ::memoryRecipient)
     internal var memoryReview by mutableStateOf<MemoryReview?>(null)
         private set
     private var reviewJob: Job? = null
+    private val sourceDeadlines = mutableMapOf<String, Long>()
+    private var expiryJob: Job? = null
 
-    internal val canReviewMemory get() = !liveVoice.active && accountProvider != null && snapshot.draft.text.isNotBlank() &&
+    /** One timer for the next visible or stored reference. Recheck wall time after the device resumes. */
+    internal fun checkMemoryDeadlines() {
+        memoryPage.checkTime()
+        expiryJob?.cancel()
+        val at = sourceDeadlines.values.minOrNull() ?: return
+        expiryJob = viewModelScope.launch {
+            while (true) {
+                val remaining = at - System.currentTimeMillis()
+                if (remaining <= 0) break
+                delay(remaining)
+            }
+            expiryJob = null
+            val expired = sourceDeadlines.filterValues { it <= System.currentTimeMillis() }.keys
+            sourceDeadlines.keys.removeAll(expired)
+            expired.forEach { retireMemoryReplies(it) }
+            checkMemoryDeadlines()
+        }
+    }
+
+    private fun trackMemorySources(deadlines: Map<String, Long>) {
+        if (deadlines.isEmpty()) return
+        sourceDeadlines.putAll(deadlines)
+        checkMemoryDeadlines()
+    }
+
+    internal val canReviewMemory get() = !memoryPage.temporary && memoryPage.space.id == com.alpha.assistant.memory.SELF && !liveVoice.active && accountProvider != null && snapshot.draft.text.isNotBlank() &&
         snapshot.draft.attachments.isEmpty() && snapshot.selected?.refinementTargetId == null && !attachmentBusy
 
     internal fun reviewMemory() {
@@ -1510,7 +1648,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         reviewJob = viewModelScope.launch {
             val result = try {
                 withContext(Dispatchers.IO) {
-                    val selection = memoryStore.selectForRequest(review.draft.text, MemoryPurpose.CHAT_ANSWER)
+                    val selection = memoryStore.selectCloudRecords(review.draft.text,
+                        com.alpha.assistant.memory.MemoryRecipient(review.provider, review.credential), tool = false)
                     val records = memoryStore.withRequestFacts(selection, MemoryPurpose.CHAT_ANSWER, MemoryProvenance.CLEAN) { it.texts }
                     review.copy(loading = false, selection = selection, texts = records)
                 }
@@ -1519,40 +1658,147 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             } catch (_: Exception) {
                 review.copy(loading = false)
             }
-            if (memoryReview === review) memoryReview = result
+            if (memoryReview !== review) return@launch
+            memoryReview = result
+            result.selection?.deadlines?.values?.minOrNull()?.let { at ->
+                delay((at - System.currentTimeMillis()).coerceAtLeast(0))
+                if (memoryReview === result) {
+                    memoryReview = null
+                    requestError = text(R.string.res_review_changed)
+                }
+            }
         }
     }
 
     internal fun dismissMemoryReview() {
         reviewJob?.cancel()
         reviewJob = null
+        val review = memoryReview
         memoryReview = null
+        if (review?.requested?.complete(null) == true && review.replyId == active?.assistantId) cancelRequest()
     }
 
-    internal fun sendReviewedMemory() {
+    /** The tool can pause its own reply only. The draft of a later turn is never part of this grant. */
+    private suspend fun reviewToolRecords(
+        request: Active, question: String, account: com.alpha.assistant.memory.MemoryRecipient,
+        selection: com.alpha.assistant.memory.MemoryRequestSelection, texts: List<String>,
+    ): Set<String>? = withContext(Dispatchers.Main.immediate) {
+        if (!isActive(request) || snapshot.selectedId != request.conversationId || memoryReview != null ||
+            memoryRecipient() != account || memoryPage.temporary || memoryPage.space.id != com.alpha.assistant.memory.SELF)
+            return@withContext null
+        val response = CompletableDeferred<Set<String>?>()
+        val review = MemoryReview(Draft(question), request.conversationId, account.provider, account.generation,
+            loading = false, selection = selection, texts = texts, requested = response, replyId = request.assistantId)
+        memoryReview = review
+        try {
+            response.await()
+        } finally {
+            if (memoryReview === review) memoryReview = null
+        }
+    }
+
+    /** Commit the question, source revisions and private reply classification before HTTP admission. */
+    private suspend fun bindToolRecords(
+        request: Active, userId: String, account: com.alpha.assistant.memory.MemoryRecipient,
+        grant: com.alpha.assistant.memory.MemoryGrant,
+    ) = withContext(Dispatchers.Main.immediate) {
+        if (!isActive(request) || snapshot.selectedId != request.conversationId || memoryRecipient() != account ||
+            memoryPage.temporary || memoryPage.space.id != com.alpha.assistant.memory.SELF) {
+            grant.revoke()
+            throw com.alpha.assistant.memory.MemoryRequestInvalidatedException()
+        }
+        val selection = grant.selection
+        val chat = snapshot.selected ?: throw CancellationException()
+        check(chat.messages.any { it.id == userId } && chat.messages.any { it.id == request.assistantId && it.replyTo == userId })
+        val updated = chat.copy(
+            title = if (chat.messages.firstOrNull()?.id == userId) text(R.string.res_memory) else chat.title,
+            messages = chat.messages.map { message ->
+                when (message.id) {
+                    userId -> message.copy(provenance = MessageProvenance.MEMORY_DERIVED)
+                    request.assistantId -> message.copy(provenance = MessageProvenance.MEMORY_DERIVED,
+                        memoryIds = selection.recordIds, memoryRevisions = selection.recordIds.map(selection.revisions::getValue),
+                        memoryProvider = account.provider.displayName)
+                    else -> message
+                }
+            })
+        replace(updated)
+        trackMemorySources(selection.deadlines)
+        if (!persist { store.updateConversation(updated) }.await() || !isActive(request)) {
+            grant.revoke()
+            throw CloudFailure("storage", "Cannot save private source references.")
+        }
+    }
+
+    internal fun leaveMemorySession() {
+        memoryStore.revokeApprovals()
+        cancelMemoryReplies()
+    }
+
+    internal fun sendReviewedMemory(keep: Set<String>? = null) {
         val review = memoryReview ?: return
-        val selection = review.selection?.takeIf { review.texts.isNotEmpty() } ?: return
+        val candidates = review.selection?.takeIf { review.texts.isNotEmpty() } ?: return
+        if (keep != null && (keep.isEmpty() || !candidates.recordIds.containsAll(keep))) return
+        if (review.requested != null) {
+            if (review.replyId != active?.assistantId || review.chatId != snapshot.selectedId ||
+                review.provider != accountProvider || review.credential != keys.consentIdentity() ||
+                memoryPage.temporary || memoryPage.space.id != com.alpha.assistant.memory.SELF) {
+                dismissMemoryReview()
+                requestError = text(R.string.res_review_changed)
+                return
+            }
+            memoryReview = null
+            review.requested.complete(keep ?: candidates.recordIds.toSet())
+            return
+        }
         dismissMemoryReview()
         if (!canReviewMemory || review.draft != snapshot.draft || review.chatId != snapshot.selectedId ||
             review.provider != accountProvider || review.credential != keys.consentIdentity()) {
             requestError = text(R.string.res_review_changed)
             return
         }
-        submitDraft(review.draft, search = false, reviewed = ApprovedRecords(selection, review.credential))
+        val grant = try {
+            val selection = if (keep == null) candidates else memoryStore.narrow(candidates, keep)
+            memoryStore.approve(selection, review.draft.text, review.provider.id, review.credential)
+        } catch (_: com.alpha.assistant.memory.MemoryRequestInvalidatedException) {
+            requestError = text(R.string.res_review_changed)
+            return
+        }
+        submitDraft(review.draft, search = false, reviewed = ApprovedRecords(grant, review.credential))
+    }
+
+    private fun cancelMemoryRequests() {
+        if (phoneAgent.isInitialized()) agent.revokeMemoryAccess()
+        cancelMemoryReplies()
+    }
+
+    private fun cancelMemoryReplies() {
+        dismissMemoryReview()
+        if (active?.memorySearch?.inUse == true) cancelRequest()
+        val pending = snapshot.conversations.flatMap { it.messages }.filter {
+            it.memoryIds.isNotEmpty() && it.status in unfinishedStatuses
+        }.map { it.id }
+        pending.forEach { cancelRequest(it) }
+    }
+
+    internal fun openMemoryAgenda() {
+        if (!memoryPage.canOpenEditor) return
+        if (memoryPage.space.id != com.alpha.assistant.memory.SELF)
+            memoryPage.selectSpace(com.alpha.assistant.memory.MemorySpace.owner)
+        else memoryPage.showArea(null)
+        memoryPage.showPanel(com.alpha.assistant.memory.MemoryPanel.UPCOMING)
+        queueSurface(ShellDestination.Memory)
     }
 
     internal fun openMemoryRecord(id: String) {
-        memoryPage.endQuestion()
-        memoryPage.query = ""
-        memoryPage.filter = null
-        memoryPage.selectedId = id
+        memoryPage.openOwnerRecord(id)
         queueSurface(ShellDestination.Memory)
     }
 
     private fun Message.withoutDeletedSource() = copy(text = "", status = "complete", error = "", errorCode = "memory_removed",
-        sources = emptyList(), searchQueries = emptyList(), memoryIds = emptyList(), provenance = MessageProvenance.MEMORY_DERIVED)
+        sources = emptyList(), searchQueries = emptyList(), memoryIds = emptyList(), memoryRevisions = emptyList(), memoryProvider = null, provenance = MessageProvenance.MEMORY_DERIVED)
 
     private suspend fun retireMemoryReplies(id: String): Boolean {
+        sourceDeadlines.remove(id)
         dismissMemoryReview()
         snapshot.conversations.flatMap { it.messages }.filter { id in it.memoryIds && it.status in unfinishedStatuses }
             .forEach { cancelRequest(it.id) }
@@ -1561,7 +1807,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             val updated = chat.copy(messages = chat.messages.map { message ->
                 if (id !in message.memoryIds) message
                 else if (message.provenance == MessageProvenance.MEMORY_DERIVED) message.withoutDeletedSource()
-                else message.copy(memoryIds = emptyList())
+                else message.copy(memoryIds = emptyList(), memoryRevisions = emptyList())
             })
             replace(updated)
             persist { store.updateConversation(updated) }
@@ -1582,6 +1828,13 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         AgentConversation(application, viewModelScope, database, provider, memoryStore, ToolStore(application, toolsDatabase),
             getKey = { keys.cloudKey(application) }, selectedChat = { snapshot.selectedId }, expectScreen = { expectAlphyScreen() },
             clearApproval = { liveBridge?.clearApproval() }, closeComposer = ::closeComposer,
+            onMemorySaved = { corrected ->
+                if (corrected != null) {
+                    memoryPage.endQuestion()
+                    retireMemoryReplies(corrected)
+                }
+                if (memoryPage.facts != null) memoryPage.refresh()
+            },
             onClosed = { plan ->
                 plan.messageId?.let { id ->
                     updateManualCard(plan.conversationId, id) { it.copy(text = plan.closedMessage(application)) }
@@ -1735,13 +1988,17 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         /** A5: the checked pack of the Content Store for this request, its start, and its time, beside the routing call. */
         var pack: Deferred<Pair<StorePack, PackCheck.Dropped>?>? = null, var packStart: Long = 0L, var packMs: Long? = null,
         /** The start of the request: the times of the store record count from it (A9). */
-        val startedAt: Long = android.os.SystemClock.elapsedRealtime())
+        val startedAt: Long = android.os.SystemClock.elapsedRealtime(),
+        var memorySearch: com.alpha.assistant.cloud.CloudMemorySearch? = null)
     private var active: Active? = null
     /** [voice]: a spoken request of the voice mode. A retry is not spoken. [voiceTarget]: the stage app when the person spoke (plan D, Dc1). */
     private data class QueuedRequest(val conversationId: String, val assistantId: String, val originDraft: Draft,
         val saved: CompletableDeferred<Boolean>, val voice: Boolean = false, val voiceTarget: String? = null,
         /** The quiet screen of a follow call (plan "one scene", decision 19): no routing call, and the message keeps the voice words. */
-        val follow: FollowDecision.Screen? = null, val reviewed: ApprovedRecords? = null)
+        val follow: FollowDecision.Screen? = null, val reviewed: ApprovedRecords? = null,
+        val voiceConsent: VoiceConsent? = null,
+        val suggestion: com.alpha.assistant.memory.SuggestionTurn? = null,
+        val memoryAccount: com.alpha.assistant.memory.MemoryRecipient? = null, val memoryEpoch: Long = -1, val memoryPolicy: String = "")
     private class ChooseRefinement(val choices: List<RefinementChoice>) : Exception()
     private val requests = ArrayDeque<QueuedRequest>()
     private var queueOrder = 0L
@@ -1915,17 +2172,21 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 val loaded = withContext(Dispatchers.IO) { store.load() }
                 agent.prepareHistory()
                 // Finish a deletion interrupted between committing the record and updating chat history.
-                val sourceIds = if (loaded.conversations.any { chat -> chat.messages.any { it.memoryIds.isNotEmpty() } }) {
-                    withContext(Dispatchers.IO) {
-                        runCatching { memoryStore.recordIds() }.getOrNull()
-                    }
-                } else null
+                val sources = withContext(Dispatchers.IO) {
+                    val ids = loaded.conversations.flatMap { chat -> chat.messages.flatMap { it.memoryIds } }.toSet()
+                    memoryStore.replySources(ids)
+                }
+                sourceDeadlines.clear()
+                sourceDeadlines.putAll(sources.mapNotNull { (id, info) -> info.validUntil?.let { id to it } })
                 val recovered = loaded.copy(conversations = loaded.conversations.map { conversation ->
                     val interruptedUsers = conversation.messages.filter { it.status in unfinishedStatuses }.mapNotNull { it.replyTo }.toSet()
                     val manualReceipts = mutableListOf<Message>()
                     val messages = conversation.messages.mapNotNull { message ->
-                        if (sourceIds != null && message.provenance == MessageProvenance.MEMORY_DERIVED &&
-                            message.memoryIds.any { it !in sourceIds }) return@mapNotNull message.withoutDeletedSource()
+                        if (message.memoryIds.isNotEmpty() &&
+                            message.memoryIds.indices.any { index ->
+                                val actual = sources[message.memoryIds[index]]?.revision
+                                actual == null || (message.memoryRevisions.isNotEmpty() && actual != message.memoryRevisions.getOrNull(index))
+                            }) return@mapNotNull message.withoutDeletedSource()
                         val manual = message.toolOperationId?.let { manualCardId(it) == message.id } == true
                         var recoveryUnavailable = false
                         val recover = message.status == "generating" || (message.status == "interrupted" && message.errorCode == "tool_storage")
@@ -1954,6 +2215,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             }
             result.onSuccess {
                 snapshot = it
+                memoryPage.suggestions.restore(it.conversations.mapTo(mutableSetOf()) { chat -> chat.id })
+                checkMemoryDeadlines()
                 queueOrder = it.conversations.maxOfOrNull { chat -> chat.messages.maxOfOrNull { message -> message.queueOrder ?: 0L } ?: 0L } ?: 0L
             }
             loadFailed = result.isFailure
@@ -2002,6 +2265,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         pendingChatEntry = null
         historyTarget = null
         if (id != snapshot.selectedId) {
+            if (memoryReview != null) dismissMemoryReview()
+            if (active?.memorySearch?.inUse == true) cancelRequest()
             dismissAutomationSetup()
             leaveCourseChat()
             if (active?.weatherDraft != null) cancelRequest()
@@ -2071,6 +2336,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             endLiveVoice()
         }
         deletedConversationIds += id
+        memoryPage.suggestions.forgetChat(id)
         snapshot = snapshot.copy(conversations = snapshot.conversations.filterNot { it.id == id },
             selectedId = snapshot.selectedId.takeUnless { it == id })
         writes.trySend {
@@ -2525,12 +2791,13 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     }
 
     fun send(search: Boolean = true) {
-        submitDraft(snapshot.draft, search)
+        // Only a new turn from the regular chat composer can offer the on-device search tool.
+        submitDraft(snapshot.draft, search, typedChat = true)
     }
 
     /** Returns the assistant message id, or null when the request is not sent. [spoken]: a spoken request of the voice mode. */
     internal fun submitDraft(draft: Draft, search: Boolean, screenContext: ScreenContext? = null, spoken: Boolean = false,
-        reviewed: ApprovedRecords? = null): String? {
+        reviewed: ApprovedRecords? = null, typedChat: Boolean = false): String? {
         if (loading || loadFailed || attachmentBusy || (draft.text.isBlank() && draft.attachments.isEmpty())) return null
         if (draft.text.length > MAX_CHAT_INPUT) {
             requestError = text(R.string.res_message_limit)
@@ -2541,17 +2808,22 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         requestError = null
         val now = System.currentTimeMillis()
         val user = Message(UUID.randomUUID().toString(), "user", draft.text.trim(), now, "pending", draft.attachments,
-            search = search, provenance = MessageProvenance.CLEAN, screenContext = screenContext)
+            search = search, provenance = if (reviewed == null) MessageProvenance.CLEAN else MessageProvenance.MEMORY_DERIVED,
+            screenContext = screenContext)
         val selected = snapshot.selected
         val explicitTarget = selected?.refinementTargetId
         val hostTarget = explicitTarget ?: selected?.let { cachedTarget(it) }
         val assistant = Message(UUID.randomUUID().toString(), "assistant", "", now, "queued", replyTo = user.id,
             search = search, queueOrder = ++queueOrder, hostTargetId = hostTarget, requiresRefinement = explicitTarget != null,
-            memoryIds = reviewed?.selection?.recordIds.orEmpty())
+            memoryIds = reviewed?.selection?.recordIds.orEmpty(),
+            memoryRevisions = reviewed?.selection?.revisions?.values?.toList().orEmpty(),
+            memoryProvider = if (reviewed == null) null else accountProvider?.displayName,
+            provenance = if (reviewed == null) MessageProvenance.UNKNOWN else MessageProvenance.MEMORY_DERIVED)
         // A spoken hand-off is not the composer draft, so the text that the user typed on the voice screen stays.
         val composer = draft.id == snapshot.draft.id
         val updated = if (selected == null) Conversation(UUID.randomUUID().toString(),
-            user.text.take(70).ifBlank { draft.attachments.first().name }, now, now, messages = listOf(user, assistant),
+            if (reviewed != null) text(R.string.res_memory) else user.text.take(70).ifBlank { draft.attachments.first().name },
+            now, now, messages = listOf(user, assistant),
             draft = if (composer) Draft() else snapshot.newDraft)
         else selected.copy(updatedAt = now, draft = if(explicitTarget == null && composer) Draft() else selected.draft,
             messages = selected.messages + listOf(user, assistant), refinementTargetId = null, refinementDraft = null)
@@ -2560,7 +2832,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         snapshot = snapshot.copy(selectedId = updated.id, newDraft = nextNewDraft)
         enqueue(updated, assistant, persist {
             if (selected == null) store.createFromNewDraft(updated, nextNewDraft) else store.updateConversation(updated)
-        }, spoken, reviewed)
+        }, spoken, reviewed, typedChat)
+        reviewed?.let { trackMemorySources(it.selection.deadlines) }
         return assistant.id
     }
     fun retry(messageId: String, search: Boolean = true) {
@@ -2581,6 +2854,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     private fun requeue(conversation: Conversation, message: Message) {
         val user = conversation.messages.find { it.id == message.replyTo } ?: return
         if (loading || loadFailed || !queueHasRoom()) return
+        if (user.provenance == MessageProvenance.MEMORY_DERIVED || message.memoryIds.isNotEmpty()) {
+            requestError = text(R.string.res_review_changed)
+            return
+        }
         if (user.text.length > MAX_CHAT_INPUT) { requestError = text(R.string.res_message_limit); return }
         requestError = null
         val assistant = message.copy(text = "", status = "queued", searchStatus = "", sources = emptyList(), searchQueries = emptyList(),
@@ -2597,7 +2874,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         enqueue(updated, assistant, persist { store.updateConversation(updated) })
     }
     private fun enqueue(conversation: Conversation, assistant: Message, saved: CompletableDeferred<Boolean>, spoken: Boolean = false,
-        reviewed: ApprovedRecords? = null) {
+        reviewed: ApprovedRecords? = null, typedChat: Boolean = false) {
         // A5: on the phone engine a newer spoken request cancels each older spoken one that has not started its screen, so it never waits
         // behind it. A GPT-Live delegation keeps its place: the voice model waits for the answer of each delegation id.
         if (spoken && liveVoice === phoneEngine) {
@@ -2607,7 +2884,18 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 cancelRequest(older.assistantId)
             }
         }
-        requests.addLast(QueuedRequest(conversation.id, assistant.id, snapshot.draft, saved, spoken, stageToolId.takeIf { spoken }, reviewed = reviewed))
+        val personal = typedChat && reviewed == null && !spoken && !assistant.requiresRefinement &&
+            !memoryPage.temporary && memoryPage.space.id == com.alpha.assistant.memory.SELF && !liveVoice.active
+        val turn = if (personal) conversation.messages.firstOrNull { it.id == assistant.replyTo && it.role == "user" &&
+            it.attachments.isEmpty() && it.screenContext == null && it.provenance == MessageProvenance.CLEAN }
+            ?.let { memoryPage.suggestions.turn(conversation.id,it.text) } else null
+        requests.addLast(QueuedRequest(conversation.id, assistant.id, snapshot.draft, saved, spoken, stageToolId.takeIf { spoken },
+            reviewed = reviewed, voiceConsent = if (spoken) voiceConsent() else null,
+            suggestion = turn,
+            memoryAccount = if (personal)
+                memoryRecipient()?.takeIf { memoryPage.cloudRules.accessFor(it) != com.alpha.assistant.memory.CloudMode.DEVICE }
+                else null,
+            memoryEpoch = memoryStore.approvalGeneration, memoryPolicy = memoryPage.cloudRules.version))
         dispatchNext()
     }
     private fun dispatchNext() {
@@ -2708,8 +2996,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     com.alpha.assistant.surfaces.AssistContext.requestText("",ordinaryAttachments)
                     ordinaryAttachments.singleOrNull { it.contextText != null }?.contextText.orEmpty()
                 } catch (_: Exception) { throw CloudFailure("context_text","Selected text must be one text attachment within 8,000 characters.") }
-                val before = conversation.messages.takeWhile { it.id != user.id }
-                val complete = before.filter { it.role == "assistant" && it.status == "complete" && it.refinementChoices.isEmpty() }.mapNotNull { answer ->
+                val before = if (next.reviewed != null) emptyList() else conversation.messages.takeWhile { it.id != user.id }
+                val complete = before.filter { it.role == "assistant" && it.status == "complete" && it.memoryIds.isEmpty() && it.refinementChoices.isEmpty() }.mapNotNull { answer ->
                     before.find { it.id == answer.replyTo && it.role == "user" }?.let { question -> question to answer }
                 }
                 fun questionText(question: Message): String {
@@ -2736,7 +3024,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 val cleanHistory = bounded(complete.filter { (question, answer) ->
                     question.provenance == MessageProvenance.CLEAN && answer.provenance == MessageProvenance.CLEAN
                 })
-                val inputProvenance = history.fold(MessageProvenance.CLEAN) { current, (question, answer) ->
+                val inputProvenance = if (next.reviewed != null) MessageProvenance.MEMORY_DERIVED else history.fold(MessageProvenance.CLEAN) { current, (question, answer) ->
                     current.combine(question.provenance).combine(answer.provenance)
                 }
                 val originalTurn = CloudTurn("user", user.text, images)
@@ -2749,7 +3037,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 var terminal: CloudEvent.RoundComplete? = null
                 var fragmentProvenance = inputProvenance
                 val draftChat = conversationId.takeIf {
-                    !assistant.requiresRefinement && user.attachments.isEmpty() && user.screenContext == null &&
+                    next.reviewed == null && !assistant.requiresRefinement && user.attachments.isEmpty() && user.screenContext == null &&
                         selectedText.isEmpty() && knownTools != null
                 }
                 val operationId = assistant.toolOperationId ?: assistant.id
@@ -2822,50 +3110,78 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 // A follow screen has its decision already, so it makes no routing call.
                 // F1, F2: beside the routing call, one direct question names a listed view, and an answer at ViewDecider.MIN or more opens it at once.
                 // F4: a failed, late, or low answer changes nothing.
-                if (talk != null && stored.isNotEmpty() && follow == null && talk.fastOpenAllowed()) request.early = EarlyView(talk.stageToolId).also { early ->
+                val consent = next.voiceConsent?.takeIf(::hasVoiceConsent)
+                if (consent != null && talk != null && stored.isNotEmpty() && follow == null && talk.fastOpenAllowed()) request.early = EarlyView(talk.stageToolId, consent).also { early ->
                     early.job = launch {
-                        val answer = try { ViewDecider.decide(key, user.text, stored, request.session) }
-                            catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { null }
-                        val view = answer?.takeIf { it.second >= ViewDecider.MIN && it.first in viewIds }?.first ?: return@launch
-                        if (early.routed || !isActive(request)) return@launch
-                        early.view = view
-                        val language = GenerationLanguage.identifyText(user.text) ?: scriptLanguage(user.text)
-                        val owner = { isActive(request) }
-                        try {
-                            // A5: a subject of the Content Store opens the view of its first step.
-                            if (view.startsWith(ChatToolReply.STORE)) storeFirstView(request, view, language, conversationId, owner)?.let { early.record = it }
-                            else if (withContext(Dispatchers.IO) { ContentBase.get(getApplication()).entry(view)?.optString("kind") } == LibraryFound.SCENE) {
-                                val record = tools.openStoredScene(view, language, conversationId, owner)
-                                early.record = record
-                                early.shown = CompletableDeferred<Boolean>().also { StoredScene.firstFrames[record.id] = it }
-                            } else tools.generateAutomatic(ChatToolReply.generationPrompt(user.text, "", "", emptyList(), host = dialogue()), null,
-                                conversationId, UUID.randomUUID().toString(), key, emptyList(), request.session, cancelRequest = {}, prepared = {},
-                                onPublicUpdate = {}, canCommit = owner, committed = { early.record = it },
-                                screen = ScreenRun(taken = "take(\"$view\", lang=\"$language\")\n"))
-                            early.record?.let { talk.showScene(assistant.id, it.id) }
-                        } catch (cancel: CancellationException) {
-                            throw cancel
-                        } catch (failure: Exception) {
-                            android.util.Log.w("AlphyStoredView", "$view: early ${(failure as? CloudFailure)?.code ?: failure.javaClass.simpleName}")
+                        withVoiceHelper(consent, priority = true) { session ->
+                            val earlyKey = voiceHelperKey(consent) ?: return@withVoiceHelper
+                            val answer = try { ViewDecider.decide(earlyKey, user.text, stored, session) }
+                                catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { null }
+                            val view = answer?.takeIf { it.second >= ViewDecider.MIN && it.first in viewIds }?.first ?: return@withVoiceHelper
+                            if (early.routed || !isActive(request) || !hasVoiceConsent(consent)) return@withVoiceHelper
+                            early.view = view
+                            val language = GenerationLanguage.identifyText(user.text) ?: scriptLanguage(user.text)
+                            val owner = { isActive(request) && hasVoiceConsent(consent) }
+                            try {
+                                // A5: a subject of the Content Store opens the view of its first step.
+                                if (view.startsWith(ChatToolReply.STORE)) storeFirstView(request, view, language, conversationId, owner)?.let { early.record = it }
+                                else if (withContext(Dispatchers.IO) { ContentBase.get(getApplication()).entry(view)?.optString("kind") } == LibraryFound.SCENE) {
+                                    if (!owner()) return@withVoiceHelper
+                                    val record = tools.openStoredScene(view, language, conversationId, owner)
+                                    early.record = record
+                                    early.shown = CompletableDeferred<Boolean>().also { StoredScene.firstFrames[record.id] = it }
+                                } else tools.generateAutomatic(ChatToolReply.generationPrompt(user.text, "", "", emptyList(), host = dialogue()), null,
+                                    conversationId, UUID.randomUUID().toString(), earlyKey, emptyList(), session, cancelRequest = {}, prepared = {},
+                                    onPublicUpdate = {}, canCommit = owner, committed = { early.record = it },
+                                    screen = ScreenRun(taken = "take(\"$view\", lang=\"$language\")\n"))
+                                early.record?.takeIf { owner() }?.let { talk.showScene(assistant.id, it.id) }
+                            } catch (cancel: CancellationException) {
+                                throw cancel
+                            } catch (failure: Exception) {
+                                android.util.Log.w("AlphyStoredView", "$view: early ${(failure as? CloudFailure)?.code ?: failure.javaClass.simpleName}")
+                            }
                         }
                     }
+                }
+                val candidate = next.memoryAccount?.takeIf {
+                    it == memoryRecipient() && isActive(request) && !memoryPage.temporary &&
+                        user.attachments.isEmpty() && user.screenContext == null && follow == null &&
+                        snapshot.selectedId == conversationId && user.text.isNotBlank() && !liveVoice.active
+                }
+                if (candidate != null) {
+                    val offer = withContext(Dispatchers.IO) { memoryStore.cloudOffer(user.text, candidate, next.memoryEpoch) }
+                    if (offer != null && offer.version == next.memoryPolicy) request.memorySearch = com.alpha.assistant.cloud.CloudMemorySearch(
+                        memoryStore, offer, keys::consentIdentity,
+                        review = { selection, texts -> reviewToolRecords(request, user.text, candidate, selection, texts) },
+                        bind = { grant -> bindToolRecords(request, user.id, candidate, grant) })
+                }
+                fun stillPresent() = snapshot.selectedId == conversationId && !liveVoice.active &&
+                    snapshot.conversations.find { it.id == conversationId }?.messages?.any {
+                        it.id == user.id && it.text == user.text && it.provenance == MessageProvenance.CLEAN
+                    } == true
+                val suggestion = next.suggestion?.takeIf {
+                    it.text == user.text && inputProvenance == MessageProvenance.CLEAN &&
+                        selectedText.isEmpty() && stillPresent() && memoryPage.suggestions.eligible(it)
                 }
                 if (follow == null) withContext(Dispatchers.IO) {
                     val cloudRequest = CloudRequest(turns(history) + originalTurn,assistant.search,toolInstructions,
                         chatDecision = true,selectedText = selectedText,weatherLocation = { resolveWeatherPlace(request) },
-                        validateOperation = ::validateOperation, allowCourseDecision = courseHost != null && !next.voice,
+                        validateOperation = ::validateOperation, allowCourseDecision = next.reviewed == null && courseHost != null && !next.voice,
                         voiceScreen = voiceScreen, shownScreen = shownScreen, views = views,
                         spokenContext = if (next.voice) ChatToolReply.spokenContext(before) else null, voice = voice.settings.liveVoice,
                         telling = if (next.voice) telling() else "", tellingWalk = if (next.voice) tellingWalk() else null,
                         allowChatImage = !assistant.requiresRefinement, chatImageEnabled = chatImageSelection != null,
                         decisionContext = ChatDecisionContext(originalTurn, turns(cleanHistory), toolInstructions, inputProvenance,
-                            if (next.reviewed == null) null else memoryStore, reviewedMemory = next.reviewed?.selection,
+                            if (next.reviewed == null) null else memoryStore, reviewedMemory = next.reviewed?.grant,
+                            currentConsent = if (next.reviewed == null) null else keys::consentIdentity,
+                            memorySearch = request.memorySearch,
+                            suggestMemory = suggestion?.account != null && suggestion.rules.cloud,
                             earlierQueries = before.filter { it.searchQueries.isNotEmpty() }.takeLast(2).flatMap { it.searchQueries },
                             shownUrls = before.flatMap { it.sources }.mapTo(HashSet()) { it.url.withoutFragment() }),
                         automationDraftChatId = draftChat, screenContext = user.screenContext, screenImages = screenImages,
-                        allowDevicePlan = !assistant.requiresRefinement, allowMemoryFact = !assistant.requiresRefinement,
-                        allowTestFix = !assistant.requiresRefinement && choices.isNotEmpty(),
-                        capabilityDiscovery = if (assistant.requiresRefinement) null else ({
+                        allowDevicePlan = next.reviewed == null && !assistant.requiresRefinement, allowMemoryFact = next.reviewed == null && !assistant.requiresRefinement,
+                        allowTestFix = next.reviewed == null && !assistant.requiresRefinement && choices.isNotEmpty(),
+                        capabilityDiscovery = if (next.reviewed != null || assistant.requiresRefinement) null else ({
                             com.alpha.assistant.capabilities.AndroidCapabilities(getApplication<Application>())
                                 .discover(com.alpha.assistant.capabilities.CapabilityCaller.PHONE)
                         }))
@@ -2921,12 +3237,14 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 if(!isActive(request)) return@launch
                 val completed = terminal ?: if (follow != null) CloudEvent.RoundComplete("", false, MessageProvenance.CLEAN)
                     else throw CloudFailure("incomplete","The reply has no completed answer. Retry the request.")
+                val privateReply = next.reviewed != null || request.memorySearch?.hasSources == true
                 val courseTopic = completed.courseTopic
                 val testFix = completed.testFix
                 val devicePlanSteps = completed.devicePlanSteps
                 val memoryFact = completed.memoryFact
                 val preparedActions = listOfNotNull(courseTopic, testFix, devicePlanSteps, completed.automationDraft, memoryFact)
                 if (preparedActions.isNotEmpty()) {
+                    if (privateReply) throw CloudFailure("memory_changed", "Private replies cannot request an action.")
                     stopEarlyPlan(request)
                     if (completed.text.isNotEmpty() || preparedActions.size != 1 || answerFragment.isNotEmpty() ||
                         completed.provenance != MessageProvenance.CLEAN) {
@@ -2999,9 +3317,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 } else routed
                 // The next step of a routing reply waits in the bridge until its answer is visible (next-step design 6).
                 request.decided = true
-                if (follow == null) liveBridge?.takeIf { liveVoice.active }?.decided(assistant.id, decoded, user.text)
+                if (follow == null && !privateReply) liveBridge?.takeIf { liveVoice.active }?.decided(assistant.id, decoded, user.text)
                 // F3: the routing step judges the early view. No screen: it leaves the stage now, and the stage shows the app before it again.
-                val earlyView = request.early?.takeIf { it.record != null }
+                val earlyView = request.early?.takeIf { it.record != null && hasVoiceConsent(it.consent) }
                 if (earlyView != null && !decoded.isScreen) liveBridge?.earlyLeft(assistant.id, checkNotNull(earlyView.record).id, earlyView.before)
                 // The early plan has no brief and no found facts, so only an explain screen with no search uses it. A data screen stops it, so its
                 // frame goes and the work card shows until the data call draws (block 2 plan, decision 1 and D10).
@@ -3021,7 +3339,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 if (!decoded.isScreen || decoded.isData) dropPhotos(request)
                 if(answerFragment.isNotEmpty() && decoded.kind != "answer")
                     throw CloudFailure("decision_changed","The assistant changed the requested operation after streaming an answer.")
-                val reported = completed.provenance ?: inputProvenance
+                if (privateReply && (decoded.kind !in setOf("answer", "clarify") || decoded.image != null)) {
+                    throw CloudFailure("memory_changed", "Private replies cannot request an action.")
+                }
+                val reported = if (privateReply) MessageProvenance.MEMORY_DERIVED else completed.provenance ?: inputProvenance
                 val replyProvenance = if(decoded.kind == "answer") reported.combine(fragmentProvenance) else reported
                 if(decoded.requiresCleanPreparation && replyProvenance != MessageProvenance.CLEAN) {
                     updateMessage(request, assistant.id) {
@@ -3138,7 +3459,13 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     if (decoded.kind == "clarify") liveBridge?.takeIf { liveVoice.active }?.replyAsks()
                     val intent = decoded.image
                     if (intent == null || !decoded.imageRequired && chatImageSelection == null) {
-                        updateMessage(request, assistant.id) { it.copy(text = decoded.text, status = "complete", provenance = replyProvenance) }
+                        val answered = updateMessage(request, assistant.id) {
+                            it.copy(text = decoded.text, status = "complete", provenance = replyProvenance)
+                        }
+                        if (answered && suggestion != null && intent == null && !privateReply && request.memorySearch?.inUse != true &&
+                            decoded.kind == "answer" && sources.isEmpty() && replyProvenance == MessageProvenance.CLEAN) {
+                            memoryPage.suggestions.discover(suggestion,completed.proposal,::stillPresent)
+                        }
                     } else {
                         val lease = imageGeneration.lease()
                         var transferred = false
@@ -3219,6 +3546,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         prepareToolOperation()
                         val shows = early.shown?.let { shown -> try { withTimeoutOrNull(StoredScene.FIRST_FRAME_WAIT_MS) { shown.await() } == true }
                             finally { StoredScene.firstFrames.remove(record.id) } } ?: true
+                        if (!hasVoiceConsent(early.consent)) return false
                         if (!shows) {
                             android.util.Log.i("AlphyShell", "keep early wait limit ms=${StoredScene.FIRST_FRAME_WAIT_MS}")
                             android.util.Log.w("AlphyStoredView", "${early.view}: first_frame")
@@ -3275,10 +3603,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                                 android.util.Log.i("AlphyStore", "${decoded.view}: store answer follow=${follow != null}")
                                 stopPlanCall(request)
                                 val early = earlyView?.takeIf { it.view == decoded.view }
-                                if (storeAnswer(request, user.text, assistant.id, decoded.view, key, early?.record, follow, replyProvenance, { isActive(request) })) {
-                                    early?.kept = true
-                                    return@logged
-                                }
+                                if (storeAnswer(request, user.text, assistant.id, decoded.view, key, early, follow, replyProvenance, next.voiceConsent,
+                                        { isActive(request) })) return@logged
                                 // A late pack, a failed view, or no fitting subject: the present screen path, and the voice says the routing text now.
                                 if (follow == null) bridge?.screenStarted(assistant.id, decoded.text)
                             }
@@ -3288,7 +3614,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                                 // F3: the early view is the view of the answer, so nothing changes, and the message completes with it.
                                 val record = earlyView?.takeIf { it.view == decoded.view }?.record
                                 if (record != null && keepEarly(checkNotNull(earlyView), record)) return@logged
-                                if (record == null && openView(decoded.view)) return@logged
+                                if ((record == null || !hasVoiceConsent(checkNotNull(earlyView).consent)) && openView(decoded.view)) return@logged
                             }
                             if (decoded.isData || dataChange) {
                                 // The data call starts after the routing call, with the excerpts of a search and its host check (decision 3, D6).
@@ -3385,6 +3711,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         withContext(NonCancellable) { runCatching { tools.delete(tools.prepareDeletion(record)) } }
                     }
                 }
+                request.memorySearch?.revoke()
+                if (memoryReview?.replyId == request.assistantId) dismissMemoryReview()
                 if (followScreenId == next.assistantId) followScreenId = null
                 if (active === request) {
                     clearActiveRequest()
@@ -3397,7 +3725,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * The fast open of a stored view (views job, part 5): the stage app [before] it, the view of the answer, its app, the first frame of a scene,
      * and whether the routing reply came. An app that the routing step does not keep leaves the library at the end of the request (F3).
      */
-    private class EarlyView(val before: String?) {
+    private class EarlyView(val before: String?, val consent: VoiceConsent) {
         var job: Job? = null
         var view: String? = null
         var record: ToolRecord? = null
@@ -3444,6 +3772,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         if(request.cancelled) return
         val answer = snapshot.conversations.find { it.id == request.conversationId }?.messages?.find { it.id == request.assistantId }
         if(answer?.status == "complete") return
+        request.memorySearch?.revoke()
         request.session.cancel()
         weatherLocationBusy = false
         if(weatherPermissionId == request.assistantId) {
@@ -3491,11 +3820,14 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         activeConversationId = null
     }
     override fun onCleared() {
+        voiceConsentObserver.close()
+        voiceHelpers.values.toList().forEach(CloudSession::cancel)
         active?.session?.cancel()
         if (phoneAgent.isInitialized()) agent.close()
         dismissCourseSetup()
         cancelCourseRequests()
         courseStore.beginClose()
+        memoryPage.configureHome(null)
         memoryStore.beginClose()
         interests.close()
         CoroutineScope(Dispatchers.IO).launch { courseStore.close() }
@@ -3541,6 +3873,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     KeyCheck.REJECTED -> text(R.string.key_rejected, provider.displayName)
                     KeyCheck.UNREACHABLE -> text(R.string.key_unreachable)
                     else -> {
+                        beginVoiceAccountChange()
                         saved = withContext(Dispatchers.IO) {
                             keys.save(value, provider).onSuccess {
                                 // A key of a different provider resets the model choices to its defaults (spec 6.7).
@@ -3565,8 +3898,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         legacyFailure = text(R.string.key_delete_failed)
                 }
             } finally {
-                refreshKey()
-                keyBusy = false
+                try { refreshKey() } finally {
+                    finishVoiceAccountChange()
+                    keyBusy = false
+                }
             }
             if (saved) com.alpha.assistant.automations.AutomationRuntime.refresh(getApplication())
             done(saved)
@@ -3603,6 +3938,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     // A running request keeps its key in memory, so the cloud work stops before the key goes.
     fun clearKey() {
         if (keyBusy) return
+        beginVoiceAccountChange()
         requests.toList().forEach { cancelRequest(it.assistantId) }
         cancelRequest()
         cancelCourseRequests()
@@ -3616,12 +3952,16 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         keyFailure = null
         keyNotice = null
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { action() }
-            if (result.isSuccess) {
-                refreshKey()
-                com.alpha.assistant.automations.AutomationRuntime.refresh(getApplication())
-            } else keyFailure = text(failure)
-            keyBusy = false
+            try {
+                val result = withContext(Dispatchers.IO) { action() }
+                if (result.isSuccess) {
+                    refreshKey()
+                    com.alpha.assistant.automations.AutomationRuntime.refresh(getApplication())
+                } else keyFailure = text(failure)
+            } finally {
+                finishVoiceAccountChange()
+                keyBusy = false
+            }
         }
     }
     private companion object {

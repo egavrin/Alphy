@@ -22,7 +22,8 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.util.Locale
 
-internal data class MemoryDocument(val name: String, val mime: String, val text: String, val summary: String)
+internal data class MemoryDocument(val name: String, val mime: String, val text: String, val summary: String, val pages: List<String> = emptyList())
+internal data class SelectedDocument(val name: String, val mime: String, val bytes: ByteArray)
 
 internal enum class MemoryDocumentError {
     UNSUPPORTED,
@@ -44,6 +45,9 @@ private const val MAX_PDF_BYTES = 8 * 1024 * 1024
 private const val IMPORT_TIMEOUT_MS = 10_000L
 
 internal suspend fun readMemoryDocument(context: Context, uri: Uri): MemoryDocument =
+    extractDocument(context, selectDocument(context, uri))
+
+internal suspend fun selectDocument(context: Context, uri: Uri): SelectedDocument =
     withContext(Dispatchers.IO) {
         withTimeoutOrNull(IMPORT_TIMEOUT_MS) {
             suspendCancellableCoroutine { continuation ->
@@ -65,7 +69,7 @@ private fun readDocument(
     uri: Uri,
     signal: CancellationSignal,
     checkActive: () -> Unit,
-): MemoryDocument {
+): SelectedDocument {
     if (uri.scheme != "content") reject(MemoryDocumentError.UNSUPPORTED)
     val resolver = context.contentResolver
     try {
@@ -91,18 +95,12 @@ private fun readDocument(
         val asset = resolver.openAssetFileDescriptor(uri, "r", signal) ?: reject(MemoryDocumentError.UNREADABLE)
         asset.use {
             checkActive()
-            return if (mime == PDF) {
-                val pages = readPdf(context.applicationContext, asset, checkActive)
-                val text = pages.filterNot(String::isBlank).joinToString("\n\n")
-                MemoryDocument(name, mime, text, summarize(pages.asSequence().mapIndexed { index, page ->
-                    context.getString(R.string.res_excerpt_page, index + 1) to page
-                }))
-            } else {
-                val text = readText(asset, checkActive)
-                MemoryDocument(name, mime, text, summarize(text.lineSequence().mapIndexed { index, line ->
-                    context.getString(R.string.res_excerpt_line, index + 1) to line
-                }))
+            val output = ByteArrayOutputStream()
+            copyDocument(asset, if (mime == PDF) MAX_PDF_BYTES else MAX_TEXT_BYTES, checkActive) { bytes, count ->
+                output.write(bytes, 0, count)
             }
+            if (output.size() == 0) reject(MemoryDocumentError.NO_TEXT)
+            return SelectedDocument(name, mime, output.toByteArray())
         }
     } catch (failure: MemoryDocumentException) {
         throw failure
@@ -134,24 +132,45 @@ private fun documentMime(mime: String?, name: String?): String {
     }
 }
 
-private fun readText(asset: AssetFileDescriptor, checkActive: () -> Unit): String {
-    val bytes = ByteArrayOutputStream()
-    copyDocument(asset, MAX_TEXT_BYTES, checkActive) { buffer, count -> bytes.write(buffer, 0, count) }
-    val text = Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes.toByteArray()))
-        .toString().removePrefix("\uFEFF")
+internal suspend fun extractDocument(context: Context, file: SelectedDocument): MemoryDocument = withContext(Dispatchers.IO) {
+    val operation = coroutineContext
+    val deadline = android.os.SystemClock.elapsedRealtime() + IMPORT_TIMEOUT_MS
+    val checkActive = {
+        operation.ensureActive()
+        if (android.os.SystemClock.elapsedRealtime() >= deadline) reject(MemoryDocumentError.TIMED_OUT)
+    }
+    checkActive()
+    if (file.mime == PDF) {
+        val pages = readPdf(context.applicationContext, file.bytes, checkActive)
+        val text = pages.filterNot(String::isBlank).joinToString("\n\n")
+        MemoryDocument(file.name, file.mime, text, summarize(pages.asSequence().mapIndexed { index, page ->
+            context.getString(R.string.res_excerpt_page, index + 1) to page
+        }), pages)
+    } else {
+        require(file.mime == PLAIN_TEXT || file.mime == MARKDOWN)
+        val text = readText(file.bytes)
+        MemoryDocument(file.name, file.mime, text, summarize(text.lineSequence().mapIndexed { index, line ->
+            context.getString(R.string.res_excerpt_line, index + 1) to line
+        }))
+    }
+}
+
+private fun readText(bytes: ByteArray): String {
+    val text = try {
+        Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString().removePrefix("\uFEFF")
+    } catch (_: java.nio.charset.CharacterCodingException) { reject(MemoryDocumentError.UNREADABLE) }
     if (text.length > MAX_DOCUMENT_CHARS) reject(MemoryDocumentError.TOO_LARGE)
     if (text.any { it.isISOControl() && it !in "\r\n\t" }) reject(MemoryDocumentError.UNREADABLE)
     return text
 }
 
-private fun readPdf(context: Context, asset: AssetFileDescriptor, checkActive: () -> Unit): List<String> {
+private fun readPdf(context: Context, bytes: ByteArray, checkActive: () -> Unit): List<String> {
     val file = Os.memfd_create("memory-document", OsConstants.MFD_CLOEXEC)
     try {
-        copyDocument(asset, MAX_PDF_BYTES, checkActive) { buffer, count ->
-            var offset = 0
-            while (offset < count) {
-                offset += Os.write(file, buffer, offset, count - offset)
-            }
+        var offset = 0
+        while (offset < bytes.size) {
+            checkActive()
+            offset += Os.write(file, bytes, offset, bytes.size - offset)
         }
         Os.lseek(file, 0, OsConstants.SEEK_SET)
         checkActive()

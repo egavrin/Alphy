@@ -381,7 +381,7 @@ internal class ShellRobot(fixture: String) {
 
     /** The screen as a PNG picture in [target], for the look sheets (StageDataLookTest, StageLibraryLookTest, StageStyleLookTest). */
     fun saveScreen(target: java.io.File) {
-        val picture = checkNotNull(automation.takeScreenshot())
+        val picture = checkNotNull(if (SyntheticWindow.restricted) SyntheticWindow.capture() else automation.takeScreenshot())
         try {
             target.outputStream().use { check(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) }
         } finally { picture.recycle() }

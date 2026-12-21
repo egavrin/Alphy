@@ -1,7 +1,11 @@
 package com.alpha.assistant.cloud
 
 import java.io.IOException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -49,13 +53,22 @@ internal object ViewDecider {
 
     /** The answers of one text call to [questions], or null for a failure. The paid wording check of the voice classifier uses it too. */
     internal suspend fun answers(key: String, words: String, questions: JSONArray, parent: CloudSession): List<JSONObject>? =
-        withContext(Dispatchers.IO) { blocking(key, words, questions, parent) }
+        coroutineScope {
+            val session = parent.child().also { it.beforeHttp = parent.beforeHttp }
+            val disconnect = launch(Dispatchers.Unconfined, start = CoroutineStart.UNDISPATCHED) {
+                try { awaitCancellation() } finally { session.cancel() }
+            }
+            try {
+                withContext(Dispatchers.IO) { blocking(key, words, questions, session) }
+            } finally {
+                disconnect.cancel()
+            }
+        }
 
-    private suspend fun blocking(key: String, words: String, questions: JSONArray, parent: CloudSession): List<JSONObject>? {
+    private suspend fun blocking(key: String, words: String, questions: JSONArray, session: CloudSession): List<JSONObject>? {
         val body = JSONObject().put("model", MODEL)
             .put("input", JSONArray().put(JSONObject().put("type", "message").put("role", "user").put("content", words)))
             .put("questions", questions)
-        val session = parent.child()
         val connection = try {
             CloudHttp(null, READ_TIMEOUT_MS).open(OpenAiProfile.baseUrl + "/v1/decisions", bearerAuth(key) + ("Accept" to "application/json"),
                 "application/json", body.utf8(), session)

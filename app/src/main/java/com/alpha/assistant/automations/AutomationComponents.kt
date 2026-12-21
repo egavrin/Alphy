@@ -11,6 +11,8 @@ import com.alpha.assistant.R
 /** Alarm and system restore broadcasts reach only this explicit, non-exported component. */
 class AutomationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
+                Intent.ACTION_MY_PACKAGE_REPLACED)) com.alpha.assistant.memory.MemoryJobs.clockChanged(context)
         val pending = goAsync()
         if(intent.action == AutomationRuntime.ALARM) AutomationRuntime.alarmReceived(context,intent,pending::finish)
         else AutomationRuntime.launch(context,pending::finish) { store -> AutomationRuntime.reconcile(context,store,true) }

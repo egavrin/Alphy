@@ -50,7 +50,8 @@ internal class AgentConversation(private val app: Application, private val scope
     private val getKey: suspend () -> String, private val selectedChat: () -> String?,
     // A screen that the run or the plan card opens keeps the voice mode (spec 5.8.1).
     val expectScreen: () -> Unit, private val onClosed: (AgentPlan) -> Unit,
-    private val clearApproval: () -> Unit, private val closeComposer: (ComposerState) -> Unit) {
+    private val clearApproval: () -> Unit, private val closeComposer: (ComposerState) -> Unit,
+    private val onMemorySaved: suspend (String?) -> Unit) {
     private val runtime = AgentRuntime(app, name, memory, tools)
     private val journalFile = app.getDatabasePath(name)
     var historyFailed by mutableStateOf(false)
@@ -59,7 +60,7 @@ internal class AgentConversation(private val app: Application, private val scope
     suspend fun prepareHistory() {
         if (!journalFile.exists()) return
         try {
-            withContext(Dispatchers.IO) { runtime.clearMissingRecords(memory.recordIds()) }
+            withContext(Dispatchers.IO) { runtime.reconcileMemory(memory.actionRevisions()) }
             historyFailed = false
         } catch (cancel: CancellationException) {
             throw cancel
@@ -151,7 +152,8 @@ internal class AgentConversation(private val app: Application, private val scope
             }
             val previous = plan?.takeIf { it.conversationId == conversation && it.phase in AgentRuntime.editable }
             val next = withContext(Dispatchers.IO) { prepare(conversation, request, needs, key, session, previous, messageId) }
-            if (!active() || selectedChat() != conversation || running?.isActive == true) {
+            if (!active() || selectedChat() != conversation || running?.isActive == true ||
+                next.usesMemory && (next.memorySession == null || next.memorySession != memory.actionSession)) {
                 withContext(Dispatchers.IO) { runtime.discard(next, previous) }
                 return false
             }
@@ -167,7 +169,11 @@ internal class AgentConversation(private val app: Application, private val scope
         if (!PhoneActionEvidence.valid(request.text, needs)) throw CloudFailure("agent_plan", app.getString(R.string.agent_plan_error))
         val embeddings = SemanticRuntime.get(app)
         val candidates = try {
-            needs.map { AgentCommand.shortlist(it.context, embeddings) }
+            needs.map { need ->
+                AgentCommand.shortlist(need.context, embeddings).filterNot {
+                    it.startsWith("memory.") && memory.actionSession == null
+                }
+            }
         } catch (_: SemanticUnavailable) {
             throw CloudFailure("agent_plan", app.getString(R.string.agent_plan_error))
         }
@@ -349,6 +355,8 @@ internal class AgentConversation(private val app: Application, private val scope
                         plan = approved
                         busy = false
                     }
+                    val corrected = mutableSetOf<String>()
+                    var created = false
                     val finished = runtime.execute(approved, active = { awaitForeground(approved.conversationId, alarms) }, launch = { intent ->
                         withContext(Dispatchers.Main) {
                             val activity = foreground()?.takeIf { selectedChat() == approved.conversationId }
@@ -360,8 +368,22 @@ internal class AgentConversation(private val app: Application, private val scope
                         }
                     }, capture = { lens -> withContext(Dispatchers.Main.immediate) { capturePhoto(approved, lens) } },
                         launchAlarm = alarms?.let { sequence -> { intent -> dispatchAlarm(sequence, intent) } },
-                        onUpdate = { state -> withContext(Dispatchers.Main) { showRun(state) } })
-                    withContext(Dispatchers.Main) { showRun(finished) }
+                        onUpdate = { state ->
+                            if (state.claimed == null && state.lastOutcome == "succeeded") {
+                                val step = approved.steps.getOrNull(state.results.lastIndex)
+                                if (step?.command?.function == "memory.write") {
+                                    if (JSONObject(step.command.arguments).has("match")) {
+                                        corrected += JSONArray(checkNotNull(step.target).identity).getString(0)
+                                    } else created = true
+                                }
+                            }
+                            withContext(Dispatchers.Main) { showRun(state) }
+                        })
+                    withContext(Dispatchers.Main) {
+                        showRun(finished)
+                        corrected.forEach { onMemorySaved(it) }
+                        if (created && corrected.isEmpty()) onMemorySaved(null)
+                    }
                 }
             } catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { error = true }
@@ -463,6 +485,14 @@ internal class AgentConversation(private val app: Application, private val scope
         revisionSession?.cancel()
         change?.cancel()
         finishEdit()
+    }
+
+    fun revokeMemoryAccess() {
+        val current = plan?.takeIf { it.usesMemory } ?: return
+        if (correction != null) cancelRevision()
+        if (current.phase == AgentPhase.RUNNING) stop(current)
+        plan = null
+        clearApproval()
     }
 
     suspend fun forgetRecord(id: String) {

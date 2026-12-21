@@ -5,8 +5,12 @@ Alphy is a personal Android assistant. It follows the system language and text s
 ## Features
 
 - **Assistant** accepts a typed or dictated question in one conversation. Add context, start voice mode, review a proposed phone action, or stop a reply. Connect a service for AI answers.
-- **Memory** lets you save, search, correct, export and remove notes, preferences, health records and documents. You can ask for matching passages on the device. A separate review lets you share selected text with the named AI service for one reply.
+- **Memory** organizes private records in Me, Health, People, Learning, Work, Finances and Life. Save a note, recording, photo or document without choosing an area. Open a source, correct it, ask a private question in English or Russian, or save a view. Due dates and optional follow-ups appear in Coming up. See the [Memory guide](docs/memory-guide.md).
 - **Workspace** reopens generated apps, lessons and automations. You can pin items, revise an app, and continue a saved lesson. The existing app host runs native controls and isolated JavaScript.
+
+**Memory → ⋯ → Remember from chat** starts each area in **Suggest**. Either the phone or the connected model can suggest a sentence from a new message. Review the note, set an area to **Manual**, or opt into **Automatic** for that area. [Saving suggestions](docs/remember-from-chat.md) and granting access to stored facts have separate controls.
+
+For a first offline session, open **Memory → +**. New material can stay in the Inbox. Use **Memory → ⋯ → Memory settings** to opt into grouping, follow-ups, reminders or screen protection. A private question returns matching excerpts from saved sources. Use **Memory → ⋯ → Cloud memory** to choose access for an area. Open a record and choose **Cloud access** to make an exception. Model-requested search starts off. See [Cloud memory](docs/cloud-memory.md) for what the provider receives. File transfer and AI access have separate controls. See [architecture and verification](docs/personal-memory.md).
 
 Alphy stores conversations and app data on the device. Android Keystore protects the provider credential, private Memory content, linked replies and the action journal. Ordinary chat history and exported text have different storage rules. See [cloud integration](docs/cloud-integration.md) before sharing sensitive material.
 

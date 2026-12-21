@@ -55,6 +55,7 @@ internal fun MemoryScreen(
     settingsPage: Boolean = false,
     profile: (@Composable () -> Unit)? = null,
     ask: ((MemoryFact?) -> Unit)? = null,
+    courses: (@Composable () -> Unit)? = null,
 ) {
     LifecycleResumeEffect(state) {
         state.refresh()
@@ -74,6 +75,7 @@ internal fun MemoryScreen(
         val shortPane = maxHeight < 240.dp
         val content = if (settingsPage) Modifier.widthIn(max = SettingsDetailWidth + 40.dp) else Modifier
         if (draft != null) {
+            ForgottenPrompt(state)
             Column(content.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
                 if (settingsPage) {
                     SettingsHeading(R.string.memory_title, AlphaStyle.readingTitle)
@@ -83,7 +85,7 @@ internal fun MemoryScreen(
                 } else MemoryEditor(draft, state)
             }
         } else if (ask != null) {
-            MemoryLibrary(state, ask, scroll)
+            MemoryLibrary(state, ask, scroll, courses)
         } else {
             val facts = state.facts
             LazyColumn(
@@ -209,8 +211,10 @@ private fun MemoryEditor(draft: MemoryDraft, state: MemoryPageState) {
             minLines = 3,
             maxLines = 6,
         )
-        MemoryKindMenu(draft.kind, state::changeKind, enabled = !state.busy, allowDocument = draft.file != null)
-        if (draft.kind == MemoryKind.HEALTH) Text(stringResource(R.string.res_health_note), style = AlphaStyle.small)
+        MemoryFields(draft, state)
+        val valid = runCatching { draft.details(state.grouping) }.isSuccess
+        if (!valid && draft.text.isNotBlank()) MemoryNotice(if (draft.type in MemoryDetails.requiredDue &&
+            draft.due == null && draft.condition.isBlank()) R.string.vault_required_due else R.string.vault_invalid)
         if (state.saveFailed) MemoryNotice(R.string.memory_save_failed)
         when (issue) {
             MemoryRejection.STALE_REVISION -> {
@@ -233,7 +237,7 @@ private fun MemoryEditor(draft: MemoryDraft, state: MemoryPageState) {
             null -> Unit
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AlphaButton(onClick = state::saveDraft, enabled = !state.busy && draft.hasChanges && draft.text.isNotBlank() && issue == null) {
+            AlphaButton(onClick = state::saveDraft, enabled = !state.busy && valid && draft.hasChanges && draft.text.isNotBlank() && issue == null) {
                 Text(stringResource(R.string.memory_save))
             }
             TextButton(onClick = state::cancelEditor, enabled = !state.busy) { Text(stringResource(R.string.memory_cancel)) }

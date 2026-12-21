@@ -26,7 +26,9 @@ internal enum class Home(val destination: ShellDestination?, val label: Int, val
     Workspace(ShellDestination.Workspace, R.string.res_workspace, Glyph.Folder),
 }
 
-@Composable internal fun HomeNavigation(destination: ShellDestination?, rail: Boolean, navigate: (ShellDestination?) -> Unit) {
+@Composable internal fun HomeNavigation(
+    destination: ShellDestination?, rail: Boolean, navigate: (ShellDestination?) -> Unit, shortRail: Boolean = false,
+) {
     val colors = MaterialTheme.colorScheme
     val large = LocalDensity.current.fontScale > 1.15f
     @Composable fun Destination(home: Home, modifier: Modifier) {
@@ -60,8 +62,9 @@ internal enum class Home(val destination: ShellDestination?, val label: Int, val
     }
     if (rail) {
         Column(Modifier.testTag("home-rail").width(if (large) 152.dp else 178.dp).fillMaxHeight().verticalScroll(rememberScrollState())
-            .padding(horizontal = 10.dp, vertical = 26.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(Modifier.padding(start = 10.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 10.dp, vertical = if (shortRail) 8.dp else 26.dp).selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(7.dp, if (shortRail) Alignment.CenterVertically else Alignment.Top)) {
+            if (!shortRail) Row(Modifier.padding(start = 10.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 Resonance(Modifier.size(32.dp))
                 if (!large) Text(stringResource(R.string.app_name), style = AlphaStyle.readingTitle)

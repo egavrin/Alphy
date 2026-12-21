@@ -48,7 +48,7 @@
     <string name="res_health">Здоровье</string>
     <string name="res_documents">Документы</string>
     <string name="res_recent">Недавние</string>
-    <string name="res_import_doc">Сохранить документ в память</string>
+    <string name="res_import_doc">Проверить документ перед сохранением</string>
     <string name="res_import_hint">Выберите PDF с текстом, текстовый файл или Markdown. Alphy извлечёт фрагменты на устройстве.</string>
     <string name="res_import_busy">Читаю документ на устройстве…</string>
     <string name="res_import_success">Сохранено в памяти</string>
@@ -98,7 +98,7 @@
     <string name="res_interrupted">Альфи закрылся до завершения ответа. Повторите запрос.</string>
     <string name="res_review_memory">Выбрать записи для ответа</string>
     <string name="res_review_service">Отправить записи сервису %1$s?</string>
-    <string name="res_review_service_hint">Только для этого ответа. Сервис получит вопрос, контекст текущего чата и записи ниже. Поиск в сети выключен. Ответ хранится в чате в зашифрованном виде.</string>
+    <string name="res_review_service_hint">Только для этого ответа. Сервис получит вопрос и записи ниже без истории чата и веб-поиска. Сервис может сохранить отправленные данные.</string>
     <string name="res_review_changed">Черновик или сервис изменился. Проверьте запрос ещё раз.</string>
     <string name="res_review_send">Отправить один раз</string>
     <string name="res_review_sending">Ваш вопрос</string>

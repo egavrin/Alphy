@@ -79,12 +79,16 @@ object AssistantCapture {
     // State, so the voice mode of a press ends when the system session of its invocation ends (spec 5.11.7).
     private var owner by mutableStateOf<Pair<String, () -> Unit>?>(null)
     private var pageRead: Job? = null
+    private val privateWindows = mutableSetOf<Any>()
+    internal fun protectWindow(token: Any) { privateWindows.add(token) }
+    internal fun releaseWindow(token: Any) { privateWindows.remove(token) }
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
 
     fun begin(onClose: () -> Unit = {}): String = UUID.randomUUID().toString().also { id ->
         cancelPage()
         owner = id to onClose
-        current = AssistCapture(id)
+        val restricted = privateWindows.isNotEmpty()
+        current = AssistCapture(id, screenDiscarded = restricted, pageDiscarded = restricted, screenshotDiscarded = restricted)
     }
 
     /** The system session of [id] is open: no release, close, or later begin has come. */
@@ -218,6 +222,8 @@ class AlphaVoiceSession(private val appContext: Context) : VoiceInteractionSessi
         val id = invocation ?: return
         if (!receiveText || !state.isFocused || appContext.assistantUnavailable() || AssistantCapture.current?.id != id) return
         receiveText = false
+        val capture = AssistantCapture.current ?: return
+        if (capture.screenDiscarded && capture.pageDiscarded) return
         val captured = runCatching {
             ScreenAssist.capture(appContext, state.assistStructure, state.assistContent)
         }.getOrNull() ?: return

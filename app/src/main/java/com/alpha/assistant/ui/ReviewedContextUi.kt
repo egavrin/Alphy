@@ -41,6 +41,7 @@ import java.io.InputStreamReader
     paneTop: Float = 0f,
     destination: ComposerState? = null,
     importMemory: ((Uri?) -> Unit)? = null,
+    openCapture: (() -> Unit)? = null,
     dismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -114,7 +115,7 @@ import java.io.InputStreamReader
                     if (checkOrigin() && model.attachImage(Attachment(uri.toString(), name, mime), origin, persistReadAccess = true, destination = destination)) close()
                 }
                 "application/pdf", "text/markdown", "text/x-markdown" ->
-                    if (pickerSource == "file" && destination == null && importMemory != null && checkOrigin()) {
+                    if (pickerSource == "file" && destination == null && importMemory != null && !model.memoryPage.temporary && checkOrigin()) {
                         document = uri.toString()
                         page = "document"
                     } else error = R.string.context_file_limit
@@ -172,7 +173,13 @@ import java.io.InputStreamReader
                 ContextSourceAction(R.string.context_file, Glyph.File) { launchPicker("file") { files.launch(arrayOf("*/*")) } },
             ),
             rows = buildList {
-                if (destination == null && importMemory != null) {
+                if (destination == null && openCapture != null && !model.memoryPage.temporary) {
+                    add(ContextSourceAction(R.string.vault_save_local, Glyph.Lock) {
+                        if (!model.memoryPage.canOpenEditor) error = R.string.res_memory_in_use
+                        else { close(); openCapture() }
+                    })
+                }
+                if (destination == null && importMemory != null && !model.memoryPage.temporary) {
                     if (model.canReviewMemory) add(ContextSourceAction(R.string.res_review_memory, Glyph.Layers) {
                         close()
                         model.reviewMemory()

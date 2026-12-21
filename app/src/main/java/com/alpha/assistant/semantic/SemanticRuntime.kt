@@ -195,6 +195,7 @@ internal class SemanticRuntime private constructor(private val context: Context)
 
     private fun release() {
         val next = epoch.incrementAndGet()
+        SessionVectors.clear()
         scope.launch {
             lock.withLock {
                 if (engineEpoch < next) closeEngine()

@@ -1,6 +1,7 @@
 package com.alpha.assistant.ui
 
 import android.os.SystemClock
+import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.ChatProvider
 import com.alpha.assistant.cloud.CloudEvent
 import com.alpha.assistant.cloud.CloudGenerationStage.APP_FILE_TEMPLATE
@@ -38,7 +39,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -540,6 +544,38 @@ class OfferRehearsalTest {
             assertEquals(KITE_HEAD, shownHead(model))
             assertEquals(emptyList<CloudRequest>(), talk.calls)
             assertEquals(1, model.tools.tools.count { appFileOf(it)?.startsWith(KITE_HEAD) == true })
+        }
+    }
+
+    @Test fun changingTheOpenAiAccountDiscardsALateDirectAnswer() {
+        val requested = CompletableDeferred<String>()
+        val release = CompletableDeferred<Unit>()
+        val cancelled = CompletableDeferred<Boolean>()
+        ViewDecider.decide = { key, words, _, _ ->
+            if (words != KITE) null else try {
+                requested.complete(key)
+                withContext(NonCancellable) {
+                    release.await()
+                    KITE_ID to 0.95
+                }
+            } finally {
+                cancelled.complete(!checkNotNull(kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]).isActive)
+            }
+        }
+        val talk = OfferTalk(held = true) { _, request -> decision(request, "answer", OTHER_ANSWER) }
+        shell.live(talk) { scenario, model, _ ->
+            socket.say(KITE, "d1", 100)
+            val saved = CompletableDeferred<Boolean>()
+            try {
+                assertEquals("alpha-test-only", runBlocking { withTimeout(10_000) { requested.await() } })
+                scenario.onActivity { model.saveKey("sk-test-rotated", AiProvider.OPENAI) { saved.complete(it) } }
+                assertTrue(runBlocking { withTimeout(5_000) { saved.await() } })
+            } finally {
+                release.complete(Unit)
+            }
+            assertTrue(runBlocking { withTimeout(5_000) { cancelled.await() } })
+            assertNull(model.stageToolId)
+            talk.release.complete(Unit)
         }
     }
 

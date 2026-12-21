@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_connector_title">From your device</string>
+    <string name="memory_connector_privacy">Choose what to read, then review it before saving it to memory on this device.</string>
+    <string name="memory_connector_contact">Choose a contact name</string>
+    <string name="memory_connector_contact_label">Contact</string>
+    <string name="memory_connector_calendar">Find events in the next 7 days</string>
+    <string name="memory_connector_health">Health Connect</string>
+    <string name="memory_connector_today">Today</string>
+    <string name="memory_connector_yesterday">Yesterday</string>
+    <string name="memory_connector_read_steps">Read daily steps</string>
+    <string name="memory_connector_read_sleep">Read daily sleep</string>
+    <string name="memory_connector_loading">Reading from your device…</string>
+    <string name="memory_connector_cancelled">Contact selection canceled.</string>
+    <string name="memory_connector_unavailable">The source is unavailable. Try again later.</string>
+    <string name="memory_connector_health_unavailable">Health Connect is unavailable on this device.</string>
+    <string name="memory_connector_denied">Access is off. You can enable it in app settings.</string>
+    <string name="memory_connector_empty">No data is available for this selection.</string>
+    <string name="memory_connector_open_settings">Open app settings</string>
+    <string name="memory_connector_refresh_title">Saved sources</string>
+    <string name="memory_connector_refresh">Refresh</string>
+    <string name="memory_connector_permission">Allow access</string>
+    <string name="memory_connector_continue">Continue</string>
+    <string name="memory_connector_choose_event">Choose one event</string>
+    <string name="memory_connector_event_limit">Event limit for this period · %1$d</string>
+    <string name="memory_connector_event_text">%1$s\n%2$s</string>
+    <string name="memory_connector_review">Review memory</string>
+    <string name="memory_connector_save">Save to memory</string>
+    <string name="memory_connector_update">Update memory</string>
+    <string name="memory_connector_source_gone">The source item is gone.</string>
+    <string name="memory_connector_remove">Remove from memory</string>
+    <string name="memory_connector_remove_explanation">Remove the saved copy from memory?</string>
+    <string name="memory_connector_event">Calendar event</string>
+    <string name="memory_connector_untitled">Untitled event</string>
+    <string name="memory_connector_contact_permission">Android requires contacts access to refresh a saved contact. Alphy checks only that contact.</string>
+    <string name="memory_connector_calendar_permission">Allow calendar access to choose an event from the next 7 days or check a saved event.</string>
+    <string name="memory_connector_steps_permission">Allow Health Connect steps access to read the total for one day.</string>
+    <string name="memory_connector_sleep_permission">Allow Health Connect sleep access to read the total for one day.</string>
+    <string name="memory_connector_steps_total">%1$s · Steps · %2$,d</string>
+    <string name="memory_connector_sleep_total">%1$s · %2$,d min of sleep</string>
+</resources>

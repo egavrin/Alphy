@@ -76,6 +76,7 @@ class AssistantActivity : AlphyActivity() {
                             }
                         } else {
                             val model = remember { AssistantChat.model(application) }
+                            com.alpha.assistant.ui.MemoryWindowProtection(model, library = false, chat = true)
                             if (newChatPending && !model.loadFailed) {
                                 // Select the new chat before the composer can bind the screenshot.
                                 LaunchedEffect(model.loading) {

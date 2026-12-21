@@ -190,11 +190,12 @@ internal object LiveProtocol {
      */
     fun history(messages: List<Message>): JSONArray {
         val kept = ArrayList<Message>()
-        val privateQuestions = messages.filter { it.provenance == MessageProvenance.MEMORY_DERIVED }
-            .mapNotNullTo(HashSet()) { it.replyTo }
+        val privateQuestions = messages.filter { it.provenance == MessageProvenance.MEMORY_DERIVED || it.memoryIds.isNotEmpty() }
+            .mapTo(HashSet()) { it.replyTo ?: it.id }
         var chars = instructions().length
         for (m in messages.asReversed()) {
-            if (m.provenance == MessageProvenance.MEMORY_DERIVED || m.id in privateQuestions) continue
+            if (m.provenance == MessageProvenance.MEMORY_DERIVED || m.memoryIds.isNotEmpty() ||
+                m.id in privateQuestions || m.replyTo in privateQuestions) continue
             val finished = when (m.role) {
                 "user" -> m.status == "sent" || m.status == "complete"
                 "assistant" -> m.status == "complete"

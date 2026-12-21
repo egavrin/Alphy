@@ -50,6 +50,7 @@ internal class AgentActions(private val context: Context, name: String, private 
     suspend fun resolve(command: AgentCommand, conversation: String): List<AgentTarget> {
         if (permissions(command).any { !hasPermission(it) }) return emptyList()
         val id = command.function
+        if (id.startsWith("memory.") && memory.actionSession == null) return emptyList()
         val args = command.args()
         if (AgentCommand.isNative(id)) {
             if (android.availability(id).getString("state") != "available") return emptyList()
@@ -102,7 +103,7 @@ internal class AgentActions(private val context: Context, name: String, private 
     }
 
     suspend fun execute(command: AgentCommand, target: AgentTarget, conversation: String, active: suspend () -> Boolean,
-        launch: suspend (Intent) -> Unit): CapabilityResult {
+        launch: suspend (Intent) -> Unit, memorySession: String?): CapabilityResult {
         if (!active()) return result("cancelled", R.string.agent_step_stopped)
         if (permissions(command).any { !hasPermission(it) }) return result("denied", R.string.capability_permission_required)
         val id = command.function
@@ -123,16 +124,22 @@ internal class AgentActions(private val context: Context, name: String, private 
             "maps.route" -> open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/").buildUpon()
                 .appendQueryParameter("api", "1").appendQueryParameter("origin", args.getString("from"))
                 .appendQueryParameter("destination", args.getString("to")).build()).addCategory(Intent.CATEGORY_BROWSABLE), launch)
-            "memory.read" -> CapabilityResult("succeeded", target.after)
+            "memory.read" -> {
+                val keys = JSONArray(target.identity)
+                val lines = memory.readForAction(memorySession, List(keys.length()) { index ->
+                    val ref = keys.getString(index)
+                    ref.substringBefore(':') to ref.substringAfter(':').toLong()
+                })
+                val verified = lines.joinToString("\n").ifEmpty { text(R.string.agent_empty) }
+                check(verified == target.after)
+                CapabilityResult("succeeded", verified)
+            }
             "memory.write" -> {
-                if (!args.has("match")) {
-                    val record = memory.saveExplicitFact(args.getString("text"))
+                val reference = if (args.has("match")) JSONArray(target.identity).let { it.getString(0) to it.getLong(1) } else null
+                val record = memory.writeForAction(memorySession, args.getString("text"), reference)
+                if (reference == null)
                     CapabilityResult("succeeded", text(R.string.agent_memory_saved), JSONObject().put("createdRecord", record.id))
-                } else {
-                    val key = JSONArray(target.identity)
-                    memory.edit(key.getString(0), key.getLong(1), args.getString("text"))
-                    result("succeeded", R.string.agent_memory_saved)
-                }
+                else result("succeeded", R.string.agent_memory_saved)
             }
             "artifact.setState" -> applyArtifact(args, target, active)
             "automation.create", "automation.pause", "automation.resume" ->

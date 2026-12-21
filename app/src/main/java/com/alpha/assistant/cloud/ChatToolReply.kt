@@ -313,8 +313,9 @@ ${viewLists(views)}
         fun text(message: Message) =
             if (message.provenance == MessageProvenance.CLEAN && message.sources.isEmpty() && message.text.isNotBlank()) message.text else HIDDEN_TEXT
         val pairs = messages.filter { it.role == "assistant" && (it.status == "complete" || it.status == "error") }.mapNotNull { reply ->
-            if (reply.provenance == MessageProvenance.MEMORY_DERIVED) return@mapNotNull null
+            if (reply.provenance == MessageProvenance.MEMORY_DERIVED || reply.memoryIds.isNotEmpty()) return@mapNotNull null
             val request = messages.find { it.id == reply.replyTo && it.role == "user" } ?: return@mapNotNull null
+            if (request.provenance == MessageProvenance.MEMORY_DERIVED) return@mapNotNull null
             // The text of an error can hold generated text, so an error is a note only. A run that gave no app is a failed change or screen.
             text(request) to when {
                 reply.status == "error" -> FAILED

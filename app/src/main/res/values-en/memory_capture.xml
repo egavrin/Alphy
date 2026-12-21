@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_capture_audio_title">Record audio</string>
+    <string name="memory_capture_audio_intro">Recording limit · %1$d s. Transcription runs on this device.</string>
+    <string name="memory_capture_audio_allow">Allow microphone</string>
+    <string name="memory_capture_audio_start">Start recording</string>
+    <string name="memory_capture_audio_keep">Stop and keep</string>
+    <string name="memory_capture_audio_starting">Opening microphone…</string>
+    <string name="memory_capture_audio_recording">Recording…</string>
+    <string name="memory_capture_audio_finishing">Preparing recording…</string>
+    <string name="memory_capture_audio_interrupted">Recording was interrupted. Start again to record audio.</string>
+    <string name="memory_capture_audio_failed">Could not record audio.</string>
+    <string name="memory_capture_audio_empty">No audio was recorded.</string>
+    <string name="memory_capture_audio_permission">Microphone access is required. You can also allow it in Android Settings.</string>
+    <string name="memory_capture_play">Play recording</string>
+    <string name="memory_capture_stop_playback">Stop playback</string>
+    <string name="memory_capture_stopping_playback">Stopping playback…</string>
+    <string name="memory_capture_play_failed">Could not play this recording.</string>
+    <string name="memory_capture_camera_title">Take a photo</string>
+    <string name="memory_capture_camera_opening">Opening camera…</string>
+    <string name="memory_capture_camera_finishing">Preparing photo…</string>
+    <string name="memory_capture_camera_permission">Camera access is required. You can also allow it in Android Settings.</string>
+    <string name="memory_capture_camera_allow">Allow camera</string>
+    <string name="memory_capture_camera_unavailable">Camera is unavailable.</string>
+    <string name="memory_capture_camera_failed">Could not keep the photo.</string>
+    <string name="memory_capture_camera_interrupted">Photo capture was interrupted.</string>
+    <string name="memory_capture_retry">Try again</string>
+</resources>

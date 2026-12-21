@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_capture_audio_title">Запись звука</string>
+    <string name="memory_capture_audio_intro">Длительность записи — до %1$d с. Расшифровка выполняется на этом устройстве.</string>
+    <string name="memory_capture_audio_allow">Разрешить доступ к микрофону</string>
+    <string name="memory_capture_audio_start">Начать запись</string>
+    <string name="memory_capture_audio_keep">Остановить и сохранить</string>
+    <string name="memory_capture_audio_starting">Подключение микрофона…</string>
+    <string name="memory_capture_audio_recording">Идёт запись…</string>
+    <string name="memory_capture_audio_finishing">Подготовка записи…</string>
+    <string name="memory_capture_audio_interrupted">Запись прервана. Начните запись заново.</string>
+    <string name="memory_capture_audio_failed">Не удалось записать звук.</string>
+    <string name="memory_capture_audio_empty">Звук не записан.</string>
+    <string name="memory_capture_audio_permission">Нужен доступ к микрофону. Его также можно разрешить в настройках Android.</string>
+    <string name="memory_capture_play">Воспроизвести запись</string>
+    <string name="memory_capture_stop_playback">Остановить воспроизведение</string>
+    <string name="memory_capture_stopping_playback">Остановка воспроизведения…</string>
+    <string name="memory_capture_play_failed">Не удалось воспроизвести запись.</string>
+    <string name="memory_capture_camera_title">Сделать фото</string>
+    <string name="memory_capture_camera_opening">Открытие камеры…</string>
+    <string name="memory_capture_camera_finishing">Подготовка фото…</string>
+    <string name="memory_capture_camera_permission">Нужен доступ к камере. Его также можно разрешить в настройках Android.</string>
+    <string name="memory_capture_camera_allow">Разрешить доступ к камере</string>
+    <string name="memory_capture_camera_unavailable">Камера недоступна.</string>
+    <string name="memory_capture_camera_failed">Не удалось сохранить фото.</string>
+    <string name="memory_capture_camera_interrupted">Съёмка прервана.</string>
+    <string name="memory_capture_retry">Попробовать снова</string>
+</resources>

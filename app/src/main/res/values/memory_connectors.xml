@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_connector_title">С вашего устройства</string>
+    <string name="memory_connector_privacy">Выберите данные и проверьте их перед сохранением в память на этом устройстве.</string>
+    <string name="memory_connector_contact">Выбрать имя контакта</string>
+    <string name="memory_connector_contact_label">Контакт</string>
+    <string name="memory_connector_calendar">Найти события на ближайшие 7 дней</string>
+    <string name="memory_connector_health">Health Connect</string>
+    <string name="memory_connector_today">Сегодня</string>
+    <string name="memory_connector_yesterday">Вчера</string>
+    <string name="memory_connector_read_steps">Прочитать число шагов за день</string>
+    <string name="memory_connector_read_sleep">Прочитать длительность сна за день</string>
+    <string name="memory_connector_loading">Чтение данных с устройства…</string>
+    <string name="memory_connector_cancelled">Выбор контакта отменён.</string>
+    <string name="memory_connector_unavailable">Источник недоступен. Попробуйте позже.</string>
+    <string name="memory_connector_health_unavailable">Health Connect недоступен на этом устройстве.</string>
+    <string name="memory_connector_denied">Доступ выключен. Его можно включить в настройках приложения.</string>
+    <string name="memory_connector_empty">Для этого выбора нет данных.</string>
+    <string name="memory_connector_open_settings">Открыть настройки приложения</string>
+    <string name="memory_connector_refresh_title">Сохранённые источники</string>
+    <string name="memory_connector_refresh">Обновить</string>
+    <string name="memory_connector_permission">Разрешить доступ</string>
+    <string name="memory_connector_continue">Продолжить</string>
+    <string name="memory_connector_choose_event">Выберите одно событие</string>
+    <string name="memory_connector_event_limit">Показаны только первые события за этот период (%1$d).</string>
+    <string name="memory_connector_event_text">%1$s\n%2$s</string>
+    <string name="memory_connector_review">Проверить запись</string>
+    <string name="memory_connector_save">Сохранить в память</string>
+    <string name="memory_connector_update">Обновить запись</string>
+    <string name="memory_connector_source_gone">Запись исчезла из источника.</string>
+    <string name="memory_connector_remove">Удалить из памяти</string>
+    <string name="memory_connector_remove_explanation">Удалить сохранённую копию из памяти?</string>
+    <string name="memory_connector_event">Событие календаря</string>
+    <string name="memory_connector_untitled">Событие без названия</string>
+    <string name="memory_connector_contact_permission">Для обновления контакта Android требует доступ к контактам. Алфи проверит только этот контакт.</string>
+    <string name="memory_connector_calendar_permission">Разрешите доступ к календарю, чтобы выбрать событие на ближайшие 7 дней или проверить сохранённое событие.</string>
+    <string name="memory_connector_steps_permission">Разрешите доступ к шагам в Health Connect, чтобы прочитать итог за один день.</string>
+    <string name="memory_connector_sleep_permission">Разрешите доступ ко сну в Health Connect, чтобы прочитать итог за один день.</string>
+    <string name="memory_connector_steps_total">%1$s · Шаги: %2$,d</string>
+    <string name="memory_connector_sleep_total">%1$s · Сон: %2$,d мин</string>
+</resources>

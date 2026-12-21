@@ -27,7 +27,7 @@ import java.util.UUID
 internal class AgentRuntime(
     private val context: Context,
     name: String,
-    memory: MemoryStore,
+    private val memory: MemoryStore,
     tools: ToolStore,
 ) : Closeable {
     private val actions = AgentActions(context, name, memory, tools)
@@ -52,6 +52,7 @@ internal class AgentRuntime(
 
     private suspend fun resolved(conversation: String, instruction: String, commands: List<AgentCommand>,
         replacing: AgentPlan?, messageId: String?): AgentPlan {
+        val memorySession = if (commands.any { it.function.startsWith("memory.") }) memory.actionSession else null
         val permissions = commands.flatMap(actions::permissions).distinct().filterNot(actions::hasPermission)
         val steps = commands.map { command ->
             val options = if (permissions.isEmpty()) {
@@ -61,8 +62,9 @@ internal class AgentRuntime(
             } else emptyList()
             AgentStep(command, options, options.indices.filter { options[it].available }.singleOrNull())
         }
+        if (memorySession != null) check(memory.actionSession == memorySession)
         return AgentPlan(replacing?.id ?: UUID.randomUUID().toString(), conversation, instruction,
-            (replacing?.revision ?: 0) + 1, steps, permissions, phase(steps, permissions), messageId = messageId)
+            (replacing?.revision ?: 0) + 1, steps, permissions, phase(steps, permissions), messageId = messageId, memorySession = memorySession)
     }
 
     fun select(id: String, revision: Int, index: Int, candidate: Int): AgentPlan {
@@ -79,6 +81,7 @@ internal class AgentRuntime(
             if (continueAfterClock) it.phase == AgentPhase.WAITING_FOR_CAMERA && it.results.size == 1 && it.timerThenPhoto()
             else it.phase == AgentPhase.REVIEW && it.results.isEmpty()
         } ?: return null
+        if (!permitted(plan)) return null
         val running = plan.copy(phase = AgentPhase.RUNNING)
         return running.takeIf { journal.replace(plan, it) }
     }
@@ -104,23 +107,31 @@ internal class AgentRuntime(
         journal.replace(plan, plan.copy(phase = if (stopped) AgentPhase.STOPPED else plan.phase, dismissed = true))
     }
 
-    fun latest(conversation: String) = journal.latest(conversation)?.takeUnless { it.dismissed }
+    private fun permitted(plan: AgentPlan) = !plan.usesMemory ||
+        plan.memorySession != null && plan.memorySession == memory.actionSession
+
+    fun latest(conversation: String) = journal.latest(conversation)?.takeUnless { plan ->
+        plan.dismissed || plan.usesMemory && (memory.actionSession == null || plan.phase in editable && !permitted(plan))
+    }
 
     /** Remove linked previews and results without losing unrelated steps or replaying an action. */
-    fun forgetRecord(id: String) = redactRecords { it == id }
+    fun forgetRecord(id: String) = redactRecords { key, _ -> key == id }
 
-    /** Resume cleanup if Android closed the app after the record transaction committed. */
-    fun clearMissingRecords(existing: Set<String>) = redactRecords { it !in existing }
+    /** Resume cleanup if the process closed between committing and retiring a record or its policy. */
+    fun reconcileMemory(current: Map<String, Long>) = redactRecords { id, revision -> current[id] != revision }
 
-    private fun redactRecords(missing: (String) -> Boolean) {
+    private fun redactRecords(missing: (String, Long) -> Boolean) {
         val removed = context.getString(R.string.res_removed_record)
         journal.redact { plan ->
             val linked = plan.steps.indices.filter { index ->
                 val step = plan.steps[index]
                 step.command.function in setOf("memory.read", "memory.write") && step.options.any { target ->
                     target.identity.isNotEmpty() && JSONArray(target.identity).let { refs ->
-                        if (step.command.function == "memory.write") missing(refs.getString(0))
-                        else (0 until refs.length()).any { missing(refs.getString(it).substringBefore(':')) }
+                        if (step.command.function == "memory.write") missing(refs.getString(0), refs.getLong(1))
+                        else (0 until refs.length()).any {
+                            val ref = refs.getString(it)
+                            missing(ref.substringBefore(':'), ref.substringAfter(':').toLongOrNull() ?: -1L)
+                        }
                     }
                 }
             }
@@ -176,7 +187,7 @@ internal class AgentRuntime(
                 // The recorded prefix and claim make reentrant execution harmless.
                 if (current.phase != AgentPhase.RUNNING || current.revision != run.revision ||
                     current.results.size != index || current.claimed != null) return current
-                if (current.stopRequested || !active()) return finish(current.id, AgentPhase.STOPPED)
+                if (current.stopRequested || !permitted(current) || !active()) return finish(current.id, AgentPhase.STOPPED)
                 val claimed = current.copy(claimed = index)
                 if (!journal.replace(current, claimed)) {
                     val latest = checkNotNull(journal.read(run.id))
@@ -184,7 +195,7 @@ internal class AgentRuntime(
                 }
                 onUpdate(claimed)
                 val target = checkNotNull(step.target)
-                suspend fun mayStart() = active() && journal.read(run.id)?.stopRequested == false
+                suspend fun mayStart() = active() && permitted(current) && journal.read(run.id)?.stopRequested == false
                 var photo: Bitmap? = null
                 val result = try {
                     if (!mayStart()) {
@@ -209,7 +220,7 @@ internal class AgentRuntime(
                             "denied" -> R.string.capability_permission_required
                             else -> R.string.camera_unavailable
                         }))
-                    } else actions.execute(step.command, target, run.conversationId, ::mayStart, launchStep)
+                    } else actions.execute(step.command, target, run.conversationId, ::mayStart, launchStep, current.memorySession)
                 } catch (cancel: CancellationException) { throw cancel }
                 catch (_: SecurityException) {
                     com.alpha.assistant.capabilities.CapabilityResult("denied", context.getString(R.string.capability_permission_required))
@@ -397,7 +408,7 @@ internal class AgentRuntime(
             private fun encode(plan: AgentPlan) = JSONObject().put("id", plan.id).put("conversation", plan.conversationId)
                 .put("instruction", plan.instruction).put("revision", plan.revision).put("phase", plan.phase.name)
                 .put("claimed", plan.claimed).put("stop", plan.stopRequested).put("results", JSONArray(plan.results))
-                .put("outcome", plan.lastOutcome).put("messageId", plan.messageId)
+                .put("outcome", plan.lastOutcome).put("messageId", plan.messageId).put("memorySession", plan.memorySession)
                 .apply { if (plan.dismissed) put("dismissed", true) }
                 .apply { if (plan.keptPhotos.isNotEmpty()) put("photos", JSONArray(plan.keptPhotos.sorted())) }
                 .put("permissions", JSONArray(plan.permissions)).put("steps", JSONArray().apply {
@@ -423,7 +434,7 @@ internal class AgentRuntime(
                     json.optionalIndex("claimed"), results, json.getBoolean("stop"),
                     json.optJSONArray("photos")?.items { getInt(it) }?.toSet().orEmpty(),
                     json.optString("outcome").takeIf(String::isNotEmpty), json.optString("messageId").takeIf(String::isNotEmpty),
-                    json.optBoolean("dismissed"))
+                    json.optBoolean("dismissed"), json.optString("memorySession").takeIf(String::isNotEmpty))
             }
 
             private fun JSONObject.optionalIndex(key: String) = if (has(key)) getInt(key) else null

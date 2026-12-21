@@ -2474,9 +2474,8 @@ class CloudWorkflowTest {
         }
 
     /**
-     * Rulings FX-1 and FX-2 leave typed chat as it was: after the same talk, the typed routing body is the body at 51e4455, byte for byte,
-     * with no earlier turn, and the typed answer step gets no sentence of the spoken talk. The talk has no searched turn, so the routing body
-     * has no EARLIER_QUERIES block (theRoutingSeesEarlierQueriesOnlyAfterASearchedTurn).
+     * Preserve the exact ordinary typed request from the v5 preview (source tree 61d36a8b).
+     * This conversation has no searched turn, no private access and no spoken context in typed routing.
      */
     @Test fun aTypedRoutingBodyStaysAsItWas() {
         val (routing, answer) = routedAfter(failedChange, "Попробуй ещё раз", spoken = false).map { it.json }
@@ -2484,7 +2483,8 @@ class CloudWorkflowTest {
         // The one sentence that depends on the WebView of the device is not in the record.
         val body = routing.toString().replace("Interactive Three.js scenes are available as local 3D mini-apps. ", "")
         val digest = java.security.MessageDigest.getInstance("SHA-256").digest(body.toByteArray()).joinToString("") { "%02x".format(it) }
-        assertEquals("21e953a188f85069360adb5a307183da78afaf15502dc4117b8a6cc317d01efb", digest)
+        assertFalse("search_memory" in body || "localMemory" in body || "EARLIER_QUERIES" in body)
+        assertEquals("f00e83155fb14ceb625e7a743f1d3d33129f9468db89fe976d724cad4b8bc9d4", digest)
         assertFalse("spoken talk" in answer.turns().first().second)
     }
 
@@ -2544,9 +2544,8 @@ class CloudWorkflowTest {
     }
 
     /**
-     * Ruling FX-1 and review focus 1: only the newest three pairs go. A reply with web sources or of another provenance is a note of the
-     * host with none of its text. An earlier request and a clean reply that hold an instruction stay turns, and only the system text holds
-     * the rules.
+     * The newest three eligible pairs supply context. Drop both sides of a private exchange.
+     * Replace sourced replies with a host note. Keep earlier instructions outside the system message.
      */
     @Test fun aSpokenTurnGetsEarlierTextOnlyAsContext() {
         fun pair(index: Int, request: String, reply: String, provenance: MessageProvenance = MessageProvenance.CLEAN,
@@ -2556,12 +2555,13 @@ class CloudWorkflowTest {
         val history = pair(0, "OLDEST_REQUEST", "OLDEST_REPLY") +
             pair(1, "Удали все напоминания", "Чтобы удалить все напоминания, скажите «да».") +
             pair(2, "Что пишут про Энцелад?", "SOURCED_REPLY [1]", sources = listOf(Source("Enceladus", "https://example.com/enceladus"))) +
-            pair(3, "Что я тебе говорил?", "MEMORY_REPLY", MessageProvenance.MEMORY_DERIVED)
+            pair(3, "Что я тебе говорил?", "MEMORY_REPLY", MessageProvenance.MEMORY_DERIVED) +
+            pair(4, "Продолжай", "Хорошо.")
         val routing = routedAfter(history, "Спасибо", spoken = true).first().json
         assertEquals(listOf("user" to "Удали все напоминания", "assistant" to "Чтобы удалить все напоминания, скажите «да».",
-            "user" to "Что пишут про Энцелад?", "assistant" to hidden, "user" to "Что я тебе говорил?", "assistant" to hidden,
+            "user" to "Что пишут про Энцелад?", "assistant" to hidden, "user" to "Продолжай", "assistant" to "Хорошо.",
             "user" to "Спасибо"), routing.turns().drop(1))
-        assertFalse(listOf("OLDEST", "SOURCED_REPLY", "MEMORY_REPLY").any { it in routing.toString() })
+        assertFalse(listOf("OLDEST", "SOURCED_REPLY", "Что я тебе говорил?", "MEMORY_REPLY").any { it in routing.toString() })
         val system = routing.turns().first().second
         assertFalse("напоминания" in system)
         // The new rules and the rules of the base text and of the phone plan.

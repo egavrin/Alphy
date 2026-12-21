@@ -114,9 +114,22 @@ private data class MiniAppOrigin(
     var privacy by rememberSaveable { mutableStateOf(false) }
     var guide by rememberSaveable { mutableStateOf(false) }
     var fromWorkspace by rememberSaveable { mutableStateOf(false) }
+    var fromLearning by rememberSaveable { mutableStateOf(false) }
     val memory = model.memoryPage
+    // Save navigation identifiers only. No draft, search, source text or permission enters saved instance state.
+    rememberSaveable(saver = androidx.compose.runtime.saveable.Saver<com.alpha.assistant.memory.MemoryPageState, ArrayList<String>>(
+        save = { ArrayList(it.navigation()) }, restore = { saved -> memory.apply { restoreNavigation(saved) } },
+    )) { memory }
     var settingsSection by rememberSaveable { mutableStateOf<SettingsSection?>(null) }
     var settingsFromMenu by rememberSaveable { mutableStateOf(true) }
+    val memoryHost = androidx.activity.compose.LocalActivity.current
+    androidx.lifecycle.compose.LifecycleStartEffect(model, memoryHost) {
+        onStopOrDispose {
+            if (memoryHost?.isChangingConfigurations != true) model.leaveMemorySession()
+        }
+    }
+    MemoryWindowProtection(model, library = destination == ShellDestination.Memory ||
+        destination == ShellDestination.Settings && settingsSection == SettingsSection.Memory, chat = destination == null)
     val updateHandoff = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         model.updates.handoffReturned()
     }
@@ -144,6 +157,7 @@ private data class MiniAppOrigin(
     val shellLifecycle = LocalLifecycleOwner.current.lifecycle
     val shellState by shellLifecycle.currentStateFlow.collectAsState()
     LifecycleEventEffect(Lifecycle.Event.ON_START) { model.updates.check() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { memory.configureHome(null) }
     DisposableEffect(model, courseChatHost, shellLifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -175,6 +189,8 @@ private data class MiniAppOrigin(
             val target = model.surfaceDestination
             if (target != ShellDestination.Memory) memory.endQuestion()
             fromWorkspace = destination == ShellDestination.Workspace
+            fromLearning = destination == ShellDestination.Memory && target == ShellDestination.Courses &&
+                model.courseEntry?.request?.autoPrepare == false
             val refinement = model.surfaceRefinementToolId
             if (target == ShellDestination.MiniApps && model.tools.selectedId != null) {
                 if (refinement != null && miniAppOrigin == null) {
@@ -215,6 +231,7 @@ private data class MiniAppOrigin(
     val compact = imeVisible && window.containerSize.height < with(density) { 480.dp.roundToPx() }
     val scope = rememberCoroutineScope()
     fun navigate(target: ShellDestination?) {
+        fromLearning = false
         fromWorkspace = destination == ShellDestination.Workspace && target in setOf(
             ShellDestination.Courses, ShellDestination.Automations, ShellDestination.MiniApps)
         if (target != null) memory.endQuestion()
@@ -303,6 +320,7 @@ private data class MiniAppOrigin(
             model.landShown && destination == null -> { model.world.close(); model.select(null) }
             focusedMiniApp -> closeMiniApp()
             destination == ShellDestination.Settings && settingsFromMenu && settingsSection != null -> selectSettings(null)
+            fromLearning && destination == ShellDestination.Courses -> navigate(ShellDestination.Memory)
             fromWorkspace && destination != null -> navigate(ShellDestination.Workspace)
             destination != null -> navigate(null)
             else -> model.select(null)
@@ -384,17 +402,19 @@ private data class MiniAppOrigin(
                 val primary = !landOpen && !detailVisible && !narrowRefinement && chatCourseEntry == null &&
                     model.courseSetup == null && Home.entries.any { it.destination == destination }
                 BoxWithConstraints(Modifier.fillMaxSize().then(screenBackground?.let { Modifier.background(it) } ?: Modifier).then(drawingInsets)) {
-                    val rail = primary && maxWidth >= 660.dp && maxHeight >= 400.dp
-                    val bottomBar = primary && !rail && !imeVisible && maxHeight >= 360.dp
+                    // A landscape cover screen can be less than 360 dp tall after system insets.
+                    val rail = primary && maxWidth >= 600.dp && (maxWidth >= 660.dp || maxHeight < 360.dp)
+                    val shortRail = rail && maxHeight < 400.dp
+                    val bottomBar = primary && !rail && !imeVisible && maxHeight >= 240.dp
                     Row(Modifier.fillMaxSize()) {
-                        if (rail) HomeNavigation(destination, true, ::navigate)
+                        if (rail) HomeNavigation(destination, true, ::navigate, shortRail)
                         Column(Modifier.weight(1f).fillMaxHeight().onGloballyPositioned {
                             if (chatVisible) contextPaneTop = it.boundsInWindow().top
                         }) {
                             if (!detailVisible && !compact && (!libraryVisible || narrowRefinement) &&
                                 destination != ShellDestination.Search && (!primary || destination == null) && !landOpen) {
                                 val title = stringResource(if (chatVisible || destination == ShellDestination.Settings) R.string.app_name else destination?.title ?: R.string.app_name)
-                                ShellTopBar(title.takeUnless { rail && chatVisible }, onMenu = { focus.clearFocus(); scope.launch { drawerState.open() } },
+                                ShellTopBar(title.takeUnless { rail && !shortRail && chatVisible }, onMenu = { focus.clearFocus(); scope.launch { drawerState.open() } },
                                     onNewChat = if (destination == null && snapshot.selectedId != null) ::newChat else null,
                                     privacy = if (destination == null) ({ privacy = true }) else null)
                                 if (chatVisible && !imeVisible) OfflineNotice()
@@ -485,7 +505,7 @@ private data class MiniAppOrigin(
                                 val centerEntry = remember { NavEntryDecorator<ShellRoute> { entry -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { entry.Content() } } }
                                 if (chatVisible && memory.question != null) {
                                     MemoryInquiry(memory, openSource = { fact ->
-                                        memory.selectedId = fact.id
+                                        memory.openQuestionResult(fact)
                                         navigate(ShellDestination.Memory)
                                     })
                                 } else NavDisplay(backStack, Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter, onBack = ::back,
@@ -549,7 +569,9 @@ private data class MiniAppOrigin(
                                                         appBackground = { miniAppBackground = it })
                                                 }
                                             }
-                                            ShellDestination.Memory -> MemoryScreen(memory, ask = ::askMemory)
+                                            ShellDestination.Memory -> MemoryScreen(memory, ask = ::askMemory, courses = {
+                                                com.alpha.assistant.memory.MemoryCourses(model.courseStore, model::openLearningCourse)
+                                            })
                                             ShellDestination.Workspace -> DesktopPane(model, ::navigate, isDesktopVisible = desktopVisible,
                                                 onMenu = { focus.clearFocus(); scope.launch { drawerState.open() } })
                                             ShellDestination.Search -> SearchPane(
@@ -601,6 +623,7 @@ private data class MiniAppOrigin(
             settings = { openSettings(SettingsSection.Ai) }, onEnd = { model.endLiveVoice() })
     }
     model.memoryReview?.let { MemoryReviewDialog(model, it) }
+    com.alpha.assistant.memory.SuggestionDialogs(model.memoryPage.suggestions)
     if (privacy) PrivacyPanel(model, settings = { privacy = false; openSettings(it) },
         guide = { privacy = false; guide = true }, close = { privacy = false })
     if (destination == null && chatCourseEntry != null) key(chatCourseEntry.request.requestId) {
@@ -617,9 +640,15 @@ private data class MiniAppOrigin(
     model.requestError?.let { error ->
         AlertDialog(onDismissRequest = model::clearRequestError, title = { Text(stringResource(R.string.send_failed)) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(error) } }, confirmButton = { TextButton(onClick = model::clearRequestError) { Text(stringResource(R.string.understood)) } })
     }
-    val importMemory = com.alpha.assistant.memory.rememberMemoryImport(memory) { navigate(ShellDestination.Memory) }
+    val importMemory = com.alpha.assistant.memory.rememberMemoryImport(memory, immediate = false) { navigate(ShellDestination.Memory) }
     if (contextSheet && !model.loadFailed && !model.loading) {
-        ReviewedContextDialog(model, contextAnchor, contextPaneTop, destination = model.courseSetup?.composer, importMemory = importMemory) {
+        ReviewedContextDialog(model, contextAnchor, contextPaneTop, destination = model.courseSetup?.composer,
+            importMemory = importMemory, openCapture = {
+                model.voice.stop()
+                memory.showPanel(com.alpha.assistant.memory.MemoryPanel.LIBRARY)
+                navigate(ShellDestination.Memory)
+                memory.captureMenu = true
+            }) {
             contextSheet = false
         }
     }
@@ -841,6 +870,10 @@ private data class MiniAppOrigin(
             errorText = errorText,
         )
         if (message.provenance == com.alpha.assistant.data.MessageProvenance.MEMORY_DERIVED && message.text.isNotEmpty()) {
+            if (message.memoryIds.isNotEmpty()) message.memoryProvider?.let { provider ->
+                Text(stringResource(R.string.cloud_used, provider), Modifier.padding(start = 32.dp, top = 6.dp),
+                    style = AlphaStyle.small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             message.memoryIds.forEachIndexed { index, id ->
                 TextButton(onClick = { model.openMemoryRecord(id) }, modifier = Modifier.padding(start = 32.dp)) {
                     Text(stringResource(R.string.res_review_source, index + 1))

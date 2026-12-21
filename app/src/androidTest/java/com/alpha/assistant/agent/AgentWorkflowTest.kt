@@ -188,6 +188,78 @@ class AgentWorkflowTest {
         }
     }
 
+    @Test fun phoneActionCanNeverResolveAPrivateOrCrossProfileRecord(): Unit = runBlocking {
+        withAgent { agent, memory, _ ->
+            val owner = memory.saveExplicitFact("I prefer a blue bottle.")
+            val project = memory.createSpace(com.alpha.assistant.memory.SpaceKind.WORKSPACE, "Workshop")
+            val local = com.alpha.assistant.memory.MemoryDetails(com.alpha.assistant.memory.MemoryArea.ME)
+            val text = "I prefer a blue bottle. DO_NOT_PROJECT"
+            val protected = listOf(
+                memory.saveExplicitFact(text, com.alpha.assistant.memory.MemoryKind.HEALTH),
+                memory.saveExplicitFact(text, details = local),
+                memory.saveExplicitFact(text, details = local.copy(area = com.alpha.assistant.memory.MemoryArea.INBOX)),
+                memory.saveExplicitFact(text, details = local.copy(area = com.alpha.assistant.memory.MemoryArea.FINANCES)),
+                memory.saveExplicitFact(text, details = local.copy(area = com.alpha.assistant.memory.MemoryArea.WORK, space = project.id)),
+            )
+            val read = """{"steps":[{"function":"memory.read","args":{"match":"I prefer a blue bottle."}}]}"""
+            val plan = agent.prepare("chat", "Read my bottle preference", read)
+            assertFalse(plan.toString().contains("DO_NOT_PROJECT"))
+            assertTrue(protected.none { plan.toString().contains(it.id) })
+            assertEquals(owner.text, plan.steps.single().target?.after)
+            val approved = checkNotNull(agent.approve(plan.id, plan.revision))
+            assertEquals(listOf(owner.text), agent.execute(approved, { true }, {}).results)
+            val journal = agent.latest("chat")
+            assertFalse(journal.toString().contains("DO_NOT_PROJECT"))
+            memory.edit(owner.id, owner.revision, "Actually I prefer glass.")
+            agent.reconcileMemory(memory.actionRevisions())
+            assertFalse(agent.latest("chat").toString().contains(owner.text))
+        }
+    }
+
+    @Test fun switchingToNoMemoryExpiresAnApprovedWriteAndItsReview(): Unit = runBlocking {
+        withAgent { agent, memory, _ ->
+            val command = """{"steps":[{"function":"memory.write","args":{"text":"Save this fact"}}]}"""
+            val review = agent.prepare("chat", "Save this fact", command)
+            val approved = checkNotNull(agent.approve(review.id, review.revision))
+            val waiting = agent.prepare("waiting", "Save this fact", command)
+            val page = com.alpha.assistant.memory.MemoryPageState(memory, this)
+            page.changeTemporary(true)
+            assertNull(agent.latest("waiting"))
+            assertNull(agent.approve(waiting.id, waiting.revision))
+            val blocked = agent.prepare("paused", "Save this fact", command)
+            assertEquals(AgentPhase.UNAVAILABLE, blocked.phase)
+            page.changeTemporary(false)
+            assertNull(agent.approve(waiting.id, waiting.revision))
+            assertNotEquals(AgentPhase.COMPLETED, agent.execute(approved, { true }, {}).phase)
+            assertTrue(memory.list().isEmpty())
+            val fresh = agent.prepare("fresh", "Save this fact", command)
+            val run = checkNotNull(agent.approve(fresh.id, fresh.revision))
+            assertEquals(AgentPhase.COMPLETED, agent.execute(run, { true }, {}).phase)
+            val fact = memory.list().single()
+            assertEquals(com.alpha.assistant.memory.Disclosure.LOCAL_ONLY, fact.details.disclosure)
+            assertEquals(com.alpha.assistant.memory.Origin.MESSAGE, fact.details.origin)
+        }
+    }
+
+    @Test fun aCorrectedPhoneNoteNeedsANewDisclosureDecision(): Unit = runBlocking {
+        withAgent { agent, memory, _ ->
+            val old = memory.saveExplicitFact("I prefer waterproof ink")
+            val edit = agent.prepare("chat", "Change my ink preference", """
+                {"steps":[{"function":"memory.write","args":{"match":"I prefer waterproof ink","text":"I prefer pencil"}}]}
+            """.trimIndent())
+            val run = checkNotNull(agent.approve(edit.id, edit.revision))
+            assertEquals(AgentPhase.COMPLETED, agent.execute(run, { true }, {}).phase)
+            val record = memory.list().single()
+            assertEquals(old.id, record.id)
+            assertEquals(old.revision + 1, record.revision)
+            assertEquals("I prefer pencil", record.text)
+            assertEquals(com.alpha.assistant.memory.Disclosure.LOCAL_ONLY, record.details.disclosure)
+            assertTrue(memory.actionRevisions().isEmpty())
+            agent.reconcileMemory(memory.actionRevisions())
+            assertFalse(agent.latest("chat").toString().contains(old.text))
+        }
+    }
+
     @Test fun staleTargetCannotWriteMemory(): Unit = runBlocking {
         withAgent { agent, memory, _ ->
             val fact = memory.saveExplicitFact("Old preference")
@@ -329,7 +401,7 @@ class AgentWorkflowTest {
                         // The process closed between deleting the source and retiring the result.
                     }
                     AgentRuntime(context, name, memory, tools).use { runtime ->
-                        runtime.clearMissingRecords(emptySet())
+                        runtime.reconcileMemory(emptyMap())
                     }
                     AgentRuntime(context, name, memory, tools).use { runtime ->
                         val plan = checkNotNull(runtime.latest("chat"))

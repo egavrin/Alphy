@@ -63,9 +63,14 @@ class MemoryUiWorkflowTest {
         assertDraft(original)
         val updated = "Изменённый факт"
         edit(updated)
+        val beforeSave = System.currentTimeMillis()
         click(R.string.memory_save)
         robot.waitFor(updated)
-        assertEquals(fact.copy(text = updated, revision = fact.revision + 1), store.list().single())
+        val saved = store.list().single()
+        val editedAt = requireNotNull(saved.details.editedAt)
+        assertTrue(editedAt in beforeSave..System.currentTimeMillis())
+        assertEquals(fact.copy(text = updated, revision = fact.revision + 1,
+            details = fact.details.copy(editedAt = editedAt)), saved)
 
         click(R.string.memory_delete_fact, 1)
         waitFor(R.string.memory_delete_title)

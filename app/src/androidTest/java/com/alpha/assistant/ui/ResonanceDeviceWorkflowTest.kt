@@ -14,6 +14,7 @@ import com.alpha.assistant.voice.LIVE_STARTED
 import com.alpha.assistant.voice.outputAudio
 import com.alpha.assistant.memory.MemoryKind
 import com.alpha.assistant.memory.MemoryStore
+import com.alpha.assistant.memory.original
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
@@ -241,7 +242,13 @@ class ResonanceDeviceWorkflowTest {
                 waitFor(R.string.res_import_success)
                 robot.waitFor(name)
                 val page = checkNotNull(fixture.model).memoryPage
-                val file = checkNotNull(page.facts?.single()?.attachment)
+                val record = checkNotNull(page.facts?.single())
+                val file = checkNotNull(record.attachment)
+                assertEquals(2, file.pages.size)
+                MemoryStore(context, database).use { reopened ->
+                    val original = robot.instrumentation.context.assets.open("memory/Workshop.pdf").use { it.readBytes() }
+                    assertArrayEquals(original, reopened.original(record))
+                }
                 val document = Uri.parse(file.uri)
                 assertTrue(resolver.persistedUriPermissions.any { it.uri == document && it.isReadPermission })
                 checkNotNull(resolver.openInputStream(document)).use { input ->
@@ -258,6 +265,10 @@ class ResonanceDeviceWorkflowTest {
                 robot.captureStep("document-answer")
                 click(R.string.res_local_source)
                 waitFor(R.string.res_ask_record)
+                assertEquals(2, page.selectedPage)
+                robot.reveal(context.getString(R.string.vault_page, 2))
+                robot.waitUntil { robot.texts().any { "The second session starts after lunch." in it } }
+                robot.captureStep("linked-document-page")
                 if (robot.find(robot.text(R.string.res_memory_back)) != null) click(R.string.res_memory_back)
                 robot.edit(robot.text(R.string.res_search_memory), "lunch")
                 robot.click(name)

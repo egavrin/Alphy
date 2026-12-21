@@ -54,7 +54,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -186,7 +185,7 @@ internal class LiveVoiceBridge(
     private var sceneWaits: String? = null
 
     /** The person turn of the follow signal and of the classifier (plan "one scene", decisions 19 and 20, K3 to K7). */
-    private class PersonTurn(val texts: Int, val firstPiece: Long) {
+    private class PersonTurn(val texts: Int, val firstPiece: Long, val consent: ShellViewModel.VoiceConsent?) {
         val words = StringBuilder()
         /** The server event ids of the caption pieces of the person, in order. */
         val pieces = ArrayList<String>()
@@ -249,7 +248,8 @@ internal class LiveVoiceBridge(
      * idea call, which started when the turn of the person ended (fix list 1). The decision runs when the answer is visible, and [picked] goes out as a second text when the
      * voice is silent. An answer of the same pass is spoken first ([afterSpeech]).
      */
-    private class Due(val messageId: String, val words: String, val ideas: Deferred<List<Pair<NextIdeas.Idea, String?>>>) {
+    private class Due(val messageId: String, val words: String, val consent: ShellViewModel.VoiceConsent,
+        val ideas: Deferred<List<Pair<NextIdeas.Idea, String?>>>) {
         var visible = false
         var afterSpeech = false
         var job: Job? = null
@@ -603,12 +603,6 @@ internal class LiveVoiceBridge(
         model.tools.narrationEnded = { toolId -> beginScene(toolId); changeWalks(); syncSceneItem() }
         model.tools.gesture = ::gesture
         watch = model.viewModelScope.launch {
-            // The session reads the account only at its start, so a later provider change or key removal ends it here (spec 5.8).
-            launch {
-                snapshotFlow { model.accountProvider }.drop(1).collect {
-                    if (it != AiProvider.OPENAI && session.openAiOnly) session.stop(string(R.string.live_voice_openai_only))
-                }
-            }
             // onHide, onLockscreenShown, and a new press end the system session of the press, and its voice mode (spec 5.11.6, 5.11.7).
             assistantInvocation?.let { id -> launch { snapshotFlow { AssistantCapture.isOpen(id) }.first { !it }; session.stop() } }
             // The stage app that the person and the voice change (plan "one scene", decision 10).
@@ -620,6 +614,25 @@ internal class LiveVoiceBridge(
             launch { snapshotFlow { narrator.walking }.collect { if (!it) { storeWalkEnded(); sendDue() } } }
             snapshotFlow { model.snapshot to model.agent.plan }.collect { report() }
         }
+    }
+
+    fun invalidateVoiceHelpers() {
+        dropDue()
+        personTurn?.ideas?.cancel()
+        handOffOffers.values.forEach { it.ideas?.cancel() }
+        handOffOffers.clear()
+        storeOfferConsent = null
+        if (waiting != null) dropWaiting()
+        passed = null
+        lastHadOffer = false
+        lastQuestion = false
+    }
+
+    // The session reads the credential at start (spec 5.8).
+    fun accountChanged(provider: AiProvider?) {
+        if (!session.active || !session.openAiOnly) return
+        if (provider == AiProvider.OPENAI) session.stop()
+        else session.stop(string(R.string.live_voice_openai_only))
     }
 
     fun typed(messageId: String, text: String) {
@@ -709,7 +722,7 @@ internal class LiveVoiceBridge(
         if (turn.pair == null) {
             if (!replyStart || turn.words.isBlank()) return
             // The ideas start before the pair is in the chat, so the earlier turns hold no empty pair.
-            turn.ideas = earlyIdeas(turn.words.toString())
+            turn.ideas = earlyIdeas(turn.words.toString(), turn.consent)
             turn.pair = model.startSpokenPair(turn.words.toString())
             // A later turn closes this one, so the timer starts no call for it then.
             model.viewModelScope.launch { delay(FOLLOW_START_MS); if (personTurn === turn) follow(turn) }
@@ -741,7 +754,7 @@ internal class LiveVoiceBridge(
         var opened: String? = null
         when (decision) {
             is FollowDecision.None -> Unit
-            is FollowDecision.Screen -> if (!turn.moved) model.followScreen(pair, decision)?.let { id ->
+            is FollowDecision.Screen -> if (!turn.moved) model.followScreen(pair, decision, turn.consent)?.let { id ->
                 follows[id] = decision.answered; tracked += id; planLeaves(); opened = id
             }
             is FollowDecision.Mark, is FollowDecision.Press -> {
@@ -757,7 +770,7 @@ internal class LiveVoiceBridge(
         }
         if (decision is FollowDecision.Screen && opened == null) return
         val topic = (decision as? FollowDecision.Screen)?.brief ?: stageScreen()?.title
-        newDue(opened ?: pair.assistantId, turn.words.toString(), topic, visible = opened == null, early = turn.ideas.also { turn.ideas = null })
+        newDue(opened ?: pair.assistantId, turn.words.toString(), topic, turn.consent, visible = opened == null, early = turn.ideas.also { turn.ideas = null })
     }
 
     override fun inputStarted() {
@@ -768,7 +781,7 @@ internal class LiveVoiceBridge(
         if (due?.visible != true) dropDue()
         resolvePassed(null)
         closeTurn()
-        personTurn = PersonTurn(session.texts, pieceCount)
+        personTurn = PersonTurn(session.texts, pieceCount, model.voiceConsent())
         inputAnswers.clear()
     }
 
@@ -836,7 +849,10 @@ internal class LiveVoiceBridge(
         val request = turn?.request ?: words
         dropDue()
         if (turn?.request == null) model.interests.add(EventKind.QUESTION, words)
-        earlyIdeas(request)?.let { handOffIdeas[id] = it }
+        val consent = if (turn == null) model.voiceConsent() else turn.consent
+        consent?.takeIf(model::hasVoiceConsent)?.let {
+            handOffOffers[id] = HandOffOffer(it, earlyIdeas(request, it))
+        }
         if (assistantInvocation == null) { track(id, model.submitDraft(Draft(request), search = true, spoken = true)); return }
         val first = takeFirstCapture()
         model.viewModelScope.launch { track(id, handOffOrder.withLock { model.submitLiveRequest(request, assistantInvocation, first) }) }
@@ -976,7 +992,7 @@ internal class LiveVoiceBridge(
         follows[id] = false
         tracked += id
         // F4: this answer followed an offer, so it ends with no offer.
-        newDue(id, words, chosen.topic)
+        newDue(id, words, chosen.topic, turn.consent)
         return true
     }
 
@@ -1024,19 +1040,23 @@ internal class LiveVoiceBridge(
     fun decided(messageId: String, decision: ChatToolReply.Decision, words: String) {
         if (messageId !in handOffs.values) return
         resolvePassed(decision.view)
-        val early = handOffs.entries.firstOrNull { it.value == messageId }?.key?.let(handOffIdeas::remove)
-        newDue(messageId, words, decision.brief.takeIf { decision.isScreen && it.isNotBlank() } ?: stageScreen()?.title, early = early)
+        val id = handOffs.entries.first { it.value == messageId }.key
+        val offer = handOffOffers.remove(id)
+        newDue(messageId, words, decision.brief.takeIf { decision.isScreen && it.isNotBlank() } ?: stageScreen()?.title,
+            offer?.consent, early = offer?.ideas)
     }
 
-    /** The idea calls that started at a hand-off (fix list 1), by the hand-off id, until its routing decision comes. */
-    private val handOffIdeas = HashMap<String, Deferred<List<Pair<NextIdeas.Idea, String?>>>>()
+    /** The consent and any idea call of a hand-off, until its routing decision comes. */
+    private class HandOffOffer(val consent: ShellViewModel.VoiceConsent, val ideas: Deferred<List<Pair<NextIdeas.Idea, String?>>>?)
+    private val handOffOffers = HashMap<String, HandOffOffer>()
 
     /**
      * The idea call of a turn that ends now (fix list 1): it starts when the turn of the person ends, so the ideas are ready when the voice ends
      * the answer. Null for a turn whose answer gets no offer (F4, D2, D3), as [newDue] decides later.
      */
-    private fun earlyIdeas(words: String) =
-        if (lastHadOffer || refusedTurn || pause > 0) null else model.startIdeas(words, stageScreen()?.title, lastQuestion, talkStart)
+    private fun earlyIdeas(words: String, consent: ShellViewModel.VoiceConsent?) =
+        if (consent == null || lastHadOffer || refusedTurn || pause > 0) null
+        else model.startIdeas(words, stageScreen()?.title, lastQuestion, talkStart, consent)
 
     /** The ready views of the offer that waits, or that the turn of a running hand-off passed: the routing step lists them. */
     fun hintedViews(): List<String> = listOfNotNull(waiting, passed).flatMap { it.options }.mapNotNull { it.entry }
@@ -1046,14 +1066,15 @@ internal class LiveVoiceBridge(
      * answers get none, with no idea call and no decision call: an answer after an answer with an offer (F4), the answer after a refusal (D2),
      * and the answers of a pause after two bad results (D3).
      */
-    private fun newDue(messageId: String, words: String, topic: String?, visible: Boolean = false,
+    private fun newDue(messageId: String, words: String, topic: String?, consent: ShellViewModel.VoiceConsent?, visible: Boolean = false,
         early: Deferred<List<Pair<NextIdeas.Idea, String?>>>? = null) {
         dropDue()
         // An answer in the middle of a store walk gets no offer: the walk goes on, and its end gives the offer of its links ([finishStore]).
         if (storeOpen()) { early?.cancel(); return }
         if (lastHadOffer) { lastHadOffer = false; early?.cancel(); return }
         if (refusedTurn || pause > 0) { refusedTurn = false; if (pause > 0) pause--; early?.cancel(); return }
-        due = Due(messageId, words, early ?: model.startIdeas(words, topic, lastQuestion, talkStart)).also { it.visible = visible }
+        if (consent == null || !model.hasVoiceConsent(consent)) { early?.cancel(); return }
+        due = Due(messageId, words, consent, early ?: model.startIdeas(words, topic, lastQuestion, talkStart, consent)).also { it.visible = visible }
         if (visible) sendDue()
     }
 
@@ -1078,7 +1099,7 @@ internal class LiveVoiceBridge(
         pending.job = model.viewModelScope.launch {
             // The idea call can end while the voice says the answer: its wait of IDEAS_WAIT_MS counts from the end of the answer (design 6).
             while (!pending.ideas.isCompleted && (pending.afterSpeech || session.speaksNow)) delay(SPEECH_POLL_MS)
-            val picks = model.nextOffer(pending.words, pending.ideas, talkStart, pending.links)
+            val picks = model.nextOffer(pending.words, pending.ideas, talkStart, pending.links, pending.consent)
             if (due !== pending) return@launch
             if (picks.isEmpty()) { lastHadOffer = false; due = null; return@launch }
             pending.picked = picks
@@ -1089,6 +1110,7 @@ internal class LiveVoiceBridge(
     /** The offer of a visible answer goes out as a second text when the voice is silent (V1). An answer of the same pass is spoken first. */
     private fun sendDue() {
         val pending = due?.takeIf { it.visible } ?: return
+        if (!model.hasVoiceConsent(pending.consent)) { dropDue(); return }
         val picks = pending.picked ?: return decideDue(pending)
         // A new scene first begins (its narration call), and its walk through steps runs with no offer.
         if (narrator.walking || sceneWaits != null || storeOpen()) return
@@ -1256,7 +1278,12 @@ internal class LiveVoiceBridge(
     // shortcut: every refusal gets the busy text. A spoken request reaches only the full queue, a busy «+» attachment, or a failed
     // screenshot copy, which shows its own error.
     private fun track(id: String, messageId: String?) {
-        if (messageId == null) { photoHandOffs -= id; session.commentary(id, BUSY); return }
+        if (messageId == null) {
+            handOffOffers.remove(id)?.ideas?.cancel()
+            photoHandOffs -= id
+            session.commentary(id, BUSY)
+            return
+        }
         handOffs[id] = messageId
         if (photoHandOffs.remove(id)) model.photosEarly(messageId)
         tracked += messageId
@@ -1345,7 +1372,8 @@ internal class LiveVoiceBridge(
         resolvePassed(null)
         waiting?.let { passed = it; resolvePassed(null) }
         dropDue(); waiting = null; hintOn = null
-        handOffIdeas.values.forEach { it.cancel() }; handOffIdeas.clear()
+        handOffOffers.values.forEach { it.ideas?.cancel() }; handOffOffers.clear()
+        storeOfferConsent = null
         results.clear(); pause = 0; refusedTurn = false; lastHadOffer = false; lastQuestion = false
         viewChanged(null)
         sceneItem = null; sceneItemText = null; sceneItemCreate = null
@@ -1358,13 +1386,15 @@ internal class LiveVoiceBridge(
 
     /** The walk of the latest answer of the Content Store (A5 to A8), from its start until the next one or the end of the mode. */
     private var store: StoreWalk? = null
+    private var storeOfferConsent: ShellViewModel.VoiceConsent? = null
     /** The person turn when the walk asked its question (A6): the answer is a later turn. */
     private var storeAskTurn: PersonTurn? = null
 
     /** A5: the walk of the answer [walk] begins when its message completes (report). A walk before it ends here. */
-    fun storeStarted(walk: StoreWalk) {
+    fun storeStarted(walk: StoreWalk, consent: ShellViewModel.VoiceConsent?) {
         store?.hold?.cancel()
         store = walk
+        storeOfferConsent = consent
     }
 
     /** The walk takes the offer decision until it ends (A7), unless a speech paused it. */
@@ -1568,7 +1598,8 @@ internal class LiveVoiceBridge(
         dropDue()
         lastHadOffer = false
         val links = if (trail) emptyList() else walk.linkOptions()
-        if (links.isNotEmpty() && !refusedTurn && pause == 0) due = Due(walk.messageId, walk.record.question,
+        val consent = storeOfferConsent?.takeIf(model::hasVoiceConsent)
+        if (consent != null && links.isNotEmpty() && !refusedTurn && pause == 0) due = Due(walk.messageId, walk.record.question, consent,
             kotlinx.coroutines.CompletableDeferred(emptyList())).also { it.visible = true; it.links = links }
         sendDue()
     }

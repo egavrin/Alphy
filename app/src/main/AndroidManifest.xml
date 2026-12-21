@@ -75,6 +75,8 @@
             <intent-filter><action android:name="android.service.voice.VoiceInteractionService" /></intent-filter>
             <meta-data android:name="android.voice_interaction" android:resource="@xml/voice_interaction_service" />
         </service>
+        <service android:name=".memory.MemoryJobService" android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".memory.PdfTextService" android:exported="false"
             android:isolatedProcess="true" android:process=":document" />
         <service android:name=".surfaces.AlphaVoiceSessionService" android:exported="true"

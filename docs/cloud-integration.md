@@ -4,7 +4,9 @@ Alphy connects to one AI service. The user enters one API key from OpenAI, Anthr
 
 ## Private Memory
 
-The [interaction guide](resonance.md) describes the storage and sharing boundaries. A normal chat, device plan or voice request receives no automatic Memory matches. The local question view shows source passages without a cloud call. To include saved text in one cloud answer, type the question, open the attachment menu and review the matches. Check the named provider, question, chat context disclosure and record text before selecting **Send once**.
+Cloud chat starts without access to saved records. **Memory → ⋯ → Cloud memory** can enable \`search_memory\` for the owner's eligible typed records. A model can request one phrase from the current question. Alphy filters by policy before ranking, checks the recipient and shows a review if required. The answer uses a separate request with tool calls disabled. An empty lookup ends on the phone. The [Cloud memory guide](cloud-memory.md) defines the limits.
+
+The private question view works on the device. For manual disclosure, type the question, open the attachment menu and review the matches. Check the named provider, question and record text before selecting **Send once**.
 
 The request holds record IDs, revisions and the consent identity. The provider verifies the selection again before serialization. It does not enable web search for this turn. Alphy protects linked answer text in the local database and excludes the private exchange from later model context. Removing a record retires linked answers on this device. It cannot revoke a request that a provider already received.
 

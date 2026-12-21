@@ -48,7 +48,7 @@
     <string name="res_health">Health</string>
     <string name="res_documents">Documents</string>
     <string name="res_recent">Recent</string>
-    <string name="res_import_doc">Save a document to Memory</string>
+    <string name="res_import_doc">Review a document before saving</string>
     <string name="res_import_hint">Choose a PDF with text, a text file or Markdown. Alphy extracts passages on this device.</string>
     <string name="res_import_busy">Reading document on this device…</string>
     <string name="res_import_success">Saved to Memory</string>
@@ -98,7 +98,7 @@
     <string name="res_interrupted">Alphy closed before the reply was ready. You can try again.</string>
     <string name="res_review_memory">Review Memory for this reply</string>
     <string name="res_review_service">Share these records with %1$s?</string>
-    <string name="res_review_service_hint">Only for this reply. The service receives this question, the current chat context and the excerpts below. Web search is off. Alphy keeps the reply encrypted in your chat.</string>
+    <string name="res_review_service_hint">For this reply only. The service receives this question and the notes below. No previous chat or web search. The service can retain what you send.</string>
     <string name="res_review_changed">The draft or service changed. Review the request again.</string>
     <string name="res_review_send">Send once</string>
     <string name="res_review_sending">Your question</string>
