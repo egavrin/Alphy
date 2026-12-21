@@ -84,7 +84,15 @@ class MemoryContinuityTest {
                     assertEquals(mapOf(restricted.id to RecordCloudRule(MemoryArea.ME,CloudRule.device)),rules.records)
                     assertEquals(CloudMode.DEVICE,rules.mode(restricted,account))
                     assertEquals(CloudMode.AUTOMATIC,rules.mode(facts.single { it.text == note },account))
-                } else if (phase == "verify" && from == 5) runBlocking {
+                } else if (phase == "verify" && from in setOf(5, 7, 8)) runBlocking {
+                    // New explicit Me records in v7 already support manual review. A schema
+                    // change must preserve that choice without granting automatic use.
+                    if (from != 5) {
+                        val manual = facts.filter { it.text == note || it.text == "Personal statement" }
+                        assertEquals(2, manual.size)
+                        assertTrue(manual.all { it.details.disclosure == Disclosure.REVIEW_EACH_TIME && it.reviewable })
+                        assertTrue((facts - manual.toSet()).none { it.reviewable })
+                    }
                     val account = MemoryRecipient(AiProvider.OPENAI, checkNotNull(keys.consentIdentity()))
                     val rules = store.cloudRules()
                     assertTrue(rules.areas.isEmpty() && rules.records.isEmpty())
