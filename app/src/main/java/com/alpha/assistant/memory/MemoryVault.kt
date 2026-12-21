@@ -119,6 +119,21 @@ internal class VaultSession(val db: SQLiteDatabase, val keys: VaultKeys) {
         }
     }
 
+    /** Check the host-selected route and revision before opening this one encrypted record. */
+    fun scopedFact(id: String, access: MemoryAccess, revision: Long? = null): MemoryFact? {
+        require(access.entityId == null)
+        val area = access.areas.single()
+        if (area !in space(access.space).areas) return null
+        return db.rawQuery(
+            "SELECT f.text,f.source,f.revision FROM memory_routes r JOIN memory_facts f ON r.id=f.id " +
+                "WHERE r.id=? AND r.bucket=?",
+            arrayOf(id, route(access.space, area)),
+        ).use { row ->
+            if (!row.moveToFirst() || revision != null && revision != row.getLong(2)) return null
+            decode(id, row.getBlob(0), row.getString(1), row.getLong(2)).takeIf(access::permits)
+        }
+    }
+
     private fun decode(id: String, bytes: ByteArray, source: String, revision: Long): MemoryFact {
         val kind = MemorySource.valueOf(source)
         val json = JSONObject(keys.open(label(id, kind, revision), bytes).decodeToString())
@@ -245,7 +260,7 @@ internal class MemoryVault(context: Context, name: String) : SQLiteOpenHelper(
     }
 
     private fun initialize(db: SQLiteDatabase): VaultSession {
-        (additions + deviceTables + cloudTables + suggestionTables).forEach(db::execSQL)
+        (additions + deviceTables + cloudTables + suggestionTables + goalTables).forEach(db::execSQL)
         val material = ByteArray(64).also { SecureRandom().nextBytes(it) }
         try {
             val wrapped = wrapping.sealOutput("content-keys", material.base64())
@@ -262,7 +277,7 @@ internal class MemoryVault(context: Context, name: String) : SQLiteOpenHelper(
     }
 
     override fun onOpen(db: SQLiteDatabase) {
-        db.requireSchema(oldSchema + additions + deviceTables + cloudTables + suggestionTables)
+        db.requireSchema(oldSchema + additions + deviceTables + cloudTables + suggestionTables + goalTables)
         keys = unwrap(db)
         VaultSession(db, keys).cloudVersion()
         db.rawQuery("SELECT COUNT(*) FROM memory_facts f LEFT JOIN memory_routes r ON f.id=r.id WHERE r.id IS NULL", null)
@@ -270,10 +285,10 @@ internal class MemoryVault(context: Context, name: String) : SQLiteOpenHelper(
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        check(oldVersion in 2..6 && newVersion == VERSION) { "Unknown memory database version $oldVersion." }
+        check(oldVersion in 2..7 && newVersion == VERSION) { "Unknown memory database version $oldVersion." }
         if (oldVersion >= 4) {
             db.requireSchema(oldSchema + additions + (if (oldVersion >= 5) deviceTables else emptyList()) +
-                (if (oldVersion >= 6) cloudTables else emptyList()))
+                (if (oldVersion >= 6) cloudTables else emptyList()) + (if (oldVersion >= 7) suggestionTables else emptyList()))
             val vault = VaultSession(db, unwrap(db))
             // Add policy tables only after authenticating the existing rows. Never rewrite their contents.
             db.rawQuery("SELECT id FROM memory_facts", null).use { rows ->
@@ -285,9 +300,12 @@ internal class MemoryVault(context: Context, name: String) : SQLiteOpenHelper(
                 vault.initializeCloudRules()
                 check(vault.cloudRules().areas.isEmpty())
             } else vault.cloudRules() // Authenticate every prior cloud policy without changing it.
-            suggestionTables.forEach(db::execSQL)
-            vault.initializeSuggestions()
-            vault.verifySuggestionDefaults()
+            if (oldVersion < 7) {
+                suggestionTables.forEach(db::execSQL)
+                vault.initializeSuggestions()
+                vault.verifySuggestionDefaults()
+            }
+            goalTables.forEach(db::execSQL)
             return
         }
         db.requireSchema(oldSchema)
@@ -320,7 +338,10 @@ internal class MemoryVault(context: Context, name: String) : SQLiteOpenHelper(
     }
 
     private companion object {
-        const val VERSION = 7
+        const val VERSION = 8
+        val goalTables = listOf(
+            "CREATE TABLE memory_goals(id TEXT PRIMARY KEY NOT NULL REFERENCES memory_facts(id) ON DELETE CASCADE,payload BLOB NOT NULL)",
+        )
         val suggestionTables = listOf(
             "CREATE TABLE memory_suggestions(id INTEGER PRIMARY KEY CHECK(id=1),payload BLOB NOT NULL)",
             "CREATE TABLE memory_suggestion_blocks(token TEXT PRIMARY KEY NOT NULL)",

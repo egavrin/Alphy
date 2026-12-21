@@ -1,0 +1,201 @@
+package com.alpha.assistant.memory
+
+import androidx.test.platform.app.InstrumentationRegistry
+import com.alpha.assistant.store.MyMap
+import com.alpha.assistant.store.Subject
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Test
+
+/** Exercise the real vault, lesson runtime and Map across restarts without changing the device clock.
+ * Only the due time and failure injections are synthetic. No result or completion is seeded for a goal. */
+class ProactiveRecoveryWorkflowTest {
+    private val app = InstrumentationRegistry.getInstrumentation().targetContext
+    private val prefix = "lesson-" + UUID.randomUUID()
+    private val name = "$prefix-memory.db"
+    private val directory = File(app.filesDir, "$prefix-my-map")
+    private val map = MyMap(directory)
+    private val goal = "I want to understand how AI models work. LocalOnly398720"
+    private fun <T> open(block: MemoryStore.() -> T): T = MemoryStore(app, name).use(block)
+
+    @After fun remove() {
+        app.deleteDatabase(name)
+        app.deleteSharedPreferences("private-settings-$name")
+        directory.deleteRecursively()
+    }
+
+    private fun MemoryStore.due(id: String, late: Long = 1) = transaction {
+        val label = "goal:$id"
+        val state = db.rawQuery("SELECT payload FROM memory_goals WHERE id=?", arrayOf(id)).use {
+            check(it.moveToFirst())
+            JSONObject(keys.open(label, it.getBlob(0)).decodeToString())
+        }
+        state.put("due", System.currentTimeMillis() - late)
+        db.execSQL("UPDATE memory_goals SET payload=? WHERE id=?", arrayOf(keys.seal(label, state.toString().toByteArray()), id))
+    }
+
+    private fun MemoryStore.start(words: String = goal): GoalView {
+        setGoalsEnabled(true)
+        saveGoal(words)
+        due(goalViews().single().fact.id)
+        prepareGoals()
+        return goalViews().single()
+    }
+
+    @Test fun onlyRelevantCurrentGoalsCanProduceOneArtifact() {
+        open {
+            setGoalsEnabled(true)
+            saveGoal(goal)
+            saveGoal(goal)
+            saveGoal("Play violin for my friends")
+            saveGoal("Create an AI hardware budget")
+            saveGoal("Разобраться в смеси экспертов для моего проекта")
+            saveGoal("Learn about language models before my exam")
+            val facts = goalViews().map { it.fact }
+            assertEquals(5, facts.size)
+            facts.forEach { due(it.id, if (it.text.endsWith("exam")) 9 * MemoryAgenda.DAY else 1) }
+        }
+        val start = CountDownLatch(1)
+        val workers = Executors.newFixedThreadPool(2)
+        try {
+            val attempts = List(2) { workers.submit { start.await(); open { prepareGoals() } } }
+            start.countDown()
+            attempts.forEach { it.get() }
+        } finally { workers.shutdownNow() }
+        open {
+            val views = goalViews()
+            val ready = views.filter { it.status == GoalStatus.READY }
+            assertEquals(2, ready.size)
+            assertEquals(setOf("ai.next_token", "ai.experts"), ready.map { it.lesson!!.subject }.toSet())
+            assertEquals("ru", ready.single { it.lesson!!.subject == "ai.experts" }.lesson!!.language)
+            assertTrue(views.filter { it !in ready }.all { it.lesson == null && it.artifact == null })
+            val tokens = views.associate { it.fact.id to it.token }
+            prepareGoals()
+            assertEquals(tokens, goalViews().associate { it.fact.id to it.token })
+            assertTrue(map.stars().isEmpty())
+        }
+    }
+
+    @Test fun failedPreparationIsAtomicAndCompletionElsewhereWithdrawsTheLesson() {
+        open {
+            setGoalsEnabled(true)
+            saveGoal(goal)
+            val initial = goalViews().single()
+            due(initial.fact.id)
+            read { db.execSQL("CREATE TEMP TRIGGER fail_write BEFORE UPDATE ON memory_goals BEGIN SELECT RAISE(ABORT, 'fixture'); END") }
+            assertTrue(runCatching { prepareGoals() }.isFailure)
+            assertEquals(GoalStatus.PENDING, goalViews().single().status)
+        }
+        val ready = open {
+            prepareGoals()
+            goalViews().single().also { assertEquals(GoalStatus.READY, it.status) }
+        }
+        val subject = ready.lesson!!.subject
+        map.star(Subject(subject, "ai", "Public lesson", "", null, emptyList(), true, null))
+        open {
+            runCatching { changeGoal(ready, GoalAction.NEXT) }
+            val withdrawn = goalViews().single()
+            assertNull(withdrawn.lesson)
+            assertNull(withdrawn.artifact)
+            assertNull(withdrawn.completedAt)
+            assertNotEquals(GoalStatus.READY, withdrawn.status)
+            prepareGoals()
+            assertNotEquals(GoalStatus.READY, goalViews().single().status)
+            assertEquals(1, map.stars().size)
+        }
+    }
+
+    @Test fun pauseOptOutAndChangedEvidenceCannotRepublishOldWork() {
+        val ready = open { start() }
+        open {
+            changeGoal(ready, GoalAction.PAUSE)
+            val paused = goalViews().single()
+            assertNull(paused.lesson)
+            assertNull(paused.artifact)
+            changeGoal(paused, GoalAction.RESUME)
+            due(ready.fact.id)
+            prepareGoals()
+            val resumed = goalViews().single()
+            assertNotEquals(ready.token, resumed.token)
+            changeGoal(resumed, GoalAction.DISMISS)
+            prepareGoals()
+            assertNull(goalViews().single().lesson)
+            changeGoal(goalViews().single(), GoalAction.RESUME)
+            due(ready.fact.id)
+            prepareGoals()
+            // Simulate process loss after disabling persistence but before marking ledger rows paused.
+            check(preferences.edit().putBoolean("goals", false).commit())
+        }
+        open {
+            assertTrue(goalViews().isEmpty())
+            setGoalsEnabled(true)
+            val paused = goalViews().single()
+            assertEquals(GoalStatus.PAUSED, paused.status)
+            val edited = edit(paused.fact.id, paused.fact.revision, "Study a new subject")
+            runCatching { changeGoal(paused, GoalAction.RESUME) }
+            prepareGoals()
+            assertNull(goalViews().single().lesson)
+            delete(edited.id, edited.revision)
+            prepareGoals()
+            assertTrue(goalViews().isEmpty())
+            read { db.rawQuery("SELECT COUNT(*) FROM memory_goals", null).use {
+                assertTrue(it.moveToFirst())
+                assertEquals(0, it.getInt(0))
+            } }
+        }
+    }
+
+    @Test fun theLaterReviewIsSeparateAndCannotAwardAnotherCompletion() {
+        fun finish() = open {
+            repeat(3) { index ->
+                val view = goalViews().single()
+                assertEquals(GoalStatus.READY, view.status)
+                assertEquals(index, view.cursor)
+                val step = view.lesson!!.steps[index]
+                if (step.answer != null) {
+                    changeGoal(view, GoalAction.ANSWER, step.choices.first { it != step.answer })
+                    val hint = goalViews().single()
+                    assertFalse(hint.correct)
+                    assertNotNull(hint.feedback)
+                    assertTrue(runCatching { changeGoal(hint, GoalAction.NEXT) }.isFailure)
+                    changeGoal(hint, GoalAction.ANSWER, step.answer)
+                }
+                val accepted = goalViews().single()
+                changeGoal(accepted, GoalAction.NEXT)
+                assertTrue(runCatching { changeGoal(accepted, GoalAction.NEXT) }.isFailure)
+            }
+        }
+        val original = open { start() }
+        finish()
+        val completion = open {
+            val first = goalViews().single()
+            assertNotNull(first.completedAt)
+            assertEquals(original.artifact, first.artifact)
+            assertEquals(1, map.stars().size)
+            changeGoal(first, GoalAction.LESS)
+            val later = goalViews().single()
+            assertEquals(7 * MemoryAgenda.DAY, later.due - later.completedAt!!)
+            due(first.fact.id)
+            prepareGoals()
+            val review = goalViews().single()
+            assertTrue(review.review)
+            assertNotEquals(first.artifact, review.artifact)
+            first.completedAt
+        }
+        finish()
+        open {
+            prepareGoals()
+            val result = goalViews().single()
+            assertEquals(GoalStatus.DONE, result.status)
+            assertEquals(completion, result.completedAt)
+            assertEquals(original.artifact, result.artifact)
+            assertEquals(1, map.stars().size)
+            assertNull(nextGoalDelay())
+        }
+    }
+}

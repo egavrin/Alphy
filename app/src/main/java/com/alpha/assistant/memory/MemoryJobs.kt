@@ -42,6 +42,8 @@ internal object MemoryJobs {
     private const val EXTRACT = 1
     private const val REMIND = 2
     private const val RECHECK = 3
+    private const val GOALS = 4
+    private const val NEXT_GOALS = 5
     private val reader = Mutex()
     private val planLock = Any()
 
@@ -58,6 +60,20 @@ internal object MemoryJobs {
     fun recoverPending(store: MemoryStore) {
         if (store.name != OWNER_DATABASE) return
         if (scheduler(store.app).getPendingJob(EXTRACT) == null) schedule(store.app, EXTRACT, 30_000)
+    }
+
+    /** Two interchangeable slots let the running job persist its successor before jobFinished.
+     * They share one due queue. There is no periodic work and neither slot carries user data. */
+    fun planGoals(store: MemoryStore, running: Int? = null) {
+        if (store.name != OWNER_DATABASE) return
+        synchronized(planLock) {
+            val next = if (running == GOALS) NEXT_GOALS else GOALS
+            val delay = store.nextGoalDelay()
+            if (delay != null) schedule(store.app, next, delay)
+            for (slot in listOf(GOALS, NEXT_GOALS)) {
+                if (slot != running && (delay == null || slot != next)) scheduler(store.app).cancel(slot)
+            }
+        }
     }
 
     suspend fun process(store: MemoryStore, fact: MemoryFact) = reader.withLock {
@@ -81,13 +97,18 @@ internal object MemoryJobs {
     /** Reconcile only the next eligible reminder. There is no timer when no commitment needs attention. */
     fun reschedule(store: MemoryStore) {
         if (store.name != OWNER_DATABASE) return
-        synchronized(planLock) { reconcile(store, deliver = false) }
+        synchronized(planLock) {
+            reconcile(store, deliver = false)
+            // Startup also repairs an interruption between a committed edit and scheduling.
+            if (store.goalsEnabled()) planGoals(store)
+        }
     }
 
     fun clockChanged(context: Context) {
         if (!context.getDatabasePath(OWNER_DATABASE).exists()) return
-        if (!context.getSharedPreferences("private-settings-$OWNER_DATABASE", Context.MODE_PRIVATE)
-                .getBoolean("reminders", false)) return
+        val prefs = context.getSharedPreferences("private-settings-$OWNER_DATABASE", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("goals", false)) runCatching { schedule(context, GOALS, 0) }
+        if (!prefs.getBoolean("reminders", false)) return
         runCatching { schedule(context, RECHECK, 0) }
     }
 
@@ -95,6 +116,13 @@ internal object MemoryJobs {
         if (!context.getDatabasePath(OWNER_DATABASE).exists()) return@withContext
         MemoryStore(context).use { store ->
             if (id == EXTRACT) retryPending(store)
+            else if (id == GOALS || id == NEXT_GOALS) {
+                ensureActive()
+                synchronized(planLock) {
+                    store.prepareGoals()
+                    planGoals(store, running = id)
+                }
+            }
             else {
                 ensureActive()
                 synchronized(planLock) { reconcile(store, deliver = id == REMIND) }

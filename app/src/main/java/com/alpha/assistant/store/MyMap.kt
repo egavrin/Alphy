@@ -49,7 +49,9 @@ internal class MyMap(private val dir: File) {
     }.orEmpty()
 
     /** Gives [subject] its star, once. */
-    @Synchronized fun star(subject: Subject) {
+    fun star(subject: Subject) = synchronized(STARS_LOCK) { addStar(subject) }
+
+    @Synchronized private fun addStar(subject: Subject) {
         val all = stars()
         if (all.any { it.id == subject.id }) return
         write(File(dir, STARS), buildJsonArray {
@@ -94,6 +96,7 @@ internal class MyMap(private val dir: File) {
 
     private companion object {
         const val WORLD = "world.json"
+        val STARS_LOCK = Any()
         const val STARS = "stars.json"
         const val STATE = "state.json"
         val TOPIC = Regex("[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*")

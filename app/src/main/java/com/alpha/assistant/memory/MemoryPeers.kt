@@ -105,13 +105,17 @@ private fun MemoryFact.portable(): MemoryFact = copy(
 
 private fun MemoryFact.versionHash() = portable().archiveRow().toString().toByteArray().digest().base64()
 
+/** Proactive commitments stay on this device. A link grants no transfer of them. */
+private val MemoryFact.localCommitment get() = details.privateHistory &&
+    (details.type == RecordType.GOAL || details.type == RecordType.APPOINTMENT)
+
 /** A full snapshot can cross a lost file. Explicit withdrawals apply only to records known on this link. */
 internal fun MemoryStore.sendChanges(id: String): ByteArray = transaction {
     val link = link(id)
     val receiver = link.peer
-    val current = records(link.access)
+    val current = records(link.access).filterNot { it.localCommitment }
     val present = current.mapTo(mutableSetOf()) { it.id }
-    val gone = link.known.keys().asSequence().filterNot { it in present }.toList()
+    val gone = link.known.keys().asSequence().filterNot { it in present || read(it)?.localCommitment == true }.toList()
     val rows = JSONArray()
     var budget = MAX_EXCHANGE_BYTES - 2048 - gone.sumOf { it.length + 4 }
     for (record in current) {
@@ -156,7 +160,7 @@ private fun VaultSession.plan(id: String, packet: ByteArray): ImportPlan {
     val counter = document.getLong("sequence")
     require(document.getInt("version") == 1 && counter > link.received)
     val scope = space(link.space)
-    val current = records(link.access).associateBy { it.id }
+    val current = records(link.access).filterNot { it.localCommitment }.associateBy { it.id }
     val writes = mutableListOf<Pair<MemoryFact, Boolean>>()
     val removed = mutableListOf<MemoryFact>()
     val conflicts = mutableListOf<PeerConflict>()
