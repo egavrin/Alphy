@@ -5,6 +5,7 @@ import android.graphics.Rect
 import androidx.test.core.app.ActivityScenario
 import com.alpha.assistant.CloudTestActivity
 import com.alpha.assistant.R
+import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.ChatProvider
 import com.alpha.assistant.cloud.CloudEvent
 import com.alpha.assistant.cloud.CloudRequest
@@ -12,6 +13,7 @@ import com.alpha.assistant.cloud.CloudSession
 import com.alpha.assistant.cloud.NextIdeas
 import com.alpha.assistant.cloud.NextStepDecider
 import com.alpha.assistant.cloud.ViewDecider
+import com.alpha.assistant.memory.*
 import com.alpha.assistant.semantic.ContentBase
 import com.alpha.assistant.semantic.LibraryEntry
 import com.alpha.assistant.semantic.LibrarySearch
@@ -30,6 +32,7 @@ import com.alpha.assistant.voice.VoiceSettings
 import java.io.File
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -59,6 +62,7 @@ class WorldLoopTest {
     private val ask = NextIdeas.ask
     private val decideNext = NextStepDecider.decide
     private val mapDir get() = File(fixture.context.filesDir, "${fixture.store.databaseName}-my-map")
+    private val memoryName get() = "${fixture.store.databaseName}-memory.db"
     private val pictures get() = File(fixture.context.getExternalFilesDir(null), "knowledge-map").apply { mkdirs() }
 
     @Before fun base() {
@@ -80,6 +84,8 @@ class WorldLoopTest {
         } finally {
             store.close()
             mapDir.deleteRecursively()
+            fixture.context.deleteDatabase(memoryName)
+            fixture.context.deleteSharedPreferences("private-settings-$memoryName")
             ViewDecider.decide = decideView
             NextIdeas.ask = ask
             NextStepDecider.decide = decideNext
@@ -150,6 +156,35 @@ class WorldLoopTest {
         openWorkspace()
         robot.waitFor(robot.text(R.string.map_continue))
         robot.waitFor(CABLE_TITLE)
+    }
+
+    /** A goal whose prepared result is a lesson of the map: the done line of that lesson gives the goal its next step. */
+    @Test fun aLessonOfTheTrailEndsTheResultOfAGoal() {
+        val account = MemoryRecipient(AiProvider.OPENAI, "synthetic-generation")
+        fun <T> memory(read: MemoryStore.() -> T) = MemoryStore(fixture.context, memoryName).use { it.connectedAccount = { account }; it.read() }
+        val now = System.currentTimeMillis()
+        memory {
+            agree(MemoryArea.LEARNING, account, false, now - 3 * MemoryAgenda.HOUR)
+            startGoal(writeTalk("Understand bridges", MemoryArea.LEARNING, now - MemoryAgenda.HOUR), setOf(MemoryArea.LEARNING), null, null, now - MemoryAgenda.HOUR)
+            val run = checkNotNull(runBlocking { reserveRun(now) })
+            assertTrue(markSending(run))
+            assertTrue(completeRun(run, AgentResult("synthetic", ResultKind.LESSON, ARCH_TITLE, "", emptyList(), null, null,
+                "store:$LAND_ARCH", null, NextStep(NextStep.Kind.ASK, "Next?"), null, false, now), now))
+            assertEquals(GoalState.READY, agentGoals().single().state)
+        }
+        launch { _, model ->
+            robot.click(robot.text(R.string.map_start))
+            robot.click(ARCH_TITLE)
+            robot.click(robot.text(R.string.map_go))
+            robot.waitUntil { socket.connected }
+            socket.emit(LIVE_STARTED)
+            robot.waitUntil { model.liveVoice.phase == LivePhase.LISTENING }
+            ARCH_STEPS.forEach(voice::hear)
+            assertEquals(GoalState.READY, memory { agentGoals().single().state })
+            voice.hear(StoreWalk.doneLine("ru"))
+            robot.waitUntil(30_000) { !model.liveVoice.active }
+            robot.waitUntil { memory { agentGoals().single().state } == GoalState.NEXT }
+        }
     }
 
     /** R10: an open stop with no ready lesson shows «Скоро будет», a shut stop names its needs, and neither starts the voice mode. */

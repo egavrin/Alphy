@@ -56,8 +56,10 @@ private val stable = pattern(
     """(?:^|\W)(?:prefer\p{L}*|love|like|always|usually|every (?:day|morning|evening|night|week|month|year)|habit|hobby|goals?|priorit\p{L}*|favo[u]?rite|name is|lives? in|moved to|work (?:at|as|for|from|in)|study|studying|learning|learn|decided|allerg\p{L}*|speak|play|practi[sc]e|own|want to (?:learn|study|become)|birthday|budget|salary|monthly|vegetarian|vegan|left-handed|right-handed|asthma|diabetes|children|child|siblings?|предпочита\p{L}*|люблю|нравится|нравятся|хобби|всегда|обычно|кажд\p{L}*|цел[ьи]|приоритет\p{L}*|любим\p{L}*|зовут|живу|жив[её]т|перееха\p{L}*|работаю|работает|учу|учусь|изуча\p{L}*|решил\p{L}*|аллерги\p{L}*|говорю|играю|занимаюсь|хочу научиться|день рождения|бюджет|зарплата|ежемесячно|вегетариан\p{L}*|веган\p{L}*|левша|правша|астма|диабет|дети|детей)(?=$|\W)""",
 )
 private val privacyRequest = pattern(
-    """(?:^|\W)(?:keep (?:this|it|that) (?:private|between us)|off the record|don['’]t (?:add|record|log)|do not (?:add|record|log)|no memory|private chat|не (?:добавляй|фиксируй|храни|веди запись)|между нами|без памяти|конфиденциально|не для памяти)(?=$|\W)""",
+    """(?:^|\W)(?:keep (?:this|it|that) (?:private|between us)|off the record|(?:don['’]t|do not) (?:add|record|log)|(?<!\b(?:i|we|you|they) )(?:don['’]t|do not) (?:store|save|keep|remember|memorize) (?:this|that|these|it|anything)|no memory|private chat|не (?:добавляй|фиксируй|храни|веди запись)|не (?:надо|нужно|стоит) (?:запоминать|сохранять|записывать)|не (?:запоминай|сохраняй|записывай)(?:те)?|между нами|без памяти|конфиденциально|не для памяти)(?=$|\W)""",
 )
+/** The owner asks not to save this message, so no reader gets it. */
+internal fun keepsOut(text: String) = privacyRequest.containsMatchIn(text)
 private val reported = pattern(
     """(?:^|\W)(?:used to|once|just|asked|said|wrote|quoted|suppose|pretend|repeat after me|when i was|только что|когда-то|раньше|когда я|сказал[аи]?|написал[аи]?|спросил[аи]?)(?=$|\W)|[“”‘]""",
 )

@@ -6,6 +6,8 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Writes one complete JSON reply. */
 internal fun OutputStream.jsonResponse(json: Any, status: Int = 200) {
@@ -18,11 +20,28 @@ internal fun OutputStream.jsonResponse(json: Any, status: Int = 200) {
 /** [bytes] is the raw body, for a binary upload that [body] would change. */
 internal data class LoopbackRequest(val method: String, val path: String, val headers: Map<String, String>, val body: String, val bytes: ByteArray)
 
-/** One loopback HTTP server for device tests. It checks no headers: each test asserts its own. */
-internal class LoopbackServer(val handler: (LoopbackRequest, OutputStream) -> Unit) : Closeable {
+/** The input of a reader request in this HTTP request, or null for each other request. The instructions identify it, not the order. */
+internal fun LoopbackRequest.readerInput(): String? {
+    if ("list what the person wants to reach" !in body) return null
+    fun find(value: Any?): String? = when (value) {
+        is JSONObject -> value.keys().asSequence().firstNotNullOfOrNull { find(value.get(it)) }
+        is JSONArray -> (0 until value.length()).firstNotNullOfOrNull { find(value.get(it)) }
+        is String -> value.takeIf { it.startsWith("{") && "\"turns\"" in it && "\"timeZone\"" in it }
+        else -> null
+    }
+    return checkNotNull(find(JSONObject(body)))
+}
+
+/**
+ * One loopback HTTP server for device tests. It checks no headers: each test asserts its own.
+ * [requests] and [handler] have each request but the ones of the talk reader. A shell sends those beside the answer, in any order. [reads] has
+ * them, and [reader] answers each one from its input. With no [reader], it fails, and the shell goes on with no item.
+ */
+internal class LoopbackServer(private val reader: ((String, OutputStream) -> Unit)? = null, val handler: (LoopbackRequest, OutputStream) -> Unit) : Closeable {
     private val server = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
     val url = "http://127.0.0.1:${server.localPort}"
     val requests = CopyOnWriteArrayList<LoopbackRequest>()
+    val reads = CopyOnWriteArrayList<LoopbackRequest>()
     val failures = CopyOnWriteArrayList<Throwable>()
     private val sockets = CopyOnWriteArrayList<Socket>()
     init { Thread {
@@ -44,8 +63,9 @@ internal class LoopbackServer(val handler: (LoopbackRequest, OutputStream) -> Un
                     val bytes = ByteArray(length); var offset = 0
                     while (offset < length) { val count = input.read(bytes, offset, length - offset); check(count > 0); offset += count }
                     val request = LoopbackRequest(start[0], start[1], headers, String(bytes, Charsets.UTF_8), bytes)
-                    requests += request
-                    handler(request, socket.getOutputStream())
+                    val talk = request.readerInput()
+                    if (talk == null) { requests += request; handler(request, socket.getOutputStream()) }
+                    else { reads += request; reader?.invoke(talk, socket.getOutputStream()) ?: socket.getOutputStream().jsonResponse(JSONObject(), 500) }
                 } } catch (failure: Throwable) { if (!server.isClosed && failure !is java.net.SocketException) failures += failure }
             }.apply { isDaemon = true }.start()
         }

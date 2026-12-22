@@ -1,7 +1,5 @@
 package com.alpha.assistant.cloud
 
-import com.alpha.assistant.memory.MemoryProposal
-import com.alpha.assistant.memory.statements
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -79,7 +77,6 @@ class ChatDecisionContext internal constructor(
     internal val reviewedMemory: MemoryGrant? = null,
     internal val currentConsent: (() -> String?)? = null,
     internal val memorySearch: CloudMemorySearch? = null,
-    internal val suggestMemory: Boolean = false,
 ) {
     constructor(originalUserTurn: CloudTurn, cleanHistory: List<CloudTurn>, cleanInstructions: String,
         inputProvenance: MessageProvenance) : this(originalUserTurn, cleanHistory, cleanInstructions, inputProvenance, null)
@@ -148,7 +145,6 @@ sealed interface CloudEvent {
         val testFix: TestFixRequest? = null,
         val devicePlanSteps: List<PhoneActionEvidence>? = null,
         val memoryFact: String? = null,
-        val proposal: MemoryProposal? = null,
     ) : CloudEvent
     /**
      * [decision]: the first decision that asked for the search, so a spoken data screen can start its frame and its data call during the
@@ -890,10 +886,6 @@ class CloudChatProvider internal constructor(
                 "of 2 to 256 characters verbatim from the latest user request into query.", "query")
         }
         if (memoryTool != null) decisionTools.put(memoryTool)
-        val canSuggest = links == null && decisionContext?.suggestMemory == true &&
-            request.plainMemoryTurn() == current && statements(current.text).isNotEmpty()
-        if (canSuggest) decisionTools.put(strictTool(PROPOSE_MEMORY,
-            "Suggest one durable personal fact from the latest message. This does not save it.", proposalSchema()))
         val decisionChoice = if (decisionTools.length() == 1) JSONObject().put("type", "function")
             .put("function", JSONObject().put("name", SUBMIT_CHAT_DECISION)) else "required"
         val selection = decisionContext?.reviewedMemory
@@ -1032,11 +1024,6 @@ The user reviews and approves the plan before any device action.
                 ChatToolReply.voiceScreenInstructions.takeIf { allowScreen }.orEmpty(), request.telling,
                 ChatToolReply.shownScreenInstructions.takeIf { allowPress }.orEmpty(),
                 weatherInstructions, repairInstructions, memoryInstructions, devicePlanInstructions,
-                if (canSuggest) "For a conversational statement about a lasting preference, goal, decision or personal " +
-                    "fact, you may call $PROPOSE_MEMORY instead of the ordinary answer decision. Copy one full sentence " +
-                    "from the latest user message exactly, including punctuation. Never infer, paraphrase or combine it " +
-                    "with another tool. Skip temporary, uncertain, quoted or sensitive details. Never claim it was saved. " +
-                    "Use the normal decision for requests, questions and explicit saves." else "",
                 if (memorySearch != null) "Call $SEARCH_MEMORY once when personal context, a preference, a previous " +
                     "decision or a commitment can help answer the current question. Use the most specific subject phrase " +
                     "in the current question. Never request a list of all records. Do not combine this with an action, " +
@@ -1068,7 +1055,6 @@ The user reviews and approves the plan before any device action.
             }
             return ChatToolReply.Decision("automation", "", definition.json, "none")
         }
-        var proposal: MemoryProposal? = null
         fun decodeClassification(completion: Completion): ChatToolReply.Decision {
             fun invalidAction(rule: String = "decision.tool_call", path: String = "$"): Nothing =
                 throw CloudFailure("tool_invalid", "The assistant returned an invalid chat tool call.",
@@ -1087,11 +1073,6 @@ The user reviews and approves the plan before any device action.
                 (argument(field) as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content
                     ?: invalidAction("decision.action_arguments")
             when (call.name) {
-                PROPOSE_MEMORY -> {
-                    if (!canSuggest || session.chatAttempt != 1) invalidAction()
-                    proposal = parseMemoryProposal(call.arguments,current.text,account(key).provider)
-                    return ChatToolReply.Decision("answer", "", "", "none")
-                }
                 PREPARE_MEMORY_FACT -> {
                     if (!allowMemory) invalidAction()
                     val fact = textArgument("fact")
@@ -1598,8 +1579,7 @@ The user reviews and approves the plan before any device action.
         val encoded = ChatToolReply.encode(final)
         if(encoded.length > ChatToolReply.MAX_REPLY)
             throw responseTooLarge()
-        emit(CloudEvent.RoundComplete(encoded,false,provenance,
-            proposal = proposal?.takeIf { final.kind == "answer" && !sourced && provenance == MessageProvenance.CLEAN }))
+        emit(CloudEvent.RoundComplete(encoded,false,provenance))
     }
 
     private fun fitSourceExcerpt(text: String, room: Int): String {

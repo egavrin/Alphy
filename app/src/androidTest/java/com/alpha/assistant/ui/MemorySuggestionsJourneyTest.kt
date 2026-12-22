@@ -64,12 +64,18 @@ class MemorySuggestionsJourneyTest {
     private fun install(server: LoopbackServer) {
         fixture.install(chat = CloudChatProvider(fixture.keys, fixture.models, fixture.exa, Endpoints { server.url }))
     }
-    private fun server(fact: String? = spanish, area: String = "LEARNING") = LoopbackServer { _, out ->
+    /** The routing call and the answer of each turn, and the reader beside them, which finds [fact]. */
+    private fun server(fact: String? = spanish, area: MemoryArea = MemoryArea.LEARNING, reading: () -> Unit = {}) = LoopbackServer(
+        reader = { input, out -> reading(); out.responsesText(readerAnswer(input, listOfNotNull(fact?.let { readerItem(it, ItemKind.FACT, area) }))) },
+    ) { _, out ->
         if (count.incrementAndGet() % 2 == 0) out.responsesText(answer)
-        else if (fact != null) out.responsesCall("call_suggest", "propose_memory",
-            JSONObject().put("area", area).put("fact", fact).toString())
         else out.responsesCall("call_ordinary", "submit_chat_decision",
             JSONObject(chatDecision("answer", "I can help.")).put("image", "").toString())
+    }
+    /** The model calls of the chat and of the reader. No request offers the old tool. */
+    private fun assertCalls(server: LoopbackServer, chat: Int, reader: Int) {
+        assertEquals(chat to reader, server.requests.size to server.reads.size)
+        assertTrue((server.requests + server.reads).none { "propose_memory" in it.body })
     }
     private fun send(scenario: ActivityScenario<*>, text: String) {
         robot.edit(robot.text(R.string.composer_label), text)
@@ -92,7 +98,7 @@ class MemorySuggestionsJourneyTest {
         }
     }
 
-    @Test fun theCloudAndThePhoneOfferOneReviewWithoutSavingOrUploadingTheVault() {
+    @Test fun theReaderOffersOneReviewWithoutSavingOrUploadingTheVault() {
         val secret = "PRIVATE_CEDAR_NOT_IN_CHAT"
         MemoryStore(fixture.context,db).use { it.saveExplicitFact(secret) }
         server().use { server ->
@@ -103,11 +109,10 @@ class MemorySuggestionsJourneyTest {
                 robot.captureStep("chat-suggestion")
                 assertEquals(listOf(secret), facts().map { it.text })
                 val pending = model.memoryStore.suggestionBook().pending.single().proposal
-                assertTrue(pending.device)
+                assertFalse(pending.device)
                 assertEquals(AiProvider.OPENAI,pending.provider)
-                assertEquals(2, server.requests.size)
-                assertTrue(server.requests.first().body.contains("propose_memory"))
-                assertTrue(server.requests.none { it.body.contains(secret) || it.body.contains("search_memory") })
+                assertCalls(server, 2, 1)
+                assertTrue((server.requests + server.reads).none { it.body.contains(secret) || it.body.contains("search_memory") })
                 robot.click(review)
                 robot.waitFor(spanish)
                 robot.captureStep("review-suggestion")
@@ -120,14 +125,15 @@ class MemorySuggestionsJourneyTest {
                 assertFalse(record.cloudEligible)
                 assertNull(record.details.commitment)
                 assertTrue(record.details.confirmed)
-                assertEquals(2, server.requests.size)
+                assertCalls(server, 2, 1)
                 robot.captureStep("saved-after-review")
             }
         }
     }
 
     @Test fun localModelCanOfferAfterAnOrdinaryAnswerAndDismissWithoutWriting() {
-        server(null).use { server ->
+        MemoryStore(fixture.context,db).use { it.changeSuggestions(RememberRules(cloud = false)) }
+        server().use { server ->
             install(server)
             fixture.launch().use { scenario ->
                 send(scenario, spanish)
@@ -136,7 +142,7 @@ class MemorySuggestionsJourneyTest {
                 robot.click(label("Dismiss", "Отклонить"))
                 robot.waitGone(ask)
                 assertTrue(facts().isEmpty())
-                assertEquals(2, server.requests.size)
+                assertCalls(server, 2, 0)
             }
         }
     }
@@ -154,14 +160,14 @@ class MemorySuggestionsJourneyTest {
                 val fact = facts().single()
                 assertEquals(spanish, fact.text)
                 assertEquals(MemoryArea.LEARNING, fact.details.area)
-                assertTrue(fact.details.inferred)
+                assertEquals(MemorySource.TALK, fact.source)
                 assertFalse(fact.cloudEligible)
                 assertFalse(fact.reviewable)
                 robot.click(undo)
                 robot.waitUntil { facts().isEmpty() }
                 robot.waitGone(saved)
                 robot.captureStep("after-undo")
-                assertEquals(2,server.requests.size)
+                assertCalls(server, 2, 1)
             }
         }
     }
@@ -226,14 +232,14 @@ class MemorySuggestionsJourneyTest {
                 assertTrue(record.details.confirmed)
                 assertFalse(record.cloudEligible)
                 assertTrue(model.memoryStore.suggestionBook().pending.isEmpty())
-                assertEquals(2,server.requests.size)
-                assertTrue(server.requests.none { it.body.contains(updated) })
+                assertCalls(server, 2, 1)
+                assertTrue((server.requests + server.reads).none { it.body.contains(updated) })
             }
         }
     }
 
-    @Test fun disablingCloudSuggestionsRemovesTheToolAndLocalStillWorks() {
-        server(null).use { server ->
+    @Test fun disablingCloudSuggestionsStopsTheReaderAndLocalStillWorks() {
+        server().use { server ->
             install(server)
             fixture.launch().use { scenario ->
                 openSettings()
@@ -245,11 +251,10 @@ class MemorySuggestionsJourneyTest {
                 val pending = model.memoryStore.suggestionBook().pending.single()
                 assertTrue(pending.proposal.device)
                 assertNull(pending.proposal.provider)
-                assertTrue(server.requests.none { it.body.contains("propose_memory") })
                 assertTrue(facts().isEmpty())
                 scenario.onActivity { model.deleteConversation(checkNotNull(model.snapshot.selectedId)) }
                 robot.waitUntil { model.memoryStore.suggestionBook().pending.isEmpty() }
-                assertEquals(2,server.requests.size)
+                assertCalls(server, 2, 0)
             }
         }
     }
@@ -263,7 +268,7 @@ class MemorySuggestionsJourneyTest {
             store.receiveSuggestions(rules.version,"previous",old,listOf(MemoryProposal(old,area))) { true }
             store.list().single()
         }
-        server(latest,area.name).use { server ->
+        server(latest,area).use { server ->
             install(server)
             fixture.launch().use { scenario ->
                 send(scenario,latest)
@@ -278,7 +283,7 @@ class MemorySuggestionsJourneyTest {
                 assertEquals(first.revision+1,facts().single().revision)
                 val journal = model.memoryStore.suggestionBook()
                 assertTrue(journal.pending.isEmpty() && journal.recent.isEmpty())
-                assertTrue(server.requests.none { it.body.contains(old) })
+                assertTrue((server.requests + server.reads).none { it.body.contains(old) })
             }
         }
     }
@@ -301,7 +306,7 @@ class MemorySuggestionsJourneyTest {
     }
 
     @Test fun turningOnTemporaryModeDuringDeliveryDropsTheProposal() = delayed { model.memoryPage.changeTemporary(true) }
-    @Test fun leavingTheSessionDuringDeliveryDropsTheProposal() = delayed { model.leaveMemorySession() }
+    @Test fun leavingTheAppDuringTheReaderKeepsTheItemWithUndo() = delayed(kept = true) { model.leaveMemorySession() }
     @Test fun changingTheCredentialDuringDeliveryDropsTheProposal() = delayed {
         check(fixture.keys.save("different-synthetic-profile",AiProvider.OPENAI).isSuccess)
     }
@@ -310,20 +315,15 @@ class MemorySuggestionsJourneyTest {
         state.configure(state.book.rules.copy(modes = mapOf(MemoryArea.LEARNING to RememberMode.MANUAL)))
     }
 
-    private fun delayed(interrupt: () -> Unit) {
+    private fun delayed(kept: Boolean = false, interrupt: () -> Unit) {
         MemoryStore(fixture.context,db).use { store ->
             store.changeSuggestions(RememberRules(local = false,modes = mapOf(MemoryArea.LEARNING to RememberMode.AUTOMATIC)))
         }
         val awaitingReply = java.util.concurrent.CountDownLatch(1)
         val resume = java.util.concurrent.CountDownLatch(1)
-        LoopbackServer { _, out ->
-            if (count.incrementAndGet() == 1) out.responsesCall("call_delayed","propose_memory",
-                JSONObject().put("area","LEARNING").put("fact",spanish).toString())
-            else {
-                awaitingReply.countDown()
-                check(resume.await(15,java.util.concurrent.TimeUnit.SECONDS))
-                out.responsesText(answer)
-            }
+        server {
+            awaitingReply.countDown()
+            check(resume.await(15,java.util.concurrent.TimeUnit.SECONDS))
         }.use { server ->
             install(server)
             fixture.launch().use { scenario ->
@@ -335,41 +335,42 @@ class MemorySuggestionsJourneyTest {
                     scenario.onActivity { interrupt() }
                 } finally { resume.countDown() }
                 robot.waitUntil { model.activeRequestMessageId == null && !model.memoryPage.suggestions.busy }
-                assertTrue(server.requests.first().body.contains("propose_memory"))
+                android.os.SystemClock.sleep(1_000)
+                // Another account can also stop the answer of the chat.
+                assertEquals(1, server.reads.size)
                 assertTrue(model.memoryStore.suggestionBook().pending.isEmpty())
-                assertTrue(facts().isEmpty())
+                assertEquals(if (kept) listOf(spanish) else emptyList<String>(), facts().map { it.text })
+                assertEquals(facts().size, model.memoryStore.suggestionBook().recent.size)
                 assertNull(robot.find(ask))
             }
         }
     }
 
-    @Test fun manualModeSuppressesBothProposersForTheAreaBeforeSending() {
+    @Test fun manualModeKeepsTheItemsOfTheAreaOut() {
         MemoryStore(fixture.context,db).use { store ->
             store.changeSuggestions(RememberRules(modes = mapOf(MemoryArea.LEARNING to RememberMode.MANUAL)))
         }
-        server(null).use { server ->
+        server().use { server ->
             install(server)
             fixture.launch().use { scenario ->
                 send(scenario,spanish)
-                robot.waitUntil { model.activeRequestMessageId == null }
-                assertEquals(2,server.requests.size)
-                assertTrue(server.requests.none { it.body.contains("propose_memory") })
+                robot.waitUntil { model.activeRequestMessageId == null && server.reads.size == 1 }
+                android.os.SystemClock.sleep(1_000)
+                assertCalls(server, 2, 1)
                 assertTrue(model.memoryStore.suggestionBook().pending.isEmpty() && facts().isEmpty())
                 assertNull(robot.find(ask))
             }
         }
     }
 
-    @Test fun retryAfterAFailedAnswerCannotUseTheOriginalProposal() {
+    @Test fun retryAfterAFailedAnswerReadsTheWordsOneTime() {
         MemoryStore(fixture.context,db).use { store ->
             store.changeSuggestions(RememberRules(local = false,modes = mapOf(MemoryArea.LEARNING to RememberMode.AUTOMATIC)))
         }
-        LoopbackServer { _, out ->
+        LoopbackServer({ input, out -> out.responsesText(readerAnswer(input, listOf(readerItem(spanish, ItemKind.FACT, MemoryArea.LEARNING)))) }) { _, out ->
             when (count.incrementAndGet()) {
-                1 -> out.responsesCall("call_interrupted","propose_memory",
-                    JSONObject().put("area","LEARNING").put("fact",spanish).toString())
                 2 -> out.jsonResponse(JSONObject(),400)
-                3 -> out.responsesCall("call_retry","submit_chat_decision",
+                1, 3 -> out.responsesCall("call_$count","submit_chat_decision",
                     JSONObject(chatDecision("answer","I can help.")).put("image","").toString())
                 else -> out.responsesText(answer)
             }
@@ -380,15 +381,13 @@ class MemorySuggestionsJourneyTest {
                 robot.hideKeyboard(scenario)
                 click(R.string.composer_send)
                 robot.waitUntil { count.get() == 2 && model.activeRequestMessageId == null }
-                assertTrue(facts().isEmpty() && model.memoryStore.suggestionBook().pending.isEmpty())
+                robot.waitUntil { facts().singleOrNull()?.text == spanish }
                 val failed = checkNotNull(model.snapshot.selected).messages.last()
                 assertEquals("error",failed.status)
                 scenario.onActivity { model.retry(failed.id) }
                 robot.waitFor(answer)
-                assertEquals(4,server.requests.size)
-                assertTrue(server.requests.first().body.contains("propose_memory"))
-                assertFalse(server.requests[2].body.contains("propose_memory"))
-                assertTrue(facts().isEmpty() && model.memoryStore.suggestionBook().pending.isEmpty())
+                assertCalls(server, 4, 1)
+                assertEquals(spanish,facts().single().text)
             }
         }
     }
@@ -399,13 +398,12 @@ class MemorySuggestionsJourneyTest {
             store.changeSuggestions(RememberRules(local = false,
                 modes = mapOf(MemoryArea.LEARNING to RememberMode.AUTOMATIC)))
         }
-        LoopbackServer { _, out ->
+        val items = listOf(readerItem(project, ItemKind.FACT, MemoryArea.WORK), readerItem(spanish, ItemKind.FACT, MemoryArea.LEARNING))
+        LoopbackServer({ input, out -> out.responsesText(readerAnswer(input, items)) }) { _, out ->
             when (count.incrementAndGet()) {
-                1 -> out.responsesCall("call_work","propose_memory",
-                    JSONObject().put("area","WORK").put("fact",project).toString())
+                1, 3 -> out.responsesCall("call_$count","submit_chat_decision",
+                    JSONObject(chatDecision("answer","I can help.")).put("image","").toString())
                 2 -> out.responsesText(firstAnswer)
-                3 -> out.responsesCall("call_learning","propose_memory",
-                    JSONObject().put("area","LEARNING").put("fact",spanish).toString())
                 else -> out.responsesText(answer)
             }
         }.use { server ->
@@ -425,7 +423,7 @@ class MemorySuggestionsJourneyTest {
                 robot.waitFor(ask)
                 assertTrue(facts().isEmpty())
                 assertEquals(project,model.memoryStore.suggestionBook().pending.single().text)
-                assertEquals(4,server.requests.size)
+                assertCalls(server, 4, 2)
             }
         }
     }

@@ -853,9 +853,10 @@ internal class LiveVoiceBridge(
         consent?.takeIf(model::hasVoiceConsent)?.let {
             handOffOffers[id] = HandOffOffer(it, earlyIdeas(request, it))
         }
-        if (assistantInvocation == null) { track(id, model.submitDraft(Draft(request), search = true, spoken = true)); return }
+        val taken = turn?.request != null
+        if (assistantInvocation == null) { track(id, model.submitDraft(Draft(request), search = true, spoken = true, appAuthored = taken)); return }
         val first = takeFirstCapture()
-        model.viewModelScope.launch { track(id, handOffOrder.withLock { model.submitLiveRequest(request, assistantInvocation, first) }) }
+        model.viewModelScope.launch { track(id, handOffOrder.withLock { model.submitLiveRequest(request, assistantInvocation, first, taken) }) }
     }
 
     /**
@@ -973,7 +974,7 @@ internal class LiveVoiceBridge(
                 turn.acted = true
                 turn.pair?.let(model::dropSpokenPair); turn.pair = null
                 model.cancelFollow()
-                model.submitDraft(Draft(chosen.request), search = true, spoken = true)?.let { id -> follows[id] = true; tracked += id }
+                model.submitDraft(Draft(chosen.request), search = true, spoken = true, appAuthored = true)?.let { id -> follows[id] = true; tracked += id }
             }
             return false
         }
@@ -1382,6 +1383,7 @@ internal class LiveVoiceBridge(
         model.tools.stopNarrations()
         model.tools.narrationEnded = null
         sceneWaits = null
+        model.talkEnded()
     }
 
     /** The walk of the latest answer of the Content Store (A5 to A8), from its start until the next one or the end of the mode. */

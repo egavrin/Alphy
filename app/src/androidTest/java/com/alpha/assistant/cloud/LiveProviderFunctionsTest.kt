@@ -121,7 +121,7 @@ class LiveProviderFunctionsTest {
 
     /** Runs [body] against a loopback server that gives the canned [reply]. It returns the outcome and the requests. */
     private fun served(reply: (LoopbackRequest, OutputStream) -> Unit, body: (Endpoints) -> String): Pair<Result<String>, List<LoopbackRequest>> =
-        LoopbackServer(reply).use { server -> runCatching { body(Endpoints { server.url }) } to server.requests.toList() }
+        LoopbackServer(handler = reply).use { server -> runCatching { body(Endpoints { server.url }) } to server.requests.toList() }
 
     /** A wrong reply fails the [check] of the method that starts with this text, not the request or a different check. */
     private fun Result<String>.assertRejected(check: String) {

@@ -12,11 +12,11 @@ For example, set **Learning** to **Automatic** and leave **Work** in **Suggest**
 
 ## Choose a model
 
-Both switches start on. **On-device model** uses the bundled EmbeddingGemma model. **Cloud model** lets the connected provider propose one sentence from a message that you already send for a reply. There is no separate extraction request. Turning off cloud suggestions removes this capability. Ordinary provider chat still sends your message to the selected service.
+Both switches start on. **On-device model** uses the bundled EmbeddingGemma model. **Cloud model** sends each new message of yours to the connected provider one more time, in a separate request beside the reply. The provider returns goals, dates, promises, facts and preferences that it finds in your words. While this switch is on, the on-device model does not read the chat. If you turn it off, the on-device model reads the chat, and the separate request runs only for areas that you permitted Alphy to prepare without a question. After you permit the first area, the switch that stops all goal work also stops the separate request. Ordinary provider chat still sends your message to the selected service.
 
 To try the on-device model without a service account, select **Try on device**, enter a personal statement and tap **Find suggestions**. This creates no conversation. It always asks for review, including for areas set to Automatic. Alphy can miss a statement or choose the wrong area. You can always add a note by hand.
 
-Turning off a source clears pending items suggested only by that source. A joint suggestion remains if the other source is enabled. Suggestions come from new typed messages in the personal profile. Temporary chats, screen captures, attachments, voice, automation, retries and answers that use private records do not start this flow. An explicit request to remember something keeps its separate review step.
+Turning off a source clears pending items suggested only by that source. A joint suggestion remains if the other source is enabled. Suggestions come from new typed and spoken messages in the personal profile. Temporary chats, screen captures, attachments, text shared from another app, automation and repeated answers do not start this flow. A message that asks Alphy not to remember it also does not. **Chat without Memory** belongs to one chat. Another chat keeps its own choice. An explicit request to remember something keeps its separate review step.
 
 ## Inspect or undo
 
@@ -32,7 +32,7 @@ Turning off a source clears pending items suggested only by that source. A joint
 
 ## Implementation and checks
 
-The host issues a turn for a new eligible message. It binds the text to the conversation, credential generation, foreground session and current rules. Only a completed ordinary answer can release a proposal for that turn. A provider can select a complete sentence using `propose_memory` with exactly `area` and `fact`. It has no write operation. The host rejects invented text, unsupported areas, extra fields and mixed tool calls.
+The talk reader (`cloud/TalkReader.kt`) gets one request for each new eligible message. The request has the message, the day, the time zone and the open goals of permitted areas. It has no tools and no other saved record. No reply waits for it. The provider has no write operation. `TalkAdmission.kt` checks on the phone that the quote is in the message, that the dates agree with the quote, and that the text has no secret. A failed request leaves the message unread, and `OpenTurns.kt` reads it later if an area is permitted.
 
 `MemoryProposals.kt` filters English and Russian first-person statements. It excludes common secrets, private instructions, quoted speech, transient events and hypotheticals. These filters are conservative heuristics. The on-device model ranks seven bilingual topic descriptions. Only those fixed descriptions use the shared vector cache. The classifier can abstain. A model-only category always requires review.
 
@@ -43,7 +43,9 @@ Run these Android instrumentation workflows on an isolated test device with the 
 | Workflow | Expected result |
 | --- | --- |
 | `ui.MemorySuggestionsJourneyTest` | Independent switches, seven rules, review, correction, undo, no-account input and interrupted replies |
+| `ui.TalkReaderWorkflowTest` | One reader request for each turn, open turns, temporary chats and text that the person did not write |
+| `memory.TalkAdmissionWorkflowTest` | Each kind of item, date, secret, agreement, repeated item and undo |
 | `memory.MemorySuggestionPolicyWorkflowTest` | Real bilingual embeddings, encrypted reopens, duplicate suppression, conflicts and stale revisions |
-| `cloud.CloudMemoryTransportWorkflowTest` | Provider payloads, strict arguments and no extra model round for proposals |
+| `cloud.CloudMemoryTransportWorkflowTest` | Provider payloads, strict arguments |
 | `memory.SuggestionRestartTest#crossProcessReview` | Run with `suggestionPhase` set to `stage`, `review` and `undo` in separate processes. Check retention, redaction and undo. |
 | `memory.MemoryContinuityTest#packageUpdate` | Seed a signed earlier APK, install the new APK in place, verify preserved records twice and check all seven defaults. For v6, configure the synthetic area and record rules with `CloudPolicySeedTest#configureV6` before upgrading. |

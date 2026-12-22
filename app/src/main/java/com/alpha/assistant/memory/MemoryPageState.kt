@@ -29,6 +29,10 @@ internal class MemoryPageState(
     private val retireReplies: suspend (String) -> Boolean = { true },
     private val cancelReviews: () -> Unit = {},
     private val currentRecipient: () -> MemoryRecipient? = { null },
+    /** Saves the choice "Chat without Memory" of the owner in the open chat. */
+    private val saveTemporary: (Boolean) -> Unit = {},
+    /** The saved choice of the open chat, or null when no chat is open. */
+    private val chatTemporary: () -> Boolean? = { null },
 ) {
     var cloudRules by mutableStateOf(CloudRules(""))
         private set
@@ -143,7 +147,7 @@ internal class MemoryPageState(
     fun restoreNavigation(saved: List<String>) {
         if (saved.size !in 5..6 || facts != null) return
         restoreSpace = saved[0]
-        temporary = saved.getOrNull(5) == "true"
+        temporary = chatTemporary() ?: (saved.getOrNull(5) == "true")
         if (saved[0] != SELF || temporary) store.allowPersonalActions(false)
         area = MemoryArea.entries.firstOrNull { it.name == saved[1] }
         selectedId = saved[2].ifBlank { null }
@@ -252,6 +256,13 @@ internal class MemoryPageState(
     }
 
     fun changeTemporary(enabled: Boolean) {
+        showChat(enabled)
+        saveTemporary(enabled)
+    }
+
+    /** Another chat is open. [enabled] is its own choice. */
+    internal fun showChat(enabled: Boolean) {
+        if (enabled == temporary) return
         temporary = enabled
         store.allowPersonalActions(!enabled && space.id == SELF && restoreSpace == null)
         if (enabled) {

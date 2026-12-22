@@ -44,7 +44,7 @@ internal class SuggestionState(private val page: MemoryPageState, private val sc
     private var expiry: Job? = null
     val available get() = ready && !page.temporary && page.space.id == SELF && store.actionSession != null
 
-    private suspend fun publish(read: () -> SuggestionBook) = serial.withLock {
+    private suspend fun publish(read: suspend () -> SuggestionBook) = serial.withLock {
         val next = withContext(Dispatchers.IO) { read() }
         if (book != next) {
             book = next
@@ -75,9 +75,10 @@ internal class SuggestionState(private val page: MemoryPageState, private val sc
         catch (_: RuntimeException) { ready = false }
     }
 
+    /** The word patterns read a chat only when the owner switched the cloud source off. With it, the talk reader finds more. */
     fun turn(chat: String?, text: String): SuggestionTurn? {
         val rules = book.rules
-        if (!available || busy || !(rules.local || rules.cloud && chat != null) ||
+        if (!available || busy || !rules.local || rules.cloud && chat != null ||
             statements(text).none(rules::accepts)) return null
         return SuggestionTurn(chat,text,rules,if (chat == null) null else page.recipient,
             store.approvalGeneration,generation.get())
@@ -89,11 +90,7 @@ internal class SuggestionState(private val page: MemoryPageState, private val sc
         (turn.chat == null || page.recipient == turn.account)
     fun hide(item: SuggestionEntry) = change { store.hideReceipt(item) }
     fun inChat(chat: String?): SuggestionEntry? {
-        if (!available || chat == null) return null
-        val draft = book.pending.firstOrNull { it.chat == chat }
-        val receipt = book.recent.firstOrNull { it.chat == chat } ?: return draft
-        // Newer saves must surface Undo even if an earlier suggestion is still waiting for review.
-        return if (draft == null || receipt.created >= draft.created) receipt else draft
+        return if (available && chat != null) book.inChat(chat) else null
     }
 
     fun close() {
@@ -126,13 +123,14 @@ internal class SuggestionState(private val page: MemoryPageState, private val sc
         }
     }
 
-    private fun change(refresh: Boolean = false, write: () -> SuggestionBook) {
+    private fun change(refresh: Boolean = false, done: () -> Unit = {}, write: suspend () -> SuggestionBook) {
         if (!available || busy) return
         busy = true
         notice = null
         scope.launch {
             try {
                 publish(write)
+                done()
                 if (refresh) page.refresh()
             } catch (error: CancellationException) {
                 throw error
@@ -151,7 +149,20 @@ internal class SuggestionState(private val page: MemoryPageState, private val sc
     fun dismiss(item: SuggestionEntry) = change { store.dismissSuggestion(item) }
     fun accept(item: SuggestionEntry, text: String, area: MemoryArea) =
         change(refresh = true) { store.acceptSuggestion(item,text,area) }
-    fun undo(item: SuggestionEntry) = change(refresh = true) { store.undoSuggestion(item) }
+    fun answer(card: SuggestionEntry, choice: CardChoice) {
+        val account = page.recipient ?: return
+        var first = false
+        // The first agreement also switches the reminders on.
+        change(refresh = true, done = { if (first && !page.reminders) page.changeReminders(true) }) {
+            first = choice is CardChoice.Allow && store.cloudRules().areas.values.none { it.mode == CloudMode.PROACTIVE }
+            store.answer(card, choice, account, System.currentTimeMillis())
+            store.suggestionBook()
+        }
+    }
+    fun undo(item: SuggestionEntry) = change(refresh = true) {
+        store.undo(item, System.currentTimeMillis())
+        store.suggestionBook()
+    }
 
     fun forgetChat(chat: String) {
         generation.incrementAndGet()
@@ -170,16 +181,15 @@ internal class SuggestionState(private val page: MemoryPageState, private val sc
         if (turn == null) { notice = R.string.suggest_no_matches; return }
         busy = true
         notice = null
-        discover(turn,null) { testing }
+        discover(turn) { testing }
     }
 
-    fun discover(turn: SuggestionTurn, remote: MemoryProposal?, stillPresent: () -> Boolean) {
+    fun discover(turn: SuggestionTurn, stillPresent: () -> Boolean) {
         scope.launch {
             val offline = turn.chat == null
             try {
                 if (!eligible(turn) || !stillPresent()) return@launch
-                val cloud = remote?.takeIf { turn.rules.cloud && it.provider != null && it.provider == turn.account?.provider }
-                val local = try {
+                val items = try {
                     withContext(Dispatchers.Default) { localProposals(store.app,turn.text,turn.rules) }
                 } catch (error: CancellationException) { throw error }
                 catch (_: Exception) {
@@ -187,7 +197,6 @@ internal class SuggestionState(private val page: MemoryPageState, private val sc
                     emptyList()
                 }
                 if (!eligible(turn) || !stillPresent()) return@launch
-                val items = local + listOfNotNull(cloud)
                 val before = book
                 if (items.isNotEmpty()) {
                     val context = currentCoroutineContext()

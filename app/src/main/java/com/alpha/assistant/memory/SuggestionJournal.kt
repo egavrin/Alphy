@@ -3,6 +3,8 @@ package com.alpha.assistant.memory
 import com.alpha.assistant.cloud.AiProvider
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
+import java.time.LocalTime
 import java.util.UUID
 
 /** Pending excerpts never enter the fact table, retrieval, export, the cloud, reminders or device actions. */
@@ -13,10 +15,21 @@ internal data class SuggestionEntry(
     val proposal: MemoryProposal,
     val previous: MemoryFact? = null,
     val record: MemoryFact? = null,
+    val kind: CardKind = CardKind.SUGGESTION,
+    val item: TalkItem? = null,
+    val before: Before? = null,
 ) {
     val text get() = proposal.text
     val area get() = proposal.area
     override fun toString() = "SuggestionEntry(area=$area, saved=${record != null})"
+}
+
+/** The values of a goal before a change from the talk. */
+internal data class Before(val day: LocalDate?, val time: LocalTime?, val less: Boolean)
+
+/** An item that the owner did not want. */
+internal data class Refused(val text: String, val area: MemoryArea, val kind: ItemKind) {
+    override fun toString() = "Refused($kind, $area)"
 }
 
 internal data class SuggestionBook(
@@ -25,20 +38,46 @@ internal data class SuggestionBook(
     val recent: List<SuggestionEntry> = emptyList(),
     /** The time of the last "Not now" for each area. */
     val declined: Map<MemoryArea, Long> = emptyMap(),
-)
+    /** The newest one is first. */
+    val refused: List<Refused> = emptyList(),
+) {
+    /** One card or receipt for a chat. The oldest open question goes first, and the next one waits for its answer. */
+    fun inChat(chat: String): SuggestionEntry? {
+        val cards = pending.filter { it.chat == chat && it.kind != CardKind.GUESS }
+        cards.lastOrNull { it.kind != CardKind.SUGGESTION }?.let { return it }
+        val draft = cards.firstOrNull()
+        val receipt = recent.firstOrNull { it.chat == chat } ?: return draft
+        // Newer saves must surface Undo even if an earlier suggestion is still waiting for review.
+        return if (draft == null || receipt.created >= draft.created) receipt else draft
+    }
+}
 
 private const val LABEL = "suggestions-v1"
 internal const val SUGGESTION_LIFETIME = 7L * 24 * 60 * 60 * 1000
-private const val CAPACITY = 24
+internal const val CAPACITY = 24
+private const val REFUSED = 100
 private fun stale(): Nothing = throw MemoryRequestInvalidatedException()
+
+private fun JSONObject.str(key: String) = if (isNull(key)) null else getString(key)
+private fun TalkItem.json(saved: Boolean) = JSONObject().put("kind",kind.name).put("area",area.name)
+    .put("text",text.takeIf { !saved }).put("quote",quote.takeIf { !saved }).put("turn",turn)
+    .put("date",date?.toString()).put("otherDate",otherDate?.toString()).put("time",time?.toString()).put("stated",stated)
+    .put("target",target).put("quiet",quiet).put("alsoReads",JSONArray(alsoReads.map { it.name }))
+private fun JSONObject.talkItem(saved: MemoryFact?) = TalkItem(ItemKind.valueOf(getString("kind")),MemoryArea.valueOf(getString("area")),
+    saved?.text ?: getString("text"),if (saved == null) getString("quote") else "",getString("turn"),
+    str("date")?.let(LocalDate::parse),str("otherDate")?.let(LocalDate::parse),str("time")?.let(LocalTime::parse),
+    getBoolean("stated"),str("target"),getBoolean("quiet"),
+    getJSONArray("alsoReads").let { a -> (0 until a.length()).mapTo(mutableSetOf()) { MemoryArea.valueOf(a.getString(it)) } })
+private fun Before.json() = JSONObject().put("day",day?.toString()).put("time",time?.toString()).put("less",less)
 
 // Store one encrypted, bounded review queue. Receipts contain a revision reference, never a second copy of a saved note.
 private fun SuggestionEntry.json(): JSONObject = JSONObject().put("id",id).put("chat",chat).put("at",created)
     .put("area",area.name).put("text",text.takeIf { record == null })
     .put("profile",proposal.provider?.id).put("device",proposal.device)
     .put("previous",previous?.id).put("saved",record?.id).put("revision",(record ?: previous)?.revision)
+    .put("kind",kind.name.takeIf { kind != CardKind.SUGGESTION }).put("item",item?.json(record != null)).put("before",before?.json())
 
-private fun VaultSession.saveBook(book: SuggestionBook) {
+internal fun VaultSession.saveBook(book: SuggestionBook) {
     val rules = book.rules
     val modes = JSONObject()
     rules.modes.forEach { (area,mode) -> modes.put(area.name,mode.name) }
@@ -47,6 +86,9 @@ private fun VaultSession.saveBook(book: SuggestionBook) {
         .put("recent",JSONArray(book.recent.take(CAPACITY).map { it.json() }))
     if (book.declined.isNotEmpty())
         data.put("declined",JSONObject().also { for ((area,time) in book.declined) it.put(area.name,time) })
+    if (book.refused.isNotEmpty()) data.put("refused",JSONArray(book.refused.take(REFUSED).map {
+        JSONObject().put("text",it.text).put("area",it.area.name).put("kind",it.kind.name)
+    }))
     db.execSQL("INSERT OR REPLACE INTO memory_suggestions(id,payload) VALUES(1,?)",
         arrayOf(keys.seal(LABEL,data.toString().toByteArray())))
 }
@@ -59,7 +101,7 @@ internal fun VaultSession.suggestionData() = db.rawQuery("SELECT payload FROM me
     JSONObject(keys.open(LABEL,row.getBlob(0)).decodeToString())
 }
 
-private fun VaultSession.journal(): SuggestionBook {
+internal fun VaultSession.journal(): SuggestionBook {
     val data = suggestionData()
     val modes = data.getJSONObject("modes")
     val rules = RememberRules(data.getString("version"),
@@ -89,12 +131,20 @@ private fun VaultSession.journal(): SuggestionBook {
                 return@mapNotNull null
             }
             SuggestionEntry(item.getString("id"),item.optString("chat").takeIf(String::isNotEmpty),time,proposal,
-                previous = fact.takeIf { key == "pending" }, record = saved)
+                previous = fact.takeIf { key == "pending" }, record = saved,
+                kind = item.str("kind")?.let(CardKind::valueOf) ?: CardKind.SUGGESTION,item = item.optJSONObject("item")?.talkItem(saved),
+                before = item.optJSONObject("before")?.let {
+                    Before(it.str("day")?.let(LocalDate::parse),it.str("time")?.let(LocalTime::parse),it.getBoolean("less"))
+                })
         }
     }
     val times = data.optJSONObject("declined") ?: JSONObject()
+    val refused = data.optJSONArray("refused") ?: JSONArray()
     val book = SuggestionBook(rules,entries("pending"),entries("recent"),
-        times.keys().asSequence().associate { MemoryArea.valueOf(it) to times.getLong(it) })
+        times.keys().asSequence().associate { MemoryArea.valueOf(it) to times.getLong(it) },
+        List(refused.length()) { i -> refused.getJSONObject(i).run {
+            Refused(getString("text"),MemoryArea.valueOf(getString("area")),ItemKind.valueOf(getString("kind")))
+        } })
     if (staleEntries) saveBook(book)
     return book
 }
@@ -128,13 +178,20 @@ internal fun VaultSession.rememberAgreement(area: MemoryArea) {
 }
 
 private fun VaultSession.token(text: String) = keys.bucket("suggestion:" + normalizedFact(text))
-private fun VaultSession.ignored(text: String) = db.rawQuery("SELECT 1 FROM memory_suggestion_blocks WHERE token=?",
+internal fun VaultSession.ignored(text: String) = db.rawQuery("SELECT 1 FROM memory_suggestion_blocks WHERE token=?",
     arrayOf(token(text))).use { it.moveToFirst() }
 
 /** A keyed equality marker prevents a dismissed, superseded or forgotten sentence from being learned again. */
 internal fun VaultSession.suppressSuggestion(text: String) {
     if (text.trim().length !in 6..320) return
     db.execSQL("INSERT OR IGNORE INTO memory_suggestion_blocks(token) VALUES(?)",arrayOf(token(text)))
+}
+
+/** Neither these words nor the same item in other words come back. */
+internal fun VaultSession.refuse(text: String, area: MemoryArea, kind: ItemKind) {
+    suppressSuggestion(text)
+    val book = journal()
+    saveBook(book.copy(refused = (listOf(Refused(text,area,kind)) + book.refused).take(REFUSED)))
 }
 
 private fun VaultSession.saveSuggestion(text: String, area: MemoryArea, automatic: Boolean, previous: MemoryFact?): MemoryFact {
@@ -151,7 +208,7 @@ private fun VaultSession.saveSuggestion(text: String, area: MemoryArea, automati
     return write(fact,previous == null)
 }
 
-private fun MemoryFact.learned() = source == MemorySource.ACCEPTED_SUGGESTION && details.origin == Origin.MESSAGE &&
+internal fun MemoryFact.learned() = source == MemorySource.ACCEPTED_SUGGESTION && details.origin == Origin.MESSAGE &&
     details.space == SELF && details.type == RecordType.FACT && details.sourceId == null && attachment == null
 
 /** Both models go through the same admission even if a stale worker or a malformed tool bypassed the first filter. */
@@ -203,7 +260,7 @@ internal fun MemoryStore.acceptSuggestion(item: SuggestionEntry, text: String, a
     val book = journal()
     val pending = book.without(item)
     val reviewed = text.trim()
-    if (actionSession == null || reviewed.length !in 1..512 || area == MemoryArea.INBOX) stale()
+    if (actionSession == null || item.kind != CardKind.SUGGESTION || reviewed.length !in 1..512 || area == MemoryArea.INBOX) stale()
     val current = records(MemoryAccess(areas = setOf(area)))
     if (current.any { normalizedFact(it.text) == normalizedFact(reviewed) && it.id != item.previous?.id }) stale()
     val slot = factSlot(reviewed)
@@ -220,10 +277,9 @@ internal fun MemoryStore.acceptSuggestion(item: SuggestionEntry, text: String, a
 internal fun MemoryStore.dismissSuggestion(item: SuggestionEntry): SuggestionBook = transaction {
     val book = journal()
     if (actionSession == null) stale()
-    val next = book.copy(pending = book.without(item))
-    suppressSuggestion(item.text)
-    saveBook(next)
-    next
+    saveBook(book.copy(pending = book.without(item)))
+    refuse(item.text,item.area,item.item?.kind ?: ItemKind.FACT)
+    journal()
 }
 
 internal fun MemoryStore.hideReceipt(item: SuggestionEntry): SuggestionBook = transaction {
@@ -239,7 +295,9 @@ internal fun MemoryStore.undoSuggestion(item: SuggestionEntry): SuggestionBook =
     val current = requireRevision(fact.id,fact.revision)
     if (!current.learned()) stale()
     rememberDeletion(current)
-    book.copy(recent = book.recent - item).also { saveBook(it) }
+    saveBook(book.copy(recent = book.recent - item))
+    refuse(current.text,current.details.area,ItemKind.FACT)
+    journal()
 }
 
 private fun VaultSession.retainChats(keep: (String) -> Boolean): SuggestionBook {

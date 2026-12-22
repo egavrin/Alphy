@@ -462,6 +462,15 @@ internal fun MemoryStore.changeGoal(
     }
 }
 
+/** Puts back the exact values of [before]. Null removes the day or the time, which [changeGoal] cannot do. */
+internal fun MemoryStore.restoreGoal(id: String, before: Before, now: Long): AgentGoal = updateOpen(id, now) { row ->
+    require(before.time == null || before.day != null)
+    val moved = row.day != before.day || row.time != before.time
+    // A null value removes the key.
+    row.state.put("day", before.day?.toString()).put("time", before.time?.toString()).put("less", before.less)
+    if (moved) row.start(now + START_DELAY)
+}
+
 internal fun MemoryStore.openResult(id: String, result: String, now: Long): AgentGoal = update(id, now) { row ->
     row.current(result)
     if (!row.opened) row.open(now)

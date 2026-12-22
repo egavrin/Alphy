@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.util.JsonReader
 import android.util.JsonToken
 import com.alpha.assistant.R
+import com.alpha.assistant.data.MessageProvenance
 import com.alpha.assistant.memory.CloudOffer
 import com.alpha.assistant.memory.MEMORY_REQUEST_TTL_MS
 import com.alpha.assistant.memory.MemoryGrant
@@ -113,5 +114,16 @@ internal class CloudMemorySearch(
     private fun invalid(): Nothing = throw CloudFailure("tool_invalid", "Invalid memory search request.")
     private companion object {
         val callId = Regex("""[a-zA-Z0-9._:-]{1,256}""")
+    }
+}
+
+internal fun CloudRequest.plainMemoryTurn(): CloudTurn? {
+    val context = decisionContext ?: return null
+    val turn = context.originalUserTurn
+    return turn.takeIf {
+        it.role == "user" && turns.lastOrNull() == it && it.images.isEmpty() &&
+            chatDecision && !follow && context.reviewedMemory == null && context.inputProvenance == MessageProvenance.CLEAN &&
+            spokenContext == null && !voiceScreen && shownScreen == null && screenContext == null && screenImages.isEmpty() &&
+            selectedText.isEmpty() && !agentPlan && !scheduledAgent && generationStage == null
     }
 }

@@ -24,6 +24,10 @@ internal class MyMap(private val dir: File) {
     /** The stored land of [topic], or null. */
     @Synchronized fun land(topic: String): Land? = landFile(topic)?.let(::read)?.let { it["land"]?.toString() }?.let(Land::parse)
 
+    /** Each land of this phone, the last kept first. */
+    @Synchronized fun lands(): List<Land> = File(dir, "lands").listFiles { file -> file.extension == "json" }.orEmpty()
+        .sortedByDescending(File::lastModified).mapNotNull { land(it.nameWithoutExtension) }
+
     /** The ETag of the stored land of [topic], or null. */
     @Synchronized fun etag(topic: String): String? = landFile(topic)?.let(::read)?.text("etag")
 

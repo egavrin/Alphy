@@ -19,6 +19,7 @@ internal data class GoalLessonStep(val text: String, val question: String?, val 
 
 private const val NEXT_TOKEN = "ai.next_token"
 private const val EXPERTS = "ai.experts"
+internal val bundledLessons = listOf(NEXT_TOKEN, EXPERTS)
 private val packHashes = mapOf(
     "en" to "1837aa5cd964450ed69518034bd5dabfc85581f44097324f72297074344e8a24",
     "ru" to "176734e25b2c7ed960f35ed02e717e76a829d7f4d42396f12b4a636609095c3e",
@@ -59,7 +60,7 @@ internal fun bundledLesson(context: Context, subject: String, language: String):
     loadGoalLesson(context, subject, language, packHashes.getValue(language))
 
 internal fun loadGoalLesson(context: Context, subject: String, language: String, hash: String): GoalLessonPlan? {
-    if (subject !in listOf(NEXT_TOKEN, EXPERTS) || packHashes[language] != hash) return null
+    if (subject !in bundledLessons || packHashes[language] != hash) return null
     return runCatching {
         val bytes = context.assets.open("lessons/ai-$language.json").use { it.readBytes() }
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)

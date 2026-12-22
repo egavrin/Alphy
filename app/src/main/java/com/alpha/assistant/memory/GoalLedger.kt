@@ -444,7 +444,7 @@ private fun JSONObject.view(context: Context, fact: MemoryFact, current: Boolean
         endsAt = endsAt(), learned = optBoolean("learned"))
 }
 
-private fun MemoryStore.goalMap(): MyMap {
+internal fun MemoryStore.goalMap(): MyMap {
     val profile = if (name == "alpha-memory.db") "alpha.db" else name.removeSuffix("-memory.db")
     return MyMap(File(app.filesDir, "$profile-my-map"))
 }

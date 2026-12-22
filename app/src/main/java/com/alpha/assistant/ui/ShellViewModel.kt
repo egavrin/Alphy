@@ -43,10 +43,17 @@ import com.alpha.assistant.surfaces.AssistPageStatus
 import com.alpha.assistant.surfaces.AssistantCapture
 import com.alpha.assistant.surfaces.SharedDraft
 import com.alpha.assistant.surfaces.assistantUnavailable
+import com.alpha.assistant.memory.AgentJobs
 import com.alpha.assistant.memory.MemoryPageState
 import com.alpha.assistant.memory.MemoryStore
 import com.alpha.assistant.memory.MemoryPurpose
+import com.alpha.assistant.memory.isTalk
+import com.alpha.assistant.memory.mark
+import com.alpha.assistant.memory.readTalk
+import com.alpha.assistant.memory.readsTalk
+import com.alpha.assistant.memory.talkTurn
 import com.alpha.assistant.memory.MemoryProvenance
+import com.alpha.assistant.memory.lessonEnded
 import com.alpha.assistant.sandbox.SandboxClient
 import com.alpha.assistant.tools.EarlyPlan
 import com.alpha.assistant.tools.WebPictures
@@ -776,6 +783,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val subject = landLesson?.takeIf { walk.messageId == landLessonMessage } ?: return false
         landLesson = null
         world.star(subject)
+        // The lesson can be the prepared result of a goal, which then continues with its next step.
+        viewModelScope.launch(Dispatchers.IO) {
+            try { memoryStore.lessonEnded("store:${subject.id}", System.currentTimeMillis()); AgentJobs.plan(memoryStore) }
+            catch (failure: RuntimeException) { android.util.Log.w("AlphyAgent", "lesson end not saved: ${failure.javaClass.simpleName}") }
+        }
         viewModelScope.launch {
             withTimeoutOrNull(DONE_SPEECH_MS) { snapshotFlow { liveVoice.phase }.first { it == LivePhase.SPEAKING } }
             withTimeoutOrNull(DONE_END_MS) { snapshotFlow { liveVoice.phase }.first { it != LivePhase.SPEAKING } }
@@ -932,7 +944,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      */
     internal fun openStoredView(words: String, view: String, opener: String, language: String): String? {
         if (!queueHasRoom()) return null
-        val pair = startSpokenPair(words)
+        val pair = startSpokenPair(words, heard = false)
         appendSpokenWords(pair, opener)
         val saved = persistSpokenPair(pair)
         // A7: a subject of a link of the Content Store opens from a new pack request for its title.
@@ -1108,15 +1120,20 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     private var followSession: CloudSession? = null
     private var followScreenId: String? = null
 
-    /** The user words and an empty voice answer of a voice-only turn, in memory only (plan "one scene", decision 20). */
-    internal fun startSpokenPair(userText: String, spoken: Boolean = true): SpokenPair {
+    /**
+     * The user words and an empty voice answer of a voice-only turn, in memory only (plan "one scene", decision 20). [heard]: GPT-Live
+     * got the words, so the reader can get them too.
+     */
+    internal fun startSpokenPair(userText: String, spoken: Boolean = true, heard: Boolean = spoken && liveVoice === gptLive): SpokenPair {
         val now = System.currentTimeMillis()
-        val user = Message(UUID.randomUUID().toString(), "user", userText.trim(), now, "complete", provenance = MessageProvenance.CLEAN, spoken = spoken)
+        val user = Message(UUID.randomUUID().toString(), "user", userText.trim(), now, "complete", provenance = MessageProvenance.CLEAN, spoken = spoken,
+            byVoice = true, receivedBy = if (heard) memoryRecipient()?.mark else null, talkRead = talkKeptOut)
         val assistant = Message(UUID.randomUUID().toString(), "assistant", "", now, "complete", replyTo = user.id,
             provenance = MessageProvenance.CLEAN, spoken = spoken)
         val selected = snapshot.selected
         val updated = selected?.copy(updatedAt = now, messages = selected.messages + listOf(user, assistant))
-            ?: Conversation(UUID.randomUUID().toString(), user.text.take(70), now, now, snapshot.newDraft, listOf(user, assistant))
+            ?: Conversation(UUID.randomUUID().toString(), user.text.take(70), now, now, snapshot.newDraft, listOf(user, assistant),
+                temporary = takeTemporary())
         replace(updated)
         if (selected == null) { unsavedPairChats += updated.id; snapshot = snapshot.copy(selectedId = updated.id, newDraft = Draft()) }
         return SpokenPair(updated.id, user.id, assistant.id)
@@ -1146,6 +1163,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
 
     /** Removes the two messages of [pair]. A new conversation of the pair that the store never saw goes too, so a hand-off creates it again. */
     internal fun dropSpokenPair(pair: SpokenPair) {
+        // The hand-off sends the same words as a new message, which gets its own reader.
+        stopReader(pair.userId)
         val conversation = snapshot.conversations.find { it.id == pair.conversationId } ?: return
         val updated = conversation.copy(messages = conversation.messages.filterNot { it.id == pair.userId || it.id == pair.assistantId })
         if (pair.conversationId in unsavedPairChats && updated.messages.isEmpty()) {
@@ -1164,6 +1183,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      */
     internal fun followTurn(userText: String, pair: SpokenPair) {
         cancelFollow()
+        readTurn(pair.conversationId, pair.userId)
         val bridge = liveBridge?.takeIf { liveVoice.active } ?: return
         val session = CloudSession(priority = true).also { followSession = it }
         followJob = viewModelScope.launch {
@@ -1598,14 +1618,74 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     internal val memoryStore = MemoryStore(
         application,
         if (store.databaseName == "alpha.db") "alpha-memory.db" else "${store.databaseName}-memory.db",
-    )
+    ).also { memory ->
+        memory.connectedAccount = { keys.provider()?.let { provider -> keys.consentIdentity()?.let { com.alpha.assistant.memory.MemoryRecipient(provider, it) } } }
+    }
     private fun memoryRecipient(): com.alpha.assistant.memory.MemoryRecipient? {
         val provider = accountProvider ?: return null
         val identity = keys.consentIdentity()?.takeIf { it == observedVoiceIdentity } ?: return null
         return if (keys.provider() == provider) com.alpha.assistant.memory.MemoryRecipient(provider, identity) else null
     }
     internal val memoryPage = MemoryPageState(memoryStore, viewModelScope, ::closeComposer, ::retireMemoryReplies,
-        ::cancelMemoryRequests, ::memoryRecipient)
+        ::cancelMemoryRequests, ::memoryRecipient, ::saveTemporary, { snapshot.selected?.temporary })
+
+    /** The choice "Chat without Memory" of the chat that does not exist yet, while another chat is open. */
+    private var newChatTemporary = false
+    /** The open chat has its choice in [memoryPage]. Call this before the selection changes to another chat. */
+    private fun showTemporary(id: String?) {
+        if (snapshot.selectedId == null) newChatTemporary = memoryPage.temporary
+        memoryPage.showChat(if (id == null) newChatTemporary else snapshot.conversations.any { it.id == id && it.temporary })
+    }
+    private fun takeTemporary() = memoryPage.temporary.also { newChatTemporary = false }
+    private fun saveTemporary(enabled: Boolean) {
+        val updated = snapshot.selected?.copy(temporary = enabled) ?: return
+        replace(updated)
+        if (writes.trySend { store.updateConversation(updated) }.isFailure) saveFailed = true
+    }
+    /** No reader gets a turn of such a chat, also when the owner changes the choice later. */
+    private val talkKeptOut get() = memoryPage.temporary || memoryPage.space.id != com.alpha.assistant.memory.SELF
+
+    /** Each turn gets one reader in the life of this model. A failed one leaves the turn to [com.alpha.assistant.memory.readOpenTurns]. */
+    private val readTurns = HashSet<String>()
+    private val readers = HashMap<String, Pair<CloudSession, Job>>()
+
+    /** The talk reader of one message of the person, beside the answer (design of 2026-12-22, section 4.1). No answer waits for it. */
+    private fun readTurn(chatId: String, messageId: String, saved: Deferred<Boolean>? = null) {
+        fun message() = snapshot.conversations.find { it.id == chatId && !it.temporary }?.messages?.find { it.id == messageId }
+        val message = message()?.takeIf { it.isTalk && !store.talkRead(it) } ?: return
+        val account = memoryRecipient() ?: return
+        if (!readTurns.add(messageId)) return
+        if (ownerData) com.alpha.assistant.memory.AgentJobs.readLater(getApplication(), com.alpha.assistant.memory.READ_DELAY)
+        val turn = message.talkTurn(voice.settings.listener)
+        fun present() = message()?.text == message.text
+        val session = CloudSession()
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                if (saved?.await() == false) return@launch
+                val read = withContext(Dispatchers.IO) {
+                    // The stop switch is off: this turn is not for a later reader.
+                    if (!memoryStore.readsTalk(account)) return@withContext store.markTalkRead(chatId, setOf(messageId)).let { false }
+                    memoryStore.readTalk(provider, keys.cloudKey(getApplication()), session, listOf(chatId to turn), account,
+                        message.createdAt) { _, _ -> present() }.also { if (it && present()) store.markTalkRead(chatId, setOf(messageId)) }
+                }
+                if (!read) return@launch
+                memoryPage.suggestions.restore()
+                if (memoryPage.facts != null) memoryPage.refresh()
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (failure: Exception) {
+                com.alpha.assistant.memory.logReader(failure)
+            } finally { readers.remove(messageId) }
+        }
+        readers[messageId] = session to job
+        job.start()
+    }
+    private fun stopReader(messageId: String) { readers.remove(messageId)?.let { (session, job) -> session.cancel(); job.cancel() } }
+    private val ownerData get() = store.databaseName == "alpha.db"
+    /** The voice mode ended: a turn that no reader finished is read soon. */
+    internal fun talkEnded() {
+        if (ownerData) com.alpha.assistant.memory.AgentJobs.readLater(getApplication(), com.alpha.assistant.memory.READ_AFTER_VOICE)
+    }
     internal var memoryReview by mutableStateOf<MemoryReview?>(null)
         private set
     private var reviewJob: Job? = null
@@ -2265,6 +2345,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         pendingChatEntry = null
         historyTarget = null
         if (id != snapshot.selectedId) {
+            showTemporary(id)
             if (memoryReview != null) dismissMemoryReview()
             if (active?.memorySearch?.inUse == true) cancelRequest()
             dismissAutomationSetup()
@@ -2334,6 +2415,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             leaveCourseChat()
             voice.stop()
             endLiveVoice()
+            showTemporary(null)
         }
         deletedConversationIds += id
         memoryPage.suggestions.forgetChat(id)
@@ -2353,7 +2435,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         voice.stop()
         endLiveVoice()
         historyCleared = true
+        if (snapshot.selectedId != null) showTemporary(null)
         snapshot = snapshot.copy(conversations = emptyList(), selectedId = null)
+        viewModelScope.launch { memoryPage.suggestions.restore(emptySet()) }
         writes.trySend {
             store.clearHistory()
             sceneAssetCleanup.request()
@@ -2409,6 +2493,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 if(snapshot.conversations.none { it.id == updated.id }) return@launch
                 if(updated.id != tool.lastConversationId) tools.recordLastConversation(tool, updated.id)
                 if (stillCurrent()) {
+                    if (updated.id != snapshot.selectedId) showTemporary(updated.id)
                     snapshot = snapshot.copy(selectedId = updated.id)
                     if (fromOpenApp) queueSurface(ShellDestination.MiniApps, refinementToolId = id)
                     else queueSurface(null)
@@ -2706,9 +2791,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * first hand-off waits up to 2 s for one in progress (spec 5.11.2). Then it sends the screen context and the screenshot that the
      * user did not remove, as a typed assistant request does, and the capture is discarded. Returns the assistant message id, or null.
      */
-    internal suspend fun submitLiveRequest(text: String, assistantInvocation: String?, capture: AssistCapture?): String? {
+    internal suspend fun submitLiveRequest(text: String, assistantInvocation: String?, capture: AssistCapture?, appAuthored: Boolean = false): String? {
         val draft = Draft(text)
-        val invocation = assistantInvocation?.takeIf { capture?.id == it } ?: return submitDraft(draft, search = true, spoken = true)
+        val invocation = assistantInvocation?.takeIf { capture?.id == it }
+            ?: return submitDraft(draft, search = true, spoken = true, appAuthored = appAuthored)
         // Implementation choice: a capture without a screen and a screenshot, or with a page that still loads, is in progress.
         // A capture whose screen and screenshot the user removed has nothing to wait for.
         withTimeoutOrNull(ASSIST_CAPTURE_WAIT_MS) {
@@ -2717,8 +2803,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     it.pageStatus != AssistPageStatus.LOADING
             }
         }
-        val latest = AssistantCapture.current?.takeIf { it.id == invocation } ?: return submitDraft(draft, search = true, spoken = true)
-        return submitAssistant(draft, invocation, latest, spoken = true)
+        val latest = AssistantCapture.current?.takeIf { it.id == invocation }
+            ?: return submitDraft(draft, search = true, spoken = true, appAuthored = appAuthored)
+        return submitAssistant(draft, invocation, latest, spoken = true, appAuthored = appAuthored)
     }
 
     /**
@@ -2726,7 +2813,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * capture, so a later request carries none. A typed request sends the composer draft, and a voice hand-off its own text.
      * Returns the assistant message id, or null when nothing is sent. [spoken]: a spoken request.
      */
-    private suspend fun submitAssistant(draft: Draft, invocation: String, displayed: AssistCapture?, spoken: Boolean = false): String? {
+    private suspend fun submitAssistant(draft: Draft, invocation: String, displayed: AssistCapture?, spoken: Boolean = false,
+        appAuthored: Boolean = false): String? {
         val application = getApplication<Application>()
         if (application.assistantUnavailable()) return null
         // The capture is bound to the composer draft (bindAssistantCapture).
@@ -2747,7 +2835,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
 
         val bitmap = shown?.screenshot?.takeUnless { capture.screenshotDiscarded }
         if (bitmap == null) {
-            return submitDraft(draft, search = true, screenContext = includedScreen(capture), spoken = spoken)?.also { AssistantCapture.discardAll(invocation) }
+            return submitDraft(draft, search = true, screenContext = includedScreen(capture), spoken = spoken, appAuthored = appAuthored)?.also { AssistantCapture.discardAll(invocation) }
         }
         if (loading || loadFailed || attachmentBusy || draft.text.isBlank()) return null
         if (draft.attachments.size >= ImageInput.MAX_IMAGES) {
@@ -2772,7 +2860,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 // A typed request goes only with the same composer draft. A voice hand-off has its own text.
                 if (!composer || snapshot.draft == draft) {
                     submitted = submitDraft(draft.copy(attachments = draft.attachments + checkNotNull(attachment)),
-                        search = true, screenContext = includedScreen(latest), spoken = spoken)
+                        search = true, screenContext = includedScreen(latest), spoken = spoken, appAuthored = appAuthored)
                     if (submitted != null) AssistantCapture.discardAll(invocation)
                 } else requestError = application.getString(R.string.context_draft_changed)
             }
@@ -2795,9 +2883,12 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         submitDraft(snapshot.draft, search, typedChat = true)
     }
 
-    /** Returns the assistant message id, or null when the request is not sent. [spoken]: a spoken request of the voice mode. */
+    /**
+     * Returns the assistant message id, or null when the request is not sent. [spoken]: a spoken request of the voice mode. [appAuthored]: the
+     * app wrote the text, such as the request of a taken offer.
+     */
     internal fun submitDraft(draft: Draft, search: Boolean, screenContext: ScreenContext? = null, spoken: Boolean = false,
-        reviewed: ApprovedRecords? = null, typedChat: Boolean = false): String? {
+        reviewed: ApprovedRecords? = null, typedChat: Boolean = false, appAuthored: Boolean = false): String? {
         if (loading || loadFailed || attachmentBusy || (draft.text.isBlank() && draft.attachments.isEmpty())) return null
         if (draft.text.length > MAX_CHAT_INPUT) {
             requestError = text(R.string.res_message_limit)
@@ -2809,7 +2900,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val now = System.currentTimeMillis()
         val user = Message(UUID.randomUUID().toString(), "user", draft.text.trim(), now, "pending", draft.attachments,
             search = search, provenance = if (reviewed == null) MessageProvenance.CLEAN else MessageProvenance.MEMORY_DERIVED,
-            screenContext = screenContext)
+            screenContext = screenContext, byVoice = spoken, talkRead = talkKeptOut,
+            // Text from another app or a selected text is an attachment of the draft.
+            appAuthored = appAuthored || draft.attachments.any { it.contextText != null })
         val selected = snapshot.selected
         val explicitTarget = selected?.refinementTargetId
         val hostTarget = explicitTarget ?: selected?.let { cachedTarget(it) }
@@ -2824,7 +2917,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val updated = if (selected == null) Conversation(UUID.randomUUID().toString(),
             if (reviewed != null) text(R.string.res_memory) else user.text.take(70).ifBlank { draft.attachments.first().name },
             now, now, messages = listOf(user, assistant),
-            draft = if (composer) Draft() else snapshot.newDraft)
+            draft = if (composer) Draft() else snapshot.newDraft, temporary = takeTemporary())
         else selected.copy(updatedAt = now, draft = if(explicitTarget == null && composer) Draft() else selected.draft,
             messages = selected.messages + listOf(user, assistant), refinementTargetId = null, refinementDraft = null)
         replace(updated)
@@ -2896,6 +2989,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 memoryRecipient()?.takeIf { memoryPage.cloudRules.accessFor(it) != com.alpha.assistant.memory.CloudMode.DEVICE }
                 else null,
             memoryEpoch = memoryStore.approvalGeneration, memoryPolicy = memoryPage.cloudRules.version))
+        assistant.replyTo?.let { readTurn(conversation.id, it, saved) }
         dispatchNext()
     }
     private fun dispatchNext() {
@@ -3029,7 +3123,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 }
                 val originalTurn = CloudTurn("user", user.text, images)
                 if (follow == null) {
-                    updateMessage(request, user.id) { it.copy(status = "sent") }
+                    updateMessage(request, user.id) { it.copy(status = "sent", receivedBy = if (it.isTalk) memoryRecipient()?.mark else it.receivedBy) }
                     updateMessage(request, assistant.id) { it.copy(status = "streaming", provenance = inputProvenance,
                         error = if(knownTools == null) toolStorageWarning else "",errorCode = if(knownTools == null) "tool_storage" else "") }
                 }
@@ -3175,7 +3269,6 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                             if (next.reviewed == null) null else memoryStore, reviewedMemory = next.reviewed?.grant,
                             currentConsent = if (next.reviewed == null) null else keys::consentIdentity,
                             memorySearch = request.memorySearch,
-                            suggestMemory = suggestion?.account != null && suggestion.rules.cloud,
                             earlierQueries = before.filter { it.searchQueries.isNotEmpty() }.takeLast(2).flatMap { it.searchQueries },
                             shownUrls = before.flatMap { it.sources }.mapTo(HashSet()) { it.url.withoutFragment() }),
                         automationDraftChatId = draftChat, screenContext = user.screenContext, screenImages = screenImages,
@@ -3464,7 +3557,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         }
                         if (answered && suggestion != null && intent == null && !privateReply && request.memorySearch?.inUse != true &&
                             decoded.kind == "answer" && sources.isEmpty() && replyProvenance == MessageProvenance.CLEAN) {
-                            memoryPage.suggestions.discover(suggestion,completed.proposal,::stillPresent)
+                            memoryPage.suggestions.discover(suggestion,::stillPresent)
                         }
                     } else {
                         val lease = imageGeneration.lease()
@@ -3823,6 +3916,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         voiceConsentObserver.close()
         voiceHelpers.values.toList().forEach(CloudSession::cancel)
         active?.session?.cancel()
+        readers.values.toList().forEach { it.first.cancel() }
         if (phoneAgent.isInitialized()) agent.close()
         dismissCourseSetup()
         cancelCourseRequests()

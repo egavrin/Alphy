@@ -301,6 +301,8 @@ class OfferRehearsalTest {
             robot.waitUntil(10_000) { talk.routed.size == 2 }
             assertEquals(BEE_REQUEST, talk.routed.last().decisionContext?.originalUserTurn?.text)
             waitForEvent(model, EventKind.TAKEN, "", BEE_TOPIC)
+            // The app wrote these words, so the talk reader must not take them as words of the person.
+            assertTrue(shell.messages(model).last { it.role == "user" }.appAuthored)
         }
     }
 

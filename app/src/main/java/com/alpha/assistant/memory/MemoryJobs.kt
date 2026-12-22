@@ -76,6 +76,8 @@ internal object MemoryJobs {
                 if (slot != running && (delay == null || slot != next)) scheduler(store.app).cancel(slot)
             }
         }
+        // Each change of the goals, the stop switch and each start of the app come here.
+        AgentJobs.plan(store)
     }
 
     /** Arms the goal slot before a course commit, so that process death cannot lose the wake.
@@ -234,9 +236,12 @@ internal object MemoryJobs {
     }
 }
 
-class MemoryJobService : JobService() {
+open class MemoryJobService : JobService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val active = mutableMapOf<Int, Job>()
+
+    /** [last]: earlier retries of this slot make this run the last one. */
+    internal open suspend fun execute(slot: Int, last: Boolean) = MemoryJobs.execute(applicationContext, slot, last)
 
     /** Persist the retry budget across service restarts. A new explicit save can always schedule fresh work. */
     private fun retry(params: JobParameters, success: Boolean = false): Boolean {
@@ -262,7 +267,7 @@ class MemoryJobService : JobService() {
         active[params.jobId] = scope.launch {
             var needsRetry = false
             try {
-                MemoryJobs.execute(applicationContext, params.jobId, last)
+                execute(params.jobId, last)
                 retry(params, success = true)
             } catch (cancel: CancellationException) {
                 throw cancel

@@ -30,6 +30,8 @@ data class Message(val id: String, val role: String, val text: String, val creat
     val screenContext: ScreenContext? = null,
     /** A turn that the voice answered alone, saved as a spoken pair (plan "one scene", decision 20). */
     val spoken: Boolean = false,
+    /** The person said this request in the voice mode. Another person can speak there, so Memory asks whose words they are. */
+    val byVoice: Boolean = false,
     /** The web search queries of this reply: a later search of the chat does not repeat them (Exa search spec, 7.2). */
     val searchQueries: List<String> = emptyList(),
     /** Local provenance for answers that used Memory. Never serialize these references for a provider. */
@@ -60,6 +62,8 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
     companion object {
         internal const val AUTOMATION_RESULT_CHANGED = "com.alpha.assistant.AUTOMATION_RESULT_CHANGED"
         internal val deliveryLock = Any()
+        /** The open chat writes its whole body from its own copy. These marks survive such a write. */
+        private val readTurns = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     }
 
     private val protectedAnswers = MemoryCipher(name, "alpha.memory.replies.v1")
@@ -131,6 +135,11 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
         }
     }
 
+    private fun stored(id: String): Conversation? =
+        readableDatabase.query("conversations", arrayOf("body"), "id=?", arrayOf(id), null, null, null).use { c ->
+            if (c.moveToFirst()) decodeConversation(JSONObject(c.getString(0))) else null
+        }
+
     fun load(): ShellSnapshot {
         val settings = mutableMapOf<String, String>()
         readableDatabase.query("settings", null, null, null, null, null, null).use { c ->
@@ -167,15 +176,32 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
         val withResults = conversations.map { it.withAutomationMessages(results[it.id].orEmpty()) }.sortedByDescending { it.updatedAt }
         return ShellSnapshot(conversations = withResults, newDraft = newDraft, userName = settings["userName"] ?: "", onboarded = "onboarded" in settings)
     }
-    fun saveConversation(conversation: Conversation) {
+    fun saveConversation(conversation: Conversation): Unit = writing {
         writableDatabase.insertWithOnConflict("conversations", null, ContentValues().apply {
             put("id", conversation.id); put("updated_at", conversation.updatedAt); put("body", encodeConversation(conversation).toString())
         }, SQLiteDatabase.CONFLICT_REPLACE).also { check(it != -1L) { "Conversation write failed" } }
     }
-    internal fun updateConversation(conversation: Conversation) {
+    internal fun updateConversation(conversation: Conversation): Unit = writing {
         writableDatabase.update("conversations", ContentValues().apply {
             put("updated_at", conversation.updatedAt); put("body", encodeConversation(conversation).toString())
         }, "id=?", arrayOf(conversation.id))
+    }
+    /**
+     * A body is made inside its own write, so that a mark of [markTalkRead] is in it or comes after it. The lock is the one of the database:
+     * a caller can already hold it, and a second lock here would block it and [markTalkRead] without end.
+     */
+    private fun writing(change: () -> Unit) {
+        writableDatabase.beginTransaction()
+        try { change(); writableDatabase.setTransactionSuccessful() } finally { writableDatabase.endTransaction() }
+    }
+    internal fun talkRead(message: Message) = message.talkRead || message.id in readTurns
+    internal fun markTalkRead(id: String, messages: Set<String>) {
+        readTurns += messages
+        writing {
+            val chat = stored(id)
+            // A chat that is not in the table yet gets the mark with its first write.
+            if (chat != null) updateConversation(chat)
+        }
     }
     fun saveNewDraft(draft: Draft) = saveSetting("newDraft", encodeDraft(draft).toString())
     fun saveSetting(name: String, value: String) {
@@ -195,9 +221,7 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
         require(title.isNotBlank()) { "Conversation title cannot be blank" }
         writableDatabase.beginTransaction()
         try {
-            val conversation = readableDatabase.query("conversations", arrayOf("body"), "id=?", arrayOf(id), null, null, null).use { c ->
-                if (c.moveToFirst()) decodeConversation(JSONObject(c.getString(0))) else null
-            }
+            val conversation = stored(id)
             if (conversation != null) saveConversation(conversation.copy(title = title.trim()))
             writableDatabase.setTransactionSuccessful()
         } finally { writableDatabase.endTransaction() }
@@ -274,7 +298,7 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
         .put("draft", encodeDraft(c.draft)).put("refinementTargetId",c.refinementTargetId).put("temporary", c.temporary)
         .put("refinementDraft",c.refinementDraft?.let(::encodeDraft)).put("messages", JSONArray().apply { c.messages.filterNot { it.automationResult }.forEach { m -> put(JSONObject().put("id", m.id).put("role", m.role).putReply(m).put("createdAt", m.createdAt).put("status", m.status).put("attachments", encodeAttachments(m.attachments)).put("replyTo", m.replyTo).put("search", m.search)
             .put("provenance", m.provenance.name).put("screenContext", m.screenContext?.json()).put("spoken", m.spoken)
-            .put("receivedBy", m.receivedBy).put("appAuthored", m.appAuthored).put("talkRead", m.talkRead)
+            .put("receivedBy", m.receivedBy).put("appAuthored", m.appAuthored).put("talkRead", talkRead(m)).put("byVoice", m.byVoice)
             .put("toolId",m.toolId).put("toolRevision",m.toolRevision).put("toolOperationId",m.toolOperationId)
             .put("queueOrder",m.queueOrder).put("hostTargetId",m.hostTargetId).put("requiresRefinement",m.requiresRefinement)
             .put("refinementChoices",JSONArray().apply { m.refinementChoices.forEach { choice ->
@@ -302,7 +326,8 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
                 List(revisions.length()) { index -> revisions.getLong(index) }
             }.orEmpty(),
             searchQueries = it.optJSONArray("searchQueries")?.let { queries -> List(queries.length()) { index -> queries.optString(index) }.filter(String::isNotEmpty) }.orEmpty(),
-            receivedBy = it.opt("receivedBy") as? String, appAuthored = it.optBoolean("appAuthored"), talkRead = it.optBoolean("talkRead")) } } },
+            receivedBy = it.opt("receivedBy") as? String, appAuthored = it.optBoolean("appAuthored"), talkRead = it.optBoolean("talkRead"),
+            byVoice = it.optBoolean("byVoice")) } } },
             j.opt("refinementTargetId") as? String, j.optJSONObject("refinementDraft")?.let(::decodeDraft), j.optBoolean("temporary"))
 }
 

@@ -40,6 +40,16 @@ class MyMapTest {
         assertEquals(listOf("t.a"), map.land("t.land")?.subjects?.map { it.id })
     }
 
+    @Test fun eachKeptLandIsListedLatestFirst() {
+        val map = MyMap(dir)
+        assertEquals(emptyList<Land>(), map.lands())
+        map.keep("t.land", land("t.a"), "e1")
+        map.keep("t.other", land("t.b"), "e1")
+        File(dir, "lands/t.broken.json").writeText("{broken")
+        File(dir, "lands/t.land.json").setLastModified(1_000)
+        assertEquals(listOf("t.b", "t.a"), MyMap(dir).lands().map { it.subjects.single().id })
+    }
+
     @Test fun starsAreKeptOnceAndStayAfterARestart() {
         val map = MyMap(dir)
         val subject = Land.parse(land("t.a"))!!.subjects.single()
