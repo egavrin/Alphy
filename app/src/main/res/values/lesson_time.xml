@@ -1,0 +1,12 @@
+<resources>
+    <string name="lesson_time_suggest">Предложить время</string>
+    <string name="lesson_time_scope">Завтра вечером, %1$s. Используется только занятое время из выбранного календаря. Без изменений календаря и бронирования.</string>
+    <string name="lesson_time_choose">Выберите календарь</string>
+    <string name="lesson_time_empty">Календари не найдены</string>
+    <string name="lesson_time_untitled">Календарь без названия</string>
+    <string name="lesson_time_none">Без календаря</string>
+    <string name="lesson_time_selected">Выбранный календарь</string>
+    <string name="lesson_time_remove">Убрать календарь</string>
+    <string name="lesson_time_removed">Выбор календаря устарел и снят. Выберите снова или отправьте без календаря.</string>
+    <string name="lesson_time_offer">Возможное время %1$s, %2$s – %3$s</string>
+</resources>

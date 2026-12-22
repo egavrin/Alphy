@@ -39,7 +39,7 @@ internal data class GoalView(
     val task: GoalTask? = null,
     val report: GoalReport? = null, val preparedAt: Long? = null, val lastChanged: Long = fact.savedAt,
     val snoozedUntil: Long? = null,
-    val selection: Set<WeekLink> = emptySet(), val week: GoalWeek? = null,
+    val selection: Set<WeekLink> = emptySet(), val week: GoalWeek? = null, val slot: LessonSlot? = null,
 ) {
     override fun toString() = "GoalView($status)"
 }
@@ -64,6 +64,7 @@ internal enum class GoalCapability(
 }
 
 private const val POLICY = "owner-local-v1"
+private const val WINDOW_POLICY = "calendar-local-only-v1"
 private val taskActions = setOf(TASK_NOTE, TOGGLE_ITEM, ADD_ITEM, REMOVE_ITEM, RESOLVE)
 private val snoozeActions = setOf(SNOOZE, UNSNOOZE)
 private val GoalCapability.dated get() = DatedGoals.supports(this)
@@ -135,7 +136,21 @@ private fun VaultSession.withdrawWeeks(store: MemoryStore) = goalIds().count { i
 private val JSONObject.status get() = GoalStatus.valueOf(getString("status"))
 private val JSONObject.capability get() = GoalCapability.valueOf(getString("capability"))
 private fun JSONObject.str(name: String): String? = if (has(name)) getString(name) else null
+/** Only the explicit grant of a first lesson can use Calendar time. */
+private val JSONObject.offerable get() = capability == LESSON && !optBoolean("review") && has("window") &&
+    optString("windowPolicy") == WINDOW_POLICY
+/** Verifies a prepared offer. It never makes or moves one. */
+private fun JSONObject.offer(context: Context): LessonSlot? =
+    if (offerable && status == READY && has("slot"))
+        LessonCalendar.current(context, this, System.currentTimeMillis()) else null
+private fun JSONObject.dropWindow(): Boolean {
+    if (capability != LESSON || !has("window") && !has("slot")) return false
+    LessonCalendar.clear(this)
+    remove("windowPolicy")
+    return true
+}
 private fun JSONObject.move(status: GoalStatus): JSONObject {
+    if (status != READY) dropWindow()
     // A withdrawn week keeps only its links and baseline. Its next report is a new occurrence.
     if (status != READY && capability == WEEKLY && has("expires")) {
         WeekGoals.withdraw(this)
@@ -284,7 +299,7 @@ private fun JSONObject.record(event: String) {
     for (field in listOf("occurrence", "trigger", "due", "source", "revision", "policy", "owner",
         "capability", "consentedAt", "approval", "status", "artifact", "hash", "completedAt",
         "domain", "day", "zone", "documentId", "documentRevision", "expires", "followUp",
-        "courseId", "outlineRevision", "courseRevision")) {
+        "courseId", "outlineRevision", "courseRevision", "windowPolicy")) {
         if (has(field)) receipt.put(field, get(field))
     }
     // A check-in is a separate occurrence on the same journal, even after a restart or clock change.
@@ -364,7 +379,7 @@ private fun VaultSession.refresh(
 }
 
 private fun JSONObject.view(context: Context, fact: MemoryFact, current: Boolean, file: MemoryFact?,
-    courseTitle: String?, entries: List<WeekEntry>?): GoalView {
+    courseTitle: String?, entries: List<WeekEntry>?, offer: LessonSlot?): GoalView {
     val ready = status == READY
     // A completed lesson stays readable while the approved revision is current.
     val kept = current && has("completedAt") && (status == PENDING || status == DONE)
@@ -390,7 +405,8 @@ private fun JSONObject.view(context: Context, fact: MemoryFact, current: Boolean
         lastChanged = maxOf(fact.savedAt, optLong("changedAt")),
         snoozedUntil = str("snoozedUntil")?.toLong()?.takeIf { available && ready && it > now },
         selection = if (capability == WEEKLY) WeekGoals.selection(this) else emptySet(),
-        week = if (ready && available && entries != null) WeekGoals.result(this) else null)
+        week = if (ready && available && entries != null) WeekGoals.result(this) else null,
+        slot = offer.takeIf { available && lesson != null })
 }
 
 private fun MemoryStore.goalMap(): MyMap {
@@ -431,7 +447,7 @@ internal fun MemoryStore.setGoalsEnabled(enabled: Boolean) {
 
 internal fun MemoryStore.saveGoal(
     text: String, capability: GoalCapability = LESSON, day: LocalDate? = null, document: VisitSource? = null,
-    course: CourseRef? = null, selection: Set<WeekLink> = emptySet(),
+    course: CourseRef? = null, selection: Set<WeekLink> = emptySet(), window: LessonWindow? = null,
 ) {
     val session = requireNotNull(actionSession)
     val words = text.trim()
@@ -439,6 +455,7 @@ internal fun MemoryStore.saveGoal(
     require((capability == VISIT || capability.dated) == (day != null) && (capability == VISIT || document == null))
     require((capability == COURSE) == (course != null))
     require(capability == WEEKLY || selection.isEmpty())
+    require(window == null || capability == LESSON)
     transaction {
         check(actionSession == session && goalsEnabled())
         val now = System.currentTimeMillis()
@@ -463,6 +480,10 @@ internal fun MemoryStore.saveGoal(
             keepOnDevice(fact)
             val state = freshGoal(fact.id, capability, fact.revision, now, false)
             if (course != null) state.bind(course)
+            if (window != null) {
+                LessonCalendar.attach(state, window)
+                state.put("windowPolicy", WINDOW_POLICY)
+            }
             if (entries != null) WeekGoals.setup(state, entries, now)
             if (capability.area == MemoryArea.HEALTH) {
                 HealthGoals.setup(state, day, file, now)
@@ -484,6 +505,7 @@ internal fun MemoryStore.goalViews(): List<GoalView> {
     if (!goalsEnabled()) return emptyList()
     val session = actionSession ?: return emptyList()
     var changed = false
+    var stale = false
     val finished = mutableSetOf<String>()
     val views = transaction {
         if (actionSession != session || !goalsEnabled()) return@transaction emptyList()
@@ -504,7 +526,14 @@ internal fun MemoryStore.goalViews(): List<GoalView> {
             if (state.capability == LESSON && state.has("completedAt") && current != null)
                 finished.add(state.getString("subject"))
             val fact = original ?: scopedFact(id, state.capability.browse) ?: return@mapNotNull null
-            state.view(app, fact, current != null, file, courseTitle, week)
+            val offer = state.offer(app)
+            // Without an offer, a ready lesson keeps no window. A revoked permission also ends a pending grant.
+            if (offer == null && state.has("window") &&
+                (state.status == READY || !LessonCalendar.allowed(app)) && state.dropWindow()) {
+                putGoal(id, state, "manual")
+                stale = true
+            }
+            state.view(app, fact, current != null, file, courseTitle, week, offer)
         }
     }
     if (session != actionSession || !goalsEnabled()) return emptyList()
@@ -514,7 +543,7 @@ internal fun MemoryStore.goalViews(): List<GoalView> {
     if (changed) {
         updates.update { it + 1 }
         MemoryJobs.planGoals(this)
-    }
+    } else if (stale) updates.update { it + 1 }
     return views.sortedWith(compareBy<GoalView> { it.status != READY }.thenBy { it.status !in openStatuses }
         .thenBy { it.less }
         .thenBy { if (it.status == READY && it.capability == VISIT) it.day else LocalDate.MAX }
@@ -671,6 +700,7 @@ internal fun MemoryStore.changeGoal(
                         event = "completed"
                     } else if (cursor == lesson.steps.lastIndex) {
                         val review = state.optBoolean("review")
+                        state.dropWindow()
                         if (!review) state.put("completedAt", now).put("completedArtifact", state.getString("artifact"))
                         state.put("status", DONE.name).record(if (review) "reviewed" else "completed")
                         state.move(if (review) DONE else PENDING).put("cursor", 0)
@@ -892,6 +922,9 @@ internal fun MemoryStore.prepareGoals(finalAttempt: Boolean = false, active: () 
                 state.move(READY).put("subject", lesson.subject).put("language", lesson.language)
                     .put("hash", lesson.hash).put("expires", now + LEASE)
                     .put("artifact", keys.bucket("artifact:$id:${state.getString("occurrence")}"))
+                // Calendar work is optional. The lesson publishes with or without an offer.
+                if (state.offerable) LessonCalendar.prepare(app, state, System.currentTimeMillis())
+                if (state.offer(app) == null) state.dropWindow()
                 published++
             }
             putGoal(id, state, when (state.status) { READY -> "ready"; BLOCKED -> "unavailable"; else -> "redundant" })

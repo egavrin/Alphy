@@ -75,6 +75,7 @@ internal class GoalDesk : ViewModel() {
     var picks by mutableStateOf(emptySet<WeekLink>())
     var course by mutableStateOf(CourseChoice())
         private set
+    val lessonTime = LessonTimeChoice()
     var editing by mutableStateOf<GoalView?>(null)
         private set
     var day by mutableStateOf<LocalDate?>(null)
@@ -118,6 +119,7 @@ internal class GoalDesk : ViewModel() {
     fun suspendViews() {
         epoch++
         views = emptyList()
+        lessonTime.close()
     }
 
     private suspend fun <T : Any> io(model: ShellViewModel, allowed: () -> Boolean, block: MemoryStore.() -> T): T? = lock.withLock {
@@ -205,6 +207,7 @@ internal class GoalDesk : ViewModel() {
     fun cancelCapture(model: ShellViewModel) {
         endSwitch()
         removeFile()
+        lessonTime.clear()
         composer?.let { model.closeComposer(it) }
         composer = null
         ticket = null
@@ -214,13 +217,14 @@ internal class GoalDesk : ViewModel() {
         dating = false
         capability = GoalCapability.LESSON
         picks = emptySet()
-        if (note == R.string.week_need) note = 0
+        if (note == R.string.week_need || note == R.string.lesson_time_removed) note = 0
         course = CourseChoice()
     }
 
     fun select(kind: GoalCapability) {
         if (composer?.busy != false || editing != null || capability == kind) return
         removeFile()
+        lessonTime.clear()
         ticket = null
         day = null
         dating = false
@@ -232,6 +236,30 @@ internal class GoalDesk : ViewModel() {
 
     fun holds(model: ShellViewModel, state: ComposerState) =
         composer === state && shows(model) && model.memoryStore.actionSession == session
+
+    fun suggestTime(model: ShellViewModel, state: ComposerState) {
+        if (composer !== state || state.busy || switchingDisplay) return
+        if (!holds(model, state)) return cancelCapture(model)
+        if (note == R.string.lesson_time_removed) note = 0
+        lessonTime.open(viewModelScope, model.getApplication<android.app.Application>()) {
+            holds(model, state) && !switchingDisplay && !state.busy && editing == null && capability == GoalCapability.LESSON
+        }
+    }
+
+    fun chooseTime(model: ShellViewModel, state: ComposerState, calendar: TimeCalendar) {
+        if (composer !== state || state.busy || switchingDisplay) return
+        if (!holds(model, state)) return cancelCapture(model)
+        if (editing != null || capability != GoalCapability.LESSON) return
+        val app = model.getApplication<android.app.Application>()
+        if (!lessonTime.choose(app, calendar)) {
+            failed = false
+            note = R.string.lesson_time_removed
+        }
+    }
+
+    fun removeCalendar(state: ComposerState) {
+        if (composer === state && !state.busy) lessonTime.clear()
+    }
 
     fun removeFile() {
         reader?.cancel()
@@ -334,6 +362,7 @@ internal class GoalDesk : ViewModel() {
         editing = edit
         session = model.memoryStore.actionSession
         composer = state
+        lessonTime.check(model.getApplication<android.app.Application>())
     }
 
     fun send(model: ShellViewModel, state: ComposerState, task: String = "") {
@@ -365,13 +394,20 @@ internal class GoalDesk : ViewModel() {
             return
         }
         if (busy || !shows(model)) return
+        val window = lessonTime.window.takeIf { edit == null && capability == GoalCapability.LESSON }
+        if (window != null && !lessonTime.usable(model.getApplication<android.app.Application>(), window)) {
+            lessonTime.clear()
+            failed = false
+            note = R.string.lesson_time_removed
+            return
+        }
         state.busy = true
         state.cancellable = false
         val kind = capability
         val date = day.takeIf { visit || dated }
         val source = file.takeIf { visit }
         write(model, { if (composer === state) hide(model) }, { state.busy = false; state.cancellable = true }) {
-            if (current == null) saveGoal(text, kind, date, source, course = link, selection = links ?: emptySet())
+            if (current == null) saveGoal(text, kind, date, source, course = link, selection = links ?: emptySet(), window = window)
             else changeGoal(current, GoalAction.EDIT, text, date, selection = links)
         }
     }
@@ -459,6 +495,7 @@ internal fun GoalDesk.featured(): GoalView? {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 desk.resumeInput(model, onCover = !wide)
+                desk.lessonTime.check(activity.applicationContext)
                 desk.refresh(model, invalidate = true)
             }
             if (event == Lifecycle.Event.ON_STOP) {
@@ -557,6 +594,7 @@ internal fun GoalView.lessonButton() = when {
                     Text(date, style = AlphaStyle.small)
                 }
                 Text(stringResource(why(view)), style = AlphaStyle.small)
+                LessonTimeOffer(view)
                 if (work && ready) Text(stringResource(if (view.benchmark?.let(BenchmarkGoals::isComplete) == true)
                     R.string.benchmark_ui_finish else R.string.benchmark_ui_next), style = AlphaStyle.small)
                 AlphaButton(onClick = { desk.show(model, view.fact.id, if (ready) view.artifact else null) },
@@ -595,6 +633,7 @@ internal fun GoalView.lessonButton() = when {
             }
             HealthCapture(desk, composer) { desk.send(model, composer, it) }
             CourseCapture(model, desk, composer)
+            LessonTimeCapture(model, desk, composer)
             GoalNotice(desk)
         }
         Composer(model, context = { desk.pick() }, compact = compact, attach = desk.capability == GoalCapability.VISIT && desk.editing == null,
@@ -701,6 +740,7 @@ internal fun GoalView.lessonButton() = when {
             Text(stringResource(R.string.cp_link, title), style = AlphaStyle.label)
         }
         Text(stringResource(why(view)), style = AlphaStyle.body)
+        LessonTimeOffer(view)
         if (status == GoalStatus.PENDING && view.completedAt != null) {
             Text(stringResource(R.string.goal_next_review,
                 java.text.DateFormat.getDateInstance().format(java.util.Date(view.due))), style = AlphaStyle.label)

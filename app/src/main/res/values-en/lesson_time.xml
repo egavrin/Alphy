@@ -1,0 +1,12 @@
+<resources>
+    <string name="lesson_time_suggest">Suggest a time</string>
+    <string name="lesson_time_scope">Tomorrow evening, %1$s. Only busy times from the selected calendar are used. No calendar edits and no booking.</string>
+    <string name="lesson_time_choose">Choose a calendar</string>
+    <string name="lesson_time_empty">No calendar found</string>
+    <string name="lesson_time_untitled">Untitled calendar</string>
+    <string name="lesson_time_none">No calendar</string>
+    <string name="lesson_time_selected">Selected calendar</string>
+    <string name="lesson_time_remove">Remove calendar</string>
+    <string name="lesson_time_removed">The calendar choice expired and was removed. Choose again or send without it.</string>
+    <string name="lesson_time_offer">Possible time %1$s, %2$s – %3$s</string>
+</resources>
