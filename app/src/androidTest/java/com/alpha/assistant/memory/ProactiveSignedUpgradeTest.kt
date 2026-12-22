@@ -105,7 +105,22 @@ class ProactiveSignedUpgradeTest {
         }
         MemoryStore(context, memory).use { store ->
             assertTrue(store.list().all { it.details.origin == Origin.LEGACY && !it.cloudEligible })
+            assertFalse(store.goalsEnabled())
+            assertTrue(store.goalViews().isEmpty())
+            assertNull(store.nextGoalDelay())
         }
+        // Only the seeded emulator reaches this phase. Verify the signed build without exporting its files.
+        val oldValues = listOf("Before correction", "Revised study time", "Keep the paper notebook")
+        val dir = checkNotNull(context.getDatabasePath(memory).parentFile)
+        val files = checkNotNull(dir.listFiles()).filter { it.name == memory || it.name.startsWith("$memory-") }
+        assertTrue(files.any { it.name == memory })
+        for (file in files) {
+            require(file.length() <= 2L * 1024 * 1024)
+            val bytes = file.readBytes().toString(Charsets.ISO_8859_1)
+            for (text in oldValues) for (encoding in listOf(Charsets.UTF_8, Charsets.UTF_16LE, Charsets.UTF_16BE))
+                assertFalse(text.toByteArray(encoding).toString(Charsets.ISO_8859_1) in bytes)
+        }
+        println("schema=8, local-only legacy facts, goal work off, clean Memory files=${files.size}")
     }
 
     private fun checkData() {
