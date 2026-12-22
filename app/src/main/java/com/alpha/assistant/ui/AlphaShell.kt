@@ -81,6 +81,9 @@ import com.alpha.assistant.data.Conversation
 import com.alpha.assistant.data.Message
 import com.alpha.assistant.memory.MemoryScreen
 import com.alpha.assistant.memory.MemoryInquiry
+import com.alpha.assistant.memory.MemoryArea
+import com.alpha.assistant.memory.MemoryPanel
+import com.alpha.assistant.memory.goalsEnabled
 import androidx.activity.compose.BackHandler
 import com.alpha.assistant.tools.ArtifactCard
 import com.alpha.assistant.tools.GeneratedToolPreview
@@ -128,7 +131,14 @@ private data class MiniAppOrigin(
             if (memoryHost?.isChangingConfigurations != true) model.leaveMemorySession()
         }
     }
-    MemoryWindowProtection(model, library = destination == ShellDestination.Memory ||
+    val desk = rememberGoalDesk(model)
+    val goalMode = desk.shows(model) && (desk.open || desk.composer != null)
+    // The chat stays in view above a private capture. A course or a correction that starts there closes the goal mode.
+    val goalRivals = listOf(model.courseEntry != null, model.courseSetup != null, model.agent.correction != null)
+    LaunchedEffect(goalRivals) { if (destination == null && true in goalRivals) desk.hide(model) }
+    LaunchedEffect(desk.views) { if (desk.views.isNotEmpty()) model.world.reload() }
+    MemoryWindowProtection(model, library = destination == ShellDestination.Memory || desk.open || desk.composer != null ||
+        desk.views.isNotEmpty() && (destination == null || destination == ShellDestination.Workspace) ||
         destination == ShellDestination.Settings && settingsSection == SettingsSection.Memory, chat = destination == null)
     val updateHandoff = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         model.updates.handoffReturned()
@@ -152,11 +162,15 @@ private data class MiniAppOrigin(
     // Only the current foreground host can finish a course lookup. Switching tabs expires its token.
     val courseHostVisible = (destination == null || destination == ShellDestination.Workspace) &&
         !contextSheet && !model.loading && !model.loadFailed && model.courseSetup == null &&
-        model.courseEntry?.inChat != true && memory.question == null
+        model.courseEntry?.inChat != true && memory.question == null && !goalMode
     val courseChatHost = remember(model, destination, courseHostVisible) { Any() }
     val shellLifecycle = LocalLifecycleOwner.current.lifecycle
     val shellState by shellLifecycle.currentStateFlow.collectAsState()
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { model.updates.check() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        val network = context.getSystemService(android.net.ConnectivityManager::class.java)
+        if (!model.memoryStore.goalsEnabled() || network.getNetworkCapabilities(network.activeNetwork)
+                ?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true) model.updates.check()
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { memory.configureHome(null) }
     DisposableEffect(model, courseChatHost, shellLifecycle) {
         val observer = LifecycleEventObserver { _, event ->
@@ -182,6 +196,7 @@ private data class MiniAppOrigin(
             }
             model.dismissCourseSetup()
             model.closeChatCourse()
+            desk.hide(model)
             if (model.surfaceDestination != null) model.detachCourseChat(courseChatHost)
             if (destination == ShellDestination.Courses && model.surfaceDestination != ShellDestination.Courses) {
                 model.cancelCourseRequests()
@@ -239,6 +254,7 @@ private data class MiniAppOrigin(
         model.dismissCourseSetup()
         if (target != null) model.dismissAutomationSetup()
         model.closeChatCourse()
+        desk.hide(model)
         if (target != null) model.detachCourseChat(courseChatHost)
         if (destination == ShellDestination.Courses && target != ShellDestination.Courses) model.cancelCourseRequests()
         contextSheet = false
@@ -285,7 +301,13 @@ private data class MiniAppOrigin(
     val handler = remember { object : NavigationEventHandler<NavigationEventInfo.None>(NavigationEventInfo.None, false) { override fun onBackCompleted() = closeDrawer() } }
     // The composition reads targetValue, because a read inside SideEffect causes no recomposition.
     val drawerTargetsOpen = drawerState.targetValue == DrawerValue.Open
-    val deviceUnlocked = miniAppDeviceUnlocked()
+    // A cover display can gain focus after ON_RESUME and the unlock broadcast.
+    // Read the same Android lock gate again at that boundary, never assume that focus implies unlock.
+    val focusedGoalWindow = desk.enabled && window.isWindowFocused
+    val deviceUnlocked = key(focusedGoalWindow) { miniAppDeviceUnlocked() }
+    LaunchedEffect(focusedGoalWindow, deviceUnlocked) {
+        if (focusedGoalWindow && deviceUnlocked) desk.refresh(model, invalidate = true)
+    }
     SideEffect { handler.isBackEnabled = drawerTargetsOpen }
     // A swipe opens the drawer without «Меню», so the drawer also clears the focus, and the keyboard closes.
     LaunchedEffect(drawerTargetsOpen) { if (drawerTargetsOpen) focus.clearFocus() }
@@ -434,12 +456,23 @@ private data class MiniAppOrigin(
                                 openSettings(SettingsSection.Updates)
                             }
                             if (model.saveFailed && !immersive && !compact && !pairedChat) SaveFailure()
-                            AppKeyWordListening(model, chatVisible && memory.question == null && model.memoryReview == null &&
+                            AppKeyWordListening(model, chatVisible && !goalMode && memory.question == null && model.memoryReview == null &&
                                 !memory.reviewingChatFact && !privacy && !guide && !drawerTargetsOpen && !contextSheet,
                                 Modifier.align(Alignment.CenterHorizontally))
-                            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
+                            val goalExtra: (@Composable () -> Unit)? = when {
+                                goalMode || !deviceUnlocked || compact || !desk.shows(model) -> null
+                                destination == null && !landOpen && !model.liveVoice.active && memory.question == null &&
+                                    model.agent.correction == null && model.courseSetup == null && model.courseEntry == null &&
+                                    snapshot.selected?.refinementTargetId == null -> ({ GoalConversation(model, desk) })
+                                destination == ShellDestination.Workspace || destination == ShellDestination.Memory &&
+                                    memory.panel == MemoryPanel.LIBRARY && memory.query.isBlank() && memory.selectedId == null &&
+                                    memory.area in setOf(null, MemoryArea.ME, MemoryArea.LEARNING) && memory.draft == null ->
+                                    ({ GoalLibrary(model, desk, destination == ShellDestination.Workspace) })
+                                else -> null
+                            }
+                            GoalSlot(Modifier.fillMaxWidth().weight(1f), goalExtra) {
                                 // A recording of the composer microphone continues while the shell shows a composer.
-                                val voiceShown = chatVisible || pairedChat
+                                val voiceShown = chatVisible || pairedChat || desk.composer != null
                                 LaunchedEffect(voiceShown) { if (!voiceShown) model.voice.stop() }
                                 // The voice mode screen is over the chat. A screen of the shell that leaves the chat ends the mode without a status,
                                 // and it clears the status of an earlier end. It keeps a mode that the sheet started (review m3).
@@ -503,7 +536,18 @@ private data class MiniAppOrigin(
                                 } }
                                 // NavDisplay gives each entry fixed constraints. The Box loosens them, so a pane keeps its maximum width and stays centered.
                                 val centerEntry = remember { NavEntryDecorator<ShellRoute> { entry -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { entry.Content() } } }
-                                if (chatVisible && memory.question != null) {
+                                if (goalMode) {
+                                    BackHandler { desk.back(model) }
+                                    if (deviceUnlocked) {
+                                        if (desk.open) GoalPanel(model, desk)
+                                        else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                            if (chatVisible && !compact && !pairedChat) Box(Modifier.weight(1f)) {
+                                                ChatEntry(snapshot.selected)
+                                            } else Spacer(Modifier.weight(1f))
+                                            GoalCapture(model, desk, compact)
+                                        }
+                                    } else Text(stringResource(R.string.goal_unlock), Modifier.padding(24.dp))
+                                } else if (chatVisible && memory.question != null) {
                                     MemoryInquiry(memory, openSource = { fact ->
                                         memory.openQuestionResult(fact)
                                         navigate(ShellDestination.Memory)
@@ -605,7 +649,7 @@ private data class MiniAppOrigin(
                                 Text(stringResource(R.string.semantic_preparing), Modifier.padding(horizontal = 16.dp))
                                 LinearProgressIndicator(progress = { bytes.toFloat() / com.alpha.assistant.semantic.MODEL_BYTES }, modifier = Modifier.fillMaxWidth())
                             }
-                            if (chatVisible && !landOpen) Composer(model, { contextSheet = true },
+                            if (chatVisible && !landOpen && !goalMode) Composer(model, { contextSheet = true },
                                 Modifier.align(Alignment.CenterHorizontally).widthIn(max = 620.dp).fillMaxWidth().testTag("composer"),
                                 compact = compact, onContextAnchorChanged = { contextAnchor = it },
                                 destination = memory.question?.composer ?: model.agent.correction ?: model.courseSetup?.composer,
@@ -732,6 +776,17 @@ private data class MiniAppOrigin(
             }
         }
         Text(stringResource(R.string.shell_course_refine_in_chat), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** The main body with a bounded goal region below it. The composer and navigation keep their space. */
+@Composable private fun GoalSlot(modifier: Modifier, extra: (@Composable () -> Unit)?, content: @Composable BoxScope.() -> Unit) {
+    BoxWithConstraints(modifier) {
+        val limit = maxHeight * 0.62f
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter, content = content)
+            if (extra != null) Box(Modifier.widthIn(max = 620.dp).heightIn(max = limit).verticalScroll(rememberScrollState())) { extra() }
+        }
     }
 }
 

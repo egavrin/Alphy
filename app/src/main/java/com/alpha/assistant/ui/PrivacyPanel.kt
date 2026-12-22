@@ -28,6 +28,7 @@ import com.alpha.assistant.R
                     if (provider == null) stringResource(R.string.res_privacy_missing) else stringResource(R.string.res_privacy_cloud, provider.displayName))
                 StatusLine(Glyph.Mic, MaterialTheme.colorScheme.onSurface, voiceProcessing(model))
                 StatusLine(Glyph.Shield, MaterialTheme.colorScheme.onSurface, stringResource(R.string.res_device_scope))
+                GoalToggle(model)
                 if (model.onboarding) TextButton(onClick = guide) { Text(stringResource(R.string.res_guide)) }
                 TextButton(onClick = { settings(SettingsSection.Ai) }) { Text(stringResource(R.string.settings_ai)) }
                 TextButton(onClick = { settings(SettingsSection.Voice) }) { Text(stringResource(R.string.settings_voice)) }

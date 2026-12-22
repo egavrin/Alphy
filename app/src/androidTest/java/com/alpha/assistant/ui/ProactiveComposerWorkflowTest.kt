@@ -1,0 +1,129 @@
+package com.alpha.assistant.ui
+
+import android.os.SystemClock
+import androidx.test.platform.app.InstrumentationRegistry
+import com.alpha.assistant.R
+import com.alpha.assistant.courses.CourseLessonPlan
+import com.alpha.assistant.courses.CourseOutline
+import com.alpha.assistant.courses.CourseSetup
+import com.alpha.assistant.courses.CourseSlideKind
+import com.alpha.assistant.courses.CourseSlidePlan
+import com.alpha.assistant.courses.CourseStore
+import com.alpha.assistant.memory.MemoryStore
+import com.alpha.assistant.memory.goalViews
+import com.alpha.assistant.memory.preferences
+import com.alpha.assistant.memory.setGoalsEnabled
+import com.alpha.assistant.voice.SAMPLE_RATE
+import com.alpha.assistant.voice.pacedMicrophone
+import com.alpha.assistant.voice.wavSamples
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Test
+
+/** Only the microphone samples are prerecorded. The recognition engine and scoped composer run on the device. */
+class ProactiveComposerWorkflowTest {
+    private val fixture = ShellFixture("goal-composer")
+    private val robot = ShellRobot("goal-composer")
+    private val database = fixture.store.databaseName + "-memory.db"
+    private val courses = fixture.store.databaseName + "-courses.db"
+
+    @After fun remove() {
+        fixture.remove()
+        fixture.context.deleteDatabase(database)
+        fixture.context.deleteDatabase(courses)
+        fixture.context.deleteSharedPreferences("private-settings-$database")
+    }
+
+    @Test fun openingAnExistingChatCourseEndsPrivateDictation() {
+        val chat = "goal-chat"
+        val title = "A stored outline"
+        fixture.seedChat(chat, "Original chat", "Original message", selected = true)
+        val slide = CourseSlidePlan("intro", CourseSlideKind.EXPLANATION, "View a worked example")
+        CourseStore(fixture.context, courses).use {
+            it.create(CourseSetup(title, "Beginner", "Read an example", chat),
+                CourseOutline(listOf(CourseLessonPlan("lesson", "Saved lesson", listOf(slide)))))
+        }
+        MemoryStore(fixture.context, database).use { it.setGoalsEnabled(true) }
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        val samples = wavSamples(assets.open("voice/explain-atom.wav").use { it.readBytes() })
+        fixture.install(saveKey = false, microphone = pacedMicrophone(samples))
+        fixture.launch().use { scenario ->
+            fun click(key: Int) = robot.click(robot.text(key))
+            robot.waitFor("Original message")
+            robot.allowMicrophone(scenario)
+            val model = checkNotNull(fixture.model)
+            click(R.string.goal_new)
+            robot.waitFor(robot.text(R.string.goal_private))
+            robot.edit(robot.text(R.string.goal_new), "Discard this draft. PrivateWord473912")
+            robot.reveal(robot.text(R.string.shell_course_open_outline), forward = null)
+            click(R.string.composer_voice)
+            robot.waitUntil(30_000) { model.voice.phase == "listening" }
+            click(R.string.shell_course_open_outline)
+            robot.waitUntil { !model.voice.active }
+            robot.waitGone(robot.text(R.string.goal_private))
+            robot.waitFor("View a worked example")
+            assertTrue(model.memoryStore.goalViews().isEmpty())
+            assertTrue(model.snapshot.draft.text.isEmpty())
+            assertEquals(listOf("Original message"), model.snapshot.selected?.messages?.map { it.text })
+            assertEquals(0, fixture.provider.calls)
+        }
+    }
+
+    @Test fun privateDictationCanBeCorrectedOrCancelledWithoutTouchingChat() {
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        val path = "voice/explain-atom.wav"
+        val samples = wavSamples(assets.open(path).use { it.readBytes() })
+        val references = JSONObject(assets.open("gigaam/parity.json").bufferedReader().use { it.readText() }).getJSONArray("items")
+        val expected = (0 until references.length()).map(references::getJSONObject).single { it.getString("file") == path }.getString("text")
+        val original = "Draft left in Assistant"
+        val correction = "I want to understand how AI models work. OnlyHere789412"
+        MemoryStore(fixture.context, database).use { store ->
+            store.setGoalsEnabled(true)
+            check(store.preferences.edit().putBoolean("screen-shield", true).commit())
+        }
+        // A connected test account makes accidental provider dispatch observable.
+        fixture.install(saveKey = true, microphone = pacedMicrophone(samples))
+        fixture.launch().use { scenario ->
+            fun click(key: Int) = robot.click(robot.text(key))
+            val model = checkNotNull(fixture.model)
+            val field = robot.text(R.string.goal_new)
+            robot.allowMicrophone(scenario)
+            robot.waitFor(robot.text(R.string.composer_label))
+            robot.edit(robot.text(R.string.composer_label), original)
+            click(R.string.goal_new)
+            robot.waitFor(robot.text(R.string.goal_private))
+            robot.waitUntil { robot.secure(scenario) }
+            click(R.string.composer_voice)
+            robot.waitUntil(30_000) { model.voice.phase == "listening" }
+            SystemClock.sleep(1_000 + samples.size * 1_000L / SAMPLE_RATE)
+            click(R.string.voice_finish)
+            robot.waitUntil(60_000) { robot.field(field).text?.toString() == expected }
+            assertEquals(original, model.snapshot.draft.text)
+            scenario.recreate()
+            robot.waitFor(robot.text(R.string.goal_private))
+            robot.waitUntil { robot.secure(scenario) }
+            assertEquals(expected, robot.field(field).text.toString())
+            robot.reveal(robot.text(R.string.goal_cancel), forward = null)
+            click(R.string.goal_cancel)
+            robot.waitFor(robot.text(R.string.composer_label))
+            assertTrue(model.memoryStore.goalViews().isEmpty())
+            assertEquals(original, model.snapshot.draft.text)
+            click(R.string.goal_new)
+            robot.waitFor(robot.text(R.string.goal_private))
+            robot.edit(field, correction)
+            click(R.string.composer_send)
+            robot.waitFor(robot.text(R.string.composer_label))
+            robot.waitUntil { model.memoryStore.goalViews().size == 1 }
+            assertEquals(correction, model.memoryStore.goalViews().single().fact.text)
+            assertEquals(original, model.snapshot.draft.text)
+            assertEquals(0, fixture.provider.calls)
+            assertTrue(fixture.provider.follows.isEmpty())
+            assertNull(fixture.provider.lastRequest)
+            assertTrue(model.snapshot.conversations.flatMap { it.messages }.none {
+                it.text.contains(expected) || it.text.contains(correction)
+            })
+            println("Voice input=GigaAM from paced PCM, provider calls=0, follow calls=0, saved goals=1")
+        }
+    }
+}

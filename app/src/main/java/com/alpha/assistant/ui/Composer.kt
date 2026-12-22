@@ -98,6 +98,7 @@ internal class ComposerState(
     displayedCapture: AssistCapture? = null,
     settings: () -> Unit,
     liveVoice: Boolean = false,
+    attach: Boolean = true,
     actions: (@Composable (hasInput: Boolean) -> Unit)? = null,
 ) {
     val draft = model.composerDraft(destination)
@@ -179,6 +180,7 @@ internal class ComposerState(
                                 RoundAction(Glyph.Lock, stringResource(R.string.res_local_cancel), model.memoryPage::endQuestion)
                                 return
                             }
+                            if (!attach) return
                             val anchorModifier = if (onContextAnchorChanged == null) Modifier else Modifier.onGloballyPositioned { button ->
                                 val row = checkNotNull(button.parentLayoutCoordinates)
                                 onContextAnchorChanged(ContextMenuAnchor(

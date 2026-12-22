@@ -94,6 +94,12 @@ internal class MapState(val map: MyMap, private val client: () -> ContentStoreCl
         version++
     }
 
+    /** Reads stars that a different writer kept, such as a goal lesson. Gives no star. */
+    fun reload() {
+        val kept = map.stars().map { it.id }.toSet()
+        if (kept != stars) { stars = kept; version++ }
+    }
+
     /** R12: the star of [subject]; the stops whose state it changed move one time. */
     fun star(subject: Subject) {
         val before = land?.let { trail(it, stars, null) }
