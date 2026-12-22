@@ -7,7 +7,6 @@ import java.io.File
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
@@ -29,20 +28,10 @@ class ProactiveRecoveryWorkflowTest {
         directory.deleteRecursively()
     }
 
-    private fun MemoryStore.due(id: String, late: Long = 1) = transaction {
-        val label = "goal:$id"
-        val state = db.rawQuery("SELECT payload FROM memory_goals WHERE id=?", arrayOf(id)).use {
-            check(it.moveToFirst())
-            JSONObject(keys.open(label, it.getBlob(0)).decodeToString())
-        }
-        state.put("due", System.currentTimeMillis() - late)
-        db.execSQL("UPDATE memory_goals SET payload=? WHERE id=?", arrayOf(keys.seal(label, state.toString().toByteArray()), id))
-    }
-
     private fun MemoryStore.start(words: String = goal): GoalView {
         setGoalsEnabled(true)
         saveGoal(words)
-        due(goalViews().single().fact.id)
+        setGoalDue(goalViews().single().fact.id)
         prepareGoals()
         return goalViews().single()
     }
@@ -58,7 +47,7 @@ class ProactiveRecoveryWorkflowTest {
             saveGoal("Learn about language models before my exam")
             val facts = goalViews().map { it.fact }
             assertEquals(5, facts.size)
-            facts.forEach { due(it.id, if (it.text.endsWith("exam")) 9 * MemoryAgenda.DAY else 1) }
+            facts.forEach { setGoalDue(it.id, if (it.text.endsWith("exam")) 9 * MemoryAgenda.DAY else 1) }
         }
         val start = CountDownLatch(1)
         val workers = Executors.newFixedThreadPool(2)
@@ -86,7 +75,7 @@ class ProactiveRecoveryWorkflowTest {
             setGoalsEnabled(true)
             saveGoal(goal)
             val initial = goalViews().single()
-            due(initial.fact.id)
+            setGoalDue(initial.fact.id)
             read { db.execSQL("CREATE TEMP TRIGGER fail_write BEFORE UPDATE ON memory_goals BEGIN SELECT RAISE(ABORT, 'fixture'); END") }
             assertTrue(runCatching { prepareGoals() }.isFailure)
             assertEquals(GoalStatus.PENDING, goalViews().single().status)
@@ -118,7 +107,7 @@ class ProactiveRecoveryWorkflowTest {
             assertNull(paused.lesson)
             assertNull(paused.artifact)
             changeGoal(paused, GoalAction.RESUME)
-            due(ready.fact.id)
+            setGoalDue(ready.fact.id)
             prepareGoals()
             val resumed = goalViews().single()
             assertNotEquals(ready.token, resumed.token)
@@ -126,7 +115,7 @@ class ProactiveRecoveryWorkflowTest {
             prepareGoals()
             assertNull(goalViews().single().lesson)
             changeGoal(goalViews().single(), GoalAction.RESUME)
-            due(ready.fact.id)
+            setGoalDue(ready.fact.id)
             prepareGoals()
             // Simulate process loss after disabling persistence but before marking ledger rows paused.
             check(preferences.edit().putBoolean("goals", false).commit())
@@ -154,7 +143,7 @@ class ProactiveRecoveryWorkflowTest {
         val early = open { start() }
         open {
             // Moving this one persisted due time forward simulates the same ordering as a clock correction.
-            due(early.fact.id, -MemoryAgenda.DAY)
+            setGoalDue(early.fact.id, -MemoryAgenda.DAY)
             assertTrue(runCatching { changeGoal(early, GoalAction.NEXT) }.isFailure)
             prepareGoals()
             val withheld = goalViews().single()
@@ -165,7 +154,7 @@ class ProactiveRecoveryWorkflowTest {
             assertEquals(0, withheld.cursor)
         }
         open {
-            due(early.fact.id)
+            setGoalDue(early.fact.id)
             prepareGoals()
             val ready = goalViews().single()
             assertEquals(GoalStatus.READY, ready.status)
@@ -206,7 +195,7 @@ class ProactiveRecoveryWorkflowTest {
             changeGoal(first, GoalAction.LESS)
             val later = goalViews().single()
             assertEquals(7 * MemoryAgenda.DAY, later.due - later.completedAt!!)
-            due(first.fact.id)
+            setGoalDue(first.fact.id)
             prepareGoals()
             val review = goalViews().single()
             assertTrue(review.review)
@@ -239,8 +228,8 @@ class ProactiveRecoveryWorkflowTest {
             val work = goalViews().single { it.capability == GoalCapability.BENCHMARK }
             val lesson = goalViews().single { it.capability == GoalCapability.LESSON }
             val id = UUID.fromString(work.fact.id)
-            due(lesson.fact.id, 100)
-            due(work.fact.id)
+            setGoalDue(lesson.fact.id, 100)
+            setGoalDue(work.fact.id)
             // Allow the small failure receipt. Abort any write of the much larger prepared protocol.
             read {
                 db.execSQL("""CREATE TEMP TRIGGER fail_plan_output BEFORE UPDATE ON memory_goals
@@ -281,7 +270,7 @@ class ProactiveRecoveryWorkflowTest {
             changeGoal(same, GoalAction.RESUME)
             val pending = goalViews().single { it.fact.id == same.fact.id }
             assertEquals(GoalStatus.PENDING, pending.status)
-            due(same.fact.id)
+            setGoalDue(same.fact.id)
             prepareGoals()
             goalViews().single { it.fact.id == same.fact.id }
         }
@@ -309,7 +298,7 @@ class ProactiveRecoveryWorkflowTest {
             assertNull(pending.preparedAt)
             assertNull(pending.report)
             assertTrue(runCatching { rateGoal(pending, used) }.isFailure)
-            due(pending.fact.id)
+            setGoalDue(pending.fact.id)
             prepareGoals()
             val ready = goalViews().single()
             assertEquals(GoalStatus.READY, ready.status)
@@ -362,7 +351,7 @@ class ProactiveRecoveryWorkflowTest {
             changeGoal(goalViews().single(), GoalAction.EDIT, "Learn how a language model predicts the next token")
             val revised = goalViews().single()
             assertNull(revised.report)
-            due(revised.fact.id)
+            setGoalDue(revised.fact.id)
             prepareGoals()
             val fresh = goalViews().single()
             assertEquals(GoalStatus.READY, fresh.status)

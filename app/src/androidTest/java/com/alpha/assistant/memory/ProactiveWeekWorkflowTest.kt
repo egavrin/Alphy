@@ -9,7 +9,6 @@ import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
@@ -34,20 +33,8 @@ class ProactiveWeekWorkflowTest {
         File(app.filesDir, "$prefix-my-map").deleteRecursively()
     }
 
-    private fun VaultSession.raw(id: String): JSONObject = db.rawQuery(
-        "SELECT payload FROM memory_goals WHERE id=?", arrayOf(id)).use { rows ->
-        check(rows.moveToFirst())
-        JSONObject(keys.open("goal:$id", rows.getBlob(0)).decodeToString())
-    }
-
-    private fun MemoryStore.due(view: GoalView, late: Long = 1L) = transaction {
-        val id = view.fact.id
-        val state = raw(id)
-        val now = System.currentTimeMillis() - late
-        state.put(if (view.status == READY) "expires" else "due", now)
-        db.execSQL("UPDATE memory_goals SET payload=? WHERE id=?",
-            arrayOf(keys.seal("goal:$id", state.toString().toByteArray()), id))
-    }
+    private fun MemoryStore.due(view: GoalView, late: Long = 1L) =
+        setGoalDue(view.fact.id, late, expiry = view.status == READY)
 
     private fun MemoryStore.prepareSources() {
         setGoalsEnabled(true)
@@ -131,7 +118,7 @@ class ProactiveWeekWorkflowTest {
             assertEquals(DONE, summary.entries.single { it.link == view(PROMISE).link() }.status)
             assertTrue(summary.entries.single { it.link == view(PROMISE).link() }.changed)
             assertEquals(1, summary.entries.single { it.link == summary.next }.progress)
-            val state = read { raw(item.fact.id) }
+            val state = readGoalRows().single { it.getString("source") == item.fact.id }
             val receipts = state.getJSONArray("receipts")
             assertEquals(1, (0 until receipts.length()).count { receipts.getJSONObject(it).getString("event") == "ready" })
             assertEquals(item.artifact, state.getString("artifact"))
