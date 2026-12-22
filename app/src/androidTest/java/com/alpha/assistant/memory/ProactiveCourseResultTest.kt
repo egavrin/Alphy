@@ -9,7 +9,6 @@ import com.alpha.assistant.courses.CourseStore
 import com.alpha.assistant.store.MyMap
 import java.io.File
 import java.security.MessageDigest
-import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -41,18 +40,7 @@ class ProactiveCourseResultTest {
             assertTrue(courses.answers(other.id).isEmpty())
             assertTrue(MyMap(File(app.filesDir, "alpha.db-my-map")).stars().isEmpty())
             MemoryStore(app).use { store ->
-                require(store.goalsEnabled() && store.spaces().single().id == SELF)
-                // Inspect the encrypted row before any projection can reconcile state.
-                val rows = store.read {
-                    db.rawQuery("SELECT id,payload FROM memory_goals", null).use { cursor ->
-                        buildList {
-                            while (cursor.moveToNext()) {
-                                val id = cursor.getString(0)
-                                add(JSONObject(keys.open("goal:$id", cursor.getBlob(1)).decodeToString()))
-                            }
-                        }
-                    }
-                }
+                val rows = store.readGoalRows()
                 val state = rows.single { it.getString("courseId") == course.id }
                 val history = state.getJSONArray("receipts")
                 val ready = List(history.length()) { history.getJSONObject(it) }.filter { it.getString("event") == "ready" }

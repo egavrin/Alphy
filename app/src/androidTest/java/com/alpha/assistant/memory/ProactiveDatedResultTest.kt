@@ -7,7 +7,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.SeparateDeviceSet
 import java.io.File
 import java.security.MessageDigest
-import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -27,18 +26,7 @@ class ProactiveDatedResultTest {
         require(Settings.Global.getInt(app.contentResolver, Settings.Global.AIRPLANE_MODE_ON) == 1)
         val stamp = File(app.noBackupFilesDir, "qa-result-$name")
         MemoryStore(app).use { store ->
-            require(store.goalsEnabled() && store.spaces().single().id == SELF)
-            val state = store.read {
-                db.rawQuery("SELECT id,payload FROM memory_goals", null).use { rows ->
-                    buildList {
-                        while (rows.moveToNext()) {
-                            val id = rows.getString(0)
-                            val entry = JSONObject(keys.open("goal:$id", rows.getBlob(1)).decodeToString())
-                            if (entry.getString("capability") == name) add(entry)
-                        }
-                    }.single()
-                }
-            }
+            val state = store.readGoalRows().single { it.getString("capability") == name }
             val receipt = state.getJSONArray("receipts")
             val revision = state.getLong("revision")
             val events = List(receipt.length()) { receipt.getJSONObject(it) }
