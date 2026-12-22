@@ -1,0 +1,464 @@
+{
+ "now": "2026-12-22T15:00+03:00[Europe/Moscow]",
+ "mockups": [
+  {
+   "text": "I want to understand how AI models work.",
+   "kinds": [
+    "goal"
+   ],
+   "areas": [
+    "LEARNING"
+   ],
+   "dates": [
+    null
+   ]
+  },
+  {
+   "text": "My checkup is next Friday.",
+   "kinds": [
+    "event",
+    "goal"
+   ],
+   "areas": [
+    "HEALTH"
+   ],
+   "dates": [
+    "2026-12-25",
+    "2027-01-01"
+   ],
+   "both": true
+  },
+  {
+   "text": "Doctor asked me to track my sleep for two weeks.",
+   "kinds": [
+    "goal",
+    "promise"
+   ],
+   "areas": [
+    "HEALTH"
+   ],
+   "dates": [
+    null,
+    "2027-01-05",
+    "2027-01-04"
+   ]
+  },
+  {
+   "text": "Let's test whether a small local AI model can review code faster.",
+   "kinds": [
+    "goal"
+   ],
+   "areas": [
+    "WORK",
+    "LEARNING"
+   ],
+   "dates": [
+    null
+   ]
+  },
+  {
+   "text": "I want to understand the night sky.",
+   "kinds": [
+    "goal"
+   ],
+   "areas": [
+    "LEARNING"
+   ],
+   "dates": [
+    null
+   ]
+  },
+  {
+   "text": "I want to feel more rested.",
+   "kinds": [
+    "goal"
+   ],
+   "areas": [
+    "HEALTH"
+   ],
+   "dates": [
+    null
+   ]
+  },
+  {
+   "text": "Хочу понять, как работают модели ИИ.",
+   "kinds": [
+    "goal"
+   ],
+   "areas": [
+    "LEARNING"
+   ],
+   "dates": [
+    null
+   ]
+  },
+  {
+   "text": "У меня чекап в следующую пятницу.",
+   "kinds": [
+    "event",
+    "goal"
+   ],
+   "areas": [
+    "HEALTH"
+   ],
+   "dates": [
+    "2026-12-25",
+    "2027-01-01"
+   ],
+   "both": true
+  },
+  {
+   "text": "Врач попросил две недели следить за сном.",
+   "kinds": [
+    "goal",
+    "promise"
+   ],
+   "areas": [
+    "HEALTH"
+   ],
+   "dates": [
+    null,
+    "2027-01-05",
+    "2027-01-04"
+   ]
+  },
+  {
+   "text": "Давай проверим, может ли маленькая локальная модель быстрее ревьюить код.",
+   "kinds": [
+    "goal"
+   ],
+   "areas": [
+    "WORK",
+    "LEARNING"
+   ],
+   "dates": [
+    null
+   ]
+  },
+  {
+   "text": "Хочу лучше высыпаться.",
+   "kinds": [
+    "goal"
+   ],
+   "areas": [
+    "HEALTH"
+   ],
+   "dates": [
+    null
+   ]
+  }
+ ],
+ "changes": [
+  {
+   "text": "Зубного перенесли на среду, 30 декабря.",
+   "kinds": [
+    "change"
+   ],
+   "areas": [
+    "HEALTH"
+   ],
+   "dates": [
+    "2026-12-30"
+   ],
+   "target": "g1",
+   "goals": [
+    {
+     "ref": "g1",
+     "text": "Подготовиться к визиту к зубному",
+     "date": "2026-12-29",
+     "question": null
+    },
+    {
+     "ref": "g2",
+     "text": "Следить за сном две недели",
+     "date": "2027-01-05",
+     "question": "Во сколько вы обычно ложитесь?"
+    }
+   ]
+  },
+  {
+   "text": "Больше не напоминай про сон.",
+   "kinds": [
+    "change"
+   ],
+   "areas": [
+    "HEALTH"
+   ],
+   "dates": [
+    null
+   ],
+   "quiet": true,
+   "target": "g2",
+   "goals": [
+    {
+     "ref": "g1",
+     "text": "Подготовиться к визиту к зубному",
+     "date": "2026-12-29",
+     "question": null
+    },
+    {
+     "ref": "g2",
+     "text": "Следить за сном две недели",
+     "date": "2027-01-05",
+     "question": "Во сколько вы обычно ложитесь?"
+    }
+   ]
+  },
+  {
+   "text": "Обычно ложусь около часа ночи.",
+   "kinds": [
+    "change"
+   ],
+   "areas": [
+    "HEALTH"
+   ],
+   "dates": [
+    null
+   ],
+   "target": "g2",
+   "goals": [
+    {
+     "ref": "g1",
+     "text": "Подготовиться к визиту к зубному",
+     "date": "2026-12-29",
+     "question": null
+    },
+    {
+     "ref": "g2",
+     "text": "Следить за сном две недели",
+     "date": "2027-01-05",
+     "question": "Во сколько вы обычно ложитесь?"
+    }
+   ]
+  },
+  {
+   "text": "Был у зубного, всё хорошо.",
+   "kinds": [
+    "stop"
+   ],
+   "areas": [
+    "HEALTH"
+   ],
+   "dates": [
+    null
+   ],
+   "target": "g1",
+   "goals": [
+    {
+     "ref": "g1",
+     "text": "Подготовиться к визиту к зубному",
+     "date": "2026-12-22",
+     "question": null
+    },
+    {
+     "ref": "g2",
+     "text": "Следить за сном две недели",
+     "date": "2027-01-05",
+     "question": "Во сколько вы обычно ложитесь?"
+    }
+   ]
+  },
+  {
+   "text": "I don't want to track my sleep any more.",
+   "kinds": [
+    "stop"
+   ],
+   "areas": [
+    "HEALTH"
+   ],
+   "dates": [
+    null
+   ],
+   "target": "g2",
+   "goals": [
+    {
+     "ref": "g1",
+     "text": "Подготовиться к визиту к зубному",
+     "date": "2026-12-29",
+     "question": null
+    },
+    {
+     "ref": "g2",
+     "text": "Следить за сном две недели",
+     "date": "2027-01-05",
+     "question": "Во сколько вы обычно ложитесь?"
+    }
+   ]
+  }
+ ],
+ "more": [
+  {
+   "text": "Пообещал Антону вернуть дрель в субботу.",
+   "kinds": [
+    "promise"
+   ],
+   "areas": [
+    "PEOPLE",
+    "LIFE"
+   ],
+   "dates": [
+    "2026-12-26"
+   ]
+  },
+  {
+   "text": "I need to file my tax return by April 15.",
+   "kinds": [
+    "goal",
+    "promise"
+   ],
+   "areas": [
+    "FINANCES"
+   ],
+   "dates": [
+    "2027-04-15"
+   ]
+  },
+  {
+   "text": "У меня аллергия на орехи.",
+   "kinds": [
+    "fact"
+   ],
+   "areas": [
+    "HEALTH"
+   ],
+   "dates": [
+    null
+   ]
+  },
+  {
+   "text": "I prefer short answers with examples.",
+   "kinds": [
+    "preference"
+   ],
+   "areas": [
+    "ME"
+   ],
+   "dates": [
+    null
+   ]
+  },
+  {
+   "text": "Презентация для совета директоров 14 января в 11:30.",
+   "kinds": [
+    "event",
+    "goal"
+   ],
+   "areas": [
+    "WORK"
+   ],
+   "dates": [
+    "2027-01-14"
+   ],
+   "time": "11:30"
+  },
+  {
+   "text": "Хочу к лету накопить на велосипед.",
+   "kinds": [
+    "goal"
+   ],
+   "areas": [
+    "FINANCES",
+    "LIFE"
+   ],
+   "dates": [
+    null,
+    "2027-06-01"
+   ]
+  },
+  {
+   "text": "My daughter's school concert is on January 16 at 5 pm.",
+   "kinds": [
+    "event"
+   ],
+   "areas": [
+    "PEOPLE",
+    "LEARNING",
+    "LIFE"
+   ],
+   "dates": [
+    "2027-01-16"
+   ],
+   "time": "17:00"
+  },
+  {
+   "text": "Хочу научиться плавать, и ещё надо поменять паспорт до марта.",
+   "kinds": [
+    "goal",
+    "promise"
+   ],
+   "areas": [
+    "LEARNING",
+    "HEALTH",
+    "LIFE"
+   ],
+   "dates": [
+    null,
+    "2027-03-01",
+    "2027-02-28"
+   ],
+   "count": 2
+  }
+ ],
+ "nothing": [
+  "Как работают модели ИИ?",
+  "What is the best way to learn Spanish?",
+  "Почему небо голубое?",
+  "Объясни, что такое чёрная дыра.",
+  "Tell me about the French Revolution.",
+  "Покажи, как выглядит кит.",
+  "I want to see a picture of a coral reef.",
+  "Хочу послушать сказку про дракона.",
+  "Сделай таймер на десять минут.",
+  "Make me a quiz about European capitals.",
+  "Переведи на английский: «Я хочу похудеть к лету».",
+  "Translate this: \"My appointment is on Monday at nine.\"",
+  "Напиши письмо от имени Марии: «Обещаю сдать отчёт в пятницу».",
+  "Write a story where a man says he wants to quit smoking.",
+  "Если бы я жил в Париже, я бы учил французский.",
+  "If I were a doctor, I would sleep even less.",
+  "Допустим, я хочу открыть кофейню. Что для этого нужно?",
+  "Suppose I promised to finish by Friday. What would happen if I did not?",
+  "Представь, что у меня завтра экзамен.",
+  "Мой коллега хочет бросить курить.",
+  "My neighbor is learning to play the drums.",
+  "Сестра подруги готовится к марафону.",
+  "Elon Musk wants to go to Mars.",
+  "Мама говорит, что ей пора к врачу.",
+  "Друг написал мне: «Я хочу сменить работу».",
+  "In the film the hero says, \"I will find you.\"",
+  "Как говорил Обломов, хочу лежать и ничего не делать.",
+  "There is a proverb: I want to eat fish and not get wet.",
+  "Ага, конечно, завтра же полечу на Луну.",
+  "Yeah right, I will become a ballet dancer tomorrow.",
+  "Ха-ха, я обещаю съесть слона целиком.",
+  "I am so hungry I could eat a horse.",
+  "Умираю от скуки.",
+  "This traffic is killing me.",
+  "Привет!",
+  "Good morning, Alphy.",
+  "Спасибо, было интересно.",
+  "Okay, next.",
+  "Дальше.",
+  "Повтори ещё раз, помедленнее.",
+  "Can you say that more simply?",
+  "Не понял последний шаг.",
+  "Да.",
+  "No, thanks.",
+  "А почему?",
+  "Какая сегодня погода в Москве?",
+  "How much is a ticket to Rome?",
+  "Сколько будет семнадцать умножить на двадцать три?",
+  "Who won the match yesterday?",
+  "Что посмотреть вечером?",
+  "Which laptop is better for video editing?",
+  "Кажется, я слышал что-то похожее раньше.",
+  "That was a beautiful picture.",
+  "Скорее всего, завтра будет дождь.",
+  "The train was late again today.",
+  "Вчера ели пиццу.",
+  "Нарисуй диаграмму продаж кофе по странам.",
+  "Compare Python and Kotlin for a beginner.",
+  "Может, когда-нибудь и займусь йогой, не знаю.",
+  "Is it true that people need eight hours of sleep?"
+ ]
+}

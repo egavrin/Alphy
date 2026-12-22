@@ -35,25 +35,25 @@ Return only one JSON object, with no other text and no code fence: {"items": [IT
 Each ITEM has exactly these keys:
 kind: one of the kinds below.
 area: ME (preferences, habits, priorities), HEALTH, PEOPLE (family, friends), LEARNING, WORK, FINANCES, or LIFE (home, travel, daily tasks).
-text: one short neutral statement in the language of the turn, at most $MAX_TEXT characters.
+text: one short neutral statement in the language of the turn, at most $MAX_TEXT characters. Start a goal, a promise, and a stop with the action, such as "Repaint the fence", with no word for the person. Put no relative day in it, such as "tomorrow": the date key holds the day.
 quote: the exact continuous words of the turn that say it, copied with no change. The quote includes the words of the date and the time.
 turn: the id of that turn.
 date: the day that the quote names, as YYYY-MM-DD, counted from today. Use null when the quote names no day.
 otherDate: a second day that the same words can also mean, such as the same weekday one week later. Otherwise null.
-time: HH:MM only when the person names a time of day. Otherwise null.
-certainty: "stated" when the person says it directly, or "guess" when the words only suggest it.
+time: HH:MM only when the person names the time of day at which the item is due or starts. A usual hour or a duration is a part of text. Otherwise null.
+certainty: "stated" when the person says it directly, also as news from another person, or "guess" when the words only suggest it.
 target: for change and stop, the id of the goal from goals. Otherwise null.
 quiet: true only when the person wants fewer reminders or notices about the target goal. Otherwise false.
 alsoReads: at most two other areas whose saved facts a goal needs for its purpose. Usually [].
 The kinds, each with an example of the words:
-goal: the person wants to reach or to prepare something. "I want to repaint the fence by the end of May."
+goal: the person wants to reach, to prepare, or to find out something that takes more than one answer, or has a task from another person. "I want to repaint the fence by the end of May." "My coach told me to stretch every morning." "Let us check which soil gives more tomatoes."
 fact: a lasting fact about the person. "My bicycle has a carbon frame."
-event: something that happens to the person on a day. "Our choir sings on May 14 at 19:00."
+event: something on a day that is still to come, for the person or for their close family. "Our choir sings on May 14 at 19:00." "My son plays his first match on Sunday."
 promise: the person says that they will do something. "I will bring the ladder back on Saturday."
 preference: what the person likes or how they want things. "I prefer paper books."
-change: the person changes an open goal, or answers its question. Then text holds the answer. "Let us move the fence to June."
-stop: an open goal is reached, or the person does not want it any more. "The fence is done."
-A question, a quotation, a joke, an assumption, and a word about another person give no item. A request that the answer of the assistant completes gives no item. A goal that is in goals already gives no new item.
+change: the person changes an open goal, wants fewer reminders about it, or answers its question. Then text holds the answer. "Let us move the fence to June." "Stop reminding me about the fence."
+stop: an open goal is reached, its event took place, or the person does not want it any more. "The fence is done." "The match was yesterday, we won."
+A question, a quotation, a joke, an assumption, and a word about the plans or the life of another person give no item. A small thing that is over and changes nothing later gives no item. A request that the answer of the assistant completes gives no item. A goal that is in goals already gives no new item.
 Never copy a password, a key, or the number of a card or an account.
 """.trim()
 
