@@ -56,6 +56,7 @@ internal fun MemoryScreen(
     profile: (@Composable () -> Unit)? = null,
     ask: ((MemoryFact?) -> Unit)? = null,
     courses: (@Composable () -> Unit)? = null,
+    newGoal: (() -> Unit)? = null,
 ) {
     LifecycleResumeEffect(state) {
         state.refresh()
@@ -85,7 +86,7 @@ internal fun MemoryScreen(
                 } else MemoryEditor(draft, state)
             }
         } else if (ask != null) {
-            MemoryLibrary(state, ask, scroll, courses)
+            MemoryLibrary(state, ask, scroll, courses, newGoal)
         } else {
             val facts = state.facts
             LazyColumn(
@@ -138,6 +139,12 @@ internal fun MemoryScreen(
             dismissButton = { TextButton(onClick = state::cancelDiscard) { Text(stringResource(R.string.memory_keep_editing)) } },
         )
     }
+    DeleteRecordDialog(state)
+}
+
+/** The one confirmation of a deletion from Memory, also for a goal on its own page. */
+@Composable
+internal fun DeleteRecordDialog(state: MemoryPageState) {
     state.deleteTarget?.let { fact ->
         AlertDialog(
             onDismissRequest = state::cancelDelete,

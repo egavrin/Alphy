@@ -38,7 +38,8 @@ import com.alpha.assistant.R
         confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.understood)) } })
 }
 
-@Composable internal fun OfflineNotice() {
+/** True while the phone has no network with a checked connection. */
+@Composable internal fun rememberOffline(): Boolean {
     val context = LocalContext.current
     val manager = remember(context) { context.getSystemService(ConnectivityManager::class.java) }
     fun offline() = manager.getNetworkCapabilities(manager.activeNetwork)
@@ -49,12 +50,18 @@ import com.alpha.assistant.R
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
                 unavailable = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
             }
-            override fun onLost(network: Network) { unavailable = offline() }
+            // The default network is lost only if no other one takes its place. A query from here can still return the lost one.
+            override fun onLost(network: Network) { unavailable = true }
         }
         manager.registerDefaultNetworkCallback(callback)
         onDispose { manager.unregisterNetworkCallback(callback) }
     }
-    if (unavailable) {
+    return unavailable
+}
+
+@Composable internal fun OfflineNotice() {
+    val context = LocalContext.current
+    if (rememberOffline()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.res_offline), Modifier.weight(1f).then(PoliteLiveRegion), style = AlphaStyle.small)
             TextButton(onClick = {

@@ -99,7 +99,7 @@ class MemoryScheduleDeviceTest {
                 assertFalse(notice.extras.toString().contains("SENTINEL"))
                 assertNotNull(notice.contentIntent)
                 await("One-shot job did not finish") { scheduler.getPendingJob(2) == null }
-                assertEquals(1, store.preferences.getInt("count", 0))
+                assertEquals(0, store.preferences.getInt("count", 0))
                 MemoryJobs.reschedule(store)
                 assertNull(scheduler.getPendingJob(2))
                 val amended = store.edit(first.id, first.revision, "QA_FOLLOW_UP_SENTINEL corrected")
@@ -125,7 +125,7 @@ class MemoryScheduleDeviceTest {
                 assertTrue(store.preferences.edit().putBoolean("reminders", false).commit())
                 MemoryJobs.reschedule(store)
                 assertNull(scheduler.getPendingJob(2))
-                assertEquals(1, store.preferences.getInt("count", 0))
+                assertEquals(0, store.preferences.getInt("count", 0))
                 assertFalse(store.preferences.all.toString().contains("SENTINEL"))
             } finally {
                 scheduler.cancelAll()

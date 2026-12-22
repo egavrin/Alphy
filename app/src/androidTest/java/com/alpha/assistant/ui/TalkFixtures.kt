@@ -9,6 +9,8 @@ import com.alpha.assistant.memory.MemoryArea
 import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -42,4 +44,9 @@ internal class ReadingProvider(private val chat: ChatProvider, @Volatile var ite
         failure?.let { throw it }
         return readerAnswer(call.input, items)
     }
+}
+
+/** Waits for the background writes of the interests, so that a test can delete their database. */
+internal fun ShellFixture.awaitInterests() {
+    model?.interests?.let { profile -> runBlocking { withTimeoutOrNull(10_000) { profile.idle() } } }
 }

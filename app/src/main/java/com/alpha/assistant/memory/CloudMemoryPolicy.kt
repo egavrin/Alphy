@@ -226,10 +226,24 @@ internal fun MemoryStore.runFacts(areas: Set<MemoryArea>, account: MemoryRecipie
     records(MemoryAccess(areas = agreed)).filter { fact ->
         val rule = checkNotNull(book.areas[fact.details.area])
         val own = book.records[fact.id]
-        fact.details.run { processing == Processing.READY && validAt(now) && type != RecordType.DOCUMENT && origin !in fileOrigins } &&
-            fact.attachment == null && (rule.includeSaved || fact.savedAt >= checkNotNull(rule.grantedAt)) &&
+        fact.forBackground(now) && (rule.includeSaved || fact.savedAt >= checkNotNull(rule.grantedAt)) &&
             (own == null || own.area == fact.details.area && own.rule.effective(account).automatic)
     }
+}
+
+private fun MemoryFact.forBackground(now: Long) = attachment == null &&
+    details.run { processing == Processing.READY && validAt(now) && type != RecordType.DOCUMENT && origin !in fileOrigins }
+
+/** The number of records that [runFacts] adds to each area if an agreement includes the saved ones. */
+internal fun MemoryStore.savedRecords(areas: Set<MemoryArea>): Map<MemoryArea, Int> = transaction {
+    val book = cloudRules()
+    val now = System.currentTimeMillis()
+    val facts = records(MemoryAccess(areas = areas)).filter { fact ->
+        val own = book.records[fact.id]
+        fact.forBackground(now) && fact.savedAt < (book.areas[fact.details.area]?.grantedAt ?: Long.MAX_VALUE) &&
+            (own == null || own.area == fact.details.area && own.rule.mode.automatic)
+    }
+    areas.associateWith { area -> facts.count { it.details.area == area } }
 }
 
 /** The text of a file does not enter background work, also after its extraction into a record. */

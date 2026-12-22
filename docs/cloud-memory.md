@@ -13,6 +13,7 @@ Choose an area. To change one record, open it or its editor and select **Cloud a
 | **Only on device** | The record stays out of cloud chat, including the attachment menu. This is the initial area setting. |
 | **Ask every time** | The model can ask for relevant information. The question has already reached the chat provider. Alphy shows the service and exact excerpts. Clear any unwanted items. **Send once** releases the checked items for this answer. **Cancel** sends no excerpts. |
 | **Allow personalized answers** | The named provider can receive relevant excerpts automatically when it requests them. A new credential pauses this permission, even for the same provider. |
+| **Prepare without asking** | It includes personalized answers. Alphy can also send permitted records of this area for a goal while the app is closed. The records from before the agreement take part only if you select them. Files, documents, and recordings do not take part. A new credential pauses this permission. |
 
 Area rules cover existing and future eligible records. **Use area setting** removes a record exception. Making an area private removes all broader sharing permissions. Setting it to Ask also revokes automatic exceptions. More restrictive exceptions stay in place when you enable an area.
 
@@ -37,7 +38,7 @@ Previously approved Me notes retain manual review in the attachment menu. This a
 5. The host records the protected question, source identifiers, revisions and service before releasing the result. It checks the current credential generation, policy version, session, record revisions and deadlines again at HTTP admission and on completion. The lookup and its single-use grant each have a 120-second limit. The earlier deadline applies.
 6. The answer request contains the current question and authorized excerpts. The provider adapter preserves the call protocol. The app disables further tools and accepts only a text answer. It excludes the private exchange from later context, actions, web searches, lessons, generated apps and automations. Use the source links under the answer to check it. Editing, deleting or expiring a source retires its dependent answer.
 
-The model can decide that no lookup is necessary. A brief, ambiguous question may miss a record. Use a project name, identifier or date, or review the matches yourself from the attachment menu. Voice sessions, screen invocations, retries, attached files and background jobs cannot start this lookup.
+The model can decide that no lookup is necessary. A brief, ambiguous question may miss a record. Use a project name, identifier or date, or review the matches yourself from the attachment menu. Voice sessions, screen invocations, retries, attached files and background jobs cannot start this lookup. A background run for a goal has its own request, which [Proactive work](proactive-cloud-agent.md) describes. **Background requests** on the page **Cloud memory** shows each of them.
 
 ## Verification
 

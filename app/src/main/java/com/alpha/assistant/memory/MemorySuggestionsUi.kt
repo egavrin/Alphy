@@ -26,8 +26,9 @@ import com.alpha.assistant.ui.AlphaField
 import com.alpha.assistant.ui.AlphaIcon
 import com.alpha.assistant.ui.AlphaStyle
 import com.alpha.assistant.ui.Glyph
+import com.alpha.assistant.ui.fromTalk
 
-private val personalAreas = MemoryArea.entries.filterNot { it == MemoryArea.INBOX }
+internal val personalAreas = MemoryArea.entries.filterNot { it == MemoryArea.INBOX }
 private val RememberMode.label get() = when (this) {
     RememberMode.MANUAL -> R.string.suggest_manual
     RememberMode.SUGGEST -> R.string.suggest_review_mode
@@ -53,7 +54,8 @@ private val RememberMode.description get() = when (this) {
 }
 
 @Composable internal fun ChatSuggestion(state: SuggestionState, chat: String?) {
-    val item = state.inChat(chat) ?: return
+    // The chat itself shows a card or a receipt from the talk.
+    val item = state.inChat(chat)?.takeUnless { it.fromTalk } ?: return
     EntryCard(state,item,inline = true)
 }
 

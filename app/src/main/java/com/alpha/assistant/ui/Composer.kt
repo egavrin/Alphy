@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -99,6 +100,7 @@ internal class ComposerState(
     settings: () -> Unit,
     liveVoice: Boolean = false,
     attach: Boolean = true,
+    margin: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
     actions: (@Composable (hasInput: Boolean) -> Unit)? = null,
 ) {
     val draft = model.composerDraft(destination)
@@ -128,7 +130,7 @@ internal class ComposerState(
     val startLiveVoice = if (liveVoice) rememberLiveVoiceStart(model, assistantInvocation, displayedCapture) else null
     val ownsVoice = model.voiceBelongsTo(destination)
     val editable = destination == null || destination.active && !destination.busy
-    Column(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+    Column(modifier.fillMaxWidth().padding(margin)) {
         if (destination == null && assistantInvocation == null && !model.liveVoice.active &&
             !model.voice.active && draft.attachments.isEmpty() && model.snapshot.selected?.refinementTargetId == null) {
             com.alpha.assistant.memory.ChatMemoryStatus(model.memoryPage)

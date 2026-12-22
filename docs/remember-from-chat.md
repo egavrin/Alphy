@@ -21,7 +21,7 @@ Turning off a source clears pending items suggested only by that source. A joint
 ## Inspect or undo
 
 - Pending suggestions appear in the conversation and at the top of **Remember from chat**. Memory search, model lookup, views, export and reminders cannot see them. Deleting the chat clears its pending suggestions.
-- Alphy keeps up to 24 pending items and up to 24 automatic save receipts for seven days on this device. A newer automatic save shows **Undo** before an older pending suggestion. **Hide** closes a chat receipt. **Recent automatic saves** still offers **Undo** until the note changes or the receipt expires. An expired receipt leaves the note intact.
+- Alphy keeps up to 24 pending items and up to 24 automatic save receipts for seven days on this device. A newer automatic save shows **Undo** before an older pending suggestion. A save from a message shows one line with **Undo** in the chat. **Recent automatic saves** still offers **Undo** until the note changes or the receipt expires. An expired receipt leaves the note intact.
 - **Undo** removes the saved note. Your original chat message remains. Deleting a chat leaves notes that you already saved. You can always edit or delete a saved note in its area.
 - An automatic save stays unconfirmed. It cannot schedule an action. A correction that matches a previously learned home city, name, birthday or employer can show the current note beside the proposed replacement. Only **Save** replaces the displayed revision. Corrections outside these patterns can need manual editing.
 - The device suppresses repeating the same normalized wording after dismissal, deletion or undo. Different wording can lead to another suggestion.

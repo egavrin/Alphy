@@ -50,6 +50,11 @@ private val GoalView.goalText: String get() = fact.text
 private val GoalView.prepared get() = lesson != null || health != null || benchmark != null || task != null || week != null
 private val GoalView.healthRelated get() = capability == GoalCapability.VISIT || capability == GoalCapability.SLEEP
 
+/** What the page of one goal from the talk shows beside the goal. [old] is a result of the goal before it came from the talk. */
+internal class AgentPage(val id: String, val sources: List<MemoryFact>, val runs: List<RunRecord>, val past: List<AgentResult>, val old: GoalView?)
+/** [GoalDesk.study] of the result in [AgentPage.old]. */
+internal const val OLD_RESULT = "old"
+
 internal class GoalDesk : ViewModel() {
     var enabled by mutableStateOf(false)
         private set
@@ -59,6 +64,12 @@ internal class GoalDesk : ViewModel() {
         private set
     var views by mutableStateOf<List<GoalView>>(emptyList())
         private set
+    /** The goals from the talk. Each one has its state, its present result, and its next step. */
+    var agents by mutableStateOf<List<AgentGoal>>(emptyList())
+        private set
+    var page by mutableStateOf<AgentPage?>(null)
+        private set
+    val agent get() = agents.firstOrNull { it.fact.id == selected }
     var busy by mutableStateOf(false)
         private set
     var failed by mutableStateOf(false)
@@ -71,6 +82,9 @@ internal class GoalDesk : ViewModel() {
         private set
     var selected by mutableStateOf<String?>(null)
     var study by mutableStateOf<String?>(null)
+    /** The answer to the question of the open goal. */
+    var reply by mutableStateOf<ComposerState?>(null)
+        private set
     var capability by mutableStateOf(GoalCapability.LESSON)
     var picks by mutableStateOf(emptySet<WeekLink>())
     var course by mutableStateOf(CourseChoice())
@@ -111,7 +125,7 @@ internal class GoalDesk : ViewModel() {
     fun own(model: ShellViewModel) = model.memoryPage.space.id == SELF && !model.memoryPage.temporary
     fun shows(model: ShellViewModel) = enabled && own(model)
     fun refresh(model: ShellViewModel, invalidate: Boolean = false, done: () -> Unit = {}) {
-        if (invalidate) views = emptyList()
+        if (invalidate) clear()
         viewModelScope.launch {
             // A superseded or withdrawn read confirms nothing. Keep private content closed.
             val turn = epoch + 1
@@ -120,9 +134,15 @@ internal class GoalDesk : ViewModel() {
         }
     }
 
+    private fun clear() {
+        views = emptyList()
+        agents = emptyList()
+        page = null
+    }
+
     fun suspendViews() {
         epoch++
-        views = emptyList()
+        clear()
         lessonTime.close()
     }
 
@@ -135,15 +155,34 @@ internal class GoalDesk : ViewModel() {
         if (!own(model)) return withdraw(model)
         val result = io(model, { own(model) }) {
             val on = goalsEnabled()
-            on to (if (on) goalViews() else emptyList())
+            val goals = if (on) agentGoals() else emptyList()
+            val open = goals.firstOrNull { it.fact.id == selected }?.let { goal ->
+                val sources = goal.result?.sources.orEmpty()
+                AgentPage(goal.fact.id, list().filter { it.id in sources }, runRecords().filter { it.goal == goal.fact.id },
+                    pastResults(goal.fact.id), previousResult(goal.fact.id))
+            }
+            Triple(on, if (on) goalViews() else emptyList(), goals to open)
         }
         if (turn != epoch) return
         if (!own(model) || result?.first != true) return withdraw(model)
         enabled = true
+        // The owner deleted the goal of the open page.
+        val gone = page?.let { it.id == selected && result.third.first.none { goal -> goal.fact.id == it.id } } == true
         views = result.second
+        agents = result.third.first
+        page = result.third.second?.takeIf { it.id == selected }
         val item = library(preparedOnly, area).firstOrNull { it.fact.id == selected }
-        if (item == null) selected = null
-        if (item?.status != GoalStatus.READY || item.lesson == null || item.artifact != study) study = null
+        val talk = agent
+        if (gone) {
+            hide(model)
+            io(model, { own(model) }) { plan() }
+            return
+        }
+        if (item == null && talk == null) selected = null
+        if (talk != null) {
+            val shown = listOfNotNull(talk.result?.id) + page?.past.orEmpty().map { it.id } + listOfNotNull(page?.old?.let { OLD_RESULT })
+            if (study !in shown) study = null
+        } else if (item?.status != GoalStatus.READY || item.lesson == null || item.artifact != study) study = null
         if (item?.status != GoalStatus.READY || item.token != log?.first) log = null
         val stamp = item?.takeIf { it.status == GoalStatus.READY && it.task != null }?.let(::datedKey)
         if (taskNote?.first != stamp) taskNote = null
@@ -154,7 +193,7 @@ internal class GoalDesk : ViewModel() {
     private fun withdraw(model: ShellViewModel) {
         hide(model)
         enabled = false
-        views = emptyList()
+        clear()
     }
 
     fun enable(model: ShellViewModel, on: Boolean) {
@@ -162,7 +201,8 @@ internal class GoalDesk : ViewModel() {
         if (!on) withdraw(model)
         epoch++
         viewModelScope.launch {
-            val ok = io(model, { !on || own(model) }) { setGoalsEnabled(on) } != null
+            // The one stop switch: it also ends the jobs, the alarms, and the reading of the talk.
+            val ok = io(model, { !on || own(model) }) { setGoalsEnabled(on); plan() } != null
             load(model)
             failed = !ok
         }
@@ -323,6 +363,8 @@ internal class GoalDesk : ViewModel() {
         taskNote = null
         taskItem = null
         journalDay = null
+        reply?.let(model::closeComposer)
+        reply = null
         open = false
         area = null
         selected = null
@@ -359,6 +401,47 @@ internal class GoalDesk : ViewModel() {
         study = artifact
         open = true
         refresh(model, invalidate = true)
+    }
+
+    /** Opens a goal from the talk. With [result], it opens its present result, and the goal then knows that the owner saw it. */
+    fun showAgent(model: ShellViewModel, id: String, result: Boolean = false) {
+        hide(model)
+        model.voice.stop()
+        selected = id
+        open = true
+        lateinit var state: ComposerState
+        state = ComposerState(2_000, {
+            val words = state.draft.text.trim()
+            if (words.isNotEmpty() && agent != null) {
+                state.busy = true
+                state.cancellable = false
+                change(model, { state.draft = com.alpha.assistant.data.Draft() }, { state.busy = false }) { answerGoal(id, words, it) }
+            }
+        }, {})
+        reply = state
+        viewModelScope.launch {
+            load(model)
+            if (result) agent?.result?.let { read(model, it) }
+        }
+    }
+
+    /** Opens a result that has a screen or a lesson. A question stays on the page of the goal. */
+    fun read(model: ShellViewModel, result: AgentResult) {
+        val goal = agent ?: return
+        if (result.kind != ResultKind.QUESTION) study = result.id
+        if (result.id == goal.result?.id && !goal.opened) change(model) { openResult(goal.fact.id, result.id, it) }
+    }
+
+    /** One change of a goal from the talk. The background work and the notices follow it. */
+    fun change(model: ShellViewModel, done: () -> Unit = {}, end: () -> Unit = {}, block: MemoryStore.(now: Long) -> Unit) =
+        write(model, done, end) { block(System.currentTimeMillis()); plan() }
+
+    fun less(model: ShellViewModel, id: String) =
+        change(model, { note = R.string.goalwork_less_done }) { changeGoal(id, null, null, null, true, it) }
+
+    private fun MemoryStore.plan() {
+        AgentJobs.plan(this)
+        MemoryJobs.reschedule(this)
     }
 
     fun capture(model: ShellViewModel, edit: GoalView? = null) {
@@ -470,7 +553,7 @@ internal class GoalDesk : ViewModel() {
     }
 
     private fun write(model: ShellViewModel, done: () -> Unit, end: () -> Unit = {}, block: MemoryStore.() -> Unit) {
-        if (busy || !shows(model)) return
+        if (busy || !shows(model)) return end()
         busy = true
         failed = false
         note = 0
@@ -484,6 +567,11 @@ internal class GoalDesk : ViewModel() {
         }
     }
 }
+
+/** The goal from the talk that needs the owner: an urgent or a new result first, then a question. */
+internal fun GoalDesk.waiting(): AgentGoal? = agents.filter {
+    it.state == GoalState.READY || it.state == GoalState.WAITING && it.waits == Waits.ANSWER || it.afterDate && it.state == GoalState.NEXT
+}.minWithOrNull(compareBy({ it.result?.urgent != true }, { it.state }, { it.day ?: LocalDate.MAX }))
 
 internal fun GoalDesk.featured(): GoalView? {
     val now = System.currentTimeMillis()
@@ -501,7 +589,7 @@ internal fun GoalDesk.featured(): GoalView? {
     }
 }
 
-@Composable private fun goalDesk(): GoalDesk {
+@Composable internal fun goalDesk(): GoalDesk {
     val activity = LocalActivity.current as ComponentActivity
     return remember(activity) { ViewModelProvider(activity)[GoalDesk::class.java] }
 }
@@ -561,7 +649,12 @@ private fun defaultGoalReason(view: GoalView) = when (view.status) {
         else -> R.string.goal_why_ready
     }
     GoalStatus.PENDING -> if (view.completedAt != null) R.string.goal_why_waiting else R.string.goal_why_pending
-    GoalStatus.BLOCKED -> if (view.canResume) R.string.goal_why_blocked else R.string.benchmark_ui_why_blocked
+    GoalStatus.BLOCKED -> when {
+        view.learned -> R.string.goalwork_learned
+        view.duplicateLesson -> R.string.goalwork_duplicate
+        view.canResume -> R.string.goal_why_blocked
+        else -> R.string.benchmark_ui_why_blocked
+    }
     GoalStatus.PAUSED -> R.string.goal_why_paused
     GoalStatus.DONE -> R.string.goal_why_done
     GoalStatus.STOPPED -> R.string.goal_why_stopped
@@ -569,7 +662,7 @@ private fun defaultGoalReason(view: GoalView) = when (view.status) {
     GoalStatus.FAILED -> R.string.goal_why_failed
 }
 
-@Composable private fun GoalNotice(desk: GoalDesk) {
+@Composable internal fun GoalNotice(desk: GoalDesk) {
     val id = if (desk.failed) R.string.goal_failed else desk.note
     if (id != 0) Text(stringResource(id), Modifier.then(PoliteLiveRegion), style = AlphaStyle.small)
 }
@@ -597,10 +690,12 @@ internal fun GoalView.lessonButton() = when {
 
 @Composable internal fun GoalConversation(model: ShellViewModel, desk: GoalDesk, standalone: Boolean = false) {
     if (!desk.shows(model) || desk.composer != null) return
-    val view = desk.featured()
+    val talk = desk.waiting()
+    val view = desk.featured().takeIf { talk == null }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         GoalNotice(desk)
-        if (view != null && view.capability == GoalCapability.WEEKLY) WeekCard(model, desk, view) else if (view != null) AlphaCard(Modifier.fillMaxWidth(), onClick = { desk.show(model, view.fact.id) }) {
+        if (talk != null) WaitingCard(model, desk, talk)
+        else if (view != null && view.capability == GoalCapability.WEEKLY) WeekCard(model, desk, view) else if (view != null) AlphaCard(Modifier.fillMaxWidth(), onClick = { desk.show(model, view.fact.id) }) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val ready = view.status == GoalStatus.READY
                 val health = view.healthRelated
@@ -636,11 +731,6 @@ internal fun GoalView.lessonButton() = when {
                         else if (work) R.string.benchmark_ui_open else if (dated) datedOpen(view.capability) else view.lessonButton()))
                 }
             }
-        }
-        TextButton(onClick = { desk.capture(model) }) {
-            AlphaIcon(Glyph.Plus, accent = true)
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.goal_new))
         }
     }
 }
@@ -678,6 +768,7 @@ internal fun GoalView.lessonButton() = when {
     if (!desk.shows(model)) return
     val area = model.memoryPage.area.takeUnless { workspace }
     val items = desk.library(workspace, area)
+    if (!workspace) AgentLibrary(model, desk, area)
     if (items.isEmpty()) return
     val mixed = items.any { it.capability.area != MemoryArea.LEARNING }
     // The Workspace header has its own inset.
@@ -707,6 +798,7 @@ internal fun GoalView.lessonButton() = when {
 
 @Composable internal fun GoalPanel(model: ShellViewModel, desk: GoalDesk) {
     if (desk.switchingDisplay || !desk.open || !desk.shows(model)) return
+    desk.agent?.let { AgentGoalPage(model, it.fact.id); return }
     val items = desk.library(desk.preparedOnly, desk.area)
     val view = items.firstOrNull { it.fact.id == desk.selected }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -755,9 +847,10 @@ internal fun GoalView.lessonButton() = when {
     }
 }
 
-@Composable private fun GoalDetail(model: ShellViewModel, desk: GoalDesk, view: GoalView) {
+/** [past]: the page of a goal from the talk shows this earlier result, and its own ledger has the controls. */
+@Composable internal fun GoalDetail(model: ShellViewModel, desk: GoalDesk, view: GoalView, past: Boolean = false) {
     val status = view.status
-    val lesson = view.progress.takeIf { status == GoalStatus.READY }
+    val lesson = view.progress.takeIf { status == GoalStatus.READY && !past }
     val ready = lesson != null
     if (lesson != null && view.artifact != null && desk.study == view.artifact) {
         Column {
@@ -786,7 +879,7 @@ internal fun GoalView.lessonButton() = when {
         view.courseTitle?.let { title ->
             Text(stringResource(R.string.cp_link, title), style = AlphaStyle.label)
         }
-        Text(stringResource(why(view)), style = AlphaStyle.body)
+        if (!past) Text(stringResource(why(view)), style = AlphaStyle.body)
         if (view.visitFile == VisitFileStatus.UNAVAILABLE && status != GoalStatus.DISMISSED)
             Text(stringResource(R.string.visit_unavailable), style = AlphaStyle.body)
         LessonTimeOffer(view)
@@ -834,6 +927,8 @@ internal fun GoalView.lessonButton() = when {
         if (ready) AlphaButton(onClick = { desk.show(model, view.fact.id, view.artifact, desk.preparedOnly, desk.area) }) {
             Text(stringResource(view.lessonButton()))
         }
+        if (past) return@Column
+        OldGoalAgreement(model, desk, view)
         if (view.preparedAt != null && status != GoalStatus.DISMISSED)
             GoalFeedback(view, desk.busy) { desk.rate(model, view, it) }
         HorizontalDivider()

@@ -44,7 +44,13 @@ import com.alpha.assistant.surfaces.AssistantCapture
 import com.alpha.assistant.surfaces.SharedDraft
 import com.alpha.assistant.surfaces.assistantUnavailable
 import com.alpha.assistant.memory.AgentJobs
+import com.alpha.assistant.memory.CardChoice
+import com.alpha.assistant.memory.MemoryJobs
 import com.alpha.assistant.memory.MemoryPageState
+import com.alpha.assistant.memory.SuggestionEntry
+import com.alpha.assistant.memory.guessAnswered
+import com.alpha.assistant.memory.guessForTalk
+import com.alpha.assistant.memory.noticeTarget
 import com.alpha.assistant.memory.MemoryStore
 import com.alpha.assistant.memory.MemoryPurpose
 import com.alpha.assistant.memory.isTalk
@@ -1867,6 +1873,57 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         else memoryPage.showArea(null)
         memoryPage.showPanel(com.alpha.assistant.memory.MemoryPanel.UPCOMING)
         queueSurface(ShellDestination.Memory)
+    }
+
+    /** The card whose page «Выбрать разделы» is open. */
+    internal var areaCard by mutableStateOf<SuggestionEntry?>(null)
+    /** The one guess of the day, and the chat that asks it. */
+    internal var talkGuess by mutableStateOf<Pair<String, SuggestionEntry>?>(null)
+    /** The goal that a notice opened. The shell shows it when it applies the entry. */
+    internal var surfaceGoal: String? = null
+
+    internal fun askGuess(chat: String) {
+        viewModelScope.launch {
+            val guess = withContext(Dispatchers.IO) { runCatching { memoryStore.guessForTalk(System.currentTimeMillis()) }.getOrNull() }
+            if (guess != null) talkGuess = chat to guess
+        }
+    }
+
+    internal fun answerCard(card: SuggestionEntry, choice: CardChoice) {
+        memoryPage.suggestions.answer(card, choice)
+        if (talkGuess?.second == card) {
+            talkGuess = null
+            viewModelScope.launch(Dispatchers.IO) { runCatching { memoryStore.guessAnswered(card.id) } }
+        }
+        planGoalWork()
+    }
+
+    internal fun undoCard(receipt: SuggestionEntry) {
+        memoryPage.suggestions.undo(receipt)
+        planGoalWork()
+    }
+
+    /** The background work and the notices follow each answer and each Undo. */
+    private fun planGoalWork() {
+        viewModelScope.launch {
+            snapshotFlow { memoryPage.suggestions.busy }.first { !it }
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    AgentJobs.plan(memoryStore)
+                    MemoryJobs.reschedule(memoryStore)
+                }
+            }
+        }
+    }
+
+    /** Opens what the notice of [token] is about. Without it, for example after a deletion, the Assistant opens. */
+    internal fun openGoalResult(token: String) {
+        viewModelScope.launch {
+            val target = withContext(Dispatchers.IO) { runCatching { memoryStore.noticeTarget(token, System.currentTimeMillis()) }.getOrNull() }
+            if (target?.record != null) return@launch openMemoryAgenda()
+            surfaceGoal = target?.goal
+            queueSurface(null)
+        }
     }
 
     internal fun openMemoryRecord(id: String) {

@@ -373,7 +373,8 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
         val card = chat?.messages?.find { it.id == model.liveVoiceCardId }?.takeIf(::showsOnTheStage)
         val picture = card?.attachments?.any { it.mime == GeneratedImage.ATTACHMENT } == true
         // In a short space, such as landscape with the keyboard, the decorative character goes.
-        val character = minOf(160.dp, maxHeight / 4).takeIf { it >= 48.dp && !picture }
+        val character = if (picture) null else if (model.openCard() != null) 72.dp.takeIf { maxHeight >= 96.dp }
+            else minOf(160.dp, maxHeight / 4).takeIf { it >= 48.dp }
         val pictureHeight = (maxHeight - CARD_TEXT_ROOM).coerceAtLeast(120.dp)
         // The canvas height of an open mini-app (FocusedToolPane), less at the fold size so the first control fits above the strip (Da2 ruling 1).
         val canvasHeight = stageCanvasHeight(maxHeight, fold)

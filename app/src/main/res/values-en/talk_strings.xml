@@ -1,0 +1,158 @@
+<resources>
+    <string name="notice_ready">Alphy: something is ready</string>
+    <string name="notice_urgent">Important: open Alphy</string>
+    <string name="talk_allow_ask">Allow Alphy to prepare this without asking?</string>
+    <string name="talk_allow_data">%2$s will see the data of %1$s. Sent data cannot be recalled.</string>
+    <string name="talk_allow_saved">Also use what is already saved (%1$d)</string>
+    <string name="talk_allow">Allow for %1$s</string>
+    <string name="talk_choose">Choose areas</string>
+    <string name="talk_later">Not now</string>
+    <string name="talk_areas_title">Where Alphy may prepare without asking</string>
+    <string name="talk_areas_data">%1$s will see the data of the areas that are on. Sent data cannot be recalled.</string>
+    <plurals name="talk_allow_count">
+        <item quantity="one">Allow for %1$d area</item>
+        <item quantity="other">Allow for %1$d areas</item>
+    </plurals>
+    <string name="talk_no_account">Add an AI service key in Settings to allow this.</string>
+    <string-array name="talk_which_day">
+        <item>Which Monday is it?</item>
+        <item>Which Tuesday is it?</item>
+        <item>Which Wednesday is it?</item>
+        <item>Which Thursday is it?</item>
+        <item>Which Friday is it?</item>
+        <item>Which Saturday is it?</item>
+        <item>Which Sunday is it?</item>
+    </string-array>
+    <string name="talk_which_date">Which day is it?</string>
+    <string name="talk_day_this_week">%1$s, this week</string>
+    <string name="talk_day_next_week">%1$s, next week</string>
+    <string name="talk_day_drop">Do not save</string>
+    <string name="talk_you">Is this about you?</string>
+    <string name="talk_you_note">A child could have said this. Alphy saves nothing before you answer.</string>
+    <string name="talk_you_yes">Yes, about me</string>
+    <string name="talk_no">No</string>
+    <string name="talk_guess">Did I get this right?</string>
+    <string name="talk_guess_note">This is my guess. Alphy saves nothing before you answer.</string>
+    <string name="talk_yes">Yes, right</string>
+    <string name="talk_receipt_goal">I took on: %1$s</string>
+    <string name="talk_receipt_saved">Saved: %1$s</string>
+    <string name="talk_receipt_changed">Changed: %1$s</string>
+    <string name="talk_undo">Undo</string>
+    <string name="talk_voice_allow">On the screen, you can let me prepare this ahead of time</string>
+    <string name="talk_voice_question">There is a question for you on the screen</string>
+    <string name="talk_voice_ready">By the way, I prepared something. It waits on the assistant screen.</string>
+    <string name="talk_day">MMMM d</string>
+    <string name="talk_day_full">EEEE, MMMM d</string>
+    <string name="talk_today">today, %1$s</string>
+    <string name="talk_tomorrow">tomorrow, %1$s</string>
+    <string name="talk_date_time">%1$s, %2$s</string>
+
+    <string name="goalwork_state_active">In progress</string>
+    <string name="goalwork_state_answer">Needs an answer</string>
+    <string name="goalwork_state_network">Waiting for a network</string>
+    <string name="goalwork_state_waiting">Waiting</string>
+    <string name="goalwork_state_preparing">Preparing</string>
+    <string name="goalwork_state_ready">Result ready</string>
+    <string name="goalwork_state_next">Next step</string>
+    <string name="goalwork_state_finished">Finished</string>
+    <string name="goalwork_state_paused">Paused</string>
+    <string name="goalwork_wait_date">Everything that is possible now is ready. Alphy updates the result closer to the date.</string>
+    <string name="goalwork_wait_network">No connection to the AI service. Alphy tries again by itself.</string>
+    <string name="goalwork_wait_limit">No background requests are left today. Alphy continues tomorrow.</string>
+    <string name="goalwork_wait_retry">The preparation failed. The request may have been sent, so Alphy does not repeat it by itself.</string>
+    <string name="goalwork_retry">Try again</string>
+    <string name="goalwork_preparing">Alphy is preparing the result. You can close the app.</string>
+    <string name="goalwork_active">Alphy starts by itself. Nothing is sent before this time.</string>
+    <string name="goalwork_active_quiet">There is no new data. Alphy continues when some appears.</string>
+    <string name="goalwork_next_timed">You looked at the result. Alphy continues by itself.</string>
+    <string name="goalwork_next">You looked at the result. Alphy continues when new data appears.</string>
+    <string name="goalwork_after">How did it go?</string>
+    <string name="goalwork_after_note">The date has passed. Answer or finish the goal.</string>
+    <string name="goalwork_question_note">Alphy prepares the rest without the answer.</string>
+    <string name="goalwork_finished">You finished this goal. Alphy prepares nothing more.</string>
+    <string name="goalwork_reopen">Reopen</string>
+    <string name="goalwork_paused">You paused this goal. Alphy sends nothing.</string>
+    <string name="goalwork_unagreed">%1$s has no permission. Alphy sends nothing.</string>
+    <string name="goalwork_answer">Answer…</string>
+    <string name="goalwork_answer_label">Answer to the question of Alphy</string>
+    <string name="goalwork_ready">Ready %1$s</string>
+    <string name="goalwork_open">Open</string>
+    <string name="goalwork_open_lesson">Open the lesson</string>
+    <string name="goalwork_open_map">Open the lesson on the map</string>
+    <string name="goalwork_map_missing">This lesson is no longer on the map.</string>
+    <string name="goalwork_ahead">What is next</string>
+    <string name="goalwork_prepare">Prepare the result</string>
+    <string name="goalwork_remind">Remind</string>
+    <string name="goalwork_used">What was used</string>
+    <plurals name="goalwork_records">
+        <item quantity="one">%1$d record of %2$s</item>
+        <item quantity="other">%1$d records of %2$s</item>
+    </plurals>
+    <string name="goalwork_used_none">Only the words of the goal</string>
+    <string name="goalwork_sent">What was sent</string>
+    <plurals name="goalwork_sent_times">
+        <item quantity="one">%1$d time to %2$s</item>
+        <item quantity="other">%1$d times to %2$s</item>
+    </plurals>
+    <string name="goalwork_sent_none">Nothing</string>
+    <plurals name="goalwork_facts">
+        <item quantity="one">%1$d record</item>
+        <item quantity="other">%1$d records</item>
+    </plurals>
+    <string name="goalwork_pause">Pause</string>
+    <string name="goalwork_finish">Finish</string>
+    <string name="goalwork_delete">Delete</string>
+    <string name="goalwork_edit">Change the goal</string>
+    <string name="goalwork_save">Save</string>
+    <string name="goalwork_day">Date: %1$s</string>
+    <string name="goalwork_day_add">Add a date</string>
+    <string name="goalwork_time">Time: %1$s</string>
+    <string name="goalwork_time_add">Add a time</string>
+    <plurals name="goalwork_made_from">
+        <item quantity="one">Prepared from %1$d record of %2$s.</item>
+        <item quantity="other">Prepared from %1$d records of %2$s.</item>
+    </plurals>
+    <string name="goalwork_less">Less like this</string>
+    <string name="goalwork_less_off">Notify as usual</string>
+    <string name="goalwork_less_done">You get fewer notices. The preparation goes on.</string>
+    <string name="goalwork_unneeded">Not needed</string>
+    <string name="goalwork_past">Earlier results</string>
+    <string name="goalwork_previous">Earlier result</string>
+    <string name="goalwork_goals">Goals from talks</string>
+    <string name="goalwork_notices_off">Notifications are off</string>
+    <string name="goalwork_notices_note">You find a result only in the app.</string>
+    <string name="goalwork_notices_on">Turn on</string>
+    <string name="goalwork_inexact">Android can show the reminder later.</string>
+    <string name="goalwork_exact_on">Allow the exact time</string>
+    <string name="goalwork_old_allow">Allow</string>
+    <string name="goalwork_old_note">Alphy can prepare results for this goal by itself.</string>
+    <string name="goalwork_duplicate">Another goal already uses this lesson.</string>
+    <string name="goalwork_learned">You already completed this lesson on the map. Finish the goal or start a new one.</string>
+    <string name="cloud_prepare">Prepare without asking</string>
+    <string name="cloud_prepare_hint">Alphy prepares results for the goals of this area by itself and sends the necessary records to %1$s, also while the app is closed.</string>
+    <string name="cloud_short_prepare">Prepares without asking · %1$s</string>
+    <string name="cloud_runs">Background requests</string>
+    <string name="cloud_runs_none">Alphy has sent nothing in the background yet.</string>
+    <string name="run_sent">Sent, no answer yet</string>
+    <string name="run_none">No new result</string>
+    <string name="run_question">Question</string>
+    <string name="run_screen">Screen</string>
+    <string name="run_lesson">Lesson</string>
+    <string name="run_not_sent">Not sent</string>
+    <string name="run_unknown">Result unknown</string>
+    <string name="run_invalid">The answer was not usable</string>
+    <string name="run_old">The answer was out of date</string>
+    <string name="talk_of_me">About me</string>
+    <string name="talk_of_health">Health</string>
+    <string name="talk_of_people">People</string>
+    <string name="talk_of_learning">Learning</string>
+    <string name="talk_of_work">Work</string>
+    <string name="talk_of_finances">Finances</string>
+    <string name="talk_of_life">Life</string>
+    <string name="goalwork_service">the AI service</string>
+    <string name="goalwork_answer_open">Answer</string>
+    <plurals name="goalwork_made_from_all">
+        <item quantity="one">Prepared from %1$d record.</item>
+        <item quantity="other">Prepared from %1$d records.</item>
+    </plurals>
+</resources>

@@ -26,7 +26,7 @@ class MemorySuggestionsJourneyTest {
     private val automatic get() = label("Automatic", "Автоматически")
     private val manual get() = label("Manual", "Вручную")
     private val review get() = label("Review", "Проверить")
-    private val saved get() = label("Saved automatically", "Сохранено автоматически")
+    private val receipt get() = robot.text(R.string.talk_receipt_saved, spanish)
     private val undo get() = label("Undo", "Отменить сохранение")
     private val ask get() = label("Remember this?", "Запомнить это?")
     private val spanish get() = label("I started learning Spanish and want to study three times a week.",
@@ -155,7 +155,7 @@ class MemorySuggestionsJourneyTest {
                 mode(MemoryArea.LEARNING, automatic)
                 click(R.string.res_assistant)
                 send(scenario, spanish)
-                robot.waitUntil(30_000) { robot.find(saved) != null }
+                robot.waitUntil(30_000) { robot.find(receipt) != null }
                 robot.captureStep("automatic-notice")
                 val fact = facts().single()
                 assertEquals(spanish, fact.text)
@@ -163,9 +163,9 @@ class MemorySuggestionsJourneyTest {
                 assertEquals(MemorySource.TALK, fact.source)
                 assertFalse(fact.cloudEligible)
                 assertFalse(fact.reviewable)
-                robot.click(undo)
+                click(R.string.talk_undo)
                 robot.waitUntil { facts().isEmpty() }
-                robot.waitGone(saved)
+                robot.waitGone(receipt)
                 robot.captureStep("after-undo")
                 assertCalls(server, 2, 1)
             }
@@ -417,9 +417,8 @@ class MemorySuggestionsJourneyTest {
                 assertEquals(project,model.memoryStore.suggestionBook().pending.single().text)
                 send(scenario,spanish)
                 robot.waitUntil { facts().singleOrNull()?.text == spanish }
-                robot.waitFor(saved)
-                robot.waitFor(undo)
-                robot.click(undo)
+                robot.waitFor(receipt)
+                click(R.string.talk_undo)
                 robot.waitFor(ask)
                 assertTrue(facts().isEmpty())
                 assertEquals(project,model.memoryStore.suggestionBook().pending.single().text)

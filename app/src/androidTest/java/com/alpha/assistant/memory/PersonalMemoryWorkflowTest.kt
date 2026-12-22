@@ -97,9 +97,11 @@ class PersonalMemoryWorkflowTest {
             commitment = Commitment(dueAt = now + 60_000))
         val promised = store.saveExplicitFact("Call Sam", details = info)
         store.saveExplicitFact("I want to travel", details = MemoryDetails(MemoryArea.LIFE, RecordType.GOAL))
-        fun queue(at: Long = now) = MemoryAgenda.due(store.list(), at, ZoneId.of("UTC"))
-        assertEquals(listOf(promised), queue())
-        assertEquals(1, MemoryAgenda.due(listOf(promised, promised), now, ZoneId.of("UTC")).size)
+        fun queue(at: Long = now) = store.notices(at, ZoneId.of("UTC")).let { notices ->
+            val due = Attention.due(notices.map { it.due }, emptySet(), 0, at, ZoneId.of("UTC"))
+            notices.filter { it.due in due }.map { it.record }
+        }
+        assertEquals(listOf(promised.id), queue())
         assertTrue(queue(Instant.parse("2026-02-17T03:00:00Z").toEpochMilli()).isEmpty())
         val snoozed = store.respond(promised, AgendaResponse.SNOOZE, now)
         assertTrue(queue().isEmpty())

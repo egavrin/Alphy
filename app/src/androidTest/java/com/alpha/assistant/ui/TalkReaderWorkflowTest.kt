@@ -16,6 +16,7 @@ import com.alpha.assistant.voice.FakeLiveAudio
 import com.alpha.assistant.voice.FakeLiveTransport
 import com.alpha.assistant.voice.LIVE_STARTED
 import com.alpha.assistant.voice.Listener
+import com.alpha.assistant.next.InterestProfile
 import com.alpha.assistant.voice.LivePhase
 import com.alpha.assistant.voice.LIVE_RATE
 import com.alpha.assistant.voice.inputDelta
@@ -27,6 +28,7 @@ import java.time.temporal.TemporalAdjusters
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -44,7 +46,14 @@ class TalkReaderWorkflowTest {
     private val goalWords = "Я хочу покрасить забор до конца месяца"
     private val goalText = "Покрасить забор"
 
+    private val vectors = InterestProfile.vectors
+
+    /** These tests need no interests, and the real model can still write one after a test. */
+    @Before fun fixVectors() { InterestProfile.vectors = { _, texts -> texts.map { floatArrayOf(1f, 0f) } } }
+
     @After fun remove() {
+        fixture.awaitInterests()
+        InterestProfile.vectors = vectors
         fixture.remove()
         for (name in listOf("memory", "agent", "interests")) fixture.context.deleteDatabase("${fixture.store.databaseName}-$name.db")
         fixture.context.deleteSharedPreferences("private-settings-${fixture.store.databaseName}-memory.db")
@@ -365,7 +374,7 @@ class TalkReaderWorkflowTest {
     }
 
     @Test fun theModelClosesWhileTheReaderRuns() = shell { scenario ->
-        provider.failure = null
+        provider.items = listOf(readerItem(goalWords, text = goalText))
         val gate = CompletableDeferred<Unit>().also { provider.gate = it }
         scenario.send(goalWords)
         robot.waitUntil { provider.reads.size == 1 }

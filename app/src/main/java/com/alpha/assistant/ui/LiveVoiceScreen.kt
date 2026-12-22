@@ -100,7 +100,7 @@ internal fun ShellViewModel.ownsLiveVoice(activity: Activity?): Boolean = liveVo
     // Back on the layer is ✕ (the 5.8 table). An overlay handler comes before the Back of the chat, which selects no chat.
     val dispatcher = checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
     val back = remember {
-        object : NavigationEventHandler<NavigationEventInfo.None>(NavigationEventInfo.None, true) { override fun onBackCompleted() = end() }
+        object : NavigationEventHandler<NavigationEventInfo.None>(NavigationEventInfo.None, true) { override fun onBackCompleted() { if (model.areaCard != null) model.areaCard = null else end() } }
     }
     DisposableEffect(dispatcher) { dispatcher.addHandler(back, NavigationEventDispatcher.PRIORITY_OVERLAY); onDispose { back.remove() } }
     // The mode ends at a screen lock, so the screen stays on (spec 5.2.6).
@@ -117,7 +117,11 @@ internal fun ShellViewModel.ownsLiveVoice(activity: Activity?): Boolean = liveVo
             Column(Modifier.fillMaxSize()) {
                 AgentRunBar(model.agent)
                 if (!short) VoiceHeading(model)
-                DialogueStage(model, chat, cardActions, openTool, openAutomation, settings, Modifier.weight(1f))
+                // The card shares the room of the stage, so it never moves the controls off the screen.
+                Column(Modifier.weight(1f)) {
+                    DialogueStage(model, chat, cardActions, openTool, openAutomation, settings, Modifier.weight(1f))
+                    TalkCardView(model, chat?.id, onStage = true)
+                }
                 aboveComposer()
                 DialogueStrip(model, short, onEnd, { contextOpen = true }, settings) { anchor = it }
             }

@@ -94,6 +94,9 @@ internal class MapState(val map: MyMap, private val client: () -> ContentStoreCl
         version++
     }
 
+    /** The subject [id] of a land on the phone, for a start of its lesson from a goal. */
+    fun subject(id: String): Subject? = map.lands().firstNotNullOfOrNull { land -> land.subjects.find { it.id == id && it.ready } }
+
     /** Reads stars that a different writer kept, such as a goal lesson. Gives no star. */
     fun reload() {
         val kept = map.stars().map { it.id }.toSet()

@@ -136,9 +136,9 @@ private data class MiniAppOrigin(
     // The chat stays in view above a private capture. A course or a correction that starts there closes the goal mode.
     val goalRivals = listOf(model.courseEntry != null, model.courseSetup != null, model.agent.correction != null)
     LaunchedEffect(goalRivals) { if (destination == null && true in goalRivals) desk.hide(model) }
-    LaunchedEffect(desk.views) { if (desk.views.isNotEmpty()) model.world.reload() }
+    LaunchedEffect(desk.views, desk.agents) { if (desk.views.isNotEmpty() || desk.agents.isNotEmpty()) model.world.reload() }
     MemoryWindowProtection(model, library = destination == ShellDestination.Memory || desk.open || desk.composer != null ||
-        desk.views.isNotEmpty() && (destination == null || destination == ShellDestination.Workspace) ||
+        (desk.views.isNotEmpty() || desk.agents.isNotEmpty()) && (destination == null || destination == ShellDestination.Workspace) ||
         destination == ShellDestination.Settings && settingsSection == SettingsSection.Memory, chat = destination == null)
     val updateHandoff = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         model.updates.handoffReturned()
@@ -197,6 +197,8 @@ private data class MiniAppOrigin(
             model.dismissCourseSetup()
             model.closeChatCourse()
             desk.hide(model)
+            model.surfaceGoal?.let { desk.showAgent(model, it, result = true) }
+            model.surfaceGoal = null
             if (model.surfaceDestination != null) model.detachCourseChat(courseChatHost)
             if (destination == ShellDestination.Courses && model.surfaceDestination != ShellDestination.Courses) {
                 model.cancelCourseRequests()
@@ -421,19 +423,21 @@ private data class MiniAppOrigin(
                 // An open app alone on the screen also colors the system bar areas.
                 val screenBackground = miniAppBackground.takeIf { detailVisible && !paneLayout.paired }
                 SystemBarIcons(screenBackground)
+                // The page of a goal from the talk has its own Back. On a wide window the rail stays.
+                val goalPage = goalMode && desk.open && desk.agent != null
                 val primary = !landOpen && !detailVisible && !narrowRefinement && chatCourseEntry == null &&
                     model.courseSetup == null && Home.entries.any { it.destination == destination }
                 BoxWithConstraints(Modifier.fillMaxSize().then(screenBackground?.let { Modifier.background(it) } ?: Modifier).then(drawingInsets)) {
                     // A landscape cover screen can be less than 360 dp tall after system insets.
                     val rail = primary && maxWidth >= 600.dp && (maxWidth >= 660.dp || maxHeight < 360.dp)
                     val shortRail = rail && maxHeight < 400.dp
-                    val bottomBar = primary && !rail && !imeVisible && maxHeight >= 240.dp
+                    val bottomBar = primary && !goalPage && !rail && !imeVisible && maxHeight >= 240.dp
                     Row(Modifier.fillMaxSize()) {
                         if (rail) HomeNavigation(destination, true, ::navigate, shortRail)
                         Column(Modifier.weight(1f).fillMaxHeight().onGloballyPositioned {
                             if (chatVisible) contextPaneTop = it.boundsInWindow().top
                         }) {
-                            if (!detailVisible && !compact && (!libraryVisible || narrowRefinement) &&
+                            if (!detailVisible && !goalPage && !compact && (!libraryVisible || narrowRefinement) &&
                                 destination != ShellDestination.Search && (!primary || destination == null) && !landOpen) {
                                 val title = stringResource(if (chatVisible || destination == ShellDestination.Settings) R.string.app_name else destination?.title ?: R.string.app_name)
                                 ShellTopBar(title.takeUnless { rail && !shortRail && chatVisible }, onMenu = { focus.clearFocus(); scope.launch { drawerState.open() } },
@@ -464,7 +468,7 @@ private data class MiniAppOrigin(
                                 model.agent.correction == null && model.courseSetup == null && model.courseEntry == null &&
                                 snapshot.selected?.refinementTargetId == null
                             // The empty Assistant owns the card, so the goal slot never shows a second one.
-                            val emptyGoal = assistantGoal && backStack.last() == ShellRoute.Desktop && desk.featured() != null
+                            val emptyGoal = assistantGoal && backStack.last() == ShellRoute.Desktop && (desk.featured() != null || desk.waiting() != null)
                             val goalHome = emptyGoal && !contextSheet && !privacy && model.memoryReview == null &&
                                 !memory.reviewingChatFact
                             val preparedResults: (@Composable () -> Unit)? =
@@ -624,7 +628,7 @@ private data class MiniAppOrigin(
                                                         appBackground = { miniAppBackground = it })
                                                 }
                                             }
-                                            ShellDestination.Memory -> MemoryScreen(memory, ask = ::askMemory, courses = {
+                                            ShellDestination.Memory -> MemoryScreen(memory, ask = ::askMemory, newGoal = if (desk.shows(model)) ({ desk.capture(model) }) else null, courses = {
                                                 com.alpha.assistant.memory.MemoryCourses(model.courseStore, model::openLearningCourse)
                                             })
                                             ShellDestination.Workspace -> DesktopPane(model, ::navigate, isDesktopVisible = desktopVisible,
@@ -677,6 +681,7 @@ private data class MiniAppOrigin(
             snapshot.selected, compact = false,
             openTool = { id -> model.tools.select(id); openMiniApp() }, openAutomation = ::openAutomation,
             settings = { openSettings(SettingsSection.Ai) }, onEnd = { model.endLiveVoice() })
+        TalkAreaPage(model)
     }
     model.memoryReview?.let { MemoryReviewDialog(model, it) }
     com.alpha.assistant.memory.SuggestionDialogs(model.memoryPage.suggestions)
@@ -854,6 +859,9 @@ private data class MiniAppOrigin(
             LaunchedEffect(chat.id, plan?.id, phonePlan?.id, phonePlan?.revision, phonePlan?.phase) {
                 if (plan != null || phonePlan != null) listState.requestScrollToItem(0)
             }
+            // The voice mode shows the card on its own stage.
+            val talkCard = model.talkEntry(chat.id).takeIf { !model.liveVoice.active }
+            LaunchedEffect(chat.id, talkCard) { if (talkCard != null) listState.requestScrollToItem(0) }
             LaunchedEffect(chat.id, openCourse, courses, chat.messages.size) {
                 if (openCourse != null) {
                     returnToCourse = openCourse
@@ -870,7 +878,7 @@ private data class MiniAppOrigin(
                 if (target?.conversationId == chat.id && !target.draft) {
                     val index = chat.messages.asReversed().indexOfFirst { it.id == target.messageId }
                     if (index >= 0) {
-                        val before = listOfNotNull(plan, phonePlan).size + phonePhotos.size
+                        val before = listOfNotNull(plan, phonePlan, talkCard).size + phonePhotos.size
                         listState.scrollToItem(index + before)
                     }
                     model.consumeHistoryTarget(target)
@@ -881,6 +889,7 @@ private data class MiniAppOrigin(
                 LazyColumn(Modifier.fillMaxSize().semantics { contentDescription = chatMessages },
                     state = listState, reverseLayout = true, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 22.dp),
                     verticalArrangement = Arrangement.spacedBy(22.dp, Alignment.Top)) {
+                    if (talkCard != null) item(key = "talk-card") { TalkCardView(model, chat.id, onStage = false) }
                     if (phonePlan != null) {
                         item(key = "agent-plan-${phonePlan.id}") { AgentPlanCard(model.agent, phonePlan) }
                     }

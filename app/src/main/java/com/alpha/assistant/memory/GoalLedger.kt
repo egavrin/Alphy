@@ -46,6 +46,8 @@ internal data class GoalView(
     val endsAt: Long? = null,
     /** The owner finished this lesson in another place. */
     val learned: Boolean = false,
+    /** Another goal already has the only suitable lesson. */
+    val duplicateLesson: Boolean = false,
 ) {
     val progress get() = lesson?.let { LessonProgress(it, cursor, feedback, correct, done = false) }
     override fun toString() = "GoalView($status)"
@@ -169,6 +171,7 @@ private fun JSONObject.dropWindow(): Boolean {
 }
 private fun JSONObject.move(status: GoalStatus): JSONObject {
     if (status != READY) dropWindow()
+    remove("duplicate")
     // A withdrawn week keeps only its links and baseline. Its next report is a new occurrence.
     if (status != READY && capability == WEEKLY && has("expires")) {
         WeekGoals.withdraw(this)
@@ -441,7 +444,8 @@ private fun JSONObject.view(context: Context, fact: MemoryFact, current: Boolean
         // Edit goal can confirm the new words. Course and weekly reviews keep their own guidance.
         reconfirm = status == BLOCKED && fact.revision != getLong("revision") && fact.granted(capability) &&
             capability != COURSE && capability != WEEKLY && (capability != SLEEP || !ended(now)),
-        endsAt = endsAt(), learned = optBoolean("learned"))
+        endsAt = endsAt(), learned = optBoolean("learned"),
+        duplicateLesson = status == BLOCKED && optBoolean("duplicate"))
 }
 
 internal fun MemoryStore.goalMap(): MyMap {
@@ -983,7 +987,7 @@ internal fun MemoryStore.prepareGoals(finalAttempt: Boolean = false, active: () 
             if (lesson == null) state.move(BLOCKED)
             else if (!state.optBoolean("review") && lesson.subject in completedSubjects())
                 state.put("learned", true).move(BLOCKED)
-            else if (!reserved.add(lesson.subject)) state.move(BLOCKED)
+            else if (!reserved.add(lesson.subject)) state.move(BLOCKED).put("duplicate", true)
             else {
                 check(authorized(id, state) != null && session == actionSession && goalsEnabled())
                 check(System.currentTimeMillis() >= state.getLong("due"))

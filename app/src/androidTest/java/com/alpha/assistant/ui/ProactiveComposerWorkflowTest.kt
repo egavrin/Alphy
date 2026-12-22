@@ -44,6 +44,13 @@ class ProactiveComposerWorkflowTest {
         fixture.context.deleteSharedPreferences("private-settings-$database")
     }
 
+    /** The menu of Memory has the private capture. The Assistant has no such button. */
+    private fun newGoal() {
+        robot.waitFor(robot.text(R.string.composer_label))
+        assertNull(robot.find(robot.text(R.string.goal_new)))
+        for (label in listOf(R.string.res_memory, R.string.vault_options, R.string.goal_new)) robot.click(robot.text(label))
+    }
+
     @Test fun privateInputAndGoalCardsFollowTheOwnerAcrossSurfaces() {
         val secret = "Learn AI models. GoalScope528401"
         val pupil = MemoryStore(fixture.context, database).use { store ->
@@ -56,10 +63,11 @@ class ProactiveComposerWorkflowTest {
             fun click(key: Int) = robot.click(robot.text(key))
             robot.waitFor(secret)
             val model = checkNotNull(fixture.model)
-            click(R.string.goal_new)
+            newGoal()
             robot.waitFor(robot.text(R.string.goal_private))
             robot.edit(robot.text(R.string.goal_new), "Temporary draft. CancelScope491024")
             scenario.onActivity { model.memoryPage.changeTemporary(true) }
+            click(R.string.res_assistant)
             robot.waitFor(robot.text(R.string.composer_label))
             robot.waitGone(robot.text(R.string.goal_private))
             assertTrue(model.snapshot.draft.text.isEmpty())
@@ -102,7 +110,7 @@ class ProactiveComposerWorkflowTest {
             val model = checkNotNull(fixture.model)
             robot.waitFor(robot.text(R.string.composer_label))
             robot.edit(robot.text(R.string.composer_label), original)
-            click(R.string.goal_new)
+            newGoal()
             robot.waitFor(robot.text(R.string.goal_private))
             click(R.string.visit_area)
             click(R.string.visit_tomorrow)
@@ -116,9 +124,9 @@ class ProactiveComposerWorkflowTest {
             assertEquals(GoalCapability.VISIT, saved.capability)
             assertEquals(visit, saved.fact.text)
             assertEquals(original, model.snapshot.draft.text)
+            click(R.string.res_assistant)
             robot.waitFor(robot.text(R.string.composer_label))
-            robot.reveal(robot.text(R.string.goal_new), forward = null)
-            click(R.string.goal_new)
+            newGoal()
             robot.waitFor(robot.text(R.string.goal_private))
             click(R.string.benchmark_area)
             robot.edit(robot.text(R.string.goal_new), work)
@@ -188,7 +196,10 @@ class ProactiveComposerWorkflowTest {
             it.create(CourseSetup(title, "Beginner", "Read an example", chat),
                 CourseOutline(listOf(CourseLessonPlan("lesson", "Saved lesson", listOf(slide)))))
         }
-        MemoryStore(fixture.context, database).use { it.setGoalsEnabled(true) }
+        MemoryStore(fixture.context, database).use {
+            it.setGoalsEnabled(true)
+            it.saveGoal("Learn AI models")
+        }
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
         val samples = wavSamples(assets.open("voice/explain-atom.wav").use { it.readBytes() })
         fixture.install(saveKey = false, microphone = pacedMicrophone(samples))
@@ -197,7 +208,8 @@ class ProactiveComposerWorkflowTest {
             robot.waitFor("Original message")
             robot.allowMicrophone(scenario)
             val model = checkNotNull(fixture.model)
-            click(R.string.goal_new)
+            click(R.string.goal_details)
+            click(R.string.goal_edit)
             robot.waitFor(robot.text(R.string.goal_private))
             robot.edit(robot.text(R.string.goal_new), "Discard this draft. PrivateWord473912")
             robot.reveal(robot.text(R.string.shell_course_open_outline), forward = null)
@@ -207,7 +219,7 @@ class ProactiveComposerWorkflowTest {
             robot.waitUntil { !model.voice.active }
             robot.waitGone(robot.text(R.string.goal_private))
             robot.waitFor("View a worked example")
-            assertTrue(model.memoryStore.goalViews().isEmpty())
+            assertEquals("Learn AI models", model.memoryStore.goalViews().single().fact.text)
             assertTrue(model.snapshot.draft.text.isEmpty())
             assertEquals(listOf("Original message"), model.snapshot.selected?.messages?.map { it.text })
             assertEquals(0, fixture.provider.calls)
@@ -239,8 +251,7 @@ class ProactiveComposerWorkflowTest {
             fun click(key: Int) = robot.click(robot.text(key))
             val model = checkNotNull(fixture.model)
             robot.allowMicrophone(scenario)
-            robot.waitFor(robot.text(R.string.goal_new))
-            click(R.string.goal_new)
+            newGoal()
             robot.waitFor(robot.text(R.string.goal_private))
             click(R.string.visit_area)
             val visit = LocalDate.now().plusDays(1)
@@ -248,6 +259,7 @@ class ProactiveComposerWorkflowTest {
             dictate(model, samples, expected)
             assertTrue(model.memoryStore.goalViews().isEmpty())
             click(R.string.composer_send)
+            click(R.string.res_assistant)
             robot.waitFor(robot.text(R.string.composer_label))
             robot.waitUntil { model.memoryStore.goalViews().size == 1 }
             val saved = model.memoryStore.goalViews().single()
@@ -302,7 +314,7 @@ class ProactiveComposerWorkflowTest {
             robot.allowMicrophone(scenario)
             robot.waitFor(robot.text(R.string.composer_label))
             robot.edit(robot.text(R.string.composer_label), original)
-            click(R.string.goal_new)
+            newGoal()
             robot.waitFor(robot.text(R.string.goal_private))
             robot.waitUntil { robot.secure(scenario) }
             dictate(model, samples, expected)
@@ -313,13 +325,15 @@ class ProactiveComposerWorkflowTest {
             assertEquals(expected, robot.field(field).text.toString())
             robot.reveal(robot.text(R.string.goal_cancel), forward = null)
             click(R.string.goal_cancel)
+            click(R.string.res_assistant)
             robot.waitFor(robot.text(R.string.composer_label))
             assertTrue(model.memoryStore.goalViews().isEmpty())
             assertEquals(original, model.snapshot.draft.text)
-            click(R.string.goal_new)
+            newGoal()
             robot.waitFor(robot.text(R.string.goal_private))
             robot.edit(field, correction)
             click(R.string.composer_send)
+            click(R.string.res_assistant)
             robot.waitFor(robot.text(R.string.composer_label))
             robot.waitUntil { model.memoryStore.goalViews().size == 1 }
             assertEquals(correction, model.memoryStore.goalViews().single().fact.text)
@@ -368,12 +382,13 @@ class ProactiveComposerWorkflowTest {
                 scenario.recreate()
                 robot.waitFor(secret)
                 robot.waitUntil { robot.secure(scenario) }
-                robot.click(robot.text(R.string.goal_new))
+                newGoal()
                 robot.waitFor(robot.text(R.string.goal_private))
                 assertTrue(robot.secure(scenario))
                 robot.edit(robot.text(R.string.goal_new), "Discard this private note. DraftC57219")
                 robot.click(robot.text(R.string.goal_cancel))
                 robot.waitGone(robot.text(R.string.goal_private))
+                robot.click(robot.text(R.string.res_assistant))
                 robot.waitFor(secret)
                 robot.click(robot.text(R.string.res_memory))
                 robot.waitFor(robot.text(R.string.goal_list))

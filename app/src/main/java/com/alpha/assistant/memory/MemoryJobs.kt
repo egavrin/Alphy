@@ -2,6 +2,7 @@ package com.alpha.assistant.memory
 
 import androidx.core.content.edit
 import android.Manifest
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -10,12 +11,14 @@ import android.app.job.JobInfo
 import android.app.job.JobParameters
 import android.app.job.JobScheduler
 import android.app.job.JobService
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import com.alpha.assistant.MainActivity
 import com.alpha.assistant.R
+import com.alpha.assistant.automations.AutomationRuntime
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
@@ -36,13 +39,15 @@ internal val MemoryStore.preferences get() =
 
 /** The foreground and Android job runner may race after a restart. Only one extractor owns the original. */
 internal object MemoryJobs {
-    const val OPEN_AGENDA = "com.alpha.assistant.OPEN_LOCAL_AGENDA"
+    /** Its extra [TOKEN] is opaque: [noticeTarget] knows what it opens. */
+    const val OPEN_RESULT = "com.alpha.assistant.OPEN_RESULT"
+    const val TOKEN = "token"
     private const val OWNER_DATABASE = "alpha-memory.db"
     private const val OWNER_COURSES = "alpha-courses.db"
     private const val CHANNEL = "private-follow-up"
     private const val NOTICE = 7796
     private const val EXTRACT = 1
-    private const val REMIND = 2
+    internal const val REMIND = 2
     private const val RECHECK = 3
     private const val GOALS = 4
     private const val NEXT_GOALS = 5
@@ -169,70 +174,98 @@ internal object MemoryJobs {
         }
     }
 
-    private fun reconcile(store: MemoryStore, deliver: Boolean) {
+    internal fun noticesAllowed(context: Context): Boolean {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        return context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED &&
+            manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** An exact alarm delivers a reminder at its named time. Without the permission of Android, this alarm can be late, as a job can. */
+    private fun setAlarm(context: Context, at: Long?) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        val wake = PendingIntent.getBroadcast(context, NOTICE, Intent(context, MemoryAlarmReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        when {
+            at == null -> alarms.cancel(wake)
+            AutomationRuntime.exactAllowed(context) -> alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, wake)
+            else -> alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, wake)
+        }
+    }
+
+    /** Posts the due items of [store] as one notice if [deliver] permits it. Then it plans the next one. */
+    internal fun reconcile(store: MemoryStore, deliver: Boolean, now: Long = System.currentTimeMillis()) {
         val context = store.app
         val prefs = store.preferences
         val manager = context.getSystemService(NotificationManager::class.java)
-        val scheduler = scheduler(context)
-        fun enabled() = prefs.getBoolean("reminders", false) &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED &&
-            manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+        fun enabled() = prefs.getBoolean("reminders", false) && noticesAllowed(context)
         if (!enabled()) {
-            scheduler.cancel(REMIND)
+            scheduler(context).cancel(REMIND)
+            setAlarm(context, null)
             manager.cancel(NOTICE)
             return
         }
         val zone = ZoneId.systemDefault()
-        val now = System.currentTimeMillis()
-        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-        val key = today.toEpochDay()
-        val spent = if (prefs.getLong("date", -1) == key) prefs.getInt("count", 0) else 0
-        val tomorrow = today.plusDays(1).atTime(8, 0).atZone(zone).toInstant().toEpochMilli()
+        val day = Instant.ofEpochMilli(now).atZone(zone).toLocalDate().toEpochDay()
         // The lock spans the final policy check and notification. A correction cannot race old evidence into a notice.
-        val next = store.transaction {
-            val pending = records(MemoryAccess(purpose = LocalPurpose.REMINDER))
-                .filter { it.details.commitment?.progress == Progress.OPEN && it.details.validAt(now) }
-            // The occurrence survives a title correction. A new due time or snooze is a new occurrence.
-            fun token(fact: MemoryFact): String {
-                val agreement = requireNotNull(fact.details.commitment)
-                return keys.bucket("reminder:${fact.id}:${agreement.dueAt}:${agreement.nextCheck}")
-            }
-            val current = pending.associateBy(::token)
-            val sent = prefs.getStringSet("seen", emptySet()).orEmpty().intersect(current.keys).toMutableSet()
-            if (prefs.getString("posted", null) !in current.keys) manager.cancel(NOTICE)
-            val unsent = current.filterKeys { it !in sent }.values.toList()
-            var remaining = MemoryAgenda.MAX_PER_DAY - spent
-            val due = if (deliver && remaining > 0) MemoryAgenda.due(unsent, now, zone).take(remaining) else emptyList()
-            if (due.isNotEmpty() && enabled()) {
-                val tokens = due.map(::token)
-                sent.addAll(tokens)
+        val (next, exact) = store.transaction {
+            var count = if (prefs.getLong("date", -1) == day) prefs.getInt("count", 0) else 0
+            var all = store.notices(now, zone).map { it.due }
+            val sent = prefs.getStringSet("seen", emptySet()).orEmpty().toMutableSet()
+            sent.retainAll(all.mapTo(mutableSetOf()) { it.token })
+            val shown = prefs.getStringSet("shown", emptySet()).orEmpty().let { old -> all.filter { it.token in old } }
+            if (shown.isEmpty()) manager.cancel(NOTICE)
+            val due = if (deliver) Attention.due(all, sent, count, now, zone) else emptyList()
+            sent.addAll(due.map { it.token })
+            if (due.isEmpty()) prefs.edit { putStringSet("seen", sent) }
+            else {
+                // One notice stays on the screen, so the new one also stands for the old one.
+                val visible = if (manager.activeNotifications.any { it.id == NOTICE }) shown else emptyList()
+                val items = (due + visible).distinctBy { it.token }.sortedWith(compareBy(Due::kind, Due::at))
+                count += due.count { it.kind == NoticeKind.RESULT || it.kind == NoticeKind.OFFER }
                 // Reserve the budget durably first. Process death can suppress a notice, never duplicate one.
-                if (prefs.edit().putStringSet("seen", sent).putString("posted", tokens.first())
-                        .putLong("date", key).putInt("count", spent + due.size).commit() && enabled()) {
-                    post(context, manager)
+                if (prefs.edit().putStringSet("seen", sent).putStringSet("shown", items.map { it.token }.toSet())
+                        .putLong("date", day).putInt("count", count).commit() && enabled()) {
+                    store.offersSent(due, now)
+                    post(context, manager, items)
+                    all = store.notices(now, zone).map { it.due }
                 }
-                remaining -= due.size
-            } else if (sent != prefs.getStringSet("seen", emptySet())) {
-                prefs.edit { putStringSet("seen", sent) }
             }
-            MemoryAgenda.next(unsent - due.toSet(), now, zone)?.let {
-                if (remaining <= 0) maxOf(it, tomorrow) else it
-            }
+            Attention.next(all, sent, count, now, zone) to all.filter { it.exact && it.token !in sent }.minOfOrNull { it.at }
         }
-        if (next != null && enabled()) schedule(context, REMIND, next - now)
-        else if (!deliver) scheduler.cancel(REMIND)
+        setAlarm(context, exact)
+        if (next != null) schedule(context, REMIND, next.at - now)
+        else if (!deliver) scheduler(context).cancel(REMIND)
     }
 
-    private fun post(context: Context, manager: NotificationManager) {
+    /** The text names no goal, and the intent has only the token of the most important item. */
+    private fun post(context: Context, manager: NotificationManager, items: List<Due>) {
         if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.vault_reminders),
             NotificationManager.IMPORTANCE_DEFAULT).apply { lockscreenVisibility = Notification.VISIBILITY_SECRET })
-        val open = PendingIntent.getActivity(context, NOTICE, Intent(context, MainActivity::class.java).setAction(OPEN_AGENDA),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        manager.notify(NOTICE, Notification.Builder(context, CHANNEL)
+        val open = PendingIntent.getActivity(context, NOTICE, Intent(context, MainActivity::class.java).setAction(OPEN_RESULT)
+            .putExtra(TOKEN, items.first().token), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val notice = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_alpha).setVisibility(Notification.VISIBILITY_SECRET)
-            .setContentTitle(context.getString(R.string.app_name)).setContentText(context.getString(R.string.vault_notice))
-            .setAutoCancel(true).setLocalOnly(true).setContentIntent(open).build())
+            .setAutoCancel(true).setLocalOnly(true).setContentIntent(open)
+        when {
+            items.first().kind == NoticeKind.URGENT -> notice.setContentTitle(context.getString(R.string.notice_urgent))
+            items.any { it.kind != NoticeKind.REMINDER } -> notice.setContentTitle(context.getString(R.string.notice_ready))
+            else -> notice.setContentTitle(context.getString(R.string.app_name)).setContentText(context.getString(R.string.vault_notice))
+        }
+        manager.notify(NOTICE, notice.build())
+    }
+}
+
+/** The alarm of a reminder with a named time. */
+class MemoryAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try { MemoryJobs.execute(context.applicationContext, MemoryJobs.REMIND) }
+            // A job of the same time follows and has its own retries.
+            catch (_: Exception) { }
+            finally { pending.finish() }
+        }
     }
 }
 

@@ -79,7 +79,7 @@ private val MemoryKind.icon get() = when (this) {
 
 
 @Composable internal fun MemoryLibrary(state: MemoryPageState, ask: (MemoryFact?) -> Unit, scroll: LazyListState,
-    courses: (@Composable () -> Unit)? = null) {
+    courses: (@Composable () -> Unit)? = null, newGoal: (() -> Unit)? = null) {
     val facts = state.facts
     val area = state.area
     val query = state.query.trim()
@@ -156,7 +156,7 @@ private val MemoryKind.icon get() = when (this) {
                 LazyColumn(left.fillMaxHeight(), state = content,
                     contentPadding = PaddingValues(horizontal = if (split) 15.dp else 20.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    item("header") { MemoryHeader(state, home, import) }
+                    item("header") { MemoryHeader(state, home, newGoal, import) }
                     if (selection == null || split) state.notice?.let { label -> item { MemoryNotice(label) } }
                     if (state.importing) item { ImportStatus(state) }
                     when {
@@ -273,7 +273,7 @@ private val MemoryKind.icon get() = when (this) {
         }
     }
 
-@Composable private fun MemoryHeader(state: MemoryPageState, home: Boolean, import: (Uri?) -> Unit) {
+@Composable private fun MemoryHeader(state: MemoryPageState, home: Boolean, newGoal: (() -> Unit)?, import: (Uri?) -> Unit) {
     val title = when (state.panel) {
         MemoryPanel.LIBRARY -> state.area?.label ?: R.string.res_your_memory
         MemoryPanel.UPCOMING -> R.string.vault_coming
@@ -302,6 +302,8 @@ private val MemoryKind.icon get() = when (this) {
                 }
                 DropdownMenu(more, { more = false }) {
                     fun open(target: MemoryPanel) { more = false; state.showPanel(target) }
+                    if (newGoal != null) DropdownMenuItem(text = { Text(stringResource(R.string.goal_new)) },
+                        leadingIcon = { AlphaIcon(Glyph.Plus) }, onClick = { more = false; newGoal() })
                     DropdownMenuItem(text = { Text(stringResource(R.string.vault_coming)) },
                         leadingIcon = { AlphaIcon(Glyph.Calendar) }, onClick = { open(MemoryPanel.UPCOMING) })
                     DropdownMenuItem(text = { Text(stringResource(R.string.vault_views)) },

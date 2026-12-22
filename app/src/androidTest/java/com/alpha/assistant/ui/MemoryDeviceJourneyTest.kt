@@ -275,7 +275,7 @@ class MemoryDeviceJourneyTest {
                 tap(R.string.vault_snooze)
                 robot.waitUntil { page.facts?.any { it.id == planned.id && it.details.commitment?.nextCheck != null } == true }
                 robot.captureStep("story-snoozed")
-                assertTrue(MemoryAgenda.due(page.facts!!, System.currentTimeMillis(), java.time.ZoneId.systemDefault()).isEmpty())
+                assertTrue(page.store.notices(System.currentTimeMillis()).none { it.record != null })
                 assertEquals(0, fixture.provider.calls)
                 assertTrue(fixture.store.load().conversations.isEmpty())
             }

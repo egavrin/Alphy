@@ -46,6 +46,10 @@ import com.alpha.assistant.voice.VoiceEngine
 import com.alpha.assistant.voice.SpokenAnswer
 import com.alpha.assistant.voice.UserTurn
 import com.alpha.assistant.voice.spokenAnswer
+import com.alpha.assistant.memory.CardKind
+import com.alpha.assistant.memory.resultTold
+import com.alpha.assistant.memory.untoldResult
+import com.alpha.assistant.voice.LivePhase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
@@ -58,6 +62,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import org.json.JSONObject
@@ -597,6 +602,11 @@ internal class LiveVoiceBridge(
     /** A sound of a screen on the stage plays for [ms] (content base plan, C2.1). The session hears no microphone sound for its time. */
     fun stageSound(ms: Long) = session.sound(ms)
 
+    /** The cards that the voice told about, a result that it did not tell about yet, and whether it spoke in this session. */
+    private val mentioned = mutableSetOf<String>()
+    private var news: String? = null
+    private var spoke = false
+
     fun start(firstSpeech: Boolean) {
         talkStart = model.interests.clock()
         session.start(this, firstSpeech, LiveProtocol.triggers().takeUnless { classifierOffForApp })
@@ -607,11 +617,19 @@ internal class LiveVoiceBridge(
             assistantInvocation?.let { id -> launch { snapshotFlow { AssistantCapture.isOpen(id) }.first { !it }; session.stop() } }
             // The stage app that the person and the voice change (plan "one scene", decision 10).
             launch { snapshotFlow { model.stageToolId?.let { id -> model.tools.tools.find { it.id == id } } }.collect(::observe) }
-            launch { snapshotFlow { session.phase }.collect { sayHeldFeedback(); sendDue() } }
+            launch { snapshotFlow { session.phase }.collect {
+                if (it == LivePhase.SPEAKING) {
+                    spoke = true
+                    due?.run { if (visible) afterSpeech = false }
+                }
+                sayHeldFeedback(); mention(); sendDue()
+            } }
+            launch { snapshotFlow { model.openCard() }.collect { mention() } }
+            launch { news = withContext(Dispatchers.IO) { runCatching { model.memoryStore.untoldResult(System.currentTimeMillis()) }.getOrNull() } }
             // The wait phrase of a search comes when the search starts (Alpha 51, F4). The hand-off list is no state, so the flow reads the snapshot.
             launch { snapshotFlow { model.snapshot.let { searching() } }.collect { if (it) session.searchStarted() } }
             // No offer during a walk through steps (D2): the decision of a held next step runs when the walk ends.
-            launch { snapshotFlow { narrator.walking }.collect { if (!it) { storeWalkEnded(); sendDue() } } }
+            launch { snapshotFlow { narrator.walking }.collect { if (!it) { storeWalkEnded(); mention(); sendDue() } } }
             snapshotFlow { model.snapshot to model.agent.plan }.collect { report() }
         }
     }
@@ -1128,6 +1146,27 @@ internal class LiveVoiceBridge(
         Offer(picks, sentence).let { waiting = it; setHint(it) }
     }
 
+    /**
+     * The voice tells one time about a card on the stage, and about a result that the owner did not open. It says no private text, and
+     * only a tap answers the card. This sentence takes the place of the offer after an answer.
+     */
+    private fun mention() {
+        if (!spoke || due?.run { !visible || afterSpeech } == true || narrator.walking || sceneWaits != null || storeOpen() || session.speaksNow) return
+        val card = model.openCard()?.takeIf { mentioned.add(it.id) }
+        val text = when {
+            card?.kind == CardKind.AGREEMENT -> R.string.talk_voice_allow
+            card != null -> R.string.talk_voice_question
+            else -> {
+                val result = news ?: return
+                news = null
+                model.viewModelScope.launch(Dispatchers.IO) { runCatching { model.memoryStore.resultTold(result) } }
+                R.string.talk_voice_ready
+            }
+        }
+        dropDue()
+        session.thinking(spoken(LiveProtocol.MARK, string(text)))
+    }
+
     /** The answer of [messageId] is visible: its offer goes out when the voice is silent, at the latest [OFFER_SPEECH_WAIT_MS] later. */
     private fun answerVisible(messageId: String, answerSaidNow: Boolean) {
         val pending = due?.takeIf { it.messageId == messageId && !it.visible } ?: return
@@ -1135,7 +1174,7 @@ internal class LiveVoiceBridge(
         pending.afterSpeech = answerSaidNow
         if (answerSaidNow) model.viewModelScope.launch {
             delay(OFFER_SPEECH_WAIT_MS)
-            if (due === pending && pending.afterSpeech) { pending.afterSpeech = false; sendDue() }
+            if (due === pending && pending.afterSpeech) { pending.afterSpeech = false; mention(); sendDue() }
         }
         sendDue()
     }

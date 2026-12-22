@@ -1,0 +1,43 @@
+package com.alpha.assistant.ui
+
+import com.alpha.assistant.memory.*
+import kotlinx.coroutines.runBlocking
+import java.time.LocalDate
+import java.time.LocalTime
+import java.util.UUID
+
+/** Goals from the talk in the real store of a fixture, with synthetic results in place of the provider. Each goal needs its own area. */
+internal class GoalSeed(val store: MemoryStore, val account: MemoryRecipient) {
+    /** Undo of a goal prevents its first request for two minutes. */
+    private val start = System.currentTimeMillis() - 3 * 60_000
+    private val run = start + 2 * 60_000 + 1_000
+
+    init { store.connectedAccount = { account } }
+
+    fun agree(vararg areas: MemoryArea, at: Long = start - MemoryAgenda.DAY) = areas.forEach { store.agree(it, account, false, at) }
+    fun record(text: String, area: MemoryArea, type: RecordType = RecordType.FACT) = store.writeTalk(text, area, start, type)
+    fun goal(text: String, area: MemoryArea, day: LocalDate? = null, time: LocalTime? = null): AgentGoal =
+        store.startGoal(record(text, area, RecordType.GOAL), setOf(area), day, time, start)
+    fun now(goal: AgentGoal) = store.agentGoals().single { it.fact.id == goal.fact.id }
+
+    fun reserve(goal: AgentGoal, at: Long = run): Reservation =
+        checkNotNull(runBlocking { store.reserveRun(at) }).also { check(it.goal.fact.id == goal.fact.id); check(store.markSending(it)) }
+    fun complete(goal: AgentGoal, result: AgentResult, at: Long = run): AgentGoal {
+        check(store.completeRun(reserve(goal, at), result, at))
+        return now(goal)
+    }
+    fun fail(goal: AgentGoal, failure: RunFailure, at: Long = run) = store.failRun(reserve(goal, at), failure, at)
+
+    fun result(kind: ResultKind, title: String, why: String = "", sources: List<MemoryFact> = emptyList(), next: String = "Повторить подготовку",
+        question: String? = null, lesson: String? = null, afterDate: String? = null, urgent: Boolean = false,
+    ) = AgentResult(UUID.randomUUID().toString(), kind, title, why, sources.map { it.id }, BRIEF.takeIf { kind == ResultKind.SCREEN },
+        """{"asked":false,"note":""}""".takeIf { kind == ResultKind.SCREEN }, lesson, question, NextStep(NextStep.Kind.PREPARE, next), afterDate, urgent, run)
+
+    private companion object {
+        const val BRIEF = """{"type":"column","children":[
+            {"type":"text","text":"Сказать врачу","style":"title"},
+            {"type":"text","text":"Плохой сон две недели. Кофе после обеда. Нет боли и температуры."},
+            {"type":"checkbox","text":"Спросить про анализы","bind":"asked","action":"asked"},
+            {"type":"input","text":"Моя заметка","bind":"note","action":"note","maxLength":200}]}"""
+    }
+}

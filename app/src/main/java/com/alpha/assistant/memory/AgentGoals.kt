@@ -44,6 +44,8 @@ internal data class AgentGoal(
     val areas: Set<MemoryArea>, val day: LocalDate?, val time: LocalTime?, val wakeAt: Long?,
     val result: AgentResult?, val opened: Boolean, val lesson: LessonProgress?,
     val less: Boolean, val pausedByUser: Boolean,
+    /** The date passed, and the owner did not say how it was. */
+    val afterDate: Boolean,
 ) {
     override fun toString() = "AgentGoal($state)"
 }
@@ -62,7 +64,7 @@ internal data class Reservation(
     override fun toString() = "Reservation"
 }
 
-internal data class RunRecord(val at: Long, val areas: Set<MemoryArea>, val facts: Int, val outcome: String)
+internal data class RunRecord(val at: Long, val areas: Set<MemoryArea>, val facts: Int, val outcome: String, val goal: String?)
 
 private const val MINUTE = 60_000L
 /** In this time, Undo of a new goal or record prevents its transfer. */
@@ -276,14 +278,14 @@ private class Desk(val store: MemoryStore, val vault: VaultSession, val now: Lon
                 val json = JSONObject(vault.keys.open("agent-run:$id", rows.getBlob(1)).decodeToString())
                 val outcome = json.getString("outcome")
                 add(RunRecord(json.getLong("at"), json.getJSONArray("areas").items { MemoryArea.valueOf(getString(it)) }.toSet(),
-                    json.getInt("facts"), if (outcome == SENT && !alive(id)) RunFailure.UNKNOWN.name else outcome))
+                    json.getInt("facts"), if (outcome == SENT && !alive(id)) RunFailure.UNKNOWN.name else outcome, json.text("goal")))
             }
         }
     }
 
     /** The occurrence is the key of the row, so a second transfer of it is not possible. */
     fun sent(run: Reservation) {
-        val data = JSONObject().put("at", run.at).put("facts", run.facts.size).put("outcome", SENT)
+        val data = JSONObject().put("at", run.at).put("facts", run.facts.size).put("outcome", SENT).put("goal", run.goal.fact.id)
             .put("areas", JSONArray(run.goal.areas.filter { agreed(it) }.map { it.name }))
         vault.db.insertOrThrow("memory_agent_runs", null, ContentValues().apply {
             put("id", run.occurrence)
@@ -373,7 +375,7 @@ private class Desk(val store: MemoryStore, val vault: VaultSession, val now: Lon
             else -> ACTIVE to null
         }
         return AgentGoal(row.fact, state, reason, row.state.getString("occurrence"), row.areas, row.day, row.time, due(row),
-            row.result, row.opened, lesson(row), row.state.optBoolean("less"), row.paused)
+            row.result, row.opened, lesson(row), row.state.optBoolean("less"), row.paused, row.asksAfterDate(now))
     }
 
     /** A new version of a bundled lesson starts from its first step. */

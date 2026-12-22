@@ -172,10 +172,10 @@ class MemoryLifecycleWorkflowTest {
         assertNull(saved.details.commitment)
         val now = Instant.parse("2026-03-13T10:00:00Z").toEpochMilli()
         val suggested = store.edit(saved.id, saved.revision, saved.text, details = saved.details.copy(commitment = Commitment(now)))
-        assertTrue(MemoryAgenda.due(store.list(), now, ZoneId.of("UTC")).isEmpty())
+        assertTrue(store.notices(now, ZoneId.of("UTC")).isEmpty())
         val confirmed = MemoryDraft(suggested, acceptExtract = true).details(false, now)
         store.edit(suggested.id, suggested.revision, suggested.text, details = confirmed)
-        assertEquals(saved.id, MemoryAgenda.due(store.list(), now, ZoneId.of("UTC")).single().id)
+        assertEquals(saved.id, store.notices(now, ZoneId.of("UTC")).single().record)
         assertEquals(line, store.list().single().attachment?.text)
     }
 

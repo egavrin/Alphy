@@ -37,8 +37,8 @@ class MainActivity : AlphyActivity() {
     private fun receiveEntry(intent: Intent) {
         // Recents repeats the old intent. A launcher tap on a live task keeps its current screen.
         if (intent.isFromRecents() || intent.isPlainLauncher()) return
-        if (intent.action == com.alpha.assistant.memory.MemoryJobs.OPEN_AGENDA) {
-            model.openMemoryAgenda()
+        if (intent.action == com.alpha.assistant.memory.MemoryJobs.OPEN_RESULT) {
+            model.openGoalResult(intent.getStringExtra(com.alpha.assistant.memory.MemoryJobs.TOKEN).orEmpty())
             return
         }
         if (intent.action == Intent.ACTION_SEND) {

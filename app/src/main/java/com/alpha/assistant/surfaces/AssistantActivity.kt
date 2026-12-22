@@ -343,6 +343,7 @@ private fun CompactAssistant(
                 if (voiceCovers) LiveVoiceLayer(model, model.snapshot.selected,
                     compact = true, openTool = { id -> model.tools.select(id); openTool() }, openAutomation = openAutomation,
                     settings = providerSettings, onEnd = { model.endLiveVoice() }) { ContextRows() }
+                com.alpha.assistant.ui.TalkAreaPage(model)
             }
         }
     }
