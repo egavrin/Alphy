@@ -1,0 +1,10 @@
+<resources>
+    <string name="dated_step_follow_up">Здравствуйте. Хочу вернуться к этой договорённости.\n\n«%1$s»\n\nДавайте согласуем следующий шаг.</string>
+    <string name="dated_step_bill_terms">Проверить исходные условия</string>
+    <string name="dated_step_bill_amount">Проверить сумму и дату в оригинале</string>
+    <string name="dated_step_bill_record">Сохранить запись</string>
+    <string name="dated_step_bill_decide">Решить, что делать дальше</string>
+    <string name="dated_step_trip_route">Проверить маршрут и время</string>
+    <string name="dated_step_trip_documents">Проверить билеты и документы</string>
+    <string name="dated_step_trip_items">Составить список вещей</string>
+</resources>

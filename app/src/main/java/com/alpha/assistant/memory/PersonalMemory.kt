@@ -169,7 +169,7 @@ internal val MemoryArea.entityType: RecordType? get() = when (this) {
 internal val MemoryArea.types: List<RecordType> get() = when (this) {
     MemoryArea.ME -> listOf(RecordType.FACT, RecordType.PRIORITY, RecordType.PREFERENCE, RecordType.GOAL, RecordType.EVENT)
     MemoryArea.HEALTH -> listOf(RecordType.FACT, RecordType.OBSERVATION, RecordType.APPOINTMENT, RecordType.EVENT, RecordType.GOAL)
-    MemoryArea.PEOPLE -> listOf(RecordType.RELATIONSHIP, RecordType.EVENT, RecordType.FACT)
+    MemoryArea.PEOPLE -> listOf(RecordType.RELATIONSHIP, RecordType.EVENT, RecordType.FACT, RecordType.GOAL)
     MemoryArea.LEARNING -> listOf(RecordType.SKILL, RecordType.ASSESSMENT, RecordType.GOAL, RecordType.FACT)
     MemoryArea.WORK -> listOf(RecordType.PROJECT, RecordType.DECISION, RecordType.DEPENDENCY, RecordType.FACT, RecordType.GOAL)
     MemoryArea.FINANCES -> listOf(RecordType.FACT, RecordType.EXPENSE, RecordType.SUBSCRIPTION, RecordType.BILL, RecordType.BUDGET, RecordType.GOAL)

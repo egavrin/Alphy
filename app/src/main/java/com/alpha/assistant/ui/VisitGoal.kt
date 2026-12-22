@@ -36,6 +36,9 @@ internal fun goalArea(kind: GoalCapability) = when (kind) {
     GoalCapability.SLEEP -> R.string.sleep_area
     GoalCapability.BENCHMARK -> R.string.benchmark_area
     GoalCapability.COURSE -> R.string.cp_area
+    GoalCapability.PROMISE -> R.string.dated_ui_promise
+    GoalCapability.BILL -> R.string.dated_ui_bill
+    GoalCapability.TRIP -> R.string.dated_ui_trip
 }
 
 internal fun goalHint(kind: GoalCapability) = when (kind) {
@@ -44,6 +47,9 @@ internal fun goalHint(kind: GoalCapability) = when (kind) {
     GoalCapability.SLEEP -> R.string.sleep_hint
     GoalCapability.BENCHMARK -> R.string.benchmark_ui_hint
     GoalCapability.COURSE -> R.string.cp_hint
+    GoalCapability.PROMISE -> R.string.dated_ui_promise_hint
+    GoalCapability.BILL -> R.string.dated_ui_bill_hint
+    GoalCapability.TRIP -> R.string.dated_ui_trip_hint
 }
 
 internal fun healthTitle(view: GoalView) = if (view.capability == GoalCapability.VISIT) R.string.visit_title else R.string.sleep_title
@@ -65,9 +71,10 @@ internal fun healthWhy(view: GoalView): Int? = if (view.capability != GoalCapabi
 @Composable internal fun HealthCapture(desk: GoalDesk, composer: ComposerState, send: (String) -> Unit) {
     val idle = !composer.busy
     if (desk.editing == null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        GoalCapability.entries.forEach {
+        GoalCapability.entries.filterNot(DatedGoals::supports).forEach {
             FilterChip(desk.capability == it, { desk.select(it) }, { Text(stringResource(goalArea(it))) }, enabled = idle)
         }
+        DatedKinds(desk, idle)
     }
     Text(stringResource(when (desk.capability) {
         GoalCapability.LESSON -> R.string.goal_consent
@@ -75,14 +82,20 @@ internal fun healthWhy(view: GoalView): Int? = if (view.capability != GoalCapabi
         GoalCapability.SLEEP -> R.string.sleep_consent
         GoalCapability.BENCHMARK -> R.string.benchmark_ui_consent
         GoalCapability.COURSE -> R.string.cp_consent
+        GoalCapability.PROMISE -> R.string.dated_ui_promise_consent
+        GoalCapability.BILL -> R.string.dated_ui_bill_consent
+        GoalCapability.TRIP -> R.string.dated_ui_trip_consent
     }), style = AlphaStyle.small)
-    if (desk.capability != GoalCapability.VISIT) return
+    val visit = desk.capability == GoalCapability.VISIT
+    val dated = DatedGoals.supports(desk.capability)
+    if (!visit && !dated) return
     FlowRow {
         TextButton(onClick = { desk.day = LocalDate.now() }, enabled = idle) { Text(stringResource(R.string.visit_today)) }
         TextButton(onClick = { desk.day = LocalDate.now().plusDays(1) }, enabled = idle) { Text(stringResource(R.string.visit_tomorrow)) }
         TextButton(onClick = { desk.dating = true }, enabled = idle) { Text(stringResource(R.string.visit_choose)) }
     }
-    Text(desk.day?.let { stringResource(R.string.visit_day, goalDate(it)) } ?: stringResource(R.string.visit_need_day),
+    Text(desk.day?.let { stringResource(if (dated) R.string.dated_ui_day else R.string.visit_day, goalDate(it)) }
+        ?: stringResource(if (dated) R.string.dated_ui_need_day else R.string.visit_need_day),
         Modifier.then(PoliteLiveRegion), style = AlphaStyle.small)
     if (desk.dating) {
         val activity = LocalActivity.current as android.app.Activity
@@ -100,7 +113,7 @@ internal fun healthWhy(view: GoalView): Int? = if (view.capability != GoalCapabi
             }
         }
     }
-    if (desk.editing != null) return
+    if (!visit || desk.editing != null) return
     if (desk.reading) Text(stringResource(R.string.visit_reading), style = AlphaStyle.small)
     if (desk.fileFailed) Text(stringResource(R.string.visit_failed), Modifier.then(PoliteLiveRegion), style = AlphaStyle.small)
     desk.file?.let { Text(it.selected.name, style = AlphaStyle.label) }

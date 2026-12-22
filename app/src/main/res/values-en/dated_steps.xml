@@ -1,0 +1,10 @@
+<resources>
+    <string name="dated_step_follow_up">Hello. I would like to follow up on this.\n\n“%1$s”\n\nCan we agree on the next step?</string>
+    <string name="dated_step_bill_terms">Check the original terms</string>
+    <string name="dated_step_bill_amount">Check the amount and date in the original</string>
+    <string name="dated_step_bill_record">Keep a record</string>
+    <string name="dated_step_bill_decide">Decide what to do next</string>
+    <string name="dated_step_trip_route">Check the route and times</string>
+    <string name="dated_step_trip_documents">Check tickets and documents</string>
+    <string name="dated_step_trip_items">List what to pack</string>
+</resources>
