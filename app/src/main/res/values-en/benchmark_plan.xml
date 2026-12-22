@@ -1,0 +1,29 @@
+<resources>
+    <string-array name="bp_code">
+        <item>Local AI code review test</item>
+        <item>Give each reviewer the same rule and change. Ask “Which input breaks the rule after this change? If there is none, say so.” Keep the answers below hidden.</item>
+        <item>Case 1 · Subtract 10 from totals of 100 or more. Change total &gt;= 100 to total &gt; 100. At 100 the new rule gives 100 instead of 90. Look for the missed discount.</item>
+        <item>Case 2 · Multiply unit price by quantity. Change price × qty to price + qty. For 20 and 3, the new result is 23 instead of 60. Look for the wrong operator.</item>
+        <item>Control · Change total &gt;= 100 to 100 &lt;= total. The rule still works. A reported defect here is a false alarm.</item>
+        <item>Use the same device, settings and prompt. Try each case five times per option, in a fresh session each time. Alternate which option goes first.</item>
+        <item>Record seconds to the full answer and whether it is correct. Compare the median time, defects found in 10 attempts and false alarms in 5 control runs.</item>
+    </string-array>
+    <string-array name="bp_generic">
+        <item>Comparison test plan</item>
+        <item>Case 1 · Choose a typical task from your goal. Write down what success looks like before you test either option.</item>
+        <item>Case 2 · Use a harder example at the limit of one rule. Write down the expected result and one failure to watch for.</item>
+        <item>Control · Choose a known good example. Count a rejection of this example as a false alarm.</item>
+        <item>Give both options the same inputs and instructions. Keep the conditions fixed. Repeat each case five times, alternating the order.</item>
+        <item>Record the time and outcome of each attempt. Compare median time, correct outcomes in 10 task runs and false alarms in 5 control runs.</item>
+    </string-array>
+    <string name="bp_results">Run status</string>
+    <string name="bp_tracker">Set up the comparison</string>
+    <string name="bp_baseline_status">Baseline · Not run</string>
+    <string name="bp_candidate_status">Candidate · Not run</string>
+    <string name="bp_unmeasured">No verified timing or accuracy data yet.</string>
+    <string name="bp_baseline_name">Baseline name</string>
+    <string name="bp_candidate_name">Candidate name</string>
+    <string name="bp_inputs_ready">I will use the same inputs for both</string>
+    <string name="bp_criteria_ready">I will judge both by the agreed criteria</string>
+    <string name="bp_notes">Personal notes</string>
+</resources>
