@@ -4,10 +4,12 @@ import android.content.ContentValues
 import android.content.Context
 import androidx.core.content.edit
 import com.alpha.assistant.memory.GoalAction.*
+import com.alpha.assistant.memory.GoalCapability.*
 import com.alpha.assistant.memory.GoalStatus.*
 import com.alpha.assistant.store.MyMap
 import com.alpha.assistant.store.Subject
 import java.io.File
+import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,59 +19,70 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal enum class GoalStatus { PENDING, READY, PAUSED, BLOCKED, DONE, STOPPED, DISMISSED, FAILED }
-internal enum class GoalAction { PAUSE, RESUME, STOP, EDIT, DISMISS, LESS, ANSWER, NEXT }
+internal enum class GoalAction { PAUSE, RESUME, STOP, EDIT, DISMISS, LESS, ANSWER, NEXT, LOG }
 
 internal data class GoalView(
     val fact: MemoryFact, val token: String, val status: GoalStatus, val artifact: String?, val lesson: GoalLessonPlan?,
     val cursor: Int, val feedback: String?, val correct: Boolean, val review: Boolean, val completedAt: Long?,
-    val due: Long, val less: Boolean,
+    val due: Long, val less: Boolean, val capability: GoalCapability, val day: LocalDate?, val health: GoalHealth?,
 ) {
     override fun toString() = "GoalView($status)"
 }
 
 /** Only a trusted local action can create a grant. No generated action can select a capability. */
 internal enum class GoalCapability(
-    val area: MemoryArea, val input: String, val output: String,
+    val area: MemoryArea, val input: String, val output: String, val purpose: LocalPurpose,
     val local: Boolean = true, val cloud: Boolean = false,
     val foreground: Boolean = true, val background: Boolean = true,
     val approval: String = "EXPLICIT_GOAL",
 ) {
-    LESSON(MemoryArea.LEARNING, "GOAL_AND_BUNDLED_PACK", "LESSON_AND_PROGRESS"),
+    LESSON(MemoryArea.LEARNING, "GOAL_AND_BUNDLED_PACK", "LESSON_AND_PROGRESS", LocalPurpose.FOLLOW_UP),
+    VISIT(MemoryArea.HEALTH, "GOAL_AND_SELECTED_FILE", "VISIT_BRIEF", LocalPurpose.VIEW),
+    SLEEP(MemoryArea.HEALTH, "GOAL_AND_SLEEP_NOTES", "SLEEP_JOURNAL", LocalPurpose.VIEW),
 }
 
 private const val POLICY = "owner-local-v1"
-private val capability = GoalCapability.LESSON
 private val enableLock = Any()
 private const val SOON = 12_000L
 private val LEASE = 7 * MemoryAgenda.DAY
 private val openStatuses = setOf(PENDING, READY, PAUSED, BLOCKED, FAILED)
-private val browse = MemoryAccess(SELF, setOf(capability.area))
-private val followUp = browse.copy(purpose = LocalPurpose.FOLLOW_UP)
+private val GoalCapability.browse get() = MemoryAccess(SELF, setOf(area))
+private val GoalCapability.access get() = browse.copy(purpose = purpose)
 private val updates = MutableStateFlow(0L)
 internal val goalUpdates: StateFlow<Long> = updates.asStateFlow()
 
 /** Only these facts can grant work. A ledger row from saveGoal is also necessary. */
-private fun MemoryFact.granted(): Boolean = followUp.permits(this) &&
+private fun MemoryFact.granted(capability: GoalCapability): Boolean = capability.access.permits(this) &&
     details.type == RecordType.GOAL && details.privateHistory && details.origin == Origin.STATEMENT &&
+    details.confirmed && !details.inferred && details.processing == Processing.READY &&
     details.disclosure == Disclosure.LOCAL_ONLY && details.validAt(System.currentTimeMillis()) &&
     source == MemorySource.EXPLICIT_SAVE_COMMAND && attachment == null
 
+private fun VaultSession.goalSource(id: String, state: JSONObject) =
+    scopedFact(id, state.capability.access, state.getLong("revision"))?.takeIf { it.granted(state.capability) }
+
 private fun VaultSession.authorized(id: String, state: JSONObject): MemoryFact? =
-    scopedFact(id, followUp, state.getLong("revision"))?.takeIf { it.granted() }
+    goalSource(id, state)?.takeIf { !state.has("documentId") || HealthGoals.source(this, state) != null }
 
 private val JSONObject.status get() = GoalStatus.valueOf(getString("status"))
+private val JSONObject.capability get() = GoalCapability.valueOf(getString("capability"))
 private fun JSONObject.str(name: String): String? = if (has(name)) getString(name) else null
 private fun JSONObject.move(status: GoalStatus): JSONObject {
     if (status in setOf(PENDING, DONE) && has("completedArtifact")) put("artifact", getString("completedArtifact"))
     else remove("artifact")
     remove("expires")
+    // A withdrawn brief keeps no copy of file text. The job writes it again for a live file.
+    listOf("excerpt", "page", "questions").forEach { remove(it) }
     return put("status", status.name)
 }
 private fun JSONObject.lesson(context: Context) = str("subject")?.let {
     runCatching { loadGoalLesson(context, it, getString("language"), getString("hash")) }.getOrNull()
 }
+private fun JSONObject.awaitsFollowUp() = capability == SLEEP && !optBoolean("followUp")
+private fun JSONObject.earlyCheckIn(now: Long) =
+    capability == SLEEP && optBoolean("followUp") && now < HealthGoals.checkInAt(this)
 private fun reviewDelay(less: Boolean) = MemoryAgenda.DAY * if (less) 7 else 3
-private fun freshGoal(id: String, revision: Long, now: Long, less: Boolean) = JSONObject()
+private fun freshGoal(id: String, capability: GoalCapability, revision: Long, now: Long, less: Boolean) = JSONObject()
     .put("policy", POLICY).put("owner", SELF).put("domain", capability.area.name)
     .put("capability", capability.name).put("read", capability.input).put("write", capability.output)
     .put("approval", capability.approval).put("trigger", "DUE").put("delivery", "IN_APP")
@@ -87,10 +100,12 @@ private fun VaultSession.goalBytes(id: String) =
 
 private fun VaultSession.goal(id: String) = goalBytes(id)?.let { bytes ->
     JSONObject(bytes.decodeToString()).also {
+        val capability = it.capability
         check(it.getString("source") == id && it.getString("owner") == SELF && it.getString("policy") == POLICY &&
-            it.getString("capability") == capability.name && it.getString("domain") == capability.area.name &&
+            it.getString("domain") == capability.area.name &&
             it.getString("read") == capability.input && it.getString("write") == capability.output &&
-            it.getString("delivery") == "IN_APP" && it.getString("approval") == capability.approval)
+            it.getString("delivery") == "IN_APP" && it.getString("approval") == capability.approval &&
+            (capability == VISIT || !it.has("documentId")))
     }
 }
 
@@ -100,14 +115,26 @@ private fun JSONObject.record(event: String) {
     while (receipts.length() >= 12) receipts.remove(0)
     val receipt = JSONObject().put("event", event).put("at", System.currentTimeMillis())
     for (field in listOf("occurrence", "trigger", "due", "source", "revision", "policy", "owner",
-        "capability", "consentedAt", "approval", "status", "artifact", "hash", "completedAt")) {
+        "capability", "consentedAt", "approval", "status", "artifact", "hash", "completedAt",
+        "domain", "day", "zone", "documentId", "documentRevision", "expires", "followUp")) {
         if (has(field)) receipt.put(field, get(field))
+    }
+    // A check-in is a separate occurrence on the same journal, even after a restart or clock change.
+    if (capability == SLEEP && optBoolean("followUp")) {
+        receipt.put("trigger", "FOLLOW_UP").put("occurrence", getString("occurrence") + ":follow-up")
+    }
+    if (event == "ready" || event == "follow-up") {
+        val repeated = (0 until receipts.length()).any { i ->
+            val past = receipts.getJSONObject(i)
+            past.optString("event") == event && past.optString("occurrence") == receipt.getString("occurrence")
+        }
+        if (repeated) receipt.put("event", "restored")
     }
     put("receipts", receipts.put(receipt))
 }
 
 private fun VaultSession.putGoal(id: String, state: JSONObject, event: String) {
-    if (event != ANSWER.name && event != NEXT.name) state.record(event)
+    if (event != ANSWER.name && event != NEXT.name && event != LOG.name) state.record(event)
     val data = state.put("token", UUID.randomUUID().toString()).toString().toByteArray()
     val row = ContentValues().apply {
         put("id", id)
@@ -124,11 +151,20 @@ private fun VaultSession.refresh(
 ): Boolean {
     val status = state.status
     val now = System.currentTimeMillis()
+    val health = state.capability != LESSON
     val next = when {
         status !in setOf(PENDING, READY, PAUSED, FAILED, DONE) -> return false
+        health && HealthGoals.ended(state, now) -> STOPPED
         fact == null || fact.revision != state.getLong("revision") -> BLOCKED
         status != PENDING && status != READY -> return false
-        state.targetFinished(stars) -> DISMISSED
+        !health && state.targetFinished(stars) -> DISMISSED
+        status == READY && now < state.getLong("due") -> PENDING
+        status == READY && state.earlyCheckIn(now) -> {
+            state.put("followUp", false).put("expires", HealthGoals.checkInAt(state))
+            putGoal(id, state, "check-in-withheld")
+            return true
+        }
+        health -> return false
         status == PENDING && now > state.getLong("due") + LEASE -> if (state.has("completedAt")) DONE else STOPPED
         status != READY -> return false
         now >= state.getLong("expires") -> if (state.has("completedAt")) DONE else STOPPED
@@ -139,17 +175,19 @@ private fun VaultSession.refresh(
     return true
 }
 
-private fun JSONObject.view(context: Context, fact: MemoryFact, current: Boolean): GoalView {
+private fun JSONObject.view(context: Context, fact: MemoryFact, current: Boolean, file: MemoryFact?): GoalView {
     val ready = status == READY
     // A completed lesson stays readable while the approved revision is current.
     val kept = current && has("completedAt") && (status == PENDING || status == DONE)
-    val lesson = if (ready || kept) lesson(context) else null
+    val lesson = if (capability == LESSON && (ready || kept)) lesson(context) else null
     val cursor = optInt("cursor")
     val answer = if (ready) optInt("answer") else 0
     val step = lesson?.steps?.getOrNull(cursor)
     val feedback = when (answer) { 1 -> step?.hint; 2 -> step?.explanation; else -> null }
     return GoalView(fact, getString("token"), status, str("artifact"), lesson, cursor, feedback, answer == 2,
-        optBoolean("review"), str("completedAt")?.toLong(), getLong("due"), optBoolean("less"))
+        optBoolean("review"), str("completedAt")?.toLong(), getLong("due"), optBoolean("less"), capability,
+        str("day")?.let(LocalDate::parse),
+        if (ready && current && capability != LESSON) HealthGoals.result(this, file) else null)
 }
 
 private fun MemoryStore.goalMap(): MyMap {
@@ -161,6 +199,8 @@ private fun MemoryStore.completedSubjects() = goalMap().stars().mapTo(mutableSet
 
 internal fun MemoryStore.goalsEnabled(): Boolean = actionSession != null && preferences.getBoolean("goals", false)
 
+/** The synchronous commit result is necessary here. The AndroidX edit extension discards it. */
+@android.annotation.SuppressLint("UseKtx")
 internal fun MemoryStore.setGoalsEnabled(enabled: Boolean) {
     val session = requireNotNull(actionSession)
     synchronized(enableLock) {
@@ -186,23 +226,38 @@ internal fun MemoryStore.setGoalsEnabled(enabled: Boolean) {
     MemoryJobs.planGoals(this)
 }
 
-internal fun MemoryStore.saveGoal(text: String) {
+internal fun MemoryStore.saveGoal(
+    text: String, capability: GoalCapability = LESSON, day: LocalDate? = null, document: VisitSource? = null,
+) {
     val session = requireNotNull(actionSession)
     val words = text.trim()
     require(words.isNotEmpty() && words.length <= 500)
+    require((capability == VISIT) == (day != null) && (capability == VISIT || document == null))
     transaction {
         check(actionSession == session && goalsEnabled())
-        val open = goalIds().mapNotNull { id -> goal(id)?.takeIf { it.status in openStatuses } }
-        if (open.none { authorized(it.getString("source"), it)?.text == words }) {
+        val now = System.currentTimeMillis()
+        val file = document?.let { HealthGoals.capture(this@saveGoal, it) }
+        val open = goalIds().mapNotNull { id ->
+            goal(id)?.takeIf { it.status in openStatuses && (it.capability == LESSON || !HealthGoals.ended(it, now)) }
+        }
+        if (open.none {
+                it.capability == capability && (day == null || it.str("day") == day.toString()) &&
+                    it.str("documentId") == file?.id && authorized(it.getString("source"), it)?.text == words
+            }) {
             require(open.size < 16)
-            val now = System.currentTimeMillis()
-            val details = MemoryDetails(area = MemoryArea.LEARNING, type = RecordType.GOAL, origin = Origin.STATEMENT,
+            val details = MemoryDetails(area = capability.area, type = RecordType.GOAL, origin = Origin.STATEMENT,
                 disclosure = Disclosure.LOCAL_ONLY, confirmed = true, privateHistory = true)
             val fact = write(MemoryFact(UUID.randomUUID().toString(), words, MemorySource.EXPLICIT_SAVE_COMMAND, 1L,
                 now, details.kind, details = details), true)
             keepOnDevice(fact)
-            putGoal(fact.id, freshGoal(fact.id, fact.revision, now, false), "granted")
+            val state = freshGoal(fact.id, capability, fact.revision, now, false)
+            if (capability != LESSON) {
+                HealthGoals.setup(state, day, file, now)
+                check(!HealthGoals.ended(state, now) && authorized(fact.id, state) != null)
+            }
+            putGoal(fact.id, state, "granted")
         }
+        check(actionSession == session && goalsEnabled())
     }
     updates.update { it + 1 }
     MemoryJobs.planGoals(this)
@@ -218,11 +273,14 @@ internal fun MemoryStore.goalViews(): List<GoalView> {
         val stars = completedSubjects()
         goalIds().mapNotNull { id ->
             val state = goal(id) ?: return@mapNotNull null
-            val fact = scopedFact(id, browse) ?: return@mapNotNull null
-            val current = fact.takeIf { it.granted() && it.revision == state.getLong("revision") }
+            val original = goalSource(id, state)
+            val file = if (original != null && state.has("documentId") && state.status in openStatuses)
+                HealthGoals.source(this, state) else null
+            val current = original?.takeIf { !state.has("documentId") || file != null }
             if (refresh(app, id, state, current, stars)) changed = true
             if (state.has("completedAt") && current != null) finished.add(state.getString("subject"))
-            state.view(app, fact, current != null)
+            val fact = original ?: scopedFact(id, state.capability.browse) ?: return@mapNotNull null
+            state.view(app, fact, current != null, file)
         }
     }
     if (session != actionSession || !goalsEnabled()) return emptyList()
@@ -234,25 +292,34 @@ internal fun MemoryStore.goalViews(): List<GoalView> {
         MemoryJobs.planGoals(this)
     }
     return views.sortedWith(compareBy<GoalView> { it.status != READY }.thenBy { it.status !in openStatuses }
+        .thenBy { it.less }
+        .thenBy { if (it.status == READY && it.capability == VISIT) it.day else LocalDate.MAX }
+        .thenByDescending { it.health?.followUp == true }
+        .thenByDescending { it.status == READY && (it.cursor > 0 || it.feedback != null) }
         .thenByDescending { it.fact.savedAt })
 }
 
-internal fun MemoryStore.changeGoal(view: GoalView, action: GoalAction, value: String = "") {
+internal fun MemoryStore.changeGoal(view: GoalView, action: GoalAction, value: String = "", day: LocalDate? = null) {
     val session = requireNotNull(actionSession)
     val id = view.fact.id
     transaction {
         check(actionSession == session)
         val state = requireNotNull(goal(id))
-        val fact = requireNotNull(scopedFact(id, browse, view.fact.revision))
+        val capability = state.capability
+        val fact = requireNotNull(scopedFact(id, capability.browse, view.fact.revision))
         check(state.getString("token") == view.token && state.str("artifact") == view.artifact &&
-            fact.revision == view.fact.revision)
+            fact.revision == view.fact.revision && capability == view.capability)
         check(goalsEnabled())
-        val live = fact.granted()
+        val health = capability != LESSON
+        val file = if (health) HealthGoals.source(this, state) else null
+        val live = fact.granted(capability) && (!state.has("documentId") || file != null)
         val status = state.status
         val now = System.currentTimeMillis()
-        if (action == RESUME || action == ANSWER || action == NEXT) {
+        require(day == null || action == LOG || action == EDIT)
+        if (action == RESUME || action == ANSWER || action == NEXT || action == LOG) {
             check(capability.foreground && live && fact.revision == state.getLong("revision"))
-            check(!state.targetFinished(completedSubjects()))
+            if (action != RESUME) check(now >= state.getLong("due") && !state.earlyCheckIn(now))
+            check(if (health) !HealthGoals.ended(state, now) else !state.targetFinished(completedSubjects()))
         }
         var event = action.name
         var next = state
@@ -263,7 +330,9 @@ internal fun MemoryStore.changeGoal(view: GoalView, action: GoalAction, value: S
             LESS -> {
                 val less = !state.optBoolean("less")
                 state.put("less", less)
-                if (state.has("completedAt")) state.put("due", state.getLong("completedAt") + reviewDelay(less))
+                // A published review stays open. Only a waiting review moves to the new time.
+                if (state.has("completedAt") && status != READY)
+                    state.put("due", state.getLong("completedAt") + reviewDelay(less))
             }
             RESUME -> {
                 check(status != PENDING && status != READY && status != DONE)
@@ -273,20 +342,30 @@ internal fun MemoryStore.changeGoal(view: GoalView, action: GoalAction, value: S
                     state.remove("subject")
                     state.put("cursor", 0).put("answer", 0)
                 }
-                state.move(PENDING).put("due", if (review) maxOf(state.getLong("due"), now + SOON) else now + SOON)
+                state.move(PENDING).put("due", if (health || review) maxOf(state.getLong("due"), now + SOON) else now + SOON)
             }
             EDIT -> {
                 val words = value.trim()
                 require(words.isNotEmpty() && words.length <= 500)
+                require((capability == VISIT) == (day != null))
                 check(live)
                 val edited = write(fact.copy(text = words, revision = Math.incrementExact(fact.revision),
                     details = fact.details.copy(editedAt = now)), false)
                 keepOnDevice(edited)
-                next = freshGoal(id, edited.revision, now, state.optBoolean("less"))
+                next = freshGoal(id, capability, edited.revision, now, state.optBoolean("less"))
                     .put("receipts", state.optJSONArray("receipts"))
+                if (health) {
+                    HealthGoals.setup(next, day, file, now, state)
+                    check(!HealthGoals.ended(next, now) && authorized(id, next) != null)
+                }
+            }
+            LOG -> {
+                check(capability == SLEEP && status == READY && state.has("artifact"))
+                check(state.awaitsFollowUp() || now < state.getLong("expires"))
+                HealthGoals.log(state, requireNotNull(day), value, now)
             }
             ANSWER, NEXT -> {
-                check(status == READY && now < state.getLong("expires"))
+                check(!health && status == READY && now < state.getLong("expires"))
                 val lesson = requireNotNull(state.lesson(app))
                 val cursor = state.optInt("cursor")
                 val step = lesson.steps[cursor]
@@ -334,18 +413,37 @@ internal fun MemoryStore.prepareGoals() {
         val now = System.currentTimeMillis()
         val due = states.filter { (_, state) ->
             state.status == PENDING && state.getLong("due") <= now ||
-                state.status == READY && state.getLong("expires") <= now
+                state.status == READY && (state.getLong("expires") <= now || now < state.getLong("due") ||
+                    state.earlyCheckIn(now)) ||
+                state.status in setOf(PENDING, READY) && state.capability != LESSON && HealthGoals.ended(state, now)
         }
         // Unchanged wakes do not fetch goal text, load a pack or produce a new artifact.
         val reserved = states.filter { it.second.status == READY }.mapNotNullTo(mutableSetOf()) { it.second.str("subject") }
-        due.sortedWith(compareByDescending<Pair<String, JSONObject>> {
-            it.second.optInt("cursor") > 0 || it.second.optBoolean("review")
-        }.thenByDescending { it.second.getLong("due") }).take(4).forEach { (id, state) ->
+        due.sortedWith(compareByDescending<Pair<String, JSONObject>> { it.second.capability == VISIT }
+            .thenBy { pair -> pair.second.takeIf { it.capability == VISIT }?.str("day").orEmpty() }
+            .thenByDescending {
+                it.second.optInt("cursor") > 0 || it.second.status == READY && it.second.capability == SLEEP
+            }.thenByDescending { it.second.optBoolean("review") }
+            .thenByDescending { it.second.getLong("due") }).take(4).forEach { (id, state) ->
             val fact = authorized(id, state)
             changed = true
             if (refresh(app, id, state, fact, done)) return@forEach
-            if (state.status != PENDING || fact == null) return@forEach
+            val capability = state.capability
+            val checkIn = state.status == READY && state.awaitsFollowUp() && state.getLong("expires") <= now
+            if (state.status != PENDING && !checkIn || fact == null) return@forEach
             check(session == actionSession && goalsEnabled() && capability.local && capability.background && !capability.cloud)
+            if (capability != LESSON) {
+                val file = if (state.has("documentId")) requireNotNull(HealthGoals.source(this, state)) else null
+                if (!checkIn) state.move(READY)
+                    .put("artifact", keys.bucket("artifact:$id:${state.getString("occurrence")}"))
+                HealthGoals.prepare(state, app, now, file)
+                check(authorized(id, state) != null && session == actionSession && goalsEnabled())
+                val publishAt = System.currentTimeMillis()
+                check(publishAt >= state.getLong("due") && publishAt < state.getLong("expires") && !state.earlyCheckIn(publishAt))
+                putGoal(id, state, if (state.optBoolean("followUp")) "follow-up" else "ready")
+                published++
+                return@forEach
+            }
             val lesson = if (state.has("subject")) state.lesson(app)
                 else runCatching { chooseGoalLesson(app, fact.text, done) }.getOrNull()
             if (lesson == null) state.move(BLOCKED)
@@ -353,6 +451,7 @@ internal fun MemoryStore.prepareGoals() {
                 !reserved.add(lesson.subject)) state.move(DISMISSED)
             else {
                 check(authorized(id, state) != null && session == actionSession && goalsEnabled())
+                check(System.currentTimeMillis() in state.getLong("due")..now + LEASE)
                 state.move(READY).put("subject", lesson.subject).put("language", lesson.language)
                     .put("hash", lesson.hash).put("expires", now + LEASE)
                     .put("artifact", keys.bucket("artifact:$id:${state.getString("occurrence")}"))

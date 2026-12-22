@@ -150,6 +150,32 @@ class ProactiveRecoveryWorkflowTest {
         }
     }
 
+    @Test fun aBackwardClockCorrectionWithdrawsReadyWorkUntilItIsDueAgain() {
+        val early = open { start() }
+        open {
+            // Moving this one persisted due time forward simulates the same ordering as a clock correction.
+            due(early.fact.id, -MemoryAgenda.DAY)
+            assertTrue(runCatching { changeGoal(early, GoalAction.NEXT) }.isFailure)
+            prepareGoals()
+            val withheld = goalViews().single()
+            assertEquals(GoalStatus.PENDING, withheld.status)
+            assertNull(withheld.artifact)
+            assertNull(withheld.lesson)
+            assertTrue(checkNotNull(nextGoalDelay()) > MemoryAgenda.DAY / 2)
+            assertEquals(0, withheld.cursor)
+        }
+        open {
+            due(early.fact.id)
+            prepareGoals()
+            val ready = goalViews().single()
+            assertEquals(GoalStatus.READY, ready.status)
+            assertEquals(early.artifact, ready.artifact)
+            assertNotEquals(early.token, ready.token)
+            assertTrue(runCatching { changeGoal(early, GoalAction.NEXT) }.isFailure)
+            assertTrue(map.stars().isEmpty())
+        }
+    }
+
     @Test fun theLaterReviewIsSeparateAndCannotAwardAnotherCompletion() {
         fun finish() = open {
             repeat(3) { index ->
@@ -185,6 +211,11 @@ class ProactiveRecoveryWorkflowTest {
             val review = goalViews().single()
             assertTrue(review.review)
             assertNotEquals(first.artifact, review.artifact)
+            changeGoal(review, GoalAction.LESS)
+            val openReview = goalViews().single()
+            assertEquals(GoalStatus.READY, openReview.status)
+            assertEquals(review.artifact, openReview.artifact)
+            assertEquals(review.due, openReview.due)
             first.completedAt
         }
         finish()

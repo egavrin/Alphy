@@ -105,9 +105,10 @@ private fun MemoryFact.portable(): MemoryFact = copy(
 
 private fun MemoryFact.versionHash() = portable().archiveRow().toString().toByteArray().digest().base64()
 
-/** Proactive commitments stay on this device. A link grants no transfer of them. */
+/** Private proactive statements and files stay on this device, also after reclassification. */
 private val MemoryFact.localCommitment get() = details.privateHistory &&
-    (details.type == RecordType.GOAL || details.type == RecordType.APPOINTMENT)
+    (details.type == RecordType.GOAL || details.type == RecordType.APPOINTMENT || hasOriginal || attachment != null ||
+        details.origin == Origin.STATEMENT || details.origin == Origin.DOCUMENT)
 
 /** A full snapshot can cross a lost file. Explicit withdrawals apply only to records known on this link. */
 internal fun MemoryStore.sendChanges(id: String): ByteArray = transaction {

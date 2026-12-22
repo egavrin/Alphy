@@ -1,0 +1,5 @@
+<resources>
+    <string name="visit_question_note">What would be most useful to discuss at this visit?</string>
+    <string name="visit_question_document">Which information in the document I selected should we look at together?</string>
+    <string name="visit_question_clarify">What should I clarify before this visit ends?</string>
+</resources>

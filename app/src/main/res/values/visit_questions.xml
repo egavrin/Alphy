@@ -1,0 +1,5 @@
+<resources>
+    <string name="visit_question_note">Что будет полезнее всего обсудить на этом приёме?</string>
+    <string name="visit_question_document">Какие сведения из выбранного мной документа нам стоит посмотреть вместе?</string>
+    <string name="visit_question_clarify">Что мне стоит уточнить до окончания приёма?</string>
+</resources>
