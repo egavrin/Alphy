@@ -65,6 +65,6 @@ The key of the provider stays in `SecureKeyStore`. The job reads it at the start
 | `cloud.AgentRunWorkflowTest`, `memory.GoalLifeCycleWorkflowTest`, `memory.AreaAgreementWorkflowTest` | The request body, refused answers, no double request, and the life of a goal |
 | `tools/proactive/job_check.sh` | Android starts the job with no process of the app, with and without a network. The cases `budget` and `defects` do the complete path of a mini-app: leave, the end of the process, the job, open, change, and open again with no network. The case `killed` is the control with a force stop |
 | `memory.MemoryScheduleDeviceTest` | A real alarm of Android brings a reminder at its named time |
-| `cloud.LiveTalkReaderCheckTest`, `cloud.LiveAgentRunCheckTest`, `cloud.LiveHealthCheckTest`, `ui.LiveSpokenGoalTest` | Paid checks of the real model with synthetic data, also with recorded speech in both voice engines and with one real job of Android. `tools/compose_acceptance/run.py live-check` starts them. |
+| `cloud.LiveTalkReaderCheckTest`, `cloud.LiveAgentRunCheckTest`, `cloud.LiveHealthCheckTest`, `ui.LiveSpokenGoalTest` | Paid checks of the real model with synthetic data, also with recorded speech in both voice engines and with one real job of Android. `tools/compose_acceptance/run.py live-check` starts them. `LiveAgentRunCheckTest#apps` runs only the two goals that need a mini-app, with 20 requests at most. |
 
 Not in stage 1: a public search for a goal, files and connector data in the background, and a weekly review of the new goals.

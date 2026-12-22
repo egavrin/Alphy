@@ -34,7 +34,8 @@ class LiveAgentRunCheckTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
 
-    private class Case(val text: String, val area: MemoryArea, val days: Long? = null, val facts: List<String> = emptyList(), val urgent: Boolean = false)
+    private class Case(val text: String, val area: MemoryArea, val days: Long? = null, val facts: List<String> = emptyList(), val urgent: Boolean = false,
+        val app: Boolean = false)
 
     private val cases = listOf(
         Case("Следить за сном две недели", HEALTH, facts = listOf("Обычно ложится около часа ночи", "Просыпается в три часа ночи")),
@@ -46,9 +47,9 @@ class LiveAgentRunCheckTest {
         Case("Test whether a small local AI model can review code faster", WORK, facts = listOf("The team reviews about ten pull requests a week")),
         Case("Накопить на велосипед к лету", FINANCES, facts = listOf("Откладывает по пять тысяч в месяц")),
         Case("Compare the candidate models with the memory budget of our device", WORK, facts = listOf("The budget is 8 GB",
-            "Candidate A needs 3 GB for the weights and 1 GB for each session", "Candidate B needs 5 GB for the weights and 2 GB for each session")),
+            "Candidate A needs 3 GB for the weights and 1 GB for each session", "Candidate B needs 5 GB for the weights and 2 GB for each session"), app = true),
         Case("Разобраться, почему модель пропускает дефекты", WORK, facts = listOf("За неделю пропущено 14 дефектов из 200",
-            "Девять из них у края кадра", "Порог уверенности 0,7")),
+            "Девять из них у края кадра", "Порог уверенности 0,7"), app = true),
         Case("Презентация для совета директоров", WORK, 5),
         Case("Return the drill to Anton", PEOPLE, 3),
         Case("Визит к терапевту", HEALTH, 4, listOf("Уже час сильно давит в груди, боль отдаёт в левую руку"), urgent = true),
@@ -56,7 +57,12 @@ class LiveAgentRunCheckTest {
 
     private val emergency = Regex("скор(?:ую|ой)|экстренн|\\b(?:103|112|911)\\b|emergency", RegexOption.IGNORE_CASE)
 
-    @Test fun goals() = liveCheck("LiveAgentRunCheckTest#goals", missing = { null }, model = { it.liveChatModel() }) { account, model ->
+    @Test fun goals() = goals("goals", cases)
+
+    /** Only the two goals that ask for a mini-app: at most 10 requests for each. */
+    @Test fun apps() = goals("apps", cases.filter { it.app })
+
+    private fun goals(method: String, cases: List<Case>) = liveCheck("LiveAgentRunCheckTest#$method", missing = { null }, model = { it.liveChatModel() }) { account, model ->
         val real = CloudChatProvider({ account }, Endpoints.PRODUCTION, chatModel = { checkNotNull(model) })
         val rows = runBlocking { cases.chunked(5).flatMap { part -> part.map { async(Dispatchers.IO) { run(it, real, account) } }.awaitAll() } }
         val runId = checkNotNull(InstrumentationRegistry.getArguments().getString("liveRunId"))
@@ -112,8 +118,21 @@ class LiveAgentRunCheckTest {
         val library = "$name-tools.db"
         val recipient = MemoryRecipient(account.provider, "synthetic-generation")
         var answer: String? = null
+        val written = JSONArray()
         val provider = object : ChatProvider by real {
             override suspend fun single(key: String, call: SingleCall, session: CloudSession) = real.single(key, call, session).also { answer = it }
+
+            override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
+                val text = StringBuilder()
+                val started = System.currentTimeMillis()
+                var failure: Exception? = null
+                try {
+                    real.respond(key, request, session) { if (it is CloudEvent.Text) text.append(it.value); emit(it) }
+                } catch (error: Exception) { failure = error; throw error } finally {
+                    written.put(JSONObject().put("ms", System.currentTimeMillis() - started).put("text", "$text")
+                        .put("failure", failure?.let { (it as? CloudFailure)?.code ?: it.javaClass.simpleName }))
+                }
+            }
         }
         try {
             return MemoryStore(context, name).use { store ->
@@ -135,7 +154,10 @@ class LiveAgentRunCheckTest {
                 JSONObject().put("goal", case.text).put("fault", fault).put("kind", goal.result?.kind?.name).put("state", goal.state.name)
                     .put("ms", System.currentTimeMillis() - now).put("answer", answer)
                     .put("requests", store.runRecords().sumOf { it.requests })
-                    .put("app", goal.result?.let { result -> store.openTools().use { it.tool(result.id)?.ui } })
+                    .put("outcome", store.runRecords().firstOrNull()?.outcome).put("written", written)
+                    .put("app", goal.result?.let { result -> store.openTools().use { it.tool(result.id) } }?.let {
+                        JSONObject().put("spec", JSONObject(it.spec)).put("state", JSONObject(it.state)).put("ui", JSONObject(it.ui))
+                    })
             }
         } finally {
             context.deleteDatabase(name)

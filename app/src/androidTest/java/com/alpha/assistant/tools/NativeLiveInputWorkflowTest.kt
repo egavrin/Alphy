@@ -86,6 +86,25 @@ class NativeLiveInputWorkflowTest {
         }
     }
 
+    @Test fun aButtonAfterStoredTypingNeedsNoFinishStep() {
+        val signals = CopyOnWriteArrayList<Pair<Boolean, Boolean>>()
+        val channel = Channel()
+        withFixture(channel = channel, onLiveInputState = { unfinished, unsaved -> signals += unfinished to unsaved }) { scenario, shown, discrete ->
+            robot.edit(text, "сохранено")
+            publish(scenario, shown, channel.await(textAction))
+            robot.waitFor("Сохранённая заметка: сохранено")
+            robot.click("Продолжить")
+            robot.waitUntil { discrete.toList() == listOf("next") }
+            assertNull(robot.find(robot.text(R.string.tool_live_input_finish_first)))
+            assertEquals("сохранено", robot.field(text).text.toString())
+            assertEquals(listOf(true to false, false to false), signals.toList())
+
+            robot.edit(text, "ещё")
+            publish(scenario, shown, channel.await(textAction, "ещё"))
+            robot.waitFor("Сохранённая заметка: ещё")
+        }
+    }
+
     @Test fun sliderTouchReleaseSubmitsTheFinalValueAndPublishesItWithoutApply() {
         val channel = Channel()
         withFixture(channel = channel) { scenario, shown, _ ->

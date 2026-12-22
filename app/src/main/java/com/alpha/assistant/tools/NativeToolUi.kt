@@ -234,7 +234,9 @@ private class NativeLiveEdits(noticeState: MutableState<Int?>,
         if (unfinished.size == 1) report(true, false)
     }
 
-    fun allowAction(): Boolean {
+    /** An action waits only for a value that is not stored yet. It ends an edit with a stored value, because the finish button can be off the screen. */
+    fun allowAction(channel: LiveArtifactUiHost?): Boolean {
+        if (unfinished.none { it.uncommitted }) interrupt(channel)
         if (unfinished.isEmpty()) return true
         notice = R.string.tool_live_input_finish_first
         return false
@@ -614,18 +616,18 @@ private val miniAppOtherLanguage = mapOf(
     LaunchedEffect(channel, access, waiting) {
         if (channel != null) while (access.isActive() && edits.waiting) withFrameNanos(channel::liveInputFrame)
     }
-    val guardedCalendar = remember(calendarHost, edits) {
+    val guardedCalendar = remember(calendarHost, edits, channel) {
         calendarHost?.let { host -> object : OwnedCalendarUiHost by host {
             override fun deleteAll(action: String, snapshot: OwnedCalendarSnapshot) {
-                if (edits.allowAction()) host.deleteAll(action, snapshot)
+                if (edits.allowAction(channel)) host.deleteAll(action, snapshot)
             }
         } }
     }
-    val videoUi = remember(videoHost, root, edits) { videoHost?.let { NativeVideoUi(it, root, edits::allowAction) } }
+    val videoUi = remember(videoHost, root, edits, channel) { videoHost?.let { NativeVideoUi(it, root) { edits.allowAction(channel) } } }
     // A control can keep the event lambda of an earlier composition, such as a choice of the dialogue stage that was composed while the
     // controller was busy. The gate reads the newest values, so a tap of an enabled control is not lost (job C2: set-6-en lost it in 9 of 22 runs).
     val gate by rememberUpdatedState<(String, Any?) -> Unit> { id, payload ->
-        if(enabled && runCatching {ToolUiCatalog.validateAction(root,id,payload,values)}.isSuccess && edits.allowAction()) event(id,payload)
+        if(enabled && runCatching {ToolUiCatalog.validateAction(root,id,payload,values)}.isSuccess && edits.allowAction(channel)) event(id,payload)
     }
     Surface(Modifier.fillMaxWidth(), color = background) {
         CompositionLocalProvider(LocalEmbeddedTool provides embedded, LocalToolBackground provides background,
