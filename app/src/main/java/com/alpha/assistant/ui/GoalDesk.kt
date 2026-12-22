@@ -44,6 +44,7 @@ import java.time.LocalDate
 
 private const val DISPLAY_SWITCH_MS = 8_000L
 private const val WORK_CARD_MS = 7 * 86_400_000L
+private const val NOTICE_MS = 86_400_000L
 
 private val GoalView.goalText: String get() = fact.text
 private val GoalView.prepared get() = lesson != null || health != null || benchmark != null || task != null
@@ -379,6 +380,11 @@ internal class GoalDesk : ViewModel() {
         write(model, {}) { updateBenchmark(view, action, value) }
     }
 
+    fun rate(model: ShellViewModel, view: GoalView, report: GoalReport?) {
+        if (views.none { it.fact.id == view.fact.id && it.token == view.token && it.artifact == view.artifact }) return
+        write(model, {}) { rateGoal(view, report) }
+    }
+
     private fun write(model: ShellViewModel, done: () -> Unit, end: () -> Unit = {}, block: MemoryStore.() -> Unit) {
         if (busy || !shows(model)) return
         busy = true
@@ -392,6 +398,21 @@ internal class GoalDesk : ViewModel() {
             busy = false
             end()
         }
+    }
+}
+
+internal fun GoalDesk.featured(): GoalView? {
+    val now = System.currentTimeMillis()
+    return views.firstOrNull {
+        val recent = now - it.lastChanged < NOTICE_MS
+        val current = when (it.status) {
+            GoalStatus.READY, GoalStatus.FAILED -> true
+            GoalStatus.PENDING -> recent || it.day == null && it.capability != GoalCapability.COURSE
+            GoalStatus.BLOCKED -> recent
+            else -> false
+        }
+        current && !it.less && (it.snoozedUntil ?: 0L) <= now &&
+            (it.capability != GoalCapability.BENCHMARK || now - it.due < WORK_CARD_MS)
     }
 }
 
@@ -437,7 +458,7 @@ internal class GoalDesk : ViewModel() {
     return desk
 }
 
-private fun why(view: GoalView): Int = datedWhy(view) ?: benchmarkWhy(view) ?: healthWhy(view) ?: courseWhy(view) ?: when (view.status) {
+private fun why(view: GoalView): Int = if (view.status == GoalStatus.FAILED) R.string.gp_why_retry else datedWhy(view) ?: benchmarkWhy(view) ?: healthWhy(view) ?: courseWhy(view) ?: when (view.status) {
     GoalStatus.READY -> when {
         view.review -> R.string.goal_why_review
         view.cursor > 0 || view.feedback != null -> R.string.goal_why_continue
@@ -472,19 +493,16 @@ private fun why(view: GoalView): Int = datedWhy(view) ?: benchmarkWhy(view) ?: h
 }
 
 private fun GoalView.lessonButton() = when {
+    capability == GoalCapability.COURSE && (cursor > 0 || feedback != null) -> R.string.gp_practice_resume
     cursor > 0 || feedback != null -> R.string.goal_continue
     capability == GoalCapability.COURSE -> R.string.cp_start
     review -> R.string.goal_review
     else -> R.string.goal_open
 }
 
-@Composable internal fun GoalConversation(model: ShellViewModel, desk: GoalDesk) {
+@Composable internal fun GoalConversation(model: ShellViewModel, desk: GoalDesk, standalone: Boolean = false) {
     if (!desk.shows(model) || desk.composer != null) return
-    val view = desk.views.firstOrNull {
-        it.status in setOf(GoalStatus.READY, GoalStatus.PENDING, GoalStatus.BLOCKED, GoalStatus.FAILED) &&
-            (!it.less || it.status == GoalStatus.READY) &&
-            (it.capability != GoalCapability.BENCHMARK || System.currentTimeMillis() - it.due < WORK_CARD_MS)
-    }
+    val view = desk.featured()
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         GoalNotice(desk)
         if (view != null) AlphaCard(Modifier.fillMaxWidth(), onClick = { desk.show(model, view.fact.id) }) {
@@ -507,14 +525,15 @@ private fun GoalView.lessonButton() = when {
                     AlphaIcon(Glyph.Chevron)
                 }
                 Text(title, style = AlphaStyle.readingSection, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (ready && !health && !dated) Text(view.goalText, style = AlphaStyle.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (!standalone && ready && !health && !dated) Text(view.goalText, style = AlphaStyle.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 view.day?.let {
                     val date = if (view.capability == GoalCapability.SLEEP)
                         stringResource(R.string.sleep_checkin, goalDate(it.plusDays(14))) else goalDate(it)
                     Text(date, style = AlphaStyle.small)
                 }
                 Text(stringResource(why(view)), style = AlphaStyle.small)
-                if (work && ready) Text(stringResource(R.string.benchmark_ui_next), style = AlphaStyle.small)
+                if (work && ready) Text(stringResource(if (view.benchmark?.let(BenchmarkGoals::isComplete) == true)
+                    R.string.benchmark_ui_finish else R.string.benchmark_ui_next), style = AlphaStyle.small)
                 AlphaButton(onClick = { desk.show(model, view.fact.id, if (ready) view.artifact else null) },
                     modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(if (!ready) R.string.goal_details else if (health) healthOpen(view)
@@ -597,6 +616,7 @@ private fun GoalView.lessonButton() = when {
         Text(stringResource(if (!desk.preparedOnly) R.string.goal_list else if (items.any { it.capability.area != MemoryArea.LEARNING }) R.string.visit_prepared else R.string.goal_prepared),
             Modifier.semantics { heading() }, style = AlphaStyle.readingSection)
         GoalNotice(desk)
+        if (!desk.preparedOnly) GoalSummary(items)
         items.forEach { item ->
             key(item.fact.id) {
                 val current = desk.selected == item.fact.id
@@ -610,6 +630,7 @@ private fun GoalView.lessonButton() = when {
                         Text(if (DatedGoals.supports(item.capability)) stringResource(datedTitle(item.capability)) else if (item.healthRelated) stringResource(healthTitle(item)) else item.goalText, style = AlphaStyle.body)
                         item.day?.let { Text(goalDate(it), style = AlphaStyle.small) }
                         Text(stringResource(why(item)), style = AlphaStyle.small)
+                        if (!desk.preparedOnly) GoalProgress(item)
                     }
                 }
             }
@@ -649,18 +670,30 @@ private fun GoalView.lessonButton() = when {
             Text(stringResource(R.string.goal_next_review,
                 java.text.DateFormat.getDateInstance().format(java.util.Date(view.due))), style = AlphaStyle.label)
         }
+        view.preparedAt?.let {
+            Text(stringResource(R.string.gp_prepared_on,
+                java.text.DateFormat.getDateInstance().format(java.util.Date(it))), style = AlphaStyle.small)
+        }
         GoalNotice(desk)
         if (view.healthRelated) HealthDetail(model, desk, view)
-        if (view.capability == GoalCapability.BENCHMARK) WorkDetail(model, desk, view)
+        if (work && status == GoalStatus.FAILED)
+            Text(stringResource(R.string.benchmark_ui_boundary), style = AlphaStyle.label)
+        else if (work) WorkDetail(model, desk, view)
         if (dated) DatedDetail(model, desk, view)
         view.lesson?.let { plan ->
             Text(plan.title, style = AlphaStyle.heading)
-            if (view.completedAt != null) Text(stringResource(R.string.goal_completed_on,
+            val practice = view.capability == GoalCapability.COURSE
+            if (view.completedAt != null) Text(stringResource(if (practice) R.string.gp_practice_date else R.string.goal_completed_on,
                 java.text.DateFormat.getDateInstance().format(java.util.Date(view.completedAt))), style = AlphaStyle.small)
             if (!ready && view.completedAt != null) {
                 var expanded by remember(view.artifact) { mutableStateOf(false) }
                 TextButton(onClick = { expanded = !expanded }) {
-                    Text(stringResource(if (expanded) R.string.goal_hide_lesson else R.string.goal_read_lesson))
+                    Text(stringResource(when {
+                        practice && expanded -> R.string.gp_practice_hide
+                        practice -> R.string.gp_practice_read
+                        expanded -> R.string.goal_hide_lesson
+                        else -> R.string.goal_read_lesson
+                    }))
                 }
                 if (expanded) plan.steps.forEach { step ->
                     Text(step.text, style = AlphaStyle.body)
@@ -676,6 +709,8 @@ private fun GoalView.lessonButton() = when {
         if (ready) AlphaButton(onClick = { desk.show(model, view.fact.id, view.artifact, desk.preparedOnly, desk.area) }) {
             Text(stringResource(view.lessonButton()))
         }
+        if (view.preparedAt != null && status != GoalStatus.DISMISSED)
+            GoalFeedback(view, desk.busy) { desk.rate(model, view, it) }
         HorizontalDivider()
         Text(stringResource(R.string.goal_controls), style = AlphaStyle.heading)
         val active = status != GoalStatus.DONE && status != GoalStatus.STOPPED && status != GoalStatus.DISMISSED
@@ -685,6 +720,9 @@ private fun GoalView.lessonButton() = when {
             else if (status != GoalStatus.DONE && !missingCourse) add(GoalAction.RESUME to R.string.goal_resume)
             if (active) add(GoalAction.STOP to R.string.goal_stop)
             if (active) add(GoalAction.LESS to if (view.less) R.string.goal_less_undo else R.string.goal_less)
+            if (status == GoalStatus.READY && !view.less && view.preparedAt != null) add(
+                if ((view.snoozedUntil ?: 0L) > System.currentTimeMillis()) GoalAction.UNSNOOZE to R.string.gp_show
+                else GoalAction.SNOOZE to R.string.gp_later)
             if (status != GoalStatus.DISMISSED && status != GoalStatus.DONE) add(GoalAction.DISMISS to R.string.goal_dismiss)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

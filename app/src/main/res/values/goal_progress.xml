@@ -1,0 +1,33 @@
+<resources>
+    <string name="gp_why_retry">Не удалось подготовить. Возобновите цель, чтобы повторить</string>
+    <string name="gp_later">Позже</string>
+    <string name="gp_show">Показать в Ассистенте</string>
+    <string name="gp_prepared_on">Подготовлено на устройстве · %1$s</string>
+    <string name="gp_summary">Ваш прогресс</string>
+    <string name="gp_lessons">Пройдено уроков · %1$d</string>
+    <string name="gp_plans">Завершено планов · %1$d</string>
+    <string name="gp_closed">Закрыто вами · %1$s · %2$d</string>
+    <string name="gp_notes">Записей о сне · %1$d</string>
+    <string name="gp_working">В работе · %1$d</string>
+    <string name="gp_changed">%1$s · изменено %2$s</string>
+    <string name="gp_practice">Завершено повторений · %1$d</string>
+    <string name="gp_practice_resume">Продолжить практику</string>
+    <string name="gp_practice_date">Практика завершена · %1$s</string>
+    <string name="gp_practice_read">Посмотреть задание</string>
+    <string name="gp_practice_hide">Скрыть задание</string>
+    <string name="gp_checked">Отмечено · %1$d из %2$d</string>
+    <string name="gp_feedback">Личный отзыв</string>
+    <string name="gp_feedback_note">По желанию. Остаётся на этом устройстве</string>
+    <string name="gp_used">Пригодилось</string>
+    <string name="gp_skipped">Пропущено</string>
+    <string name="gp_interrupted">Отвлекло некстати</string>
+    <string name="gp_used_count">Пригодилось · %1$d</string>
+    <string name="gp_skipped_count">Пропущено · %1$d</string>
+    <string name="gp_interrupted_count">Отвлекло некстати · %1$d</string>
+    <string name="gp_minutes_total">Сэкономлено минут по вашей оценке · %1$d</string>
+    <string name="gp_steps_total">Меньше шагов по вашей оценке · %1$d</string>
+    <string name="gp_minutes">Сэкономлено минут (0–1440)</string>
+    <string name="gp_steps">Шагов удалось избежать (0–100)</string>
+    <string name="gp_save">Сохранить отзыв</string>
+    <string name="gp_clear">Удалить отзыв</string>
+</resources>
