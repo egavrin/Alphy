@@ -1,7 +1,12 @@
 package com.alpha.assistant.ui
 
+import android.net.Uri
+import android.os.PowerManager
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -24,13 +29,21 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.alpha.assistant.R
 import com.alpha.assistant.memory.*
+import com.alpha.assistant.surfaces.ToolWidgets
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
+
+private const val DISPLAY_SWITCH_MS = 8_000L
 
 private val GoalView.goalText: String get() = fact.text
+private val GoalView.prepared get() = lesson != null || health != null
 
 internal class GoalDesk : ViewModel() {
     var enabled by mutableStateOf(false)
@@ -45,20 +58,51 @@ internal class GoalDesk : ViewModel() {
         private set
     var failed by mutableStateOf(false)
         private set
-    var note by mutableStateOf(0)
+    var note by mutableIntStateOf(0)
         private set
     var preparedOnly by mutableStateOf(false)
         private set
+    var area by mutableStateOf<MemoryArea?>(null)
+        private set
     var selected by mutableStateOf<String?>(null)
     var study by mutableStateOf<String?>(null)
+    var capability by mutableStateOf(GoalCapability.LESSON)
+    var editing by mutableStateOf<GoalView?>(null)
+        private set
+    var day by mutableStateOf<LocalDate?>(null)
+    var dating by mutableStateOf(false)
+    var journalDay by mutableStateOf<LocalDate?>(null)
+    var log by mutableStateOf<Triple<String, LocalDate, String>?>(null)
+    var file by mutableStateOf<VisitSource?>(null)
+        private set
+    var reading by mutableStateOf(false)
+        private set
+    var fileFailed by mutableStateOf(false)
+        private set
+    var picking = false
+        private set
+    var launcher: (() -> Unit)? = null
+    private var ticket: ComposerState? = null
+    private var session: String? = null
+    private var reader: Job? = null
+    private var coverTimeout: Job? = null
+    private var coverSession: String? = null
+    private var coverDeadline = 0L
+    var switchingDisplay by mutableStateOf(false)
+        private set
     private var epoch = 0
     private val lock = Mutex()
 
     fun own(model: ShellViewModel) = model.memoryPage.space.id == SELF && !model.memoryPage.temporary
     fun shows(model: ShellViewModel) = enabled && own(model)
-    fun refresh(model: ShellViewModel, invalidate: Boolean = false) {
+    fun refresh(model: ShellViewModel, invalidate: Boolean = false, done: () -> Unit = {}) {
         if (invalidate) views = emptyList()
-        viewModelScope.launch { load(model) }
+        viewModelScope.launch {
+            // A superseded or withdrawn read confirms nothing. Keep private content closed.
+            val turn = epoch + 1
+            load(model)
+            if (turn == epoch && shows(model)) done()
+        }
     }
 
     fun suspendViews() {
@@ -81,9 +125,11 @@ internal class GoalDesk : ViewModel() {
         if (!own(model) || result?.first != true) return withdraw(model)
         enabled = true
         views = result.second
-        val item = views.firstOrNull { it.fact.id == selected && (!preparedOnly || it.lesson != null) }
+        val item = library(preparedOnly, area).firstOrNull { it.fact.id == selected }
         if (item == null) selected = null
-        if (item?.status != GoalStatus.READY || item.artifact != study) study = null
+        if (item?.status != GoalStatus.READY || item.lesson == null || item.artifact != study) study = null
+        if (item?.status != GoalStatus.READY || item.token != log?.first) log = null
+        if (item?.health == null) journalDay = null
     }
 
     private fun withdraw(model: ShellViewModel) {
@@ -103,14 +149,114 @@ internal class GoalDesk : ViewModel() {
         }
     }
 
+    // Closing a foldable can stop the inner activity for screen-off *before* its configuration change.
+    // Hide the in-memory draft immediately. Only a quick return on the cover can reclaim it.
+    fun screenStopped(model: ShellViewModel, innerScreenOff: Boolean) {
+        if (composer == null && log == null) return
+        model.voice.stop()
+        if (!innerScreenOff || reading || !shows(model) || switchingDisplay) {
+            discardInput(model)
+            return
+        }
+        switchingDisplay = true
+        coverSession = model.memoryStore.actionSession
+        coverDeadline = SystemClock.elapsedRealtime() + DISPLAY_SWITCH_MS
+        coverTimeout = viewModelScope.launch {
+            delay(DISPLAY_SWITCH_MS)
+            discardInput(model)
+        }
+    }
+
+    fun resumeInput(model: ShellViewModel, onCover: Boolean) {
+        if (!switchingDisplay) return
+        if (onCover && SystemClock.elapsedRealtime() < coverDeadline && shows(model) &&
+            coverSession != null && coverSession == model.memoryStore.actionSession) {
+            endSwitch()
+        } else discardInput(model)
+    }
+
+    private fun endSwitch() {
+        coverTimeout?.cancel()
+        coverTimeout = null
+        coverSession = null
+        switchingDisplay = false
+    }
+
+    private fun discardInput(model: ShellViewModel) {
+        log = null
+        cancelCapture(model)
+    }
+
     fun cancelCapture(model: ShellViewModel) {
+        endSwitch()
+        removeFile()
         composer?.let { model.closeComposer(it) }
         composer = null
+        ticket = null
+        picking = false
+        editing = null
+        day = null
+        dating = false
+        capability = GoalCapability.LESSON
+    }
+
+    fun select(kind: GoalCapability) {
+        if (composer?.busy != false || editing != null || capability == kind) return
+        removeFile()
+        ticket = null
+        day = null
+        dating = false
+        capability = kind
+    }
+
+    fun removeFile() {
+        reader?.cancel()
+        file = null
+        reading = false
+        fileFailed = false
+    }
+
+    fun pick() {
+        val state = composer ?: return
+        if (state.busy || picking || editing != null || capability != GoalCapability.VISIT) return
+        ticket = state
+        picking = true
+        if (runCatching { checkNotNull(launcher)() }.isFailure) {
+            picking = false
+            fileFailed = true
+        }
+    }
+
+    fun picked(model: ShellViewModel, uri: Uri?) {
+        val state = ticket
+        ticket = null
+        picking = false
+        if (state == null || state !== composer) return
+        if (!shows(model) || model.memoryStore.actionSession != session) return cancelCapture(model)
+        if (uri == null) return
+        removeFile()
+        reading = true
+        val app = model.getApplication<android.app.Application>()
+        reader = viewModelScope.launch {
+            val result = runCatching { selectDocument(app, uri).let { VisitSource(it, extractDocument(app, it)) } }
+            ensureActive()
+            if (composer !== state || capability != GoalCapability.VISIT) return@launch
+            if (!shows(model) || model.memoryStore.actionSession != session) {
+                cancelCapture(model)
+                return@launch
+            }
+            file = result.getOrNull()
+            fileFailed = result.isFailure
+            reading = false
+        }
     }
 
     fun hide(model: ShellViewModel) {
         cancelCapture(model)
+        log = null
+        journalDay = null
         open = false
+        area = null
         selected = null
         study = null
         failed = false
@@ -121,15 +267,24 @@ internal class GoalDesk : ViewModel() {
         when {
             composer != null -> if (composer?.busy != true) cancelCapture(model)
             study != null -> study = null
-            selected != null -> selected = null
+            selected != null -> {
+                selected = null
+                log = null
+            }
             else -> hide(model)
         }
     }
 
-    fun show(model: ShellViewModel, id: String?, artifact: String? = null, prepared: Boolean = false) {
+    fun library(resultsOnly: Boolean, domain: MemoryArea?) = views.filter {
+        (!resultsOnly || it.prepared) && (domain == null || domain == MemoryArea.ME || it.capability.area == domain)
+    }
+
+    fun show(model: ShellViewModel, id: String?, artifact: String? = null, prepared: Boolean = false,
+             domain: MemoryArea? = null) {
         hide(model)
         model.voice.stop()
         preparedOnly = prepared
+        area = domain
         selected = id
         study = artifact
         open = true
@@ -141,14 +296,30 @@ internal class GoalDesk : ViewModel() {
         hide(model)
         model.voice.stop()
         lateinit var state: ComposerState
-        state = ComposerState(500, { send(model, state, edit) }, { cancelCapture(model) })
-        if (edit != null) state.draft = state.draft.copy(text = edit.goalText)
+        state = ComposerState(500, { send(model, state) }, { cancelCapture(model) })
+        if (edit != null) {
+            state.draft = state.draft.copy(text = edit.goalText)
+            capability = edit.capability
+            day = edit.day
+        }
+        editing = edit
+        session = model.memoryStore.actionSession
         composer = state
     }
 
-    private fun send(model: ShellViewModel, state: ComposerState, edit: GoalView?) {
-        val text = state.draft.text.trim()
-        if (composer !== state || text.isEmpty()) return
+    fun send(model: ShellViewModel, state: ComposerState, task: String = "") {
+        val edit = editing
+        val visit = capability == GoalCapability.VISIT
+        val text = state.draft.text.trim().ifEmpty { task }
+        if (switchingDisplay || composer !== state || text.isEmpty()) return
+        if (model.memoryStore.actionSession != session) return cancelCapture(model)
+        if (visit) {
+            if (picking || reading || fileFailed) return
+            if (day?.isBefore(LocalDate.now()) != false) {
+                dating = true
+                return
+            }
+        }
         val current = edit?.let { old -> views.firstOrNull { it.fact.id == old.fact.id && it.token == old.token && it.fact.revision == old.fact.revision } }
         if (edit != null && current == null) {
             failed = true
@@ -157,21 +328,25 @@ internal class GoalDesk : ViewModel() {
         if (busy || !shows(model)) return
         state.busy = true
         state.cancellable = false
+        val kind = capability
+        val date = day.takeIf { visit }
+        val source = file.takeIf { visit }
         write(model, { if (composer === state) hide(model) }, { state.busy = false; state.cancellable = true }) {
-            if (current == null) saveGoal(text) else changeGoal(current, GoalAction.EDIT, text)
+            if (current == null) saveGoal(text, kind, date, source) else changeGoal(current, GoalAction.EDIT, text, date)
         }
     }
 
-    fun act(model: ShellViewModel, view: GoalView, action: GoalAction, value: String = "") {
+    fun act(model: ShellViewModel, view: GoalView, action: GoalAction, value: String = "", day: LocalDate? = null) {
         if (views.none { it.fact.id == view.fact.id && it.token == view.token && it.artifact == view.artifact }) return
         write(model, {
+            if (action == GoalAction.LOG) log = null
             if (action == GoalAction.DISMISS) {
                 selected = null
                 study = null
                 note = R.string.goal_dismissed
             }
             if (action == GoalAction.LESS && !view.less) note = R.string.goal_less_done
-        }) { changeGoal(view, action, value) }
+        }) { changeGoal(view, action, value, day) }
     }
 
     private fun write(model: ShellViewModel, done: () -> Unit, end: () -> Unit = {}, block: MemoryStore.() -> Unit) {
@@ -202,14 +377,29 @@ internal class GoalDesk : ViewModel() {
     val space = model.memoryPage.space.id
     val temporary = model.memoryPage.temporary
     val facts = model.memoryPage.facts
+    val contract = remember { LocalGoalDocument() }
+    val picker = rememberLauncherForActivityResult(contract) { desk.picked(model, it) }
+    DisposableEffect(desk, picker) {
+        desk.launcher = { picker.launch(arrayOf("application/pdf", "text/plain", "text/markdown", "text/x-markdown", "application/octet-stream")) }
+        onDispose { desk.launcher = null }
+    }
     LaunchedEffect(desk, updates, space, temporary, facts) {
         if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) desk.refresh(model)
     }
     DisposableEffect(activity, desk, model) {
+        val wide = activity.windowManager.currentWindowMetrics.bounds.width() / activity.resources.displayMetrics.density >= 600
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) desk.refresh(model, invalidate = true)
-            if (event == Lifecycle.Event.ON_STOP) desk.suspendViews()
-            if (event == Lifecycle.Event.ON_STOP && !activity.isChangingConfigurations) desk.cancelCapture(model)
+            if (event == Lifecycle.Event.ON_RESUME) {
+                desk.resumeInput(model, onCover = !wide)
+                desk.refresh(model, invalidate = true)
+            }
+            if (event == Lifecycle.Event.ON_STOP) {
+                desk.suspendViews()
+                if (!activity.isChangingConfigurations && !desk.picking) {
+                    val screenOff = ToolWidgets.isLocked(activity) || !activity.getSystemService(PowerManager::class.java).isInteractive
+                    desk.screenStopped(model, innerScreenOff = screenOff && wide)
+                }
+            }
         }
         activity.lifecycle.addObserver(observer)
         onDispose { activity.lifecycle.removeObserver(observer) }
@@ -217,7 +407,7 @@ internal class GoalDesk : ViewModel() {
     return desk
 }
 
-private fun why(view: GoalView): Int = when (view.status) {
+private fun why(view: GoalView): Int = healthWhy(view) ?: when (view.status) {
     GoalStatus.READY -> when {
         view.review -> R.string.goal_why_review
         view.cursor > 0 || view.feedback != null -> R.string.goal_why_continue
@@ -268,23 +458,30 @@ private fun GoalView.lessonButton() = when {
         if (view != null) AlphaCard(Modifier.fillMaxWidth(), onClick = { desk.show(model, view.fact.id) }) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val ready = view.status == GoalStatus.READY
-                val title = if (ready) view.lesson?.title ?: view.goalText else view.goalText
+                val health = view.capability != GoalCapability.LESSON
+                val title = if (health) stringResource(healthTitle(view)) else if (ready) view.lesson?.title ?: view.goalText else view.goalText
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = AlphaStyle.block) {
-                        AlphaIcon(Glyph.Learn, Modifier.padding(8.dp), accent = true)
+                        if (health) AlphaIcon(Glyph.Calendar, Modifier.padding(8.dp), color = ResonanceContext.Health.foreground(isSystemInDarkTheme()))
+                        else AlphaIcon(Glyph.Learn, Modifier.padding(8.dp), accent = true)
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.goal_area), style = AlphaStyle.label)
+                        Text(stringResource(goalArea(view.capability)), style = AlphaStyle.label)
                         Text(stringResource(R.string.goal_device), style = AlphaStyle.small)
                     }
                     AlphaIcon(Glyph.Chevron)
                 }
                 Text(title, style = AlphaStyle.readingSection, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (ready) Text(view.goalText, style = AlphaStyle.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (ready && !health) Text(view.goalText, style = AlphaStyle.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                view.day?.let {
+                    val date = if (view.capability == GoalCapability.SLEEP)
+                        stringResource(R.string.sleep_checkin, goalDate(it.plusDays(14))) else goalDate(it)
+                    Text(date, style = AlphaStyle.small)
+                }
                 Text(stringResource(why(view)), style = AlphaStyle.small)
                 AlphaButton(onClick = { desk.show(model, view.fact.id, if (ready) view.artifact else null) },
                     modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(if (ready) view.lessonButton() else R.string.goal_details))
+                    Text(stringResource(if (!ready) R.string.goal_details else if (health) healthOpen(view) else view.lessonButton()))
                 }
             }
         }
@@ -298,9 +495,13 @@ private fun GoalView.lessonButton() = when {
 
 @Composable internal fun GoalCapture(model: ShellViewModel, desk: GoalDesk, compact: Boolean = false) {
     val composer = desk.composer ?: return
-    if (!desk.shows(model)) return
+    if (desk.switchingDisplay || !desk.shows(model)) return
     Column(Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
-        Column(Modifier.weight(1f, fill = false).heightIn(max = 180.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+        val scroll = rememberScrollState()
+        LaunchedEffect(desk.file, desk.fileFailed, desk.failed) {
+            if (desk.file != null || desk.fileFailed || desk.failed) scroll.scrollTo(scroll.maxValue)
+        }
+        Column(Modifier.weight(1f, fill = false).heightIn(max = 280.dp).verticalScroll(scroll).padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AlphaIcon(Glyph.Lock)
                 Text(stringResource(R.string.goal_private), style = AlphaStyle.label, modifier = Modifier.weight(1f))
@@ -308,24 +509,28 @@ private fun GoalView.lessonButton() = when {
                     Text(stringResource(R.string.goal_cancel))
                 }
             }
-            Text(stringResource(R.string.goal_consent), style = AlphaStyle.small)
+            HealthCapture(desk, composer) { desk.send(model, composer, it) }
             GoalNotice(desk)
         }
-        Composer(model, context = {}, compact = compact, attach = false, placeholder = R.string.goal_placeholder, destination = composer, label = R.string.goal_new, settings = {}, liveVoice = false)
+        Composer(model, context = { desk.pick() }, compact = compact, attach = desk.capability == GoalCapability.VISIT && desk.editing == null,
+            placeholder = goalHint(desk.capability), destination = composer, label = R.string.goal_new, settings = {}, liveVoice = false)
     }
 }
 
 @Composable internal fun GoalLibrary(model: ShellViewModel, desk: GoalDesk, workspace: Boolean) {
     if (!desk.shows(model)) return
-    val items = desk.views.filter { !workspace || it.lesson != null }
+    val area = model.memoryPage.area.takeUnless { workspace }
+    val items = desk.library(workspace, area)
     if (items.isEmpty()) return
-    AlphaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), onClick = { desk.show(model, null, prepared = workspace) }) {
+    val mixed = items.any { it.capability != GoalCapability.LESSON }
+    AlphaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), onClick = { desk.show(model, null, prepared = workspace, domain = area) }) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AlphaIcon(if (workspace) Glyph.Folder else Glyph.Target, accent = true)
             Column(Modifier.weight(1f)) {
-                Text(stringResource(if (workspace) R.string.goal_prepared else R.string.goal_list), style = AlphaStyle.heading)
-                Text(stringResource(R.string.goal_progress, items.size, items.count { it.completedAt != null }), style = AlphaStyle.small)
+                Text(stringResource(if (!workspace) R.string.goal_list else if (mixed) R.string.visit_prepared else R.string.goal_prepared), style = AlphaStyle.heading)
+                Text(stringResource(if (mixed) R.string.visit_progress else R.string.goal_progress, items.size,
+                    items.count { if (mixed) it.status == GoalStatus.READY else it.completedAt != null }), style = AlphaStyle.small)
             }
             AlphaIcon(Glyph.Chevron)
         }
@@ -333,8 +538,8 @@ private fun GoalView.lessonButton() = when {
 }
 
 @Composable internal fun GoalPanel(model: ShellViewModel, desk: GoalDesk) {
-    if (!desk.open || !desk.shows(model)) return
-    val items = desk.views.filter { !desk.preparedOnly || it.lesson != null }
+    if (desk.switchingDisplay || !desk.open || !desk.shows(model)) return
+    val items = desk.library(desk.preparedOnly, desk.area)
     val view = items.firstOrNull { it.fact.id == desk.selected }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth >= 540.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) Row(Modifier.fillMaxSize()) {
@@ -351,16 +556,18 @@ private fun GoalView.lessonButton() = when {
 @Composable private fun GoalList(model: ShellViewModel, desk: GoalDesk, items: List<GoalView>, modifier: Modifier) {
     Column(modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         TextButton(onClick = { desk.hide(model) }) { Text(stringResource(R.string.goal_close)) }
-        Text(stringResource(if (desk.preparedOnly) R.string.goal_prepared else R.string.goal_list), Modifier.semantics { heading() }, style = AlphaStyle.readingSection)
+        Text(stringResource(if (!desk.preparedOnly) R.string.goal_list else if (items.any { it.capability != GoalCapability.LESSON }) R.string.visit_prepared else R.string.goal_prepared),
+            Modifier.semantics { heading() }, style = AlphaStyle.readingSection)
         GoalNotice(desk)
         items.forEach { item ->
             key(item.fact.id) {
                 AlphaCard(Modifier.fillMaxWidth(), onClick = {
-                    desk.show(model, item.fact.id, prepared = desk.preparedOnly)
+                    desk.show(model, item.fact.id, prepared = desk.preparedOnly, domain = desk.area)
                 }) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         item.lesson?.let { Text(it.title, style = AlphaStyle.heading) }
-                        Text(item.goalText, style = AlphaStyle.body)
+                        Text(if (item.capability == GoalCapability.LESSON) item.goalText else stringResource(healthTitle(item)), style = AlphaStyle.body)
+                        item.day?.let { Text(goalDate(it), style = AlphaStyle.small) }
                         Text(stringResource(why(item)), style = AlphaStyle.small)
                     }
                 }
@@ -381,15 +588,17 @@ private fun GoalView.lessonButton() = when {
     }
     val scroll = key(view.fact.id) { rememberScrollState() }
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TextButton(onClick = { desk.selected = null }) { Text(stringResource(R.string.goal_back)) }
+        TextButton(onClick = { desk.back(model) }) { Text(stringResource(R.string.goal_back)) }
         Text(stringResource(R.string.goal_device), style = AlphaStyle.label, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(view.goalText, Modifier.semantics { heading() }, style = AlphaStyle.readingTitle)
+        Text(if (view.capability == GoalCapability.LESSON) view.goalText else stringResource(healthTitle(view)),
+            Modifier.semantics { heading() }, style = AlphaStyle.readingTitle)
         Text(stringResource(why(view)), style = AlphaStyle.body)
         if (status == GoalStatus.PENDING && view.completedAt != null) {
             Text(stringResource(R.string.goal_next_review,
                 java.text.DateFormat.getDateInstance().format(java.util.Date(view.due))), style = AlphaStyle.label)
         }
         GoalNotice(desk)
+        if (view.capability != GoalCapability.LESSON) HealthDetail(model, desk, view)
         view.lesson?.let { plan ->
             Text(plan.title, style = AlphaStyle.heading)
             if (view.completedAt != null) Text(stringResource(R.string.goal_completed_on,
@@ -404,7 +613,7 @@ private fun GoalView.lessonButton() = when {
             Text(stringResource(R.string.goal_sources), style = AlphaStyle.label)
             plan.steps.map { it.source }.filter { it.isNotEmpty() }.distinct().forEach { Text(it, style = AlphaStyle.small) }
         }
-        if (ready) AlphaButton(onClick = { desk.show(model, view.fact.id, view.artifact, desk.preparedOnly) }) {
+        if (ready) AlphaButton(onClick = { desk.show(model, view.fact.id, view.artifact, desk.preparedOnly, desk.area) }) {
             Text(stringResource(view.lessonButton()))
         }
         HorizontalDivider()

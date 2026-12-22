@@ -10,6 +10,8 @@ import com.alpha.assistant.courses.CourseSlideKind
 import com.alpha.assistant.courses.CourseSlidePlan
 import com.alpha.assistant.courses.CourseStore
 import com.alpha.assistant.memory.MemoryStore
+import com.alpha.assistant.memory.SpaceKind
+import com.alpha.assistant.memory.saveGoal
 import com.alpha.assistant.memory.goalViews
 import com.alpha.assistant.memory.preferences
 import com.alpha.assistant.memory.setGoalsEnabled
@@ -33,6 +35,53 @@ class ProactiveComposerWorkflowTest {
         fixture.context.deleteDatabase(database)
         fixture.context.deleteDatabase(courses)
         fixture.context.deleteSharedPreferences("private-settings-$database")
+    }
+
+    @Test fun privateInputAndGoalCardsFollowTheOwnerAcrossSurfaces() {
+        val secret = "Learn AI models. GoalScope528401"
+        val pupil = MemoryStore(fixture.context, database).use { store ->
+            store.setGoalsEnabled(true)
+            store.saveGoal(secret)
+            store.createSpace(SpaceKind.LEARNER, "Other test profile")
+        }
+        fixture.install(saveKey = false)
+        fixture.launch().use { scenario ->
+            fun click(key: Int) = robot.click(robot.text(key))
+            robot.waitFor(secret)
+            val model = checkNotNull(fixture.model)
+            click(R.string.goal_new)
+            robot.waitFor(robot.text(R.string.goal_private))
+            robot.edit(robot.text(R.string.goal_new), "Temporary draft. CancelScope491024")
+            scenario.onActivity { model.memoryPage.changeTemporary(true) }
+            robot.waitFor(robot.text(R.string.composer_label))
+            robot.waitGone(robot.text(R.string.goal_private))
+            assertTrue(model.snapshot.draft.text.isEmpty())
+            assertNull(robot.find(secret))
+            assertNull(robot.find(robot.text(R.string.goal_new)))
+            assertTrue(model.memoryStore.goalViews().isEmpty())
+            scenario.onActivity { model.memoryPage.changeTemporary(false) }
+            robot.waitFor(secret)
+            click(R.string.res_memory)
+            robot.reveal(robot.text(R.string.vault_learning), forward = null)
+            click(R.string.vault_learning)
+            robot.waitFor(robot.text(R.string.vault_spaces))
+            click(R.string.vault_spaces)
+            robot.click(pupil.label)
+            robot.waitUntil { model.memoryPage.space.id == pupil.id && !model.memoryPage.busy }
+            assertNull(robot.find(secret))
+            assertNull(robot.find(robot.text(R.string.goal_list)))
+            click(R.string.res_workspace)
+            robot.waitUntil { robot.find(robot.text(R.string.res_workspace)) != null }
+            assertNull(robot.find(secret))
+            assertNull(robot.find(robot.text(R.string.goal_prepared)))
+            click(R.string.res_assistant)
+            robot.waitFor(robot.text(R.string.composer_label))
+            assertEquals(pupil.id, model.memoryPage.space.id)
+            assertNull(robot.find(secret))
+            assertNull(robot.find(robot.text(R.string.goal_new)))
+            assertTrue(model.memoryStore.goalViews().isEmpty())
+            assertEquals(0, fixture.provider.calls)
+        }
     }
 
     @Test fun openingAnExistingChatCourseEndsPrivateDictation() {
