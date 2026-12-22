@@ -46,10 +46,7 @@ class TalkCardsLookTest {
 
     @After fun remove() {
         keeper?.close()
-        fixture.awaitInterests()
-        fixture.remove()
-        for (part in listOf("memory", "agent", "courses", "interests")) fixture.context.deleteDatabase("${fixture.store.databaseName}-$part.db")
-        fixture.context.deleteSharedPreferences("private-settings-${fixture.store.databaseName}-memory.db")
+        fixture.removeWithMemory()
     }
 
     private val area = MemoryArea.HEALTH

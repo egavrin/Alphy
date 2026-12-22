@@ -1674,14 +1674,17 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     memoryStore.readTalk(provider, keys.cloudKey(getApplication()), session, listOf(chatId to turn), account,
                         message.createdAt) { _, _ -> present() }.also { if (it && present()) store.markTalkRead(chatId, setOf(messageId)) }
                 }
-                if (!read) return@launch
-                memoryPage.suggestions.restore()
-                if (memoryPage.facts != null) memoryPage.refresh()
+                if (read) {
+                    memoryPage.suggestions.restore()
+                    if (memoryPage.facts != null) memoryPage.refresh()
+                }
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (failure: Exception) {
                 com.alpha.assistant.memory.logReader(failure)
             } finally { readers.remove(messageId) }
+            // A late caption piece of the voice changed the words during the request, so the answer had no place.
+            if (message()?.let { it.text != message.text } == true && readTurns.remove(messageId)) readTurn(chatId, messageId, saved)
         }
         readers[messageId] = session to job
         job.start()

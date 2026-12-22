@@ -74,6 +74,9 @@ class HealthRulesTransportTest {
     @Test fun theVoiceStartHoldsTheDirectRulesOneTime() {
         val session = JSONObject(LiveProtocol.start(emptyList(), telling = "TELLING")).getJSONObject("session")
         session.requireDirect("GPT-Live")
-        assertTrue("The rules of telling stay the last block.", session.getString("instructions").endsWith("\nTELLING"))
+        val end = session.getString("instructions").substringAfter("\nTELLING\n", "").lines()
+        assertEquals("Only the urgent sign and the language come after the rules of telling.", 2, end.size)
+        assertTrue(end[0], "hand nothing over" in end[0])
+        assertTrue(end[1], end[1].startsWith("The language of each answer is the language of the person's last words"))
     }
 }

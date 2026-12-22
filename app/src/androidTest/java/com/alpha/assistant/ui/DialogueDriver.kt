@@ -292,6 +292,27 @@ internal val DIALOGUES = listOf(
         "Как из семечка вырастает дерево?", voiceCapMs = PIC_VOICE_MS),
     research("pic-b", "Почему корабль не тонет, а камень тонет?", "Как работает холодильник?", "Зачем нам нужны зубы?",
         "Почему Луна бывает разной формы?", "Куда делись динозавры?", voiceCapMs = PIC_VOICE_MS),
+    // The paired speed check of a release: 20 recorded questions, each as the first turn of a new talk.
+    Dialogue("pair-a", listOf(probe("explain-atom", "Объясни, как устроен атом."),
+        probe("explain-heart", "Объясни, как работает сердце."),
+        probe("explain-moon", "Объясни, почему Луна всегда повёрнута к Земле одной стороной."),
+        probe("show-rainbow", "Покажи, как образуется радуга."),
+        probe("ask-photosynthesis", "Что такое фотосинтез?")), maxCalls = RESEARCH_CALLS, adaptive = true, newTalks = true),
+    Dialogue("pair-b", listOf(probe("tpl-a-explain", "Объясни, почему магнит притягивает железо."),
+        probe("tpl-b-explain", "Объясни, как образуется ураган."),
+        probe("tpl-c-explain", "Объясни, как работают передачи на велосипеде."),
+        probe("tpl-d-explain", "Объясни, как гусеница превращается в бабочку."),
+        probe("tpl-e-explain", "Explain how an airplane stays in the air.")), maxCalls = RESEARCH_CALLS, adaptive = true, newTalks = true),
+    Dialogue("pair-c", listOf(probe("tpl-f-explain", "Объясни, что такое площадь фигуры."),
+        probe("ux-compare-1", "Сравни Марс и Землю."),
+        probe("ux-data-1", "Сравни Землю и Марс"),
+        probe("ux-eye-1", "Покажи, как устроен глаз"),
+        probe("ux-why-1", "Почему небо голубое?")), maxCalls = RESEARCH_CALLS, adaptive = true, newTalks = true),
+    Dialogue("pair-d", listOf(probe("ux-orbit-1", "Покажи, как Земля вращается вокруг Солнца."),
+        probe("ux-pythagoras-1", "Объясни теорему Пифагора."),
+        probe("ux-motion-1", "Покажи, как Земля вращается вокруг Солнца"),
+        probe("ux-kinds-1", "Какие бывают облака? Покажи."),
+        probe("volcano-explain", "Объясни, как устроен вулкан.")), maxCalls = RESEARCH_CALLS, adaptive = true, newTalks = true),
     // The live probe of the reading screen: one request for a screen of read, then the voice walks its units. LiveReadTest gives the reply.
     // The phrases are of the macOS voices Milena and Samantha.
     Dialogue("read-syllables", listOf(probe("read-cow", "Покажи на экране, как читать слово корова по слогам.")), maxCalls = RESEARCH_CALLS,
@@ -920,7 +941,7 @@ internal class DialogueRun(private val dialogue: Dialogue, private val directory
     private fun messages(model: ShellViewModel) = model.snapshot.selected?.messages.orEmpty()
 
     /** Keeps the routing decision and the generation replies of each step. A replay gives them back. Refuses each call over the cap. */
-    private fun keep(inner: ChatProvider) = searchable(inner, object : ChatProvider {
+    private fun keep(inner: ChatProvider) = searchable(inner, object : ChatProvider by inner {
         override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
             if (made.incrementAndGet() > dialogue.maxCalls) { capped = true; throw CloudFailure("call_cap", "The dialogue used its chat calls.") }
             val number = step

@@ -43,10 +43,7 @@ class OpenResultJourneyTest {
             Stage.entries.flatMap(ActivityLifecycleMonitorRegistry.getInstance()::getActivitiesInStage).forEach { it.finish() }
             AssistantChat.viewModelStore.clear()
         }
-        fixture.awaitInterests()
-        fixture.remove()
-        for (part in listOf("memory", "agent", "courses", "interests")) fixture.context.deleteDatabase("${fixture.store.databaseName}-$part.db")
-        fixture.context.deleteSharedPreferences("private-settings-$database")
+        fixture.removeWithMemory()
     }
 
     /** Two goals with a ready result in a store of a background job. The notice is about the first one. */

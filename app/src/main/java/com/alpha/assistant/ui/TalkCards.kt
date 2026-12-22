@@ -266,9 +266,11 @@ internal fun ShellViewModel.openCard() = stageEntry(snapshot.selectedId)?.takeIf
 private fun ShellViewModel.stageEntry(chat: String?) = talkEntry(chat)?.takeUnless { it.kind == CardKind.IS_IT_YOU && it.record == null }
 
 /** The entry that the talk shows now: a card or a receipt of the chat, or the one guess of the day. */
-internal fun ShellViewModel.talkEntry(chat: String?): SuggestionEntry? =
-    memoryPage.suggestions.inChat(chat)?.takeIf { it.fromTalk }
-        ?: talkGuess?.takeIf { (inside) -> inside == chat && memoryPage.suggestions.available }?.second
+internal fun ShellViewModel.talkEntry(chat: String?): SuggestionEntry? {
+    // The review card of a fact is the one card of the chat, so the guess waits for it.
+    memoryPage.suggestions.inChat(chat)?.let { return it.takeIf { entry -> entry.fromTalk } }
+    return talkGuess?.takeIf { (inside) -> inside == chat && memoryPage.suggestions.available }?.second
+}
 
 /** Shows the card of [chat] in the chat or, with [onStage], in the voice mode. Only a tap on it answers it. */
 @Composable internal fun TalkCardView(model: ShellViewModel, chat: String?, onStage: Boolean) {

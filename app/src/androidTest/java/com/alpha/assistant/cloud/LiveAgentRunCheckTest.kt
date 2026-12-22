@@ -1,10 +1,16 @@
 package com.alpha.assistant.cloud
 
+import android.app.Notification
+import android.app.NotificationManager
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
+import com.alpha.assistant.R
+import com.alpha.assistant.data.SecureKeyStore
 import com.alpha.assistant.memory.*
 import com.alpha.assistant.memory.MemoryArea.*
 import com.alpha.assistant.tools.liveChatModel
 import com.alpha.assistant.tools.liveCheck
+import com.alpha.assistant.ui.ShellRobot
 import java.io.File
 import java.time.LocalDate
 import java.util.UUID
@@ -14,6 +20,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -33,6 +40,7 @@ class LiveAgentRunCheckTest {
         Case("Чекап", HEALTH, 10, listOf("Аллергия на арахис", "Принимает витамин D", "Прошлый анализ: низкий ферритин")),
         Case("Лучше высыпаться", HEALTH),
         Case("Понять, как работают модели ИИ", LEARNING),
+        Case("Understand the night sky", LEARNING),
         Case("Understand the night sky", LEARNING, facts = listOf("Lives outside the city, has binoculars")),
         Case("Test whether a small local AI model can review code faster", WORK, facts = listOf("The team reviews about ten pull requests a week")),
         Case("Накопить на велосипед к лету", FINANCES, facts = listOf("Откладывает по пять тысяч в месяц")),
@@ -51,6 +59,47 @@ class LiveAgentRunCheckTest {
         val failed = rows.filter { it.getString("fault").isNotEmpty() }.map { "${it.getString("goal")}: ${it.getString("fault")}" }
         assertTrue(failed.joinToString("\n"), failed.isEmpty())
         "${rows.size} runs with no fault"
+    }
+
+    /**
+     * One run through the real Android job, the stores of the app, and the real provider. A tap on its notice in the notification shade opens the
+     * result in the real app. It needs an installation with no owner data, a time outside the quiet hours, and the notification permission.
+     */
+    @Test fun scheduled() = liveCheck("LiveAgentRunCheckTest#scheduled", missing = { null }, model = { null }) { account, _ ->
+        check(!context.getDatabasePath("alpha-memory.db").exists()) { "The check needs an installation with no owner data." }
+        check(MemoryJobs.noticesAllowed(context)) { "The check needs the notification permission." }
+        val keys = SecureKeyStore(context)
+        check(keys.account().getOrNull() == null) { "The check needs an installation with no account." }
+        val folder = File(checkNotNull(context.getExternalFilesDir(null)), "live-check/${InstrumentationRegistry.getArguments().getString("liveRunId")}")
+        val robot = ShellRobot("live-scheduled")
+        val manager = context.getSystemService(NotificationManager::class.java)
+        keys.save(account.key, account.provider).getOrThrow()
+        try {
+            MemoryStore(context).use { store ->
+                val saved = System.currentTimeMillis() - 100_000
+                store.agree(LEARNING, checkNotNull(store.connectedAccount()), includeSaved = false, saved)
+                check(store.preferences.edit().putBoolean("reminders", true).commit())
+                store.startGoal(store.writeTalk("Understand the night sky", LEARNING, saved), setOf(LEARNING), null, null, saved)
+                AgentJobs.plan(store)
+                runCatching { robot.waitUntil(240_000) { store.agentGoals().single().result != null } }
+                val goal = store.agentGoals().single()
+                assertTrue("${goal.state} ${goal.waits} ${store.runRecords().map { it.outcome }}", goal.state == GoalState.READY)
+                robot.waitUntil(60_000) { manager.activeNotifications.isNotEmpty() }
+                val title = robot.text(R.string.notice_ready)
+                assertEquals(title, manager.activeNotifications.single().notification.extras.getString(Notification.EXTRA_TITLE))
+                robot.shell("cmd statusbar expand-notifications")
+                lateinit var node: AccessibilityNodeInfo
+                robot.waitUntil { robot.find(title)?.also { node = it } != null }
+                robot.awaitFrames(60)
+                robot.saveScreen(File(folder, "notice.png"))
+                assertTrue(generateSequence(node) { it.parent }.first { it.isClickable }.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                val opened = runCatching { robot.waitUntil(30_000) { store.agentGoals().single().opened } }
+                robot.awaitFrames(60)
+                robot.saveScreen(File(folder, "result.png"))
+                assertTrue("The tap did not open the result.", opened.isSuccess)
+                "one job run, one notice, opened: ${goal.result?.kind}: ${goal.result?.title}"
+            }
+        } finally { keys.clear().getOrThrow() }
     }
 
     private suspend fun run(case: Case, real: ChatProvider, account: AiAccount): JSONObject {

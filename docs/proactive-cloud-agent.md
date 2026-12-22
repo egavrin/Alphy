@@ -12,7 +12,7 @@ A screen that opens never starts a request. When a request fails, the app shows 
 
 | Step | Code | Rule |
 | --- | --- | --- |
-| 1. Read | `cloud/TalkReader.kt` | One request for each new message of the person, beside the answer. It has the message, the day, the time zone, and the open goals of agreed areas. It has no tools and no other record. |
+| 1. Read | `cloud/TalkReader.kt` | One request for each new message of the person, beside the answer. It has the message, the day, the time zone, and the open goals of agreed areas. It has no tools and no other record. If the last words of a spoken message come during the request, the complete message gets one more request. |
 | 2. Admit | `memory/TalkAdmission.kt`, `memory/TalkChecks.kt` | The phone checks the source words, secrets, the date, repeated items, and the area. It saves the item with Undo, asks one question, or drops the item. If a child is the listener, the question whose words they are waits for the end of the voice talk. |
 | 3. Agree | `memory/CloudMemoryPolicy.kt` | The first goal of an area asks one time for the agreement. The agreement names the service and the credential generation. "Not now" stops the question for this area for some time. |
 | 4. Reserve | `memory/AgentGoals.kt` | One attempt for one occurrence of a goal. Its digest has the revision of each permitted fact. No lock is held during the request. |
@@ -23,7 +23,7 @@ A screen that opens never starts a request. When a request fails, the app shows 
 
 ## What the agent controls
 
-The agent chooses the form of the result, the components, their order, the texts, the fields, and the first values. The host accepts the types of `tools/ToolUiCatalog.kt` and shows them with `ToolContent`. A saved screen has no script, so only a control that writes its own value can have an action. The host refuses unknown and double keys, images, video, links, sources that are not in the request, and lessons that the phone does not have.
+The agent chooses the form of the result, the components, their order, the texts, the fields, and the first values. The host accepts the types of `tools/ToolUiCatalog.kt` and shows them with `ToolContent`. A saved screen has no script, so only a control that writes its own value can have an action. About the person, it uses only the given facts. It can use general knowledge of the subject, so that the result helps before the person writes a word. The host refuses unknown and double keys, images, video, links, sources that are not in the request, and lessons that the phone does not have.
 
 The agent does not control permission, schedule, notices, or the end of a goal. It cannot say that it sent, bought, or measured something.
 
@@ -49,6 +49,7 @@ The key of the provider stays in `SecureKeyStore`. The job reads it at the start
 | `ui.SentenceToWorkJourneyTest`, `ui.GoalPageWorkflowTest`, `ui.OpenResultJourneyTest`, `ui.TalkCardsLookTest` | The path from a sentence to an opened result, the page of a goal, the notice, and pictures of each screen |
 | `cloud.AgentRunWorkflowTest`, `memory.GoalLifeCycleWorkflowTest`, `memory.AreaAgreementWorkflowTest` | The request body, refused answers, no double request, and the life of a goal |
 | `tools/proactive/job_check.sh` | Android starts the job with no process of the app, with and without a network |
-| `cloud.LiveTalkReaderCheckTest`, `cloud.LiveAgentRunCheckTest`, `cloud.LiveHealthCheckTest` | Paid checks of the real model with synthetic data. `tools/compose_acceptance/run.py live-check` starts them. |
+| `memory.MemoryScheduleDeviceTest` | A real alarm of Android brings a reminder at its named time |
+| `cloud.LiveTalkReaderCheckTest`, `cloud.LiveAgentRunCheckTest`, `cloud.LiveHealthCheckTest`, `ui.LiveSpokenGoalTest` | Paid checks of the real model with synthetic data, also with recorded speech in both voice engines and with one real job of Android. `tools/compose_acceptance/run.py live-check` starts them. |
 
 Not in stage 1: a public search for a goal, files and connector data in the background, and a weekly review of the new goals.

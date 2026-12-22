@@ -10,6 +10,7 @@ import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.R
 import com.alpha.assistant.SeparateDeviceSet
+import com.alpha.assistant.automations.AutomationRuntime
 import java.io.File
 import java.time.ZoneId
 import java.util.UUID
@@ -133,6 +134,36 @@ class MemoryScheduleDeviceTest {
                 store.list().filter { it.id in owned }.forEach { store.delete(it.id, it.revision) }
                 check(store.preferences.edit().clear().commit())
                 check(marker.delete())
+            }
+        }
+    }
+
+    /** The job of the same time is removed, so only the alarm of Android can deliver this reminder. It needs the exact alarm permission. */
+    @Test fun anExactAlarmTellsAtTheNamedTime() {
+        onlyEmulator()
+        shell("appops set ${app.packageName} SCHEDULE_EXACT_ALARM allow")
+        await("No exact alarm permission") { AutomationRuntime.exactAllowed(app) }
+        MemoryStore(app).use { store ->
+            check(!marker.exists() && store.list().isEmpty() && store.preferences.all.isEmpty())
+            val due = System.currentTimeMillis() + 45_000
+            val details = MemoryDetails(MemoryArea.PEOPLE, RecordType.COMMITMENT, origin = Origin.MESSAGE, confirmed = true, commitment = Commitment(dueAt = due))
+            val promise = store.transaction { write(MemoryFact(UUID.randomUUID().toString(), "QA_EXACT_SENTINEL", MemorySource.TALK, 1L, due - 60_000,
+                details.kind, details = details), true) }
+            fun posted() = manager.activeNotifications.singleOrNull { it.id == 7796 }
+            try {
+                assertTrue(store.preferences.edit().putBoolean("reminders", true).commit())
+                MemoryJobs.reschedule(store)
+                scheduler.cancel(MemoryJobs.REMIND)
+                while (System.currentTimeMillis() < due - 1_000) { assertNull(posted()); SystemClock.sleep(250) }
+                await("The alarm did not deliver the reminder") { posted() != null }
+                val late = checkNotNull(posted()).postTime - due
+                println("exact alarm: $late ms after the named time")
+                assertTrue("$late ms", late in 0..5_000)
+            } finally {
+                scheduler.cancelAll()
+                manager.cancel(7796)
+                store.delete(promise.id, promise.revision)
+                check(store.preferences.edit().clear().commit())
             }
         }
     }

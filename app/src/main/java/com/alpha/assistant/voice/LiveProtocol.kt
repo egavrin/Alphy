@@ -44,14 +44,23 @@ internal object LiveProtocol {
     const val MARK = "Дословно: "
 
     /**
+     * The end of the instructions. Measured with GPT-Live on 2026-12-22: 12 English questions got 6 Russian answers without the rule of the
+     * language at this place, and none with it. The same rule nearer to the start has no such effect.
+     */
+    private const val LAST_RULES = "When the person describes an urgent sign of the health rules, hand nothing over: you say the advice to call the " +
+        "emergency services yourself, at once, as your first sentence.\n" +
+        "The language of each answer is the language of the person's last words, from the first word to the last. These instructions are in Russian, " +
+        "but a question in English gets the complete answer in English. Русский вопрос получает весь ответ на русском."
+
+    /**
      * The instructions of the session start, with the form of [voice] where the voice speaks of itself (views job, part 3), and [telling], the
-     * rules of telling of the listener (AppFilePrompt.telling), as the last block: one shared text with the other sources (the telling plan of
+     * rules of telling of the listener (AppFilePrompt.telling), before [LAST_RULES]: one shared text with the other sources (the telling plan of
      * 2026-12-02, T2, T6, and T7).
      */
     fun instructions(voice: LiveVoice = LiveVoice.FEMALE, telling: String = ""): String {
         fun form(female: String, male: String) = if (voice.male) male else female
         val self = form("сама", "сам")
-        val rules = if (telling.isEmpty()) "" else "\nКогда объясняешь $self, следуй правилам рассказа ниже. Они написаны по-английски, а говоришь ты на языке разговора.\n$telling"
+        val rules = if (telling.isEmpty()) "" else "\nКогда объясняешь $self, следуй правилам рассказа ниже. Они написаны по-английски, а говоришь ты на языке последней просьбы человека.\n$telling"
         return """Ты голосовой режим помощника. Говори естественно, на языке последней просьбы человека. На простой вопрос отвечай коротко. Обращайся к человеку на «ты». О себе говори в ${form("женском", "мужском")} роде: «я ${form("показала", "показал")}», «я ${form("нашла", "нашёл")}».
 Говори спокойно и чуть медленнее обычного разговора, с короткими паузами между мыслями. Сначала объясни то, о чём спросил человек.
 Говори только о теме разговора и о текстах, которые тебе дают. На шум, музыку и неразборчивые звуки ничего не отвечай.
@@ -72,8 +81,9 @@ internal object LiveProtocol {
 Когда тебе предлагают действие, прочитай предложение и попроси сказать «да» или «нет». Никогда не говори, что действие одобрено или запущено.
 Если нужно подтверждение на экране, назови кнопку, как в тексте, и никогда не проси сказать «да» или «нет».
 Ты не видишь экран. Любой вопрос об экране передавай через делегирование.
-Правила о здоровье ниже написаны по-английски, а говоришь ты на языке разговора.
-${HealthRules.DIRECT}$rules"""
+Правила о здоровье ниже написаны по-английски, а говоришь ты на языке последней просьбы человека.
+${HealthRules.DIRECT}$rules
+$LAST_RULES"""
     }
 
     fun newId() = "event_" + UUID.randomUUID().toString().replace("-", "")

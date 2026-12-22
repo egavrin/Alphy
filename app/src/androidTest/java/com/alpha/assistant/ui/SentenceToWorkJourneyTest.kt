@@ -49,10 +49,7 @@ class SentenceToWorkJourneyTest {
     @After fun remove() {
         NextIdeas.ask = ask
         InterestProfile.vectors = vectors
-        fixture.awaitInterests()
-        fixture.remove()
-        for (part in listOf("memory", "agent", "courses", "interests")) fixture.context.deleteDatabase("${fixture.store.databaseName}-$part.db")
-        fixture.context.deleteSharedPreferences("private-settings-${fixture.store.databaseName}-memory.db")
+        fixture.removeWithMemory()
     }
 
     private fun shell(test: (ActivityScenario<CloudTestActivity>) -> Unit) {

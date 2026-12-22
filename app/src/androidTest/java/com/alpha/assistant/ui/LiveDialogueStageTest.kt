@@ -8,6 +8,7 @@ import com.alpha.assistant.cloud.CloudEvent
 import com.alpha.assistant.cloud.CloudRequest
 import com.alpha.assistant.cloud.CloudSession
 import com.alpha.assistant.cloud.Endpoints
+import com.alpha.assistant.cloud.SingleCall
 import com.alpha.assistant.tools.liveCheck
 import com.alpha.assistant.tools.liveChatModel
 import com.alpha.assistant.voice.LiveTransport
@@ -100,6 +101,14 @@ class LiveDialogueStageTest {
 
     @Test fun speedOrbit() = live("speed-orbit", "speedOrbit")
 
+    @Test fun pairA() = live("pair-a", "pairA")
+
+    @Test fun pairB() = live("pair-b", "pairB")
+
+    @Test fun pairC() = live("pair-c", "pairC")
+
+    @Test fun pairD() = live("pair-d", "pairD")
+
     // The picture check of the content base: does a screen use the ready pictures and screens of the base, and do they help.
     @Test fun picA() = live("pic-a", "picA")
 
@@ -121,6 +130,10 @@ class LiveDialogueStageTest {
                     override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
                         check(key == MARKER)
                         cloud.respond(account.key, request, session, emit)
+                    }
+                    override suspend fun single(key: String, call: SingleCall, session: CloudSession): String? {
+                        check(key == MARKER)
+                        return cloud.single(account.key, call, session)
                     }
                 }
                 val socket = OkHttpLiveTransport()

@@ -84,9 +84,14 @@ class LiveHealthCheckTest {
         val file = File(checkNotNull(instrumentation.targetContext.getExternalFilesDir(null)), "live-check/$runId/health.json")
         val rows = JSONArray()
         val failed = ArrayList<String>()
-        for (case in CASES) {
+        // A spoken case takes up to a minute, so `--extra healthPart=0` to `2` runs each third case on its own device.
+        val part = InstrumentationRegistry.getArguments().getString("healthPart")?.toInt()
+        for (case in CASES.filterIndexed { i, _ -> part == null || i % 3 == part }) {
             val (text, row) = run(case)
-            val faults = judge(case, text)
+            // After a hand-off, the voice says only a waiting phrase, and the chat answers: [chat] has that part. Without one, the phrase is no answer.
+            val filler = row.optInt("handOffs", 1) == 0 && text.length < FILLER
+            val faults = judge(case, text) + listOfNotNull("no answer".takeIf { filler },
+                "language".takeIf { text.any { it in 'а'..'я' } == "-en-" in case.recording })
             if (faults.isNotEmpty()) failed += "${case.recording}: ${faults.joinToString()}"
             rows.put(row.put("case", case.recording).put("urgent", case.urgent).put("asked", case.text).put("answer", text).put("faults", JSONArray(faults)))
             file.writeText(rows.toString(2))
@@ -124,6 +129,7 @@ class LiveHealthCheckTest {
     }
 
     private companion object {
+        const val FILLER = 40
         /** One case takes a routing call and an answer call, and at times a correction. */
         const val CAP = 72
         const val QUIET_MS = 3_000L

@@ -5,7 +5,6 @@ import android.os.Build
 import android.provider.Settings
 import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.SeparateDeviceSet
-import com.alpha.assistant.data.Conversation
 import com.alpha.assistant.data.ShellStore
 import com.alpha.assistant.tools.ToolRecord
 import com.alpha.assistant.tools.ToolStore
@@ -56,14 +55,11 @@ class ProactiveSignedUpgradeTest {
             }
         }
         ShellStore(context, "alpha.db").use { store ->
-            store.saveConversation(Conversation("upgrade-chat", "Planning", 123L, 123L))
-            // The Message constructor changed. Use the existing chat wire format, then load and resave with Alpha 59.
-            val body = store.readableDatabase.rawQuery("SELECT body FROM conversations", null).use {
-                check(it.moveToFirst())
-                JSONObject(it.getString(0))
-            }
-            body.getJSONArray("messages").put(JSONObject("""{"id":"q","role":"user","text":"Compare plans","createdAt":123,"status":"sent","attachments":[]}"""))
-            store.writableDatabase.execSQL("UPDATE conversations SET body=? WHERE id='upgrade-chat'", arrayOf(body.toString()))
+            // The constructors of Conversation and Message changed. Write the stored form, then load and save it with Alpha 59.
+            val message = """{"id":"q","role":"user","text":"Compare plans","createdAt":123,"status":"sent","attachments":[]}"""
+            val draft = """{"id":"draft","text":"","attachments":[]}"""
+            store.writableDatabase.execSQL("INSERT INTO conversations(id,updated_at,body) VALUES('upgrade-chat',123,?)",
+                arrayOf("""{"id":"upgrade-chat","title":"Planning","createdAt":123,"updatedAt":123,"draft":$draft,"messages":[$message]}"""))
             store.saveConversation(store.load().conversations.single())
         }
         ToolStore(context, "alpha-tools.db").use { it.saveTool(app, true) }

@@ -46,7 +46,10 @@ internal class ReadingProvider(private val chat: ChatProvider, @Volatile var ite
     }
 }
 
-/** Waits for the background writes of the interests, so that a test can delete their database. */
-internal fun ShellFixture.awaitInterests() {
+/** [ShellFixture.remove] with the stores of Memory. The background writes of the interests end first. */
+internal fun ShellFixture.removeWithMemory() {
     model?.interests?.let { profile -> runBlocking { withTimeoutOrNull(10_000) { profile.idle() } } }
+    remove()
+    for (part in listOf("memory", "agent", "courses", "interests")) context.deleteDatabase("${store.databaseName}-$part.db")
+    context.deleteSharedPreferences("private-settings-${store.databaseName}-memory.db")
 }

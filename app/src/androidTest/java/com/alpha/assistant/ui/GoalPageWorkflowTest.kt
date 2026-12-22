@@ -28,9 +28,7 @@ class GoalPageWorkflowTest {
         .grantRuntimePermission(fixture.context.packageName, Manifest.permission.POST_NOTIFICATIONS)
 
     @After fun remove() {
-        fixture.remove()
-        for (part in listOf("memory", "agent", "courses")) fixture.context.deleteDatabase("${fixture.store.databaseName}-$part.db")
-        fixture.context.deleteSharedPreferences("private-settings-${fixture.store.databaseName}-memory.db")
+        fixture.removeWithMemory()
         map.deleteRecursively()
     }
 

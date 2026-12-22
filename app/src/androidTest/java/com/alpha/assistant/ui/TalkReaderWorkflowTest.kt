@@ -52,11 +52,8 @@ class TalkReaderWorkflowTest {
     @Before fun fixVectors() { InterestProfile.vectors = { _, texts -> texts.map { floatArrayOf(1f, 0f) } } }
 
     @After fun remove() {
-        fixture.awaitInterests()
+        fixture.removeWithMemory()
         InterestProfile.vectors = vectors
-        fixture.remove()
-        for (name in listOf("memory", "agent", "interests")) fixture.context.deleteDatabase("${fixture.store.databaseName}-$name.db")
-        fixture.context.deleteSharedPreferences("private-settings-${fixture.store.databaseName}-memory.db")
     }
 
     private fun shell(agreed: Boolean = true, test: (ActivityScenario<CloudTestActivity>) -> Unit) {
@@ -150,6 +147,21 @@ class TalkReaderWorkflowTest {
         assertTrue(user(goalWords).byVoice)
         assertEquals("${account.provider.id}:${account.generation}", user(goalWords).receivedBy)
         assertNull(user("Пауза").receivedBy)
+    }
+
+    @Test fun aLatePieceOfGptLiveIsReadWithItsTurn() = shell { scenario ->
+        val whole = "$goalWords, вместе с калиткой."
+        provider.items = listOf(readerItem(whole, text = goalText))
+        val gate = CompletableDeferred<Unit>().also { provider.gate = it }
+        scenario.startVoice()
+        hear(goalWords, "Хорошая мысль.")
+        robot.waitUntil { provider.reads.size == 1 }
+        socket.emit(inputDelta(", вместе с калиткой.", 1_000, 1_400))
+        robot.waitUntil { model.snapshot.conversations.flatMap { it.messages }.any { it.text == whole } }
+        gate.complete(Unit)
+        robot.waitUntil { goals().singleOrNull()?.fact?.text == goalText }
+        during { assertEquals(listOf(listOf(goalWords), listOf(whole)), provider.turns) }
+        robot.waitUntil { stored(whole).talkRead }
     }
 
     @Test fun aHandOffOfGptLiveGetsOneReader() = shell { scenario ->
@@ -381,6 +393,8 @@ class TalkReaderWorkflowTest {
         robot.waitUntil { fixture.store.searchConversations().isNotEmpty() }
         scenario.onActivity { it.finish() }
         gate.complete(Unit)
-        assertFalse(stored(goalWords).talkRead && store.list().isEmpty())
+        val name = "${fixture.store.databaseName}-memory.db"
+        robot.waitUntil { MemoryStore(fixture.context, name).use { it.list().singleOrNull()?.text == goalText } }
+        robot.waitUntil { stored(goalWords).talkRead }
     }
 }
