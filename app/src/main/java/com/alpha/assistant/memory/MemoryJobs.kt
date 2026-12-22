@@ -98,6 +98,21 @@ internal object MemoryJobs {
         }
     }
 
+    /** Lock order is that of [execute]: plan, store, transaction. [change] calls `arm` last, before its commit.
+     * A failed arm stops the commit. The short wake covers process death before [planGoals]. */
+    internal fun <T> withGoalCommit(store: MemoryStore, change: VaultSession.(arm: () -> Unit) -> T): T =
+        synchronized(planLock) {
+            store.transaction { change { if (store.name == OWNER_DATABASE) prearmGoals(store.app) } }
+        }
+
+    /** A free slot leaves pending and running work alone. With both in use, replace the later one. */
+    private fun prearmGoals(context: Context) {
+        val slots = listOf(GOALS, NEXT_GOALS).map { it to scheduler(context).getPendingJob(it) }
+        val (slot, old) = slots.firstOrNull { it.second == null }
+            ?: slots.maxBy { it.second?.minLatencyMillis ?: 0L }
+        schedule(context, slot, minOf(12_000L, old?.minLatencyMillis ?: 12_000L))
+    }
+
     suspend fun process(store: MemoryStore, fact: MemoryFact) = reader.withLock {
         withContext(Dispatchers.IO) {
             store.current(fact)

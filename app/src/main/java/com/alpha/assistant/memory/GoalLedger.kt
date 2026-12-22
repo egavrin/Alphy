@@ -264,6 +264,11 @@ private fun VaultSession.visibleResult(store: MemoryStore, id: String, state: JS
     }
 }
 private fun reviewDelay(less: Boolean) = MemoryAgenda.DAY * if (less) 7 else 3
+private val JSONObject.wakeAt get() = when (status) {
+    PENDING -> getLong("due")
+    READY -> optLong("expires", Long.MAX_VALUE)
+    else -> Long.MAX_VALUE
+}
 private fun freshGoal(id: String, capability: GoalCapability, revision: Long, now: Long, less: Boolean) = JSONObject()
     .put("policy", POLICY).put("owner", SELF).put("domain", capability.area.name)
     .put("capability", capability.name).put("read", capability.input).put("write", capability.output)
@@ -456,7 +461,8 @@ internal fun MemoryStore.saveGoal(
     require((capability == COURSE) == (course != null))
     require(capability == WEEKLY || selection.isEmpty())
     require(window == null || capability == LESSON)
-    transaction {
+    MemoryJobs.withGoalCommit(this) { arm ->
+        var granted = false
         check(actionSession == session && goalsEnabled())
         val now = System.currentTimeMillis()
         val file = document?.let { HealthGoals.capture(this@saveGoal, it) }
@@ -494,8 +500,10 @@ internal fun MemoryStore.saveGoal(
                 check(!DatedGoals.ended(state, now) && authorized(fact.id, state) != null)
             }
             putGoal(fact.id, state, "granted")
+            granted = true
         }
         check(actionSession == session && goalsEnabled())
+        if (granted) arm()
     }
     updates.update { it + 1 }
     MemoryJobs.planGoals(this)
@@ -566,7 +574,7 @@ internal fun MemoryStore.changeGoal(
     val session = requireNotNull(actionSession)
     val id = view.fact.id
     if (view.capability == WEEKLY) refreshWeeks()
-    transaction {
+    MemoryJobs.withGoalCommit(this) { arm ->
         check(actionSession == session)
         val state = requireNotNull(goal(id))
         val capability = state.capability
@@ -592,6 +600,7 @@ internal fun MemoryStore.changeGoal(
         }
         var event = action.name
         var next = state
+        val before = state.wakeAt
         when (action) {
             PAUSE -> { check(status == PENDING || status == READY); state.move(PAUSED) }
             STOP -> { check(status != DONE && status != STOPPED); state.move(STOPPED) }
@@ -718,6 +727,9 @@ internal fun MemoryStore.changeGoal(
         if (action in taskActions) check(authorized(id, state) != null && !DatedGoals.ended(state, System.currentTimeMillis()))
         if (action in snoozeActions) check(visibleResult(this@changeGoal, id, state))
         putGoal(id, next, event)
+        // Only a new or earlier due check needs a wake.
+        if (action == RESUME || action == EDIT || event == "review-planned" ||
+            (action == LESS || action == LOG) && next.wakeAt < before) arm()
     }
     updates.update { it + 1 }
     if (action in snoozeActions) return // A snooze creates no wake.
