@@ -173,7 +173,7 @@ private fun SettingsLayout(
                             SettingsSection.Ai -> AiSettings(model)
                             SettingsSection.Voice -> SettingsDetail(section) { SettingsPanel { VoiceSettingsScreen(model) } }
                             SettingsSection.Appearance -> SettingsDetail(section) { AppearanceSettings() }
-                            SettingsSection.Access -> SettingsDetail(section) { AccessSettings(model.tools.networkAccessHost) }
+                            SettingsSection.Access -> SettingsDetail(section) { AccessSettings(model.tools.networkAccessHost, model.tools::hidden) }
                             SettingsSection.Health -> SettingsDetail(section) { HealthSettings() }
                             SettingsSection.Memory -> MemoryScreen(model.memoryPage, settingsPage = true, profile = { NameSettings(model) })
                             SettingsSection.Interests -> SettingsDetail(section) { InterestsSettings(model.interests) }

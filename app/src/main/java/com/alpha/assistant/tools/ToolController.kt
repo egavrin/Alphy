@@ -76,7 +76,7 @@ class ToolController internal constructor(private val app: Application, private 
         // Unrelated text scores up to about 0.80 with the bundled model, so a lower cutoff matches every app.
         val hits = librarySearch.search(query, 0.80f, 100, ::libraryRecords, ::appCurrent) { id -> store.tool(id)?.archived == archived }
         hits.mapNotNull { hit ->
-            store.tool(hit.id)?.takeIf { it.saved && it.archived == archived && it.revision.toString() == hit.revision }
+            store.tool(hit.id)?.takeIf { it.saved && it.archived == archived && it.revision.toString() == hit.revision && !hidden(it.id) }
         }
     }
 
@@ -202,7 +202,12 @@ class ToolController internal constructor(private val app: Application, private 
     @Volatile private var networkAuthority: ToolNetworkAuthority? = null
     private val networkSessionOwner = Any()
     private var selectionJob: Job? = null
-    var tools by mutableStateOf<List<ToolRecord>>(emptyList()); private set
+    private var loadedTools by mutableStateOf<List<ToolRecord>>(emptyList())
+    private var ownerTools by mutableStateOf<Set<String>>(emptySet())
+    /** True while a profile other than the owner, or a temporary chat, is on the screen. */
+    internal var guest: () -> Boolean = { false }
+    internal fun hidden(id: String) = id in ownerTools && guest()
+    val tools: List<ToolRecord> get() = loadedTools.filterNot { hidden(it.id) }
     var drafts by mutableStateOf<List<ToolDraft>>(emptyList()); private set
     var selectedId by mutableStateOf<String?>(null); private set
     var selectedDraftId by mutableStateOf<String?>(null); private set
@@ -794,7 +799,7 @@ class ToolController internal constructor(private val app: Application, private 
                 store.commitTool(saved, old, revision = false)
             }
             withContext(Dispatchers.Main) {
-                tools = tools.map { if (it.id == saved.id && it.revision == saved.revision &&
+                loadedTools = loadedTools.map { if (it.id == saved.id && it.revision == saved.revision &&
                     it.stateVersion <= saved.stateVersion) saved else it }
             }
             saved
@@ -812,11 +817,11 @@ class ToolController internal constructor(private val app: Application, private 
         private suspend fun publish(snapshot: ArtifactSnapshot): ArtifactSnapshot {
             withContext(Dispatchers.Main) {
                 val next=snapshot.tool
-                val current=tools.find {it.id==next.id}
+                val current=loadedTools.find {it.id==next.id}
                 if(current!=null && !current.archived && current.revision==next.revision &&
                     current.stateVersion<=next.stateVersion && snapshot.sequence>=publishedSequences.getOrDefault(next.id,0)) {
                     publishedSequences[next.id]=snapshot.sequence
-                    tools=tools.map {if(it.id==next.id) next else it}
+                    loadedTools=loadedTools.map {if(it.id==next.id) next else it}
                 }
             }
             return snapshot
@@ -1642,6 +1647,8 @@ class ToolController internal constructor(private val app: Application, private 
         val previewRequest=previews.request()
         val change=store.changes.value
         val loaded = store.tools(); val pending = store.drafts()
+        // An app and its mark are saved together, so the marks after the list cover each app of the list.
+        val owned = store.ownerTools()
         val authority=networkAuthority ?: runCatching {ToolNetworkGrants.authority(store)}.getOrNull()?.also {networkAuthority=it}
         val networkAccess=authority?.refreshAccess()
         val dependencies = if(selected == null) emptyList() else com.alpha.assistant.automations.AutomationStore(app,automationDatabase).use { rules ->
@@ -1649,7 +1656,7 @@ class ToolController internal constructor(private val app: Application, private 
         }
         val actions = selected?.let(store::effects).orEmpty()
         withContext(Dispatchers.Main) {
-            tools = loaded; drafts = pending
+            ownerTools = owned; loadedTools = loaded; drafts = pending
             // A saved narration serves only until the list holds it: a reload with its file, a new revision, or a delete ends it.
             savedNarrations.entries.removeAll { (id, saved) ->
                 loaded.none { it.id == id && it.revision == saved.first && ToolSpec.availablePersisted(it)?.appFile != saved.second }

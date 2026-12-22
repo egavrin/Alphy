@@ -99,11 +99,11 @@ private fun Context.activity(): Activity? = when (this) {
 }
 
 /** Render permission groups inside the Settings detail scroll container. */
-@Composable internal fun AccessSettings(network: MiniAppNetworkAccessHost?) {
+@Composable internal fun AccessSettings(network: MiniAppNetworkAccessHost?, hidden: (String) -> Boolean) {
     val context = LocalContext.current
     var openFailed by remember { mutableStateOf(false) }
     AndroidAccessOverview(grouped = true)
-    SettingsPanel { MiniAppNetworkAccessSection(network, showDisclosure = true) }
+    SettingsPanel { MiniAppNetworkAccessSection(network, showDisclosure = true, hidden) }
     SettingsPanel {
         Text(stringResource(R.string.access_note))
         AlphaButton(onClick = {

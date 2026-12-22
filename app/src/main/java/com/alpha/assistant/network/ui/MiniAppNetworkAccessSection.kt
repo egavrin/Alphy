@@ -63,7 +63,7 @@ internal class MiniAppNetworkAccessHost(
 
 /** Place this section inside the caller's scroll container. Pass null if the host cannot manage grants. */
 @Composable
-internal fun MiniAppNetworkAccessSection(host: MiniAppNetworkAccessHost?, showDisclosure: Boolean = false) {
+internal fun MiniAppNetworkAccessSection(host: MiniAppNetworkAccessHost?, showDisclosure: Boolean = false, hidden: (String) -> Boolean = { false }) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             stringResource(R.string.mini_app_network_title),
@@ -74,7 +74,8 @@ internal fun MiniAppNetworkAccessSection(host: MiniAppNetworkAccessHost?, showDi
         if (host == null) {
             Text(stringResource(R.string.mini_app_network_unavailable), PoliteLiveRegion)
         } else {
-            val apps by host.apps.collectAsStateWithLifecycle()
+            val saved by host.apps.collectAsStateWithLifecycle()
+            val apps = saved.filterNot { hidden(it.id) }
             if (apps.isEmpty()) Text(stringResource(R.string.mini_app_network_empty))
             for (app in apps) key(app.id) {
                 HorizontalDivider()

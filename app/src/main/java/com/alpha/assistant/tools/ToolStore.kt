@@ -76,6 +76,8 @@ class ToolStore private constructor(internal val context: Context, internal val 
                     }
                     try {
                         initialize(opened)
+                        // This table is not in the required structure, so a library with no such table stays available.
+                        opened.execSQL("CREATE TABLE IF NOT EXISTS owner_tools(id TEXT PRIMARY KEY)")
                     } catch (failure: Exception) {
                         opened.close()
                         if (failure is SQLiteDatabaseLockedException) throw failure
@@ -252,6 +254,14 @@ class ToolStore private constructor(internal val context: Context, internal val 
         put("tool_id",t.id); put("revision",t.revision); put("spec",t.spec); put("state",t.state); put("ui",t.ui)
         put("label",label); put("created_at",if(t.revision==1) t.createdAt else System.currentTimeMillis())
         put("stopped_automations",JSONArray(stopped.map { JSONObject().put("id",it.id).put("name",it.name) }).toString())
+    }
+    /** Saves a mini-app that has facts of the owner. Other profiles of the phone do not list it, also after its goal is deleted. */
+    internal fun saveOwnerTool(t: ToolRecord) = transaction {
+        put("owner_tools", ContentValues().apply { put("id", t.id) })
+        saveTool(t, true)
+    }
+    internal fun ownerTools(): Set<String> = readableDatabase.rawQuery("SELECT id FROM owner_tools", null).use { rows ->
+        buildSet { while (rows.moveToNext()) add(rows.getString(0)) }
     }
     fun saveTool(t: ToolRecord, revision: Boolean) = transaction {
         check(!isDeleted(t.id)) { "The mini-app was deleted." }
@@ -661,6 +671,7 @@ class ToolStore private constructor(internal val context: Context, internal val 
         })
         ownershipTables(writableDatabase).forEach { (table,where) -> writableDatabase.delete(table,where,ownerArgs(table,owner)) }
         check(writableDatabase.delete("tools","id=?",arrayOf(owner)) == 1)
+        writableDatabase.delete("owner_tools","id=?",arrayOf(owner))
     }
     internal fun pendingDeletions() = readableDatabase.rawQuery("SELECT id,widget_ids FROM deleted_tools WHERE cleanup_pending=1",null).use { c ->
         buildMap { while(c.moveToNext()) {

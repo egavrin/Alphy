@@ -1634,6 +1634,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     }
     internal val memoryPage = MemoryPageState(memoryStore, viewModelScope, ::closeComposer, ::retireMemoryReplies,
         ::cancelMemoryRequests, ::memoryRecipient, ::saveTemporary, { snapshot.selected?.temporary })
+    init { tools.guest = { memoryPage.space.id != com.alpha.assistant.memory.SELF || memoryPage.temporary } }
 
     /** The choice "Chat without Memory" of the chat that does not exist yet, while another chat is open. */
     private var newChatTemporary = false

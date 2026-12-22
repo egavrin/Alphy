@@ -170,7 +170,9 @@ internal class AgentActions(private val context: Context, name: String, private 
 
     private suspend fun artifactTargets(args: JSONObject): List<AgentTarget> {
         val field = args.getString("field")
-        val eligible = tools.tools().filter { it.saved && !it.archived }.mapNotNull { record ->
+        // Another profile gets no app that has facts of the owner.
+        val hidden = if (memory.actionSession == null) tools.ownerTools() else emptySet()
+        val eligible = tools.tools().filter { it.saved && !it.archived && it.id !in hidden }.mapNotNull { record ->
             val spec = ToolSpec.availablePersisted(record.spec) ?: return@mapNotNull null
             if (spec.schema.opt(field) !is String) return@mapNotNull null
             record to spec

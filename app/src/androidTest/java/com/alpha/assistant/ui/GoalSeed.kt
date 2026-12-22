@@ -37,7 +37,7 @@ internal class GoalSeed(val store: MemoryStore, val account: MemoryRecipient) {
         val result = result(ResultKind.APP, title, "Synthetic reason of the app.")
         val spec = checkNotNull(runBlocking { AppFileCompiler(store.app, SandboxClient(store.app)).compile(plan(plan)) }.frame).spec
         check(store.completeRun(reserve(goal), result, run) {
-            store.openTools().use { it.saveTool(ToolRecord(result.id, 1, 1, spec.json, spec.initialState, spec.ui.toString(), null, true), true) }
+            store.openTools().use { it.saveOwnerTool(ToolRecord(result.id, 1, 1, spec.json, spec.initialState, spec.ui.toString(), null, true)) }
         })
         return result
     }

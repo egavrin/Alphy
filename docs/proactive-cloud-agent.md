@@ -34,7 +34,8 @@ The agent chooses a mini-app when the values of the person must change what the 
 
 - **One ID.** The ID of the result is the ID of the mini-app. The Assistant, the page of the goal, and Workspace open the same app with the same values, also with no network.
 - **The brief is the only input of the generator.** It has the facts that the agent put in it. The other facts of the request do not go to the generator.
-- **No health data.** The results of Memory are encrypted. The library of the mini-apps is not, and each profile of the phone sees it. So the host refuses a mini-app for a Health goal, and the agent makes a native screen.
+- **No health data.** The results of Memory are encrypted. The library of the mini-apps is not. So the host refuses a mini-app for each goal that reads the Health area, and the agent makes a native screen.
+- **Only the owner.** The library is one for the phone. An app of the agent has a mark there. Another profile and a temporary chat do not list it, also after its goal is deleted. A copy or an export that the owner makes has no mark.
 - **Requests.** One run has at most 10 requests, and each one counts in the limit of 20 for a day. A plan of the app usually needs one request. A build that fails its checks can use the others.
 - **No second transfer.** The first lost request ends the build. The outcome is unknown, and nothing is sent again without the person.
 - **No app without a result.** When the build fails, the goal shows its state and no other content.

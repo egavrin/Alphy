@@ -262,7 +262,7 @@ Do not use these keys: ${DENIED_KEYS.joinToString(", ")}. A span has no url, and
         return try {
             val parsed = parse(answer, run, lessons)
             val app = parsed.app?.let { brief -> build(store, run, OneAttempt(provider).also { generator = it }, key, parsed.result, brief) }
-            store.completeRun(run, parsed.result, now()) { if (app != null) store.openTools().use { it.saveTool(app, true) } }
+            store.completeRun(run, parsed.result, now()) { if (app != null) store.openTools().use { it.saveOwnerTool(app) } }
         } catch (stop: CancellationException) {
             fail(RunFailure.UNKNOWN, "stopped")
             throw stop

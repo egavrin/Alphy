@@ -211,6 +211,7 @@ class AgentRunWorkflowTest {
                 assertEquals("One request for the decision, and one for the app.", 2, server.requests.size)
                 assertTrue(server.requests[1].body.contains(brief))
                 assertFalse("The generator sees only the brief.", server.requests[1].body.contains(private.text))
+                for (field in listOf("tools", "tool_choice")) assertFalse(field, JSONObject(server.requests[1].body).has(field))
                 assertEquals("APP" to 2, store.runRecords().first().let { it.outcome to it.requests })
                 assertFalse(server.execute(time + minute))
             }
@@ -292,14 +293,16 @@ class AgentRunWorkflowTest {
 
     /** Each request of the generator counts, so an app cannot pass the limit of the day. */
     /** The library of the mini-apps is not the encrypted store of Memory, so nothing about health goes there. */
-    @Test fun aHealthGoalGetsNoMiniApp() {
+    @Test fun aGoalThatReadsHealthGetsNoMiniApp() {
         val visit = start("Prepare for a checkup", HEALTH)
-        answers(app(BUDGET), plan("agent-memory-budget")).use { server ->
+        val work = start("Plan the week of the release", WORK, areas = setOf(WORK, HEALTH))
+        for (count in 1..2) answers(app(BUDGET), plan("agent-memory-budget")).use { server ->
             assertFalse(server.execute())
             assertEquals("The brief of a refused answer does not go to the generator.", 1, server.requests.size)
+            assertEquals(List(count) { "INVALID" }, store.runRecords().map { it.outcome })
         }
         assertNull(goal(visit).result)
-        assertEquals("INVALID", store.runRecords().single().outcome)
+        assertNull(goal(work).result)
         assertTrue(tools.tools().isEmpty())
     }
 

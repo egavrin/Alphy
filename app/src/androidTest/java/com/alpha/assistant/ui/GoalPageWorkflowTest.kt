@@ -236,6 +236,42 @@ class GoalPageWorkflowTest {
         robot.waitUntil { robot.find(goal.fact.text) == null && robot.find("Причины по порядку") != null }
     }
 
+    /** The library is one for the phone, so only the profile of the owner lists an app that has facts of the owner. */
+    @Test fun anotherProfileDoesNotSeeAPreparedMiniApp() = shell { scenario, _ ->
+        val tools = "${fixture.name}.db-tools.db"
+        store.openTools = { ToolStore(fixture.context, tools) }
+        val goal = seed.run { agree(MemoryArea.WORK); goal("Synthetic defect goal", MemoryArea.WORK) }
+        seed.app(goal, "Synthetic investigation", "agent-missed-defects")
+        val app = "Почему дефекты пропущены"
+        val own = model.memoryPage.space
+        val pupil = store.createSpace(SpaceKind.LEARNER, "Other test profile")
+        fun open(space: MemorySpace) {
+            scenario.onActivity { model.memoryPage.selectSpace(space) }
+            robot.waitUntil { model.memoryPage.space.id == space.id && !model.memoryPage.busy }
+        }
+        fun library(query: String) = runBlocking { model.tools.searchLibrary(query, false) }.map { it.id }
+        scenario.onActivity { model.tools.reload() }
+        robot.click(robot.text(R.string.res_workspace))
+        robot.reveal(app)
+        open(pupil)
+        robot.waitGone(app)
+        assertNull(robot.find("Synthetic investigation"))
+        robot.click(robot.text(R.string.res_saved_apps))
+        robot.awaitFrames(30)
+        assertNull(robot.find(app))
+        assertTrue("The search of the library", library(app).isEmpty())
+        // The app stays after its goal, and it stays with the owner.
+        open(own)
+        robot.waitFor(app)
+        assertEquals(1, library(app).size)
+        store.delete(goal.fact.id, goal.fact.revision)
+        scenario.onActivity { model.tools.reload() }
+        open(pupil)
+        robot.waitGone(app)
+        open(own)
+        robot.waitFor(app)
+    }
+
     @Test fun theStopSwitchHidesTheGoalsAndStopsTheRuns() = shell { scenario, desk ->
         val goal = healthGoal()
         robot.click(robot.text(R.string.res_privacy))
