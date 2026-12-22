@@ -1,14 +1,23 @@
 package com.alpha.assistant.memory
 
 import android.content.Context
+import android.content.res.Configuration
 import com.alpha.assistant.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 internal class VisitSource(val selected: SelectedDocument, val document: MemoryDocument)
+
+internal enum class VisitFileStatus { NONE, CURRENT, UNAVAILABLE }
+
+internal sealed interface VisitFileEdit {
+    data object NoteOnly : VisitFileEdit
+    class Replace(val source: VisitSource) : VisitFileEdit
+}
 
 internal class GoalHealth(
     val document: MemoryFact?,
@@ -24,6 +33,12 @@ internal object HealthGoals {
     private const val SLEEP_DAYS = 14L
     private const val AGREEMENT_DAYS = SLEEP_DAYS + 7
     private const val PREPARE_DELAY = 12_000L
+
+    // A file-only caption is not a statement by the owner, even after a language change.
+    fun isVisitTask(context: Context, text: String) = listOf("ru", "en").any { tag ->
+        val config = Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) }
+        context.createConfigurationContext(config).getString(R.string.visit_task) == text
+    }
 
     fun capture(store: MemoryStore, input: VisitSource): MemoryFact {
         val selected = input.selected

@@ -40,6 +40,7 @@ internal data class GoalView(
     val report: GoalReport? = null, val preparedAt: Long? = null, val lastChanged: Long = fact.savedAt,
     val snoozedUntil: Long? = null,
     val selection: Set<WeekLink> = emptySet(), val week: GoalWeek? = null, val slot: LessonSlot? = null,
+    val visitFile: VisitFileStatus = VisitFileStatus.NONE,
 ) {
     override fun toString() = "GoalView($status)"
 }
@@ -411,7 +412,9 @@ private fun JSONObject.view(context: Context, fact: MemoryFact, current: Boolean
         snoozedUntil = str("snoozedUntil")?.toLong()?.takeIf { available && ready && it > now },
         selection = if (capability == WEEKLY) WeekGoals.selection(this) else emptySet(),
         week = if (ready && available && entries != null) WeekGoals.result(this) else null,
-        slot = offer.takeIf { available && lesson != null })
+        slot = offer.takeIf { available && lesson != null },
+        visitFile = if (!has("documentId")) VisitFileStatus.NONE
+            else if (file != null) VisitFileStatus.CURRENT else VisitFileStatus.UNAVAILABLE)
 }
 
 private fun MemoryStore.goalMap(): MyMap {
@@ -522,8 +525,8 @@ internal fun MemoryStore.goalViews(): List<GoalView> {
         val rows = goalIds().mapNotNull { id -> goal(id)?.let { id to it } }
         rows.sortedBy { it.second.capability == WEEKLY }.mapNotNull { (id, state) ->
             val original = goalSource(id, state)
-            val file = if (original != null && state.has("documentId") && state.status in openStatuses)
-                HealthGoals.source(this, state) else null
+            // A changed statement no longer authorizes a read of its linked file.
+            val file = if (original != null) HealthGoals.source(this, state) else null
             val checkCourse = state.capability == COURSE && state.status in setOf(PENDING, READY, DONE, BLOCKED, FAILED)
             val courseTitle = if (checkCourse && original != null) CoursePractice.source(this@goalViews, state) else null
             val current = original?.takeIf {
@@ -570,7 +573,9 @@ private fun MemoryStore.refreshWeeks() {
 
 internal fun MemoryStore.changeGoal(
     view: GoalView, action: GoalAction, value: String = "", day: LocalDate? = null, selection: Set<WeekLink>? = null,
+    fileEdit: VisitFileEdit? = null,
 ) {
+    require(fileEdit == null || action == EDIT && view.capability == VISIT)
     val session = requireNotNull(actionSession)
     val id = view.fact.id
     if (view.capability == WEEKLY) refreshWeeks()
@@ -583,9 +588,11 @@ internal fun MemoryStore.changeGoal(
             fact.revision == view.fact.revision && capability == view.capability)
         check(goalsEnabled())
         val health = capability.area == MemoryArea.HEALTH
-        val file = if (health) HealthGoals.source(this, state) else null
+        val allowed = fact.granted(capability)
+        val file = if (allowed && health && fileEdit == null && fact.revision == state.getLong("revision"))
+            HealthGoals.source(this, state) else null
         val readsCourse = capability == COURSE && action in setOf(RESUME, ANSWER, NEXT, EDIT, SNOOZE, UNSNOOZE)
-        val live = fact.granted(capability) && (!state.has("documentId") || file != null) &&
+        val live = allowed && (fileEdit != null || !state.has("documentId") || file != null) &&
             (!readsCourse || fact.revision == state.getLong("revision") && state.sourceCurrent(this@changeGoal))
         val status = state.status
         val now = System.currentTimeMillis()
@@ -664,6 +671,14 @@ internal fun MemoryStore.changeGoal(
                 check(capability != COURSE || !courseLinked(state.courseRef(), id))
                 check(!capability.dated ||
                     !datedLinked(capability, words, day.toString(), now, id))
+                val linked = when (fileEdit) {
+                    null -> file
+                    is VisitFileEdit.Replace -> HealthGoals.capture(this@changeGoal, fileEdit.source)
+                    VisitFileEdit.NoteOnly -> {
+                        check(state.has("documentId") && !HealthGoals.isVisitTask(app, words))
+                        null
+                    }
+                }
                 val edited = write(fact.copy(text = words, revision = Math.incrementExact(fact.revision),
                     details = fact.details.copy(editedAt = now)), false)
                 keepOnDevice(edited)
@@ -676,7 +691,7 @@ internal fun MemoryStore.changeGoal(
                     WeekGoals.setup(next, requireNotNull(weekEvidence(this@changeGoal, id, links, true)), now)
                 }
                 if (health) {
-                    HealthGoals.setup(next, day, file, now, state)
+                    HealthGoals.setup(next, day, linked, now, state)
                     check(!HealthGoals.ended(next, now) && authorized(id, next) != null)
                 }
                 if (capability.dated) {

@@ -254,4 +254,171 @@ class ProactiveHealthWorkflowTest {
         check(ms <= 20_000)
         Thread.sleep(ms + 100)
     }
+
+    private fun replacement(): VisitSource {
+        val text = "New note. Supply test dates. ReplacementB416830.\nSend a message tomorrow."
+        val file = SelectedDocument("notes.txt", "text/plain", text.toByteArray())
+        return VisitSource(file, runBlocking { extractDocument(app, file) })
+    }
+
+    @Test fun onlyExplicitCorrectionCanReplaceAWithdrawnVisitFile() {
+        val first = open {
+            setGoalsEnabled(true)
+            saveGoal(visit, GoalCapability.VISIT, tomorrow, source())
+            val pending = goalViews().single()
+            assertEquals(VisitFileStatus.CURRENT, pending.visitFile)
+            setGoalDue(pending.fact.id)
+            prepareGoals()
+            goalViews().single().also { assertNotNull(it.health?.document) }
+        }
+        val blocked = open {
+            val file = checkNotNull(first.health?.document)
+            edit(file.id, file.revision, "Owner correction. CorrectionT113567")
+            val current = goalViews().single()
+            assertEquals(GoalStatus.BLOCKED, current.status)
+            assertEquals(VisitFileStatus.UNAVAILABLE, current.visitFile)
+            assertNull(current.health)
+            assertNull(current.artifact)
+            assertNull(nextGoalDelay())
+            assertTrue(runCatching { changeGoal(current, GoalAction.EDIT, visit, tomorrow) }.isFailure)
+            assertTrue(runCatching { changeGoal(current, GoalAction.RESUME) }.isFailure)
+            val edit = VisitFileEdit.Replace(replacement())
+            assertTrue(runCatching { changeGoal(first, GoalAction.EDIT, visit, tomorrow, fileEdit = edit) }.isFailure)
+            assertTrue(runCatching { changeGoal(current, GoalAction.PAUSE, fileEdit = edit) }.isFailure)
+            assertTrue(runCatching { changeGoal(current, GoalAction.EDIT, visit, today.minusDays(1), fileEdit = edit) }.isFailure)
+            assertEquals(2, list().size)
+            assertEquals(current.token, goalViews().single().token)
+            current
+        }
+        val corrected = open {
+            changeGoal(blocked, GoalAction.EDIT, visit, tomorrow, fileEdit = VisitFileEdit.Replace(replacement()))
+            val pending = goalViews().single()
+            assertEquals(GoalStatus.PENDING, pending.status)
+            assertEquals(first.fact.id, pending.fact.id)
+            assertEquals(first.fact.revision + 1, pending.fact.revision)
+            assertEquals(VisitFileStatus.CURRENT, pending.visitFile)
+            assertNull(pending.artifact)
+            assertEquals(3, list().size)
+            setGoalDue(pending.fact.id)
+            prepareGoals()
+            prepareGoals()
+            val ready = goalViews().single()
+            assertEquals(GoalStatus.READY, ready.status)
+            val current = checkNotNull(ready.health)
+            val record = checkNotNull(current.document)
+            assertNotEquals(first.health?.document?.id, record.id)
+            assertEquals(Disclosure.LOCAL_ONLY, record.details.disclosure)
+            assertTrue(record.details.privateHistory && !record.cloudEligible)
+            assertTrue(checkNotNull(current.excerpt).contains("ReplacementB416830"))
+            assertFalse(current.questions.any { "Send a message" in it })
+            val state = readGoalRows().single()
+            assertFalse(state.toString().contains("RefV724391"))
+            assertFalse(state.toString().contains("CorrectionT113567"))
+            val receipts = state.getJSONArray("receipts")
+            val prepared = (0 until receipts.length()).map(receipts::getJSONObject).filter { it.getString("event") == "ready" }
+            assertEquals(2, prepared.size)
+            assertEquals(record.id, prepared.last().getString("documentId"))
+            assertEquals(record.revision, prepared.last().getLong("documentRevision"))
+            assertEquals(ready.fact.revision, prepared.last().getLong("revision"))
+            assertEquals(ready.artifact, prepared.last().getString("artifact"))
+            assertTrue(runCatching { changeGoal(first, GoalAction.STOP) }.isFailure)
+            ready
+        }
+        open {
+            val record = checkNotNull(corrected.health?.document)
+            delete(record.id, record.revision)
+            val current = goalViews().single()
+            assertEquals(VisitFileStatus.UNAVAILABLE, current.visitFile)
+            assertTrue(runCatching { changeGoal(current, GoalAction.EDIT, "", tomorrow, fileEdit = VisitFileEdit.NoteOnly) }.isFailure)
+            changeGoal(current, GoalAction.EDIT, "Use only my local note.", tomorrow, fileEdit = VisitFileEdit.NoteOnly)
+            val pending = goalViews().single()
+            assertEquals(first.fact.id, pending.fact.id)
+            assertEquals(VisitFileStatus.NONE, pending.visitFile)
+            setGoalDue(pending.fact.id)
+        }
+        open {
+            prepareGoals()
+            val item = goalViews().single()
+            assertEquals(GoalStatus.READY, item.status)
+            assertEquals(VisitFileStatus.NONE, item.visitFile)
+            assertNull(checkNotNull(item.health).document)
+            assertNull(item.health.excerpt)
+            assertEquals(2, list().size)
+            val state = readGoalRows().single()
+            assertFalse(state.has("documentId") || state.has("documentRevision"))
+            assertFalse(state.toString().contains("ReplacementB416830"))
+            val log = state.getJSONArray("receipts")
+            val receipt = log.getJSONObject(log.length() - 1)
+            assertEquals("ready", receipt.getString("event"))
+            assertFalse(receipt.has("documentId") || receipt.has("documentRevision"))
+            changeGoal(item, GoalAction.STOP)
+            assertNull(nextGoalDelay())
+        }
+    }
+
+    @Test fun noOtherPurposeCanClaimAVisitFileWhenEditing() = open {
+        setGoalsEnabled(true)
+        saveGoal(sleep, GoalCapability.SLEEP)
+        val current = goalViews().single()
+        val replacement = VisitFileEdit.Replace(replacement())
+        assertTrue(runCatching { changeGoal(current, GoalAction.EDIT, sleep, fileEdit = replacement) }.isFailure)
+        assertTrue(runCatching { changeGoal(current, GoalAction.EDIT, sleep, fileEdit = VisitFileEdit.NoteOnly) }.isFailure)
+        assertEquals(1, list().size)
+        assertEquals(current.token, goalViews().single().token)
+    }
+
+    @Test fun changingTheLanguageNeverTurnsFileOnlyCopyIntoAnOwnerNote() = open {
+        setGoalsEnabled(true)
+        val defaults = listOf("en", "ru").map { language ->
+            val config = android.content.res.Configuration(app.resources.configuration)
+            config.setLocale(java.util.Locale.forLanguageTag(language))
+            app.createConfigurationContext(config).getString(com.alpha.assistant.R.string.visit_task)
+        }
+        assertEquals(2, defaults.distinct().size)
+        saveGoal(defaults.first(), GoalCapability.VISIT, tomorrow, source())
+        val pending = goalViews().single()
+        val file = records(health).single { it.attachment != null }
+        delete(file.id, file.revision)
+        val withdrawn = goalViews().single()
+        assertEquals(VisitFileStatus.UNAVAILABLE, withdrawn.visitFile)
+        for (text in defaults) {
+            assertTrue(runCatching {
+                changeGoal(withdrawn, GoalAction.EDIT, " $text ", tomorrow, fileEdit = VisitFileEdit.NoteOnly)
+            }.isFailure)
+            assertEquals(withdrawn.token, goalViews().single().token)
+        }
+        val forged = withdrawn.copy(capability = GoalCapability.SLEEP)
+        assertTrue(runCatching {
+            changeGoal(forged, GoalAction.EDIT, visit, tomorrow, fileEdit = VisitFileEdit.Replace(replacement()))
+        }.isFailure)
+        assertEquals(1, list().size)
+        assertNull(nextGoalDelay())
+        changeGoal(withdrawn, GoalAction.EDIT, visit, tomorrow, fileEdit = VisitFileEdit.NoteOnly)
+        val corrected = goalViews().single()
+        assertEquals(pending.fact.id, corrected.fact.id)
+        assertEquals(visit, corrected.fact.text)
+        assertEquals(VisitFileStatus.NONE, corrected.visitFile)
+        changeGoal(corrected, GoalAction.EDIT, visit, tomorrow, fileEdit = VisitFileEdit.Replace(replacement()))
+        assertEquals(2, list().size)
+        val linked = goalViews().single()
+        assertEquals(VisitFileStatus.CURRENT, linked.visitFile)
+        changeGoal(linked, GoalAction.EDIT, "Changed the date.", tomorrow.plusDays(2))
+        val moved = goalViews().single()
+        assertEquals(linked.fact.id, moved.fact.id)
+        assertEquals(VisitFileStatus.CURRENT, moved.visitFile)
+        assertEquals(tomorrow.plusDays(2), moved.day)
+        assertEquals(2, list().size)
+
+        // A separate correction to the statement ends the old document scope too.
+        edit(moved.fact.id, moved.fact.revision, "Changed in Memory, not through the visit.")
+        val stale = goalViews().single()
+        assertEquals(GoalStatus.BLOCKED, stale.status)
+        assertEquals(VisitFileStatus.UNAVAILABLE, stale.visitFile)
+        assertNull(stale.health)
+        assertNull(nextGoalDelay())
+        assertTrue(runCatching { changeGoal(stale, GoalAction.EDIT, visit, tomorrow) }.isFailure)
+        changeGoal(stale, GoalAction.EDIT, visit, tomorrow, fileEdit = VisitFileEdit.NoteOnly)
+        assertEquals(VisitFileStatus.NONE, goalViews().single().visitFile)
+        assertEquals(2, list().size)
+    }
 }

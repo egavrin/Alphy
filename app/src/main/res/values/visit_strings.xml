@@ -43,4 +43,10 @@
     <string name="visit_excerpt_page">Из вашего файла · страница %1$d</string>
     <string name="sleep_recorded">Запись сохранена</string>
     <string name="sleep_future">День ещё не наступил</string>
+    <string name="visit_unavailable">Выберите другой файл или используйте только свою заметку.</string>
+    <string name="visit_note_only">Использовать только мою заметку</string>
+    <string name="visit_keep">При подготовке памятки я учту текущий файл.</string>
+    <string name="visit_new_file">Я подготовлю памятку по выбранному файлу.</string>
+    <string name="visit_without_file">Я подготовлю памятку только по вашей заметке.</string>
+    <string name="visit_need_note">Чтобы продолжить без файла, напишите свою заметку.</string>
 </resources>

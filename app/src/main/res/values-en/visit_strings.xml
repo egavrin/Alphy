@@ -43,4 +43,10 @@
     <string name="visit_excerpt_page">From your file · page %1$d</string>
     <string name="sleep_recorded">Note saved</string>
     <string name="sleep_future">Upcoming day</string>
+    <string name="visit_unavailable">Choose another file or use your note only.</string>
+    <string name="visit_note_only">Use my note only</string>
+    <string name="visit_keep">The brief will still use the current file.</string>
+    <string name="visit_new_file">The brief will use the selected file.</string>
+    <string name="visit_without_file">The brief will use only your note.</string>
+    <string name="visit_need_note">Write your own note to continue without a file.</string>
 </resources>

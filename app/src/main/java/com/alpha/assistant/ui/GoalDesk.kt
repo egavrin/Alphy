@@ -90,6 +90,10 @@ internal class GoalDesk : ViewModel() {
         private set
     var fileFailed by mutableStateOf(false)
         private set
+    var noteOnly by mutableStateOf(false)
+        private set
+    val linked: VisitFileStatus
+        get() = editing?.let { old -> (views.firstOrNull { it.fact.id == old.fact.id } ?: old).visitFile } ?: VisitFileStatus.NONE
     var picking = false
         private set
     var launcher: (() -> Unit)? = null
@@ -266,15 +270,25 @@ internal class GoalDesk : ViewModel() {
         file = null
         reading = false
         fileFailed = false
+        noteOnly = false
+        if (note == R.string.visit_unavailable || note == R.string.visit_need_note) note = 0
+    }
+
+    fun toggleNoteOnly(state: ComposerState) {
+        if (composer !== state || state.busy || picking) return
+        val on = !noteOnly
+        removeFile()
+        noteOnly = on
     }
 
     fun pick() {
         val state = composer ?: return
-        if (state.busy || picking || editing != null || capability != GoalCapability.VISIT) return
+        if (state.busy || picking || capability != GoalCapability.VISIT) return
         ticket = state
         picking = true
         if (runCatching { checkNotNull(launcher)() }.isFailure) {
             picking = false
+            removeFile()
             fileFailed = true
         }
     }
@@ -369,7 +383,8 @@ internal class GoalDesk : ViewModel() {
         val edit = editing
         val visit = capability == GoalCapability.VISIT
         val dated = DatedGoals.supports(capability)
-        val text = state.draft.text.trim().ifEmpty { task }
+        val typed = state.draft.text.trim()
+        val text = typed.ifEmpty { task }
         if (switchingDisplay || composer !== state || text.isEmpty()) return
         if (model.memoryStore.actionSession != session) return cancelCapture(model)
         if (visit && (picking || reading || fileFailed)) return
@@ -394,6 +409,22 @@ internal class GoalDesk : ViewModel() {
             return
         }
         if (busy || !shows(model)) return
+        val fileEdit = when {
+            current == null || !visit -> null
+            noteOnly -> VisitFileEdit.NoteOnly
+            else -> file?.let { VisitFileEdit.Replace(it) }
+        }
+        val missing = when {
+            current?.visitFile == VisitFileStatus.UNAVAILABLE && fileEdit == null -> R.string.visit_unavailable
+            fileEdit == VisitFileEdit.NoteOnly && (typed.isEmpty() || HealthGoals.isVisitTask(model.getApplication<android.app.Application>(), typed)) ->
+                R.string.visit_need_note
+            else -> 0
+        }
+        if (missing != 0) {
+            failed = false
+            note = missing
+            return
+        }
         val window = lessonTime.window.takeIf { edit == null && capability == GoalCapability.LESSON }
         if (window != null && !lessonTime.usable(model.getApplication<android.app.Application>(), window)) {
             lessonTime.clear()
@@ -408,11 +439,12 @@ internal class GoalDesk : ViewModel() {
         val source = file.takeIf { visit }
         write(model, { if (composer === state) hide(model) }, { state.busy = false; state.cancellable = true }) {
             if (current == null) saveGoal(text, kind, date, source, course = link, selection = links ?: emptySet(), window = window)
-            else changeGoal(current, GoalAction.EDIT, text, date, selection = links)
+            else changeGoal(current, GoalAction.EDIT, text, date, selection = links, fileEdit = fileEdit)
         }
     }
 
     fun act(model: ShellViewModel, view: GoalView, action: GoalAction, value: String = "", day: LocalDate? = null) {
+        if (action == GoalAction.RESUME && views.any { it.fact.id == view.fact.id && it.visitFile == VisitFileStatus.UNAVAILABLE }) return
         if (views.none { it.fact.id == view.fact.id && it.token == view.token && it.artifact == view.artifact }) return
         write(model, {
             if (action == GoalAction.LOG) log = null
@@ -636,7 +668,7 @@ internal fun GoalView.lessonButton() = when {
             LessonTimeCapture(model, desk, composer)
             GoalNotice(desk)
         }
-        Composer(model, context = { desk.pick() }, compact = compact, attach = desk.capability == GoalCapability.VISIT && desk.editing == null,
+        Composer(model, context = { desk.pick() }, compact = compact, attach = desk.capability == GoalCapability.VISIT,
             placeholder = goalHint(desk.capability), destination = composer, label = R.string.goal_new, settings = {}, liveVoice = false)
     }
 }
@@ -740,6 +772,8 @@ internal fun GoalView.lessonButton() = when {
             Text(stringResource(R.string.cp_link, title), style = AlphaStyle.label)
         }
         Text(stringResource(why(view)), style = AlphaStyle.body)
+        if (view.visitFile == VisitFileStatus.UNAVAILABLE && status != GoalStatus.DISMISSED)
+            Text(stringResource(R.string.visit_unavailable), style = AlphaStyle.body)
         LessonTimeOffer(view)
         if (status == GoalStatus.PENDING && view.completedAt != null) {
             Text(stringResource(R.string.goal_next_review,
@@ -793,7 +827,7 @@ internal fun GoalView.lessonButton() = when {
         val missingCourse = view.capability == GoalCapability.COURSE && status == GoalStatus.BLOCKED && view.course == null
         val actions = buildList {
             if (status == GoalStatus.PENDING || status == GoalStatus.READY) add(GoalAction.PAUSE to R.string.goal_pause)
-            else if (status != GoalStatus.DONE && !missingCourse) add(GoalAction.RESUME to R.string.goal_resume)
+            else if (status != GoalStatus.DONE && !missingCourse && view.visitFile != VisitFileStatus.UNAVAILABLE) add(GoalAction.RESUME to R.string.goal_resume)
             if (active) add(GoalAction.STOP to R.string.goal_stop)
             if (active) add(GoalAction.LESS to if (view.less) R.string.goal_less_undo else R.string.goal_less)
             if (status == GoalStatus.READY && !view.less && view.preparedAt != null) add(

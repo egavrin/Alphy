@@ -117,7 +117,21 @@ internal fun healthWhy(view: GoalView): Int? = if (view.capability != GoalCapabi
             }
         }
     }
-    if (!visit || desk.editing != null) return
+    if (!visit) return
+    if (desk.editing != null) {
+        val linked = desk.linked
+        val decision = when {
+            desk.reading || desk.fileFailed -> 0
+            desk.file != null -> R.string.visit_new_file
+            desk.noteOnly -> R.string.visit_without_file
+            linked == VisitFileStatus.CURRENT -> R.string.visit_keep
+            linked == VisitFileStatus.UNAVAILABLE && desk.note != R.string.visit_unavailable -> R.string.visit_unavailable
+            else -> 0
+        }
+        if (decision != 0) Text(stringResource(decision), Modifier.then(PoliteLiveRegion), style = AlphaStyle.small)
+        if (linked != VisitFileStatus.NONE) FilterChip(desk.noteOnly, { desk.toggleNoteOnly(composer) },
+            { Text(stringResource(R.string.visit_note_only)) }, enabled = idle)
+    }
     if (desk.reading) Text(stringResource(R.string.visit_reading), style = AlphaStyle.small)
     if (desk.fileFailed) Text(stringResource(R.string.visit_failed), Modifier.then(PoliteLiveRegion), style = AlphaStyle.small)
     desk.file?.let { Text(it.selected.name, style = AlphaStyle.label) }
@@ -156,7 +170,7 @@ internal fun healthWhy(view: GoalView): Int? = if (view.capability != GoalCapabi
     Text(stringResource(if (visit) R.string.visit_day else R.string.sleep_checkin, goalDate(if (visit) first else first.plusDays(14))), style = AlphaStyle.label)
     Text(stringResource(R.string.visit_note), style = AlphaStyle.label)
     Text(view.fact.text, style = AlphaStyle.body)
-    val health = view.health ?: return
+    val health = view.health?.takeUnless { view.visitFile == VisitFileStatus.UNAVAILABLE } ?: return
     health.excerpt?.let { text ->
         val label = health.page?.let { stringResource(R.string.visit_excerpt_page, it) }
             ?: stringResource(R.string.visit_excerpt)
