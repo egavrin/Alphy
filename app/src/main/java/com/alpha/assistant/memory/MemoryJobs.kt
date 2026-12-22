@@ -25,6 +25,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -133,14 +134,14 @@ internal object MemoryJobs {
         runCatching { schedule(context, RECHECK, 0) }
     }
 
-    internal suspend fun execute(context: Context, id: Int) = withContext(Dispatchers.IO) {
+    internal suspend fun execute(context: Context, id: Int, finalAttempt: Boolean = false) = withContext(Dispatchers.IO) {
         if (!context.getDatabasePath(OWNER_DATABASE).exists()) return@withContext
         MemoryStore(context).use { store ->
             if (id == EXTRACT) retryPending(store)
             else if (id == GOALS || id == NEXT_GOALS) {
                 ensureActive()
                 synchronized(planLock) {
-                    store.prepareGoals()
+                    store.prepareGoals(finalAttempt) { isActive }
                     planGoals(store, running = id)
                 }
             }
@@ -241,10 +242,12 @@ class MemoryJobService : JobService() {
     }
 
     override fun onStartJob(params: JobParameters): Boolean {
+        // Two earlier retries of this slot make this run the last one.
+        val last = getSharedPreferences("private-job-retries", Context.MODE_PRIVATE).getInt(params.jobId.toString(), 0) >= 2
         active[params.jobId] = scope.launch {
             var needsRetry = false
             try {
-                MemoryJobs.execute(applicationContext, params.jobId)
+                MemoryJobs.execute(applicationContext, params.jobId, last)
                 retry(params, success = true)
             } catch (cancel: CancellationException) {
                 throw cancel

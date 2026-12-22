@@ -229,4 +229,187 @@ class ProactiveRecoveryWorkflowTest {
             assertNull(nextGoalDelay())
         }
     }
+
+    @Test fun failedWorkCanBeRetriedWithoutCompletingOrLosingOtherGoals() {
+        val scope = "Compare two local AI code review options. RetryQ73201"
+        val failed = open {
+            setGoalsEnabled(true)
+            saveGoal(scope, GoalCapability.BENCHMARK)
+            saveGoal(goal)
+            val work = goalViews().single { it.capability == GoalCapability.BENCHMARK }
+            val lesson = goalViews().single { it.capability == GoalCapability.LESSON }
+            val id = UUID.fromString(work.fact.id)
+            due(lesson.fact.id, 100)
+            due(work.fact.id)
+            // Allow the small failure receipt. Abort any write of the much larger prepared protocol.
+            read {
+                db.execSQL("""CREATE TEMP TRIGGER fail_plan_output BEFORE UPDATE ON memory_goals
+                    WHEN NEW.id = '$id' AND length(NEW.payload) > length(OLD.payload) + 1500
+                    BEGIN SELECT RAISE(ABORT, 'fixture'); END""")
+            }
+            repeat(2) {
+                assertTrue(runCatching { prepareGoals() }.isFailure)
+                assertTrue(goalViews().all { it.status == GoalStatus.PENDING && it.artifact == null })
+            }
+            prepareGoals(finalAttempt = true)
+            val after = goalViews()
+            val item = after.single { it.fact.id == work.fact.id }
+            assertEquals(GoalStatus.FAILED, item.status)
+            assertNull(item.artifact)
+            assertNull(item.benchmark)
+            assertNull(item.preparedAt)
+            assertEquals(GoalStatus.PENDING, after.single { it.fact.id == lesson.fact.id }.status)
+            assertNotNull(nextGoalDelay())
+            assertFalse(runCatching { updateBenchmark(item, "notes", "No plan") }.isSuccess)
+            item
+        }
+        // The next service lost eligibility while waiting for the store. A stopped service
+        // cannot commit a result or consume the remaining work, even on its last retry.
+        open {
+            val cancelled = runCatching { prepareGoals(finalAttempt = true) { false } }.exceptionOrNull()
+            assertTrue(cancelled is kotlinx.coroutines.CancellationException)
+        }
+        val retry = open {
+            val deferred = goalViews()
+            assertNull(deferred.single { it.capability == GoalCapability.LESSON }.artifact)
+            assertEquals(failed.token, deferred.single { it.fact.id == failed.fact.id }.token)
+            prepareGoals()
+            val all = goalViews()
+            assertEquals(GoalStatus.READY, all.single { it.capability == GoalCapability.LESSON }.status)
+            val same = all.single { it.fact.id == failed.fact.id }
+            assertEquals(failed.token, same.token)
+            changeGoal(same, GoalAction.RESUME)
+            val pending = goalViews().single { it.fact.id == same.fact.id }
+            assertEquals(GoalStatus.PENDING, pending.status)
+            due(same.fact.id)
+            prepareGoals()
+            goalViews().single { it.fact.id == same.fact.id }
+        }
+        open {
+            assertEquals(GoalStatus.READY, retry.status)
+            assertNotNull(retry.benchmark)
+            assertNotNull(retry.preparedAt)
+            assertTrue(runCatching { changeGoal(failed, GoalAction.RESUME) }.isFailure)
+            changeGoal(retry, GoalAction.STOP)
+            prepareGoals(finalAttempt = true)
+            val stopped = goalViews().single { it.fact.id == failed.fact.id }
+            assertEquals(GoalStatus.STOPPED, stopped.status)
+            assertNull(stopped.benchmark)
+            assertTrue(map.stars().isEmpty())
+        }
+    }
+
+    @Test fun feedbackNeedsARealResultAndNeverGrantsWorkOrChangesProgress() {
+        val used = GoalReport(GoalUse.USED, 17, true, steps = 4)
+        val skip = GoalReport(GoalUse.SKIPPED, null, false)
+        val original = open {
+            setGoalsEnabled(true)
+            saveGoal(goal)
+            val pending = goalViews().single()
+            assertNull(pending.preparedAt)
+            assertNull(pending.report)
+            assertTrue(runCatching { rateGoal(pending, used) }.isFailure)
+            due(pending.fact.id)
+            prepareGoals()
+            val ready = goalViews().single()
+            assertEquals(GoalStatus.READY, ready.status)
+            assertNotNull(ready.preparedAt)
+            assertNull(ready.report)
+            for (fake in listOf(ready.copy(artifact = "other"), ready.copy(token = "old"),
+                ready.copy(capability = GoalCapability.BENCHMARK), ready.copy(fact = ready.fact.copy(revision = 42)))) {
+                assertTrue(runCatching { rateGoal(fake, used) }.isFailure)
+            }
+            for (minutes in listOf(-1, 1441)) {
+                assertTrue(runCatching { rateGoal(ready, used.copy(minutes = minutes)) }.isFailure)
+            }
+            assertTrue(runCatching { rateGoal(ready, skip.copy(minutes = 5)) }.isFailure)
+            assertTrue(runCatching { rateGoal(ready, skip.copy(steps = 1)) }.isFailure)
+            for (count in listOf(-1, 101)) {
+                assertTrue(runCatching { rateGoal(ready, used.copy(steps = count)) }.isFailure)
+            }
+            assertEquals(ready.token, goalViews().single().token)
+            rateGoal(ready, used)
+            assertTrue(runCatching { rateGoal(ready, skip) }.isFailure)
+            ready
+        }
+        open {
+            val result = goalViews().single()
+            assertEquals(used, result.report)
+            assertEquals(original.due, result.due)
+            assertEquals(original.artifact, result.artifact)
+            assertEquals(original.preparedAt, result.preparedAt)
+            assertNull(result.completedAt)
+            assertTrue(map.stars().isEmpty())
+            prepareGoals()
+            assertEquals(result.token, goalViews().single().token)
+            allowPersonalActions(false)
+            try {
+                assertTrue(goalViews().isEmpty())
+                assertTrue(runCatching { rateGoal(result, null) }.isFailure)
+            } finally { allowPersonalActions(true) }
+            val live = goalViews().single()
+            rateGoal(live, skip)
+            val replaced = goalViews().single()
+            assertEquals(skip, replaced.report)
+            rateGoal(replaced, null)
+            assertNull(goalViews().single().report)
+            rateGoal(goalViews().single(), used)
+            val assessed = goalViews().single()
+            assertTrue(runCatching { rateGoal(live, null) }.isFailure)
+            changeGoal(assessed, GoalAction.PAUSE)
+            assertNull(goalViews().single().report)
+            assertTrue(runCatching { rateGoal(assessed, used) }.isFailure)
+            changeGoal(goalViews().single(), GoalAction.EDIT, "Learn how a language model predicts the next token")
+            val revised = goalViews().single()
+            assertNull(revised.report)
+            due(revised.fact.id)
+            prepareGoals()
+            val fresh = goalViews().single()
+            assertEquals(GoalStatus.READY, fresh.status)
+            assertNotEquals(original.artifact, fresh.artifact)
+            assertNull(fresh.report)
+            assertTrue(map.stars().isEmpty())
+            edit(fresh.fact.id, fresh.fact.revision, "Changed outside this plan")
+            assertTrue(runCatching { rateGoal(fresh, used) }.isFailure)
+            assertNull(goalViews().single().report)
+        }
+    }
+
+    @Test fun oneDaySnoozeHidesAttentionAndKeepsTheSameWorkspaceResult() {
+        val early = System.currentTimeMillis()
+        val hidden = open {
+            val item = start()
+            assertNull(item.snoozedUntil)
+            changeGoal(item, GoalAction.SNOOZE)
+            assertTrue(runCatching { changeGoal(item, GoalAction.NEXT) }.isFailure)
+            val later = goalViews().single()
+            assertTrue(checkNotNull(later.snoozedUntil) in (early + MemoryAgenda.DAY)..(System.currentTimeMillis() + MemoryAgenda.DAY))
+            assertEquals(GoalStatus.READY, later.status)
+            assertEquals(item.artifact, later.artifact)
+            assertEquals(item.due, later.due)
+            assertEquals(item.preparedAt, later.preparedAt)
+            assertNotNull(later.lesson)
+            assertNull(later.report)
+            // Snoozing is an attention choice. It must not create another wake to deliver a card.
+            assertTrue(checkNotNull(nextGoalDelay()) > 5 * MemoryAgenda.DAY)
+            later
+        }
+        open {
+            repeat(2) { prepareGoals() }
+            val unchanged = goalViews().single()
+            assertEquals(hidden.token, unchanged.token)
+            assertEquals(hidden.snoozedUntil, unchanged.snoozedUntil)
+            assertEquals(hidden.artifact, unchanged.artifact)
+            changeGoal(unchanged, GoalAction.UNSNOOZE)
+            val live = goalViews().single()
+            assertNull(live.snoozedUntil)
+            assertEquals(hidden.artifact, live.artifact)
+            changeGoal(live, GoalAction.PAUSE)
+            val paused = goalViews().single()
+            assertTrue(runCatching { changeGoal(paused, GoalAction.SNOOZE) }.isFailure)
+            assertTrue(runCatching { changeGoal(unchanged, GoalAction.UNSNOOZE) }.isFailure)
+            assertNull(nextGoalDelay())
+            assertTrue(map.stars().isEmpty())
+        }
+    }
 }
