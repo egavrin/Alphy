@@ -380,7 +380,7 @@ class ProactiveRecoveryWorkflowTest {
             assertNotNull(later.lesson)
             assertNull(later.report)
             // Snoozing is an attention choice. It must not create another wake to deliver a card.
-            assertTrue(checkNotNull(nextGoalDelay()) > 5 * MemoryAgenda.DAY)
+            assertNull(nextGoalDelay())
             later
         }
         open {

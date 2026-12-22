@@ -50,9 +50,13 @@ internal fun chooseGoalLesson(context: Context, intent: String, done: Set<String
         else -> return null
     }
     val subject = choices.firstOrNull { it !in done } ?: return null
-    val language = if (words.any { word -> word.any { it in 'а'..'я' } }) "ru" else "en"
-    return loadGoalLesson(context, subject, language, packHashes.getValue(language))
+    return bundledLesson(context, subject, lessonLanguage(intent))
 }
+
+internal fun lessonLanguage(words: String) = if (words.any { it.lowercaseChar() in 'а'..'я' }) "ru" else "en"
+
+internal fun bundledLesson(context: Context, subject: String, language: String): GoalLessonPlan? =
+    loadGoalLesson(context, subject, language, packHashes.getValue(language))
 
 internal fun loadGoalLesson(context: Context, subject: String, language: String, hash: String): GoalLessonPlan? {
     if (subject !in listOf(NEXT_TOKEN, EXPERTS) || packHashes[language] != hash) return null

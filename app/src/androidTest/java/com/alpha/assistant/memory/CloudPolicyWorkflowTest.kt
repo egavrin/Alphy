@@ -64,6 +64,35 @@ class CloudPolicyWorkflowTest {
         }
     }
 
+    @Test fun anAgreedAreaAnswersInTheChatLikeAnAutomaticArea() {
+        val agreed = CloudRule(CloudMode.PROACTIVE, account, grantedAt = 1L)
+        assertTrue(runCatching { CloudRule(CloudMode.PROACTIVE, account) }.isFailure)
+        assertTrue(runCatching { CloudRule(CloudMode.PROACTIVE, grantedAt = 1L) }.isFailure)
+        val area = MemoryArea.WORK
+        val row = open().use { store ->
+            val row = store.saveExplicitFact("Harbor project uses two reviews", details = MemoryDetails(area, confirmed = true))
+            store.change(area, agreed)
+            assertThrows(IllegalArgumentException::class.java) { store.change(area, agreed, row) }
+            row
+        }
+        open().use { store ->
+            assertEquals(agreed, store.cloudRules().areas.getValue(area))
+            assertEquals(CloudMode.AUTOMATIC, store.cloudRules().accessFor(account))
+            assertEquals(CloudMode.DEVICE, store.cloudRules().accessFor(other))
+            val selected = store.select()
+            assertEquals(listOf(row.id), selected.recordIds)
+            assertFalse(selected.needsReview)
+            assertEquals(listOf(row.text), store.read(selected))
+            assertTrue(store.select(recipient = other).recordIds.isEmpty())
+            // A lower rule for this record still asks before each use.
+            store.change(area, ask, row)
+            assertTrue(store.select().needsReview)
+            store.change(area, local)
+            rejects { store.read(selected) }
+            assertTrue(store.select().recordIds.isEmpty())
+        }
+    }
+
     @Test fun onlyEligibleStatementsEnterTheToolAndAnotherStoreCanRevokeThem() {
         open().use { store ->
             val work = MemoryArea.WORK

@@ -24,7 +24,7 @@ import com.alpha.assistant.ui.Glyph
 @Composable private fun CloudRule.label(recipient: MemoryRecipient?) = when (mode) {
     CloudMode.DEVICE -> stringResource(R.string.cloud_local)
     CloudMode.ASK -> stringResource(R.string.cloud_ask)
-    CloudMode.AUTOMATIC -> if (recipient == this.recipient && recipient != null)
+    CloudMode.AUTOMATIC, CloudMode.PROACTIVE -> if (recipient == this.recipient && recipient != null)
         stringResource(R.string.cloud_short_auto, recipient.provider.displayName)
     else stringResource(R.string.cloud_inactive)
 }
@@ -187,7 +187,7 @@ import com.alpha.assistant.ui.Glyph
                 Option(CloudRule(CloudMode.ASK), R.string.cloud_ask, stringResource(R.string.cloud_ask_hint))
                 Option(auto, R.string.cloud_auto, if (recipient == null) stringResource(R.string.cloud_no_account)
                     else stringResource(R.string.cloud_auto_hint, recipient.provider.displayName), enabled = auto != null)
-                if (active && choice?.mode == CloudMode.AUTOMATIC) {
+                if (active && choice?.mode?.automatic == true) {
                     if (inherited == null && area in setOf(MemoryArea.HEALTH, MemoryArea.FINANCES, MemoryArea.PEOPLE, MemoryArea.WORK))
                         Text(stringResource(R.string.cloud_sensitive), style = AlphaStyle.label)
                     Help(stringResource(R.string.cloud_private_hint))

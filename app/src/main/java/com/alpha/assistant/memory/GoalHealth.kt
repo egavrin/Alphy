@@ -94,7 +94,9 @@ internal object HealthGoals {
         state.put("due", due)
     }
 
-    fun ended(state: JSONObject, now: Long) = now >= boundary(state, if (isVisit(state)) 1L else AGREEMENT_DAYS)
+    fun ended(state: JSONObject, now: Long) = now >= endsAt(state)
+
+    fun endsAt(state: JSONObject) = boundary(state, if (isVisit(state)) 1L else AGREEMENT_DAYS)
 
     fun checkInAt(state: JSONObject) = boundary(state, SLEEP_DAYS)
 

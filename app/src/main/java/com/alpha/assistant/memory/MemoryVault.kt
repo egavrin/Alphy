@@ -51,6 +51,10 @@ internal fun MemoryFact.payload(): JSONObject = JSONObject()
     .put("text", text).put("savedAt", savedAt).put("kind", kind.name).put("details", details.json())
     .put("file", attachment?.let { a -> JSONObject().put("uri", a.uri).put("name", a.name).put("mime", a.mime)
         .put("text", a.text).put("retained", a.retainedAccess).put("pages", JSONArray(a.pages)) })
+    .also { if (source == MemorySource.TALK) it.put("source", source.name) }
+
+/** The checked column has the two first sources only. A record from talk names its source in the sealed payload. */
+private val MemorySource.column get() = if (this == MemorySource.TALK) MemorySource.ACCEPTED_SUGGESTION else this
 
 internal fun JSONObject.fact(id: String, source: MemorySource, revision: Long): MemoryFact {
     val file = optJSONObject("file")?.let { a ->
@@ -59,14 +63,15 @@ internal fun JSONObject.fact(id: String, source: MemorySource, revision: Long): 
         MemoryAttachment(a.getString("uri"), a.getString("name"), a.getString("mime"), a.getString("text"),
             a.getBoolean("retained"), List(pages.length()) { pages.getString(it) })
     }
-    return MemoryFact(id, getString("text"), source, revision, getLong("savedAt"), MemoryKind.valueOf(getString("kind")),
+    val origin = if (has("source")) MemorySource.valueOf(getString("source")) else source
+    return MemoryFact(id, getString("text"), origin, revision, getLong("savedAt"), MemoryKind.valueOf(getString("kind")),
         file, getJSONObject("details").details())
 }
 
 /** A session never crosses a store lock. SQLite transactions protect the boundaries between store instances. */
 internal class VaultSession(val db: SQLiteDatabase, val keys: VaultKeys) {
     private fun route(space: String, area: MemoryArea) = keys.bucket("area:$space:${area.name}")
-    private fun label(id: String, source: MemorySource, revision: Long) = "record:$id:${source.name}:$revision"
+    private fun label(id: String, source: MemorySource, revision: Long) = "record:$id:${source.column.name}:$revision"
 
     fun space(id: String): MemorySpace {
         if (id == SELF) return MemorySpace.owner
@@ -173,7 +178,7 @@ internal class VaultSession(val db: SQLiteDatabase, val keys: VaultKeys) {
         val row = ContentValues().apply {
             put("id", fact.id)
             put("text", bytes)
-            put("source", fact.source.name)
+            put("source", fact.source.column.name)
             put("revision", fact.revision)
         }
         if (insert) db.insertOrThrow("memory_facts", null, row)
@@ -275,7 +280,7 @@ internal class MemoryVault(context: Context, name: String) : SQLiteOpenHelper(
     }
 
     private fun initialize(db: SQLiteDatabase): VaultSession {
-        (additions + deviceTables + cloudTables + suggestionTables + goalTables).forEach(db::execSQL)
+        (additions + deviceTables + cloudTables + suggestionTables + goalTables + agentTables).forEach(db::execSQL)
         val material = ByteArray(64).also { SecureRandom().nextBytes(it) }
         try {
             val wrapped = wrapping.sealOutput("content-keys", material.base64())
@@ -292,7 +297,7 @@ internal class MemoryVault(context: Context, name: String) : SQLiteOpenHelper(
     }
 
     override fun onOpen(db: SQLiteDatabase) {
-        db.requireSchema(oldSchema + additions + deviceTables + cloudTables + suggestionTables + goalTables)
+        db.requireSchema(oldSchema + additions + deviceTables + cloudTables + suggestionTables + goalTables + agentTables)
         keys = unwrap(db)
         VaultSession(db, keys).cloudVersion()
         db.rawQuery("SELECT COUNT(*) FROM memory_facts f LEFT JOIN memory_routes r ON f.id=r.id WHERE r.id IS NULL", null)
@@ -300,15 +305,17 @@ internal class MemoryVault(context: Context, name: String) : SQLiteOpenHelper(
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        check(oldVersion in 2..7 && newVersion == VERSION) { "Unknown memory database version $oldVersion." }
+        check(oldVersion in 2..8 && newVersion == VERSION) { "Unknown memory database version $oldVersion." }
         if (oldVersion >= 4) {
             db.requireSchema(oldSchema + additions + (if (oldVersion >= 5) deviceTables else emptyList()) +
-                (if (oldVersion >= 6) cloudTables else emptyList()) + (if (oldVersion >= 7) suggestionTables else emptyList()))
+                (if (oldVersion >= 6) cloudTables else emptyList()) + (if (oldVersion >= 7) suggestionTables else emptyList()) +
+                (if (oldVersion >= 8) goalTables else emptyList()))
             val vault = VaultSession(db, unwrap(db))
             // Add policy tables only after authenticating the existing rows. Never rewrite their contents.
             db.rawQuery("SELECT id FROM memory_facts", null).use { rows ->
                 while (rows.moveToNext()) checkNotNull(vault.read(rows.getString(0)))
             }
+            vault.authenticate(oldVersion)
             if (oldVersion == 4) deviceTables.forEach(db::execSQL)
             if (oldVersion < 6) {
                 cloudTables.forEach(db::execSQL)
@@ -320,7 +327,8 @@ internal class MemoryVault(context: Context, name: String) : SQLiteOpenHelper(
                 vault.initializeSuggestions()
                 vault.verifySuggestionDefaults()
             }
-            goalTables.forEach(db::execSQL)
+            if (oldVersion < 8) goalTables.forEach(db::execSQL)
+            agentTables.forEach(db::execSQL)
             return
         }
         db.requireSchema(oldSchema)
@@ -342,6 +350,22 @@ internal class MemoryVault(context: Context, name: String) : SQLiteOpenHelper(
         }
     }
 
+    /** Open each other sealed row of the old version. This writes nothing. */
+    private fun VaultSession.authenticate(oldVersion: Int) {
+        fun rows(sql: String, label: (String) -> String) = db.rawQuery(sql, null).use { rows ->
+            while (rows.moveToNext()) this.keys.open(label(rows.getString(0)), rows.getBlob(1)).fill(0)
+        }
+        val scopes = spaces().associate { this.keys.bucket("views:${it.id}") to it.id }
+        rows("SELECT id||':'||position,payload FROM memory_originals") { "part:$it" }
+        rows("SELECT id,payload FROM memory_forgotten") { "forgotten:$it" }
+        rows("SELECT scope||':'||id,payload FROM memory_views") {
+            "view:${scopes.getValue(it.substringBefore(':'))}:${it.substringAfter(':')}"
+        }
+        if (oldVersion >= 5) rows("SELECT id,payload FROM memory_peers") { "peer:$it" }
+        if (oldVersion >= 7) suggestionData()
+        if (oldVersion >= 8) rows("SELECT id,payload FROM memory_goals") { "goal:$it" }
+    }
+
     override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int): Unit =
         error("Unknown memory database version $oldVersion.")
 
@@ -353,7 +377,11 @@ internal class MemoryVault(context: Context, name: String) : SQLiteOpenHelper(
     }
 
     private companion object {
-        const val VERSION = 8
+        const val VERSION = 9
+        val agentTables = listOf(
+            "CREATE TABLE memory_agent_goals(id TEXT PRIMARY KEY NOT NULL REFERENCES memory_facts(id) ON DELETE CASCADE,payload BLOB NOT NULL)",
+            "CREATE TABLE memory_agent_runs(id TEXT PRIMARY KEY NOT NULL,payload BLOB NOT NULL)",
+        )
         val goalTables = listOf(
             "CREATE TABLE memory_goals(id TEXT PRIMARY KEY NOT NULL REFERENCES memory_facts(id) ON DELETE CASCADE,payload BLOB NOT NULL)",
         )

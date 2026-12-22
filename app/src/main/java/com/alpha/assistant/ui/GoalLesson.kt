@@ -26,48 +26,48 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
 import com.alpha.assistant.memory.GoalAction
-import com.alpha.assistant.memory.GoalCapability
-import com.alpha.assistant.memory.GoalStatus
-import com.alpha.assistant.memory.GoalView
+import com.alpha.assistant.memory.LessonProgress
 
+/** One screen for the lessons of both ledgers. [id] names the result, and [chart] shows the values of a bundled lesson. */
 @Composable
-internal fun GoalLesson(view: GoalView, busy: Boolean, onAction: (GoalAction, String) -> Unit, onBack: () -> Unit) {
-    val scroll = key(view.fact.id, view.artifact, view.cursor) { rememberScrollState() }
+internal fun GoalLesson(
+    id: String, progress: LessonProgress, label: Int, chart: Boolean, busy: Boolean,
+    onAction: (GoalAction, String) -> Unit, onBack: () -> Unit,
+) {
+    val scroll = key(id, progress.cursor) { rememberScrollState() }
     Column(
         Modifier.fillMaxSize().verticalScroll(scroll).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         AlphaButton(onClick = onBack, outlined = true) { Text(stringResource(R.string.goal_back)) }
-        val plan = view.lesson
-        val step = plan?.steps?.getOrNull(view.cursor)
-        if (plan != null && step != null) {
-            val live = !busy && view.status == GoalStatus.READY
-            val label = if (view.capability == GoalCapability.COURSE) R.string.saved_course_practice
-                else if (view.review) R.string.goal_review else R.string.goal_lesson
+        val plan = progress.plan
+        val step = plan.steps.getOrNull(progress.cursor)
+        if (step != null) {
+            val live = !busy && !progress.done
             Text(stringResource(label), style = AlphaStyle.label)
             Text(plan.title, Modifier.semantics { heading() }, style = AlphaStyle.readingTitle)
-            LinearProgressIndicator(progress = { (view.cursor + 1f) / plan.steps.size }, modifier = Modifier.fillMaxWidth())
-            Text(stringResource(R.string.goal_step, view.cursor + 1, plan.steps.size), style = AlphaStyle.small)
+            LinearProgressIndicator(progress = { (progress.cursor + 1f) / plan.steps.size }, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.goal_step, progress.cursor + 1, plan.steps.size), style = AlphaStyle.small)
             Text(step.text, style = AlphaStyle.body)
-            if (view.capability == GoalCapability.LESSON) LessonValues(step.text)
+            if (chart) LessonValues(step.text)
             step.question?.let { question ->
                 Text(question, style = AlphaStyle.readingSection)
                 step.choices.forEach { choice ->
                     AlphaButton(
                         onClick = { onAction(GoalAction.ANSWER, choice) },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = live && !view.correct,
+                        enabled = live && !progress.correct,
                         outlined = true,
                     ) { Text(choice, style = AlphaStyle.body) }
                 }
             }
-            view.feedback?.let { feedback ->
+            progress.feedback?.let { feedback ->
                 AlphaCard(Modifier.fillMaxWidth()) { Text(feedback, Modifier.padding(16.dp).then(PoliteLiveRegion), style = AlphaStyle.body) }
             }
-            if (view.correct && step.source.isNotEmpty()) Text(step.source, style = AlphaStyle.small)
-            if (step.question == null || view.correct) {
+            if (progress.correct && step.source.isNotEmpty()) Text(step.source, style = AlphaStyle.small)
+            if (step.question == null || progress.correct) {
                 AlphaButton(onClick = { onAction(GoalAction.NEXT, "") }, modifier = Modifier.fillMaxWidth(), enabled = live) {
-                    Text(stringResource(if (view.cursor == plan.steps.lastIndex) R.string.goal_finish else R.string.goal_next))
+                    Text(stringResource(if (progress.cursor == plan.steps.lastIndex) R.string.goal_finish else R.string.goal_next))
                 }
             }
         }

@@ -10,24 +10,37 @@ internal data class MemoryRecipient(val provider: AiProvider, val generation: St
     override fun toString() = "MemoryRecipient(${provider.id})"
 }
 
-internal enum class CloudMode { DEVICE, ASK, AUTOMATIC }
+internal enum class CloudMode {
+    DEVICE, ASK, AUTOMATIC,
+    /** Chat answers as with [AUTOMATIC]. Alphy also prepares results for this area without a question. */
+    PROACTIVE;
 
-internal data class CloudRule(val mode: CloudMode, val recipient: MemoryRecipient? = null) {
-    init { require((mode == CloudMode.AUTOMATIC) == (recipient != null)) }
+    val automatic get() = this == AUTOMATIC || this == PROACTIVE
+}
+
+/** Background work reads a record saved before [grantedAt] only if the owner added the saved records. */
+internal data class CloudRule(
+    val mode: CloudMode, val recipient: MemoryRecipient? = null, val grantedAt: Long? = null, val includeSaved: Boolean = false,
+) {
+    init {
+        require(mode.automatic == (recipient != null) && (mode == CloudMode.PROACTIVE) == (grantedAt != null))
+        require(!includeSaved || mode == CloudMode.PROACTIVE)
+    }
     fun effective(account: MemoryRecipient?) =
         if (recipient != null && recipient != account) CloudMode.DEVICE else mode
 
     fun json() = JSONObject().put("mode", mode.name)
         .put("provider", recipient?.provider?.id).put("generation", recipient?.generation)
+        .put("grantedAt", grantedAt).also { if (includeSaved) it.put("includeSaved", true) }
 
     companion object {
         val device = CloudRule(CloudMode.DEVICE)
         fun decode(json: JSONObject): CloudRule {
             val mode = CloudMode.valueOf(json.getString("mode"))
-            val recipient = if (mode == CloudMode.AUTOMATIC)
+            val recipient = if (mode.automatic)
                 MemoryRecipient(AiProvider.entries.single { it.id == json.getString("provider") }, json.getString("generation"))
             else null
-            return CloudRule(mode, recipient)
+            return CloudRule(mode, recipient, json.optionalLong("grantedAt"), json.optBoolean("includeSaved"))
         }
     }
 }
@@ -58,7 +71,7 @@ internal data class CloudRules(
         val rules = areas.values.asSequence() + records.values.asSequence().map { it.rule }
         var result = CloudMode.DEVICE
         for (rule in rules) when (rule.effective(account)) {
-            CloudMode.AUTOMATIC -> return CloudMode.AUTOMATIC
+            CloudMode.AUTOMATIC, CloudMode.PROACTIVE -> return CloudMode.AUTOMATIC
             CloudMode.ASK -> result = CloudMode.ASK
             CloudMode.DEVICE -> Unit
         }
@@ -143,11 +156,16 @@ internal fun MemoryStore.changeCloudRule(
     val areas = book.areas.toMutableMap()
     if (record != null) {
         val current = requireRevision(record.id, record.revision)
-        require(current.cloudEligible && current.details.area == area)
+        require(current.details.space == SELF && current.details.area == area && rule?.mode != CloudMode.PROACTIVE)
+        // The owner can keep each record on the device. A wider rule needs an original typed record.
+        require(rule == null || rule.mode == CloudMode.DEVICE || current.cloudEligible)
         recordRule(current.id, area, rule)
     } else {
         requireNotNull(rule)
-        areas[area] = rule
+        // A new key confirms the present agreement. Records learned under it stay available.
+        val since = book.areas[area]?.grantedAt
+        areas[area] = if (rule.mode == CloudMode.PROACTIVE && since != null) rule.copy(grantedAt = since) else rule
+        if (rule.mode == CloudMode.PROACTIVE) rememberAgreement(area)
         // Lowering an area to Ask or Device also revokes more permissive exceptions.
         for ((id, entry) in book.records) if (entry.area == area &&
             (rule.mode == CloudMode.DEVICE && entry.rule.mode != CloudMode.DEVICE ||
@@ -171,6 +189,51 @@ internal fun MemoryStore.disableCloudRules(version: String): CloudRules = transa
     revokeApprovals()
     cloudRules()
 }
+
+internal enum class AreaState { AGREED, OPEN, MANUAL, DECLINED }
+
+/** The time in which "Not now" keeps the agreement card of an area away. */
+private const val DECLINE_TIME = 14 * MemoryAgenda.DAY
+
+/** The owner's tap for one area. The first agreement also switches the background work on. */
+internal fun MemoryStore.agree(area: MemoryArea, account: MemoryRecipient, includeSaved: Boolean, now: Long): CloudRules {
+    val book = cloudRules()
+    val rules = changeCloudRule(book.version, area, null, CloudRule(CloudMode.PROACTIVE, account, now, includeSaved), account)
+    if (book.areas.values.none { it.mode == CloudMode.PROACTIVE } && !goalsEnabled()) setGoalsEnabled(true)
+    return rules
+}
+
+internal fun MemoryStore.areaState(area: MemoryArea, account: MemoryRecipient?, now: Long): AreaState = transaction {
+    val book = suggestionBook()
+    val declined = book.declined[area]
+    when {
+        book.rules.mode(area) == RememberMode.MANUAL -> AreaState.MANUAL
+        cloudRules().agreed(area, account) -> AreaState.AGREED
+        declined != null && now - declined in 0 until DECLINE_TIME -> AreaState.DECLINED
+        else -> AreaState.OPEN
+    }
+}
+
+internal fun CloudRules.agreed(area: MemoryArea, account: MemoryRecipient?) =
+    areas[area]?.effective(account) == CloudMode.PROACTIVE
+
+/** The only source of facts for background work. Chat has its own rule, [cloudEligible]. */
+internal fun MemoryStore.runFacts(areas: Set<MemoryArea>, account: MemoryRecipient): List<MemoryFact> = transaction {
+    val book = cloudRules()
+    val agreed = areas.filterTo(mutableSetOf()) { book.agreed(it, account) }
+    if (actionSession == null || agreed.isEmpty()) return@transaction emptyList()
+    val now = System.currentTimeMillis()
+    records(MemoryAccess(areas = agreed)).filter { fact ->
+        val rule = checkNotNull(book.areas[fact.details.area])
+        val own = book.records[fact.id]
+        fact.details.run { processing == Processing.READY && validAt(now) && type != RecordType.DOCUMENT && origin !in fileOrigins } &&
+            fact.attachment == null && (rule.includeSaved || fact.savedAt >= checkNotNull(rule.grantedAt)) &&
+            (own == null || own.area == fact.details.area && own.rule.effective(account).automatic)
+    }
+}
+
+/** The text of a file does not enter background work, also after its extraction into a record. */
+private val fileOrigins = setOf(Origin.DOCUMENT, Origin.RECORDING, Origin.CAMERA, Origin.EXTRACT)
 
 internal class CloudOffer(
     val query: String, val recipient: MemoryRecipient, val generation: Long, val version: String,

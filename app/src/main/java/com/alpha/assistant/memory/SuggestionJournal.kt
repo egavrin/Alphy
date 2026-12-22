@@ -23,6 +23,8 @@ internal data class SuggestionBook(
     val rules: RememberRules = RememberRules(),
     val pending: List<SuggestionEntry> = emptyList(),
     val recent: List<SuggestionEntry> = emptyList(),
+    /** The time of the last "Not now" for each area. */
+    val declined: Map<MemoryArea, Long> = emptyMap(),
 )
 
 private const val LABEL = "suggestions-v1"
@@ -43,17 +45,22 @@ private fun VaultSession.saveBook(book: SuggestionBook) {
     val data = JSONObject().put("version",rules.version).put("modes",modes).put("cloud",rules.cloud).put("local",rules.local)
         .put("pending",JSONArray(book.pending.take(CAPACITY).map { it.json() }))
         .put("recent",JSONArray(book.recent.take(CAPACITY).map { it.json() }))
+    if (book.declined.isNotEmpty())
+        data.put("declined",JSONObject().also { for ((area,time) in book.declined) it.put(area.name,time) })
     db.execSQL("INSERT OR REPLACE INTO memory_suggestions(id,payload) VALUES(1,?)",
         arrayOf(keys.seal(LABEL,data.toString().toByteArray())))
 }
 
 internal fun VaultSession.initializeSuggestions() = saveBook(SuggestionBook())
 
+/** The sealed row as saved. [journal] can remove old entries, but this read never writes. */
+internal fun VaultSession.suggestionData() = db.rawQuery("SELECT payload FROM memory_suggestions WHERE id=1",null).use { row ->
+    check(row.moveToFirst())
+    JSONObject(keys.open(LABEL,row.getBlob(0)).decodeToString())
+}
+
 private fun VaultSession.journal(): SuggestionBook {
-    val data = db.rawQuery("SELECT payload FROM memory_suggestions WHERE id=1",null).use { row ->
-        check(row.moveToFirst())
-        JSONObject(keys.open(LABEL,row.getBlob(0)).decodeToString())
-    }
+    val data = suggestionData()
     val modes = data.getJSONObject("modes")
     val rules = RememberRules(data.getString("version"),
         modes.keys().asSequence().associate { MemoryArea.valueOf(it) to RememberMode.valueOf(modes.getString(it)) },
@@ -85,7 +92,9 @@ private fun VaultSession.journal(): SuggestionBook {
                 previous = fact.takeIf { key == "pending" }, record = saved)
         }
     }
-    val book = SuggestionBook(rules,entries("pending"),entries("recent"))
+    val times = data.optJSONObject("declined") ?: JSONObject()
+    val book = SuggestionBook(rules,entries("pending"),entries("recent"),
+        times.keys().asSequence().associate { MemoryArea.valueOf(it) to times.getLong(it) })
     if (staleEntries) saveBook(book)
     return book
 }
@@ -101,6 +110,21 @@ internal fun MemoryStore.changeSuggestions(next: RememberRules): SuggestionBook 
     val pending = book.pending.filter { rules.mode(it.area) != RememberMode.MANUAL &&
         (rules.local && it.proposal.device || rules.cloud && it.proposal.provider != null) }
     book.copy(rules = rules,pending = pending).also { saveBook(it) }
+}
+
+internal fun MemoryStore.decline(area: MemoryArea, now: Long): Unit = transaction {
+    val book = journal()
+    if (actionSession == null || area == MemoryArea.INBOX) stale()
+    saveBook(book.copy(declined = book.declined + (area to now)))
+}
+
+/** An agreement also lets Alphy remember from chat in this area. It ends an earlier "Not now". */
+internal fun VaultSession.rememberAgreement(area: MemoryArea) {
+    val book = journal()
+    val rules = if (book.rules.mode(area) == RememberMode.AUTOMATIC) book.rules
+        else book.rules.copy(version = UUID.randomUUID().toString(),modes = book.rules.modes + (area to RememberMode.AUTOMATIC))
+    val next = book.copy(rules = rules,declined = book.declined - area)
+    if (next != book) saveBook(next)
 }
 
 private fun VaultSession.token(text: String) = keys.bucket("suggestion:" + normalizedFact(text))

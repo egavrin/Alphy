@@ -3,6 +3,7 @@ package com.alpha.assistant.memory
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import com.alpha.assistant.data.SecureKeyStore
 import com.alpha.assistant.semantic.SemanticIndex
 import com.alpha.assistant.semantic.SemanticRuntime
 import com.alpha.assistant.semantic.SemanticUnavailable
@@ -19,6 +20,7 @@ class MemoryStore(context: Context, internal val name: String = "alpha-memory.db
     private val helper = MemoryVault(app, name)
     private val lifecycleLock = Any()
     @Volatile private var closeRequested = false
+    internal val closed get() = closeRequested
     private val issuer = Any()
     @Volatile internal var actionSession: String? = UUID.randomUUID().toString()
         private set
@@ -28,6 +30,10 @@ class MemoryStore(context: Context, internal val name: String = "alpha-memory.db
         if (enabled == (actionSession != null)) return
         actionSession = if (enabled) UUID.randomUUID().toString() else null
         revokeApprovals()
+    }
+    /** The connected account. Background work compares it with each agreement. */
+    internal var connectedAccount: () -> MemoryRecipient? = {
+        SecureKeyStore(app).run { provider()?.let { provider -> consentIdentity()?.let { MemoryRecipient(provider, it) } } }
     }
     private val approvalEpoch = java.util.concurrent.atomic.AtomicLong()
     internal fun revokeApprovals() { approvalEpoch.incrementAndGet() }
@@ -315,7 +321,7 @@ class MemoryStore(context: Context, internal val name: String = "alpha-memory.db
                     fact.text
                 } else {
                     if (!book.permitted(fact, cloud.recipient, cloud.tool) ||
-                        !selected.needsReview && book.mode(fact, cloud.recipient) != CloudMode.AUTOMATIC)
+                        !selected.needsReview && !book.mode(fact, cloud.recipient).automatic)
                         throw MemoryRequestInvalidatedException()
                     // A legacy manual review was for the whole note. Keep the original budget check.
                     if (!cloud.tool && fact.manualChatReview && id !in book.records && fact.details.area !in book.areas)

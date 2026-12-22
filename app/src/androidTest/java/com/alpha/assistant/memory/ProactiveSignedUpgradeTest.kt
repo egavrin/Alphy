@@ -87,7 +87,7 @@ class ProactiveSignedUpgradeTest {
         MemoryStore(context, probe).use { store ->
             assertEquals(setOf("Revised study time", "Keep the paper notebook"), store.list().map { it.text }.toSet())
         }
-        database(probe) { check(version == 8) }
+        database(probe) { check(version == 9) }
     }
 
     private fun probeRows() = database(probe) {
@@ -98,7 +98,7 @@ class ProactiveSignedUpgradeTest {
 
     private fun verifyCurrent() {
         database(memory) {
-            assertEquals(8, version)
+            assertEquals(9, version)
             rawQuery("SELECT typeof(text) FROM memory_facts", null).use { rows ->
                 while (rows.moveToNext()) assertEquals("blob", rows.getString(0))
             }
@@ -120,7 +120,7 @@ class ProactiveSignedUpgradeTest {
             for (text in oldValues) for (encoding in listOf(Charsets.UTF_8, Charsets.UTF_16LE, Charsets.UTF_16BE))
                 assertFalse(text.toByteArray(encoding).toString(Charsets.ISO_8859_1) in bytes)
         }
-        println("schema=8, local-only legacy facts, goal work off, clean Memory files=${files.size}")
+        println("schema=9, local-only legacy facts, goal work off, clean Memory files=${files.size}")
     }
 
     private fun checkData() {

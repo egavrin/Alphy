@@ -47,12 +47,12 @@ internal object DatedGoals {
         (prior?.opt(BOX) as? JSONObject)?.let { state.put(BOX, JSONObject(it.toString())) }
     }
 
-    fun ended(state: JSONObject, now: Long) = now >= expiry(state)
+    fun ended(state: JSONObject, now: Long) = now >= endsAt(state)
 
     fun prepare(state: JSONObject, context: Context, words: String) {
         val kind = capability(state)
         require(supports(kind) && words.isNotBlank())
-        state.put("expires", expiry(state))
+        state.put("expires", endsAt(state))
         val revision = state.getLong("revision")
         val old = stored(state)
         if (old?.optLong("revision") == revision) return
@@ -134,7 +134,7 @@ internal object DatedGoals {
 
     private fun start(day: LocalDate, zone: ZoneId) = day.atStartOfDay(zone).toInstant().toEpochMilli()
 
-    private fun expiry(state: JSONObject) =
+    fun endsAt(state: JSONObject) =
         start(LocalDate.parse(state.getString("day")).plusDays(1), ZoneId.of(state.getString("zone")))
 
     private fun stored(state: JSONObject) =

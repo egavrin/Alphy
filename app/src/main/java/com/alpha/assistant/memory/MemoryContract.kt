@@ -3,6 +3,8 @@ package com.alpha.assistant.memory
 enum class MemorySource {
     EXPLICIT_SAVE_COMMAND,
     ACCEPTED_SUGGESTION,
+    /** The reader found this record in the owner's words and saved it without a card. */
+    TALK,
 }
 
 enum class MemoryKind { PERSONAL, PREFERENCE, HEALTH, DOCUMENT }

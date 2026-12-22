@@ -757,11 +757,14 @@ internal fun GoalView.lessonButton() = when {
 
 @Composable private fun GoalDetail(model: ShellViewModel, desk: GoalDesk, view: GoalView) {
     val status = view.status
-    val ready = status == GoalStatus.READY && view.lesson != null
-    if (ready && view.artifact != null && desk.study == view.artifact) {
+    val lesson = view.progress.takeIf { status == GoalStatus.READY }
+    val ready = lesson != null
+    if (lesson != null && view.artifact != null && desk.study == view.artifact) {
         Column {
             GoalNotice(desk)
-            GoalLesson(view, desk.busy, { action, value -> desk.act(model, view, action, value) }, { desk.study = null })
+            val course = view.capability == GoalCapability.COURSE
+            val label = if (course) R.string.saved_course_practice else if (view.review) R.string.goal_review else R.string.goal_lesson
+            GoalLesson(view.artifact, lesson, label, chart = !course, desk.busy, { action, value -> desk.act(model, view, action, value) }, { desk.study = null })
         }
         return
     }
