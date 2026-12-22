@@ -24,6 +24,8 @@ class ProactiveBenchmarkResultTest {
         val scheduler = app.getSystemService(JobScheduler::class.java).forNamespace("alphy.private-memory")
         MemoryStore(app).use { store ->
             require(store.goalsEnabled() && store.spaces().single().id == SELF)
+            val expected = if (phase == "finished") GoalStatus.DONE else GoalStatus.READY
+            val receipts = store.storedReceipts(GoalCapability.BENCHMARK, expected)
             val view = store.goalViews().single()
             assertEquals(GoalCapability.BENCHMARK, view.capability)
             assertEquals(SELF, view.fact.details.space)
@@ -33,20 +35,12 @@ class ProactiveBenchmarkResultTest {
             assertNull(view.completedAt)
             assertNull(view.lesson)
             assertNull(view.health)
-            assertEquals(if (phase == "finished") GoalStatus.DONE else GoalStatus.READY, view.status)
+            assertEquals(expected, view.status)
             val result = checkNotNull(view.benchmark)
             val id = view.fact.id
             val artifact = checkNotNull(view.artifact)
             val identity = MessageDigest.getInstance("SHA-256").digest("$id/$artifact".toByteArray())
                 .joinToString("") { "%02x".format(it) }
-            val receipts = store.read {
-                db.rawQuery("SELECT payload FROM memory_goals WHERE id=?", arrayOf(id)).use { rows ->
-                    check(rows.moveToFirst())
-                    val data = JSONObject(keys.open("goal:$id", rows.getBlob(0)).decodeToString())
-                    val history = data.getJSONArray("receipts")
-                    List(history.length()) { history.getJSONObject(it) }
-                }
-            }
             val prepared = receipts.single { it.getString("event") == "ready" }
             assertEquals(artifact, prepared.getString("artifact"))
             assertEquals(id, prepared.getString("source"))

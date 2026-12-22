@@ -33,7 +33,18 @@ class ProactiveLearningWorkflowTest {
         require(Settings.Global.getInt(app.contentResolver, Settings.Global.AIRPLANE_MODE_ON) == 1)
         MemoryStore(app).use { store ->
             require(store.goalsEnabled() && store.spaces().single().id == SELF)
+            val afterFinish = phase == "complete" || phase == "completeAgain"
+            val expected = if (afterFinish) GoalStatus.PENDING else GoalStatus.READY
+            val receipts = store.storedReceipts(GoalCapability.LESSON, expected)
+            val prepared = receipts.single { it.getString("event") == "ready" }
+            val completions = receipts.filter { it.getString("event") == "completed" }
+            assertEquals(if (afterFinish) 1 else 0, completions.size)
+            assertEquals(if (afterFinish) 1 else 0, receipts.count { it.getString("event") == "review-planned" })
             val view = store.goalViews().single { it.fact.text.contains("LearnK857310") }
+            assertEquals(prepared.getString("artifact"), view.artifact)
+            assertEquals(prepared.getString("source"), view.fact.id)
+            assertEquals(prepared.getLong("revision"), view.fact.revision)
+            assertEquals(prepared.getString("hash"), checkNotNull(view.lesson).hash)
             assertTrue(view.fact.details.privateHistory)
             assertTrue(view.fact.details.confirmed)
             assertFalse(view.fact.cloudEligible)
@@ -72,6 +83,12 @@ class ProactiveLearningWorkflowTest {
                 }
                 "complete", "completeAgain" -> {
                     val completed = checkNotNull(view.completedAt)
+                    val event = completions.single()
+                    assertEquals(completed, event.getLong("completedAt"))
+                    assertEquals(prepared.getString("artifact"), event.getString("artifact"))
+                    val next = receipts.single { it.getString("event") == "review-planned" }
+                    assertEquals("COMPLETION", next.getString("trigger"))
+                    assertNotEquals(event.getString("occurrence"), next.getString("occurrence"))
                     val before = JSONObject(marker.readText())
                     assertEquals(1, map.stars().count { it.id == "ai.next_token" })
                     assertTrue(view.due - completed in 2 * MemoryAgenda.DAY..4 * MemoryAgenda.DAY)

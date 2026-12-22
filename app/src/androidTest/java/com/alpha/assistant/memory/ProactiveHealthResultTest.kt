@@ -7,7 +7,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.SeparateDeviceSet
 import java.io.File
 import java.security.MessageDigest
-import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -24,6 +23,7 @@ class ProactiveHealthResultTest {
             require(store.goalsEnabled() && store.spaces().single().id == SELF)
             val visit = phase == "brief"
             val kind = if (visit) GoalCapability.VISIT else GoalCapability.SLEEP
+            val receipts = store.storedReceipts(kind, GoalStatus.READY)
             val view = store.goalViews().single { it.capability == kind }
             assertEquals(GoalStatus.READY, view.status)
             assertTrue(view.fact.details.privateHistory)
@@ -35,14 +35,6 @@ class ProactiveHealthResultTest {
             val artifact = checkNotNull(view.artifact)
             val identity = MessageDigest.getInstance("SHA-256").digest("$id/$artifact".toByteArray())
                 .joinToString("") { "%02x".format(it) }
-            val receipts = store.read {
-                db.rawQuery("SELECT payload FROM memory_goals WHERE id=?", arrayOf(id)).use { rows ->
-                    check(rows.moveToFirst())
-                    val data = JSONObject(keys.open("goal:$id", rows.getBlob(0)).decodeToString())
-                    val history = data.getJSONArray("receipts")
-                    List(history.length()) { history.getJSONObject(it) }
-                }
-            }
             val prepared = receipts.single { it.getString("event") == "ready" }
             assertEquals(artifact, prepared.getString("artifact"))
             assertEquals(id, prepared.getString("source"))
