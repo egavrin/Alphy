@@ -7,12 +7,14 @@ import android.database.DatabaseErrorHandler
 import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.alpha.assistant.memory.MemoryJobs
 import java.io.Closeable
 import org.json.JSONObject
 import java.util.UUID
 
 /** Course storage is independent of the conversation and mini-app databases. */
-class CourseStore(context: Context, name: String = "alpha-courses.db") : Closeable {
+class CourseStore(context: Context, private val name: String = "alpha-courses.db") : Closeable {
+    private val app = context.applicationContext
     private val helper = CourseDatabase(context.applicationContext, name)
     private val imageCleanup = com.alpha.assistant.tools.three.ThreeSceneAssetCleanup(context.applicationContext)
     private val lifecycleLock = Any()
@@ -145,6 +147,17 @@ class CourseStore(context: Context, name: String = "alpha-courses.db") : Closeab
         } }
     }
 
+    /** A bounded newest-first set of choice attempts for saved practice. */
+    internal fun recentChoices(courseId: String): List<CourseAnswerAttempt> = read {
+        rawQuery(
+            "SELECT sequence, operation_id, slide_id, value, correct FROM answers WHERE course_id=? AND kind='CHOICE' ORDER BY sequence DESC LIMIT 200",
+            arrayOf(courseId),
+        ).use { rows -> buildList {
+            while (rows.moveToNext()) add(CourseAnswerAttempt(rows.getLong(0), rows.getString(1), rows.getString(2),
+                decodeCourseAnswer(CourseSlideKind.CHOICE, rows.getString(3)), rows.getInt(4) == 1))
+        } }
+    }
+
     /**
      * An explicit retry replaces an interrupted operation at the current course revision.
      * With [replace], a saved slide without answers can be built again. It stays saved until the commit.
@@ -213,7 +226,12 @@ class CourseStore(context: Context, name: String = "alpha-courses.db") : Closeab
         })
     }
 
-    fun commitAnswer(courseId: String, submission: CourseAnswerSubmission): CourseSnapshot = write {
+    fun commitAnswer(courseId: String, submission: CourseAnswerSubmission): CourseSnapshot =
+        signalled(courseId, submission.expectedRevision, { submission.correct && it.atLastStep() }) {
+            storeAnswer(courseId, submission)
+        }
+
+    private fun storeAnswer(courseId: String, submission: CourseAnswerSubmission): CourseSnapshot = write {
         if (exists("SELECT 1 FROM answers WHERE course_id=? AND operation_id=?", courseId, submission.operationId)) {
             reject(CourseRejection.DUPLICATE_ANSWER)
         }
@@ -243,7 +261,10 @@ class CourseStore(context: Context, name: String = "alpha-courses.db") : Closeab
         })
     }
 
-    fun advance(courseId: String, expectedRevision: Long, slideId: String): CourseSnapshot = write {
+    fun advance(courseId: String, expectedRevision: Long, slideId: String): CourseSnapshot =
+        signalled(courseId, expectedRevision, { it.atLastStep() }) { storeAdvance(courseId, expectedRevision, slideId) }
+
+    private fun storeAdvance(courseId: String, expectedRevision: Long, slideId: String): CourseSnapshot = write {
         val course = requireRevision(courseId, expectedRevision)
         val slide = course.requireReached(slideId)
         if (slide.kind.requiresAnswer) reject(CourseRejection.ANSWER_REQUIRED)
@@ -251,7 +272,19 @@ class CourseStore(context: Context, name: String = "alpha-courses.db") : Closeab
         updateCourse(course, ContentValues().apply { put("completed_slides", course.progress.completedSlides + 1) })
     }
 
-    fun editOutline(courseId: String, expectedRevision: Long, outline: CourseOutline): CourseSnapshot = withOpenStore {
+    fun editOutline(courseId: String, expectedRevision: Long, outline: CourseOutline): CourseSnapshot =
+        signalled(courseId, expectedRevision, { it.outline != outline }) { storeOutline(courseId, expectedRevision, outline) }
+
+    private fun CourseSnapshot.atLastStep() = progress.completedSlides == progress.totalSlides - 1
+
+    /** Arm the goal wake before a relevant commit. No course lock is held across the Memory call. */
+    private fun <T> signalled(courseId: String, revision: Long, relevant: (CourseSnapshot) -> Boolean, commit: () -> T): T {
+        val before = course(courseId)
+        return if (before != null && before.revision == revision && relevant(before))
+            MemoryJobs.withCourseSignal(app, name, courseId, commit) else commit()
+    }
+
+    private fun storeOutline(courseId: String, expectedRevision: Long, outline: CourseOutline): CourseSnapshot = withOpenStore {
         val encoded = outline.encode()
         transaction {
             val course = requireRevision(courseId, expectedRevision)

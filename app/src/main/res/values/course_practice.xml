@@ -1,0 +1,18 @@
+<resources>
+    <string name="cp_area">Сохранённый курс</string>
+    <string name="cp_hint">Что хотите закрепить?</string>
+    <string name="cp_consent">Когда вы пройдёте выбранный курс, Alphy подготовит на устройстве вопрос для повторения из сохранённых упражнений с выбором ответа. Ничего нового не создаётся.</string>
+    <string name="cp_pick">Выберите курс и напишите, что хотите закрепить</string>
+    <string name="cp_loading">Открываю курсы…</string>
+    <string name="cp_empty">Сохранённых курсов пока нет</string>
+    <string name="cp_list_failed">Сейчас не получается открыть курсы</string>
+    <string name="cp_changed">Выбранный курс изменился или исчез. Выберите ещё раз.</string>
+    <string name="cp_pending">Жду, когда вы пройдёте этот курс</string>
+    <string name="cp_ready">Курс пройден, и вопрос из него уже ждёт вас</string>
+    <string name="cp_ready_again">Вы ответили верно после нескольких попыток. Я сохранил этот вопрос для повторения.</string>
+    <string name="cp_no_question">В курсе нет подходящего вопроса с выбором ответа</string>
+    <string name="cp_unavailable">Сохранённый курс изменился или недоступен</string>
+    <string name="cp_done">Практика завершена</string>
+    <string name="cp_link">Из вашего курса · %1$s</string>
+    <string name="cp_start">Начать практику</string>
+</resources>

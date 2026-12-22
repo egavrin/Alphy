@@ -37,6 +37,7 @@ internal val MemoryStore.preferences get() =
 internal object MemoryJobs {
     const val OPEN_AGENDA = "com.alpha.assistant.OPEN_LOCAL_AGENDA"
     private const val OWNER_DATABASE = "alpha-memory.db"
+    private const val OWNER_COURSES = "alpha-courses.db"
     private const val CHANNEL = "private-follow-up"
     private const val NOTICE = 7796
     private const val EXTRACT = 1
@@ -73,6 +74,26 @@ internal object MemoryJobs {
             for (slot in listOf(GOALS, NEXT_GOALS)) {
                 if (slot != running && (delay == null || slot != next)) scheduler(store.app).cancel(slot)
             }
+        }
+    }
+
+    /** Arms the goal slot before a course commit, so that process death cannot lose the wake.
+     * The lock stops [planGoals] from cancelling the slot before the commit. The commit runs once. */
+    internal fun <T> withCourseSignal(context: Context, database: String, courseId: String, commit: () -> T): T {
+        val possible = database == OWNER_COURSES && runCatching {
+            context.getSharedPreferences("private-settings-$OWNER_DATABASE", Context.MODE_PRIVATE)
+                .getBoolean("goals", false) && context.getDatabasePath(OWNER_DATABASE).exists()
+        }.getOrDefault(false)
+        if (!possible) return commit()
+        return synchronized(planLock) {
+            runCatching {
+                MemoryStore(context).use { store ->
+                    // The shorter delay keeps earlier due work on time.
+                    if (store.courseGoalActive(courseId))
+                        schedule(context, GOALS, minOf(12_000L, store.nextGoalDelay() ?: 12_000L))
+                }
+            }
+            commit()
         }
     }
 

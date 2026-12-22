@@ -49,13 +49,16 @@ internal class MyMap(private val dir: File) {
     }.orEmpty()
 
     /** Gives [subject] its star, once. */
-    fun star(subject: Subject) = synchronized(STARS_LOCK) { addStar(subject) }
+    fun star(subject: Subject) = synchronized(STARS_LOCK) { addStar(subject.id, subject.topic, subject.age) }
 
-    @Synchronized private fun addStar(subject: Subject) {
+    /** Gives the bundled lesson [id] of [topic] its star, once. */
+    fun star(id: String, topic: String) = synchronized(STARS_LOCK) { addStar(id, topic, null) }
+
+    @Synchronized private fun addStar(id: String, topic: String, age: Int?) {
         val all = stars()
-        if (all.any { it.id == subject.id }) return
+        if (all.any { it.id == id }) return
         write(File(dir, STARS), buildJsonArray {
-            (all + Star(subject.id, subject.topic, subject.age)).forEach { star ->
+            (all + Star(id, topic, age)).forEach { star ->
                 add(buildJsonObject { put("id", star.id); put("topic", star.topic); put("age", star.age) })
             }
         })

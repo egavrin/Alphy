@@ -69,6 +69,8 @@ internal class GoalDesk : ViewModel() {
     var selected by mutableStateOf<String?>(null)
     var study by mutableStateOf<String?>(null)
     var capability by mutableStateOf(GoalCapability.LESSON)
+    var course by mutableStateOf(CourseChoice())
+        private set
     var editing by mutableStateOf<GoalView?>(null)
         private set
     var day by mutableStateOf<LocalDate?>(null)
@@ -200,6 +202,7 @@ internal class GoalDesk : ViewModel() {
         day = null
         dating = false
         capability = GoalCapability.LESSON
+        course = CourseChoice()
     }
 
     fun select(kind: GoalCapability) {
@@ -209,7 +212,11 @@ internal class GoalDesk : ViewModel() {
         day = null
         dating = false
         capability = kind
+        course = CourseChoice()
     }
+
+    fun holds(model: ShellViewModel, state: ComposerState) =
+        composer === state && shows(model) && model.memoryStore.actionSession == session
 
     fun removeFile() {
         reader?.cancel()
@@ -322,6 +329,8 @@ internal class GoalDesk : ViewModel() {
                 return
             }
         }
+        val link = course.picked
+        if (capability == GoalCapability.COURSE && edit == null && link == null) return
         val current = edit?.let { old -> views.firstOrNull { it.fact.id == old.fact.id && it.token == old.token && it.fact.revision == old.fact.revision } }
         if (edit != null && current == null) {
             failed = true
@@ -334,7 +343,7 @@ internal class GoalDesk : ViewModel() {
         val date = day.takeIf { visit }
         val source = file.takeIf { visit }
         write(model, { if (composer === state) hide(model) }, { state.busy = false; state.cancellable = true }) {
-            if (current == null) saveGoal(text, kind, date, source) else changeGoal(current, GoalAction.EDIT, text, date)
+            if (current == null) saveGoal(text, kind, date, source, course = link) else changeGoal(current, GoalAction.EDIT, text, date)
         }
     }
 
@@ -414,7 +423,7 @@ internal class GoalDesk : ViewModel() {
     return desk
 }
 
-private fun why(view: GoalView): Int = benchmarkWhy(view) ?: healthWhy(view) ?: when (view.status) {
+private fun why(view: GoalView): Int = benchmarkWhy(view) ?: healthWhy(view) ?: courseWhy(view) ?: when (view.status) {
     GoalStatus.READY -> when {
         view.review -> R.string.goal_why_review
         view.cursor > 0 || view.feedback != null -> R.string.goal_why_continue
@@ -450,6 +459,7 @@ private fun why(view: GoalView): Int = benchmarkWhy(view) ?: healthWhy(view) ?: 
 
 private fun GoalView.lessonButton() = when {
     cursor > 0 || feedback != null -> R.string.goal_continue
+    capability == GoalCapability.COURSE -> R.string.cp_start
     review -> R.string.goal_review
     else -> R.string.goal_open
 }
@@ -522,6 +532,7 @@ private fun GoalView.lessonButton() = when {
                 }
             }
             HealthCapture(desk, composer) { desk.send(model, composer, it) }
+            CourseCapture(model, desk, composer)
             GoalNotice(desk)
         }
         Composer(model, context = { desk.pick() }, compact = compact, attach = desk.capability == GoalCapability.VISIT && desk.editing == null,
@@ -534,7 +545,7 @@ private fun GoalView.lessonButton() = when {
     val area = model.memoryPage.area.takeUnless { workspace }
     val items = desk.library(workspace, area)
     if (items.isEmpty()) return
-    val mixed = items.any { it.capability != GoalCapability.LESSON }
+    val mixed = items.any { it.capability.area != MemoryArea.LEARNING }
     AlphaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), onClick = { desk.show(model, null, prepared = workspace, domain = area) }) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -568,7 +579,7 @@ private fun GoalView.lessonButton() = when {
 @Composable private fun GoalList(model: ShellViewModel, desk: GoalDesk, items: List<GoalView>, modifier: Modifier) {
     Column(modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         TextButton(onClick = { desk.hide(model) }) { Text(stringResource(R.string.goal_close)) }
-        Text(stringResource(if (!desk.preparedOnly) R.string.goal_list else if (items.any { it.capability != GoalCapability.LESSON }) R.string.visit_prepared else R.string.goal_prepared),
+        Text(stringResource(if (!desk.preparedOnly) R.string.goal_list else if (items.any { it.capability.area != MemoryArea.LEARNING }) R.string.visit_prepared else R.string.goal_prepared),
             Modifier.semantics { heading() }, style = AlphaStyle.readingSection)
         GoalNotice(desk)
         items.forEach { item ->
@@ -610,6 +621,9 @@ private fun GoalView.lessonButton() = when {
         }
         Text(title, Modifier.semantics { heading() }, style = AlphaStyle.readingTitle)
         if (work) Text(view.goalText, style = AlphaStyle.body)
+        view.courseTitle?.let { title ->
+            Text(stringResource(R.string.cp_link, title), style = AlphaStyle.label)
+        }
         Text(stringResource(why(view)), style = AlphaStyle.body)
         if (status == GoalStatus.PENDING && view.completedAt != null) {
             Text(stringResource(R.string.goal_next_review,
@@ -627,7 +641,13 @@ private fun GoalView.lessonButton() = when {
                 TextButton(onClick = { expanded = !expanded }) {
                     Text(stringResource(if (expanded) R.string.goal_hide_lesson else R.string.goal_read_lesson))
                 }
-                if (expanded) plan.steps.forEach { Text(it.text, style = AlphaStyle.body) }
+                if (expanded) plan.steps.forEach { step ->
+                    Text(step.text, style = AlphaStyle.body)
+                    if (view.capability == GoalCapability.COURSE) {
+                        step.question?.let { Text(it, style = AlphaStyle.label) }
+                        Text(step.explanation, style = AlphaStyle.body)
+                    }
+                }
             } else Text(stringResource(R.string.goal_step, (view.cursor + 1).coerceAtMost(plan.steps.size), plan.steps.size), style = AlphaStyle.small)
             Text(stringResource(R.string.goal_sources), style = AlphaStyle.label)
             plan.steps.map { it.source }.filter { it.isNotEmpty() }.distinct().forEach { Text(it, style = AlphaStyle.small) }
@@ -638,15 +658,17 @@ private fun GoalView.lessonButton() = when {
         HorizontalDivider()
         Text(stringResource(R.string.goal_controls), style = AlphaStyle.heading)
         val active = status != GoalStatus.DONE && status != GoalStatus.STOPPED && status != GoalStatus.DISMISSED
+        val missingCourse = view.capability == GoalCapability.COURSE && status == GoalStatus.BLOCKED && view.course == null
         val actions = buildList {
             if (status == GoalStatus.PENDING || status == GoalStatus.READY) add(GoalAction.PAUSE to R.string.goal_pause)
-            else if (status != GoalStatus.DONE) add(GoalAction.RESUME to R.string.goal_resume)
+            else if (status != GoalStatus.DONE && !missingCourse) add(GoalAction.RESUME to R.string.goal_resume)
             if (active) add(GoalAction.STOP to R.string.goal_stop)
             if (active) add(GoalAction.LESS to if (view.less) R.string.goal_less_undo else R.string.goal_less)
             if (status != GoalStatus.DISMISSED && status != GoalStatus.DONE) add(GoalAction.DISMISS to R.string.goal_dismiss)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (status != GoalStatus.DISMISSED && (status != GoalStatus.DONE || view.capability != GoalCapability.BENCHMARK)) TextButton(onClick = { desk.capture(model, view) }, enabled = !desk.busy) {
+            if (!missingCourse && status != GoalStatus.DISMISSED &&
+                (status != GoalStatus.DONE || view.capability !in setOf(GoalCapability.BENCHMARK, GoalCapability.COURSE))) TextButton(onClick = { desk.capture(model, view) }, enabled = !desk.busy) {
                 Text(stringResource(R.string.goal_edit))
             }
             actions.forEach { (action, label) ->

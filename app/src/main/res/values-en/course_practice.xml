@@ -1,0 +1,18 @@
+<resources>
+    <string name="cp_area">Saved course</string>
+    <string name="cp_hint">What do you want to remember?</string>
+    <string name="cp_consent">After you complete the chosen course, Alphy prepares a review question on this device from its saved multiple-choice exercises. Nothing new is generated.</string>
+    <string name="cp_pick">Choose a course and say what you want to remember</string>
+    <string name="cp_loading">Opening your courses…</string>
+    <string name="cp_empty">No saved courses yet</string>
+    <string name="cp_list_failed">Your courses cannot be opened right now</string>
+    <string name="cp_changed">That course changed or is gone. Please choose again.</string>
+    <string name="cp_pending">Waiting for you to complete this course</string>
+    <string name="cp_ready">You completed the course, so one of its questions is ready for you</string>
+    <string name="cp_ready_again">You tried this question several times before you got it right. I saved it for practice.</string>
+    <string name="cp_no_question">This course has no suitable multiple-choice question</string>
+    <string name="cp_unavailable">The saved course changed or is unavailable</string>
+    <string name="cp_done">Practice complete</string>
+    <string name="cp_link">From your course · %1$s</string>
+    <string name="cp_start">Start practice</string>
+</resources>
