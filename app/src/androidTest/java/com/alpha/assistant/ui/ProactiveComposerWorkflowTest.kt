@@ -9,6 +9,7 @@ import com.alpha.assistant.courses.CourseSetup
 import com.alpha.assistant.courses.CourseSlideKind
 import com.alpha.assistant.courses.CourseSlidePlan
 import com.alpha.assistant.courses.CourseStore
+import com.alpha.assistant.memory.GoalCapability
 import com.alpha.assistant.memory.MemoryStore
 import com.alpha.assistant.memory.SpaceKind
 import com.alpha.assistant.memory.saveGoal
@@ -84,6 +85,52 @@ class ProactiveComposerWorkflowTest {
         }
     }
 
+    @Test fun privateVisitAndWorkRequestsDoNotBorrowChatOrTheConnectedProvider() {
+        val visit = "Save my questions for tomorrow. PrivateVisitB4109"
+        val work = "Compare two local AI code review options. PlanP53842"
+        val original = "A separate ordinary draft"
+        MemoryStore(fixture.context, database).use { it.setGoalsEnabled(true) }
+        fixture.install(saveKey = true)
+        fixture.launch().use { scenario ->
+            fun click(key: Int) = robot.click(robot.text(key))
+            val model = checkNotNull(fixture.model)
+            robot.waitFor(robot.text(R.string.composer_label))
+            robot.edit(robot.text(R.string.composer_label), original)
+            click(R.string.goal_new)
+            robot.waitFor(robot.text(R.string.goal_private))
+            click(R.string.visit_area)
+            click(R.string.visit_tomorrow)
+            robot.edit(robot.text(R.string.goal_new), visit)
+            scenario.recreate()
+            robot.waitFor(robot.text(R.string.goal_private))
+            assertEquals(visit, robot.field(robot.text(R.string.goal_new)).text.toString())
+            click(R.string.composer_send)
+            robot.waitUntil { model.memoryStore.goalViews().size == 1 }
+            val saved = model.memoryStore.goalViews().single()
+            assertEquals(GoalCapability.VISIT, saved.capability)
+            assertEquals(visit, saved.fact.text)
+            assertEquals(original, model.snapshot.draft.text)
+            robot.waitFor(robot.text(R.string.composer_label))
+            robot.reveal(robot.text(R.string.goal_new), forward = null)
+            click(R.string.goal_new)
+            robot.waitFor(robot.text(R.string.goal_private))
+            click(R.string.benchmark_area)
+            robot.edit(robot.text(R.string.goal_new), work)
+            click(R.string.composer_send)
+            robot.waitUntil { model.memoryStore.goalViews().size == 2 }
+            val plan = model.memoryStore.goalViews().single { it.capability == GoalCapability.BENCHMARK }
+            assertEquals(work, plan.fact.text)
+            assertNull(plan.day)
+            assertNull(plan.health)
+            assertEquals(original, model.snapshot.draft.text)
+            assertEquals(0, fixture.provider.calls)
+            assertTrue(fixture.provider.follows.isEmpty())
+            assertNull(fixture.provider.lastRequest)
+            assertTrue(model.snapshot.conversations.flatMap { it.messages }.none {
+                it.text.contains(visit) || it.text.contains(work)
+            })
+        }
+    }
     @Test fun openingAnExistingChatCourseEndsPrivateDictation() {
         val chat = "goal-chat"
         val title = "A stored outline"

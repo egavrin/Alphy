@@ -1,0 +1,21 @@
+<resources>
+    <string name="benchmark_ui_title">Трекер сравнения</string>
+    <string name="benchmark_area">Работа</string>
+    <string name="benchmark_ui_hint">Что нужно сравнить?</string>
+    <string name="benchmark_ui_consent">Сохраните цель, чтобы поручить Alphy подготовить локальное сравнение на этом устройстве. Это не даёт права управлять компьютером или связываться с кем-либо.</string>
+    <string name="benchmark_ui_ready_title">План сравнения готов</string>
+    <string name="benchmark_ui_open">Открыть трекер</string>
+    <string name="benchmark_ui_next">Назовите оба варианта и проверьте условия сравнения.</string>
+    <string name="benchmark_ui_done_next">Для самостоятельной проверки используйте план ниже.</string>
+    <string name="benchmark_ui_boundary">Запуск на компьютере недоступен.</string>
+    <string name="benchmark_ui_why_ready">Для сравнения готовы два примера и контрольная проверка.</string>
+    <string name="benchmark_ui_why_pending">Цель сохранена в разделе «Работа». Подготовлю план на этом устройстве.</string>
+    <string name="benchmark_ui_why_blocked">Локальная подготовка заблокирована.</string>
+    <string name="benchmark_ui_why_paused">Приостановлено. План скрыт, пока вы не возобновите цель.</string>
+    <string name="benchmark_ui_why_done">План готов. Проверка обоих вариантов ещё не запускалась.</string>
+    <string name="benchmark_ui_why_cancelled">Планирование отменено. Проверки не запускались.</string>
+    <string name="benchmark_ui_error">Не удалось открыть трекер. Проверьте цель или повторите попытку.</string>
+    <string name="benchmark_ui_retry">Повторить</string>
+    <string name="benchmark_ui_finish">Завершить планирование</string>
+    <string name="benchmark_ui_finish_hint">Укажите два разных названия и поставьте обе отметки.</string>
+</resources>

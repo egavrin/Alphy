@@ -34,19 +34,21 @@ internal fun goalArea(kind: GoalCapability) = when (kind) {
     GoalCapability.LESSON -> R.string.goal_area
     GoalCapability.VISIT -> R.string.visit_area
     GoalCapability.SLEEP -> R.string.sleep_area
+    GoalCapability.BENCHMARK -> R.string.benchmark_area
 }
 
 internal fun goalHint(kind: GoalCapability) = when (kind) {
     GoalCapability.LESSON -> R.string.goal_placeholder
     GoalCapability.VISIT -> R.string.visit_hint
     GoalCapability.SLEEP -> R.string.sleep_hint
+    GoalCapability.BENCHMARK -> R.string.benchmark_ui_hint
 }
 
 internal fun healthTitle(view: GoalView) = if (view.capability == GoalCapability.VISIT) R.string.visit_title else R.string.sleep_title
 
 internal fun healthOpen(view: GoalView) = if (view.capability == GoalCapability.VISIT) R.string.visit_open else R.string.sleep_open
 
-internal fun healthWhy(view: GoalView): Int? = if (view.capability == GoalCapability.LESSON) null else when (view.status) {
+internal fun healthWhy(view: GoalView): Int? = if (view.capability != GoalCapability.VISIT && view.capability != GoalCapability.SLEEP) null else when (view.status) {
     GoalStatus.READY -> when {
         view.capability == GoalCapability.VISIT -> R.string.visit_ready
         view.health?.followUp == true -> R.string.sleep_followup
@@ -69,6 +71,7 @@ internal fun healthWhy(view: GoalView): Int? = if (view.capability == GoalCapabi
         GoalCapability.LESSON -> R.string.goal_consent
         GoalCapability.VISIT -> R.string.visit_consent
         GoalCapability.SLEEP -> R.string.sleep_consent
+        GoalCapability.BENCHMARK -> R.string.benchmark_ui_consent
     }), style = AlphaStyle.small)
     if (desk.capability != GoalCapability.VISIT) return
     FlowRow {

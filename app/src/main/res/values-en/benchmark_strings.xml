@@ -1,0 +1,21 @@
+<resources>
+    <string name="benchmark_ui_title">Benchmark tracker</string>
+    <string name="benchmark_area">Work</string>
+    <string name="benchmark_ui_hint">What do you want to compare?</string>
+    <string name="benchmark_ui_consent">Save to ask Alphy to prepare a local comparison on this device. This gives no permission to operate a computer or contact anyone.</string>
+    <string name="benchmark_ui_ready_title">Comparison plan ready</string>
+    <string name="benchmark_ui_open">Open tracker</string>
+    <string name="benchmark_ui_next">Name both options and check the test conditions.</string>
+    <string name="benchmark_ui_done_next">Use the test plan when you run the comparison yourself.</string>
+    <string name="benchmark_ui_boundary">Computer execution is unavailable.</string>
+    <string name="benchmark_ui_why_ready">I prepared two test cases and a control for your comparison.</string>
+    <string name="benchmark_ui_why_pending">Saved to Work. I’ll prepare the comparison locally.</string>
+    <string name="benchmark_ui_why_blocked">Local preparation is blocked.</string>
+    <string name="benchmark_ui_why_paused">Paused. The plan is hidden until you resume.</string>
+    <string name="benchmark_ui_why_done">Planning complete. Both options are still untested.</string>
+    <string name="benchmark_ui_why_cancelled">Planning cancelled. No tests ran.</string>
+    <string name="benchmark_ui_error">I couldn’t open this tracker. Check the goal or try again.</string>
+    <string name="benchmark_ui_retry">Try again</string>
+    <string name="benchmark_ui_finish">Finish planning</string>
+    <string name="benchmark_ui_finish_hint">Enter two different names and select both checks.</string>
+</resources>
