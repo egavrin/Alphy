@@ -134,6 +134,21 @@ internal class VaultSession(val db: SQLiteDatabase, val keys: VaultKeys) {
         }
     }
 
+    /** The identity of one explicit sealed row. It decrypts nothing and grants no access. */
+    fun scopedStamp(id: String, access: MemoryAccess, revision: Long): String? {
+        require(access.entityId == null)
+        val area = access.areas.single()
+        if (area !in space(access.space).areas) return null
+        return db.rawQuery(
+            "SELECT f.text FROM memory_routes r JOIN memory_facts f ON r.id=f.id " +
+                "WHERE r.id=? AND r.bucket=? AND f.source=? AND f.revision=?",
+            arrayOf(id, route(access.space, area), MemorySource.EXPLICIT_SAVE_COMMAND.name, revision.toString()),
+        ).use { row ->
+            if (!row.moveToFirst()) null
+            else java.security.MessageDigest.getInstance("SHA-256").digest(row.getBlob(0)).base64()
+        }
+    }
+
     private fun decode(id: String, bytes: ByteArray, source: String, revision: Long): MemoryFact {
         val kind = MemorySource.valueOf(source)
         val json = JSONObject(keys.open(label(id, kind, revision), bytes).decodeToString())

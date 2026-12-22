@@ -75,6 +75,7 @@ private val LEASE = 7 * MemoryAgenda.DAY
 private val openStatuses = setOf(PENDING, READY, PAUSED, BLOCKED, FAILED)
 private val GoalCapability.browse get() = MemoryAccess(SELF, setOf(area))
 private val GoalCapability.access get() = browse.copy(purpose = purpose)
+private val fileAccess = MemoryAccess(areas = setOf(MemoryArea.HEALTH), purpose = LocalPurpose.VIEW)
 private val updates = MutableStateFlow(0L)
 internal val goalUpdates: StateFlow<Long> = updates.asStateFlow()
 
@@ -91,12 +92,30 @@ private fun VaultSession.goalSource(id: String, state: JSONObject) =
 private fun VaultSession.authorized(id: String, state: JSONObject): MemoryFact? =
     goalSource(id, state)?.takeIf { !state.has("documentId") || HealthGoals.source(this, state) != null }
 
+/** Only an explicit grant or goal edit calls this. The identities stay in the sealed goal state. */
+private fun VaultSession.bindGrant(id: String, state: JSONObject) {
+    val fact = requireNotNull(goalSource(id, state))
+    val file = if (state.has("documentId")) requireNotNull(HealthGoals.source(this, state)) else null
+    state.put("stamp", requireNotNull(scopedStamp(id, state.capability.access, fact.revision)))
+    if (file != null) state.put("documentStamp", requireNotNull(scopedStamp(file.id, fileAccess, file.revision)))
+    listOfNotNull(fact.details.validUntil, file?.details?.validUntil).minOrNull()?.let { state.put("grantUntil", it) }
+}
+
+/** Checks identity only, for weekly evidence. It opens no linked content and grants no capability. */
+private fun VaultSession.grantCurrent(id: String, state: JSONObject): Boolean {
+    if (state.has("grantUntil") && System.currentTimeMillis() >= state.getLong("grantUntil")) return false
+    if (!state.has("stamp") ||
+        state.getString("stamp") != scopedStamp(id, state.capability.access, state.getLong("revision"))) return false
+    return !state.has("documentId") || state.has("documentStamp") && state.getString("documentStamp") ==
+        scopedStamp(state.getString("documentId"), fileAccess, state.getLong("documentRevision"))
+}
+
 /** A link that its own refresh would stop or dismiss is not evidence. */
 private fun JSONObject.lapsed(store: MemoryStore, now: Long) = when {
     capability.dated && status == DONE -> false
     capability.dated || capability.area == MemoryArea.HEALTH -> ended(now)
     status != PENDING && status != READY -> false
-    capability == LESSON && targetFinished(store.completedSubjects()) -> true
+    capability == LESSON && targetFinished(store::completedSubjects) -> true
     has("completedAt") -> false
     status == PENDING -> capability != COURSE && now > getLong("due") + LEASE
     else -> capability != BENCHMARK && now >= getLong("expires")
@@ -112,13 +131,15 @@ private fun VaultSession.weekEvidence(
         require(link.id != week && source.capability != WEEKLY && source.getLong("revision") == link.revision)
         require(status == PENDING || status == READY ||
             !consent && (status == DONE || status == BLOCKED || status == FAILED))
-        require(authorized(link.id, source) != null && source.sourceCurrent(store) &&
+        require(grantCurrent(link.id, source) && source.sourceCurrent(store) &&
             !source.lapsed(store, System.currentTimeMillis()))
         WeekGoals.entry(link, source)
     }
 }.getOrNull()
+/** Links are followed only for an active review with its own live grant at the sealed revision. */
 private fun VaultSession.weekOf(store: MemoryStore, id: String, state: JSONObject) =
-    if (state.capability != WEEKLY) null else weekEvidence(store, id, WeekGoals.selection(state))
+    if (state.capability != WEEKLY || !state.inForce || goalSource(id, state) == null) null
+    else weekEvidence(store, id, WeekGoals.selection(state))
 private fun VaultSession.weekMatches(store: MemoryStore, id: String, state: JSONObject) =
     weekOf(store, id, state)?.let { WeekGoals.matches(state, it) } == true
 private fun VaultSession.weekLinked(words: String, links: Set<WeekLink>, except: String) = goalIds().any { id ->
@@ -129,12 +150,13 @@ private fun VaultSession.weekLinked(words: String, links: Set<WeekLink>, except:
 }
 /** Changes weekly rows only. A changed, expired or unauthorized report loses its content. */
 private fun VaultSession.withdrawWeeks(store: MemoryStore) = goalIds().count { id ->
-    val state = goal(id)?.takeIf { it.capability == WEEKLY }
+    val state = goal(id)?.takeIf { it.capability == WEEKLY && it.inForce }
     state != null &&
-        refresh(store.app, id, state, authorized(id, state), emptySet(), weekOf(store, id, state))
+        refresh(store.app, id, state, authorized(id, state), { emptySet() }, weekOf(store, id, state))
 } > 0
 
 private val JSONObject.status get() = GoalStatus.valueOf(getString("status"))
+private val JSONObject.inForce get() = status == PENDING || status == READY
 private val JSONObject.capability get() = GoalCapability.valueOf(getString("capability"))
 private fun JSONObject.str(name: String): String? = if (has(name)) getString(name) else null
 /** Only the explicit grant of a first lesson can use Calendar time. */
@@ -240,7 +262,7 @@ private fun VaultSession.stillDue(store: MemoryStore, id: String, state: JSONObj
         PENDING -> when {
             state.capability == COURSE -> CoursePractice.finished(store, state)
             state.capability == WEEKLY -> state.getLong("due") <= now && weekOf(store, id, state) != null
-            state.capability == LESSON && state.targetFinished(store.completedSubjects()) -> false
+            state.capability == LESSON && state.targetFinished(store::completedSubjects) -> false
             state.capability.dated || state.capability.area == MemoryArea.HEALTH -> state.getLong("due") <= now
             else -> now in state.getLong("due")..(state.getLong("due") + LEASE)
         }
@@ -259,7 +281,7 @@ private fun VaultSession.visibleResult(store: MemoryStore, id: String, state: JS
         PENDING -> state.has("completedAt")
         READY -> now >= state.getLong("due") && now < state.optLong("expires", Long.MAX_VALUE) &&
             !state.earlyCheckIn(now) && !state.ended(now) &&
-            (state.capability != LESSON || !state.targetFinished(store.completedSubjects())) &&
+            (state.capability != LESSON || !state.targetFinished(store::completedSubjects)) &&
             (state.capability != WEEKLY || weekMatches(store, id, state))
         else -> false
     }
@@ -338,10 +360,12 @@ private fun VaultSession.putGoal(id: String, state: JSONObject, event: String) {
     check(goalBytes(id).contentEquals(data)) { "The goal write failed verification." }
 }
 
-private fun JSONObject.targetFinished(stars: Set<String>) = !has("completedAt") && str("subject") in stars
+/** Reads the map only for an unfinished lesson that already names a subject. */
+private fun JSONObject.targetFinished(stars: () -> Set<String>) =
+    !has("completedAt") && str("subject")?.let { it in stars() } == true
 
 private fun VaultSession.refresh(
-    context: Context, id: String, state: JSONObject, fact: MemoryFact?, stars: Set<String>, week: List<WeekEntry>?,
+    context: Context, id: String, state: JSONObject, fact: MemoryFact?, stars: () -> Set<String>, week: List<WeekEntry>?,
 ): Boolean {
     val status = state.status
     val now = System.currentTimeMillis()
@@ -502,6 +526,7 @@ internal fun MemoryStore.saveGoal(
                 DatedGoals.setup(state, requireNotNull(day), now)
                 check(!DatedGoals.ended(state, now) && authorized(fact.id, state) != null)
             }
+            bindGrant(fact.id, state)
             putGoal(fact.id, state, "granted")
             granted = true
         }
@@ -520,7 +545,7 @@ internal fun MemoryStore.goalViews(): List<GoalView> {
     val finished = mutableSetOf<String>()
     val views = transaction {
         if (actionSession != session || !goalsEnabled()) return@transaction emptyList()
-        val stars = completedSubjects()
+        val stars = lazy { completedSubjects() }
         // Open each row once. Refresh source goals before projecting reviews that depend on them.
         val rows = goalIds().mapNotNull { id -> goal(id)?.let { id to it } }
         rows.sortedBy { it.second.capability == WEEKLY }.mapNotNull { (id, state) ->
@@ -533,7 +558,7 @@ internal fun MemoryStore.goalViews(): List<GoalView> {
                 (!state.has("documentId") || file != null) && (!checkCourse || courseTitle != null)
             }
             val week = weekOf(this@goalViews, id, state)
-            if (refresh(app, id, state, current, stars, week)) changed = true
+            if (refresh(app, id, state, current, { stars.value }, week)) changed = true
             if (state.capability == LESSON && state.has("completedAt") && current != null)
                 finished.add(state.getString("subject"))
             val fact = original ?: scopedFact(id, state.capability.browse) ?: return@mapNotNull null
@@ -603,7 +628,7 @@ internal fun MemoryStore.changeGoal(
             check(capability.foreground && live && fact.revision == state.getLong("revision"))
             if (action != RESUME) check(now >= state.getLong("due") && !state.earlyCheckIn(now))
             check(if (health) !HealthGoals.ended(state, now) else if (capability.dated) !DatedGoals.ended(state, now)
-                else capability != LESSON || !state.targetFinished(completedSubjects()))
+                else capability != LESSON || !state.targetFinished({ completedSubjects() }))
         }
         var event = action.name
         var next = state
@@ -698,6 +723,7 @@ internal fun MemoryStore.changeGoal(
                     DatedGoals.setup(next, requireNotNull(day), now, state)
                     check(!DatedGoals.ended(next, now) && authorized(id, next) != null)
                 }
+                bindGrant(id, next)
             }
             LOG -> {
                 check(capability == SLEEP && status == READY && state.has("artifact"))
@@ -821,8 +847,9 @@ internal fun MemoryStore.prepareGoals(finalAttempt: Boolean = false, active: () 
     val batch: VaultSession.() -> Unit = {
         ensureEligible()
         val states = goalIds().mapNotNull { id -> goal(id)?.let { id to it } }
-        val done = completedSubjects()
-        done += states.mapNotNull { (_, state) -> state.takeIf { it.has("completedAt") }?.str("subject") }
+        val completed = states.mapNotNull { (_, state) -> state.takeIf { it.has("completedAt") }?.str("subject") }
+        // The map is read only when a live lesson row asks for it.
+        val done = lazy { completedSubjects().apply { addAll(completed) } }
         val now = System.currentTimeMillis()
         val due = states.filter { (id, state) ->
             if (state.capability == COURSE) return@filter state.status in setOf(PENDING, READY) &&
@@ -853,7 +880,7 @@ internal fun MemoryStore.prepareGoals(finalAttempt: Boolean = false, active: () 
             if (week != null && fact != null && state.status == READY && now >= state.getLong("expires")) {
                 state.move(PENDING)
             }
-            if (refresh(app, id, state, fact, done, week)) return@forEach
+            if (refresh(app, id, state, fact, { done.value }, week)) return@forEach
             val capability = state.capability
             val checkIn = state.status == READY && state.awaitsFollowUp() && state.getLong("expires") <= now
             if (state.status != PENDING && !checkIn || fact == null) return@forEach
@@ -939,7 +966,7 @@ internal fun MemoryStore.prepareGoals(finalAttempt: Boolean = false, active: () 
             }
             check(capability == LESSON)
             val lesson = if (state.has("subject")) state.lesson(app)
-                else runCatching { chooseGoalLesson(app, fact.text, done) }.getOrNull()
+                else done.value.let { used -> runCatching { chooseGoalLesson(app, fact.text, used) }.getOrNull() }
             if (lesson == null) state.move(BLOCKED)
             else if ((!state.optBoolean("review") && lesson.subject in completedSubjects()) ||
                 !reserved.add(lesson.subject)) state.move(DISMISSED)
