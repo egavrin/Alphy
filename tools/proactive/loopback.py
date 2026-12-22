@@ -8,7 +8,7 @@ It prints its address. answers.json is a list with one entry for each request, i
     {"status": 200, "headers": {"Content-Type": "text/event-stream"}, "body": "data: ...", "hold": 2.5, "drop": false}
 Each field is optional. "body" is a text, or a JSON value that the server writes as JSON. "hold" is the seconds before the answer.
 "drop" closes the connection with no answer, after the hold. A request after the last entry gets status 500.
-Each request is one JSON line in the requests file, written before the hold, with no header that carries a key.
+Each request is one JSON line in the requests file, written before the hold, with its time in milliseconds and with no header that carries a key.
 """
 import argparse
 import json
@@ -29,7 +29,7 @@ def server(script, requests, port=0):
         def do_POST(self):
             body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode("utf-8")
             headers = {name.lower(): value for name, value in self.headers.items() if name.lower() not in KEY_HEADERS}
-            line = json.dumps({"method": self.command, "path": self.path, "headers": headers, "body": body}, ensure_ascii=False)
+            line = json.dumps({"method": self.command, "path": self.path, "headers": headers, "body": body, "at": int(time.time() * 1000)}, ensure_ascii=False)
             with lock:
                 with open(requests, "a", encoding="utf-8") as file:
                     file.write(line + "\n")

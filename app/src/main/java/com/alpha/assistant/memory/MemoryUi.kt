@@ -144,7 +144,7 @@ internal fun MemoryScreen(
 
 /** The one confirmation of a deletion from Memory, also for a goal on its own page. */
 @Composable
-internal fun DeleteRecordDialog(state: MemoryPageState) {
+internal fun DeleteRecordDialog(state: MemoryPageState, note: String? = null) {
     state.deleteTarget?.let { fact ->
         AlertDialog(
             onDismissRequest = state::cancelDelete,
@@ -153,6 +153,7 @@ internal fun DeleteRecordDialog(state: MemoryPageState) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(fact.text, style = AlphaStyle.readingBody, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     Text(stringResource(R.string.res_delete_effect))
+                    if (note != null) Text(note)
                 }
             },
             confirmButton = {

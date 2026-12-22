@@ -465,12 +465,10 @@ class ToolController internal constructor(private val app: Application, private 
     /** The trace phase of a follow decision, with its [kind] (plan "one scene", decision 18). */
     internal fun traceFollow(kind: String) { traceFor(UUID.randomUUID().toString())?.phase(AppFileNames.FOLLOW, kind) }
 
-    /** The plan step needs the switch of the provider and the chat model that the model check measured: the first of the provider (ruling OD-3). */
     internal fun planStep(): AppFileLimits? {
         val model = chatModel ?: return null
         val provider = keys.provider() ?: return null
-        val on = GenerationSettings(app).planStep(provider) && model(provider) == provider.profile.chatModels.first()
-        return if (on) AppFileLimits() else null
+        return if (GenerationSettings(app).planStep(provider, model(provider))) AppFileLimits() else null
     }
 
     private suspend fun generateWithPreview(id: String,key: String,images: List<String>,call: CloudSession,

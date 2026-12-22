@@ -16,16 +16,30 @@ A screen that opens never starts a request. When a request fails, the app shows 
 | 2. Admit | `memory/TalkAdmission.kt`, `memory/TalkChecks.kt` | The phone checks the source words, secrets, the date, repeated items, and the area. It saves the item with Undo, asks one question, or drops the item. If a child is the listener, the question whose words they are waits for the end of the voice talk. |
 | 3. Agree | `memory/CloudMemoryPolicy.kt` | The first goal of an area asks one time for the agreement. The agreement names the service and the credential generation. "Not now" stops the question for this area for some time. |
 | 4. Reserve | `memory/AgentGoals.kt` | One attempt for one occurrence of a goal. Its digest has the revision of each permitted fact. No lock is held during the request. |
-| 5. Ask | `cloud/AgentRun.kt`, `memory/AgentJobs.kt` | One request with no tools and no search. The answer is one JSON object: a native screen, a lesson that the phone has, one question, or nothing. |
-| 6. Save | `cloud/AgentRun.kt`, `memory/AgentGoals.kt` | The phone checks the complete answer again and saves it only if no permitted fact, agreement, or account changed. |
+| 5. Ask | `cloud/AgentRun.kt`, `memory/AgentJobs.kt` | One request with no tools and no search. The answer is one JSON object: the brief of a mini-app, a native screen, a lesson that the phone has, one question, or nothing. |
+| 5a. Build | `cloud/AgentRun.kt`, `tools/ToolGenerationService.kt` | Only for a mini-app. The generator of the chat builds the app from the brief, in the same job. The agreement, the facts, and the limits are checked before each request. |
+| 6. Save | `cloud/AgentRun.kt`, `memory/AgentGoals.kt` | The phone checks the complete answer again and saves it only if no permitted fact, agreement, or account changed. A mini-app is saved in this same step. |
 | 7. Tell | `memory/Attention.kt`, `memory/MemoryJobs.kt` | A notice has no private text. Three offers in a day are the limit. A time that the person said, and an urgent health sign, do not use this limit. An exact alarm brings the named time if Android permits it. Without this permission the reminder can be late, and the page of the goal says so. |
-| 8. Continue | `memory/AgentGoals.kt` | Each goal has a next step, or a visible reason why it waits. The next request gets the entries of the person in the earlier result. |
+| 8. Continue | `memory/AgentGoals.kt` | Each goal has a next step, or a visible reason why it waits. The next request gets the entries of the person in the earlier result, the values of a mini-app, and each question of a lesson that was answered wrong. |
 
 ## What the agent controls
 
 The agent chooses the form of the result, the components, their order, the texts, the fields, and the first values. The host accepts the types of `tools/ToolUiCatalog.kt` and shows them with `ToolContent`. A saved screen has no script, so only a control that writes its own value can have an action. About the person, it uses only the given facts. It can use general knowledge of the subject, so that the result helps before the person writes a word. The host refuses unknown and double keys, images, video, links, sources that are not in the request, and lessons that the phone does not have.
 
 The agent does not control permission, schedule, notices, or the end of a goal. It cannot say that it sent, bought, or measured something.
+
+## A mini-app as a result
+
+The agent chooses a mini-app when the values of the person must change what the phone shows, such as a comparison against a limit, a practice with checked answers, or an ordered investigation. It writes only a brief. The generator that makes the mini-apps of the chat makes the app, and the same checks of the kit and the sandbox accept it. There is no second generator, no list of ready screens, and no rule for one area.
+
+- **One ID.** The ID of the result is the ID of the mini-app. The Assistant, the page of the goal, and Workspace open the same app with the same values, also with no network.
+- **The brief is the only input of the generator.** It has the facts that the agent put in it. The other facts of the request do not go to the generator.
+- **No health data.** The results of Memory are encrypted. The library of the mini-apps is not, and each profile of the phone sees it. So the host refuses a mini-app for a Health goal, and the agent makes a native screen.
+- **Requests.** One run has at most 10 requests, and each one counts in the limit of 20 for a day. A plan of the app usually needs one request. A build that fails its checks can use the others.
+- **No second transfer.** The first lost request ends the build. The outcome is unknown, and nothing is sent again without the person.
+- **No app without a result.** When the build fails, the goal shows its state and no other content.
+- **Values.** The next run gets the values of the app, up to 16,000 characters. Private values of a device function stay on the phone.
+- **Deletion.** The mini-app belongs to the person. It stays in the library when the goal is deleted, and the dialog says so.
 
 ## Health
 
@@ -37,7 +51,7 @@ The agent does not control permission, schedule, notices, or the end of a goal. 
 | --- | --- |
 | No network, or a failure before the connection | Not sent. The goal waits for the network. |
 | Error status, refusal, or an answer that the host refuses | Invalid. One more attempt after 30 minutes. |
-| Lost connection or a stopped job after the start of the transfer | Unknown. No automatic repetition. The page of the goal offers "Try again". |
+| Lost connection or a stopped job after the start of the transfer, also during the build of a mini-app | Unknown. No automatic repetition. The page of the goal offers "Try again". |
 
 The key of the provider stays in `SecureKeyStore`. The job reads it at the start of the run, before it reserves the goal.
 
@@ -48,7 +62,7 @@ The key of the provider stays in `SecureKeyStore`. The job reads it at the start
 | `cloud.TalkReaderProtocolTest`, `ui.TalkReaderWorkflowTest`, `memory.TalkAdmissionWorkflowTest` | The request of the reader and each decision of the phone |
 | `ui.SentenceToWorkJourneyTest`, `ui.GoalPageWorkflowTest`, `ui.OpenResultJourneyTest`, `ui.TalkCardsLookTest` | The path from a sentence to an opened result, the page of a goal, the notice, and pictures of each screen |
 | `cloud.AgentRunWorkflowTest`, `memory.GoalLifeCycleWorkflowTest`, `memory.AreaAgreementWorkflowTest` | The request body, refused answers, no double request, and the life of a goal |
-| `tools/proactive/job_check.sh` | Android starts the job with no process of the app, with and without a network |
+| `tools/proactive/job_check.sh` | Android starts the job with no process of the app, with and without a network. The cases `budget` and `defects` do the complete path of a mini-app: leave, the end of the process, the job, open, change, and open again with no network. The case `killed` is the control with a force stop |
 | `memory.MemoryScheduleDeviceTest` | A real alarm of Android brings a reminder at its named time |
 | `cloud.LiveTalkReaderCheckTest`, `cloud.LiveAgentRunCheckTest`, `cloud.LiveHealthCheckTest`, `ui.LiveSpokenGoalTest` | Paid checks of the real model with synthetic data, also with recorded speech in both voice engines and with one real job of Android. `tools/compose_acceptance/run.py live-check` starts them. |
 

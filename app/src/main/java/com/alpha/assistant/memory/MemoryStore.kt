@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import com.alpha.assistant.data.SecureKeyStore
+import com.alpha.assistant.tools.ToolStore
 import com.alpha.assistant.semantic.SemanticIndex
 import com.alpha.assistant.semantic.SemanticRuntime
 import com.alpha.assistant.semantic.SemanticUnavailable
@@ -35,6 +36,8 @@ class MemoryStore(context: Context, internal val name: String = "alpha-memory.db
     internal var connectedAccount: () -> MemoryRecipient? = {
         SecureKeyStore(app).run { provider()?.let { provider -> consentIdentity()?.let { MemoryRecipient(provider, it) } } }
     }
+    /** The library of the mini-apps. A result of the kind APP is there, under the ID of the result. */
+    internal var openTools: () -> ToolStore = { ToolStore(app) }
     private val approvalEpoch = java.util.concurrent.atomic.AtomicLong()
     internal fun revokeApprovals() { approvalEpoch.incrementAndGet() }
     internal val approvalGeneration get() = approvalEpoch.get()

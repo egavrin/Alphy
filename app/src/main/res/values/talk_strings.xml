@@ -128,6 +128,7 @@
     <string name="goalwork_unneeded">Не нужно</string>
     <string name="goalwork_past">Прежние результаты</string>
     <string name="goalwork_previous">Прежний результат</string>
+    <string name="goalwork_apps_stay">Мини-приложения этой цели останутся в разделе «Мои проекты».</string>
     <string name="goalwork_goals">Цели из разговоров</string>
     <string name="goalwork_notices_off">Уведомления выключены</string>
     <string name="goalwork_notices_note">О результате вы узнаете только в приложении.</string>
@@ -148,6 +149,7 @@
     <string name="run_question">Вопрос</string>
     <string name="run_screen">Экран</string>
     <string name="run_lesson">Урок</string>
+    <string name="run_app">Мини-приложение</string>
     <string name="run_not_sent">Не отправлено</string>
     <string name="run_unknown">Результат неизвестен</string>
     <string name="run_invalid">Ответ не подошёл</string>

@@ -1,0 +1,7 @@
+app("Почему дефекты пропущены", lang="ru", preset="soft", palette="orange", kind="Разбор")
+need found = progress("Проверено причин", count($/causes, $checked), len($/causes))
+need stage = steps(["Соберите", "Проверьте", "Решите"], [[missed, area], [causes], [verdict]], next="Дальше", back="Назад", finish="Готово", done="Разбор сохранён")
+need missed = input("count", "Сколько дефектов пропущено", 0, min=0, max=500)
+need area = input("choice", "Где пропуски", "Край кадра", options=["Край кадра", "Блики", "Мелкие дефекты"])
+need causes = entries("Причины по порядку", fields={cause: "text", checked: "check"}, rows=[{cause: "Дефект есть в разметке?", checked: false}, {cause: "Порог уверенности не завышен?", checked: false}, {cause: "Такие примеры есть в обучении?", checked: false}], labels={cause: "Причина", checked: "Проверено"}, reorder=true, addText="Добавить причину", emptyText="Причин пока нет")
+need verdict = input("text", "Что проверить первым в эксперименте", "")

@@ -1,6 +1,10 @@
 package com.alpha.assistant.ui
 
 import com.alpha.assistant.memory.*
+import com.alpha.assistant.sandbox.SandboxClient
+import com.alpha.assistant.tools.ToolRecord
+import com.alpha.assistant.tools.appfile.AppFileCompiler
+import com.alpha.assistant.tools.appfile.plan
 import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
 import java.time.LocalTime
@@ -27,6 +31,16 @@ internal class GoalSeed(val store: MemoryStore, val account: MemoryRecipient) {
         return now(goal)
     }
     fun fail(goal: AgentGoal, failure: RunFailure, at: Long = run) = store.failRun(reserve(goal, at), failure, at)
+
+    /** Completes [goal] with the mini-app of a [plan] of the test files. */
+    fun app(goal: AgentGoal, title: String, plan: String): AgentResult {
+        val result = result(ResultKind.APP, title, "Synthetic reason of the app.")
+        val spec = checkNotNull(runBlocking { AppFileCompiler(store.app, SandboxClient(store.app)).compile(plan(plan)) }.frame).spec
+        check(store.completeRun(reserve(goal), result, run) {
+            store.openTools().use { it.saveTool(ToolRecord(result.id, 1, 1, spec.json, spec.initialState, spec.ui.toString(), null, true), true) }
+        })
+        return result
+    }
 
     fun result(kind: ResultKind, title: String, why: String = "", sources: List<MemoryFact> = emptyList(), next: String = "Повторить подготовку",
         question: String? = null, lesson: String? = null, afterDate: String? = null, urgent: Boolean = false,

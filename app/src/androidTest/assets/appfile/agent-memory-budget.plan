@@ -1,0 +1,5 @@
+app("Memory budget", lang="en", preset="clean", palette="blue", kind="Comparison")
+need fits = figure("count", "Candidates that fit", count($/candidates, $weights + $cache * $/sessions <= $/budget), example=[{budget: 8, sessions: 2, candidates: [{weights: 4, cache: 1}, {weights: 7, cache: 1}]}, 1], icon="🧮")
+need budget = input("slider", "Memory budget, GB", 8, min=2, max=32, step=1)
+need sessions = input("count", "Sessions at the same time", 1, min=1, max=8)
+need candidates = entries("Candidates", fields={name: "text", weights: "number", cache: "number"}, rows=[{name: "Variant A", weights: 3, cache: 1}, {name: "Variant B", weights: 5, cache: 2}, {name: "Variant C", weights: 9, cache: 1}], labels={weights: "Weights, GB", cache: "Cache for a session, GB", needs: "Needs, GB", free: "Free, GB"}, show={needs: $weights + $cache * $/sessions, free: $/budget - $weights - $cache * $/sessions}, sort=$weights + $cache * $/sessions, addText="Add a candidate", emptyText="No candidates yet")

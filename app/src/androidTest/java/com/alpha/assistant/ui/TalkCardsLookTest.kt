@@ -15,6 +15,7 @@ import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.data.Conversation
 import com.alpha.assistant.data.Message
 import com.alpha.assistant.memory.*
+import com.alpha.assistant.tools.ToolStore
 import com.alpha.assistant.voice.FakeLiveAudio
 import com.alpha.assistant.voice.FakeLiveTransport
 import com.alpha.assistant.voice.LIVE_STARTED
@@ -193,6 +194,34 @@ class TalkCardsLookTest {
         }
     }
 
+    @Test fun aPreparedMiniAppInRussian() = miniApps("ru-RU", listOf(1f, 1.5f))
+    @Test fun aPreparedMiniAppInEnglish() = miniApps("en-US", listOf(1f))
+
+    /** The two prepared mini-apps on their pages, and the list of the results in Workspace. */
+    private fun miniApps(locale: String, scales: List<Float>) {
+        val goals = LinkedHashMap<String, AgentGoal>()
+        install()
+        inEachVariant(scales, locale) { scenario, model, file ->
+            val tools = { ToolStore(fixture.context, "${fixture.store.databaseName}-tools.db") }
+            if (goals.isEmpty()) GoalSeed(keeper().also { it.openTools = tools }, checkNotNull(model.memoryPage.recipient)).run {
+                agree(MemoryArea.WORK)
+                goals["budget"] = goal("Compare the candidate solutions with the memory budget", MemoryArea.WORK).also { app(it, "Candidates and the memory budget", "agent-memory-budget") }
+                goals["defects"] = goal("Разобраться, почему модель пропускает дефекты", MemoryArea.WORK).also { app(it, "Разбор пропущенных дефектов", "agent-missed-defects") }
+            }
+            val language = locale.substringBefore('-')
+            for ((name, goal) in goals) {
+                scenario.onActivity { desk(it).showAgent(model, goal.fact.id, result = true) }
+                robot.waitUntil { robot.composedText(scenario, if (name == "budget") "Candidates that fit" else "Соберите") }
+                picture(scenario, file("app-$language-$name"), "agent_goal", whole = true)
+            }
+            // A narrow window has the goal under its result.
+            repeat(2) { if (robot.find(robot.text(R.string.res_workspace)) == null) { robot.back(); robot.awaitFrames(30) } }
+            robot.click(robot.text(R.string.res_workspace))
+            robot.waitFor(robot.text(R.string.visit_prepared))
+            picture(scenario, file("app-$language-workspace"), "ready_results")
+        }
+    }
+
     private fun install() {
         fixture.store.saveConversation(Conversation(CHAT, "Сон", 1L, 1L, messages = listOf(
             Message("u", "user", "Хочу две недели следить за сном. Плохо сплю после кофе.", 1L, "sent"),
@@ -216,14 +245,15 @@ class TalkCardsLookTest {
     }
 
     /** Runs [block] in a new shell for each width, font scale, and theme, and then gives the device its settings of before. */
-    private fun inEachVariant(scales: List<Float> = listOf(1f, 1.5f), block: (ActivityScenario<CloudTestActivity>, ShellViewModel, (String) -> File) -> Unit) {
+    private fun inEachVariant(scales: List<Float> = listOf(1f, 1.5f), locale: String = "ru-RU",
+        block: (ActivityScenario<CloudTestActivity>, ShellViewModel, (String) -> File) -> Unit) {
         val size = Regex("""Override size: (\S+)""").find(robot.shell("wm size"))?.groupValues?.get(1)
         val scale = robot.shell("settings get system font_scale")
         val language = robot.shell("cmd locale get-app-locales ${fixture.context.packageName}").substringAfter('[').substringBefore(']')
         fun system() = Resources.getSystem().configuration
         try {
-            robot.shell("cmd locale set-app-locales ${fixture.context.packageName} --locales ru-RU")
-            robot.waitUntil { robot.text(R.string.talk_no) == "Нет" }
+            robot.shell("cmd locale set-app-locales ${fixture.context.packageName} --locales $locale")
+            robot.waitUntil { robot.text(R.string.talk_no) == if (locale == "ru-RU") "Нет" else "No" }
             for (width in listOf(360 to 780, 864 to 930)) {
                 val density = system().densityDpi / 160f
                 robot.shell("wm size ${(width.first * density).roundToInt()}x${(width.second * density).roundToInt()}")
@@ -254,12 +284,14 @@ class TalkCardsLookTest {
 
     /** Checks and saves the screen. With [whole], the page also scrolls to its end. */
     private fun picture(scenario: ActivityScenario<CloudTestActivity>, target: File, root: String, whole: Boolean = false) {
+        // The edge of the scroll area can cut a control that was whole in the picture before.
+        val whole48 = HashSet<String>()
         for (part in 1..5) {
             robot.awaitFrames(30)
             scenario.onActivity { activity ->
                 // The placeholder of the answer ends with its own ellipsis.
                 TextCheck.read(robot, activity, root).faults.filter { it.text != activity.getString(R.string.goalwork_answer) }.mapTo(faults) { "${target.name} $part: $it" }
-                controls(activity, root).mapTo(faults) { "${target.name} $part: $it" }
+                controls(activity, root, whole48).mapTo(faults) { "${target.name} $part: $it" }
             }
             robot.saveScreen(if (part == 1) target else File(target.parentFile, "${target.nameWithoutExtension}-$part.png"))
             if (!whole || !robot.scrollForward()) return
@@ -267,7 +299,7 @@ class TalkCardsLookTest {
     }
 
     /** The visible controls under [root] that are smaller than 48 dp or have no label. */
-    private fun controls(activity: Activity, root: String): List<String> {
+    private fun controls(activity: Activity, root: String, whole: MutableSet<String>): List<String> {
         val least = 48 * activity.resources.displayMetrics.density - 1
         val top = robot.nodes(activity, merged = true).firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == root } ?: return listOf("no $root")
         fun all(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::all)
@@ -279,8 +311,9 @@ class TalkCardsLookTest {
             val height = max(node.size.height.toFloat(), touch.height)
             when {
                 label.none { it.isNotBlank() } -> "no label at ${node.boundsInWindow}"
-                width < least || height < least -> "small $width x $height: $label"
-                else -> null
+                width >= least && height >= least -> null.also { whole += "$label" }
+                "$label" in whole -> null
+                else -> "small $width x $height: $label"
             }
         }
     }

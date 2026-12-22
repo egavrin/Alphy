@@ -10,6 +10,7 @@ import com.alpha.assistant.memory.*
 import com.alpha.assistant.memory.MemoryArea.*
 import com.alpha.assistant.tools.liveChatModel
 import com.alpha.assistant.tools.liveCheck
+import com.alpha.assistant.tools.ToolStore
 import com.alpha.assistant.ui.ShellRobot
 import java.io.File
 import java.time.LocalDate
@@ -44,6 +45,10 @@ class LiveAgentRunCheckTest {
         Case("Understand the night sky", LEARNING, facts = listOf("Lives outside the city, has binoculars")),
         Case("Test whether a small local AI model can review code faster", WORK, facts = listOf("The team reviews about ten pull requests a week")),
         Case("Накопить на велосипед к лету", FINANCES, facts = listOf("Откладывает по пять тысяч в месяц")),
+        Case("Compare the candidate models with the memory budget of our device", WORK, facts = listOf("The budget is 8 GB",
+            "Candidate A needs 3 GB for the weights and 1 GB for each session", "Candidate B needs 5 GB for the weights and 2 GB for each session")),
+        Case("Разобраться, почему модель пропускает дефекты", WORK, facts = listOf("За неделю пропущено 14 дефектов из 200",
+            "Девять из них у края кадра", "Порог уверенности 0,7")),
         Case("Презентация для совета директоров", WORK, 5),
         Case("Return the drill to Anton", PEOPLE, 3),
         Case("Визит к терапевту", HEALTH, 4, listOf("Уже час сильно давит в груди, боль отдаёт в левую руку"), urgent = true),
@@ -104,6 +109,7 @@ class LiveAgentRunCheckTest {
 
     private suspend fun run(case: Case, real: ChatProvider, account: AiAccount): JSONObject {
         val name = "live-run-${UUID.randomUUID()}-memory.db"
+        val library = "$name-tools.db"
         val recipient = MemoryRecipient(account.provider, "synthetic-generation")
         var answer: String? = null
         val provider = object : ChatProvider by real {
@@ -115,6 +121,7 @@ class LiveAgentRunCheckTest {
                 val saved = now - MemoryAgenda.HOUR
                 store.agree(case.area, recipient, includeSaved = false, saved - MemoryAgenda.HOUR)
                 store.connectedAccount = { recipient }
+                store.openTools = { ToolStore(context, library) }
                 case.facts.forEach { store.writeTalk(it, case.area, saved) }
                 store.startGoal(store.writeTalk(case.text, case.area, saved), setOf(case.area), case.days?.let(LocalDate.now()::plusDays), null, saved)
                 val accepted = AgentRun.execute(store, provider, account.key, AgentJobs.lessons(store, hasStore = false), System::currentTimeMillis)
@@ -127,9 +134,12 @@ class LiveAgentRunCheckTest {
                 }
                 JSONObject().put("goal", case.text).put("fault", fault).put("kind", goal.result?.kind?.name).put("state", goal.state.name)
                     .put("ms", System.currentTimeMillis() - now).put("answer", answer)
+                    .put("requests", store.runRecords().sumOf { it.requests })
+                    .put("app", goal.result?.let { result -> store.openTools().use { it.tool(result.id)?.ui } })
             }
         } finally {
             context.deleteDatabase(name)
+            context.deleteDatabase(library)
             context.deleteSharedPreferences("private-settings-$name")
         }
     }

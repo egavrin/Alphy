@@ -38,6 +38,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.alpha.assistant.R
 import com.alpha.assistant.automations.AutomationRuntime
 import com.alpha.assistant.memory.*
+import com.alpha.assistant.tools.ArtifactCard
+import com.alpha.assistant.tools.MiniAppActionDialogs
+import com.alpha.assistant.tools.MiniAppActions
 import com.alpha.assistant.tools.ToolContent
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -163,13 +166,13 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
                 if (shown) facts.forEach { Muted(it.text, Modifier.padding(start = 34.dp, bottom = 8.dp)) }
             }
         }
-        val sent = page?.runs.orEmpty().filter { it.outcome != RunFailure.NOT_SENT.name }
+        val sent = page?.runs.orEmpty().filter { it.outcome != RunFailure.NOT_SENT.name }.sumOf { it.requests }
         add {
             var shown by rememberSaveable(goal.fact.id) { mutableStateOf(false) }
             Column {
                 FactRow(Glyph.Cloud, stringResource(R.string.goalwork_sent),
-                    if (sent.isEmpty()) stringResource(R.string.goalwork_sent_none)
-                    else pluralStringResource(R.plurals.goalwork_sent_times, sent.size, sent.size, provider),
+                    if (sent == 0) stringResource(R.string.goalwork_sent_none)
+                    else pluralStringResource(R.plurals.goalwork_sent_times, sent, sent, provider),
                     if (page?.runs.isNullOrEmpty()) null else ({ shown = !shown }))
                 if (shown) page?.runs?.forEach { RunLine(it, Modifier.padding(start = 34.dp, bottom = 8.dp)) }
             }
@@ -194,6 +197,7 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
             ResultKind.QUESTION.name -> R.string.run_question
             ResultKind.SCREEN.name -> R.string.run_screen
             ResultKind.LESSON.name -> R.string.run_lesson
+            ResultKind.APP.name -> R.string.run_app
             RunFailure.NOT_SENT.name -> R.string.run_not_sent
             RunFailure.UNKNOWN.name -> R.string.run_unknown
             RunFailure.INVALID.name -> R.string.run_invalid
@@ -401,7 +405,8 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
     }, dismissButton = { TextButton(close, enabled = enabled) { Text(stringResource(R.string.goal_cancel)) } })
 }
 
-@Composable private fun ResultBody(model: ShellViewModel, desk: GoalDesk, goal: AgentGoal, result: AgentResult, wide: Boolean, modifier: Modifier) {
+@Composable private fun ResultBody(model: ShellViewModel, desk: GoalDesk, goal: AgentGoal, result: AgentResult, wide: Boolean, openApp: (String) -> Unit,
+    openAutomation: (String) -> Unit, modifier: Modifier) {
     val id = goal.fact.id
     val current = result.id == goal.result?.id
     val enabled = !desk.busy && current && goal.state != GoalState.FINISHED
@@ -446,6 +451,7 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
                     }
                 }
             }
+            if (result.kind == ResultKind.APP) key(result.id) { MiniAppResult(model, result.id, openApp, openAutomation) }
             if (result.lesson?.startsWith(STORE_LESSON) == true) Content { MapLesson(model, desk, result.lesson.removePrefix(STORE_LESSON)) }
             else if (lesson != null) Content { Text(stringResource(R.string.goal_why_done), style = AlphaStyle.body) }
             if (current && !wide) {
@@ -457,6 +463,15 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
         }
         if (wide) Actions(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp))
     }
+}
+
+/** The complete mini-app of a result, in the card of the chat. It is also in the library, so its values are the same in each place. */
+@Composable private fun MiniAppResult(model: ShellViewModel, id: String, open: (String) -> Unit, openAutomation: (String) -> Unit) {
+    val actions = remember { MiniAppActions() }
+    // A background job can save an app that the list of this process does not have yet.
+    LaunchedEffect(id) { if (model.tools.tools.none { it.id == id }) model.tools.reload() }
+    ArtifactCard(model.tools, id, actions, open, openAutomation, preview = false)
+    MiniAppActionDialogs(model.tools, actions)
 }
 
 /** A lesson of the map runs in the voice mode, as the trail starts it. The land of the lesson is on the phone. */
@@ -479,7 +494,7 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
 }
 
 /** The page of one goal from the talk: its state, its question or result, its next steps, and what Alphy used and sent. */
-@Composable internal fun AgentGoalPage(model: ShellViewModel, id: String) {
+@Composable internal fun AgentGoalPage(model: ShellViewModel, id: String, openApp: (String) -> Unit, openAutomation: (String) -> Unit) {
     val desk = goalDesk()
     val goal = desk.agent?.takeIf { it.fact.id == id } ?: return
     val page = desk.page?.takeIf { it.id == id }
@@ -494,7 +509,7 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
         }
         @Composable fun Result(modifier: Modifier) {
             if (old != null) Column(modifier) { GoalDetail(model, desk, old, past = true) }
-            else if (shown != null) key(shown.id) { ResultBody(model, desk, goal, shown, wide, modifier) }
+            else if (shown != null) key(shown.id) { ResultBody(model, desk, goal, shown, wide, openApp, openAutomation, modifier) }
         }
         // Another goal starts at the top of its own page.
         @Composable fun Goal(wide: Boolean, modifier: Modifier) = key(id) { GoalBody(model, desk, goal, wide, modifier) }
@@ -506,7 +521,8 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
             AlphaCard(Modifier.weight(1f).fillMaxHeight()) { Result(Modifier.fillMaxSize()) }
         }
     }
-    DeleteRecordDialog(model.memoryPage)
+    val apps = listOfNotNull(goal.result).plus(page?.past.orEmpty()).any { it.kind == ResultKind.APP }
+    DeleteRecordDialog(model.memoryPage, if (apps) stringResource(R.string.goalwork_apps_stay) else null)
 }
 
 /** The goal from the talk that needs the owner now, in the Assistant. */
@@ -525,6 +541,34 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
     }
 }
 
+/** One goal in a list: its [chips], a title, and a detail. */
+@Composable private fun ListedGoal(title: String, detail: String, open: () -> Unit, chips: @Composable () -> Unit) =
+    AlphaCard(Modifier.fillMaxWidth(), onClick = open) {
+        Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
+            chips()
+            Text(title, style = AlphaStyle.heading, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Muted(detail)
+        }
+    }
+
+/** The results of the goals from the talk in Workspace, the newest first. A question waits in the Assistant. */
+@Composable internal fun ReadyResults(model: ShellViewModel, desk: GoalDesk) {
+    val goals = desk.agents.filter { it.state != GoalState.FINISHED && it.result != null && it.result.kind != ResultKind.QUESTION }
+        .sortedByDescending { it.result?.madeAt }
+    if (goals.isEmpty()) return
+    var all by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().testTag("ready_results"), Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.visit_prepared), Modifier.semantics { heading() }, style = AlphaStyle.heading)
+        for (goal in if (all) goals else goals.take(3)) key(goal.fact.id) {
+            val result = checkNotNull(goal.result)
+            ListedGoal(result.title, goal.fact.text, { desk.showAgent(model, goal.fact.id, result = true) }) {
+                if (!goal.opened) GoalChips(goal, noNetwork = false)
+            }
+        }
+        if (!all && goals.size > 3) TextButton({ all = true }) { Text(stringResource(R.string.suggest_more)) }
+    }
+}
+
 /** The goals from the talk in Memory. A finished goal comes last. */
 @Composable internal fun AgentLibrary(model: ShellViewModel, desk: GoalDesk, area: MemoryArea?) {
     val goals = desk.agents.filter { area == null || area in it.areas }.sortedBy { it.state == GoalState.FINISHED }
@@ -533,13 +577,7 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.goalwork_goals), Modifier.semantics { heading() }, style = AlphaStyle.heading)
         for (goal in goals) key(goal.fact.id) {
-            AlphaCard(Modifier.fillMaxWidth(), onClick = { desk.showAgent(model, goal.fact.id) }) {
-                Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
-                    GoalChips(goal, goal.needsNetwork(offline))
-                    Text(goal.fact.text, style = AlphaStyle.heading, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    Muted(goalDetail(goal))
-                }
-            }
+            ListedGoal(goal.fact.text, goalDetail(goal), { desk.showAgent(model, goal.fact.id) }) { GoalChips(goal, goal.needsNetwork(offline)) }
         }
     }
 }

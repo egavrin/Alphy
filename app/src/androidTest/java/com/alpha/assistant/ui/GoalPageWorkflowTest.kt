@@ -7,6 +7,7 @@ import com.alpha.assistant.CloudTestActivity
 import com.alpha.assistant.R
 import com.alpha.assistant.memory.*
 import com.alpha.assistant.store.MyMap
+import com.alpha.assistant.tools.ToolStore
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -206,6 +207,33 @@ class GoalPageWorkflowTest {
         robot.scrollForward()
         robot.waitUntil { robot.texts().any { robot.text(R.string.run_screen) in it } }
         assertFalse("The list has no private text.", robot.texts().any { "Synthetic" in it })
+    }
+
+    /** One mini-app in both places: the change on the goal page is there again after a new opening from Workspace. */
+    @Test fun aPreparedMiniAppIsTheSameInTheAssistantAndInWorkspace() = shell { scenario, _ ->
+        val tools = "${fixture.name}.db-tools.db"
+        store.openTools = { ToolStore(fixture.context, tools) }
+        val goal = seed.run { agree(MemoryArea.WORK); goal("Synthetic defect goal", MemoryArea.WORK) }
+        val result = seed.app(goal, "Synthetic investigation", "agent-missed-defects")
+        fun version() = ToolStore(fixture.context, tools).use { checkNotNull(it.tool(result.id)).stateVersion }
+        scenario.onActivity { ViewModelProvider(it)[GoalDesk::class.java].refresh(model) }
+        robot.waitFor("Synthetic investigation")
+        click(R.string.goalwork_open)
+        robot.reveal("Дальше")
+        robot.click("Дальше")
+        robot.waitUntil { version() == 2 }
+        robot.reveal("Причины по порядку")
+        assertTrue(seed.now(goal).opened)
+        robot.back()
+        robot.back()
+        robot.click(robot.text(R.string.res_workspace))
+        robot.reveal("Synthetic investigation")
+        robot.click("Synthetic investigation")
+        robot.reveal("Причины по порядку")
+        assertEquals("The opening changes nothing.", 2, version())
+        robot.reveal(robot.text(R.string.tool_open), forward = null)
+        robot.click(robot.text(R.string.tool_open))
+        robot.waitUntil { robot.find(goal.fact.text) == null && robot.find("Причины по порядку") != null }
     }
 
     @Test fun theStopSwitchHidesTheGoalsAndStopsTheRuns() = shell { scenario, desk ->

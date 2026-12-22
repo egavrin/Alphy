@@ -118,6 +118,7 @@
     <string name="goalwork_unneeded">Not needed</string>
     <string name="goalwork_past">Earlier results</string>
     <string name="goalwork_previous">Earlier result</string>
+    <string name="goalwork_apps_stay">The mini-apps of this goal stay in Workspace.</string>
     <string name="goalwork_goals">Goals from talks</string>
     <string name="goalwork_notices_off">Notifications are off</string>
     <string name="goalwork_notices_note">You find a result only in the app.</string>
@@ -138,6 +139,7 @@
     <string name="run_question">Question</string>
     <string name="run_screen">Screen</string>
     <string name="run_lesson">Lesson</string>
+    <string name="run_app">Mini-app</string>
     <string name="run_not_sent">Not sent</string>
     <string name="run_unknown">Result unknown</string>
     <string name="run_invalid">The answer was not usable</string>

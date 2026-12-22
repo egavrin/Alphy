@@ -768,7 +768,7 @@ internal fun GoalView.lessonButton() = when {
     if (!desk.shows(model)) return
     val area = model.memoryPage.area.takeUnless { workspace }
     val items = desk.library(workspace, area)
-    if (!workspace) AgentLibrary(model, desk, area)
+    if (workspace) ReadyResults(model, desk) else AgentLibrary(model, desk, area)
     if (items.isEmpty()) return
     val mixed = items.any { it.capability.area != MemoryArea.LEARNING }
     // The Workspace header has its own inset.
@@ -796,9 +796,9 @@ internal fun GoalView.lessonButton() = when {
     }
 }
 
-@Composable internal fun GoalPanel(model: ShellViewModel, desk: GoalDesk) {
+@Composable internal fun GoalPanel(model: ShellViewModel, desk: GoalDesk, openApp: (String) -> Unit, openAutomation: (String) -> Unit) {
     if (desk.switchingDisplay || !desk.open || !desk.shows(model)) return
-    desk.agent?.let { AgentGoalPage(model, it.fact.id); return }
+    desk.agent?.let { AgentGoalPage(model, it.fact.id, openApp, openAutomation); return }
     val items = desk.library(desk.preparedOnly, desk.area)
     val view = items.firstOrNull { it.fact.id == desk.selected }
     BoxWithConstraints(Modifier.fillMaxSize()) {

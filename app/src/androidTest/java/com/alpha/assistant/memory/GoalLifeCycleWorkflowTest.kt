@@ -293,7 +293,12 @@ class GoalLifeCycleWorkflowTest {
         assertEquals(GoalState.NEXT, goal.state)
         assertTrue(runCatching { step(GoalAction.NEXT) }.isFailure)
         val run = checkNotNull(reserve(at(today.plusDays(1), 8)))
-        assertEquals(GoalNote.Kind.LESSON, run.notes.single().kind)
+        val note = run.notes.single()
+        assertEquals(GoalNote.Kind.LESSON, note.kind)
+        // The end of a lesson says nothing about its knowledge, so each wrong answer goes with it.
+        val missed = lesson.plan.steps.filter { it.question != null }
+        assertTrue(missed.isNotEmpty())
+        for (page in missed) assertTrue(note.text, checkNotNull(page.question) in note.text && page.choices.first { it != page.answer } in note.text)
     }
 
     @Test fun endedMapLessonGivesTheNextStep() {

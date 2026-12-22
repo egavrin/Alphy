@@ -553,7 +553,7 @@ private data class MiniAppOrigin(
                                 if (goalMode) {
                                     BackHandler { desk.back(model) }
                                     if (deviceUnlocked) {
-                                        if (desk.open) GoalPanel(model, desk)
+                                        if (desk.open) GoalPanel(model, desk, { id -> model.tools.select(id); openMiniApp() }, ::openAutomation)
                                         else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                                             if (chatVisible && !compact && !pairedChat) Box(Modifier.weight(1f)) {
                                                 ChatEntry(snapshot.selected)

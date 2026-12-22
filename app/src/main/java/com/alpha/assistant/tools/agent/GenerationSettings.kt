@@ -16,5 +16,8 @@ internal class GenerationSettings(context: Context) {
     /** The plan step before the agent loop. On by default only for OpenAI, the provider of the paired runs. A stored value wins. */
     fun planStep(provider: AiProvider): Boolean = prefs.getBoolean("plan_step_${provider.id}", provider == AiProvider.OPENAI)
 
+    /** The plan step also needs the chat model that the model check measured: the first of the provider (ruling OD-3). */
+    fun planStep(provider: AiProvider, model: String): Boolean = planStep(provider) && model == provider.profile.chatModels.first()
+
     fun setPlanStep(provider: AiProvider, on: Boolean) = check(prefs.edit().putBoolean("plan_step_${provider.id}", on).commit())
 }

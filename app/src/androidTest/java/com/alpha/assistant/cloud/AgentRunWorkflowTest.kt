@@ -4,7 +4,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.memory.*
 import com.alpha.assistant.memory.MemoryArea.*
 import com.alpha.assistant.store.MyMap
+import com.alpha.assistant.tools.ToolSpec
+import com.alpha.assistant.tools.ToolStore
 import com.alpha.assistant.tools.ToolUiCatalog
+import com.alpha.assistant.tools.appfile.plan
 import com.alpha.assistant.tools.sameToolJson
 import java.io.File
 import java.io.OutputStream
@@ -15,6 +18,7 @@ import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
@@ -47,15 +51,20 @@ class AgentRunWorkflowTest {
     private val later = now + 60 * minute
     private val lessons = listOf(LessonChoice("bundle:ai.next_token", "How a model finds the next word"), LessonChoice("store:bridges.arch", "The arch"))
     private lateinit var store: MemoryStore
+    private lateinit var tools: ToolStore
 
     @Before fun open() {
+        tools = ToolStore(context, "$prefix-tools.db")
         store = MemoryStore(context, name)
         for (area in listOf(HEALTH, LEARNING, WORK)) store.agree(area, account, includeSaved = false, now - 2 * day)
         store.connectedAccount = { current }
+        store.openTools = { tools }
     }
 
     @After fun close() {
         store.close()
+        tools.close()
+        context.deleteDatabase("$prefix-tools.db")
         context.deleteDatabase(name)
         context.deleteSharedPreferences("private-settings-$name")
         map.deleteRecursively()
@@ -70,11 +79,15 @@ class AgentRunWorkflowTest {
     private fun provider(url: String) = CloudChatProvider({ AiAccount(AiProvider.OPENAI, key) }, Endpoints { url })
     private fun LoopbackServer.execute(time: Long = later) = runBlocking { AgentRun.execute(store, provider(url), key, lessons) { time } }
 
+    /** Runs on the server after each request and before its answer. */
+    private var beforeAnswer: () -> Unit = {}
+
     /** Gives the answers in their order. A request after the last one gets status 500. */
     private fun answers(vararg texts: String): LoopbackServer {
         val rest = ArrayDeque(texts.toList())
         return LoopbackServer { _, out ->
             val text = synchronized(rest) { rest.removeFirstOrNull() }
+            beforeAnswer()
             if (text == null) out.jsonResponse(JSONObject(), 500) else out.responsesText(*text.chunked(1000).toTypedArray())
         }
     }
@@ -85,11 +98,12 @@ class AgentRunWorkflowTest {
             change()
         }
     private fun lesson(id: String, change: JSONObject.() -> Unit = {}) = answer("lesson") { put("lesson", id); change() }
+    private fun app(brief: String, change: JSONObject.() -> Unit = {}) = answer("app") { put("app", brief); change() }
     private fun question(text: String, change: JSONObject.() -> Unit = {}) = answer("question") { put("question", text); change() }
     private fun none(change: JSONObject.() -> Unit = {}) = answer("none") { put("title", "").put("why", "").put("next", JSONObject.NULL); change() }
     private fun answer(result: String, change: JSONObject.() -> Unit) = JSONObject().put("result", result).put("title", "Synthetic result")
         .put("why", "It fits the goal.").put("sources", JSONArray()).put("ui", JSONObject.NULL).put("fields", JSONObject.NULL)
-        .put("state", JSONObject.NULL).put("lesson", JSONObject.NULL).put("question", JSONObject.NULL)
+        .put("state", JSONObject.NULL).put("app", JSONObject.NULL).put("lesson", JSONObject.NULL).put("question", JSONObject.NULL)
         .put("next", JSONObject().put("kind", "ask").put("text", "Did it help?")).put("afterDate", JSONObject.NULL).put("urgent", false)
         .apply(change).toString()
 
@@ -175,6 +189,138 @@ class AgentRunWorkflowTest {
         }
     }
 
+    /** The generator of the chat makes the app from the brief alone. The result and the app of the library have one ID. */
+    @Test fun aBriefBecomesASavedMiniApp() {
+        val trees = mutableSetOf<String>()
+        for ((index, case) in listOf(BUDGET to "agent-memory-budget", DEFECTS to "agent-missed-defects").withIndex()) {
+            val (brief, plan) = case
+            answers(app(brief) { put("sources", JSONArray(listOf("f1"))) }, plan(plan)).use { server ->
+                val time = later + index * day
+                val private = fact("The device of the lab has a private name $index", WORK, now + index * day)
+                val work = start("Work goal $index", WORK, time = now + index * day)
+                assertTrue(server.execute(time))
+                val ready = goal(work, time)
+                val result = checkNotNull(ready.result)
+                assertEquals(GoalState.READY to ResultKind.APP, ready.state to result.kind)
+                assertEquals(listOf(private.id), result.sources)
+                assertNull(result.ui)
+                val made = checkNotNull(tools.tool(result.id))
+                assertTrue(made.saved && !made.archived)
+                assertEquals(plan(plan).trim(), checkNotNull(ToolSpec.parsePersisted(made.spec).appFile).trim())
+                trees += made.ui
+                assertEquals("One request for the decision, and one for the app.", 2, server.requests.size)
+                assertTrue(server.requests[1].body.contains(brief))
+                assertFalse("The generator sees only the brief.", server.requests[1].body.contains(private.text))
+                assertEquals("APP" to 2, store.runRecords().first().let { it.outcome to it.requests })
+                assertFalse(server.execute(time + minute))
+            }
+        }
+        assertEquals(2, trees.size)
+    }
+
+    /** The values that the person left in the app are the start of the next preparation. */
+    @Test fun theNextRunContinuesFromTheAppOfThePerson() {
+        val work = start("Choose a model for the device", WORK)
+        answers(app(BUDGET), plan("agent-memory-budget")).use { assertTrue(it.execute()) }
+        val id = checkNotNull(goal(work).result).id
+        store.openResult(work.fact.id, id, later + minute)
+        assertNull("An app that nobody changed gives no request.", store.nextRunDelay(later + day))
+        val made = checkNotNull(tools.tool(id))
+        val changed = JSONObject(made.state)
+        val field = changed.keys().asSequence().first { changed.opt(it) == 8 || changed.opt(it) == 8.0 }
+        tools.saveTool(made.copy(stateVersion = 2, state = changed.put(field, 16).toString()), false)
+        answers(question("Which candidate do you keep?")).use { server ->
+            assertTrue(server.execute(morning(1)))
+            val last = server.input().getJSONObject("last")
+            assertEquals("app" to 16, last.getString("result") to last.getJSONObject("state").getInt(field))
+        }
+        assertEquals("The earlier app stays available.", listOf(id), store.pastResults(work.fact.id).map { it.id })
+        assertNotNull(tools.tool(id))
+    }
+
+    /** The provider can have the request of the app. Nothing repeats it, and nothing takes the place of the app. */
+    @Test fun aLostReplyOfTheGeneratorEndsTheRun() {
+        val work = start("Choose a model for the device", WORK)
+        val count = AtomicInteger()
+        LoopbackServer { _, out -> if (count.incrementAndGet() == 1) out.responsesText(app(BUDGET)) }.use { server ->
+            assertFalse(server.execute())
+            assertEquals(2, server.requests.size)
+            assertFalse(server.execute(later + day))
+            assertEquals(2, server.requests.size)
+        }
+        assertEquals(GoalState.WAITING to Waits.RETRY, goal(work).let { it.state to it.waits })
+        assertEquals("UNKNOWN" to 2, store.runRecords().single().let { it.outcome to it.requests })
+        assertTrue(tools.tools().isEmpty())
+    }
+
+    @Test fun anAppThatFailsItsChecksIsNoResult() {
+        val work = start("Choose a model for the device", WORK)
+        LoopbackServer { _, out -> out.responsesText(app(BUDGET)) }.use { server ->
+            assertFalse(server.execute())
+            assertEquals("One run has its own limit.", 10, server.requests.size)
+        }
+        assertNull(goal(work).result)
+        assertEquals("INVALID", store.runRecords().single().outcome)
+        assertTrue(tools.tools().isEmpty())
+    }
+
+    /** Each change stops the generator before its next request, or its app before the save. */
+    @Test fun aChangeDuringTheGenerationStopsIt() {
+        val changes = listOf<(MemoryFact, Long) -> Unit>(
+            { _, _ -> current = account.copy(generation = "synthetic-generation-b") },
+            { goal, time -> store.pauseGoal(goal.id, time) },
+            { _, _ -> store.changeCloudRule(store.cloudRules().version, WORK, null, CloudRule.device, account) },
+            { goal: MemoryFact, _: Long -> store.delete(goal.id, goal.revision) })
+        for ((index, change) in changes.withIndex()) for (request in 1..2) {
+            current = account
+            store.agree(WORK, account, includeSaved = false, now - day)
+            val time = later + index * day + request * 60 * minute
+            val work = start("Choose a model $index $request", WORK, time = time - 60 * minute)
+            val seen = AtomicInteger()
+            beforeAnswer = { if (seen.incrementAndGet() == request) change(work.fact, time) }
+            answers(app(BUDGET), plan("agent-memory-budget")).use { server ->
+                assertFalse("change $index", server.execute(time))
+                assertEquals("change $index", request, server.requests.size)
+            }
+            assertTrue("change $index", tools.tools().isEmpty())
+            assertEquals("OLD", store.runRecords().first().outcome)
+            current = account
+            store.agentGoals(time).filter { it.state != GoalState.FINISHED }.forEach { store.finishGoal(it.fact.id, time) }
+        }
+        beforeAnswer = {}
+    }
+
+    /** Each request of the generator counts, so an app cannot pass the limit of the day. */
+    /** The library of the mini-apps is not the encrypted store of Memory, so nothing about health goes there. */
+    @Test fun aHealthGoalGetsNoMiniApp() {
+        val visit = start("Prepare for a checkup", HEALTH)
+        answers(app(BUDGET), plan("agent-memory-budget")).use { server ->
+            assertFalse(server.execute())
+            assertEquals("The brief of a refused answer does not go to the generator.", 1, server.requests.size)
+        }
+        assertNull(goal(visit).result)
+        assertEquals("INVALID", store.runRecords().single().outcome)
+        assertTrue(tools.tools().isEmpty())
+    }
+
+    @Test fun theLimitOfTheDayAlsoStopsTheGenerator() {
+        val busy = start("Learn Spanish")
+        repeat(19) {
+            answers(screen()).use { server -> assertTrue(server.execute(later + it * minute)) }
+            store.answerGoal(busy.fact.id, "Once more $it", later + it * minute)
+        }
+        store.pauseGoal(busy.fact.id, later + 20 * minute)
+        val work = start("Choose a model for the device", WORK)
+        answers(app(BUDGET), plan("agent-memory-budget")).use { server ->
+            assertFalse(server.execute(later + 21 * minute))
+            assertEquals(1, server.requests.size)
+            assertFalse(server.execute(later + 120 * minute))
+            assertEquals(1, server.requests.size)
+        }
+        assertEquals(20, store.runRecords().sumOf { it.requests })
+        assertNull(goal(work, later + 21 * minute).result)
+    }
+
     @Test fun lessonByMeaning() = answers(lesson("bundle:ai.next_token")).use { server ->
         val plain = start("Understand why a chat program writes strange words")
         assertTrue(server.execute())
@@ -227,6 +373,10 @@ class AgentRunWorkflowTest {
             "an extra key of the next step" to screen { getJSONObject("next").put("date", "2027-01-01") },
             "an unknown lesson" to lesson("bundle:ai.unknown"),
             "no lesson" to answer("lesson") {},
+            "no brief" to answer("app") {},
+            "a long brief" to app("b".repeat(4001)),
+            "a brief with a screen" to screen { put("app", "A calculator") },
+            "an urgent app" to app("A calculator") { put("urgent", true) },
             "no title" to screen { put("title", " ") },
             "a long title" to screen { put("title", "t".repeat(81)) },
             "a long reason" to screen { put("why", "w".repeat(301)) },
@@ -491,6 +641,8 @@ class AgentRunWorkflowTest {
     }
 
     private companion object {
+        const val BUDGET = "Compare three synthetic candidates against a memory budget. The person moves the budget, and the app shows which ones fit."
+        const val DEFECTS = "Разбор пропущенных дефектов по шагам. Человек отмечает проверенные причины и меняет их порядок."
         const val CHECKLIST = """{"type":"column","children":[
             {"type":"section","text":"This week","children":[
                 {"type":"checkbox","text":"Ten new words","bind":"words","action":"words"},

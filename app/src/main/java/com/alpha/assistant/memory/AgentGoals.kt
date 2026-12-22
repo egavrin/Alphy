@@ -19,7 +19,7 @@ import org.json.JSONObject
 internal enum class GoalState { ACTIVE, WAITING, PREPARING, READY, NEXT, FINISHED, PAUSED }
 internal enum class RunFailure { NOT_SENT, UNKNOWN, INVALID }
 internal enum class Waits { DATE, ANSWER, NETWORK, LIMIT, RETRY }
-internal enum class ResultKind { NONE, QUESTION, SCREEN, LESSON }
+internal enum class ResultKind { NONE, QUESTION, SCREEN, LESSON, APP }
 
 internal data class LessonProgress(
     val plan: GoalLessonPlan, val cursor: Int, val feedback: String?, val correct: Boolean, val done: Boolean,
@@ -30,7 +30,7 @@ internal data class NextStep(val kind: Kind, val text: String) {
     override fun toString() = "NextStep($kind)"
 }
 
-/** [lesson] is `bundle:<subject>` or `store:<subject>`. [ui] and [state] belong to a native screen. */
+/** [lesson] is `bundle:<subject>` or `store:<subject>`. [ui] and [state] belong to a native screen. A mini-app has the ID of its result. */
 internal data class AgentResult(
     val id: String, val kind: ResultKind, val title: String, val why: String,
     val sources: List<String>, val ui: String?, val state: String?, val lesson: String?, val question: String?,
@@ -60,11 +60,13 @@ internal data class GoalNote(val kind: Kind, val about: String, val text: String
 internal data class Reservation(
     val goal: AgentGoal, val facts: List<MemoryFact>, val notes: List<GoalNote>, val occurrence: String,
     val recipient: MemoryRecipient, val version: String, val digest: String, val at: Long,
+    /** The saved values of the mini-app of the last result. */
+    val app: String? = null,
 ) {
     override fun toString() = "Reservation"
 }
 
-internal data class RunRecord(val at: Long, val areas: Set<MemoryArea>, val facts: Int, val outcome: String, val goal: String?)
+internal data class RunRecord(val at: Long, val areas: Set<MemoryArea>, val facts: Int, val outcome: String, val goal: String?, val requests: Int = 1)
 
 private const val MINUTE = 60_000L
 /** In this time, Undo of a new goal or record prevents its transfer. */
@@ -72,6 +74,8 @@ private const val START_DELAY = 2 * MINUTE
 private const val INVALID_DELAY = 30 * MINUTE
 private const val NETWORK_DELAY = 15 * MINUTE
 private const val DAILY_LIMIT = 20
+/** The requests of one run. The decision is the first one, and the generator of a mini-app can use the others. */
+private const val RUN_LIMIT = 10
 private const val OWN_FACTS = 12
 private const val OTHER_FACTS = 6
 private const val HISTORY = 20
@@ -193,17 +197,17 @@ private class Row(var fact: MemoryFact, val state: JSONObject) {
     fun note(kind: GoalNote.Kind, about: String, text: String = "") =
         state.append("notes", JSONObject().put("kind", kind.name).put("about", about).put("text", text))
 
-    /** A screen stays available if it has entries of the owner, or if only a question takes its place. */
+    /** A screen stays available if it has entries of the owner, or if only a question takes its place. A mini-app is always in the library. */
     fun removeResult(forQuestion: Boolean = false) {
-        val keep = state.optBoolean("used") || forQuestion && result?.kind == ResultKind.SCREEN
+        val keep = state.optBoolean("used") || forQuestion && result?.kind == ResultKind.SCREEN || result?.kind == ResultKind.APP
         val old = state.remove("result")
         if (old != null && keep) state.append("past", old)
         for (key in listOf("opened", "closed", "used", "lesson")) state.remove(key)
     }
 
     fun endLesson(now: Long) {
-        state.getJSONObject("lesson").put("done", true)
-        note(GoalNote.Kind.LESSON, checkNotNull(result).title)
+        val lesson = state.getJSONObject("lesson").put("done", true)
+        note(GoalNote.Kind.LESSON, checkNotNull(result).title, lesson.optJSONArray("missed").items { getString(it) }.joinToString("\n"))
         open(now)
     }
 
@@ -235,7 +239,7 @@ private class Desk(val store: MemoryStore, val vault: VaultSession, val now: Lon
     }
     private val spent by lazy {
         val today = localDate(now)
-        records().count { localDate(it.at) == today && it.outcome != RunFailure.NOT_SENT.name } +
+        records().filter { localDate(it.at) == today && it.outcome != RunFailure.NOT_SENT.name }.sumOf { it.requests } +
             rows().count { it.run?.optBoolean("sent") == false }
     }
     val full get() = spent >= DAILY_LIMIT
@@ -278,7 +282,8 @@ private class Desk(val store: MemoryStore, val vault: VaultSession, val now: Lon
                 val json = JSONObject(vault.keys.open("agent-run:$id", rows.getBlob(1)).decodeToString())
                 val outcome = json.getString("outcome")
                 add(RunRecord(json.getLong("at"), json.getJSONArray("areas").items { MemoryArea.valueOf(getString(it)) }.toSet(),
-                    json.getInt("facts"), if (outcome == SENT && !alive(id)) RunFailure.UNKNOWN.name else outcome, json.text("goal")))
+                    json.getInt("facts"), if (outcome == SENT && !alive(id)) RunFailure.UNKNOWN.name else outcome, json.text("goal"),
+                    json.optInt("requests", 1)))
             }
         }
     }
@@ -295,18 +300,39 @@ private class Desk(val store: MemoryStore, val vault: VaultSession, val now: Lon
             "(SELECT rowid FROM memory_agent_runs ORDER BY rowid DESC LIMIT $RECORDS)")
     }
 
-    /** Closes the record of one transfer. The first outcome stays, also for a run that this process lost. */
-    fun outcome(run: Reservation, outcome: String) {
-        val lost = !alive(run.occurrence)
-        live.remove(run.occurrence)
+    /** Changes the record of a transfer that has no outcome yet. */
+    private fun record(run: Reservation, change: JSONObject.() -> Unit) {
         val label = "agent-run:${run.occurrence}"
         val json = vault.db.rawQuery("SELECT payload FROM memory_agent_runs WHERE id=?", arrayOf(run.occurrence)).use {
             if (it.moveToFirst()) JSONObject(vault.keys.open(label, it.getBlob(0)).decodeToString()) else return
         }
         if (json.getString("outcome") != SENT) return
         vault.db.update("memory_agent_runs", ContentValues().apply {
-            put("payload", vault.keys.seal(label, json.put("outcome", if (lost) RunFailure.UNKNOWN.name else outcome).toString().toByteArray()))
+            put("payload", vault.keys.seal(label, json.apply(change).toString().toByteArray()))
         }, "id=?", arrayOf(run.occurrence))
+    }
+
+    /** Closes the record of one transfer. The first outcome stays, also for a run that this process lost. */
+    fun outcome(run: Reservation, outcome: String) {
+        val lost = !alive(run.occurrence)
+        live.remove(run.occurrence)
+        record(run) { put("outcome", if (lost) RunFailure.UNKNOWN.name else outcome) }
+    }
+
+    /** Counts one more request of [run]. False: the run or the day is at its limit. */
+    fun count(run: Reservation): Boolean {
+        var counted = false
+        if (!full) record(run) {
+            val requests = optInt("requests", 1) + 1
+            counted = requests <= RUN_LIMIT
+            if (counted) put("requests", requests)
+        }
+        return counted
+    }
+
+    /** What the owner has in the mini-app of the last result. A private value of the device stays on it. */
+    fun appState(row: Row): String? = row.result?.takeIf { it.kind == ResultKind.APP }?.let { result ->
+        store.openTools().use { tools -> if (tools.privateResults(result.id)) null else tools.tool(result.id)?.state }
     }
 
     private fun agreed(area: MemoryArea) = rules.agreed(area, account)
@@ -326,6 +352,7 @@ private class Desk(val store: MemoryStore, val vault: VaultSession, val now: Lon
         facts(row).map { "${it.id}:${it.revision}" }.sorted().forEach(input::put)
         val feedback = JSONArray(row.notes.flatMap { listOf(it.kind.name, it.about, it.text) })
         if (row.state.optBoolean("used")) feedback.put(row.result?.state)
+        appState(row)?.let(feedback::put)
         return listOf(input, feedback).joinToString(".") { vault.keys.bucket("agent-input:$it") }
     }
 
@@ -516,6 +543,10 @@ internal fun MemoryStore.lessonStep(id: String, result: String, action: GoalActi
     row.current(result)
     val next = checkNotNull(lesson(row)).step(action, value)
     val saved = row.state.getJSONObject("lesson").put("hash", next.plan.hash).save(next)
+    if (action == GoalAction.ANSWER && !next.correct) {
+        val missed = "${next.plan.steps[next.cursor].question} — $value"
+        if (missed !in saved.optJSONArray("missed").items { getString(it) }) saved.append("missed", missed)
+    }
     row.state.put("lesson", saved)
     if (next.done) row.endLesson(now) else if (!row.opened) row.open(now)
 }
@@ -617,10 +648,11 @@ internal suspend fun MemoryStore.reserveRun(now: Long): Reservation? = withConte
             if (row.near(now)) row.state.put("near", row.state.text("day"))
             row.state.put("run", JSONObject().put("occurrence", occurrence).put("digest", choice.digest)
                 .put("near", row.near(now)).put("sent", false))
+            val used = desk.appState(row)
             live.values.removeIf { it.closed }
             live[occurrence] = this@reserveRun
             desk.save(row)
-            Reservation(desk.view(row), facts, row.notes, occurrence, recipient, desk.version, choice.digest, now)
+            Reservation(desk.view(row), facts, row.notes, occurrence, recipient, desk.version, choice.digest, now, used)
         }
         if (run != null) return@withContext run.also { goalsChanged() }
     }
@@ -662,8 +694,25 @@ internal fun MemoryStore.markSending(run: Reservation): Boolean = transaction {
     }
 }.also { if (!it) goalsChanged() }
 
-/** Saves the answer of the present run. False: the goal, a fact or an agreement changed, so the answer is not used. */
-internal fun MemoryStore.completeRun(run: Reservation, result: AgentResult, now: Long): Boolean {
+/** The check before each later request of the same run. False: do not send, because the input changed or a limit is reached. */
+internal fun MemoryStore.countRequest(run: Reservation): Boolean {
+    var old = false
+    return transaction {
+        val desk = Desk(this@countRequest, this, run.at)
+        val row = desk.row(run.goal.fact.id)
+        if (row != null && desk.permits(row, run, sent = true)) return@transaction desk.count(run)
+        old = true
+        desk.outcome(run, "OLD")
+        desk.drop(row, run)
+        false
+    }.also { if (old) goalsChanged() }
+}
+
+/**
+ * Saves the answer of the present run. False: the goal, a fact or an agreement changed, so the answer is not used.
+ * [publish] saves the mini-app of the result after the last check. A stop between the two writes can leave only an app with no result.
+ */
+internal fun MemoryStore.completeRun(run: Reservation, result: AgentResult, now: Long, publish: () -> Unit = {}): Boolean {
     val lesson = result.lesson.orEmpty()
     require(result.kind == ResultKind.NONE || result.title.isNotBlank() && result.next.text.isNotBlank())
     // A part of another kind would have no saved progress, and each later read of the ledger would stop on it.
@@ -672,7 +721,7 @@ internal fun MemoryStore.completeRun(run: Reservation, result: AgentResult, now:
     val language = lessonLanguage(run.goal.fact.text)
     val plan = if (lesson.startsWith(BUNDLE)) bundledLesson(app, lesson.removePrefix(BUNDLE), language) else null
     when (result.kind) {
-        ResultKind.NONE -> Unit
+        ResultKind.NONE, ResultKind.APP -> Unit
         ResultKind.QUESTION -> require(result.question.orEmpty().isNotBlank())
         ResultKind.SCREEN -> { JSONObject(result.ui.orEmpty()); JSONObject(result.state.orEmpty()) }
         ResultKind.LESSON -> require(plan != null || lesson.startsWith(STORE))
@@ -699,6 +748,7 @@ internal fun MemoryStore.completeRun(run: Reservation, result: AgentResult, now:
         }
         row.rotate()
         for (key in listOf("wake", "failure")) row.state.remove(key)
+        publish()
         row.state.put("seen", desk.digest(row, near))
         desk.save(row)
         desk.outcome(run, kind.name)

@@ -1,6 +1,7 @@
 package com.alpha.assistant.memory
 
 import android.app.job.JobScheduler
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
@@ -15,6 +16,7 @@ import com.alpha.assistant.data.Message
 import com.alpha.assistant.data.MessageProvenance
 import com.alpha.assistant.data.SecureKeyStore
 import com.alpha.assistant.data.ShellStore
+import com.alpha.assistant.tools.ToolStore
 import com.alpha.assistant.ui.readerAnswer
 import com.alpha.assistant.ui.readerItem
 import java.io.File
@@ -87,13 +89,16 @@ class AgentJobDeviceTest {
 
     @SeparateDeviceSet(ISOLATED)
     @Test fun stageGoalThenExit() {
-        fresh(checkNotNull(InstrumentationRegistry.getArguments().getString("endpoint")))
+        val given = InstrumentationRegistry.getArguments()
+        fresh(checkNotNull(given.getString("endpoint")))
+        val wait = given.getString("wait", "20").toLong() * 1_000
         MemoryStore(app).use { store ->
-            store.stage("Learn Spanish", 20_000)
+            store.stage(File(app.filesDir, "qa-goal").takeIf { it.exists() }?.readText()?.trim() ?: "Learn Spanish", wait,
+                MemoryArea.valueOf(given.getString("area", "LEARNING")))
             val job = checkNotNull(scheduler.getPendingJob(11))
             assertTrue(job.isPersisted && job.extras.isEmpty)
             assertNotNull("The job needs a network.", job.requiredNetwork)
-            assertTrue(job.minLatencyMillis in 1_000..20_000)
+            assertTrue(job.minLatencyMillis in 1_000..wait)
         }
     }
 
@@ -108,6 +113,24 @@ class AgentJobDeviceTest {
             assertEquals(ResultKind.SCREEN to "Prepared in the background", result.kind to result.title)
             assertTrue("The result is older than this process.", result.madeAt < opened)
             assertEquals("SCREEN", store.runRecords().single { it.outcome != RunFailure.NOT_SENT.name }.outcome)
+        }
+    }
+
+    /** After the open and one change of the person: the result, its mini-app with the same ID, and the time order. */
+    @SeparateDeviceSet(ISOLATED)
+    @Test fun appWasSavedBeforeTheOpen() {
+        onlyIsolated()
+        val opened = checkNotNull(InstrumentationRegistry.getArguments().getString("opened")).toLong()
+        MemoryStore(app).use { store ->
+            val goal = store.agentGoals().single()
+            val result = checkNotNull(goal.result)
+            assertEquals(ResultKind.APP, result.kind)
+            assertTrue("The result is older than the open.", result.madeAt < opened)
+            assertTrue(goal.opened)
+            assertEquals("APP" to 2, store.runRecords().single { it.outcome != RunFailure.NOT_SENT.name }.let { it.outcome to it.requests })
+            val tool = ToolStore(app).use { checkNotNull(it.tool(result.id)) }
+            assertTrue("The change of the person is saved.", tool.stateVersion > 1)
+            device.sendStatus(0, Bundle().apply { putString("artifact", "${result.id} madeAt=${result.madeAt} opened=$opened stateVersion=${tool.stateVersion}") })
         }
     }
 
@@ -248,7 +271,7 @@ class AgentJobDeviceTest {
     private companion object {
         const val ANSWER = """{"result":"screen","title":"Prepared in the background","why":"It fits the goal.","sources":[],
             "ui":{"type":"column","children":[{"type":"checkbox","text":"Ten new words","bind":"words","action":"words"}]},
-            "fields":{"words":"boolean"},"state":{"words":false},"lesson":null,"question":null,
+            "fields":{"words":"boolean"},"state":{"words":false},"app":null,"lesson":null,"question":null,
             "next":{"kind":"ask","text":"Did it help?"},"afterDate":null,"urgent":false}"""
     }
 }

@@ -170,7 +170,7 @@ internal class MiniAppActions {
 }
 
 @Composable internal fun ArtifactCard(controller: ToolController, toolId: String, actions: MiniAppActions,
-    open: (String) -> Unit, openAutomation: (String) -> Unit, compact: Boolean = false) {
+    open: (String) -> Unit, openAutomation: (String) -> Unit, compact: Boolean = false, preview: Boolean = true) {
     val tool = controller.tools.find { it.id == toolId }
     if (tool == null) {
         val deleted by produceState(false, toolId, controller.busy) { value = readToolDetails { controller.wasDeleted(toolId) } == true }
@@ -212,7 +212,7 @@ internal class MiniAppActions {
             val content: @Composable () -> Unit = {
                 MiniAppContent(controller, tool, tool, spec.title, enabled = !controller.busy && !covered, embedded = true,
                     graphicsHost = graphicsHost, graphicsSnapshot = graphicsSnapshot,
-                    liveAllowed = !covered && !menu, allowVideo = true, chatPreview = true)
+                    liveAllowed = !covered && !menu, allowVideo = true, chatPreview = preview)
             }
             if (graphicsHost != null) {
                 CoveredToolSurface(tool, spec, true, 180.dp, graphicsHost, actions, content = content) { graphicsSnapshot = it }
@@ -238,11 +238,11 @@ internal const val CHAT_CARD_TAG = "chat_card"
         Column(Modifier.padding(AlphaStyle.space3), verticalArrangement = Arrangement.spacedBy(AlphaStyle.space2), content = content)
     }
 
-/** The title row of a chat card: the title in the heading style, then [actions] at its end. */
+/** The title row of a chat card: the title in the heading style, then [actions] at its end. If a word of the title does not fit, they go below it. */
 @Composable private fun ChatCardTitle(title: String, actions: @Composable RowScope.() -> Unit = {}) =
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphaStyle.space1)) {
+    FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphaStyle.space1)) {
         Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        actions()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlphaStyle.space1), content = actions)
     }
 
 @Composable private fun OpenChip(open: () -> Unit) =
