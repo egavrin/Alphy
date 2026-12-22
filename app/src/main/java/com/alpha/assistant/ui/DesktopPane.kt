@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,6 +56,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.alpha.assistant.R
 import com.alpha.assistant.automations.AutomationResumeResult
 import com.alpha.assistant.courses.CourseSnapshot
+import com.alpha.assistant.courses.checkSavedSlide
+import com.alpha.assistant.courses.steps
 import com.alpha.assistant.tools.ToolRecord
 import com.alpha.assistant.tools.ToolSpec
 import com.alpha.assistant.tools.toolErrorMessage
@@ -79,6 +82,7 @@ import java.util.TimeZone
     open: (ShellDestination) -> Unit,
     isDesktopVisible: Boolean,
     onMenu: () -> Unit,
+    preparedResults: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val tools = model.tools
@@ -173,6 +177,16 @@ import java.util.TimeZone
     val slotsWithoutCalendar = if (event == null) 2 else 1
     val attention = automations.filter { it.needsAttention }.take(slotsWithoutCalendar)
     val unfinishedCourse = if (attention.size < slotsWithoutCalendar) courses.firstOrNull { !it.progress.isComplete } else null
+    val unverifiedCourse by produceState<CourseSnapshot?>(null, model.courseStore, unfinishedCourse, isDesktopVisible, refreshCourses) {
+        val course = unfinishedCourse?.takeIf { isDesktopVisible } ?: return@produceState
+        val checked = withContext(Dispatchers.IO) {
+            runCatching {
+                val step = course.outline.steps().first { it.slide.id == course.progress.currentSlideId }
+                checkSavedSlide(step, requireNotNull(model.courseStore.slide(course.id, step.slide.id)).content)
+            }.isSuccess
+        }
+        value = course.takeUnless { checked }
+    }
     // The card «Продолжить» of the knowledge map needs a store address (knowledge map plan, job 1, R14).
     val mapClient = model.mapClient()
     BoxWithConstraints(Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
@@ -190,6 +204,7 @@ import java.util.TimeZone
                     }
                     Text(stringResource(R.string.res_workspace_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     WorkspaceLibraries(open, openLibrary)
+                    if (isDesktopVisible && !editing) preparedResults?.invoke()
                     if (mapClient != null || event != null || attention.isNotEmpty() || unfinishedCourse != null) {
                         Text(stringResource(R.string.now_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     }
@@ -218,7 +233,8 @@ import java.util.TimeZone
             if (unfinishedCourse != null) item(key = "now-course", span = { GridItemSpan(maxLineSpan) }) {
                 NowCard(Glyph.File, stringResource(R.string.desktop_now_course_title),
                     stringResource(R.string.desktop_now_course_detail, unfinishedCourse.setup.topic,
-                        unfinishedCourse.lessonPosition, unfinishedCourse.outline.lessons.size)) {
+                        unfinishedCourse.lessonPosition, unfinishedCourse.outline.lessons.size),
+                    note = if (unverifiedCourse == unfinishedCourse) stringResource(R.string.desktop_now_course_unverified) else null) {
                     openCourse(unfinishedCourse.id)
                 }
             }
@@ -359,10 +375,10 @@ private val CourseSnapshot.lessonPosition: Int
         else DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale)
     NowCard(Glyph.Calendar, stringResource(R.string.desktop_now_calendar),
         stringResource(R.string.desktop_now_calendar_detail, event.title ?: stringResource(R.string.desktop_now_calendar_untitled),
-            format.format(Date(event.start))), open)
+            format.format(Date(event.start))), onClick = open)
 }
 
-@Composable private fun NowCard(glyph: Glyph, title: String, text: String, onClick: (() -> Unit)? = null) {
+@Composable private fun NowCard(glyph: Glyph, title: String, text: String, note: String? = null, onClick: (() -> Unit)? = null) {
     val modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)
     AlphaCard(modifier, onClick) {
         Row(Modifier.padding(AlphaStyle.space2), horizontalArrangement = Arrangement.spacedBy(AlphaStyle.space2), verticalAlignment = Alignment.CenterVertically) {
@@ -372,6 +388,7 @@ private val CourseSnapshot.lessonPosition: Int
             Column {
                 Text(title, style = MaterialTheme.typography.titleMedium.merge(RussianHyphenation))
                 Text(text, style = MaterialTheme.typography.bodyMedium.merge(RussianHyphenation), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                note?.let { Text(it, style = MaterialTheme.typography.bodySmall.merge(RussianHyphenation), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
     }

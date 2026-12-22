@@ -1,0 +1,4 @@
+<resources>
+    <string name="goal_home_ready">Следующий шаг готов</string>
+    <string name="goal_home_saved">Цель сохранена</string>
+</resources>

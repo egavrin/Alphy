@@ -3,7 +3,9 @@
     <string name="desktop_add_course">Add course</string>
     <string name="desktop_choose_course">Which course do you want to add?</string>
     <string name="desktop_place_course">Add “%1$s”</string>
-    <string name="desktop_now_course_title">Time to review</string>
+    <string name="desktop_now_course_title">Continue course</string>
+    <string name="desktop_now_course_unverified">This step is unavailable offline. Opening it may request preparation by a connected AI service.</string>
+    <string name="saved_course_practice">Practice</string>
     <string name="desktop_now_course_detail">%1$s · lesson %2$d of %3$d</string>
     <string name="desktop_courses_load_failed">Could not load courses for the workspace.</string>
 </resources>

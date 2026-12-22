@@ -459,15 +459,23 @@ private data class MiniAppOrigin(
                             AppKeyWordListening(model, chatVisible && !goalMode && memory.question == null && model.memoryReview == null &&
                                 !memory.reviewingChatFact && !privacy && !guide && !drawerTargetsOpen && !contextSheet,
                                 Modifier.align(Alignment.CenterHorizontally))
+                            val assistantGoal = !goalMode && deviceUnlocked && !compact && desk.shows(model) &&
+                                destination == null && !landOpen && !model.liveVoice.active && memory.question == null &&
+                                model.agent.correction == null && model.courseSetup == null && model.courseEntry == null &&
+                                snapshot.selected?.refinementTargetId == null
+                            // The empty Assistant owns the card, so the goal slot never shows a second one.
+                            val emptyGoal = assistantGoal && backStack.last() == ShellRoute.Desktop && desk.featured() != null
+                            val goalHome = emptyGoal && !contextSheet && !privacy && model.memoryReview == null &&
+                                !memory.reviewingChatFact
+                            val preparedResults: (@Composable () -> Unit)? =
+                                if (destination != ShellDestination.Workspace || goalMode || !deviceUnlocked || compact || !desk.shows(model)) null
+                                else ({ GoalLibrary(model, desk, workspace = true) })
                             val goalExtra: (@Composable () -> Unit)? = when {
                                 goalMode || !deviceUnlocked || compact || !desk.shows(model) -> null
-                                destination == null && !landOpen && !model.liveVoice.active && memory.question == null &&
-                                    model.agent.correction == null && model.courseSetup == null && model.courseEntry == null &&
-                                    snapshot.selected?.refinementTargetId == null -> ({ GoalConversation(model, desk) })
-                                destination == ShellDestination.Workspace || destination == ShellDestination.Memory &&
+                                assistantGoal -> if (emptyGoal) null else ({ GoalConversation(model, desk) })
+                                destination == ShellDestination.Memory &&
                                     memory.panel == MemoryPanel.LIBRARY && memory.query.isBlank() && memory.selectedId == null &&
-                                    memory.area in setOf(null, MemoryArea.ME, MemoryArea.LEARNING) && memory.draft == null ->
-                                    ({ GoalLibrary(model, desk, destination == ShellDestination.Workspace) })
+                                    memory.area != MemoryArea.INBOX && memory.draft == null -> ({ GoalLibrary(model, desk, workspace = false) })
                                 else -> null
                             }
                             GoalSlot(Modifier.fillMaxWidth().weight(1f), goalExtra) {
@@ -491,6 +499,8 @@ private data class MiniAppOrigin(
                                 val currentChatVisible by rememberUpdatedState(chatVisible)
                                 val currentLibraryArchive by rememberUpdatedState(libraryArchive && hasArchive)
                                 val currentHasArchive by rememberUpdatedState(hasArchive)
+                                val currentGoalHome by rememberUpdatedState(goalHome)
+                                val currentPreparedResults by rememberUpdatedState(preparedResults)
                                 @Composable fun ChatEntry(conversation: Conversation?) {
                                     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().testTag("chat").then(
                                         if (currentLayout.tabletopGap != null) Modifier.imePadding() else Modifier,
@@ -559,6 +569,7 @@ private data class MiniAppOrigin(
                                     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), keepShellLifecycle, centerEntry), entryProvider = entryProvider {
                                     entry<ShellRoute.Desktop>(clazzContentKey = { it.toString() }) {
                                         Box(Modifier.testTag("desktop")) {
+                                            if (currentGoalHome) GoalHome(model, desk) else
                                             AssistantWelcome(model, connect = { openSettings(SettingsSection.Ai) },
                                                 ask = { askMemory(null) },
                                                 note = { navigate(ShellDestination.Memory); memory.openEditor() })
@@ -617,7 +628,8 @@ private data class MiniAppOrigin(
                                                 com.alpha.assistant.memory.MemoryCourses(model.courseStore, model::openLearningCourse)
                                             })
                                             ShellDestination.Workspace -> DesktopPane(model, ::navigate, isDesktopVisible = desktopVisible,
-                                                onMenu = { focus.clearFocus(); scope.launch { drawerState.open() } })
+                                                onMenu = { focus.clearFocus(); scope.launch { drawerState.open() } },
+                                                preparedResults = currentPreparedResults)
                                             ShellDestination.Search -> SearchPane(
                                                 currentSnapshot.conversations, search, { search = it },
                                                 select = { if (model.openHistoryResult(it)) navigate(null) }, retrieve = model::searchHistory,

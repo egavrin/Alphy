@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
 import com.alpha.assistant.memory.GoalAction
+import com.alpha.assistant.memory.GoalCapability
 import com.alpha.assistant.memory.GoalStatus
 import com.alpha.assistant.memory.GoalView
 
@@ -41,12 +42,14 @@ internal fun GoalLesson(view: GoalView, busy: Boolean, onAction: (GoalAction, St
         val step = plan?.steps?.getOrNull(view.cursor)
         if (plan != null && step != null) {
             val live = !busy && view.status == GoalStatus.READY
-            Text(stringResource(if (view.review) R.string.goal_review else R.string.goal_lesson), style = AlphaStyle.label)
+            val label = if (view.capability == GoalCapability.COURSE) R.string.saved_course_practice
+                else if (view.review) R.string.goal_review else R.string.goal_lesson
+            Text(stringResource(label), style = AlphaStyle.label)
             Text(plan.title, Modifier.semantics { heading() }, style = AlphaStyle.readingTitle)
             LinearProgressIndicator(progress = { (view.cursor + 1f) / plan.steps.size }, modifier = Modifier.fillMaxWidth())
             Text(stringResource(R.string.goal_step, view.cursor + 1, plan.steps.size), style = AlphaStyle.small)
             Text(step.text, style = AlphaStyle.body)
-            LessonValues(step.text)
+            if (view.capability == GoalCapability.LESSON) LessonValues(step.text)
             step.question?.let { question ->
                 Text(question, style = AlphaStyle.readingSection)
                 step.choices.forEach { choice ->

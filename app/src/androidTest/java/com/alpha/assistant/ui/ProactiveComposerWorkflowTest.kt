@@ -222,4 +222,66 @@ class ProactiveComposerWorkflowTest {
             println("Voice input=GigaAM from paced PCM, provider calls=0, follow calls=0, saved goals=1")
         }
     }
+
+    @Test fun anEmptyAssistantShowsOneProtectedResultWithoutSavingAnotherConversation() {
+        val secret = "I want to understand how AI models work. PrivateHero843160"
+        MemoryStore(fixture.context, database).use { store ->
+            store.setGoalsEnabled(true)
+            store.saveGoal(secret)
+            check(store.preferences.edit().putBoolean("screen-shield", true).commit())
+        }
+        fixture.install(saveKey = false)
+        val image = android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888)
+        try {
+            fixture.launch().use { scenario ->
+                val host = com.alpha.assistant.surfaces.AssistantCapture
+                val model = checkNotNull(fixture.model)
+                robot.waitFor(secret)
+                robot.waitUntil { robot.secure(scenario) }
+                assertNull(robot.find(robot.text(R.string.desktop_prompt)))
+                assertNull(robot.find(robot.text(R.string.res_connect)))
+                assertTrue(model.snapshot.draft.text.isEmpty())
+                assertTrue(model.snapshot.conversations.none { chat -> chat.messages.any { secret in it.text } })
+                var token = ""
+                scenario.onActivity { token = host.begin() }
+                try {
+                    scenario.onActivity {
+                        host.updateScreen(token, com.alpha.assistant.data.ScreenContext(visibleText = secret))
+                        host.updateScreenshot(token, image)
+                    }
+                    val blocked = checkNotNull(host.current)
+                    assertTrue(blocked.screenDiscarded && blocked.screenshotDiscarded)
+                    assertNull(blocked.screen)
+                    assertNull(blocked.screenshot)
+                } finally { scenario.onActivity { host.release(token) } }
+                scenario.recreate()
+                robot.waitFor(secret)
+                robot.waitUntil { robot.secure(scenario) }
+                robot.click(robot.text(R.string.goal_new))
+                robot.waitFor(robot.text(R.string.goal_private))
+                assertTrue(robot.secure(scenario))
+                robot.edit(robot.text(R.string.goal_new), "Discard this private note. DraftC57219")
+                robot.click(robot.text(R.string.goal_cancel))
+                robot.waitGone(robot.text(R.string.goal_private))
+                robot.waitFor(secret)
+                robot.click(robot.text(R.string.res_memory))
+                robot.waitFor(robot.text(R.string.goal_list))
+                robot.click(robot.text(R.string.goal_list))
+                // The record is also visible in Memory. Wait for the list before choosing it.
+                robot.waitFor(robot.text(R.string.gp_summary))
+                robot.waitFor(secret)
+                robot.click(secret)
+                // Opening a detail invalidates the list while it checks the current grant on IO.
+                robot.waitFor(robot.text(R.string.goal_device))
+                robot.waitFor(robot.text(R.string.goal_back))
+                robot.reveal(robot.text(R.string.goal_controls))
+                assertTrue(robot.secure(scenario))
+                assertTrue(model.snapshot.draft.text.isEmpty())
+                assertEquals(1, model.memoryStore.goalViews().size)
+                assertEquals(0, fixture.provider.calls)
+                assertTrue(fixture.provider.follows.isEmpty())
+                assertNull(fixture.provider.lastRequest)
+            }
+        } finally { image.recycle() }
+    }
 }

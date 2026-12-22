@@ -679,7 +679,9 @@ internal fun GoalView.lessonButton() = when {
     val items = desk.library(workspace, area)
     if (items.isEmpty()) return
     val mixed = items.any { it.capability.area != MemoryArea.LEARNING }
-    AlphaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), onClick = { desk.show(model, null, prepared = workspace, domain = area) }) {
+    // The Workspace header has its own inset.
+    val inset = if (workspace) Modifier else Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+    AlphaCard(inset.fillMaxWidth(), onClick = { desk.show(model, null, prepared = workspace, domain = area) }) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AlphaIcon(if (workspace) Glyph.Folder else Glyph.Target, accent = true)
@@ -690,6 +692,15 @@ internal fun GoalView.lessonButton() = when {
             }
             AlphaIcon(Glyph.Chevron)
         }
+    }
+    val only = items.singleOrNull()?.takeIf { workspace && !desk.busy && it.status == GoalStatus.READY && it.artifact != null }
+    val lesson = only?.lesson
+    // The Workspace header column puts this shortcut below the list card.
+    if (only != null && lesson != null) Column(Modifier.fillMaxWidth().padding(top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(lesson.title, style = AlphaStyle.heading)
+        AlphaButton(onClick = { desk.show(model, only.fact.id, only.artifact, prepared = true) },
+            modifier = Modifier.fillMaxWidth()) { Text(stringResource(only.lessonButton())) }
     }
 }
 
