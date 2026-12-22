@@ -1,6 +1,7 @@
 package com.alpha.assistant.ui
 
 import android.os.SystemClock
+import androidx.lifecycle.Lifecycle
 import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.R
 import com.alpha.assistant.courses.CourseLessonPlan
@@ -13,6 +14,7 @@ import com.alpha.assistant.memory.GoalCapability
 import com.alpha.assistant.memory.GoalStatus
 import com.alpha.assistant.memory.MemoryStore
 import com.alpha.assistant.memory.SpaceKind
+import com.alpha.assistant.memory.cloudEligible
 import com.alpha.assistant.memory.saveGoal
 import com.alpha.assistant.memory.goalViews
 import com.alpha.assistant.memory.preferences
@@ -22,6 +24,7 @@ import com.alpha.assistant.memory.setGoalsEnabled
 import com.alpha.assistant.voice.SAMPLE_RATE
 import com.alpha.assistant.voice.pacedMicrophone
 import com.alpha.assistant.voice.wavSamples
+import java.time.LocalDate
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
@@ -211,12 +214,79 @@ class ProactiveComposerWorkflowTest {
         }
     }
 
-    @Test fun privateDictationCanBeCorrectedOrCancelledWithoutTouchingChat() {
+    private fun recordedSpeech(path: String): Pair<ShortArray, String> {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
-        val path = "voice/explain-atom.wav"
         val samples = wavSamples(assets.open(path).use { it.readBytes() })
-        val references = JSONObject(assets.open("gigaam/parity.json").bufferedReader().use { it.readText() }).getJSONArray("items")
-        val expected = (0 until references.length()).map(references::getJSONObject).single { it.getString("file") == path }.getString("text")
+        val references = JSONObject(assets.open("gigaam/parity.json").bufferedReader().use { it.readText() })
+            .getJSONArray("items")
+        val item = (0 until references.length()).map(references::getJSONObject).single { it.getString("file") == path }
+        return samples to item.getString("text")
+    }
+
+    private fun dictate(model: ShellViewModel, samples: ShortArray, expected: String) {
+        robot.click(robot.text(R.string.composer_voice))
+        robot.waitUntil(30_000) { model.voice.phase == "listening" }
+        SystemClock.sleep(1_000 + samples.size * 1_000L / SAMPLE_RATE)
+        robot.click(robot.text(R.string.voice_finish))
+        robot.waitUntil(60_000) { robot.field(robot.text(R.string.goal_new)).text?.toString() == expected }
+    }
+
+    @Test fun anAcceptedSpokenNoteAppearsOnlyInTheAuthorizedVisit() {
+        val (samples, expected) = recordedSpeech("voice/ask-fall-asleep.wav")
+        MemoryStore(fixture.context, database).use { it.setGoalsEnabled(true) }
+        fixture.install(saveKey = true, microphone = pacedMicrophone(samples))
+        fixture.launch().use { scenario ->
+            fun click(key: Int) = robot.click(robot.text(key))
+            val model = checkNotNull(fixture.model)
+            robot.allowMicrophone(scenario)
+            robot.waitFor(robot.text(R.string.goal_new))
+            click(R.string.goal_new)
+            robot.waitFor(robot.text(R.string.goal_private))
+            click(R.string.visit_area)
+            val visit = LocalDate.now().plusDays(1)
+            click(R.string.visit_tomorrow)
+            dictate(model, samples, expected)
+            assertTrue(model.memoryStore.goalViews().isEmpty())
+            click(R.string.composer_send)
+            robot.waitFor(robot.text(R.string.composer_label))
+            robot.waitUntil { model.memoryStore.goalViews().size == 1 }
+            val saved = model.memoryStore.goalViews().single()
+            assertEquals(GoalCapability.VISIT, saved.capability)
+            assertEquals(visit, saved.day)
+            assertEquals(expected, saved.fact.text)
+            assertEquals(GoalStatus.PENDING, saved.status)
+            assertTrue(saved.fact.details.privateHistory && !saved.fact.cloudEligible)
+
+            // Exercise the worker on this fixture's private database while the activity is stopped.
+            // Device journeys separately require an Android job after process death.
+            scenario.moveToState(Lifecycle.State.CREATED)
+            MemoryStore(fixture.context, database).use { store ->
+                store.setGoalDue(saved.fact.id)
+                store.prepareGoals()
+                val brief = store.goalViews().single()
+                assertEquals(saved.fact.id, brief.fact.id)
+                assertEquals(GoalStatus.READY, brief.status)
+                assertEquals(expected, brief.fact.text)
+                assertNotNull(brief.artifact)
+                val result = checkNotNull(brief.health)
+                assertNull(result.document)
+                assertEquals(2, result.questions.size)
+            }
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            robot.waitFor(robot.text(R.string.visit_open))
+            click(R.string.visit_open)
+            robot.waitFor(robot.text(R.string.visit_note))
+            robot.waitFor(expected)
+            assertTrue(model.snapshot.draft.text.isEmpty())
+            assertTrue(model.snapshot.conversations.flatMap { it.messages }.none { it.text.contains(expected) })
+            assertEquals(0, fixture.provider.calls)
+            assertTrue(fixture.provider.follows.isEmpty())
+            assertNull(fixture.provider.lastRequest)
+        }
+    }
+
+    @Test fun privateDictationCanBeCorrectedOrCancelledWithoutTouchingChat() {
+        val (samples, expected) = recordedSpeech("voice/explain-atom.wav")
         val original = "Draft left in Assistant"
         val correction = "I want to understand how AI models work. OnlyHere789412"
         MemoryStore(fixture.context, database).use { store ->
@@ -235,11 +305,7 @@ class ProactiveComposerWorkflowTest {
             click(R.string.goal_new)
             robot.waitFor(robot.text(R.string.goal_private))
             robot.waitUntil { robot.secure(scenario) }
-            click(R.string.composer_voice)
-            robot.waitUntil(30_000) { model.voice.phase == "listening" }
-            SystemClock.sleep(1_000 + samples.size * 1_000L / SAMPLE_RATE)
-            click(R.string.voice_finish)
-            robot.waitUntil(60_000) { robot.field(field).text?.toString() == expected }
+            dictate(model, samples, expected)
             assertEquals(original, model.snapshot.draft.text)
             scenario.recreate()
             robot.waitFor(robot.text(R.string.goal_private))
