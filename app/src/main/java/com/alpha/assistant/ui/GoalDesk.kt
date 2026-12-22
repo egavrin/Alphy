@@ -47,7 +47,7 @@ private const val WORK_CARD_MS = 7 * 86_400_000L
 private const val NOTICE_MS = 86_400_000L
 
 private val GoalView.goalText: String get() = fact.text
-private val GoalView.prepared get() = lesson != null || health != null || benchmark != null || task != null
+private val GoalView.prepared get() = lesson != null || health != null || benchmark != null || task != null || week != null
 private val GoalView.healthRelated get() = capability == GoalCapability.VISIT || capability == GoalCapability.SLEEP
 
 internal class GoalDesk : ViewModel() {
@@ -72,6 +72,7 @@ internal class GoalDesk : ViewModel() {
     var selected by mutableStateOf<String?>(null)
     var study by mutableStateOf<String?>(null)
     var capability by mutableStateOf(GoalCapability.LESSON)
+    var picks by mutableStateOf(emptySet<WeekLink>())
     var course by mutableStateOf(CourseChoice())
         private set
     var editing by mutableStateOf<GoalView?>(null)
@@ -212,6 +213,8 @@ internal class GoalDesk : ViewModel() {
         day = null
         dating = false
         capability = GoalCapability.LESSON
+        picks = emptySet()
+        if (note == R.string.week_need) note = 0
         course = CourseChoice()
     }
 
@@ -222,6 +225,8 @@ internal class GoalDesk : ViewModel() {
         day = null
         dating = false
         capability = kind
+        picks = emptySet()
+        note = 0
         course = CourseChoice()
     }
 
@@ -324,6 +329,7 @@ internal class GoalDesk : ViewModel() {
             state.draft = state.draft.copy(text = edit.goalText)
             capability = edit.capability
             day = edit.day
+            picks = edit.selection.intersect(weekChoices().map { it.weekLink }.toSet())
         }
         editing = edit
         session = model.memoryStore.actionSession
@@ -344,6 +350,15 @@ internal class GoalDesk : ViewModel() {
         }
         val link = course.picked
         if (capability == GoalCapability.COURSE && edit == null && link == null) return
+        val links = picks.takeIf { capability == GoalCapability.WEEKLY }
+        if (links != null) {
+            val usable = weekChoices().map { it.weekLink }.toSet()
+            if (links.size !in 1..8 || !usable.containsAll(links)) {
+                if (views.isNotEmpty()) picks = links.intersect(usable)
+                note = R.string.week_need
+                return
+            }
+        }
         val current = edit?.let { old -> views.firstOrNull { it.fact.id == old.fact.id && it.token == old.token && it.fact.revision == old.fact.revision } }
         if (edit != null && current == null) {
             failed = true
@@ -356,7 +371,8 @@ internal class GoalDesk : ViewModel() {
         val date = day.takeIf { visit || dated }
         val source = file.takeIf { visit }
         write(model, { if (composer === state) hide(model) }, { state.busy = false; state.cancellable = true }) {
-            if (current == null) saveGoal(text, kind, date, source, course = link) else changeGoal(current, GoalAction.EDIT, text, date)
+            if (current == null) saveGoal(text, kind, date, source, course = link, selection = links ?: emptySet())
+            else changeGoal(current, GoalAction.EDIT, text, date, selection = links)
         }
     }
 
@@ -412,7 +428,8 @@ internal fun GoalDesk.featured(): GoalView? {
             else -> false
         }
         current && !it.less && (it.snoozedUntil ?: 0L) <= now &&
-            (it.capability != GoalCapability.BENCHMARK || now - it.due < WORK_CARD_MS)
+            (it.capability != GoalCapability.BENCHMARK || now - it.due < WORK_CARD_MS) &&
+            (it.capability != GoalCapability.WEEKLY || it.status == GoalStatus.READY && it.week != null)
     }
 }
 
@@ -458,7 +475,15 @@ internal fun GoalDesk.featured(): GoalView? {
     return desk
 }
 
-private fun why(view: GoalView): Int = if (view.status == GoalStatus.FAILED) R.string.gp_why_retry else datedWhy(view) ?: benchmarkWhy(view) ?: healthWhy(view) ?: courseWhy(view) ?: when (view.status) {
+private fun why(view: GoalView): Int = when {
+    view.status == GoalStatus.FAILED -> R.string.gp_why_retry
+    view.capability == GoalCapability.WEEKLY && view.status == GoalStatus.PENDING -> R.string.week_quiet
+    view.capability == GoalCapability.WEEKLY && view.status == GoalStatus.READY -> R.string.week_ready
+    view.capability == GoalCapability.WEEKLY && view.status == GoalStatus.BLOCKED -> R.string.week_blocked
+    else -> datedWhy(view) ?: benchmarkWhy(view) ?: healthWhy(view) ?: courseWhy(view) ?: defaultGoalReason(view)
+}
+
+private fun defaultGoalReason(view: GoalView) = when (view.status) {
     GoalStatus.READY -> when {
         view.review -> R.string.goal_why_review
         view.cursor > 0 || view.feedback != null -> R.string.goal_why_continue
@@ -492,7 +517,7 @@ private fun why(view: GoalView): Int = if (view.status == GoalStatus.FAILED) R.s
     }
 }
 
-private fun GoalView.lessonButton() = when {
+internal fun GoalView.lessonButton() = when {
     capability == GoalCapability.COURSE && (cursor > 0 || feedback != null) -> R.string.gp_practice_resume
     cursor > 0 || feedback != null -> R.string.goal_continue
     capability == GoalCapability.COURSE -> R.string.cp_start
@@ -505,7 +530,7 @@ private fun GoalView.lessonButton() = when {
     val view = desk.featured()
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         GoalNotice(desk)
-        if (view != null) AlphaCard(Modifier.fillMaxWidth(), onClick = { desk.show(model, view.fact.id) }) {
+        if (view != null && view.capability == GoalCapability.WEEKLY) WeekCard(model, desk, view) else if (view != null) AlphaCard(Modifier.fillMaxWidth(), onClick = { desk.show(model, view.fact.id) }) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val ready = view.status == GoalStatus.READY
                 val health = view.healthRelated
@@ -554,8 +579,11 @@ private fun GoalView.lessonButton() = when {
     if (desk.switchingDisplay || !desk.shows(model)) return
     Column(Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
         val scroll = rememberScrollState()
-        LaunchedEffect(desk.file, desk.fileFailed, desk.failed) {
-            if (desk.file != null || desk.fileFailed || desk.failed) scroll.scrollTo(scroll.maxValue)
+        LaunchedEffect(desk.file, desk.fileFailed, desk.failed, desk.note) {
+            if (desk.file != null || desk.fileFailed || desk.failed || desk.note != 0) {
+                withFrameNanos { }
+                scroll.scrollTo(scroll.maxValue)
+            }
         }
         Column(Modifier.weight(1f, fill = false).heightIn(max = 280.dp).verticalScroll(scroll).padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -627,7 +655,13 @@ private fun GoalView.lessonButton() = when {
                 }) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         item.lesson?.let { Text(it.title, style = AlphaStyle.heading) }
-                        Text(if (DatedGoals.supports(item.capability)) stringResource(datedTitle(item.capability)) else if (item.healthRelated) stringResource(healthTitle(item)) else item.goalText, style = AlphaStyle.body)
+                        val title = when {
+                            item.capability == GoalCapability.WEEKLY -> stringResource(R.string.week_title)
+                            DatedGoals.supports(item.capability) -> stringResource(datedTitle(item.capability))
+                            item.healthRelated -> stringResource(healthTitle(item))
+                            else -> item.goalText
+                        }
+                        Text(title, style = AlphaStyle.body)
                         item.day?.let { Text(goalDate(it), style = AlphaStyle.small) }
                         Text(stringResource(why(item)), style = AlphaStyle.small)
                         if (!desk.preparedOnly) GoalProgress(item)
@@ -655,13 +689,14 @@ private fun GoalView.lessonButton() = when {
         val work = view.capability == GoalCapability.BENCHMARK
         val dated = DatedGoals.supports(view.capability)
         val title = when {
+            view.capability == GoalCapability.WEEKLY -> stringResource(R.string.week_title)
             dated -> stringResource(datedTitle(view.capability))
             view.healthRelated -> stringResource(healthTitle(view))
             work -> stringResource(R.string.benchmark_ui_title)
             else -> view.goalText
         }
         Text(title, Modifier.semantics { heading() }, style = AlphaStyle.readingTitle)
-        if (work) Text(view.goalText, style = AlphaStyle.body)
+        if (work || view.capability == GoalCapability.WEEKLY) Text(view.goalText, style = AlphaStyle.body)
         view.courseTitle?.let { title ->
             Text(stringResource(R.string.cp_link, title), style = AlphaStyle.label)
         }
@@ -680,6 +715,7 @@ private fun GoalView.lessonButton() = when {
             Text(stringResource(R.string.benchmark_ui_boundary), style = AlphaStyle.label)
         else if (work) WorkDetail(model, desk, view)
         if (dated) DatedDetail(model, desk, view)
+        if (view.capability == GoalCapability.WEEKLY) WeekDetail(model, desk, view)
         view.lesson?.let { plan ->
             Text(plan.title, style = AlphaStyle.heading)
             val practice = view.capability == GoalCapability.COURSE

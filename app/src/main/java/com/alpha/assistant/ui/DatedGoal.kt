@@ -36,13 +36,13 @@ internal fun datedKey(view: GoalView) = "${view.fact.id} ${view.fact.revision}"
 
 @Composable internal fun DatedKinds(desk: GoalDesk, enabled: Boolean) {
     var menu by remember { mutableStateOf(false) }
-    val chosen = DatedGoals.supports(desk.capability)
+    val chosen = DatedGoals.supports(desk.capability) || desk.capability == GoalCapability.WEEKLY
     Box {
         FilterChip(chosen, { menu = true }, {
             Text(stringResource(if (chosen) goalArea(desk.capability) else R.string.dated_ui_more))
         }, enabled = enabled)
         DropdownMenu(menu && enabled, { menu = false }) {
-            GoalCapability.entries.filter(DatedGoals::supports).forEach {
+            GoalCapability.entries.filter { DatedGoals.supports(it) || it == GoalCapability.WEEKLY }.forEach {
                 DropdownMenuItem({ Text(stringResource(goalArea(it))) }, {
                     menu = false
                     desk.select(it)

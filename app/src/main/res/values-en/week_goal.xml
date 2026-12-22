@@ -1,0 +1,37 @@
+<resources>
+    <string name="week_area">My week</string>
+    <string name="week_title">Your weekly review</string>
+    <string name="week_hint">Help me review my week</string>
+    <string name="week_consent">Every seven days I’ll check only the status and progress counts of the goals you choose. No automatic contact, no detailed notes, and it all stays on this device.</string>
+    <string name="week_choose">Choose goals</string>
+    <string name="week_empty">Add an active goal before you choose what to review.</string>
+    <string name="week_need">Choose 1 to 8 goals and send again. Check the list if a goal has changed.</string>
+    <string name="week_quiet">I’ll check the goals you chose every seven days.</string>
+    <string name="week_none">I’ll prepare a review when something changes and there’s a next step.</string>
+    <string name="week_blocked">The review is on hold. Edit it and choose your goals again.</string>
+    <string name="week_linked">Linked goals</string>
+    <string name="week_changed">What changed</string>
+    <string name="week_unchanged">No recorded changes.</string>
+    <string name="week_blockers">Blockers</string>
+    <string name="week_clear">No blockers recorded for these goals.</string>
+    <string name="week_next">Next step</string>
+    <string name="week_row">%1$d · %2$s · %3$s</string>
+    <string name="week_open">Open review</string>
+    <string name="week_unblock">Check what is holding it back</string>
+    <string name="week_work">Continue the comparison</string>
+    <string name="week_due">Next check around %1$s</string>
+    <string name="week_ready">Your selected goals changed this week. I’ve prepared a recap and one next step.</string>
+    <string name="week_kept">You marked this promise as kept</string>
+    <string name="week_items">Items checked · %1$d</string>
+    <string name="week_count">%1$d of 8 selected</string>
+    <string-array name="week_status">
+        <item>Waiting</item>
+        <item>Ready</item>
+        <item>Paused</item>
+        <item>Blocked</item>
+        <item>Done</item>
+        <item>Stopped</item>
+        <item>Dismissed</item>
+        <item>Needs a retry</item>
+    </string-array>
+</resources>

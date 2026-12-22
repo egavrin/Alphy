@@ -39,6 +39,7 @@ internal fun goalArea(kind: GoalCapability) = when (kind) {
     GoalCapability.PROMISE -> R.string.dated_ui_promise
     GoalCapability.BILL -> R.string.dated_ui_bill
     GoalCapability.TRIP -> R.string.dated_ui_trip
+    GoalCapability.WEEKLY -> R.string.week_area
 }
 
 internal fun goalHint(kind: GoalCapability) = when (kind) {
@@ -50,6 +51,7 @@ internal fun goalHint(kind: GoalCapability) = when (kind) {
     GoalCapability.PROMISE -> R.string.dated_ui_promise_hint
     GoalCapability.BILL -> R.string.dated_ui_bill_hint
     GoalCapability.TRIP -> R.string.dated_ui_trip_hint
+    GoalCapability.WEEKLY -> R.string.week_hint
 }
 
 internal fun healthTitle(view: GoalView) = if (view.capability == GoalCapability.VISIT) R.string.visit_title else R.string.sleep_title
@@ -71,7 +73,7 @@ internal fun healthWhy(view: GoalView): Int? = if (view.capability != GoalCapabi
 @Composable internal fun HealthCapture(desk: GoalDesk, composer: ComposerState, send: (String) -> Unit) {
     val idle = !composer.busy
     if (desk.editing == null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        GoalCapability.entries.filterNot(DatedGoals::supports).forEach {
+        GoalCapability.entries.filterNot { DatedGoals.supports(it) || it == GoalCapability.WEEKLY }.forEach {
             FilterChip(desk.capability == it, { desk.select(it) }, { Text(stringResource(goalArea(it))) }, enabled = idle)
         }
         DatedKinds(desk, idle)
@@ -85,7 +87,9 @@ internal fun healthWhy(view: GoalView): Int? = if (view.capability != GoalCapabi
         GoalCapability.PROMISE -> R.string.dated_ui_promise_consent
         GoalCapability.BILL -> R.string.dated_ui_bill_consent
         GoalCapability.TRIP -> R.string.dated_ui_trip_consent
+        GoalCapability.WEEKLY -> R.string.week_consent
     }), style = AlphaStyle.small)
+    if (desk.capability == GoalCapability.WEEKLY) WeekPicker(desk, composer)
     val visit = desk.capability == GoalCapability.VISIT
     val dated = DatedGoals.supports(desk.capability)
     if (!visit && !dated) return

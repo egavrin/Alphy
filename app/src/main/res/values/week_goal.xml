@@ -1,0 +1,37 @@
+<resources>
+    <string name="week_area">Моя неделя</string>
+    <string name="week_title">Ваш обзор недели</string>
+    <string name="week_hint">Помоги подвести итоги моей недели</string>
+    <string name="week_consent">Раз в семь дней я сверю только состояние и счётчики прогресса выбранных целей. Без автоматических сообщений и подробных заметок. Всё останется на устройстве.</string>
+    <string name="week_choose">Выбрать цели</string>
+    <string name="week_empty">Сначала добавьте активную цель, затем выберите её для обзора.</string>
+    <string name="week_need">Выберите от 1 до 8 целей и отправьте ещё раз. Если какая-то цель изменилась, проверьте список.</string>
+    <string name="week_quiet">Я буду проверять выбранные цели раз в семь дней.</string>
+    <string name="week_none">Я подготовлю обзор, когда что-то изменится и можно будет сделать следующий шаг.</string>
+    <string name="week_blocked">Обзор приостановлен. Измените его и выберите цели заново.</string>
+    <string name="week_linked">Связанные цели</string>
+    <string name="week_changed">Что изменилось</string>
+    <string name="week_unchanged">Новых отметок нет.</string>
+    <string name="week_blockers">Что мешает</string>
+    <string name="week_clear">По этим целям препятствий не отмечено.</string>
+    <string name="week_next">Следующий шаг</string>
+    <string name="week_row">%1$d · %2$s · %3$s</string>
+    <string name="week_open">Открыть обзор</string>
+    <string name="week_unblock">Посмотреть, что мешает</string>
+    <string name="week_work">Продолжить сравнение</string>
+    <string name="week_due">Следующая проверка примерно %1$s</string>
+    <string name="week_ready">За неделю в выбранных целях появились изменения. Я подготовил обзор и один следующий шаг.</string>
+    <string name="week_kept">Вы отметили, что выполнили обещание</string>
+    <string name="week_items">Отмечено пунктов · %1$d</string>
+    <string name="week_count">Выбрано %1$d из 8</string>
+    <string-array name="week_status">
+        <item>Ожидает</item>
+        <item>Можно продолжить</item>
+        <item>На паузе</item>
+        <item>Есть препятствие</item>
+        <item>Выполнено</item>
+        <item>Остановлено</item>
+        <item>Скрыто</item>
+        <item>Нужна ещё попытка</item>
+    </string-array>
+</resources>
