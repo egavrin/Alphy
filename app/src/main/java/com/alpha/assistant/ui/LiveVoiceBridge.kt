@@ -837,27 +837,29 @@ internal class LiveVoiceBridge(
         narrator.stop(WalkStop.ANSWER)
         // A hand-off drops the spoken pair of its turn and stops the follow call (decisions 19 and 20, review focus 3).
         val turn = personTurn
+        // A waiting phrase of the voice before a late hand-off cuts the request of the session, but the turn still has the words of the person.
+        val words = request.ifBlank { turn?.takeUnless { it.handOff }?.words?.trim()?.toString().orEmpty() }
         turn?.let { it.handOff = true; it.pair?.let(model::dropSpokenPair); it.pair = null; it.ideas?.cancel(); it.ideas = null }
         model.cancelFollow()
         // K3: the hand-off is the end of the phrase, so the 1000 ms timer stops, and the hand-off gets the one answer.
         phraseJob?.cancel(); phraseJob = null
         // A6: the answer to a question of the walk on a hand-off: the record keeps it, and the walk goes on with no routing call.
-        if (request.isNotBlank() && storeAnswer(id, request)) { turn?.acted = true; return }
+        if (words.isNotBlank() && storeAnswer(id, words)) { turn?.acted = true; return }
         // Rule 7: the hand-off of an approval or rejection turn gets the rule-5 text, and the chat saves nothing.
-        answered?.takeIf { spokenAnswer(request) == it.first }?.let { answered = null; session.commentary(id, it.second); return }
+        answered?.takeIf { spokenAnswer(words) == it.first }?.let { answered = null; session.commentary(id, it.second); return }
         // K3, Assumption: a hand-off of a turn that the host already answered gets an empty append and no routing call.
         if (turn?.acted == true) { session.thinking("", id); return }
-        if (request.isBlank()) { session.commentary(id, NOT_HEARD); return }
+        if (words.isBlank()) { session.commentary(id, NOT_HEARD); return }
         // K3: the newest piece of the turn can still wait for its answer, for at most 300 ms.
         val last = turn?.pieces?.lastOrNull()
         if (turn != null && !turn.ended && last != null && last !in inputAnswers && (classifiedScreen() != null || waiting != null || storePaused() || storeEnded() != null)) {
             model.viewModelScope.launch {
                 withTimeoutOrNull(HAND_OFF_WAIT_MS) { while (last !in inputAnswers) delay(10) }
-                handOff(id, request, turn)
+                handOff(id, words, turn)
             }
             return
         }
-        handOff(id, request, turn)
+        handOff(id, words, turn)
     }
 
     private fun handOff(id: String, words: String, turn: PersonTurn?) {

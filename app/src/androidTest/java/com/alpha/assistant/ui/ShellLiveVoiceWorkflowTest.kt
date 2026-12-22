@@ -145,6 +145,22 @@ class ShellLiveVoiceWorkflowTest {
         }
     }
 
+    /** A waiting phrase before a late hand-off is no answer, so the question goes to the chat. A second hand-off with no new words asks again. */
+    @Test fun aLateHandOffKeepsTheQuestion() {
+        install()
+        live { _, model ->
+            socket.emit(inputDelta("Как устроен атом", 100, 900))
+            socket.emit(outputDelta("Сейчас объясню наглядно.", 1_900, 2_600))
+            socket.emit(liveDelegation("d1", 3_200))
+            robot.waitUntil { commentary().isNotEmpty() }
+            assertEquals(listOf("d1" to "${MARK}Fixture response."), commentary())
+            assertEquals(listOf("Как устроен атом"), messages(model).filter { it.role == "user" }.map { it.text })
+            socket.emit(liveDelegation("d2", 4_800))
+            robot.waitUntil { commentary().size == 2 }
+            assertEquals("d2" to LiveVoiceBridge.NOT_HEARD, commentary().last())
+        }
+    }
+
     /** The hand-off of a create request to the agent loop. [miniAppHandOffGetsThePlanStep] is the same hand-off with the plan step. */
     @Test fun miniAppSendsProgressThenReady() = withPlanStep(fixture.context, AiProvider.OPENAI, false) {
         fixture.provider.createApp = true
