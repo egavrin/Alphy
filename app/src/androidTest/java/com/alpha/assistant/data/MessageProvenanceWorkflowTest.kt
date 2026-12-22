@@ -5,6 +5,7 @@ import android.database.DatabaseUtils
 import androidx.test.platform.app.InstrumentationRegistry
 import com.alpha.assistant.chat.RefinementChoice
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.util.UUID
 
@@ -42,12 +43,14 @@ class MessageProvenanceWorkflowTest {
             updatedAt = 4,
             draft = Draft("Conversation draft", listOf(attachment), "draft"),
             messages = listOf(
-                Message("user", "user", "User text", 2, "sent", provenance = MessageProvenance.CLEAN),
+                Message("user", "user", "User text", 2, "sent", provenance = MessageProvenance.CLEAN,
+                    receivedBy = "openai:generation", appAuthored = true, talkRead = true),
                 original.copy(id = "derived", provenance = MessageProvenance.MEMORY_DERIVED),
                 original,
             ),
             refinementTargetId = original.id,
             refinementDraft = Draft("Refinement draft", listOf(attachment), "refinement"),
+            temporary = true,
         )
         val newDraft = Draft("New draft", listOf(attachment), "new")
         ShellStore(context, name).use { store -> store.createFromNewDraft(conversation, newDraft) }
@@ -89,6 +92,8 @@ class MessageProvenanceWorkflowTest {
                 restored.messages.map { it.text },
             )
             assertEquals(List(5) { MessageProvenance.UNKNOWN }, restored.messages.map { it.provenance })
+            assertEquals(List(5) { null }, restored.messages.map { it.receivedBy })
+            assertFalse(restored.temporary || restored.messages.any { it.appAuthored || it.talkRead })
             assertEquals(
                 Attachment("content://fixture/note", "Note", "text/plain"),
                 restored.messages.first().attachments.single(),

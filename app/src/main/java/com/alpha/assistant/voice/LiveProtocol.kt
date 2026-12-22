@@ -1,6 +1,7 @@
 package com.alpha.assistant.voice
 
 import android.util.Base64
+import com.alpha.assistant.cloud.HealthRules
 import com.alpha.assistant.cloud.OPENAI_LIVE_MODEL
 import com.alpha.assistant.cloud.LiveVoice
 import com.alpha.assistant.data.Message
@@ -70,7 +71,9 @@ internal object LiveProtocol {
 Никогда не говори, что действие выполнено, пока это не подтверждено.
 Когда тебе предлагают действие, прочитай предложение и попроси сказать «да» или «нет». Никогда не говори, что действие одобрено или запущено.
 Если нужно подтверждение на экране, назови кнопку, как в тексте, и никогда не проси сказать «да» или «нет».
-Ты не видишь экран. Любой вопрос об экране передавай через делегирование.$rules"""
+Ты не видишь экран. Любой вопрос об экране передавай через делегирование.
+Правила о здоровье ниже написаны по-английски, а говоришь ты на языке разговора.
+${HealthRules.DIRECT}$rules"""
     }
 
     fun newId() = "event_" + UUID.randomUUID().toString().replace("-", "")

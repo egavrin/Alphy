@@ -21,6 +21,7 @@ class PromptExamplesTest {
             "photo screens" to ChatToolReply.PHOTO_SCREEN_RULE,
             "voice screens" to ChatToolReply.voiceScreenInstructions,
             "GPT-Live" to LiveProtocol.instructions(),
+            "talk reader" to TalkReader.call(emptyList(), emptyList(), java.time.ZonedDateTime.now()) { true }.instructions,
             "prompt.json" to prompt)
         val found = texts.flatMap { (name, text) -> DENIED.findAll(text).map { "$name: ${it.value}" }.toList() }
         assertEquals(emptyList<String>(), found)

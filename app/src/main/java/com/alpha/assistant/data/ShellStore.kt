@@ -35,9 +35,17 @@ data class Message(val id: String, val role: String, val text: String, val creat
     /** Local provenance for answers that used Memory. Never serialize these references for a provider. */
     val memoryIds: List<String> = emptyList(),
     val memoryRevisions: List<Long> = emptyList(),
-    val memoryProvider: String? = null)
+    val memoryProvider: String? = null,
+    /** The provider and the key generation that received this message, or null when none did or the chat is older than this field. */
+    val receivedBy: String? = null,
+    /** The app wrote the text of this user message, so it is no source for Memory. */
+    val appAuthored: Boolean = false,
+    /** The talk reader has read this message. */
+    val talkRead: Boolean = false)
 data class Conversation(val id: String, val title: String, val createdAt: Long, val updatedAt: Long, val draft: Draft = Draft(), val messages: List<Message> = emptyList(),
-    val refinementTargetId: String? = null, val refinementDraft: Draft? = null) {
+    val refinementTargetId: String? = null, val refinementDraft: Draft? = null,
+    /** A chat without Memory: no job reads it. */
+    val temporary: Boolean = false) {
     val cardIds: List<String> get() = messages.mapNotNull { it.toolId }.distinct()
     val composerDraft: Draft get() = refinementDraft ?: draft
 }
@@ -263,9 +271,10 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
     }
 
     private fun encodeConversation(c: Conversation) = JSONObject().put("id", c.id).put("title", c.title).put("createdAt", c.createdAt).put("updatedAt", c.updatedAt)
-        .put("draft", encodeDraft(c.draft)).put("refinementTargetId",c.refinementTargetId)
+        .put("draft", encodeDraft(c.draft)).put("refinementTargetId",c.refinementTargetId).put("temporary", c.temporary)
         .put("refinementDraft",c.refinementDraft?.let(::encodeDraft)).put("messages", JSONArray().apply { c.messages.filterNot { it.automationResult }.forEach { m -> put(JSONObject().put("id", m.id).put("role", m.role).putReply(m).put("createdAt", m.createdAt).put("status", m.status).put("attachments", encodeAttachments(m.attachments)).put("replyTo", m.replyTo).put("search", m.search)
             .put("provenance", m.provenance.name).put("screenContext", m.screenContext?.json()).put("spoken", m.spoken)
+            .put("receivedBy", m.receivedBy).put("appAuthored", m.appAuthored).put("talkRead", m.talkRead)
             .put("toolId",m.toolId).put("toolRevision",m.toolRevision).put("toolOperationId",m.toolOperationId)
             .put("queueOrder",m.queueOrder).put("hostTargetId",m.hostTargetId).put("requiresRefinement",m.requiresRefinement)
             .put("refinementChoices",JSONArray().apply { m.refinementChoices.forEach { choice ->
@@ -292,8 +301,9 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
             memoryRevisions = it.optJSONArray("memoryRevisions")?.let { revisions ->
                 List(revisions.length()) { index -> revisions.getLong(index) }
             }.orEmpty(),
-            searchQueries = it.optJSONArray("searchQueries")?.let { queries -> List(queries.length()) { index -> queries.optString(index) }.filter(String::isNotEmpty) }.orEmpty()) } } },
-            j.opt("refinementTargetId") as? String, j.optJSONObject("refinementDraft")?.let(::decodeDraft))
+            searchQueries = it.optJSONArray("searchQueries")?.let { queries -> List(queries.length()) { index -> queries.optString(index) }.filter(String::isNotEmpty) }.orEmpty(),
+            receivedBy = it.opt("receivedBy") as? String, appAuthored = it.optBoolean("appAuthored"), talkRead = it.optBoolean("talkRead")) } } },
+            j.opt("refinementTargetId") as? String, j.optJSONObject("refinementDraft")?.let(::decodeDraft), j.optBoolean("temporary"))
 }
 
 internal fun Conversation.withAutomationMessages(messages: List<Message>): Conversation {

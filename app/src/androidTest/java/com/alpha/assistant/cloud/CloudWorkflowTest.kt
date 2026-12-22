@@ -2482,6 +2482,8 @@ class CloudWorkflowTest {
         assertEquals(listOf("system", "user"), routing.turns().map { it.first })
         // The one sentence that depends on the WebView of the device is not in the record.
         val body = routing.toString().replace("Interactive Three.js scenes are available as local 3D mini-apps. ", "")
+            // The health rules of 2026-12-22 are the one later change of this request.
+            .replace(JSONObject.quote(HealthRules.DIRECT + "\n").trim('"'), "")
         val digest = java.security.MessageDigest.getInstance("SHA-256").digest(body.toByteArray()).joinToString("") { "%02x".format(it) }
         assertFalse("search_memory" in body || "localMemory" in body || "EARLIER_QUERIES" in body)
         assertEquals("f00e83155fb14ceb625e7a743f1d3d33129f9468db89fe976d724cad4b8bc9d4", digest)
