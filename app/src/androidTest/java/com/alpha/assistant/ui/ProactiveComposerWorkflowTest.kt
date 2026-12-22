@@ -10,11 +10,14 @@ import com.alpha.assistant.courses.CourseSlideKind
 import com.alpha.assistant.courses.CourseSlidePlan
 import com.alpha.assistant.courses.CourseStore
 import com.alpha.assistant.memory.GoalCapability
+import com.alpha.assistant.memory.GoalStatus
 import com.alpha.assistant.memory.MemoryStore
 import com.alpha.assistant.memory.SpaceKind
 import com.alpha.assistant.memory.saveGoal
 import com.alpha.assistant.memory.goalViews
 import com.alpha.assistant.memory.preferences
+import com.alpha.assistant.memory.prepareGoals
+import com.alpha.assistant.memory.setGoalDue
 import com.alpha.assistant.memory.setGoalsEnabled
 import com.alpha.assistant.voice.SAMPLE_RATE
 import com.alpha.assistant.voice.pacedMicrophone
@@ -131,6 +134,48 @@ class ProactiveComposerWorkflowTest {
             })
         }
     }
+    @Test fun correctedWorkRecordRequiresAnExplicitEditBeforeItCanRunAgain() {
+        val revised = "Compare two local note formats. RevisedScope712405"
+        val corrected = MemoryStore(fixture.context, database).use { store ->
+            store.setGoalsEnabled(true)
+            store.saveGoal("Compare local code review options. OldScope395104", GoalCapability.BENCHMARK)
+            store.setGoalDue(store.goalViews().single().fact.id)
+            store.prepareGoals()
+            val ready = store.goalViews().single()
+            assertNotNull(ready.benchmark)
+            store.edit(ready.fact.id, ready.fact.revision, revised)
+        }
+        fixture.install(saveKey = true)
+        fixture.launch().use {
+            fun click(key: Int) = robot.click(robot.text(key))
+            robot.waitFor(revised)
+            val model = checkNotNull(fixture.model)
+            fun soleGoal() = model.memoryStore.goalViews().single()
+            robot.waitFor(robot.text(R.string.goal_details))
+            click(R.string.goal_details)
+            robot.waitFor(robot.text(R.string.goal_controls))
+            robot.waitFor(robot.text(R.string.goal_edit))
+            robot.waitFor(robot.text(R.string.goal_stop))
+            assertEquals(GoalStatus.BLOCKED, soleGoal().status)
+            assertNull(soleGoal().benchmark)
+            assertNull(robot.find(robot.text(R.string.benchmark_ui_retry)))
+            assertNull(robot.find(robot.text(R.string.goal_resume)))
+            click(R.string.goal_edit)
+            robot.waitFor(robot.text(R.string.goal_private))
+            assertEquals(revised, robot.field(robot.text(R.string.goal_new)).text.toString())
+            assertEquals(GoalStatus.BLOCKED, soleGoal().status)
+            click(R.string.composer_send)
+            robot.waitUntil { soleGoal().status == GoalStatus.PENDING }
+            val granted = soleGoal()
+            assertEquals(corrected.id, granted.fact.id)
+            assertEquals(corrected.revision + 1, granted.fact.revision)
+            assertEquals(revised, granted.fact.text)
+            assertNull(granted.benchmark)
+            assertEquals(0, fixture.provider.calls)
+            assertNull(fixture.provider.lastRequest)
+        }
+    }
+
     @Test fun openingAnExistingChatCourseEndsPrivateDictation() {
         val chat = "goal-chat"
         val title = "A stored outline"

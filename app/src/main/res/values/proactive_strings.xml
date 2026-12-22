@@ -42,6 +42,7 @@
     <string name="goal_why_stopped">Цель остановлена.</string>
     <string name="goal_why_dismissed">Цель убрана.</string>
     <string name="goal_why_failed">Не удалось подготовить урок.</string>
+    <string name="goal_why_changed">Запись изменилась. Нажмите «Изменить цель», чтобы подтвердить новую версию.</string>
     <string name="goal_continue">Продолжить урок</string>
     <string name="goal_completed_on">Урок пройден %1$s</string>
     <string name="goal_area">Обучение</string>

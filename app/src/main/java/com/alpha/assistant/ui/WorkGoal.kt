@@ -23,7 +23,8 @@ internal fun benchmarkWhy(view: GoalView): Int? = if (view.capability != GoalCap
     Text(stringResource(R.string.benchmark_ui_boundary), style = AlphaStyle.label)
     val plan = view.benchmark
     val ready = view.status == GoalStatus.READY
-    if (view.status == GoalStatus.BLOCKED || view.status == GoalStatus.FAILED || ready && plan == null) {
+    val retry = view.canResume && (view.status == GoalStatus.BLOCKED || view.status == GoalStatus.FAILED)
+    if (retry || ready && plan == null) {
         Text(stringResource(R.string.benchmark_ui_error), style = AlphaStyle.body)
         AlphaButton(onClick = {
             if (ready) desk.refresh(model, invalidate = true) else desk.act(model, view, GoalAction.RESUME)

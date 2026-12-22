@@ -444,7 +444,7 @@ internal class GoalDesk : ViewModel() {
     }
 
     fun act(model: ShellViewModel, view: GoalView, action: GoalAction, value: String = "", day: LocalDate? = null) {
-        if (action == GoalAction.RESUME && views.any { it.fact.id == view.fact.id && it.visitFile == VisitFileStatus.UNAVAILABLE }) return
+        if (action == GoalAction.RESUME && views.none { it.fact.id == view.fact.id && it.canResume }) return
         if (views.none { it.fact.id == view.fact.id && it.token == view.token && it.artifact == view.artifact }) return
         write(model, {
             if (action == GoalAction.LOG) log = null
@@ -546,6 +546,7 @@ internal fun GoalDesk.featured(): GoalView? {
 
 private fun why(view: GoalView): Int = when {
     view.status == GoalStatus.FAILED -> R.string.gp_why_retry
+    view.reconfirm -> R.string.goal_why_changed
     view.capability == GoalCapability.WEEKLY && view.status == GoalStatus.PENDING -> R.string.week_quiet
     view.capability == GoalCapability.WEEKLY && view.status == GoalStatus.READY -> R.string.week_ready
     view.capability == GoalCapability.WEEKLY && view.status == GoalStatus.BLOCKED -> R.string.week_blocked
@@ -560,7 +561,7 @@ private fun defaultGoalReason(view: GoalView) = when (view.status) {
         else -> R.string.goal_why_ready
     }
     GoalStatus.PENDING -> if (view.completedAt != null) R.string.goal_why_waiting else R.string.goal_why_pending
-    GoalStatus.BLOCKED -> R.string.goal_why_blocked
+    GoalStatus.BLOCKED -> if (view.canResume) R.string.goal_why_blocked else R.string.benchmark_ui_why_blocked
     GoalStatus.PAUSED -> R.string.goal_why_paused
     GoalStatus.DONE -> R.string.goal_why_done
     GoalStatus.STOPPED -> R.string.goal_why_stopped
@@ -837,8 +838,9 @@ internal fun GoalView.lessonButton() = when {
         val active = status != GoalStatus.DONE && status != GoalStatus.STOPPED && status != GoalStatus.DISMISSED
         val missingCourse = view.capability == GoalCapability.COURSE && status == GoalStatus.BLOCKED && view.course == null
         val actions = buildList {
+            // A blocked Work tracker already offers Resume as Try again.
             if (status == GoalStatus.PENDING || status == GoalStatus.READY) add(GoalAction.PAUSE to R.string.goal_pause)
-            else if (status != GoalStatus.DONE && !missingCourse && view.visitFile != VisitFileStatus.UNAVAILABLE) add(GoalAction.RESUME to R.string.goal_resume)
+            else if (view.canResume && !(work && status == GoalStatus.BLOCKED)) add(GoalAction.RESUME to R.string.goal_resume)
             if (active) add(GoalAction.STOP to R.string.goal_stop)
             if (active) add(GoalAction.LESS to if (view.less) R.string.goal_less_undo else R.string.goal_less)
             if (status == GoalStatus.READY && !view.less && view.preparedAt != null) add(

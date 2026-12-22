@@ -42,6 +42,7 @@
     <string name="goal_why_stopped">This goal is stopped.</string>
     <string name="goal_why_dismissed">This goal is dismissed.</string>
     <string name="goal_why_failed">The lesson preparation failed.</string>
+    <string name="goal_why_changed">The record changed. Use Edit goal to confirm its new version.</string>
     <string name="goal_continue">Resume lesson</string>
     <string name="goal_completed_on">Lesson completed on %1$s</string>
     <string name="goal_area">Learning</string>

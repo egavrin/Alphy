@@ -41,6 +41,7 @@ internal data class GoalView(
     val snoozedUntil: Long? = null,
     val selection: Set<WeekLink> = emptySet(), val week: GoalWeek? = null, val slot: LessonSlot? = null,
     val visitFile: VisitFileStatus = VisitFileStatus.NONE,
+    val canResume: Boolean = false, val reconfirm: Boolean = false,
 ) {
     override fun toString() = "GoalView($status)"
 }
@@ -438,7 +439,16 @@ private fun JSONObject.view(context: Context, fact: MemoryFact, current: Boolean
         week = if (ready && available && entries != null) WeekGoals.result(this) else null,
         slot = offer.takeIf { available && lesson != null },
         visitFile = if (!has("documentId")) VisitFileStatus.NONE
-            else if (file != null) VisitFileStatus.CURRENT else VisitFileStatus.UNAVAILABLE)
+            else if (file != null) VisitFileStatus.CURRENT else VisitFileStatus.UNAVAILABLE,
+        // Uses only the state already read for this view. Each mutation repeats its authority checks.
+        canResume = current && !ended(now) && when (status) {
+            PAUSED, STOPPED, DISMISSED, FAILED -> true
+            BLOCKED -> capability != WEEKLY
+            PENDING, READY, DONE -> false
+        },
+        // Edit goal can confirm the new words. Course and weekly reviews keep their own guidance.
+        reconfirm = status == BLOCKED && fact.revision != getLong("revision") && fact.granted(capability) &&
+            capability != COURSE && capability != WEEKLY && (capability != SLEEP || !ended(now)))
 }
 
 private fun MemoryStore.goalMap(): MyMap {
