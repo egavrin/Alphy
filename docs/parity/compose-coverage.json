@@ -5,12 +5,12 @@
   "scope": "Bounded native mappings, not complete Compose or reference parity. Device status requires the evidence record.",
   "source_sha256": {
     "app/src/main/java/com/alpha/assistant/tools/ToolUiCatalog.kt": "da26a0f42db5bd1ad5b2219657daa037e500f7dd98a735eb385814f4434aa9d2",
-    "app/src/main/java/com/alpha/assistant/tools/NativeToolUi.kt": "62eb5ed4be616703ac5a95a83574d0690e17c24c6dbe49606bf76aef390238a3",
+    "app/src/main/java/com/alpha/assistant/tools/NativeToolUi.kt": "68cd15f5542f33b1b3077de55efd18727d697c163879b4d02f2843053bb9267a",
     "app/src/main/java/com/alpha/assistant/tools/ArtifactProtocol.kt": "e0872fb381ef2585741614a9f2377598d0bc1cf552e29041c34389e03ae07ae7",
     "app/src/main/java/com/alpha/assistant/tools/GraphicsContract.kt": "8959ccd787b234f64a77a065610b9164301ec4f885a1976484ff35ad127d02fd",
     "app/src/main/java/com/alpha/assistant/capabilities/CapabilityContract.kt": "aaa34d681d71face2cec2e3d51dba057f80f29a284b731779396a8073eb4dfdf",
     "app/src/main/java/com/alpha/assistant/capabilities/MedicineCapabilities.kt": "636080844ae51f8a5806ca222f31d316c0711f9edc1077246bdee6cac98980f6",
-    "app/build.gradle.kts": "a430014f6ffbd50200b1fc1af7a13171e487f5caf5dc8da2b81bf0eb18b793e5"
+    "app/build.gradle.kts": "e756d5a3626df91e28e4385008f90711cfcc031dc58abc2a8dfe18e72e97abf9"
   },
   "catalog_types": [
     "actionChip",
