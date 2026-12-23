@@ -11,9 +11,10 @@ internal enum class ListenWay { NAME, ALWAYS }
 
 /**
  * «Кто слушает» (the telling plan of 2026-12-02, T1): the listener whose rules of telling each spoken explanation follows. [key] names its part
- * of the rules in kit/prompt.md, section "Telling listeners", and its walk in kit/src/form-base.js WALKS.
+ * of the rules in kit/prompt.md, section "Telling listeners", and its walk in kit/src/form-base.js WALKS. [ages] are the years of a child
+ * listener, for the age bands of the teaching notes of the Content Store (StoreCalls.notes).
  */
-internal enum class Listener(val key: String) { CHILD_4_6("child4"), CHILD_7_10("child7"), TEEN("teen"), ADULT("adult") }
+internal enum class Listener(val key: String, val ages: IntRange? = null) { CHILD_4_6("child4", 4..6), CHILD_7_10("child7", 7..10), TEEN("teen"), ADULT("adult") }
 
 /** The Silero speaker of «Голос ассистента»: «Женский» is XENIA, «Мужской» is EUGENE. */
 internal val LiveVoice.silero: SileroSpeaker get() = if (male) SileroSpeaker.EUGENE else SileroSpeaker.XENIA

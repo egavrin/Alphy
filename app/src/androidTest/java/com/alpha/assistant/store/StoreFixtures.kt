@@ -74,12 +74,12 @@ internal object StoreFixtures {
      * step of the arch waits for the state field of its picture, which no scene sets.
      */
     fun pack(ask: Boolean = false, links: Boolean = true, extra: Boolean = false, wait: Boolean = true, pictures: Boolean = false,
-        archWait: Boolean = false): String {
+        archWait: Boolean = false, teaching: Boolean = false): String {
         val arch = subject(ARCH, "Арочный мост", "Почему арка держит мост", 0.72, listOfNotNull(
             step("s1", ARCH_STEPS[0], listOf("c1"), ARCH_PICTURE),
             step("s2", ARCH_STEPS[1], listOf("c1", "c2"), ARCH_SIDE, ask = ask, wait = archWait),
             step("s9", "Лишний шаг.", listOf("c404"), null).takeIf { extra },
-            step("s3", ARCH_STEPS[2], listOf("c2"), null)))
+            step("s3", ARCH_STEPS[2], listOf("c2"), null))).also { if (teaching) it.put("teaching", JSONObject(ARCH_TEACHING)) }
         val cable = subject(CABLE, "Вантовый мост", "Как тросы держат мост", null, listOf(
             step("s1", CABLE_STEPS[0], listOf("c3"), CABLE_PICTURE), step("s2", CABLE_STEPS[1], listOf("c3"), null)))
         val deck = subject(DECK, "Настил моста", "Как балка держит груз", null, listOf(
@@ -172,6 +172,17 @@ internal object StoreFixtures {
     }.toString()
 
     val BRIDGES: String by lazy { pack() }
+
+    const val IDEA_4_6 = "Камни арки держатся друг за друга."
+    const val IDEA_7_10 = "Сила сжатия идёт по дуге к опорам."
+    const val ADULT_NOTE = "Покажите ребёнку настоящий арочный мост."
+    /** The teaching notes of the arch, which [pack] with teaching gives: two age bands, one mistake that sources contest, and a note for the adult. */
+    val ARCH_TEACHING = """{"goal_by_age":{"4-6":{"text":"Знает, что арка держит мост.","cards":[]},"7-10":{"text":"Объясняет, что арка работает на сжатие.","cards":["c2"]}},
+        "mistakes":[{"mistake":"Думает, что камни держит клей.","do":"Показать, как камни давят друг на друга.","contested":"Одна книга называет раствор, другая нет.","cards":["c1"]}],
+        "telling":{"note":"Сравнения придуманы для этого теста.",
+          "4-6":{"idea":"$IDEA_4_6","comparison_or_story":"Арка как друзья, что держатся за плечи.","game":"Построй арку из кубиков.","song_idea":"Песенка про камни.","questions":["Что держит арку?"],"cards":[]},
+          "7-10":{"idea":"$IDEA_7_10","comparison_or_story":"Арка как согнутая линейка между книгами.","game":"Нагрузи арку из картона.","song_idea":"Куплет про опоры.","questions":["Куда уходит груз?"],"cards":[]}},
+        "adult_note":[{"text":"$ADULT_NOTE","cards":[]}]}"""
 
     /** The animated SVG pictures of the test assets (store/): seven scenes of 3 s in a loop of 21 s, and a timer with a loop of 12 s. */
     val VECTORS = listOf("steps.svg", "timer.svg")

@@ -35,6 +35,7 @@ import com.alpha.assistant.voice.LiveProtocol.ACCEPT
 import com.alpha.assistant.voice.LiveProtocol.MARK
 import com.alpha.assistant.voice.LiveProtocol.USER_COMMAND
 import com.alpha.assistant.voice.LiveProtocol.USER_OFFER
+import com.alpha.assistant.voice.Listener
 import com.alpha.assistant.voice.VoiceSettings
 import com.alpha.assistant.voice.classified
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -121,7 +122,7 @@ class StoreRehearsalTest {
             val text = when {
                 request.systemInstructions.startsWith(StoreCalls.RETELL_MARK) -> {
                     retells += request
-                    val lines = request.turns.single().text.removePrefix("STEPS:\n").lines()
+                    val lines = request.turns.single().text.removePrefix("STEPS:\n").substringBefore("\nNOTES for steps").lines()
                     JSONObject().put("steps", JSONArray(lines.map { told(it.substringAfter(". ")) })).toString()
                 }
                 request.systemInstructions.startsWith(StoreCalls.ROUTE_MARK) -> { routes += request; answers.poll() ?: "{}" }
@@ -370,6 +371,39 @@ class StoreRehearsalTest {
             robot.waitUntil(10_000) { "d3" to MARK + told(ARCH_STEPS[1]) in socket.commentary() }
             assertEquals(2, talk.routed.size)
         }
+    }
+
+    /** A child of 4 to 6 gets the goal and the telling of its band and the mistakes of the teaching notes, and no note for the adult. */
+    @Test fun theTeachingNotesOfAChildGoToTheRetellCall() = notesReach(Listener.CHILD_4_6, StoreFixtures.IDEA_4_6, StoreFixtures.ADULT_NOTE)
+
+    /** An adult gets the mistakes and the note for the adult of the teaching notes, and no telling for a child. */
+    @Test fun theTeachingNotesOfAnAdultGoToTheRetellCall() = notesReach(Listener.ADULT, StoreFixtures.ADULT_NOTE, StoreFixtures.IDEA_4_6)
+
+    /**
+     * The teaching notes of a subject go to its retell call for the [listener] of «Кто слушает»: the user turn has [has] and not [hasNot],
+     * and each mistake with its disagreement of sources. The voice gets no text of the notes.
+     */
+    private fun notesReach(listener: Listener, has: String, hasNot: String) {
+        setAddress(store.base)
+        store.answer = { StoreFixtures.pack(teaching = true) }
+        val settings = VoiceSettings(fixture.context, fixture.voiceStore)
+        val before = settings.listener
+        settings.listener = listener
+        val talk = StoreTalk()
+        try {
+            shell.live(talk) { _, _, _ ->
+                voice.say(ARCH_QUESTION, "d1")
+                robot.waitUntil(20_000) { talk.retells.size == 1 }
+                val request = talk.retells.single()
+                val turn = request.turns.single().text
+                assertTrue(turn, turn.startsWith("STEPS:\n1. ${ARCH_STEPS[1]}\n2. ${ARCH_STEPS[2]}\nNOTES for steps 1 to 2:\n"))
+                assertTrue(turn, has in turn && hasNot !in turn && StoreFixtures.IDEA_7_10 !in turn)
+                assertTrue(turn, "Typical mistake: Думает, что камни держит клей. Do: Показать, как камни давят друг на друга. Sources disagree: Одна книга называет раствор, другая нет." in turn)
+                assertTrue(request.systemInstructions, "never text to read aloud" in request.systemInstructions)
+                robot.waitUntil(10_000) { MARK + ARCH_STEPS[0] in voice.said() }
+                assertFalse(voice.said().toString(), voice.said().any { has in it || "Typical mistake" in it })
+            }
+        } finally { settings.listener = before }
     }
 
     /** An animated SVG picture with scenes opens as the view of its step, and its frames change on the stage. */

@@ -62,6 +62,7 @@ Rules:
 - `step.cards` and `link.claim` name only checked cards, and each named card is in `cards`.
 - `step.show` is null or names a view of `views`; `action` is null or an action id of that view.
 - `step.ask` is null or `{"text": "…", "answer": "…", "card": "c3"}`.
+- `subject.teaching` is optional (added 2026-12-23): the teaching notes of the subject, `{"goal_by_age": {"4-6": {"text", "cards"}}, "mistakes": [{"mistake", "do", "contested", "cards"}], "telling": {"note", "4-6": {"idea", "comparison_or_story", "game", "song_idea", "questions", "cards"}}, "adult_note": [{"text", "cards"}]}`. Each part is optional, and an age band is `FROM-TO` in years. The notes are material for the retell call of the app and no text for the voice: a child listener gets the goal and the telling of each band that has one of its ages (the band with the same ages alone, when there is one) and the mistakes; a teen and an adult get the mistakes and the notes for the adult. `contested` goes as a disagreement of sources. Notes of another form are dropped, and the pack stays. The app does not check the `cards` of a notes part.
 - `step.wait` is true only when the view of the step has `waits` (the name of a field of the scene snapshot state that becomes true when the learner did the action).
 - `link.kind` is one of `inside`, `explains`, `feeds`, `needs`.
 - `view.kind` is `scene` or `picture`. A picture view has one file (`picture.webp`, `.png`, `.jpg`, or `.svg`) and no `scene`.

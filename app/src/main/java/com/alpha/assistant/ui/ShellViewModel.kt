@@ -874,6 +874,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         if (pack.subjects.isEmpty()) return no("no subject")
         val language = follow?.language?.takeIf { it.isNotEmpty() } ?: scriptLanguage(question)
         val telling = viewModelScope.async(Dispatchers.IO) { telling() }
+        // The teaching notes of the pack go to the retell calls for the ages of the listener: a teen and an adult have no ages.
+        val ages = voice.settings.listener.ages
         var calls = 0
         var faults = 0
         val routeMs = mutableListOf<Long>()
@@ -926,7 +928,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         listOf(2..firstEnd, firstEnd + 1..items.size).filterNot(IntRange::isEmpty).forEach { range ->
             viewModelScope.launch {
                 val at = android.os.SystemClock.elapsedRealtime()
-                val told = StoreCalls.retell(provider, key, range.map { items[it - 1].sentence }, telling.await(), language, request.session)
+                val told = StoreCalls.retell(provider, key, range.map { items[it - 1].sentence }, telling.await(), language, request.session,
+                    range.map { pack.subject(items[it - 1].subject)?.teaching?.let { notes -> StoreCalls.notes(notes, ages) }.orEmpty() })
                 val ms = android.os.SystemClock.elapsedRealtime() - at
                 walk.note { it.copy(retellMs = it.retellMs + ms, retold = it.retold || told != null) }
                 android.util.Log.i("AlphyStore", "retell ${range.first}..${range.last} in $ms ms ok=${told != null}")

@@ -18,7 +18,16 @@ import kotlinx.serialization.json.longOrNull
  * takes every id from the pack, and no id of a subject, a view, or a link is in its code.
  */
 internal data class StorePack(val subjects: List<Subject>, val cards: List<Card>, val links: List<Link>, val views: List<View>) {
-    data class Subject(val id: String, val title: String, val line: String, val score: Double?, val steps: List<Step>)
+    data class Subject(val id: String, val title: String, val line: String, val score: Double?, val steps: List<Step>, val teaching: Teaching? = null)
+    /**
+     * The teaching notes of a subject (store GUIDE.md "Teaching notes"): material for the model that tells the lesson, and no text for the voice.
+     * [goals] and [telling] are by age band `FROM-TO` in years. [tellingNote] says what of the telling is own writing. Each part is optional.
+     */
+    data class Teaching(val goals: Map<String, String>, val mistakes: List<Mistake>, val tellingNote: String?, val telling: Map<String, Telling>,
+        val adult: List<String>)
+    /** A typical mistake and what to [fix]. [contested] says how sources disagree about it. */
+    data class Mistake(val mistake: String, val fix: String, val contested: String?)
+    data class Telling(val idea: String?, val story: String?, val game: String?, val song: String?, val questions: List<String>)
     data class Step(val id: String, val idea: String, val text: String, val cards: List<String>, val show: Show?, val ask: Ask?, val wait: Boolean)
     data class Show(val view: String, val action: String?)
     data class Ask(val text: String, val answer: String, val card: String)
@@ -58,8 +67,24 @@ internal data class StorePack(val subjects: List<Subject>, val cards: List<Card>
 
         private fun subject(value: JsonElement): Subject = (value as JsonObject).let {
             Subject(it.text("id"), it.text("title"), it.text("line"), it.number("score"),
-                it.list("steps").map(::step))
+                it.list("steps").map(::step), teaching(it["teaching"]))
         }
+
+        /** The teaching notes of a subject, or null with no notes. Notes of another form give null too: they never fail the pack. */
+        private fun teaching(value: JsonElement?): Teaching? = try {
+            (value as? JsonObject)?.let { notes ->
+                val telling = notes.objectOrNull("telling")
+                Teaching(
+                    notes.objectOrNull("goal_by_age")?.mapValues { (_, goal) -> (goal as JsonObject).text("text") }.orEmpty(),
+                    notes.listOrEmpty("mistakes").map { (it as JsonObject).let { one -> Mistake(one.text("mistake"), one.text("do"), one.textOrNull("contested")) } },
+                    telling?.textOrNull("note"),
+                    telling?.filterKeys { it != "note" }?.mapValues { (_, band) -> (band as JsonObject).let { one ->
+                        Telling(one.textOrNull("idea"), one.textOrNull("comparison_or_story"), one.textOrNull("game"), one.textOrNull("song_idea"),
+                            one.listOrEmpty("questions").map { (it as JsonPrimitive).string() })
+                    } }.orEmpty(),
+                    notes.listOrEmpty("adult_note").map { (it as JsonObject).text("text") })
+            }
+        } catch (_: Exception) { null }
 
         private fun step(value: JsonElement): Step = (value as JsonObject).let { step ->
             Step(step.text("id"), step.text("idea"), step.text("text"), step.list("cards").map { (it as JsonPrimitive).string() },
