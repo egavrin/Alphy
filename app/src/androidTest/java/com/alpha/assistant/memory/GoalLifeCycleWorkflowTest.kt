@@ -89,10 +89,10 @@ class GoalLifeCycleWorkflowTest {
         return goal(goal, time)
     }
 
-    private fun fail(time: Long, failure: RunFailure, sent: Boolean = true) {
+    private fun fail(time: Long, failure: RunFailure, sent: Boolean = true, step: RunStep = RunStep.DECIDE) {
         val run = checkNotNull(reserve(time))
         if (sent) assertTrue(store.markSending(run))
-        store.failRun(run, failure, time)
+        store.failRun(run, failure, step, time)
     }
 
     private fun assertWaits(waits: Waits, goal: AgentGoal, time: Long) = goal(goal, time).let {
@@ -325,7 +325,7 @@ class GoalLifeCycleWorkflowTest {
             assertTrue(runCatching { store.completeRun(run, result, time) }.exceptionOrNull() is IllegalArgumentException)
             assertEquals(GoalState.PREPARING, goal(plain, time).state)
         }
-        store.failRun(run, RunFailure.INVALID, time)
+        store.failRun(run, RunFailure.INVALID, null, time)
         store.lessonEnded("bundle:ai.next_token", time)
         assertEquals("INVALID", store.runRecords().single().outcome)
         store.finishGoal(plain.fact.id, time)
@@ -346,6 +346,67 @@ class GoalLifeCycleWorkflowTest {
         // A tap starts a new occurrence.
         store.resumeGoal(plain.fact.id, now + 30 * day)
         finishRun(plain, now + 30 * day)
+    }
+
+    /** A new fact and the day before the date start each other goal. After a stop, only the person does. */
+    @Test fun aStoppedGoalWaitsForThePerson() {
+        val visit = start("Prepare for a checkup", HEALTH, today.plusDays(10))
+        val time = now + hour
+        val run = checkNotNull(reserve(time))
+        assertTrue(store.markSending(run))
+        assertTrue(store.stopRun(visit.fact.id, time))
+        assertEquals(RunFailure.STOPPED, goal(visit, time).fault?.kind)
+        assertWaits(Waits.RETRY, visit, time)
+        fact("Sleeps badly after coffee", HEALTH, time)
+        assertNull(store.nextRunDelay(time + day))
+        val eve = at(today.plusDays(9), 9)
+        assertNull(store.nextRunDelay(eve))
+        assertNull(reserve(eve))
+        // The end of a pause is not the word to repeat.
+        store.pauseGoal(visit.fact.id, eve)
+        store.resumeGoal(visit.fact.id, eve)
+        assertNull(store.nextRunDelay(eve))
+        assertWaits(Waits.RETRY, visit, eve)
+        store.resumeGoal(visit.fact.id, eve)
+        assertEquals(0L, store.nextRunDelay(eve))
+        assertNull(goal(visit, eve).fault)
+        // New words about the goal also start it.
+        assertTrue(store.markSending(checkNotNull(reserve(eve))))
+        assertTrue(store.stopRun(visit.fact.id, eve))
+        store.changeGoal(visit.fact.id, "Prepare for the checkup in spring", null, null, null, eve)
+        finishRun(visit, eve + 2 * minute)
+    }
+
+    @Test fun aFailureKeepsItsKindAndStepAfterReopen() {
+        val plain = start("Learn Spanish")
+        val time = now + hour
+        fail(time, RunFailure.UNKNOWN, step = RunStep.BUILD)
+        reopenStore()
+        assertEquals(RunFault(RunFailure.UNKNOWN, RunStep.BUILD), goal(plain, time).fault)
+        store.resumeGoal(plain.fact.id, time)
+        assertNull(finishRun(plain, time).fault)
+    }
+
+    @Test fun aFailureOfAnOlderVersionStaysReadable() {
+        val plain = start("Learn Spanish")
+        val time = now + hour
+        fail(time, RunFailure.UNKNOWN, step = RunStep.BUILD)
+        store.transaction {
+            val label = "agent-goal:${plain.fact.id}"
+            val state = db.rawQuery("SELECT payload FROM memory_agent_goals WHERE id=?", arrayOf(plain.fact.id)).use {
+                check(it.moveToFirst())
+                JSONObject(keys.open(label, it.getBlob(0)).decodeToString())
+            }
+            for (key in listOf("kind", "step")) assertNotNull(state.getJSONObject("failure").remove(key))
+            db.update("memory_agent_goals", ContentValues().apply { put("payload", keys.seal(label, state.toString().toByteArray())) },
+                "id=?", arrayOf(plain.fact.id))
+        }
+        assertNull(goal(plain, time).fault)
+        assertWaits(Waits.RETRY, plain, time)
+        reopenStore()
+        assertNull(goal(plain, time).fault)
+        store.resumeGoal(plain.fact.id, time)
+        finishRun(plain, time)
     }
 
     @Test fun lostAgreementPausesAndANewOneContinues() {
@@ -429,7 +490,7 @@ class GoalLifeCycleWorkflowTest {
         val run = checkNotNull(reserve(time))
         assertTrue(store.markSending(run))
         assertFalse(store.markSending(run))
-        store.failRun(run, RunFailure.UNKNOWN, time)
+        store.failRun(run, RunFailure.UNKNOWN, null, time)
         assertWaits(Waits.RETRY, plain, time)
         assertFalse(store.markSending(run))
         assertFalse(store.completeRun(run, result(), time))
@@ -445,6 +506,7 @@ class GoalLifeCycleWorkflowTest {
         assertTrue(store.markSending(run))
         reopenStore()
         assertEquals(Waits.RETRY, goal(plain, time).waits)
+        assertEquals("Nobody knows the step of a lost process.", RunFault(RunFailure.UNKNOWN, null), goal(plain, time).fault)
         assertNull(reserve(time + day))
         assertFalse(store.markSending(run))
         assertFalse(store.completeRun(run, result(), time))
@@ -504,7 +566,7 @@ class GoalLifeCycleWorkflowTest {
             val run = checkNotNull(reserve(late))
             assertTrue(store.markSending(run))
             // An unknown outcome also counts.
-            if (it % 2 == 0) assertTrue(store.completeRun(run, result(), late)) else store.failRun(run, RunFailure.UNKNOWN, late)
+            if (it % 2 == 0) assertTrue(store.completeRun(run, result(), late)) else store.failRun(run, RunFailure.UNKNOWN, null, late)
             run.goal.fact.id
         }
         assertEquals(listOf(near, far).map { it.fact.id } + plain.take(18).map { it.fact.id }, order)
@@ -568,7 +630,7 @@ class GoalLifeCycleWorkflowTest {
         assertTrue(store.markSending(run))
         store.delete(sent.fact.id, sent.fact.revision)
         assertFalse(store.completeRun(run, result(), now + hour))
-        store.failRun(run, RunFailure.UNKNOWN, now + hour)
+        store.failRun(run, RunFailure.UNKNOWN, null, now + hour)
         assertTrue(store.agentGoals(now + hour).isEmpty())
         assertEquals(1, store.runRecords().size)
     }

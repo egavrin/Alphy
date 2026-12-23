@@ -389,6 +389,8 @@ internal class GoalDesk : ViewModel() {
         when {
             composer != null -> if (composer?.busy != true) cancelCapture(model)
             study != null -> study = null
+            // The list behind a page is of the first ledger. A goal from the talk is not in it.
+            agent != null -> hide(model)
             selected != null -> {
                 selected = null
                 log = null
@@ -445,6 +447,8 @@ internal class GoalDesk : ViewModel() {
     /** One change of a goal from the talk. The background work and the notices follow it. */
     fun change(model: ShellViewModel, done: () -> Unit = {}, end: () -> Unit = {}, block: MemoryStore.(now: Long) -> Unit) =
         write(model, done, end) { block(System.currentTimeMillis()); plan() }
+
+    fun stop(model: ShellViewModel, id: String) = change(model) { stopRun(id, it) }
 
     fun less(model: ShellViewModel, id: String) =
         change(model, { note = R.string.goalwork_less_done }) { changeGoal(id, null, null, null, true, it) }
@@ -778,7 +782,7 @@ internal fun GoalView.lessonButton() = when {
     if (!desk.shows(model)) return
     val area = model.memoryPage.area.takeUnless { workspace }
     val items = desk.library(workspace, area)
-    if (workspace) ReadyResults(model, desk) else AgentLibrary(model, desk, area)
+    if (workspace) WorkList(model, desk) else AgentLibrary(model, desk, area)
     if (items.isEmpty()) return
     val mixed = items.any { it.capability.area != MemoryArea.LEARNING }
     AlphaCard(Modifier.fillMaxWidth(), onClick = { desk.show(model, null, prepared = workspace, domain = area) }) {

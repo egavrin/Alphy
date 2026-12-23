@@ -233,18 +233,35 @@ Do not use these keys: ${DENIED_KEYS.joinToString(", ")}. A span has no url, and
     suspend fun execute(store: MemoryStore, provider: ChatProvider, key: String, lessons: List<LessonChoice>, now: () -> Long): Boolean {
         val at = now()
         val run = store.reserveRun(at) ?: return false
+        return AgentRuns.track(run) { attempt(store, run, provider, key, lessons, now) } ?: false
+    }
+
+    private suspend fun attempt(
+        store: MemoryStore, run: Reservation, provider: ChatProvider, key: String, lessons: List<LessonChoice>, now: () -> Long,
+    ): Boolean {
+        var step = RunStep.RECORDS
+        fun begin(next: RunStep) {
+            step = next
+            AgentRuns.report(run.occurrence, next)
+        }
         // Null: the provider did not reach the last check, so nothing left the phone.
         var permitted: Boolean? = null
         fun fail(failure: RunFailure, reason: String): Boolean {
             Log.w("AlphyAgent", "run ended: $failure $reason")
             // A refused send already closed the run.
-            if (permitted != false) store.failRun(run, failure, now())
+            if (permitted != false) store.failRun(run, failure, step, now())
             return false
         }
         val answer = try {
             val language = store.app.resources.configuration.locales[0].toLanguageTag()
-            val call = call(run, lessons, language, Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())) {
-                store.markSending(run).also { permitted = it }
+            val call = call(run, lessons, language, Instant.ofEpochMilli(run.at).atZone(ZoneId.systemDefault())) {
+                store.markSending(run).also {
+                    permitted = it
+                    if (it) {
+                        begin(RunStep.DECIDE)
+                        AgentRuns.report(run.occurrence, requests = 1)
+                    }
+                }
             }
             stoppable { provider.single(key, call, it) }
         } catch (stop: CancellationException) {
@@ -261,7 +278,11 @@ Do not use these keys: ${DENIED_KEYS.joinToString(", ")}. A span has no url, and
         var generator: OneAttempt? = null
         return try {
             val parsed = parse(answer, run, lessons)
-            val app = parsed.app?.let { brief -> build(store, run, OneAttempt(provider).also { generator = it }, key, parsed.result, brief) }
+            val app = parsed.app?.let { brief ->
+                begin(RunStep.BUILD)
+                build(store, run, OneAttempt(provider).also { generator = it }, key, parsed.result, brief)
+            }
+            begin(RunStep.SAVE)
             store.completeRun(run, parsed.result, now()) { if (app != null) store.openTools().use { it.saveOwnerTool(app) } }
         } catch (stop: CancellationException) {
             fail(RunFailure.UNKNOWN, "stopped")
@@ -281,7 +302,11 @@ Do not use these keys: ${DENIED_KEYS.joinToString(", ")}. A span has no url, and
         val account = run.recipient.provider
         val planned = GenerationSettings(store.app).planStep(account, AiModels(store.app).chat(account))
         val made = stoppable { session ->
-            session.beforeHttp = { if (!store.countRequest(run)) throw CloudFailure("cancelled", "The background request is not permitted now.") }
+            var requests = 1
+            session.beforeHttp = {
+                if (!store.countRequest(run)) throw CloudFailure("cancelled", "The background request is not permitted now.")
+                AgentRuns.report(run.occurrence, requests = ++requests)
+            }
             // The one repeat of a lost request is for a person who waits.
             session.claimGenerationTransportRetry()
             ToolGenerationService(provider, SandboxClient(store.app)).generate(key, brief, null, emptyList(), session, result.id,

@@ -153,4 +153,34 @@
         <item quantity="one">Prepared from %1$d record.</item>
         <item quantity="other">Prepared from %1$d records.</item>
     </plurals>
+    <string name="goalwork_list">Alphy\'s work</string>
+    <string name="goalwork_state_failed">Failed</string>
+    <string name="goalwork_state_stopped">Stopped</string>
+    <string name="goalwork_started">started at %1$s</string>
+    <string name="goalwork_records_now">Choosing the records</string>
+    <string name="goalwork_records_done">Chose the records</string>
+    <string name="goalwork_decide_now">Deciding what helps</string>
+    <string name="goalwork_decide_done">Decided what helps</string>
+    <string name="goalwork_decide_next">Decide what helps</string>
+    <string name="goalwork_build_now">Building the mini-app</string>
+    <string name="goalwork_build_done">Built the mini-app</string>
+    <string name="goalwork_build_next">Build a mini-app if it is necessary</string>
+    <string name="goalwork_save_now">Checking and saving</string>
+    <string name="goalwork_save_next">Check and save</string>
+    <string name="goalwork_step_done">done</string>
+    <string name="goalwork_step_now">in progress</string>
+    <string name="goalwork_step_next">not started yet</string>
+    <string name="goalwork_can_close">You can close the app.</string>
+    <string name="goalwork_fault_unknown">The connection was lost</string>
+    <string name="goalwork_fault_not_sent">No connection</string>
+    <string name="goalwork_fault_sent">The request may have been sent, so Alphy does not repeat it by itself.</string>
+    <string name="goalwork_no_repeat">Alphy does not repeat it by itself.</string>
+    <string name="goalwork_repeats">Alphy tries again by itself: %1$s.</string>
+    <string name="goalwork_stopped_note">Alphy does not start again by itself. A request that was already sent can still cost money.</string>
+    <string name="goalwork_retry_paid">A new attempt makes new paid requests.</string>
+    <plurals name="goalwork_requests">
+        <item quantity="one">Sent %1$d request to %2$s.</item>
+        <item quantity="other">Sent %1$d requests to %2$s.</item>
+    </plurals>
+    <string name="work_notice">Preparing the result</string>
 </resources>

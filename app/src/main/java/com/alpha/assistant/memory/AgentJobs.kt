@@ -1,11 +1,18 @@
 package com.alpha.assistant.memory
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.job.JobInfo
+import android.app.job.JobParameters
 import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.ConnectivityManager
+import com.alpha.assistant.R
 import com.alpha.assistant.cloud.AgentRun
 import com.alpha.assistant.cloud.AiModels
 import com.alpha.assistant.cloud.AiProvider
@@ -19,6 +26,9 @@ import com.alpha.assistant.store.StoreAddress
 import com.alpha.assistant.voice.VoiceSettings
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -27,6 +37,8 @@ import kotlinx.coroutines.withContext
 internal object AgentJobs {
     private const val OWNER_DATABASE = "alpha-memory.db"
     private const val MAX_LESSONS = 60
+    private const val CHANNEL = "alphy-work"
+    const val NOTICE = 7201
     /** A plan for a slot stops a job that runs in it, so each kind of work has two slots. [MemoryJobService] counts retries by the ID alone,
      * so these IDs differ from the IDs of [MemoryJobs]. */
     private val RUNS = listOf(11, 12)
@@ -66,17 +78,18 @@ internal object AgentJobs {
         synchronized(planLock) { if (prefs.goalsOn) place(context, READS, delay) }
     }
 
-    internal suspend fun execute(context: Context, slot: Int): Unit = withContext(Dispatchers.IO) {
+    /** [show] puts the notice of the present step on the job. */
+    internal suspend fun execute(context: Context, slot: Int, show: (Notification) -> Unit): Unit = withContext(Dispatchers.IO) {
         if (!context.getDatabasePath(OWNER_DATABASE).exists()) return@withContext
         turn.withLock {
             synchronized(planLock) { running = slot }
             try {
-                if (slot in READS) readOpenTurns(context, System.currentTimeMillis()) else run(context)
+                if (slot in READS) readOpenTurns(context, System.currentTimeMillis()) else run(context, show)
             } finally { synchronized(planLock) { running = null } }
         }
     }
 
-    private suspend fun run(context: Context) = MemoryStore(context).use { store ->
+    private suspend fun run(context: Context, show: (Notification) -> Unit) = MemoryStore(context).use { store ->
         val now = System::currentTimeMillis
         if (store.nextRunDelay(now()) != 0L) return@use MemoryJobs.reschedule(store)
         val keys = SecureKeyStore(context)
@@ -84,10 +97,36 @@ internal object AgentJobs {
         val key = keys.cloudKey(context)
         try {
             if (context.getSystemService(ConnectivityManager::class.java).activeNetwork == null)
-                store.reserveRun(now())?.let { store.failRun(it, RunFailure.NOT_SENT, now()) }
-            else AgentRun.execute(store, CloudChatProvider(keys, AiModels(context), SecureKeyStore.exa(context), endpoints(context)),
-                key, lessons(store), now)
+                store.reserveRun(now())?.let { store.failRun(it, RunFailure.NOT_SENT, null, now()) }
+            else coroutineScope {
+                val steps = launch { AgentRuns.current.filterNotNull().collect { run -> notice(store, run)?.let(show) } }
+                AgentRun.execute(store, CloudChatProvider(keys, AiModels(context), SecureKeyStore.exa(context), endpoints(context)),
+                    key, lessons(store), now)
+                steps.cancel()
+            }
         } finally { MemoryJobs.reschedule(store) }
+    }
+
+    /** It names no goal, and its intents have only opaque values. Null: the owner permits no notices, and the run continues without one. */
+    private fun notice(store: MemoryStore, run: RunProgress): Notification? {
+        val context = store.app
+        if (!store.preferences.getBoolean("reminders", false) || !MemoryJobs.noticesAllowed(context, CHANNEL)) return null
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL, context.getString(R.string.goalwork_list), NotificationManager.IMPORTANCE_LOW)
+                .apply { lockscreenVisibility = Notification.VISIBILITY_SECRET })
+        val stop = PendingIntent.getBroadcast(context, NOTICE, Intent(context, AgentStopReceiver::class.java)
+            .putExtra(AgentStopReceiver.OCCURRENCE, run.occurrence), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val steps = RunStep.entries.size
+        return Notification.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_alpha).setVisibility(Notification.VISIBILITY_SECRET).setLocalOnly(true)
+            .setOngoing(true).setOnlyAlertOnce(true)
+            .setContentTitle(context.getString(R.string.work_notice))
+            .setContentText(context.getString(R.string.goal_step, run.step.ordinal + 1, steps))
+            // The middle of the present step, as in the list of the app.
+            .setProgress(2 * steps, 2 * run.step.ordinal + 1, false)
+            .setContentIntent(MemoryJobs.openIntent(context, NOTICE, store.transaction { keys.goalToken(run.goal, run.occurrence) }))
+            .addAction(Notification.Action.Builder(null, context.getString(R.string.agent_stop), stop).build())
+            .build()
     }
 
     /** The lessons that this phone can open. A lesson of the map comes from the store when it starts. */
@@ -114,5 +153,7 @@ internal object AgentJobs {
 }
 
 class AgentJobService : MemoryJobService() {
-    override suspend fun execute(slot: Int, last: Boolean) = AgentJobs.execute(applicationContext, slot)
+    override suspend fun execute(params: JobParameters, last: Boolean) = AgentJobs.execute(applicationContext, params.jobId) {
+        setNotification(params, AgentJobs.NOTICE, it, JOB_END_NOTIFICATION_POLICY_REMOVE)
+    }
 }

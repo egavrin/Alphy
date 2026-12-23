@@ -15,6 +15,7 @@ import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.data.Conversation
 import com.alpha.assistant.data.Message
 import com.alpha.assistant.memory.*
+import com.alpha.assistant.tools.TextRecord
 import com.alpha.assistant.tools.ToolStore
 import com.alpha.assistant.voice.FakeLiveAudio
 import com.alpha.assistant.voice.FakeLiveTransport
@@ -46,6 +47,8 @@ class TalkCardsLookTest {
     private var keeper: MemoryStore? = null
 
     @After fun remove() {
+        TextRecord.on = false
+        TextRecord.clear()
         keeper?.close()
         fixture.removeWithMemory()
     }
@@ -133,8 +136,8 @@ class TalkCardsLookTest {
                 goals["question"] = brief
                 goals["ready"] = ready(visit)
                 goals["next"] = goal("Следить за графиком смен", MemoryArea.WORK).also {
-                    val done = complete(it, result(ResultKind.SCREEN, "Смены на неделю", "График изменился во вторник."))
-                    store.openResult(it.fact.id, checkNotNull(done.result).id, System.currentTimeMillis())
+                    complete(it, result(ResultKind.SCREEN, "Смены на неделю", "График изменился во вторник."))
+                    open(it)
                 }
                 goals["waiting"] = goal("Собрать документы на вычет", MemoryArea.FINANCES).also { fail(it, RunFailure.NOT_SENT) }
                 goals["finished"] = goal("Записать маму к стоматологу", MemoryArea.PEOPLE).also { store.finishGoal(it.fact.id, System.currentTimeMillis()) }
@@ -217,8 +220,70 @@ class TalkCardsLookTest {
             // A narrow window has the goal under its result.
             repeat(2) { if (robot.find(robot.text(R.string.res_workspace)) == null) { robot.back(); robot.awaitFrames(30) } }
             robot.click(robot.text(R.string.res_workspace))
-            robot.waitFor(robot.text(R.string.visit_prepared))
-            picture(scenario, file("app-$language-workspace"), "ready_results")
+            robot.waitFor(robot.text(R.string.goalwork_list))
+            picture(scenario, file("app-$language-workspace"), "work_list")
+        }
+    }
+
+    @Test fun theWorkInRussian() = work("ru-RU", listOf("Следить за сном четырнадцать дней и каждое утро записывать, во сколько я лёг, сколько раз проснулся и что пил вечером",
+        "Чекап", "Какие лекарства вы принимаете?", "Расчёт отпуска", "Сравнить два варианта работы", "План повторения на две недели", "Записать маму к стоматологу"))
+
+    @Test fun theWorkInEnglish() = work("en-US", listOf("Follow my sleep for fourteen days and write down each morning when I went to bed, how many times I woke up, and what I drank",
+        "Checkup", "Which medicines do you take?", "Holiday budget", "Compare two job offers", "Revision plan for two weeks", "Book a dentist for my mother"))
+
+    /** The list of the work and the page of a goal: while it runs, after a failure, and after a stop. «Остановить» works in each variant. */
+    private fun work(locale: String, texts: List<String>) {
+        lateinit var running: AgentGoal
+        lateinit var failed: AgentGoal
+        var seeded = false
+        val language = locale.substringBefore('-')
+        // The list names its cut of a long title only while the record is on.
+        TextRecord.on = true
+        install()
+        inEachVariant(listOf(1f, 1.5f, 2f), locale) { scenario, model, file ->
+            val store = keeper ?: keeper()
+            val seed = GoalSeed(store, checkNotNull(model.memoryPage.recipient))
+            if (!seeded) seed.run {
+                seeded = true
+                agree(*personalAreas.toTypedArray())
+                complete(goal(texts[1], MemoryArea.ME, LocalDate.now().plusDays(24)), result(ResultKind.QUESTION, "Synthetic", question = texts[2]))
+                complete(goal("Synthetic budget", MemoryArea.FINANCES), result(ResultKind.SCREEN, texts[3]))
+                failed = goal(texts[4], MemoryArea.WORK).also { fail(it, RunFailure.UNKNOWN, RunStep.BUILD) }
+                goal("Synthetic exam", MemoryArea.LEARNING).also { complete(it, result(ResultKind.SCREEN, texts[5])); open(it) }
+                fail(goal(texts[6], MemoryArea.PEOPLE), RunFailure.NOT_SENT, RunStep.DECIDE)
+                repeat(3) { record("Synthetic night $it", MemoryArea.HEALTH) }
+                // The goal with a date is always the next one, also when the goal without a network is due again.
+                running = goal(texts[0], MemoryArea.HEALTH, LocalDate.now().plusDays(14))
+            }
+            val again = seed.now(running).fault != null
+            if (again) store.resumeGoal(running.fact.id, System.currentTimeMillis())
+            fun list(name: String, state: Int) {
+                robot.waitUntil { robot.composedTextIn(scenario, "work_list", robot.text(state)) }
+                picture(scenario, file("work-$language-$name"), "work_list", whole = true)
+            }
+            seed.run {
+                fun page(name: String, goal: AgentGoal) {
+                    open(scenario, model, goal)
+                    picture(scenario, file("work-$language-$name"), "agent_goal", whole = true)
+                }
+                fun run(block: () -> Unit) = if (again) running(running, RunStep.BUILD, 2, System.currentTimeMillis()) { block() }
+                    else running(running, RunStep.BUILD, 2) { block() }
+                run {
+                    scenario.onActivity { desk(it).refresh(model) }
+                    robot.click(robot.text(R.string.res_workspace))
+                    list("list", R.string.agent_stop)
+                    page("running", running)
+                    val stop = robot.text(R.string.agent_stop)
+                    robot.reveal(stop, forward = null)
+                    robot.click(stop)
+                    robot.waitUntil { robot.composedText(scenario, robot.text(R.string.goalwork_stopped_note)) }
+                }
+                assertEquals(RunFault(RunFailure.STOPPED, RunStep.BUILD), now(running).fault)
+                page("stopped", running)
+                page("failed", failed)
+                robot.back()
+                list("list-stopped", R.string.goalwork_state_stopped)
+            }
         }
     }
 

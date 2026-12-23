@@ -7,13 +7,16 @@ import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,18 +33,22 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alpha.assistant.R
 import com.alpha.assistant.automations.AutomationRuntime
 import com.alpha.assistant.memory.*
 import com.alpha.assistant.tools.ArtifactCard
+import com.alpha.assistant.tools.LISTED_TITLE_CUT
 import com.alpha.assistant.tools.MiniAppActionDialogs
 import com.alpha.assistant.tools.MiniAppActions
 import com.alpha.assistant.tools.ToolContent
+import com.alpha.assistant.tools.designedCut
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
@@ -71,15 +78,30 @@ private const val STORE_LESSON = "store:"
 private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentTimeMillis()) = waits == Waits.NETWORK ||
     offline && state == GoalState.ACTIVE && (wakeAt ?: Long.MAX_VALUE) <= now
 
+private val AgentGoal.asks get() = afterDate && state == GoalState.NEXT || waits == Waits.ANSWER
+
+/** The last run failed or was stopped, and no other reason stops the goal now. */
+private val AgentGoal.failed get() = waits == Waits.RETRY || fault != null && waits == null && !afterDate &&
+    state != GoalState.PREPARING && state != GoalState.PAUSED && state != GoalState.FINISHED
+
+/** The progress of the open run of [goal]. */
+@Composable private fun runOf(goal: AgentGoal): RunProgress? {
+    val run by AgentRuns.current.collectAsStateWithLifecycle()
+    return run?.takeIf { goal.state == GoalState.PREPARING && it.occurrence == goal.occurrence }
+}
+
 /** [fresh]: the result was new when the owner came to this page. */
 @Composable private fun GoalChips(goal: AgentGoal, noNetwork: Boolean, fresh: Boolean = false, kept: Boolean = false) {
     val tones = AlphaStyle.colors(isSystemInDarkTheme())
-    val asks = goal.afterDate && goal.state == GoalState.NEXT || goal.waits == Waits.ANSWER
+    val asks = goal.asks
     val ready = goal.state == GoalState.READY || kept && asks || fresh && goal.state == GoalState.NEXT
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (asks) GoalChip(stringResource(R.string.goalwork_state_answer), tones.warning)
         if (ready) GoalChip(stringResource(R.string.goalwork_state_ready), tones.success)
-        if (!asks && !ready) GoalChip(stringResource(if (noNetwork) R.string.goalwork_state_network else when (goal.state) {
+        if (!asks && !ready) if (goal.failed && !noNetwork) {
+            if (goal.fault?.kind == RunFailure.STOPPED) GoalChip(stringResource(R.string.goalwork_state_stopped), null)
+            else GoalChip(stringResource(R.string.goalwork_state_failed), AlphaTone(tones.error, tones.errorSoft, tones.onErrorSoft))
+        } else GoalChip(stringResource(if (noNetwork) R.string.goalwork_state_network else when (goal.state) {
             GoalState.ACTIVE -> R.string.goalwork_state_active
             GoalState.WAITING -> R.string.goalwork_state_waiting
             GoalState.PREPARING -> R.string.goalwork_state_preparing
@@ -87,7 +109,7 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
             GoalState.NEXT -> R.string.goalwork_state_next
             GoalState.FINISHED -> R.string.goalwork_state_finished
             GoalState.PAUSED -> R.string.goalwork_state_paused
-        }), null)
+        }), if (goal.state == GoalState.PREPARING) AlphaTone(tones.accent, tones.accentSoft, tones.accent) else null)
     }
 }
 
@@ -114,6 +136,77 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
         GoalState.READY, GoalState.WAITING -> null
     }
 }?.let { stringResource(it) }
+
+/** Null: only the general text of a failure is true. */
+private val RunFault.title get() = when (kind) {
+    RunFailure.UNKNOWN -> if (step == null) null else R.string.goalwork_fault_unknown
+    RunFailure.INVALID -> R.string.run_invalid
+    RunFailure.NOT_SENT -> R.string.goalwork_fault_not_sent
+    RunFailure.STOPPED -> R.string.goalwork_state_stopped
+}
+
+/** What Alphy does after the failure of [goal]. */
+@Composable private fun afterFault(goal: AgentGoal): String {
+    val again = goal.wakeAt.takeIf { goal.waits == null && goal.fault?.kind != RunFailure.STOPPED }
+    return if (again == null) stringResource(R.string.goalwork_no_repeat) else stringResource(R.string.goalwork_repeats, whenText(again))
+}
+
+@Composable private fun factsText(count: Int, area: MemoryArea?) = when {
+    count == 0 -> stringResource(R.string.goalwork_used_none)
+    area == null -> pluralStringResource(R.plurals.goalwork_facts, count, count)
+    else -> pluralStringResource(R.plurals.goalwork_records, count, count, areaOf(area))
+}
+
+private enum class StepState(val label: Int) { DONE(R.string.goalwork_step_done), NOW(R.string.goalwork_step_now), NEXT(R.string.goalwork_step_next), FAILED(R.string.goalwork_state_failed), STOPPED(R.string.goalwork_state_stopped) }
+
+private fun RunStep.title(state: StepState) = when (this) {
+    RunStep.RECORDS -> if (state == StepState.DONE) R.string.goalwork_records_done else R.string.goalwork_records_now
+    RunStep.DECIDE -> when (state) { StepState.DONE -> R.string.goalwork_decide_done; StepState.NEXT -> R.string.goalwork_decide_next; else -> R.string.goalwork_decide_now }
+    RunStep.BUILD -> when (state) { StepState.DONE -> R.string.goalwork_build_done; StepState.NEXT -> R.string.goalwork_build_next; else -> R.string.goalwork_build_now }
+    RunStep.SAVE -> if (state == StepState.NEXT) R.string.goalwork_save_next else R.string.goalwork_save_now
+}
+
+@Composable private fun StepRow(state: StepState, title: String, detail: String?) {
+    val colors = MaterialTheme.colorScheme
+    val label = stringResource(state.label)
+    val row = Modifier.fillMaxWidth().then(if (state != StepState.DONE && state != StepState.NEXT) PoliteLiveRegion else Modifier)
+    Row(row.semantics(mergeDescendants = true) { if (state <= StepState.NEXT) stateDescription = label }, Arrangement.spacedBy(12.dp)) {
+        val mark = Modifier.size(22.dp)
+        when (state) {
+            StepState.DONE -> AlphaIcon(Glyph.Check, mark, color = AlphaStyle.colors(isSystemInDarkTheme()).success.ink)
+            StepState.NOW -> CircularProgressIndicator(mark.padding(1.dp), strokeWidth = 2.dp, trackColor = colors.outlineVariant)
+            StepState.NEXT -> Box(mark.padding(1.dp).border(2.dp, colors.outlineVariant, AlphaStyle.pill))
+            StepState.FAILED -> AlphaIcon(Glyph.Close, mark, color = colors.error)
+            // The owner stopped it, so it is no error.
+            StepState.STOPPED -> AlphaIcon(Glyph.Close, mark, color = colors.onSurfaceVariant)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, color = if (state == StepState.NEXT) colors.onSurfaceVariant else colors.onSurface, style = AlphaStyle.label)
+            if (detail != null) Muted(detail)
+        }
+    }
+}
+
+/** The steps of a run to its present step [at], or to its [fault]. [built]: the run made requests for a mini-app. */
+@Composable private fun RunSteps(goal: AgentGoal, at: RunStep?, facts: Int?, built: Boolean, fault: RunFault? = null) =
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+        for (step in RunStep.entries) {
+            // No one knows the later steps of a failed run. A result with no mini-app has no build step.
+            if (fault != null && (at == null || step >= at) || step == RunStep.BUILD && at == RunStep.SAVE && !built) continue
+            val state = if (at == null || step > at) StepState.NEXT else if (step == at) StepState.NOW else StepState.DONE
+            StepRow(state, stringResource(step.title(state)), when {
+                step == RunStep.RECORDS && facts != null -> factsText(facts, goal.areas.singleOrNull())
+                step == RunStep.DECIDE && built -> stringResource(R.string.run_app)
+                else -> null
+            })
+        }
+        val title = fault?.title
+        if (fault != null && title != null) StepRow(if (fault.kind == RunFailure.STOPPED) StepState.STOPPED else StepState.FAILED, stringResource(title), when (fault.kind) {
+            RunFailure.UNKNOWN -> stringResource(R.string.goalwork_fault_sent)
+            RunFailure.STOPPED -> stringResource(R.string.goalwork_stopped_note)
+            else -> afterFault(goal)
+        })
+    }
 
 @Composable private fun HeadBar(model: ShellViewModel, desk: GoalDesk, edit: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -158,11 +251,7 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
             val facts = page?.sources.orEmpty()
             val one = facts.map { it.details.area }.distinct().singleOrNull()
             Column {
-                FactRow(Glyph.Notebook, stringResource(R.string.goalwork_used), when {
-                    facts.isEmpty() -> stringResource(R.string.goalwork_used_none)
-                    one == null -> pluralStringResource(R.plurals.goalwork_facts, facts.size, facts.size)
-                    else -> pluralStringResource(R.plurals.goalwork_records, facts.size, facts.size, areaOf(one))
-                }, if (facts.isEmpty()) null else ({ shown = !shown }))
+                FactRow(Glyph.Notebook, stringResource(R.string.goalwork_used), factsText(facts.size, one), if (facts.isEmpty()) null else ({ shown = !shown }))
                 if (shown) facts.forEach { Muted(it.text, Modifier.padding(start = 34.dp, bottom = 8.dp)) }
             }
         }
@@ -201,6 +290,7 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
             RunFailure.NOT_SENT.name -> R.string.run_not_sent
             RunFailure.UNKNOWN.name -> R.string.run_unknown
             RunFailure.INVALID.name -> R.string.run_invalid
+            RunFailure.STOPPED.name -> R.string.goalwork_state_stopped
             "OLD" -> R.string.run_old
             else -> R.string.run_sent
         })).filter { it.isNotEmpty() }.joinToString(" · "))
@@ -292,6 +382,10 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
         now = maxOf(wake, System.currentTimeMillis())
     }
     val noNetwork = goal.needsNetwork(offline, now)
+    val run = runOf(goal)
+    val provider = model.memoryPage.recipient?.provider?.displayName ?: stringResource(R.string.goalwork_service)
+    // The ledger counts each request, and the page shows the same number under its records of the runs.
+    LaunchedEffect(run?.requests) { if (run != null) desk.refresh(model) }
     // On a wide window, one card has the whole goal, and its sections have no cards of their own.
     @Composable fun Section(content: @Composable ColumnScope.() -> Unit) {
         if (wide) Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { Line(); content() }
@@ -316,17 +410,31 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
             Muted(goalDetail(goal))
             GoalNotice(desk)
             // On a wide window the result opens beside the goal, so the page does not say yet that the owner saw it.
-            stateText(goal, noNetwork)?.takeUnless { fresh && goal.state == GoalState.NEXT }?.let { text -> Text(text, Modifier.then(PoliteLiveRegion), style = AlphaStyle.body) }
+            if (run != null) Section {
+                RunSteps(goal, run.step, run.facts, built = run.step == RunStep.BUILD || run.requests > 1)
+                Line()
+                val sent = if (run.requests == 0) null else pluralStringResource(R.plurals.goalwork_requests, run.requests, run.requests, provider)
+                Muted(listOfNotNull(stringResource(R.string.goalwork_can_close), sent).joinToString(" "))
+                SecondChoice(stringResource(R.string.agent_stop), Modifier.fillMaxWidth(), enabled) { desk.stop(model, id) }
+            } else if (goal.failed && !noNetwork) Section {
+                val fault = goal.fault?.takeIf { it.title != null }
+                // Only a run that sent something has a record.
+                val facts = page?.runs?.firstOrNull()?.takeIf { it.outcome == fault?.kind?.name }?.facts
+                if (fault == null) Text(stringResource(R.string.goalwork_wait_retry), PoliteLiveRegion, style = AlphaStyle.body)
+                else RunSteps(goal, fault.step, facts, built = fault.step == RunStep.BUILD, fault)
+                if (goal.waits == Waits.RETRY) {
+                    AlphaButton({ desk.change(model) { resumeGoal(id, it) } }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled) {
+                        Text(stringResource(R.string.goalwork_retry))
+                    }
+                    Muted(stringResource(R.string.goalwork_retry_paid), Modifier.fillMaxWidth(), TextAlign.Center)
+                }
+            } else stateText(goal, noNetwork)?.takeUnless { fresh && goal.state == GoalState.NEXT }?.let { text -> Text(text, Modifier.then(PoliteLiveRegion), style = AlphaStyle.body) }
             if (goal.state == GoalState.PAUSED && !goal.pausedByUser)
                 GoalAgreement(model, desk, goal.fact) { }
-            else if (goal.pausedByUser && goal.state == GoalState.PAUSED || goal.waits == Waits.RETRY || goal.state == GoalState.FINISHED)
+            else if (goal.pausedByUser && goal.state == GoalState.PAUSED || goal.state == GoalState.FINISHED)
                 AlphaButton({ desk.change(model) { now -> if (goal.state == GoalState.FINISHED) reopenGoal(id, now) else resumeGoal(id, now) } },
                     Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled) {
-                    Text(stringResource(when (goal.state) {
-                        GoalState.FINISHED -> R.string.goalwork_reopen
-                        GoalState.PAUSED -> R.string.goal_resume
-                        else -> R.string.goalwork_retry
-                    }))
+                    Text(stringResource(if (goal.state == GoalState.FINISHED) R.string.goalwork_reopen else R.string.goal_resume))
                 }
             val question = when {
                 goal.state == GoalState.FINISHED || goal.state == GoalState.PAUSED -> null
@@ -347,7 +455,7 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
             NoticeSettings(model, goal) { Section(it) }
             Section {
                 if (!wide) Text(stringResource(R.string.goalwork_ahead), color = MaterialTheme.colorScheme.onSurfaceVariant, style = AlphaStyle.label)
-                Ahead(goal, page, model.memoryPage.recipient?.provider?.displayName ?: stringResource(R.string.goalwork_service), wide, now)
+                Ahead(goal, page, provider, wide, now)
             }
             val old = page?.old
             if (kept.isNotEmpty() || old != null) Section {
@@ -525,6 +633,9 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
     DeleteRecordDialog(model.memoryPage, if (apps) stringResource(R.string.goalwork_apps_stay) else null)
 }
 
+@Composable private fun askedText(goal: AgentGoal) =
+    if (goal.afterDate) goal.result?.afterDate ?: stringResource(R.string.goalwork_after) else goal.result?.question ?: goal.fact.text
+
 /** The goal from the talk that needs the owner now, in the Assistant. */
 @Composable internal fun WaitingCard(model: ShellViewModel, desk: GoalDesk, goal: AgentGoal) {
     val result = goal.result
@@ -532,8 +643,7 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
     TalkCard {
         GoalChips(goal, noNetwork = false)
         CardHeading(if (ready) Glyph.File else Glyph.Chat,
-            if (ready) checkNotNull(result).title else if (goal.afterDate) result?.afterDate ?: stringResource(R.string.goalwork_after)
-                else result?.question ?: goal.fact.text,
+            if (ready) checkNotNull(result).title else askedText(goal),
             if (ready) stringResource(R.string.goalwork_ready, whenText(checkNotNull(result).madeAt)) else goal.fact.text)
         AlphaButton({ desk.showAgent(model, goal.fact.id, result = ready) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(if (ready) R.string.goalwork_open else R.string.goalwork_answer_open))
@@ -541,31 +651,74 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
     }
 }
 
-/** One goal in a list: its [chips], a title, and a detail. */
-@Composable private fun ListedGoal(title: String, detail: String, open: () -> Unit, chips: @Composable () -> Unit) =
+/** One goal in a list: its [chips], a title, a detail, and [more]. */
+@Composable private fun ListedGoal(title: String, detail: String, open: () -> Unit, more: @Composable ColumnScope.() -> Unit = {}, chips: @Composable () -> Unit) =
     AlphaCard(Modifier.fillMaxWidth(), onClick = open) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
             chips()
-            Text(title, style = AlphaStyle.heading, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(title, Modifier.designedCut(LISTED_TITLE_CUT), style = AlphaStyle.heading, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Muted(detail)
+            more()
         }
     }
 
-/** The results of the goals from the talk in Workspace, the newest first. A question waits in the Assistant. */
-@Composable internal fun ReadyResults(model: ShellViewModel, desk: GoalDesk) {
-    val goals = desk.agents.filter { it.state != GoalState.FINISHED && it.result != null && it.result.kind != ResultKind.QUESTION }
-        .sortedByDescending { it.result?.madeAt }
+/** The groups of [WorkList] in their order. */
+private enum class Work { RUNS, ASKS, NEW, FAILED, OPENED }
+
+/** Null: the list has nothing to say about this goal. */
+private fun AgentGoal.work(offline: Boolean): Work? {
+    val made = result != null && result.kind != ResultKind.QUESTION
+    return when {
+        state == GoalState.FINISHED -> null
+        state == GoalState.PREPARING -> Work.RUNS
+        asks -> Work.ASKS
+        made && !opened -> Work.NEW
+        needsNetwork(offline) || waits == Waits.LIMIT -> Work.RUNS
+        failed -> Work.FAILED
+        made -> Work.OPENED
+        else -> null
+    }
+}
+
+/** The goals that [WorkList] shows. In one group, the newest result is first. */
+internal fun workOrder(goals: List<AgentGoal>, offline: Boolean): List<AgentGoal> = goals.filter { it.work(offline) != null }
+    .sortedWith(compareBy({ it.work(offline) }, { it.state != GoalState.PREPARING }, { -(it.result?.madeAt ?: 0) }))
+
+@Composable private fun WorkCard(model: ShellViewModel, desk: GoalDesk, goal: AgentGoal, work: Work?, offline: Boolean) {
+    val run = runOf(goal)
+    val result = goal.result.takeIf { work == Work.NEW || work == Work.OPENED }
+    val noNetwork = goal.needsNetwork(offline)
+    val area = stringResource(goal.fact.details.area.label)
+    val fault = goal.fault?.title
+    val detail = when {
+        result != null -> "$area · ${whenText(result.madeAt)}"
+        run != null -> "$area · " + stringResource(R.string.goalwork_started, talkTime(Instant.ofEpochMilli(run.startedAt).atZone(ZoneId.systemDefault()).toLocalTime()))
+        work == Work.ASKS -> listOfNotNull(goal.fact.text, goal.day?.let { talkDay(it) }).joinToString(" · ")
+        work == Work.FAILED && goal.fault?.kind == RunFailure.STOPPED -> goalDetail(goal)
+        work == Work.FAILED && fault != null -> "${stringResource(fault)}. ${afterFault(goal)}"
+        else -> stateText(goal, noNetwork) ?: goalDetail(goal)
+    }
+    ListedGoal(result?.title ?: if (work == Work.ASKS) askedText(goal) else goal.fact.text, detail, { desk.showAgent(model, goal.fact.id, result != null) }, more = {
+        if (run != null) {
+            // The middle of the present step: the bar counts steps, and the last one is not done yet.
+            LinearProgressIndicator(progress = { (run.step.ordinal + 0.5f) / RunStep.entries.size }, modifier = Modifier.fillMaxWidth())
+            Muted(stringResource(R.string.goal_step, run.step.ordinal + 1, RunStep.entries.size) + " · " + stringResource(run.step.title(StepState.NOW)))
+            TextButton({ desk.stop(model, goal.fact.id) }, Modifier.align(Alignment.End), !desk.busy) { Text(stringResource(R.string.agent_stop)) }
+        }
+    }) { if (work != Work.OPENED) GoalChips(goal, noNetwork) }
+}
+
+/** The work of Alphy on the goals from the talk, in Workspace. Only the results that the owner opened fold. */
+@Composable internal fun WorkList(model: ShellViewModel, desk: GoalDesk) {
+    val offline = rememberOffline()
+    val goals = workOrder(desk.agents, offline)
     if (goals.isEmpty()) return
     var all by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().testTag("ready_results"), Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.visit_prepared), Modifier.semantics { heading() }, style = AlphaStyle.heading)
-        for (goal in if (all) goals else goals.take(3)) key(goal.fact.id) {
-            val result = checkNotNull(goal.result)
-            ListedGoal(result.title, goal.fact.text, { desk.showAgent(model, goal.fact.id, result = true) }) {
-                if (!goal.opened) GoalChips(goal, noNetwork = false)
-            }
-        }
-        if (!all && goals.size > 3) TextButton({ all = true }) { Text(stringResource(R.string.suggest_more)) }
+    val folded = if (all) emptyList() else goals.filter { it.work(offline) == Work.OPENED }.drop(3)
+    Column(Modifier.fillMaxWidth().testTag("work_list"), Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.goalwork_list), Modifier.semantics { heading() }, style = AlphaStyle.readingSection)
+        for (goal in goals - folded.toSet()) key(goal.fact.id) { WorkCard(model, desk, goal, goal.work(offline), offline) }
+        if (folded.isNotEmpty()) TextButton({ all = true }) { Text(stringResource(R.string.suggest_more)) }
     }
 }
 

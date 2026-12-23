@@ -2,7 +2,7 @@
 # Checks on an emulator that the job of a goal makes one request and saves its result while the app has no process.
 #
 #   job_check.sh build DIR             builds the app with its own application ID and copies both APKs to DIR
-#   job_check.sh run SERIAL DIR CASE   CASE: online, offline, forced, stopped, inside, budget, defects, or killed
+#   job_check.sh run SERIAL DIR CASE   CASE: online, offline, forced, stopped, inside, budget, defects, progress, or killed
 #
 # online   the due goal gets one request and a saved result, and nothing follows
 # offline  Android holds the due job with no network; one request follows when the network returns
@@ -12,10 +12,12 @@
 # budget   the person leaves the app, Android ends its process, and the job builds a mini-app. The person opens it in the Assistant,
 #          changes a value, and finds the same app again with no network, in the Assistant and in Workspace
 # defects  the same path with another goal, which gets another app
+# progress the job shows its step in a silent notice with no text of the goal. A tap on its "Stop" ends the request, and the next goal runs.
+#          With the notices off in the app, and then in Android, the run ends as usual with no notice
 # killed   the control: after a force stop, nothing is sent before the next open
 #
-# budget and defects get scripted answers of the model, so they prove the path and not the quality of an answer.
-# With EVIDENCE=DIR they save pictures, a recording, and the timeline there.
+# budget, defects, and progress get scripted answers of the model, so they prove the path and not the quality of an answer.
+# With EVIDENCE=DIR budget and defects save pictures, a recording, and the timeline there, and progress saves a picture of its notice.
 # The app gets synthetic data only, and the provider is loopback.py on this computer. The isolated app is removed at the end.
 # After a build, the outputs in app/build are the isolated app: build the normal APKs again before you install them.
 set -euo pipefail
@@ -67,6 +69,7 @@ phase() {
 }
 requests() { [ -f "$WORK/requests.jsonl" ] && wc -l < "$WORK/requests.jsonl" | tr -d ' ' || echo 0; }
 exactly() { [ "$(requests)" = "$1" ] || fail "$(requests) requests, expected $1: $2"; echo "ok: $1 requests, $2"; }
+# Android releases delayed jobs only once in 30 seconds, so a job can start 30 seconds after its time.
 await_request() { for ((i = 0; i < $1; i++)); do [ "$(requests)" -lt "${2:-1}" ] || return 0; sleep 1; done; fail "no request in $1 seconds"; }
 now() { device shell date +%s%3N | tr -d '\r'; }
 mark() { echo "$(now) $*" | tee -a "$WORK/timeline"; }
@@ -76,9 +79,12 @@ open_app() { device shell am start -W -n $ID/com.alpha.assistant.MainActivity > 
 # Android ends the process of an app that nobody sees. This is no force stop.
 leave_app() {
   device shell input keyevent HOME
-  sleep 2
-  device shell am kill $ID
-  sleep 1
+  # Android does not end the process while the app leaves the screen.
+  for ((i = 0; i < 15; i++)); do
+    sleep 1
+    device shell am kill $ID
+    [ -n "$(device shell pidof $ID | tr -d '\r')" ] || break
+  done
   no_process
   mark "Home, then the process ended"
 }
@@ -86,6 +92,8 @@ no_process() { [ -z "$(device shell pidof $ID | tr -d '\r')" ] || fail "the app 
 # The only slot of a run that is planned now.
 slot() { for id in 11 12; do device shell cmd jobscheduler get-job-state -n alphy.private-agent $ID $id 2>&1 | grep -qE 'pending|waiting|active' && { echo $id; return; }; done; fail "no planned job"; }
 wake() { local id; id=$(slot); device shell cmd jobscheduler run -f -n alphy.private-agent $ID "$id"; }
+# The progress notice of the job has the number 7201.
+notices() { device shell cmd notification list | grep -c "|$ID|7201|" || true; }
 airplane() {
   device shell cmd connectivity airplane-mode "$1"
   for ((i = 0; i < 40; i++)); do
@@ -98,19 +106,30 @@ airplane() {
 case $CASE in
   budget) PLAN=agent-memory-budget GOAL="Compare the candidate solutions with the memory budget" ;;
   defects) PLAN=agent-missed-defects GOAL="Разобраться, почему модель пропускает дефекты" ;;
+  progress) PLAN=agent-memory-budget GOAL="Compare the candidate solutions with the memory budget" ;;
   *) PLAN= GOAL= ;;
 esac
-python3 - "$WORK/answers.json" "$([ "$CASE" = stopped ] && echo 60 || echo 0)" \
+# The seconds before each answer. The answers after the scripted ones are screens.
+case $CASE in
+  stopped) HOLDS=60 ;;
+  progress) HOLDS="0 60 0 10 10" ;;
+  *) HOLDS=0 ;;
+esac
+python3 - "$WORK/answers.json" "$HOLDS" \
   "${PLAN:+$ROOT/app/src/androidTest/assets/appfile/$PLAN.plan}" "$GOAL" <<'PY'
 import json, sys
 answer = {"result": "screen", "title": "Prepared in the background", "why": "It fits the goal.", "sources": [],
           "ui": {"type": "column", "children": [{"type": "checkbox", "text": "Ten new words", "bind": "words", "action": "words"}]},
           "fields": {"words": "boolean"}, "state": {"words": False}, "app": None, "lesson": None, "question": None,
           "next": {"kind": "ask", "text": "Did it help?"}, "afterDate": None, "urgent": False}
-texts = [json.dumps(answer)]
+holds = [float(hold) for hold in sys.argv[2].split()]
+screen = json.dumps(answer)
+texts = [screen]
 if sys.argv[3]:
     answer.update(result="app", title=sys.argv[4], app="A synthetic brief: " + sys.argv[4], ui=None, fields=None, state=None)
     texts = [json.dumps(answer), open(sys.argv[3], encoding="utf-8").read()]
+texts += [screen] * (len(holds) - len(texts))
+holds += holds[-1:] * (len(texts) - len(holds))
 events = lambda text: [
     {"type": "response.output_item.added", "output_index": 0, "item": {"type": "message", "role": "assistant", "content": []}},
     {"type": "response.content_part.added", "output_index": 0, "content_index": 0, "part": {"type": "output_text", "text": ""}},
@@ -118,7 +137,7 @@ events = lambda text: [
     {"type": "response.completed", "response": {"status": "completed"}},
 ]
 body = lambda text: "".join(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n" for event in events(text))
-json.dump([{"headers": {"Content-Type": "text/event-stream"}, "body": body(text), "hold": float(sys.argv[2])} for text in texts], open(sys.argv[1], "w"))
+json.dump([{"headers": {"Content-Type": "text/event-stream"}, "body": body(text), "hold": hold} for text, hold in zip(texts, holds)], open(sys.argv[1], "w"))
 PY
 python3 "$ROOT/tools/proactive/loopback.py" --script "$WORK/answers.json" --requests "$WORK/requests.jsonl" > "$WORK/address" &
 SERVER=$!
@@ -128,19 +147,21 @@ PORT=${ADDRESS##*:}
 device reverse "tcp:$PORT" "tcp:$PORT" > /dev/null
 device install -r -t "$APKS/app.apk" > /dev/null
 device install -r -t "$APKS/test.apk" > /dev/null
+# The script reads and taps English texts, also on a device with another language.
+device shell cmd locale set-app-locales $ID --locales en-US
 echo "case $CASE on $SERIAL, revision $(git -C "$ROOT" rev-parse --short HEAD) with local changes: $(git -C "$ROOT" status --porcelain -- app tools | wc -l | tr -d ' ')"
 
 if [ "$CASE" = inside ]; then
   for name in aPlanDuringARunKeepsIt theLaterReaderMakesAGoalFromAnOpenTurn aTemporaryChatKeepsThePlan theSwitchStopsTheRunAndEachPlan anUnreadableKeyLeavesTheGoal; do phase "$name"; done
   exit 0
 fi
-case $CASE in online|offline|forced|stopped|budget|defects|killed) ;; *) usage ;; esac
+case $CASE in online|offline|forced|stopped|budget|defects|progress|killed) ;; *) usage ;; esac
 airplane disable
 if [ -n "$PLAN" ]; then
   [ -z "${EVIDENCE:-}" ] || mkdir -p "$EVIDENCE"
   device shell pm grant $ID android.permission.POST_NOTIFICATIONS
   device shell "run-as $ID sh -c 'mkdir -p files && cat > files/qa-goal'" <<< "$GOAL"
-  phase stageGoalThenExit "$ADDRESS" -e wait 45 -e area WORK
+  phase stageGoalThenExit "$ADDRESS" -e wait 45 -e area WORK $([ "$CASE" = progress ] && echo "-e notices true -e next LEARNING")
 else
   phase stageGoalThenExit "$ADDRESS"
 fi
@@ -193,8 +214,41 @@ case $CASE in
     no_process
     exactly 0 "after the force stop, when the goal is due"
     open_app
-    await_request 30
+    await_request 60
     echo "ok: the next open plans the goal that is due, and Android starts its job" ;;
+  progress)
+    await_request 120 2
+    for ((i = 0; i < 10; i++)); do [ "$(notices)" = 1 ] && break; sleep 1; done
+    [ "$(notices)" = 1 ] || fail "$(notices) progress notices"
+    device shell dumpsys notification --noredact > "$WORK/notices"
+    if grep -qF "$GOAL" "$WORK/notices"; then fail "a notice has the text of the goal"; fi
+    grep -F "pkg=$ID" -A 60 "$WORK/notices" > "$WORK/notice"
+    for part in "channel=alphy-work" "Preparing the result" "Step 3 of 4" '"Stop"' "vis=SECRET"; do grep -qF -- "$part" "$WORK/notice" || fail "the notice has no $part"; done
+    echo "ok: one silent notice with step 3 of 4 and no text of the goal"
+    device shell cmd statusbar expand-notifications
+    screen wait "Preparing the result"
+    picture notice
+    screen tap Stop
+    device shell cmd statusbar collapse
+    await_request 60 3
+    sleep 5
+    exactly 3 "the next goal ran after the stop"
+    [ "$(notices)" = 0 ] || fail "the notice stays after the job"
+    for id in 11 12; do if device shell cmd jobscheduler get-job-state -n alphy.private-agent $ID $id 2>&1 | grep -q active; then fail "the job runs"; fi; done
+    echo "ok: the notice went away with its job"
+    phase theNoticeStoppedOnlyItsRun
+    expected=3
+    for off in app android; do
+      [ $off = app ] || device shell pm revoke $ID android.permission.POST_NOTIFICATIONS
+      phase stageGoalThenExit "$ADDRESS" -e notices $([ $off = app ] && echo false || echo true)
+      expected=$((expected + 1))
+      await_request 120 $expected
+      for ((i = 0; i < 5; i++)); do [ "$(notices)" = 0 ] || fail "a notice with the notices off in $off"; sleep 1; done
+      echo "ok: no notice during the run with the notices off in $off"
+      sleep 12
+      exactly $expected "after the run with the notices off in $off"
+      phase resultWasSavedBeforeTheOpen
+    done ;;
   budget|defects)
     device logcat -b events -c
     open_app

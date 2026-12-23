@@ -5,6 +5,11 @@ import com.alpha.assistant.sandbox.SandboxClient
 import com.alpha.assistant.tools.ToolRecord
 import com.alpha.assistant.tools.appfile.AppFileCompiler
 import com.alpha.assistant.tools.appfile.plan
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
 import java.time.LocalTime
@@ -30,7 +35,17 @@ internal class GoalSeed(val store: MemoryStore, val account: MemoryRecipient) {
         check(store.completeRun(reserve(goal, at), result, at))
         return now(goal)
     }
-    fun fail(goal: AgentGoal, failure: RunFailure, at: Long = run) = store.failRun(reserve(goal, at), failure, at)
+    fun fail(goal: AgentGoal, failure: RunFailure, step: RunStep? = null, at: Long = run) = store.failRun(reserve(goal, at), failure, step, at)
+    fun open(goal: AgentGoal) = store.openResult(goal.fact.id, checkNotNull(now(goal).result).id, System.currentTimeMillis())
+
+    /** The run of [goal] stays at [step] during [block], with no provider. A stop ends it, as it ends a run with a request. */
+    fun <T> running(goal: AgentGoal, step: RunStep, requests: Int, at: Long = run, block: (Reservation) -> T): T {
+        val open = reserve(goal, at)
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        scope.launch { AgentRuns.track(open) { awaitCancellation() } }
+        AgentRuns.report(open.occurrence, step, requests)
+        try { return block(open) } finally { scope.cancel() }
+    }
 
     /** Completes [goal] with the mini-app of a [plan] of the test files. */
     fun app(goal: AgentGoal, title: String, plan: String): AgentResult {

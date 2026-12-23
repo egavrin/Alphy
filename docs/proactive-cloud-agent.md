@@ -20,6 +20,7 @@ A screen that opens never starts a request. When a request fails, the app shows 
 | 5a. Build | `cloud/AgentRun.kt`, `tools/ToolGenerationService.kt` | Only for a mini-app. The generator of the chat builds the app from the brief, in the same job. The agreement, the facts, and the limits are checked before each request. |
 | 6. Save | `cloud/AgentRun.kt`, `memory/AgentGoals.kt` | The phone checks the complete answer again and saves it only if no permitted fact, agreement, or account changed. A mini-app is saved in this same step. |
 | 7. Tell | `memory/Attention.kt`, `memory/MemoryJobs.kt` | A notice has no private text. Three offers in a day are the limit. A time that the person said, and an urgent health sign, do not use this limit. An exact alarm brings the named time if Android permits it. Without this permission the reminder can be late, and the page of the goal says so. |
+| 7a. Show the work | `memory/AgentRuns.kt`, `ui/AgentGoalUi.kt`, `memory/AgentStopReceiver.kt` | The page of the goal, the list "Alphy's work" in Workspace, and a silent notice show the real step of the open run. The step lives in the memory of the process, because the ledger repairs a run of a lost process. The notice follows the switch for notices and the permission of Android. |
 | 8. Continue | `memory/AgentGoals.kt` | Each goal has a next step, or a visible reason why it waits. The next request gets the entries of the person in the earlier result, the values of a mini-app, and each question of a lesson that was answered wrong. |
 
 ## What the agent controls
@@ -53,6 +54,9 @@ The agent chooses a mini-app when the values of the person must change what the 
 | No network, or a failure before the connection | Not sent. The goal waits for the network. |
 | Error status, refusal, or an answer that the host refuses | Invalid. One more attempt after 30 minutes. |
 | Lost connection or a stopped job after the start of the transfer, also during the build of a mini-app | Unknown. No automatic repetition. The page of the goal offers "Try again". |
+| The person presses "Stop" | Stopped. The ledger closes the run first, and then the request ends. A result that is already saved stays. Only "Try again" or new words of the person about the goal start it again. |
+
+The ledger keeps the kind of the last failure and its step, so the page names them after a restart. A failure with no known step has the general text.
 
 The key of the provider stays in `SecureKeyStore`. The job reads it at the start of the run, before it reserves the goal.
 
@@ -63,7 +67,7 @@ The key of the provider stays in `SecureKeyStore`. The job reads it at the start
 | `cloud.TalkReaderProtocolTest`, `ui.TalkReaderWorkflowTest`, `memory.TalkAdmissionWorkflowTest` | The request of the reader and each decision of the phone |
 | `ui.SentenceToWorkJourneyTest`, `ui.GoalPageWorkflowTest`, `ui.OpenResultJourneyTest`, `ui.TalkCardsLookTest` | The path from a sentence to an opened result, the page of a goal, the notice, and pictures of each screen |
 | `cloud.AgentRunWorkflowTest`, `memory.GoalLifeCycleWorkflowTest`, `memory.AreaAgreementWorkflowTest` | The request body, refused answers, no double request, and the life of a goal |
-| `tools/proactive/job_check.sh` | Android starts the job with no process of the app, with and without a network. The cases `budget` and `defects` do the complete path of a mini-app: leave, the end of the process, the job, open, change, and open again with no network. The case `killed` is the control with a force stop |
+| `tools/proactive/job_check.sh` | Android starts the job with no process of the app, with and without a network. The cases `budget` and `defects` do the complete path of a mini-app: leave, the end of the process, the job, open, change, and open again with no network. The case `progress` reads the silent notice of the job, stops the run from it, and does a run with the notices off. The case `killed` is the control with a force stop |
 | `memory.MemoryScheduleDeviceTest` | A real alarm of Android brings a reminder at its named time |
 | `cloud.LiveTalkReaderCheckTest`, `cloud.LiveAgentRunCheckTest`, `cloud.LiveHealthCheckTest`, `ui.LiveSpokenGoalTest` | Paid checks of the real model with synthetic data, also with recorded speech in both voice engines and with one real job of Android. `tools/compose_acceptance/run.py live-check` starts them. `LiveAgentRunCheckTest#apps` runs only the two goals that need a mini-app, with 20 requests at most. |
 

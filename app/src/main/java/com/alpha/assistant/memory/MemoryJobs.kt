@@ -174,10 +174,10 @@ internal object MemoryJobs {
         }
     }
 
-    internal fun noticesAllowed(context: Context): Boolean {
+    internal fun noticesAllowed(context: Context, channel: String = CHANNEL): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java)
         return context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED &&
-            manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+            manager.areNotificationsEnabled() && manager.getNotificationChannel(channel)?.importance != NotificationManager.IMPORTANCE_NONE
     }
 
     /** An exact alarm delivers a reminder at its named time. Without the permission of Android, this alarm can be late, as a job can. */
@@ -237,16 +237,18 @@ internal object MemoryJobs {
         else if (!deliver) scheduler(context).cancel(REMIND)
     }
 
+    /** Android keeps one intent for each [request], so two notices need two numbers. */
+    internal fun openIntent(context: Context, request: Int, token: String): PendingIntent = PendingIntent.getActivity(context, request,
+        Intent(context, MainActivity::class.java).setAction(OPEN_RESULT).putExtra(TOKEN, token), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
     /** The text names no goal, and the intent has only the token of the most important item. */
     private fun post(context: Context, manager: NotificationManager, items: List<Due>) {
         if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.vault_reminders),
             NotificationManager.IMPORTANCE_DEFAULT).apply { lockscreenVisibility = Notification.VISIBILITY_SECRET })
-        val open = PendingIntent.getActivity(context, NOTICE, Intent(context, MainActivity::class.java).setAction(OPEN_RESULT)
-            .putExtra(TOKEN, items.first().token), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notice = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_alpha).setVisibility(Notification.VISIBILITY_SECRET)
-            .setAutoCancel(true).setLocalOnly(true).setContentIntent(open)
+            .setAutoCancel(true).setLocalOnly(true).setContentIntent(openIntent(context, NOTICE, items.first().token))
         when {
             items.first().kind == NoticeKind.URGENT -> notice.setContentTitle(context.getString(R.string.notice_urgent))
             items.any { it.kind != NoticeKind.REMINDER } -> notice.setContentTitle(context.getString(R.string.notice_ready))
@@ -256,17 +258,17 @@ internal object MemoryJobs {
     }
 }
 
-/** The alarm of a reminder with a named time. */
-class MemoryAlarmReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        val pending = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
-            try { MemoryJobs.execute(context.applicationContext, MemoryJobs.REMIND) }
-            // A job of the same time follows and has its own retries.
-            catch (_: Exception) { }
-            finally { pending.finish() }
-        }
+/** Does [work] after the return of onReceive. A failure ends only this work. */
+internal fun BroadcastReceiver.inBackground(work: suspend () -> Unit) {
+    val pending = goAsync()
+    CoroutineScope(Dispatchers.IO).launch {
+        try { work() } catch (_: Exception) { } finally { pending.finish() }
     }
+}
+
+/** The alarm of a reminder with a named time. A job of the same time follows and has its own retries. */
+class MemoryAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = inBackground { MemoryJobs.execute(context.applicationContext, MemoryJobs.REMIND) }
 }
 
 open class MemoryJobService : JobService() {
@@ -274,7 +276,7 @@ open class MemoryJobService : JobService() {
     private val active = mutableMapOf<Int, Job>()
 
     /** [last]: earlier retries of this slot make this run the last one. */
-    internal open suspend fun execute(slot: Int, last: Boolean) = MemoryJobs.execute(applicationContext, slot, last)
+    internal open suspend fun execute(params: JobParameters, last: Boolean) = MemoryJobs.execute(applicationContext, params.jobId, last)
 
     /** Persist the retry budget across service restarts. A new explicit save can always schedule fresh work. */
     private fun retry(params: JobParameters, success: Boolean = false): Boolean {
@@ -300,7 +302,7 @@ open class MemoryJobService : JobService() {
         active[params.jobId] = scope.launch {
             var needsRetry = false
             try {
-                execute(params.jobId, last)
+                execute(params, last)
                 retry(params, success = true)
             } catch (cancel: CancellationException) {
                 throw cancel

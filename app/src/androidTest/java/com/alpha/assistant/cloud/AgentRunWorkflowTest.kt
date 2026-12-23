@@ -10,20 +10,27 @@ import com.alpha.assistant.tools.ToolUiCatalog
 import com.alpha.assistant.tools.appfile.plan
 import com.alpha.assistant.tools.sameToolJson
 import java.io.File
+import java.io.IOException
 import java.io.OutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -625,6 +632,123 @@ class AgentRunWorkflowTest {
         assertEquals(Waits.NETWORK, goal(plain).waits)
         assertEquals(0, store.runRecords().size)
         answers(screen()).use { server -> assertTrue(server.execute(later + 15 * minute)) }
+    }
+
+    /** Each report of a run, in its order. The collector works in the thread of the report, so it misses none. */
+    private fun reports(block: () -> Unit): List<RunProgress> {
+        val seen = CopyOnWriteArrayList<RunProgress>()
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        scope.launch { AgentRuns.current.filterNotNull().collect { seen += it } }
+        try { block() } finally { scope.cancel() }
+        return seen
+    }
+
+    @Test fun aMiniAppReportsItsRealSteps() = answers(app(BUDGET), plan("agent-memory-budget")).use { server ->
+        fact("Knows the memory of the device", WORK)
+        val work = start("Choose a model for the device", WORK)
+        val seen = reports { assertTrue(server.execute()) }
+        assertEquals(listOf(RunStep.RECORDS, RunStep.DECIDE, RunStep.BUILD, RunStep.SAVE), seen.map { it.step }.distinct())
+        assertEquals("The count goes up with each request.", listOf(0, 1, 2), seen.map { it.requests }.distinct())
+        assertEquals(server.requests.size, seen.last().requests)
+        assertEquals(setOf(Triple(work.fact.id, 1, later)), seen.map { Triple(it.goal, it.facts, it.startedAt) }.toSet())
+        assertNull("No step stays after the run.", AgentRuns.current.value)
+    }
+
+    @Test fun aScreenHasNoBuildStep() = answers(screen()).use { server ->
+        start("Learn Spanish")
+        val seen = reports { assertTrue(server.execute()) }
+        assertEquals(listOf(RunStep.RECORDS, RunStep.DECIDE, RunStep.SAVE), seen.map { it.step }.distinct())
+        assertEquals(1, seen.last().requests)
+        assertNull(AgentRuns.current.value)
+    }
+
+    /**
+     * Stops the run of [goal] from the store of a page while the request after [answers] waits for its reply. Gives the server, which saw the
+     * end of that connection.
+     */
+    private fun stopWhileItWaits(goal: AgentGoal, vararg answers: String): List<LoopbackRequest> {
+        val rest = ArrayDeque(answers.toList())
+        val arrived = CountDownLatch(1)
+        val closed = CountDownLatch(1)
+        return LoopbackServer { _, out ->
+            val text = synchronized(rest) { rest.removeFirstOrNull() }
+            if (text != null) out.responsesText(text) else try {
+                out.responsesStart()
+                arrived.countDown()
+                // Only a write can show the end of the connection.
+                while (true) { out.write(": wait\n\n".toByteArray()); out.flush(); Thread.sleep(50) }
+            } catch (_: IOException) { closed.countDown() }
+        }.use { server ->
+            runBlocking {
+                val job = async(Dispatchers.Default) { AgentRun.execute(store, provider(server.url), key, lessons) { later } }
+                assertTrue(arrived.await(10, TimeUnit.SECONDS))
+                assertFalse("The connection waits.", closed.await(300, TimeUnit.MILLISECONDS))
+                assertEquals(GoalState.PREPARING, goal(goal).state)
+                MemoryStore(context, name).use { page ->
+                    page.connectedAccount = { current }
+                    assertTrue(page.stopRun(goal.fact.id, later))
+                    assertFalse("The second tap has nothing to stop.", page.stopRun(goal.fact.id, later))
+                }
+                assertFalse("A stop is no result.", withTimeout(5_000) { job.await() })
+                assertTrue("The stop ends the connection.", closed.await(5, TimeUnit.SECONDS))
+            }
+            assertNull(AgentRuns.current.value)
+            server.requests.toList()
+        }
+    }
+
+    @Test fun aStopDuringTheRequestEndsIt() {
+        val plain = start("Learn Spanish")
+        assertEquals(1, stopWhileItWaits(plain).size)
+        val stopped = goal(plain)
+        assertEquals(RunFault(RunFailure.STOPPED, RunStep.DECIDE), stopped.fault)
+        assertEquals(GoalState.WAITING to Waits.RETRY, stopped.state to stopped.waits)
+        assertEquals("STOPPED", store.runRecords().single().outcome)
+        assertNull(store.nextRunDelay(later + day))
+    }
+
+    @Test fun aStopDuringTheBuildSavesNoApp() {
+        val work = start("Choose a model for the device", WORK)
+        assertEquals("No request follows the stop.", 2, stopWhileItWaits(work, app(BUDGET)).size)
+        assertEquals(RunFault(RunFailure.STOPPED, RunStep.BUILD), goal(work).fault)
+        assertNull(goal(work).result)
+        assertTrue(tools.tools().isEmpty())
+        assertEquals("STOPPED" to 2, store.runRecords().single().let { it.outcome to it.requests })
+    }
+
+    @Test fun aStopLetsTheNextGoalRun() {
+        val first = start("Choose a model for the device", WORK)
+        val second = start("Learn Spanish", time = now + minute)
+        stopWhileItWaits(first)
+        assertEquals("The next goal is due at once.", 0L, store.nextRunDelay(later))
+        answers(screen()).use { server ->
+            assertTrue(server.execute())
+            assertEquals(GoalState.READY, goal(second).state)
+            assertFalse("The stopped goal waits for the person.", server.execute(later + day))
+            assertEquals(1, server.requests.size)
+        }
+        assertEquals(RunFailure.STOPPED, goal(first).fault?.kind)
+    }
+
+    /** The page asks for the stop while the result is saved. The save has the lock, so the stop comes after it. */
+    @Test fun aStopAfterTheResultChangesNothing() {
+        val work = start("Learn Spanish")
+        val run = checkNotNull(runBlocking { store.reserveRun(later) })
+        assertTrue(store.markSending(run))
+        val result = AgentResult("synthetic", ResultKind.LESSON, "Synthetic result", "", emptyList(), null, null, "store:bridges.arch", null,
+            NextStep(NextStep.Kind.ASK, "Did it help?"), null, false, later)
+        val stops = CopyOnWriteArrayList<Boolean>()
+        val asked = CountDownLatch(1)
+        val page = Thread { asked.countDown(); stops += store.stopRun(work.fact.id, later) }
+        assertTrue(store.completeRun(run, result, later) {
+            page.start()
+            assertTrue(asked.await(5, TimeUnit.SECONDS))
+        })
+        page.join(5_000)
+        assertEquals(listOf(false), stops)
+        assertEquals(GoalState.READY to "Synthetic result", goal(work).let { it.state to it.result?.title })
+        assertNull(goal(work).fault)
+        assertEquals("LESSON", store.runRecords().single().outcome)
     }
 
     /** The two lessons of the app, and the ready subjects of the lands on this phone when a store can play them. */

@@ -142,7 +142,7 @@ internal fun MemoryStore.notices(now: Long, zone: ZoneId = ZoneId.systemDefault(
     reminders + work + offers.map { if (it.due.token in silent) it else it.copy(due = it.due.copy(at = maxOf(it.due.at, rest))) }
 }
 
-private fun VaultKeys.goalToken(goal: String, occurrence: String) = "${bucket("notice:$goal")}.${bucket("notice:$goal:$occurrence")}"
+internal fun VaultKeys.goalToken(goal: String, occurrence: String) = "${bucket("notice:$goal")}.${bucket("notice:$goal:$occurrence")}"
 
 /** What the token of a notice opens now. The result of a goal can be older than its present one, so the goal alone is sufficient. */
 internal fun MemoryStore.noticeTarget(token: String, now: Long): Notice? = transaction {

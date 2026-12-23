@@ -129,6 +129,7 @@
             </intent-filter>
         </receiver>
         <receiver android:name=".memory.MemoryAlarmReceiver" android:exported="false" />
+        <receiver android:name=".memory.AgentStopReceiver" android:exported="false" />
         <activity android:name=".capabilities.MedicineReportActivity" android:exported="false" />
         <receiver android:name=".capabilities.MedicineReceiver" android:exported="false" />
         <receiver android:name=".automations.AutomationGeofenceReceiver" android:exported="false" />

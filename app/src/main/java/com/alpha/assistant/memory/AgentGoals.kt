@@ -17,7 +17,9 @@ import org.json.JSONObject
 
 /** The states that the owner sees. Only the owner can finish a goal. */
 internal enum class GoalState { ACTIVE, WAITING, PREPARING, READY, NEXT, FINISHED, PAUSED }
-internal enum class RunFailure { NOT_SENT, UNKNOWN, INVALID }
+internal enum class RunFailure { NOT_SENT, UNKNOWN, INVALID, STOPPED }
+/** Why the last run ended with no result. [step] is null if no one knows it. */
+internal data class RunFault(val kind: RunFailure, val step: RunStep?)
 internal enum class Waits { DATE, ANSWER, NETWORK, LIMIT, RETRY }
 internal enum class ResultKind { NONE, QUESTION, SCREEN, LESSON, APP }
 
@@ -46,6 +48,8 @@ internal data class AgentGoal(
     val less: Boolean, val pausedByUser: Boolean,
     /** The date passed, and the owner did not say how it was. */
     val afterDate: Boolean,
+    /** Null also for a failure of a version that did not save its kind. */
+    val fault: RunFault?,
 ) {
     override fun toString() = "AgentGoal($state)"
 }
@@ -166,6 +170,7 @@ private class Row(var fact: MemoryFact, val state: JSONObject) {
     val opened get() = state.optBoolean("opened")
     val run: JSONObject? get() = state.optJSONObject("run")
     val failure: JSONObject? get() = state.optJSONObject("failure")
+    val fault get() = failure?.run { text("kind")?.let { RunFault(RunFailure.valueOf(it), text("step")?.let(RunStep::valueOf)) } }
     val result get() = state.optJSONObject("result")?.agentResult()
     val question get() = result?.takeIf { it.kind == ResultKind.QUESTION }
     val notes get() = state.optJSONArray("notes").items { getJSONObject(it).note() }
@@ -211,12 +216,12 @@ private class Row(var fact: MemoryFact, val state: JSONObject) {
         open(now)
     }
 
-    fun fail(failure: RunFailure, run: JSONObject, now: Long) {
+    fun fail(failure: RunFailure, step: RunStep?, run: JSONObject, now: Long) {
         rotate()
         val digest = run.getString("digest")
         val before = this.failure?.takeIf { it.getString("digest") == digest }
         fun count(kind: RunFailure) = (before?.optInt(kind.name) ?: 0) + if (failure == kind) 1 else 0
-        val next = JSONObject().put("digest", digest)
+        val next = JSONObject().put("digest", digest).put("kind", failure.name).put("step", step?.name)
         for (kind in listOf(RunFailure.INVALID, RunFailure.NOT_SENT)) next.put(kind.name, count(kind))
         when {
             failure == RunFailure.INVALID && count(failure) < 2 -> next.put("wake", now + INVALID_DELAY)
@@ -258,7 +263,7 @@ private class Desk(val store: MemoryStore, val vault: VaultSession, val now: Lon
         val run = row.run ?: return row
         if (!alive(run.getString("occurrence"))) {
             // A lost run without a transfer can start again. A possible transfer is never repeated.
-            if (run.getBoolean("sent")) row.fail(RunFailure.UNKNOWN, run, now) else row.rotate()
+            if (run.getBoolean("sent")) row.fail(RunFailure.UNKNOWN, null, run, now) else row.rotate()
             save(row)
         }
         return row
@@ -301,28 +306,28 @@ private class Desk(val store: MemoryStore, val vault: VaultSession, val now: Lon
     }
 
     /** Changes the record of a transfer that has no outcome yet. */
-    private fun record(run: Reservation, change: JSONObject.() -> Unit) {
-        val label = "agent-run:${run.occurrence}"
-        val json = vault.db.rawQuery("SELECT payload FROM memory_agent_runs WHERE id=?", arrayOf(run.occurrence)).use {
+    private fun record(occurrence: String, change: JSONObject.() -> Unit) {
+        val label = "agent-run:$occurrence"
+        val json = vault.db.rawQuery("SELECT payload FROM memory_agent_runs WHERE id=?", arrayOf(occurrence)).use {
             if (it.moveToFirst()) JSONObject(vault.keys.open(label, it.getBlob(0)).decodeToString()) else return
         }
         if (json.getString("outcome") != SENT) return
         vault.db.update("memory_agent_runs", ContentValues().apply {
             put("payload", vault.keys.seal(label, json.apply(change).toString().toByteArray()))
-        }, "id=?", arrayOf(run.occurrence))
+        }, "id=?", arrayOf(occurrence))
     }
 
     /** Closes the record of one transfer. The first outcome stays, also for a run that this process lost. */
-    fun outcome(run: Reservation, outcome: String) {
-        val lost = !alive(run.occurrence)
-        live.remove(run.occurrence)
-        record(run) { put("outcome", if (lost) RunFailure.UNKNOWN.name else outcome) }
+    fun outcome(occurrence: String, outcome: String) {
+        val lost = !alive(occurrence)
+        live.remove(occurrence)
+        record(occurrence) { put("outcome", if (lost) RunFailure.UNKNOWN.name else outcome) }
     }
 
     /** Counts one more request of [run]. False: the run or the day is at its limit. */
     fun count(run: Reservation): Boolean {
         var counted = false
-        if (!full) record(run) {
+        if (!full) record(run.occurrence) {
             val requests = optInt("requests", 1) + 1
             counted = requests <= RUN_LIMIT
             if (counted) put("requests", requests)
@@ -368,6 +373,8 @@ private class Desk(val store: MemoryStore, val vault: VaultSession, val now: Lon
         val digest = digest(row, near)
         val eve = if (dated && !near) row.eve() else null
         row.failure?.let {
+            // Only the owner can start a stopped goal.
+            if (row.fault?.kind == RunFailure.STOPPED) return null
             return if (it.has("wake")) it.getLong("wake") else if (it.getString("digest") != digest) settled(row) else eve
         }
         if (row.state.has("wake")) return row.state.getLong("wake")
@@ -402,7 +409,8 @@ private class Desk(val store: MemoryStore, val vault: VaultSession, val now: Lon
             else -> ACTIVE to null
         }
         return AgentGoal(row.fact, state, reason, row.state.getString("occurrence"), row.areas, row.day, row.time, due(row),
-            row.result, row.opened, lesson(row), row.state.optBoolean("less"), row.paused, row.asksAfterDate(now))
+            row.result, row.opened, lesson(row), row.state.optBoolean("less"), row.paused, row.asksAfterDate(now),
+            row.fault)
     }
 
     /** A new version of a bundled lesson starts from its first step. */
@@ -594,7 +602,9 @@ internal fun MemoryStore.pauseGoal(id: String, now: Long) {
 /** Continues a paused goal. For a goal with a fault, this tap permits a new attempt. */
 internal fun MemoryStore.resumeGoal(id: String, now: Long) {
     updateOpen(id, now) { row ->
-        row.state.remove("paused")
+        val paused = row.state.remove("paused") != null
+        // The end of a pause does not repeat a stopped run.
+        if (paused && row.fault?.kind == RunFailure.STOPPED) return@updateOpen
         if (row.run == null && (row.failure != null || !row.state.has("seen"))) row.start(now)
     }
 }
@@ -707,7 +717,7 @@ internal fun MemoryStore.countRequest(run: Reservation): Boolean {
         val row = desk.row(run.goal.fact.id)
         if (row != null && desk.permits(row, run, sent = true)) return@transaction desk.count(run)
         old = true
-        desk.outcome(run, "OLD")
+        desk.outcome(run.occurrence, "OLD")
         desk.drop(row, run)
         false
     }.also { if (old) goalsChanged() }
@@ -735,7 +745,7 @@ internal fun MemoryStore.completeRun(run: Reservation, result: AgentResult, now:
         val desk = Desk(this@completeRun, this, now)
         val row = desk.row(run.goal.fact.id)
         if (row == null || !desk.permits(row, run, sent = true)) {
-            desk.outcome(run, "OLD")
+            desk.outcome(run.occurrence, "OLD")
             desk.drop(row, run)
             return@transaction false
         }
@@ -756,21 +766,40 @@ internal fun MemoryStore.completeRun(run: Reservation, result: AgentResult, now:
         publish()
         row.state.put("seen", desk.digest(row, near))
         desk.save(row)
-        desk.outcome(run, kind.name)
+        desk.outcome(run.occurrence, kind.name)
         true
     }.also { goalsChanged() }
 }
 
-internal fun MemoryStore.failRun(run: Reservation, failure: RunFailure, now: Long) {
+internal fun MemoryStore.failRun(run: Reservation, failure: RunFailure, step: RunStep?, now: Long) {
     transaction {
         val desk = Desk(this@failRun, this, now)
         val row = desk.row(run.goal.fact.id)
         val saved = row?.run?.takeIf { it.getString("occurrence") == run.occurrence }
         if (row != null && saved != null) {
-            row.fail(failure, saved, now)
+            row.fail(failure, step, saved, now)
             desk.save(row)
         }
-        desk.outcome(run, failure.name)
+        desk.outcome(run.occurrence, failure.name)
     }
     goalsChanged()
+}
+
+/** The owner ends the open run of [goal]. False: no run was open, so nothing changed. */
+internal fun MemoryStore.stopRun(goal: String, now: Long): Boolean {
+    val occurrence = transaction {
+        check(actionSession != null)
+        val desk = Desk(this@stopRun, this, now)
+        val row = desk.row(goal)
+        val run = row?.run ?: return@transaction null
+        val open = run.getString("occurrence")
+        row.fail(RunFailure.STOPPED, AgentRuns.current.value?.takeIf { it.occurrence == open }?.step, run, now)
+        desk.save(row)
+        desk.outcome(open, RunFailure.STOPPED.name)
+        open
+    } ?: return false
+    // The ledger is closed, so a late answer of the request changes nothing.
+    AgentRuns.cancel(occurrence)
+    goalsChanged()
+    return true
 }

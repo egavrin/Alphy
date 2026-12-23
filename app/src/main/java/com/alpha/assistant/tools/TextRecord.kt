@@ -133,6 +133,8 @@ internal fun Modifier.designedCut(name: String): Modifier = if (TextRecord.on) s
 // The designed cuts (R10 of the text check design): each one has its name here.
 /** The title of an app on the dialogue stage has one line (Stage A, AH7). */
 internal const val STAGE_TITLE_CUT = "stage title on one line"
+/** The title of a goal in a list has three lines. The page of the goal has the whole text. */
+internal const val LISTED_TITLE_CUT = "goal title in a list"
 /** A chart label that has no room is shortened after a whole word (DataTextPlace): the description of the chart keeps the whole label. */
 internal const val CHART_LABEL_CUT = "chart label at a word"
 /**

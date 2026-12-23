@@ -95,6 +95,8 @@ class AgentJobDeviceTest {
         MemoryStore(app).use { store ->
             store.stage(File(app.filesDir, "qa-goal").takeIf { it.exists() }?.readText()?.trim() ?: "Learn Spanish", wait,
                 MemoryArea.valueOf(given.getString("area", "LEARNING")))
+            assertTrue(store.preferences.edit().putBoolean("reminders", given.getString("notices") == "true").commit())
+            given.getString("next")?.let { store.stage("Prepare a synthetic talk", wait + 1_000, MemoryArea.valueOf(it)) }
             val job = checkNotNull(scheduler.getPendingJob(11))
             assertTrue(job.isPersisted && job.extras.isEmpty)
             assertNotNull("The job needs a network.", job.requiredNetwork)
@@ -141,6 +143,22 @@ class AgentJobDeviceTest {
             assertEquals(GoalState.WAITING to Waits.NETWORK, store.agentGoals().single().let { it.state to it.waits })
             assertEquals(0, store.runRecords().size)
             assertEquals(1, scheduler.allPendingJobs.size)
+        }
+    }
+
+    /** The person stopped the goal of work from its notice. The other goal then had its run. */
+    @SeparateDeviceSet(ISOLATED)
+    @Test fun theNoticeStoppedOnlyItsRun() {
+        onlyIsolated()
+        MemoryStore(app).use { store ->
+            val goals = store.agentGoals().associateBy { it.fact.details.area }
+            val stopped = goals.getValue(MemoryArea.WORK)
+            assertEquals(RunFault(RunFailure.STOPPED, RunStep.BUILD) to Waits.RETRY, stopped.fault to stopped.waits)
+            assertNull(stopped.result)
+            assertTrue("A stopped build saves no app.", ToolStore(app).use { it.tools().isEmpty() })
+            assertEquals(GoalState.READY, goals.getValue(MemoryArea.LEARNING).state)
+            assertEquals(listOf("SCREEN" to 1, "STOPPED" to 2), store.runRecords().map { it.outcome to it.requests })
+            assertNull(store.nextRunDelay(System.currentTimeMillis()))
         }
     }
 

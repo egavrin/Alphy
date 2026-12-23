@@ -165,4 +165,36 @@
         <item quantity="many">Подготовлено из %1$d записей.</item>
         <item quantity="other">Подготовлено из %1$d записи.</item>
     </plurals>
+    <string name="goalwork_list">Работа Alphy</string>
+    <string name="goalwork_state_failed">Не получилось</string>
+    <string name="goalwork_state_stopped">Остановлено</string>
+    <string name="goalwork_started">начал в %1$s</string>
+    <string name="goalwork_records_now">Выбираю записи</string>
+    <string name="goalwork_records_done">Выбрал записи</string>
+    <string name="goalwork_decide_now">Решаю, что поможет</string>
+    <string name="goalwork_decide_done">Решил, что поможет</string>
+    <string name="goalwork_decide_next">Решу, что поможет</string>
+    <string name="goalwork_build_now">Собираю мини-приложение</string>
+    <string name="goalwork_build_done">Собрал мини-приложение</string>
+    <string name="goalwork_build_next">Если нужно, соберу мини-приложение</string>
+    <string name="goalwork_save_now">Проверяю и сохраняю</string>
+    <string name="goalwork_save_next">Проверю и сохраню</string>
+    <string name="goalwork_step_done">готово</string>
+    <string name="goalwork_step_now">идёт</string>
+    <string name="goalwork_step_next">ещё не начато</string>
+    <string name="goalwork_can_close">Можно закрыть приложение.</string>
+    <string name="goalwork_fault_unknown">Связь прервалась</string>
+    <string name="goalwork_fault_not_sent">Нет связи</string>
+    <string name="goalwork_fault_sent">Запрос мог уже уйти, поэтому Alphy не повторяет его сам.</string>
+    <string name="goalwork_no_repeat">Alphy не повторяет сам.</string>
+    <string name="goalwork_repeats">Alphy повторит сам: %1$s.</string>
+    <string name="goalwork_stopped_note">Alphy не начнёт снова сам. Если запрос уже ушёл, он может стоить денег.</string>
+    <string name="goalwork_retry_paid">Повтор — это новые платные запросы.</string>
+    <plurals name="goalwork_requests">
+        <item quantity="one">Отправлен %1$d запрос в %2$s.</item>
+        <item quantity="few">Отправлено %1$d запроса в %2$s.</item>
+        <item quantity="many">Отправлено %1$d запросов в %2$s.</item>
+        <item quantity="other">Отправлено %1$d запроса в %2$s.</item>
+    </plurals>
+    <string name="work_notice">Готовлю результат</string>
 </resources>

@@ -1,6 +1,8 @@
 package com.alpha.assistant.ui
 
 import android.Manifest
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import com.alpha.assistant.CloudTestActivity
@@ -14,6 +16,8 @@ import org.junit.Before
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** The controls of a goal page and of the settings of the background work, over the real store. */
 class GoalPageWorkflowTest {
@@ -69,6 +73,123 @@ class GoalPageWorkflowTest {
         robot.waitUntil { store.agentGoals().isEmpty() && store.list().isEmpty() }
         robot.waitFor(robot.text(R.string.composer_label))
         assertFalse(desk.open)
+    }
+
+    @Test fun theStepsOfARunAreOnThePage() = shell { scenario, desk ->
+        val goal = healthGoal()
+        repeat(2) { seed.record("Synthetic night $it", MemoryArea.HEALTH) }
+        fun steps(): List<String> {
+            lateinit var found: List<String>
+            scenario.onActivity { found = robot.nodes(it, merged = true).mapNotNull { node -> node.config.getOrNull(SemanticsProperties.StateDescription) } }
+            return found
+        }
+        val done = robot.text(R.string.goalwork_step_done)
+        val present = robot.text(R.string.goalwork_step_now)
+        fun sent(count: Int) = robot.text(R.string.goalwork_can_close) + " " +
+            fixture.context.resources.getQuantityString(R.plurals.goalwork_requests, count, count, "OpenAI")
+        seed.running(goal, RunStep.BUILD, 3) { run ->
+            scenario.onActivity { desk.showAgent(model, goal.fact.id) }
+            robot.waitFor(robot.text(R.string.goalwork_build_now))
+            assertEquals(listOf(done, done, present, robot.text(R.string.goalwork_step_next)), steps())
+            for (label in listOf(R.string.goalwork_records_done, R.string.goalwork_decide_done, R.string.run_app, R.string.goalwork_save_next)) robot.waitFor(robot.text(label))
+            robot.waitFor(fixture.context.resources.getQuantityString(R.plurals.goalwork_records, 2, 2, robot.text(R.string.talk_of_health)))
+            robot.reveal(sent(3))
+            assertTrue(store.countRequest(run))
+            AgentRuns.report(run.occurrence, RunStep.SAVE, 4)
+            robot.waitFor(robot.text(R.string.goalwork_save_now))
+            robot.waitFor(sent(4))
+            assertEquals(listOf(done, done, done, present), steps())
+            // The row of the ledger follows each request of the open run.
+            robot.reveal(fixture.context.resources.getQuantityString(R.plurals.goalwork_sent_times, 2, 2, "OpenAI"))
+            // A result with no mini-app comes with the first answer.
+            AgentRuns.report(run.occurrence, RunStep.SAVE, 1)
+            robot.waitFor(sent(1))
+            assertEquals(listOf(done, done, present), steps())
+        }
+        robot.waitGone(robot.text(R.string.goalwork_save_now))
+        robot.waitFor(robot.text(R.string.goalwork_state_preparing))
+        assertNull("No step without a run.", robot.find(robot.text(R.string.agent_stop)))
+    }
+
+    @Test fun stopAndRetry() = shell { scenario, desk ->
+        val goal = healthGoal()
+        seed.running(goal, RunStep.DECIDE, 1) {
+            scenario.onActivity { desk.showAgent(model, goal.fact.id) }
+            robot.waitFor(robot.text(R.string.goalwork_decide_now))
+            click(R.string.agent_stop)
+            robot.waitFor(robot.text(R.string.goalwork_state_stopped))
+            robot.waitFor(robot.text(R.string.goalwork_stopped_note))
+            assertNull("The run ended.", AgentRuns.current.value)
+        }
+        assertEquals(RunFault(RunFailure.STOPPED, RunStep.DECIDE), seed.now(goal).fault)
+        assertNull(store.nextRunDelay(System.currentTimeMillis() + MemoryAgenda.DAY))
+        robot.reveal(robot.text(R.string.goalwork_retry_paid))
+        click(R.string.goalwork_retry)
+        robot.waitUntil { store.nextRunDelay(System.currentTimeMillis()) == 0L }
+        robot.waitGone(robot.text(R.string.goalwork_state_stopped))
+        assertNull(robot.find(robot.text(R.string.goalwork_retry_paid)))
+    }
+
+    /** The save has the store, so the tap on the old page comes after it. */
+    @Test fun aStopDuringTheSaveShowsTheResult() = shell { scenario, desk ->
+        val goal = healthGoal()
+        seed.running(goal, RunStep.SAVE, 1) { run ->
+            scenario.onActivity { desk.showAgent(model, goal.fact.id) }
+            robot.waitFor(robot.text(R.string.agent_stop))
+            robot.reveal(robot.text(R.string.agent_stop), forward = null)
+            val saves = CountDownLatch(1)
+            val tapped = CountDownLatch(1)
+            val save = Thread {
+                store.completeRun(run, seed.result(ResultKind.SCREEN, "Synthetic diary"), run.at) {
+                    saves.countDown()
+                    tapped.await(10, TimeUnit.SECONDS)
+                }
+            }
+            save.start()
+            assertTrue(saves.await(5, TimeUnit.SECONDS))
+            robot.click(robot.text(R.string.agent_stop))
+            robot.waitUntil { desk.busy }
+            tapped.countDown()
+            save.join(5_000)
+            robot.waitFor("Synthetic diary")
+            robot.waitFor(robot.text(R.string.goalwork_state_ready))
+            assertNull(robot.find(robot.text(R.string.goalwork_state_stopped)))
+        }
+        assertEquals(GoalState.READY to null, seed.now(goal).run { state to fault })
+    }
+
+    @Test fun aLostConnectionNamesItself() = shell { scenario, desk ->
+        seed.agree(MemoryArea.WORK, MemoryArea.LEARNING)
+        fun open(goal: AgentGoal) {
+            scenario.onActivity { desk.showAgent(model, goal.fact.id) }
+            robot.waitFor(goal.fact.text)
+            robot.waitFor(robot.text(R.string.goalwork_state_failed))
+        }
+        val lost = healthGoal()
+        seed.fail(lost, RunFailure.UNKNOWN, RunStep.BUILD)
+        open(lost)
+        robot.waitFor(robot.text(R.string.goalwork_fault_unknown))
+        robot.waitFor(robot.text(R.string.goalwork_decide_done))
+        assertNull("The build did not end.", robot.find(robot.text(R.string.goalwork_build_done)))
+        robot.reveal(robot.text(R.string.goalwork_retry))
+        // The first answer of no use gets one more attempt with no tap.
+        val refused = seed.goal("Synthetic work goal", MemoryArea.WORK)
+        seed.fail(refused, RunFailure.INVALID, RunStep.DECIDE)
+        open(refused)
+        robot.waitFor(robot.text(R.string.run_invalid))
+        robot.waitFor(robot.text(R.string.goalwork_records_done))
+        assertNull(robot.find(robot.text(R.string.goalwork_decide_done)))
+        assertNull(robot.find(robot.text(R.string.goalwork_retry)))
+        val at = checkNotNull(seed.now(refused).wakeAt)
+        seed.fail(refused, RunFailure.INVALID, RunStep.DECIDE, at)
+        robot.waitFor(robot.text(R.string.goalwork_no_repeat))
+        robot.reveal(robot.text(R.string.goalwork_retry))
+        // A failure with no known step has the general text.
+        val old = seed.goal("Synthetic exam goal", MemoryArea.LEARNING)
+        seed.fail(old, RunFailure.UNKNOWN)
+        open(old)
+        robot.waitFor(robot.text(R.string.goalwork_wait_retry))
+        assertNull(robot.find(robot.text(R.string.goalwork_records_done)))
     }
 
     /** Android starts no job without a network, so the ledger still has the goal as active. */
