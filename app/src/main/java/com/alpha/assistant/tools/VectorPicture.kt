@@ -46,7 +46,8 @@ internal object VectorPictures {
     private const val PAGE = "<!doctype html><meta name=\"viewport\" content=\"width=device-width\"><style>html,body{margin:0;height:100%;background:transparent}" +
         "img{display:block;width:100%;height:100%;object-fit:contain}</style><link rel=\"icon\" href=\"data:,\"><img src=\"/picture.svg\" alt=\"\">"
     // The root element is svg, after an XML declaration, comments, and a DOCTYPE with no internal subset. Its viewBox has a positive size.
-    private val BOX = Regex("^\\uFEFF?\\s*(?:<\\?[^>]*\\?>\\s*|<!--[\\s\\S]*?-->\\s*|<!DOCTYPE[^>\\[]*>\\s*)*<svg\\s[^>]*?\\bviewBox\\s*=\\s*[\"']\\s*" +
+    // The group before the root is possessive: untrusted text with many comments and no viewBox gets no second way to match.
+    private val BOX = Regex("^\\uFEFF?\\s*(?:<\\?[^>]*\\?>\\s*|<!--[\\s\\S]*?-->\\s*|<!DOCTYPE[^>\\[]*>\\s*)*+<svg\\s[^>]*?\\bviewBox\\s*=\\s*[\"']\\s*" +
         "[-+.\\d]+[\\s,]+[-+.\\d]+[\\s,]+(\\d+(?:\\.\\d+)?)[\\s,]+(\\d+(?:\\.\\d+)?)\\s*[\"']")
 
     /** The width and the height of the viewBox of the SVG [bytes], each 1 to 4096, or null for text that is no SVG with such a viewBox. */

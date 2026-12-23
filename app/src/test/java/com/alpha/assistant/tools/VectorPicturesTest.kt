@@ -20,6 +20,9 @@ class VectorPicturesTest {
         """text <svg viewBox="0 0 800 600"></svg>""" to null,
         """<!DOCTYPE svg [<!ENTITY a "aaaa">]><svg viewBox="0 0 800 600"></svg>""" to null,
         "" to null,
+        // Many comments before a root with no viewBox.
+        "<!-- a -->".repeat(40) + "<svg width=\"8\"></svg>" to null,
+        "<!-- a -->".repeat(40) + "<svg viewBox=\"0 0 8 6\"></svg>" to (8 to 6),
     )
 
     @Test fun theSizeIsTheViewBoxOfTheRoot() = table.forEach { (text, size) -> assertEquals(text, size, VectorPictures.size(text.toByteArray())) }
