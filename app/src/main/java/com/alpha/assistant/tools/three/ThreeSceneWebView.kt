@@ -229,8 +229,8 @@ internal class ThreeSceneWebView(
     private fun response(context: Context, request: WebResourceRequest): WebResourceResponse {
         val url: Uri = request.url
         if (request.method != "GET" || url.scheme != "https" || url.encodedAuthority != domain ||
-            url.encodedQuery != null || url.encodedFragment != null) return blocked()
-        val path = url.encodedPath ?: return blocked()
+            url.encodedQuery != null || url.encodedFragment != null) return blockedResponse()
+        val path = url.encodedPath ?: return blockedResponse()
         try {
             val asset = if (path.startsWith("/asset/")) assets[path.removePrefix("/asset/")] else null
             if (asset != null) return WebResourceResponse(asset.mediaType, null, 200, "OK",
@@ -245,19 +245,16 @@ internal class ThreeSceneWebView(
                     })).toString()).byteInputStream()
                 "/scene.js" -> "text/javascript" to source.byteInputStream()
                 in localFiles -> localFiles.getValue(path) to context.assets.open("threejs$path")
-                else -> return blocked()
+                else -> return blockedResponse()
             }
             val policy = if (path == "/index.html") SHELL_POLICY else WORKER_POLICY
             return WebResourceResponse(mime, "UTF-8", 200, "OK",
                 mapOf("Content-Security-Policy" to policy, "Cache-Control" to "no-store",
                     "X-Content-Type-Options" to "nosniff"), stream)
         } catch (_: Exception) {
-            return blocked()
+            return blockedResponse()
         }
     }
-
-    private fun blocked() = WebResourceResponse("text/plain", "UTF-8", 403, "Blocked",
-        emptyMap(), ByteArray(0).inputStream())
 
     companion object {
         private const val PROFILE = "alphy-threejs"
@@ -281,6 +278,9 @@ internal class ThreeSceneWebView(
         }
     }
 }
+
+/** The answer of a local WebView to a request that it does not serve: the scene shell and the picture view (VectorPicture). */
+internal fun blockedResponse() = WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), ByteArray(0).inputStream())
 
 /** The oldest Google WebView build that runs a 3D scene: build 145.0.7632.218 and each newer one (the owner, 2026-12-02). */
 internal const val WEBVIEW_FLOOR = "145.0.7632.218"

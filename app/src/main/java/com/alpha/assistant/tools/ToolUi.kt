@@ -1129,7 +1129,10 @@ private fun hasLiveControl(node: JSONObject): Boolean {
     // A screen of photos shows its stored photos in a chat card and in the app pane. The stage gives the card of its own (photo skip, R5).
     val photos = if (dialogueTitle == null && AppFilePrompt.isPhotos(spec?.appFile)) storedPhotos(controller, tool.id) else null
     Box(Modifier.fillMaxWidth().onGloballyPositioned { inWindow = !it.boundsInWindow().isEmpty }) {
-        val content: @Composable () -> Unit = { CompositionLocalProvider(LocalStagePhotos provides (photos ?: LocalStagePhotos.current)) {
+        val vectors = remember(spec, navigationContext) { { handle: String -> spec?.generatedImages?.firstOrNull { "slot:" + it.slot == handle }?.let { image ->
+            com.alpha.assistant.tools.three.ThreeSceneAssets(navigationContext).vectorFile(image.asset)?.let { VectorPicture(it, image.width, image.height) }
+        } } }
+        val content: @Composable () -> Unit = { CompositionLocalProvider(LocalStagePhotos provides (photos ?: LocalStagePhotos.current), LocalVectorPictures provides vectors) {
             ToolContent(current.ui,current.state,enabled && !controller.settlingPhoto,
                 heading=heading,calendarHost=calendarHost,embedded=embedded,
                 // An app in a chat card takes the card color, so the card is one block, and a tray or a stage in it stands out.

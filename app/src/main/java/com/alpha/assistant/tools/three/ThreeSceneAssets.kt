@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.alpha.assistant.data.Attachment
 import com.alpha.assistant.sandbox.SandboxContract
+import com.alpha.assistant.tools.VectorPictures
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -38,7 +39,7 @@ internal class ThreeSceneAssets(private val context: Context) {
     }
 
     suspend fun importGenerated(bytes: ByteArray, name: String, mime: String): ThreeSceneAssetRef =
-        bytes.inputStream().use { importStream(it, name, mime) }
+        bytes.inputStream().use { importStream(it, name, mime, vector = true) }
 
     fun hasGeneratedImage(ref: ThreeSceneAssetRef): Boolean {
         val source = file(ref.id)
@@ -57,7 +58,10 @@ internal class ThreeSceneAssets(private val context: Context) {
         return BitmapFactory.decodeFile(source.path, options)
     }
 
-    private suspend fun importStream(input: InputStream, name: String, requestedMime: String): ThreeSceneAssetRef {
+    /** The stored file of the vector picture [ref], or null for another type or an absent file. */
+    fun vectorFile(ref: ThreeSceneAssetRef): File? = file(ref.id).takeIf { ref.mime == VectorPictures.MIME && it.isFile && it.length() == ref.size }
+
+    private suspend fun importStream(input: InputStream, name: String, requestedMime: String, vector: Boolean = false): ThreeSceneAssetRef {
         check(directory.mkdirs() || directory.isDirectory)
         val temporary = File.createTempFile("import-", ".part", directory)
         try {
@@ -97,6 +101,12 @@ internal class ThreeSceneAssets(private val context: Context) {
                             "Use a local audio clip of up to 30 seconds and 10 MiB."
                         }
                     }
+                    requestedMime
+                }
+                // A vector picture of the Content Store: the text is untrusted, and only the picture view with no script draws it (VectorPicture).
+                // It is no asset of a 3D scene, so a file that the user picks and the asset list of a scene do not take it.
+                vector && requestedMime == VectorPictures.MIME -> {
+                    require(size <= VectorPictures.MAX_BYTES && VectorPictures.size(temporary.readBytes()) != null) { "The vector picture is invalid." }
                     requestedMime
                 }
                 // A data file of a stored scene (paths design 6.5): the content build checked it, and the scene parses it itself.

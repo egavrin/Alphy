@@ -2027,21 +2027,18 @@ private fun courseSceneSlot(root: JSONObject): Int? {
             val loader by rememberUpdatedState(imageLoader)
             val available by rememberUpdatedState(imageAvailable)
             val lifecycle=LocalLifecycleOwner.current.lifecycle
-            key(handle,imageVersion,lifecycle) {
+            val vectors = LocalVectorPictures.current
+            val vector = remember(handle,imageVersion,vectors) { vectors(handle) }
+            if(vector != null) StoredPictureFrame(modifier,vector.width,vector.height) { VectorPictureView(vector,text,it) }
+            else key(handle,imageVersion,lifecycle) {
                 val image by produceState<Bitmap?>(null) {
                     observeNativeImage(lifecycle,available={available(handle)},load={loader(handle)},display={value=it})
                 }
                 if(image == null) Surface(modifier.height(160.dp),color=MaterialTheme.colorScheme.surfaceVariant) {
                     Box(contentAlignment=Alignment.Center) {Text(miniAppString(R.string.tool_image_unavailable, text),Modifier.padding(16.dp))}
                 } else if(node.optString("fit") == "width") {
-                    // A stored picture of the Content Store fills the width at its own ratio, for any pixel size.
                     val bitmap = checkNotNull(image)
-                    // The picture stays whole on a wide and low screen (an unfolded phone): its height is at most STORED_PICTURE_SHARE of the window.
-                    val highest = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * STORED_PICTURE_SHARE).dp
-                    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
-                        val own = maxWidth * bitmap.height / bitmap.width
-                        Image(bitmap.asImageBitmap(),text,Modifier.fillMaxWidth().height(if (own < highest) own else highest),contentScale=ContentScale.Fit)
-                    }
+                    StoredPictureFrame(modifier,bitmap.width,bitmap.height) { Image(bitmap.asImageBitmap(),text,it,contentScale=ContentScale.Fit) }
                 } else Image(checkNotNull(image).asImageBitmap(),text,modifier.heightIn(min=80.dp,max=280.dp),contentScale=if(node.optString("fit") == "crop") ContentScale.Crop else ContentScale.Fit)
             }
         }
@@ -3451,3 +3448,13 @@ private fun NativeSpeedChip(label: String, options: List<JSONObject>, enabled: B
 
 /** The share of the window height that a stored picture of the Content Store can take: the title, the caption strip, and the input bar keep the rest. */
 private const val STORED_PICTURE_SHARE = 0.56f
+
+/** A stored picture of the Content Store, a bitmap or a vector picture: it fills the width at its own ratio, for any pixel size. */
+@Composable private fun StoredPictureFrame(modifier: Modifier, width: Int, height: Int, picture: @Composable (Modifier) -> Unit) {
+    // The picture stays whole on a wide and low screen (an unfolded phone): its height is at most STORED_PICTURE_SHARE of the window.
+    val highest = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * STORED_PICTURE_SHARE).dp
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+        val own = maxWidth * height / width
+        picture(Modifier.fillMaxWidth().height(if (own < highest) own else highest))
+    }
+}

@@ -25,7 +25,10 @@ import com.alpha.assistant.store.StoreFixtures.CABLE_STEPS
 import com.alpha.assistant.store.StoreFixtures.DECK
 import com.alpha.assistant.store.StoreLog
 import com.alpha.assistant.store.StoreRecord
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import com.alpha.assistant.tools.AgentScriptProvider
+import com.alpha.assistant.tools.VectorPictures
 import com.alpha.assistant.tools.appfile.plan as appFilePlan
 import com.alpha.assistant.voice.FakeLiveTransport
 import com.alpha.assistant.voice.LiveProtocol.ACCEPT
@@ -366,6 +369,47 @@ class StoreRehearsalTest {
             voice.say("Продолжай", "d3", classified(USER_COMMAND, "continue", 0.9))
             robot.waitUntil(10_000) { "d3" to MARK + told(ARCH_STEPS[1]) in socket.commentary() }
             assertEquals(2, talk.routed.size)
+        }
+    }
+
+    /** An animated SVG picture with scenes opens as the view of its step, and its frames change on the stage. */
+    @Test fun anAnimatedVectorPictureWithScenesPlays() = plays("steps.svg", shots = 7)
+
+    /** An animated SVG picture with one scene opens as the view of its step, and its frames change on the stage. */
+    @Test fun anAnimatedVectorPictureOfOneScenePlays() = plays("timer.svg", shots = 4)
+
+    /**
+     * The picture view of the SVG picture [file] is on the stage at the width of the stage and the ratio 4 to 3 of its viewBox. [shots] frames,
+     * 3 s apart, have at least three different pictures. Each frame goes to vector-view-<file>-<n>.png in the external files directory.
+     */
+    private fun plays(file: String, shots: Int) {
+        setAddress(store.base)
+        store.answer = { StoreFixtures.vector(file) }
+        shell.live(StoreTalk()) { _, model, _ ->
+            voice.say(ARCH_QUESTION, "d1")
+            robot.waitUntil(20_000) { MARK + ARCH_STEPS[0] in voice.said() }
+            assertEquals("Арка", stageTitle(model))
+            fun picture() = readStage(robot) { nodes ->
+                nodes.singleOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == VectorPictures.TAG }?.boundsInWindow
+            }
+            robot.waitUntil(10_000) { picture() != null }
+            val bounds = checkNotNull(picture())
+            assertEquals(bounds.toString(), 4f / 3, bounds.width / bounds.height, 0.02f)
+            assertTrue(bounds.toString(), bounds.width > fixture.context.resources.displayMetrics.widthPixels * 0.8f)
+            val frames = (1..shots).map { n ->
+                android.os.SystemClock.sleep(if (n == 1) 1_500 else 3_000)
+                val screen = robot.instrumentation.uiAutomation.takeScreenshot()
+                java.io.File(fixture.context.getExternalFilesDir(null), "vector-view-$file-$n.png").outputStream().use {
+                    screen.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+                // A grid of the pixels of the picture, 8 px apart.
+                (bounds.top.toInt() until bounds.bottom.toInt() step 8).flatMap { y -> (bounds.left.toInt() until bounds.right.toInt() step 8).map { x -> screen.getPixel(x, y) } }
+            }
+            // Two frames differ when more than 1 of 100 grid pixels differ.
+            val different = frames.fold(emptyList<List<Int>>()) { kept, frame ->
+                if (kept.any { other -> other.indices.count { other[it] != frame[it] } * 100 <= frame.size }) kept else kept + listOf(frame)
+            }
+            assertTrue("$file: ${different.size} different frames of $shots", different.size >= 3)
         }
     }
 

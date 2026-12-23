@@ -199,7 +199,7 @@ internal data class GeneratedImage(
 private const val RATIO_TOLERANCE = .08
 private const val MAX_IMAGE_BYTES = 10_485_760
 private const val MAX_IMAGE_EDGE = 4096
-private val imageTypes = setOf("image/png", "image/jpeg", "image/webp")
+private val imageTypes = setOf("image/png", "image/jpeg", "image/webp", com.alpha.assistant.tools.VectorPictures.MIME)
 internal data class ProviderImage(val bytes: ByteArray, val mime: String? = null, val cost: Double? = null, val receipt: String? = null)
 internal fun interface ImageProvider {
     suspend fun generate(key: String, model: ImageModel, intent: ImageIntent): ProviderImage

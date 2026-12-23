@@ -2,6 +2,7 @@ package com.alpha.assistant.store
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -44,7 +45,8 @@ internal object StoreFixtures {
     val files: Map<String, ByteArray> by lazy {
         mapOf("arch.png" to picture(ARCH_COLOR), "big.png" to picture(BIG_COLOR, width = 1600, height = 1200), "side.png" to picture(Color.rgb(90, 140, 200)),
             "cable.png" to picture(Color.rgb(60, 160, 90)), "stone.webp" to picture(Color.GRAY, Bitmap.CompressFormat.WEBP_LOSSLESS),
-            "scene.js" to SCENE.toByteArray(), "deck.json" to """{"span":12,"load":3}""".toByteArray())
+            "scene.js" to SCENE.toByteArray(), "deck.json" to """{"span":12,"load":3}""".toByteArray()) +
+            VECTORS.associateWith { name -> InstrumentationRegistry.getInstrumentation().context.assets.open("store/$name").use { it.readBytes() } }
     }
 
     fun hash(name: String) = ContentStoreClient.sha256(checkNotNull(files[name]))
@@ -170,6 +172,14 @@ internal object StoreFixtures {
     }.toString()
 
     val BRIDGES: String by lazy { pack() }
+
+    /** The animated SVG pictures of the test assets (store/): seven scenes of 3 s in a loop of 21 s, and a timer with a loop of 12 s. */
+    val VECTORS = listOf("steps.svg", "timer.svg")
+
+    /** The pack of the arch alone, whose first picture is the SVG picture [name] of [VECTORS]. */
+    fun vector(name: String): String = JSONObject(only(ARCH)).also { root ->
+        root.getJSONArray("views").getJSONObject(0).put("files", JSONArray(listOf(file(name))))
+    }.toString()
 
     /** A scene of the contract (content/GUIDE.md "A scene") with one texture and one action. */
     private const val SCENE = """export async function createScene({ THREE, addons, canvas, input, bindTexture, state, viewport }) {

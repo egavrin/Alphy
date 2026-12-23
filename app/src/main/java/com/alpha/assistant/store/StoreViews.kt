@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import com.alpha.assistant.images.GeneratedImage
 import com.alpha.assistant.images.ImageAspect
 import com.alpha.assistant.tools.ToolSpec
+import com.alpha.assistant.tools.VectorPictures
 import com.alpha.assistant.tools.three.StoredScene
 import com.alpha.assistant.tools.three.ThreeSceneAssetRef
 import com.alpha.assistant.tools.three.ThreeSceneAssets
@@ -17,7 +18,7 @@ import org.json.JSONObject
  * store. A view that does not build throws, and its step is told with no view.
  */
 internal object StoreViews {
-    private val PICTURES = mapOf("png" to "image/png", "jpg" to "image/jpeg", "jpeg" to "image/jpeg", "webp" to "image/webp")
+    private val PICTURES = mapOf("png" to "image/png", "jpg" to "image/jpeg", "jpeg" to "image/jpeg", "webp" to "image/webp", "svg" to VectorPictures.MIME)
 
     /** The title of [view] in [language]: its first name, else the title of its subject. */
     fun title(view: StorePack.View, subject: StorePack.Subject?, language: String): String =
@@ -33,15 +34,17 @@ internal object StoreViews {
 
     private suspend fun picture(view: StorePack.View, subject: StorePack.Subject?, language: String, file: File,
         import: suspend (ByteArray, String, String) -> ThreeSceneAssetRef): ToolSpec {
-        // shortcut: an SVG picture is not shown (the native image node decodes a bitmap); convert it in the store when such views come.
         val mime = checkNotNull(PICTURES[view.files.single().name.substringAfterLast('.').lowercase()]) { "The picture format is not shown" }
         val bytes = file.readBytes()
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it) }
-        require(bounds.outWidth > 0 && bounds.outHeight > 0) { "The picture does not decode" }
+        // An SVG picture, static or animated, has the size of its viewBox, and the image node draws it in the picture view with no script.
+        val (width, height) = if (mime == VectorPictures.MIME) checkNotNull(VectorPictures.size(bytes)) { "The vector picture has no viewBox" } else {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it) }
+            require(bounds.outWidth > 0 && bounds.outHeight > 0) { "The picture does not decode" }
+            bounds.outWidth to bounds.outHeight
+        }
         val title = title(view, subject, language)
         val asset = import(bytes, view.files.single().name, mime)
-        val image = GeneratedImage(SLOT, title, if (bounds.outWidth >= bounds.outHeight * 3 / 2) ImageAspect.LANDSCAPE else ImageAspect.SQUARE, asset,
-            bounds.outWidth, bounds.outHeight, MADE)
+        val image = GeneratedImage(SLOT, title, if (width >= height * 3 / 2) ImageAspect.LANDSCAPE else ImageAspect.SQUARE, asset, width, height, MADE)
         val definition = JSONObject().put("formatVersion", 3).put("title", title).put("description", (view.line[language] ?: subject?.line).orEmpty().take(500))
             .put("capabilities", JSONArray()).put("stateSchema", JSONObject().put("ready", "boolean")).put("initialState", JSONObject().put("ready", true))
             .put("ui", JSONObject().put("type", "column").put("children", JSONArray().put(JSONObject().put("type", "image").put("assetSlot", SLOT)
