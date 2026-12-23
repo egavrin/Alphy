@@ -128,10 +128,15 @@ internal val SuggestionEntry.fromTalk get() = if (record == null) kind != CardKi
     }
 }
 
-@Composable internal fun SwitchRow(label: String, on: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = change).heightIn(min = 48.dp),
+@Composable internal fun SwitchRow(label: String, on: Boolean, enabled: Boolean, modifier: Modifier = Modifier, hint: String? = null,
+    icon: Glyph? = null, change: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = change).then(modifier).heightIn(min = 48.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = AlphaStyle.label)
+        if (icon != null) AlphaIcon(icon, Modifier.size(22.dp))
+        Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+            Text(label, style = AlphaStyle.label)
+            if (hint != null) Muted(hint)
+        }
         Switch(on, null, enabled = enabled)
     }
 }
@@ -208,7 +213,7 @@ internal val SuggestionEntry.fromTalk get() = if (record == null) kind != CardKi
     Surface(Modifier.fillMaxSize().testTag("talk_areas").semantics { paneTitle = title }) {
         Column(Modifier.safeDrawingPadding().fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlyphButton(Glyph.Back, stringResource(R.string.goal_back), close)
+                GlyphButton(Glyph.Back, stringResource(R.string.goal_back), onClick = close)
             }
             Column(Modifier.widthIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                 AlphaCard(Modifier.fillMaxWidth()) {

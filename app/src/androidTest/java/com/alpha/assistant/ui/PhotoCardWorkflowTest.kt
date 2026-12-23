@@ -26,6 +26,7 @@ import com.alpha.assistant.tools.CHAT_CARD_TAG
 import com.alpha.assistant.tools.STAGE_PICTURE_TAG
 import com.alpha.assistant.tools.Scripted
 import com.alpha.assistant.tools.ToolSpec
+import com.alpha.assistant.tools.ToolStore
 import com.alpha.assistant.tools.appfile.AppFilePrompt
 import com.alpha.assistant.tools.photoDir
 import com.alpha.assistant.voice.FakeLiveTransport
@@ -545,6 +546,8 @@ class PhotoCardWorkflowTest {
             }
             // The host saves the say line after the scene, so the deletion takes the record after that save.
             shell.finalFile(model, app.id)
+            // The list on the screen follows the store a moment later, and the app refuses to delete an older record.
+            ToolStore(fixture.context, "${fixture.store.databaseName}-tools.db").use { store -> robot.waitUntil { store.tool(app.id) == shell.stored(model, app.id) } }
             val deletion = runBlocking { model.tools.prepareDeletion(shell.stored(model, app.id)) }
             scenario.onActivity { model.tools.delete(deletion) }
             robot.waitUntil(15_000) { !setFolder(app.id).exists() }

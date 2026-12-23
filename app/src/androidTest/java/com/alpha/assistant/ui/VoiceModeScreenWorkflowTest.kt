@@ -129,6 +129,9 @@ class VoiceModeScreenWorkflowTest {
             val saved = AtomicBoolean()
             scenario.onActivity { model.saveKey("sk-proj-replacement-test-only", AiProvider.OPENAI) { saved.set(it) } }
             robot.waitUntil { saved.get() }
+            // The link opened a page of Settings, so Back passes the list first.
+            robot.back()
+            robot.waitUntil { robot.composed(scenario, "settings-menu") }
             robot.back()
             robot.waitFor(voiceButton)
             assertEquals("", model.liveVoice.status)
@@ -308,6 +311,36 @@ class VoiceModeScreenWorkflowTest {
             robot.waitUntil { inStatus(scenario, robot.text(R.string.live_voice_mic_off)) }
             assertTrue(audio.captureMuted)
             assertTrue(stripButton(scenario, robot.text(R.string.live_voice_unmute)))
+        }
+    }
+
+    /** With the microphone off and no question sent, the mode waits for nothing: the status says the microphone state, one time. */
+    @Test fun aMutedMicrophoneIsTheStatus() {
+        install()
+        voiceMode { scenario, _ ->
+            robot.waitUntil { inStatus(scenario, robot.text(R.string.live_voice_listening)) }
+            robot.click(robot.text(R.string.live_voice_mute))
+            val off = robot.text(R.string.live_voice_mic_off)
+            robot.waitUntil { inStatus(scenario, off) }
+            val shown = robot.composedTextFit(scenario, "dialogue_strip_status").map { it.first.trimEnd() }
+            assertEquals(shown.toString(), 1, shown.count { it == off })
+            assertFalse(shown.toString(), shown.any { "Жду" in it })
+            // The label names the thing that the button turns off.
+            assertTrue(robot.composedTextIn(scenario, STRIP, robot.text(R.string.access_microphone)))
+        }
+    }
+
+    /** «Написать» gives the field the cursor and the keyboard, also after a return to the voice. */
+    @Test fun writeOpensTheKeyboard() {
+        install()
+        voiceMode { scenario, _ ->
+            repeat(2) {
+                robot.click(robot.text(R.string.res_type))
+                robot.waitUntil { robot.keyboardTop(scenario) != null }
+                assertTrue(robot.field(robot.text(R.string.composer_label)).isFocused)
+                robot.click(robot.text(R.string.res_resume_voice))
+                robot.waitUntil { robot.keyboardTop(scenario) == null }
+            }
         }
     }
 

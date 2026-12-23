@@ -24,6 +24,13 @@ class ExaKeyWorkflowTest {
         robot.awaitDrawerClosed(scenario)
         robot.waitUntil { robot.composed(scenario, "settings-pane") }
         robot.click(robot.text(R.string.settings_ai))
+        open()
+    }
+    /** The row of the service shows its state, and a tap opens its field. */
+    private fun open() {
+        robot.reveal(robot.text(R.string.exa_key_title), forward = null)
+        robot.waitFor(robot.text(R.string.service_key_absent))
+        robot.click(robot.text(R.string.exa_key_title))
     }
     private fun save(value: String) {
         robot.reveal(robot.text(R.string.exa_key_label), forward = null)
@@ -66,9 +73,14 @@ class ExaKeyWorkflowTest {
     @Test fun firstStartShowsTheExaField() {
         fixture.install(saveKey = false, onboarding = true)
         fixture.launch().use {
-            // Step 2 of the first start is the key step.
+            // The introduction opens from the privacy panel, and its step 2 is the key step.
+            robot.waitFor(robot.text(R.string.composer_label))
+            robot.click(robot.text(R.string.res_privacy))
+            robot.reveal(robot.text(R.string.res_guide))
+            robot.click(robot.text(R.string.res_guide))
             robot.reveal(robot.text(R.string.onboarding_next))
             robot.click(robot.text(R.string.onboarding_next))
+            open()
             assertTrue(robot.reveal(robot.text(R.string.exa_key_label), forward = null) != null)
             robot.reveal(robot.text(R.string.exa_key_consent), forward = null)
         }

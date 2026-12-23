@@ -34,10 +34,10 @@ const tap = (app, state, surface, { x, y, w, h }) => {
 /** The texts of the units of a template file in the order of their numbers. */
 const textsOf = (text) => [...text.matchAll(/^u\d+ = unit\("((?:[^"\\]|\\.)*)"/gm)].map(([, one]) => one);
 
-test("read: each fixture compiles with no fault into one drawing of 330 by 317 with a stepper or 330 by 351 with none, with a tile and a text for each unit", async () => {
+test("read: each fixture compiles with no fault into one drawing of 330 by 340 with a stepper or 330 by 374 with none, with a tile and a text for each unit", async () => {
   for (const name of FIXTURES) {
     const text = fixture(name), { result, commands, tiles } = await screen(text), texts = textsOf(text);
-    expect([name, result.definition.surfaces.map(({ width, height }) => [width, height])]).toEqual([name, [[330, /^control =/m.test(text) ? 317 : 351]]]);
+    expect([name, result.definition.surfaces.map(({ width, height }) => [width, height])]).toEqual([name, [[330, /^control =/m.test(text) ? 340 : 374]]]);
     expect([name, Object.values(tiles).map((tile) => tile.t)]).toEqual([name, texts.map((one) => (one.trim() ? one : ""))]);
     const drawn = commands.filter((command) => command.type === "text").map((command) => command.text);
     for (const one of texts.filter((each) => each.trim())) expect([name, one, drawn.includes(one)]).toEqual([name, one, true]);
@@ -91,7 +91,7 @@ test("read: with no picture, a tile of 1 to 6 units is at most 1.4 times as high
   }
   // The row of read-3-bare: three tiles of 1.4 times their width in the middle of the drawing, not tiles of the full height.
   const { tiles } = await screen(fixture("read-3-bare"));
-  expect(tiles.u1.h).toBeLessThan(0.5 * 317);
+  expect(tiles.u1.h).toBeLessThan(0.5 * 340);
 });
 
 test("read: a right-to-left row has its first unit at the right, an arrow to the left, and its taps follow", async () => {
@@ -162,7 +162,7 @@ test("read: each fault names its line with a text that a repair can follow", asy
     [reply(letters(49)), "the template read has no line u49"],
     [reply(['unit("abcdefghijklmnop")', 'unit("b")']), "u1: the text of a unit has 16 characters, and its cap is 14"],
     [reply(letters(12, "abcdefghijkl")), "is too wide for a tile of 12 units"],
-    [reply(letters(48).map((unit) => unit.replace(")", ', over="ab", accent=true)')), 'picture = picture("world.animals.owl")'), "are too small for their text and marks. Keep at most"],
+    [reply(letters(48, "ab").map((unit) => unit.replace(")", ', over="ab", accent=true, kind=1)')), 'legend = ["vowel"]', 'picture = picture("world.animals.owl")'), "are too small for their text and marks. Keep at most"],
     [reply(['unit("a", kind=0)', 'unit("b")']), "kind= is the number of the kind of the unit"],
     [reply(['unit("a", kind=4)', 'unit("b")']), "the screen shows at most 3 kinds"],
     [reply(['unit("a", kind=1)', 'unit("b")'], 'legend = ["vowel", "consonant"]'), "legend: the units have kind 1, so the legend needs 1 name, and it has 2"],
@@ -181,10 +181,10 @@ test("read: the first frame comes with the control or a say line after the units
   const frame = async (list) => (await previewStep({ text: list.join("\n") + "\n" })).frame ?? null;
   const size = (shown) => shown.definition.surfaces.map(({ width, height }) => [width, height]);
   expect(await frame(lines.slice(0, control))).toBe(null);
-  expect(size(await frame(lines.slice(0, control + 1)))).toEqual([[330, 317]]);
+  expect(size(await frame(lines.slice(0, control + 1)))).toEqual([[330, 340]]);
   // With no stepper, the caption gives no frame, because a control can come after it and change the height. The first say line gives it.
   const bare = fixture("read-33").split("\n").filter(Boolean), say = bare.findIndex((line) => line.startsWith("say"));
-  expect([await frame(bare.slice(0, say)), size(await frame(bare.slice(0, say + 1)))]).toEqual([null, [[330, 351]]]);
+  expect([await frame(bare.slice(0, say)), size(await frame(bare.slice(0, say + 1)))]).toEqual([null, [[330, 374]]]);
   // A stepper before the units counts for no frame: the first say line after the units gives it, and the drawing has each unit from then on.
   const first = [lines[0], lines[control], ...lines.slice(1, control), ...lines.slice(control + 1)], at = first.findIndex((line) => line.startsWith("say"));
   for (let k = 2; k <= at; k++) expect([k, await frame(first.slice(0, k))]).toEqual([k, null]);

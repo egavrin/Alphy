@@ -339,6 +339,8 @@ class AdaptiveShellWorkflowTest {
         robot.reveal(robot.text(R.string.key_label), forward = null)
         assertTrue(robot.composed(scenario, "settings-detail"))
         robot.withBackInput(scenario) { input -> scenario.onActivity { input.complete() } }
+        robot.waitUntil { robot.composed(scenario, "settings-menu") }
+        robot.back()
         robot.waitUntil { !robot.composed(scenario, "settings-pane") }
         assertEquals("denied", tools.effects(TOOL_ID).single().result.status)
         assertEquals(0, fixture.provider.calls)

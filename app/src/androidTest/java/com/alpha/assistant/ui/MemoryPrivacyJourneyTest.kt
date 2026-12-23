@@ -16,7 +16,8 @@ class MemoryPrivacyJourneyTest {
     private val database get() = "${fixture.store.databaseName}-memory.db"
     private val page get() = checkNotNull(fixture.model).memoryPage
     private fun click(id: Int) = robot.click(robot.text(id))
-    private fun reveal(id: Int) = robot.reveal(robot.text(id))
+    /** Both ways: the first scroll can pass the row while the page still opens. */
+    private fun reveal(id: Int) = robot.reveal(robot.text(id), forward = null)
     private fun wait(id: Int) = robot.waitFor(robot.text(id))
 
     @After fun remove() {
@@ -165,6 +166,9 @@ class MemoryPrivacyJourneyTest {
             wait(R.string.vault_options)
             click(R.string.vault_options)
             click(R.string.vault_preferences)
+            wait(R.string.suggest_title)
+            reveal(R.string.memset_developer)
+            click(R.string.memset_developer)
             reveal(R.string.vault_home_setup)
             click(R.string.vault_home_setup)
             robot.edit(robot.text(R.string.vault_home_address), "http://127.0.0.1")
@@ -177,6 +181,9 @@ class MemoryPrivacyJourneyTest {
             reveal(R.string.vault_home_enable)
             click(R.string.vault_home_enable)
             robot.waitUntil { page.homeModel != null }
+            // With an open keyboard, the first Back only closes it.
+            robot.hideKeyboard(scenario)
+            robot.back()
             robot.back()
             robot.edit(robot.text(R.string.res_search_memory), "folding")
             robot.hideKeyboard(scenario)

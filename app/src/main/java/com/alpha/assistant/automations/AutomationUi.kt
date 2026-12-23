@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -28,6 +29,7 @@ import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaCard
 import com.alpha.assistant.ui.AlphaIcon
 import com.alpha.assistant.ui.AutomationPaneSplit
+import com.alpha.assistant.ui.Glyph
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,14 +63,14 @@ internal fun triggerText(d: AutomationDefinition, appLabels: Map<String,String> 
         else -> "${when(t.getString("repeat")) { "once" -> t.getString("date"); "daily" -> "Ежедневно"; else -> "Дни недели: ${t.getJSONArray("days")}" }} в ${t.getString("time")}, ${if(t.getString("zone") == "device") "часовой пояс устройства (${ZoneId.systemDefault().id})" else t.getString("zone")}. ${if(t.getBoolean("exact")) "Точное напоминание Android" else "Приблизительное фоновое выполнение Android"}."
     }
 }
-private fun actionText(d: AutomationDefinition, tools: ToolController): String = d.actions.joinToString("\n") { action ->
+internal fun actionText(d: AutomationDefinition, tools: ToolController): String = d.actions.joinToString("\n") { action ->
     val a = action.args
     when(action.capability) {
         AGENT_ACTION -> a.getString("instruction")
         "notification.post" -> "Уведомление Alphy: «${a.getString("title") }» — ${a.getString("text") }"
         "calendar.read" -> "Календарь ${a.getLong("calendarId")}: ${date(a.getLong("from"))} — ${date(a.getLong("to"))}. До 50 событий, только на устройстве."
         "calendar.read.rolling" -> "Каждый запуск: календарь ${a.getLong("calendarId")}, от начала текущего дня на ${a.getInt("days")} дн., ${if(a.getString("zone") == "device") "часовой пояс устройства (${ZoneId.systemDefault().id})" else a.getString("zone")}. До 50 событий, только на устройстве."
-        "tool.state.set" -> "Инструмент ${tools.tools.find { it.id == a.getString("toolId") }?.let { ToolSpec.storedTitle(it.spec) } ?: a.getString("toolId")}, версия ${a.getInt("revision")}: ${a.getString("field")} = ${a.get("value")}"
+        "tool.state.set" -> "Мини-приложение ${tools.tools.find { it.id == a.getString("toolId") }?.let { ToolSpec.storedTitle(it.spec) } ?: a.getString("toolId")}, версия ${a.getInt("revision")}: ${a.getString("field")} = ${a.get("value")}"
         "calendar.create" -> "Форма события «${a.getString("title")}»: ${date(a.getLong("start"))} — ${date(a.getLong("end"))}"
         "app.open" -> "Открыть: ${a.getString("app")}. В фоне ожидает пользователя."
         "link.open" -> "Ссылка: ${a.getString("url")}. В фоне ожидает пользователя."
@@ -142,11 +144,14 @@ internal fun conditionText(d: AutomationDefinition): String = buildList {
     openRuleId: String? = null,
     showAll: () -> Unit = {},
     chatSetup: String? = null,
+    chatSetupId: String? = null,
     finishSetup: () -> Unit = {},
     split: AutomationPaneSplit? = null,
     createInChat: () -> Unit = {},
     exit: () -> Unit = {},
     chatTitle: (String) -> String? = { null },
+    provider: String? = null,
+    onPage: (Boolean) -> Unit = {},
     agentTest: suspend (AutomationDefinition, Long, com.alpha.assistant.cloud.CloudSession) -> JSONObject,
 ) {
     val context = LocalContext.current
@@ -200,7 +205,7 @@ internal fun conditionText(d: AutomationDefinition): String = buildList {
             }
             rules=current; retired=retiredRules; histories=history; loadedRules=true
         } catch(cancel: CancellationException) { throw cancel }
-        catch(_: Exception) { error="Не удалось открыть сценарии. Данные не удалены." }
+        catch(_: Exception) { error="Не удалось открыть автоматизации. Данные не удалены." }
     } }
     fun operation(ruleId: String? = null,work: suspend (AutomationStore) -> Unit) {
         if(busy) return
@@ -296,14 +301,14 @@ internal fun conditionText(d: AutomationDefinition): String = buildList {
             try {
                 withContext(Dispatchers.IO) {
                     AutomationStore(context,tools.automationDatabase).use { store ->
-                        check(AutomationRuntime.pause(context,store,rule)) { "Сценарий изменился. Проверь текущую версию." }
+                        check(AutomationRuntime.pause(context,store,rule)) { "Автоматизация изменилась. Проверьте текущую версию." }
                     }
                 }
                 reload()
             } catch(cancel: CancellationException) {
                 throw cancel
             } catch(failure: Exception) {
-                error=failure.message ?: "Не удалось остановить сценарий."
+                error=failure.message ?: "Не удалось остановить автоматизацию."
             } finally {
                 pausing=pausing-rule.id
             }
@@ -313,9 +318,9 @@ internal fun conditionText(d: AutomationDefinition): String = buildList {
         operation(rule.id) { store ->
             val next=when(AutomationRuntime.resume(context,store,rule)) {
                 AutomationResumeResult.RESUMED -> null
-                AutomationResumeResult.MISSING -> error("Сценарий удалён.")
+                AutomationResumeResult.MISSING -> error("Автоматизация удалена.")
                 AutomationResumeResult.REVIEW_REQUIRED -> {
-                    val current=checkNotNull(store.rule(rule.id)) { "Сценарий удалён." }
+                    val current=checkNotNull(store.rule(rule.id)) { "Автоматизация удалена." }
                     AutomationRuntime.prepareApproval(store,current.id,current.revision)
                 }
             }
@@ -368,6 +373,7 @@ internal fun conditionText(d: AutomationDefinition): String = buildList {
     }
     approval?.let { pending ->
         val rule=pending.rule
+        var details by rememberSaveable(rule.id, rule.revision) { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { if (activating == null) approval = null },
             title = { Text(stringResource(R.string.automation_enable_title, rule.revision)) },
@@ -375,32 +381,46 @@ internal fun conditionText(d: AutomationDefinition): String = buildList {
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(rule.definition.name, style = MaterialTheme.typography.titleMedium)
-                    val sections = listOf(
-                        AutomationEditorSection.WHEN to triggerText(rule.definition, appLabels),
-                        AutomationEditorSection.IF to conditionText(rule.definition),
-                        AutomationEditorSection.ACTIONS to actionText(rule.definition, tools),
-                    )
-                    sections.forEach { (section, value) ->
+                    @Composable fun Fact(glyph: Glyph, title: Int, value: String) {
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                AlphaIcon(section.glyph, Modifier.size(18.dp))
-                                Text(stringResource(section.title), style = MaterialTheme.typography.titleSmall)
+                                AlphaIcon(glyph, Modifier.size(18.dp))
+                                Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
                             }
                             Text(value, style = MaterialTheme.typography.bodyMedium)
                             HorizontalDivider(Modifier.padding(top = 4.dp))
                         }
                     }
-                    Text(stringResource(R.string.automation_enable_permission))
-                    val agent = rule.definition.agent
-                    if (agent == null) Text(stringResource(R.string.automation_enable_safety))
-                    else {
-                        Text(stringResource(R.string.automation_agent_destination,
-                            chatTitle(agent.conversationId) ?: stringResource(R.string.automation_agent_missing_chat)))
-                        Text(stringResource(R.string.automation_agent_consent))
-                        if (rule.definition.type == "schedule") Text(stringResource(R.string.automation_agent_timing))
+                    val definition = rule.definition
+                    val agent = definition.agent
+                    // The short time of a schedule has its time zone and its accuracy in the details. Another trigger has no short text for its place or its apps.
+                    val short = definition.type in setOf("schedule", "interval")
+                    Fact(AutomationEditorSection.WHEN.glyph, AutomationEditorSection.WHEN.title,
+                        if (short) automationTriggerSummary(definition) else triggerText(definition, appLabels))
+                    Fact(AutomationEditorSection.ACTIONS.glyph, AutomationEditorSection.ACTIONS.title, actionText(definition, tools))
+                    if (definition.conditions.length() > 0) Fact(AutomationEditorSection.IF.glyph, AutomationEditorSection.IF.title, conditionText(definition))
+                    Fact(Glyph.Lock, R.string.automation_data, when {
+                        agent != null -> stringResource(R.string.automation_data_ai, provider ?: stringResource(R.string.automation_data_ai_none))
+                        definition.actions.any { it.capability in setOf("link.open", "maps.open", "calendar.create") } -> stringResource(R.string.automation_data_app)
+                        else -> stringResource(R.string.automation_data_local)
+                    })
+                    TextButton(onClick = { details = !details }, Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.automation_more))
+                        Spacer(Modifier.width(6.dp))
+                        AlphaIcon(Glyph.Down, Modifier.size(18.dp).rotate(if (details) 180f else 0f), color = LocalContentColor.current)
+                    }
+                    if (details) {
+                        if (short) Text(triggerText(definition, appLabels))
+                        Text(stringResource(R.string.automation_enable_permission))
+                        if (agent == null) Text(stringResource(R.string.automation_enable_safety))
+                        else {
+                            Text(stringResource(R.string.automation_agent_destination,
+                                chatTitle(agent.conversationId) ?: stringResource(R.string.automation_agent_missing_chat)))
+                            if (definition.type == "schedule") Text(stringResource(R.string.automation_agent_timing))
+                        }
                     }
                 }
             },
@@ -476,12 +496,15 @@ internal fun conditionText(d: AutomationDefinition): String = buildList {
             }
             val showList = chatSetup == null && (wide || (!editing && openRuleId == null && rule == null))
             val showDetail = editing || rule != null || openRuleId != null
-            val globalError = error.takeIf { errorRuleId == null || rules.none { it.id == errorRuleId } }
-            BackHandler(enabled = chatSetup == null && (editing || (!wide && openRuleId == null && rule != null))) {
-                if (editing) {
-                    if (!busy) cancelEdit()
-                } else detailOpen = false
+            // The page of one automation has its own header and Back.
+            val page = editing || (!showList && rule != null)
+            DisposableEffect(page) {
+                onPage(page)
+                onDispose { onPage(false) }
             }
+            val globalError = error.takeIf { errorRuleId == null || rules.none { it.id == errorRuleId } }
+            // The editor has its own Back.
+            BackHandler(enabled = chatSetup == null && !editing && !wide && openRuleId == null && rule != null) { detailOpen = false }
             val listWidth = if (wide) (maxWidth * 0.39f).coerceIn(320.dp, 360.dp) else maxWidth
             Row(Modifier.fillMaxSize()) {
                 if (showList) {
@@ -512,8 +535,9 @@ internal fun conditionText(d: AutomationDefinition): String = buildList {
                                     back = !wide, cancel = ::cancelEdit, testAgent = { agentTestDefinition = it },
                                 ) { definition ->
                                     operation { store ->
-                                        val saved = store.save(captured?.id, definition, captured?.revision)
+                                        val saved = store.save(captured?.id, definition, captured?.revision, chatSetupId ?: UUID.randomUUID().toString())
                                         AutomationRuntime.reconcile(context, store)
+                                        AutomationRuntime.notifyChanged(context)
                                         val pending = if (chatSetup != null) AutomationRuntime.prepareApproval(store, saved.id, saved.revision) else null
                                         withContext(Dispatchers.Main) {
                                             selectRule(saved.id)
@@ -529,10 +553,10 @@ internal fun conditionText(d: AutomationDefinition): String = buildList {
                             key(rule.id) {
                                 val sections = listOf(
                                     AutomationEditorSection.WHEN to automationTriggerSummary(rule.definition),
-                                    AutomationEditorSection.IF to conditionText(rule.definition),
                                     AutomationEditorSection.ACTIONS to rule.definition.actions.map {
                                         stringResource(automationActionLabels.getValue(it.capability))
                                     }.joinToString("\n"),
+                                    AutomationEditorSection.IF to conditionText(rule.definition),
                                 )
                                 AutomationRuleDetail(
                                     rule, histories[rule.id].orEmpty(), sections, busy,

@@ -43,7 +43,9 @@ data class Message(val id: String, val role: String, val text: String, val creat
     /** The app wrote the text of this user message, so it is no source for Memory. */
     val appAuthored: Boolean = false,
     /** The talk reader has read this message. */
-    val talkRead: Boolean = false)
+    val talkRead: Boolean = false,
+    /** The automation that this reply prepared, as the JSON of its definition. An automation that the person saved from it has the ID of this message. */
+    val automationDraft: String? = null)
 data class Conversation(val id: String, val title: String, val createdAt: Long, val updatedAt: Long, val draft: Draft = Draft(), val messages: List<Message> = emptyList(),
     val refinementTargetId: String? = null, val refinementDraft: Draft? = null,
     /** A chat without Memory: no job reads it. */
@@ -299,6 +301,7 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
         .put("refinementDraft",c.refinementDraft?.let(::encodeDraft)).put("messages", JSONArray().apply { c.messages.filterNot { it.automationResult }.forEach { m -> put(JSONObject().put("id", m.id).put("role", m.role).putReply(m).put("createdAt", m.createdAt).put("status", m.status).put("attachments", encodeAttachments(m.attachments)).put("replyTo", m.replyTo).put("search", m.search)
             .put("provenance", m.provenance.name).put("screenContext", m.screenContext?.json()).put("spoken", m.spoken)
             .put("receivedBy", m.receivedBy).put("appAuthored", m.appAuthored).put("talkRead", talkRead(m)).put("byVoice", m.byVoice)
+            .put("automationDraft", m.automationDraft)
             .put("toolId",m.toolId).put("toolRevision",m.toolRevision).put("toolOperationId",m.toolOperationId)
             .put("queueOrder",m.queueOrder).put("hostTargetId",m.hostTargetId).put("requiresRefinement",m.requiresRefinement)
             .put("refinementChoices",JSONArray().apply { m.refinementChoices.forEach { choice ->
@@ -327,7 +330,7 @@ class ShellStore(private val context: Context, name: String = "alpha.db") : SQLi
             }.orEmpty(),
             searchQueries = it.optJSONArray("searchQueries")?.let { queries -> List(queries.length()) { index -> queries.optString(index) }.filter(String::isNotEmpty) }.orEmpty(),
             receivedBy = it.opt("receivedBy") as? String, appAuthored = it.optBoolean("appAuthored"), talkRead = it.optBoolean("talkRead"),
-            byVoice = it.optBoolean("byVoice")) } } },
+            byVoice = it.optBoolean("byVoice"), automationDraft = it.opt("automationDraft") as? String) } } },
             j.opt("refinementTargetId") as? String, j.optJSONObject("refinementDraft")?.let(::decodeDraft), j.optBoolean("temporary"))
 }
 

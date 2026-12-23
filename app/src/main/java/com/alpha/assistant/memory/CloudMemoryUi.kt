@@ -1,7 +1,6 @@
 package com.alpha.assistant.memory
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -11,266 +10,196 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
-import com.alpha.assistant.ui.AlphaButton
-import com.alpha.assistant.ui.AlphaIcon
-import com.alpha.assistant.ui.AlphaStyle
-import com.alpha.assistant.ui.Glyph
-import com.alpha.assistant.ui.RunLine
-import com.alpha.assistant.ui.SwitchRow
-import com.alpha.assistant.ui.rememberAgreement
-import com.alpha.assistant.ui.savedCounts
+import com.alpha.assistant.ui.*
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@Composable private fun CloudRule.label(recipient: MemoryRecipient?) = when (mode) {
-    CloudMode.DEVICE -> stringResource(R.string.cloud_local)
-    CloudMode.ASK -> stringResource(R.string.cloud_ask)
-    CloudMode.AUTOMATIC, CloudMode.PROACTIVE -> if (recipient == this.recipient && recipient != null)
-        stringResource(if (mode == CloudMode.PROACTIVE) R.string.cloud_short_prepare else R.string.cloud_short_auto, recipient.provider.displayName)
-    else stringResource(R.string.cloud_inactive)
+@Composable internal fun rememberAccess(state: MemoryPageState): MemoryAccessView {
+    val rules = state.cloudRules
+    val facts = state.facts
+    val recipient = state.recipient
+    return remember(rules, facts, recipient) { MemoryAccessView(rules, facts, recipient) }
 }
 
-@Composable private fun Help(text: String) {
-    Text(text, style = AlphaStyle.small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+/** One sentence from the present rules: who can use the memory of the owner, and which part of it. */
+@Composable internal fun accessStatus(state: MemoryPageState, access: MemoryAccessView = rememberAccess(state)): String {
+    val provider = state.recipient?.provider?.displayName
+    if (provider == null || !access.shared)
+        return stringResource(if (access.oldKey) R.string.access_none_key else R.string.access_none)
+    if (state.temporary) return stringResource(R.string.access_paused)
+    if (access.automatic.isEmpty() && access.open.isNotEmpty()) return stringResource(R.string.access_ask, provider)
+    val records = stringResource(R.string.access_records)
+    val names = access.modes.keys.associateWith { stringResource(it.label) }
+    val closed = access.modes.keys - access.automatic
+    if (closed.isEmpty() && !access.hidden) return stringResource(R.string.access_all, provider)
+    // An open record in a closed area makes "everything except" untrue.
+    if (closed.size <= access.automatic.size && !access.granted) return stringResource(R.string.access_except, provider,
+        (closed.map(names::getValue) + listOfNotNull(records.takeIf { access.hidden })).joinToString(", "))
+    val only = stringResource(R.string.access_only, provider,
+        (access.automatic.map(names::getValue) + listOfNotNull(records.takeIf { access.granted })).joinToString(", "))
+    return if (access.hidden) only + " " + stringResource(R.string.access_records_hidden) else only
 }
 
-@Composable internal fun CloudMemoryPanel(state: MemoryPageState) {
+@Composable internal fun accessGlyph(state: MemoryPageState, access: MemoryAccessView = rememberAccess(state)) =
+    if (access.shared) Glyph.Cloud else Glyph.Lock
+
+@Composable private fun CloudMode.title() = stringResource(when (this) {
+    CloudMode.PROACTIVE -> R.string.access_prepare
+    CloudMode.ASK -> R.string.access_ask_each
+    CloudMode.AUTOMATIC, CloudMode.DEVICE -> R.string.access_answers
+})
+
+internal class AreaChoice<M>(val mode: M, val title: String, val hint: String)
+
+/**
+ * One choice for all open areas, and one switch for each area. When the areas differ, no choice is selected and each open area names its mode.
+ * [modes] has null for a closed area.
+ */
+@Composable internal fun <M> AreaRules(choices: List<AreaChoice<M>>, modes: Map<MemoryArea, M?>, enabled: Boolean,
+    choose: (M) -> Unit, change: (MemoryArea, Boolean) -> Unit, detail: @Composable () -> Unit = {}) {
+    val open = modes.values.filterNotNull()
+    val common = open.distinct().singleOrNull()
+    if (open.isNotEmpty()) AlphaCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(vertical = 6.dp).selectableGroup()) {
+            for (choice in choices) Row(Modifier.fillMaxWidth().selectable(choice.mode == common, enabled, Role.RadioButton) {
+                if (choice.mode != common) choose(choice.mode)
+            }.heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+                Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                RadioButton(choice.mode == common, onClick = null, enabled = enabled)
+                Column(Modifier.weight(1f)) {
+                    Text(choice.title, style = AlphaStyle.label)
+                    Muted(choice.hint)
+                }
+            }
+        }
+        detail()
+    }
+    Text(stringResource(R.string.access_areas), Modifier.padding(top = 4.dp).semantics { heading() }, style = AlphaStyle.heading)
+    AlphaCard(Modifier.fillMaxWidth()) {
+        modes.entries.forEachIndexed { index, (area, mode) ->
+            if (index > 0) HorizontalDivider(Modifier.padding(start = 48.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(stringResource(area.label), mode != null, enabled, Modifier.padding(horizontal = 14.dp),
+                hint = if (mode != null && common == null) choices.first { it.mode == mode }.title else null, icon = area.icon) { change(area, it) }
+        }
+    }
+}
+
+/** The one place where the owner sees and changes what the connected service can use. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable internal fun AccessPanel(state: MemoryPageState, goals: (@Composable () -> Unit)?) {
     if (state.space.id != SELF) return
     val recipient = state.recipient
-    val colors = MaterialTheme.colorScheme
-    val book = state.cloudRules
-    var editing by remember(book.version, recipient) { mutableStateOf<MemoryArea?>(null) }
-    var showCount by remember(book.version) { mutableIntStateOf(0) }
-    var confirmOff by remember(book.version) { mutableStateOf(false) }
-    val manual = MemoryArea.ME !in book.areas && state.facts.orEmpty().any { it.manualChatReview && it.id !in book.records }
-    val canRevoke = manual || book.areas.values.any { it.mode != CloudMode.DEVICE } ||
-        book.records.values.any { it.rule.mode != CloudMode.DEVICE }
-    val exceptions = remember(book, state.facts) {
-        state.facts.orEmpty().filter { it.id in book.records && it.cloudEligible }
+    val access = rememberAccess(state)
+    var confirm by remember(recipient) { mutableStateOf(false) }
+    val prepare = rememberAgreement(state) { state.changeAccess(it.areas, CloudMode.PROACTIVE, it.includeSaved) }
+    fun change(areas: Set<MemoryArea>, mode: CloudMode, includeSaved: Boolean = false) {
+        if (mode == CloudMode.PROACTIVE) prepare(CardChoice.Allow(areas, includeSaved)) else state.changeAccess(areas, mode)
     }
-    val scope = rememberCoroutineScope()
-    val agree = rememberAgreement(state) { choice ->
-        if (recipient != null) scope.launch {
-            withContext(Dispatchers.IO) {
-                // As with each change of a rule, an older request stops at once.
-                state.store.revokeApprovals()
-                choice.areas.forEach { state.store.agree(it, recipient, choice.includeSaved, System.currentTimeMillis()) }
-            }
-            state.refresh()
-        }
-    }
-    // Each change on this page can start or stop the background work.
-    var planned by remember { mutableStateOf(book.version) }
-    LaunchedEffect(book.version) {
-        if (planned.isNotEmpty() && planned != book.version) withContext(Dispatchers.IO) {
-            AgentJobs.plan(state.store)
-            MemoryJobs.reschedule(state.store)
-        }
-        planned = book.version
-    }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(stringResource(R.string.cloud_memory_intro), style = AlphaStyle.readingBody)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            AlphaIcon(if (recipient == null || state.temporary) Glyph.Lock else Glyph.Cloud, Modifier.size(21.dp), accent = true)
-            Text(when {
-                state.temporary -> stringResource(R.string.cloud_temporary)
-                recipient == null -> stringResource(R.string.cloud_no_account)
-                else -> stringResource(R.string.cloud_recipient, recipient.provider.displayName)
-            }, style = AlphaStyle.label)
+    val on = access.open.isNotEmpty() || access.granted
+    val ready = !state.busy && state.cloudRules.version.isNotEmpty()
+    val editable = ready && !state.temporary && recipient != null
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            AlphaIcon(accessGlyph(state, access), Modifier.size(23.dp), accent = true)
+            Text(accessStatus(state, access), Modifier.weight(1f).then(PoliteLiveRegion), style = AlphaStyle.readingBody)
         }
         if (state.temporary) TextButton({ state.changeTemporary(false) }) { Text(stringResource(R.string.cloud_resume)) }
-        Column(Modifier.fillMaxWidth().clip(AlphaStyle.card).background(colors.surfaceContainer)
-            .border(1.dp, colors.outlineVariant, AlphaStyle.card)) {
-            for (area in MemoryArea.entries.filterNot { it == MemoryArea.INBOX }) {
-                if (area != MemoryArea.ME) HorizontalDivider(color = colors.outlineVariant)
-                val count = exceptions.count { it.details.area == area }
-                val rule = book.areas[area] ?: CloudRule.device
-                val label = if (manual && area == MemoryArea.ME) stringResource(R.string.cloud_legacy) else rule.label(recipient)
-                DirectoryRow(area.icon, stringResource(area.label),
-                    if (count == 0) label else stringResource(R.string.cloud_overrides, label, count),
-                    accent = !state.temporary && rule.effective(recipient) != CloudMode.DEVICE,
-                    enabled = !state.busy && !state.temporary) {
-                    editing = area
+        AlphaCard(Modifier.fillMaxWidth()) {
+            SwitchRow(stringResource(R.string.access_title), on, if (on) ready else editable, Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                hint = if (recipient == null) stringResource(R.string.access_no_key) else null) { if (it) confirm = true else state.closeAccess() }
+        }
+        if (access.open.isNotEmpty()) {
+            AreaRules(listOf(CloudMode.AUTOMATIC to R.string.access_answers_hint, CloudMode.PROACTIVE to R.string.access_prepare_hint,
+                CloudMode.ASK to R.string.access_ask_hint).map { (mode, hint) -> AreaChoice(mode, mode.title(), stringResource(hint)) },
+                access.modes.mapValues { (_, mode) -> mode.takeIf { it != CloudMode.DEVICE } }, editable,
+                choose = { mode -> change(access.open.filterTo(mutableSetOf()) { access.modes[it] != mode }, mode) },
+                change = { area, open -> change(setOf(area), if (open) access.common ?: CloudMode.AUTOMATIC else CloudMode.DEVICE, open && access.includesSaved) },
+            ) {
+                val saved = if (access.common == CloudMode.PROACTIVE) savedCounts(state, access.open)?.values?.sum() ?: 0 else 0
+                if (saved > 0) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SwitchRow(stringResource(R.string.talk_allow_saved, saved), access.includesSaved, editable,
+                        Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) { change(access.open, CloudMode.PROACTIVE, it) }
+                }
+            }
+            Muted(stringResource(R.string.access_files))
+        }
+        if (goals != null) AlphaCard(Modifier.fillMaxWidth()) { Box(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) { goals() } }
+        val own = state.facts.orEmpty().count { it.id in state.cloudRules.records }
+        AlphaCard(Modifier.fillMaxWidth()) {
+            DirectoryRow(Glyph.History, stringResource(R.string.access_runs), stringResource(R.string.access_runs_hint)) { state.showPanel(MemoryPanel.RUNS) }
+            if (own > 0) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DirectoryRow(Glyph.Lock, stringResource(R.string.access_own), stringResource(R.string.access_own_hint), count = own) {
+                    state.showPanel(MemoryPanel.OWN_RULES)
                 }
             }
         }
-        Help(stringResource(R.string.cloud_policies_help))
-        if (!state.temporary) {
-            exceptions.take(showCount).forEach { fact ->
-                key(fact.id) { CloudRecordControl(state, fact, fact.title) }
-            }
-            if (showCount < exceptions.size) TextButton({ showCount += 8 }) {
-                Text(stringResource(if (showCount == 0) R.string.cloud_show_exceptions else R.string.cloud_show_more))
+    }
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    if (confirm && recipient != null) ModalBottomSheet({ confirm = false }, sheetState = sheet,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)) {
+        SheetBackHandler(sheet, scope) { confirm = false }
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+            Arrangement.spacedBy(14.dp)) {
+            Text(stringResource(R.string.access_confirm_title, recipient.provider.displayName), Modifier.semantics { heading() },
+                style = AlphaStyle.readingSection)
+            Text(stringResource(R.string.access_confirm, recipient.provider.displayName), style = AlphaStyle.body)
+            AlphaButton({ confirm = false; change(access.modes.keys, CloudMode.AUTOMATIC) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), editable) {
+                Text(stringResource(R.string.access_confirm_button))
             }
         }
-        Help(stringResource(R.string.cloud_limit))
-        if (!state.temporary) BackgroundRuns(state)
-        if (canRevoke) OutlinedButton({ confirmOff = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy) {
-            Text(stringResource(R.string.cloud_turn_off))
-        }
     }
-    if (confirmOff) AlertDialog(
-        onDismissRequest = { confirmOff = false },
-        title = { Text(stringResource(R.string.cloud_turn_off_title), style = AlphaStyle.readingSection) },
-        text = { Text(stringResource(R.string.cloud_turn_off_hint)) },
-        confirmButton = { AlphaButton({
-            confirmOff = false
-            state.disableCloudMemory(book.version)
-        }) { Text(stringResource(R.string.cloud_turn_off_confirm)) } },
-        dismissButton = { TextButton({ confirmOff = false }) { Text(stringResource(R.string.cancel)) } },
-    )
-    editing?.let { area ->
-        PolicyDialog(stringResource(area.label), area, recipient, book.areas[area] ?: CloudRule.device,
-            inherited = null, dismiss = { editing = null }, saved = savedCounts(state, setOf(area))?.get(area)) { rule ->
-            editing = null
-            if (rule?.mode == CloudMode.PROACTIVE) agree(CardChoice.Allow(setOf(area), rule.includeSaved))
-            else state.changeCloudPolicy(area, null, CloudChoice(book.version, rule))
-        }
-    }
-}
-
-@Composable internal fun CloudRecordControl(
-    state: MemoryPageState, fact: MemoryFact, title: String = stringResource(R.string.cloud_record),
-) {
-    if (state.temporary || state.space.id != SELF) return
-    val book = state.cloudRules
-    val recipient = state.recipient
-    val override = book.records[fact.id]?.rule
-    val inherited = book.areas[fact.details.area] ?: if (fact.manualChatReview) CloudRule(CloudMode.ASK) else CloudRule.device
-    val manual = fact.manualChatReview && fact.details.area !in book.areas && override == null
-    RuleControl(state, title, fact.details.area, recipient, override, inherited, manual) {
-        state.changeCloudPolicy(fact.details.area, fact, CloudChoice(book.version, it))
-    }
-}
-
-@Composable internal fun CloudDraftControl(state: MemoryPageState, draft: MemoryDraft) {
-    if (state.temporary || state.space.id != SELF || draft.area == MemoryArea.INBOX || draft.file != null ||
-        draft.seed.origin != Origin.STATEMENT || draft.seed.privateHistory || draft.seed.inferred ||
-        draft.seed.sourceId != null || draft.seed.processing != Processing.READY ||
-        draft.original != null && (!draft.original.cloudEligible || draft.area != draft.seed.area)) return
-    val book = state.cloudRules
-    val legacy = draft.review && draft.original?.manualChatReview == true && draft.area !in book.areas
-    val inherited = book.areas[draft.area] ?: if (legacy) CloudRule(CloudMode.ASK) else CloudRule.device
-    val override = if (draft.cloudChoice != null) draft.cloudChoice.rule else book.records[draft.original?.id]?.rule
-    RuleControl(state, stringResource(R.string.cloud_record), draft.area, state.recipient, override, inherited,
-        legacy && override == null) { rule ->
-        state.updateDraft(draft.copy(cloudChoice = CloudChoice(book.version, rule)))
-    }
-}
-
-@Composable private fun RuleControl(
-    state: MemoryPageState, title: String, area: MemoryArea, recipient: MemoryRecipient?,
-    override: CloudRule?, inherited: CloudRule, manual: Boolean, change: (CloudRule?) -> Unit,
-) {
-    var open by remember(area, recipient, state.cloudRules.version) { mutableStateOf(false) }
-    val rule = override ?: inherited
-    val label = rule.label(recipient)
-    val local = rule.effective(recipient) == CloudMode.DEVICE
-    DirectoryRow(if (local) Glyph.Lock else Glyph.Cloud, title, when {
-        manual -> stringResource(R.string.cloud_manual_record)
-        override == null -> stringResource(R.string.cloud_record_inherit, label)
-        else -> label
-    }, accent = !local, enabled = !state.busy && state.cloudRules.version.isNotEmpty()) {
-        open = true
-    }
-    if (open) PolicyDialog(stringResource(R.string.cloud_record_title), area, recipient, override, inherited,
-        dismiss = { open = false }) { selected -> open = false; change(selected) }
-}
-
-@Composable private fun PolicyDialog(
-    title: String, area: MemoryArea, recipient: MemoryRecipient?, initial: CloudRule?, inherited: CloudRule?,
-    dismiss: () -> Unit, saved: Int? = null, confirm: (CloudRule?) -> Unit,
-) {
-    var choice by remember(initial, recipient) { mutableStateOf(initial) }
-    // [agree] writes the time of a new agreement.
-    val prepare = recipient?.let { choice?.takeIf { it.mode == CloudMode.PROACTIVE && it.recipient == recipient } ?: CloudRule(CloudMode.PROACTIVE, it, grantedAt = 0) }
-    val auto = recipient?.let { CloudRule(CloudMode.AUTOMATIC, it) }
-    val active = choice?.recipient == null || choice?.recipient == recipient
-    AlertDialog(
-        onDismissRequest = dismiss,
-        title = { Text(title, style = AlphaStyle.readingSection) },
-        text = {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Help(stringResource(if (inherited == null) R.string.cloud_area_scope else R.string.cloud_record_only))
-                @Composable fun Option(value: CloudRule?, label: Int, hint: String, enabled: Boolean = true) {
-                    val chosen = choice == value && enabled
-                    Row(Modifier.fillMaxWidth().clip(AlphaStyle.card)
-                        .background(if (chosen) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
-                        .selectable(chosen, enabled, Role.RadioButton) { choice = value }
-                        .heightIn(min = 52.dp).padding(horizontal = 10.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                        RadioButton(chosen, onClick = null, enabled = enabled)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(stringResource(label), style = AlphaStyle.label)
-                            Help(hint)
-                        }
-                    }
-                }
-                if (inherited != null) Option(null, R.string.cloud_area_default, inherited.label(recipient))
-                Option(CloudRule.device, R.string.cloud_local, stringResource(R.string.cloud_local_hint))
-                Option(CloudRule(CloudMode.ASK), R.string.cloud_ask, stringResource(R.string.cloud_ask_hint))
-                Option(auto, R.string.cloud_auto, if (recipient == null) stringResource(R.string.cloud_no_account)
-                    else stringResource(R.string.cloud_auto_hint, recipient.provider.displayName), enabled = auto != null)
-                if (inherited == null) {
-                    Option(prepare, R.string.cloud_prepare, if (recipient == null) stringResource(R.string.cloud_no_account)
-                        else stringResource(R.string.cloud_prepare_hint, recipient.provider.displayName), enabled = prepare != null)
-                    val rule = choice?.takeIf { active && it.mode == CloudMode.PROACTIVE }
-                    if (rule != null && saved != null && saved > 0)
-                        SwitchRow(stringResource(R.string.talk_allow_saved, saved), rule.includeSaved, true) { choice = rule.copy(includeSaved = it) }
-                }
-                if (active && choice?.mode?.automatic == true) {
-                    if (inherited == null && area in setOf(MemoryArea.HEALTH, MemoryArea.FINANCES, MemoryArea.PEOPLE, MemoryArea.WORK))
-                        Text(stringResource(R.string.cloud_sensitive), style = AlphaStyle.label)
-                    Help(stringResource(R.string.cloud_private_hint))
-                }
-                Help(stringResource(R.string.cloud_scope_detail))
-            }
-        },
-        confirmButton = { AlphaButton({ confirm(choice) }, enabled = active) { Text(stringResource(R.string.cloud_apply)) } },
-        dismissButton = { TextButton(dismiss) { Text(stringResource(R.string.cancel)) } },
-    )
 }
 
 /** Each background request, newest first. */
-@Composable private fun BackgroundRuns(state: MemoryPageState) {
+@Composable internal fun RunsPanel(state: MemoryPageState) {
     val updates by goalUpdates.collectAsState()
-    val runs by produceState(emptyList<RunRecord>(), state.facts, updates) {
+    val runs by produceState<List<RunRecord>?>(null, state.facts, updates) {
         value = withContext(Dispatchers.IO) { runCatching { state.store.runRecords() }.getOrDefault(emptyList()) }
     }
-    var count by remember { mutableIntStateOf(5) }
-    Text(stringResource(R.string.cloud_runs), Modifier.semantics { heading() }, style = AlphaStyle.heading)
-    if (runs.isEmpty()) Help(stringResource(R.string.cloud_runs_none))
-    runs.take(count).forEach { RunLine(it) }
-    if (runs.size > count) TextButton({ count += 20 }) { Text(stringResource(R.string.cloud_show_more)) }
+    val list = runs ?: return
+    var count by remember { mutableIntStateOf(20) }
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
+        if (list.isEmpty()) Muted(stringResource(R.string.cloud_runs_none))
+        list.take(count).forEach { RunLine(it) }
+        if (list.size > count) TextButton({ count += 20 }) { Text(stringResource(R.string.suggest_more)) }
+    }
+}
+
+/** The records whose rule differs from the rule of their area. Each of them opens, and its menu changes the rule. */
+@Composable internal fun OwnRulesPanel(state: MemoryPageState, select: (MemoryFact) -> Unit) {
+    val rules = state.cloudRules.records
+    val (hidden, granted) = state.facts.orEmpty().filter { it.id in rules }.partition { rules.getValue(it.id).rule.mode == CloudMode.DEVICE }
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+        for ((title, facts) in listOf(R.string.access_record_hidden to hidden, R.string.access_record_open to granted)) if (facts.isNotEmpty()) {
+            SectionTitle(title)
+            facts.forEach { key(it.id) { RecordRow(it, false, select) } }
+        }
+        if (hidden.isEmpty() && granted.isEmpty()) Muted(stringResource(R.string.access_own_none))
+    }
 }
 
 /** Shown before typing and before send, including after app restart. Pausing uses the existing no-memory mode. */
-@Composable internal fun ChatMemoryStatus(state: MemoryPageState) {
+@Composable internal fun ChatMemoryStatus(state: MemoryPageState, open: () -> Unit) {
     if (state.space.id != SELF) return
-    val recipient = state.recipient ?: return
-    val rules = state.cloudRules
-    val mode = remember(rules, recipient) { rules.accessFor(recipient) }
-    if (mode == CloudMode.DEVICE) return
+    val access = rememberAccess(state)
+    if (!access.shared) return
     val paused = state.temporary
     val colors = MaterialTheme.colorScheme
-    val label = when {
-        paused -> stringResource(R.string.vault_temporary)
-        mode == CloudMode.AUTOMATIC -> stringResource(R.string.cloud_status_auto, recipient.provider.displayName)
-        else -> stringResource(R.string.cloud_status_ask, recipient.provider.displayName)
-    }
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        AlphaIcon(if (paused) Glyph.Lock else Glyph.Cloud, Modifier.size(18.dp), color = colors.onSurfaceVariant)
-        Text(label, Modifier.weight(1f), style = AlphaStyle.small, color = colors.onSurfaceVariant)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).clickable(onClickLabel = stringResource(R.string.access_title), role = Role.Button, onClick = open)
+            .heightIn(min = 48.dp).padding(start = 8.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+            AlphaIcon(if (paused) Glyph.Lock else Glyph.Cloud, Modifier.size(18.dp), color = colors.onSurfaceVariant)
+            Text(accessStatus(state, access), style = AlphaStyle.small, color = colors.onSurfaceVariant)
+        }
         TextButton({ state.changeTemporary(!paused) }) {
             Text(stringResource(if (paused) R.string.cloud_resume else R.string.cloud_pause), style = AlphaStyle.label)
         }

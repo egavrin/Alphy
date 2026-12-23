@@ -96,7 +96,12 @@ class MiniAppVisualWorkflowTest {
                     robot.click(robot.text(R.string.tool_options))
                     robot.click(robot.text(R.string.delete))
                     robot.waitFor(robot.text(R.string.tool_delete_title, "Fixture MODE"))
+                    robot.back()
+                    robot.waitGone(robot.text(R.string.tool_delete_title, "Fixture MODE"))
                     assertNotNull(tools.tool("mode"))
+                    robot.click(robot.text(R.string.tool_options))
+                    robot.click(robot.text(R.string.delete))
+                    robot.waitFor(robot.text(R.string.tool_delete_title, "Fixture MODE"))
                     robot.click(robot.text(R.string.delete))
                     robot.waitUntil { tools.tool("mode") == null }
                     assertNotNull(tools.tool("palette"))

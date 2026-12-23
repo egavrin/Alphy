@@ -26,6 +26,7 @@ import com.alpha.assistant.tools.withNoStoredPlanStep
 import com.alpha.assistant.tools.withPlanStep
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -199,15 +200,22 @@ class SettingsConsentWorkflowTest {
             robot.waitUntil { robot.composed(scenario, "settings-pane") }
             robot.waitFor(robot.text(R.string.key_missing))
             typeKey(OPENAI_KEY)
-            robot.reveal(robot.text(R.string.consent_text, "OpenAI"))
+            robot.waitFor(robot.text(R.string.consent_short, "OpenAI"))
+            robot.reveal(robot.text(R.string.ai_disclosure, "OpenAI"))
+            robot.click(robot.text(R.string.ai_disclosure, "OpenAI"))
+            robot.waitFor(robot.consent("OpenAI"))
             // GPT-Live hears the microphone, so the OpenAI consent names the recording.
             robot.reveal(robot.text(R.string.consent_voice_input))
+            robot.reveal(robot.text(R.string.consent_and_save), forward = null)
             pressSave()
             // A polite live region lets TalkBack announce the new key status. The status line merges its icon and text, so its node is the parent of the text node.
             assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE, robot.waitFor(robot.text(R.string.key_ready)).parent?.liveRegion)
             assertTrue(fixture.keys.consented())
             assertEquals(AiAccount(AiProvider.OPENAI, OPENAI_KEY), fixture.keys.account().getOrThrow())
             assertEquals(0, fixture.provider.calls)
+            // Back goes to the list of Settings, then to the chat that opened the page.
+            robot.back()
+            robot.waitUntil { robot.composed(scenario, "settings-menu") }
             robot.back()
             robot.click(robot.text(R.string.chat_message_retry))
             robot.waitFor("Fixture response")
@@ -251,6 +259,54 @@ class SettingsConsentWorkflowTest {
         }
     }
 
+    // Failure case: a plain question gets a reply that Alphy cannot read, and the error speaks of a proposed action that nobody proposed.
+    @Test fun anUnreadableAnswerNamesTheAnswer() {
+        fixture.install()
+        fixture.provider.failure = CloudFailure("tool_invalid", "Fixture unreadable reply")
+        fixture.launch().use {
+            send("Почему небо голубое?")
+            robot.waitFor("Не удалось прочитать ответ. Попробуйте ещё раз.")
+            assertTrue(robot.texts().none { "действие" in it })
+        }
+    }
+
+    /** The field, the consent, and the button stand in one view at 411 × 891 dp, before and after the key is typed. The services below are folded. */
+    @Test fun theKeyIsSavedWithoutAScroll() {
+        fixture.install(saveKey = false)
+        fixture.launch().use { scenario ->
+            openSettings(scenario)
+            robot.waitFor(robot.text(R.string.key_missing))
+            val density = fixture.context.resources.displayMetrics.density
+            fun inView(label: String) {
+                robot.waitFor(label)
+                val bottom = robot.bounds(label).bottom / density
+                assertTrue("$label ends at $bottom dp", bottom <= 891 - 24)
+            }
+            val save = robot.text(R.string.consent_and_save)
+            for (id in listOf(R.string.key_label, R.string.consent_and_save)) inView(robot.text(id))
+            inView(robot.text(R.string.consent_short, robot.text(R.string.settings_ai)))
+            typeKey(OPENAI_KEY)
+            inView(robot.text(R.string.key_provider))
+            inView(robot.text(R.string.consent_short, "OpenAI"))
+            inView(save)
+            assertFalse(robot.composedText(scenario, robot.text(R.string.exa_key_consent)))
+            robot.click(save)
+            robot.waitFor(robot.text(R.string.key_ready))
+        }
+    }
+
+    // Failure case: the search has a ✓ with no Exa key, although each search needs that key.
+    @Test fun theSearchIsReadyOnlyWithItsKey() {
+        fixture.install()
+        fixture.launch().use { scenario ->
+            openSettings(scenario)
+            robot.waitUntil { robot.composedText(scenario, robot.text(R.string.ai_feature_search_key)) }
+            check(fixture.exa.saveSearchKey("exa-test-only").isSuccess)
+            runBlocking { checkNotNull(fixture.model).exaKey.refresh() }
+            robot.waitUntil { !robot.composedText(scenario, robot.text(R.string.ai_feature_search_key)) }
+        }
+    }
+
     @Test fun deleteKeyStopsCloudUntilNewConsent() {
         fixture.install()
         fixture.launch().use { scenario ->
@@ -259,7 +315,7 @@ class SettingsConsentWorkflowTest {
             robot.reveal(robot.text(R.string.ai_disclosure, "OpenAI"))
             robot.click(robot.text(R.string.ai_disclosure, "OpenAI"))
             // The text opens under the visible title. A scroll before it composes would pass it.
-            robot.waitFor(robot.text(R.string.consent_text, "OpenAI"))
+            robot.waitFor(robot.consent("OpenAI"))
             robot.reveal(robot.text(R.string.key_delete))
             robot.click(robot.text(R.string.key_delete))
             robot.assertScreenshotShows(robot.text(R.string.key_delete_text))
@@ -274,6 +330,7 @@ class SettingsConsentWorkflowTest {
             assertEquals(0, fixture.provider.calls)
             robot.click(robot.text(R.string.open_settings))
             saveKey()
+            robot.back()
             robot.back()
             send("With key again")
             robot.waitFor("Fixture response")
@@ -419,7 +476,9 @@ class SettingsConsentWorkflowTest {
             robot.reveal(robot.text(R.string.ai_feature_images_unavailable, "Anthropic"))
             // The phone recognizes the speech for every provider, so no recording leaves the phone.
             robot.reveal(robot.text(R.string.capability_voice_input_phone))
-            assertTrue(robot.composedText(scenario, robot.text(R.string.consent_text, "Anthropic")))
+            robot.reveal(robot.text(R.string.ai_disclosure, "Anthropic"), forward = null)
+            robot.click(robot.text(R.string.ai_disclosure, "Anthropic"))
+            robot.waitUntil { robot.composedText(scenario, robot.consent("Anthropic")) }
             assertFalse(robot.composedText(scenario, robot.text(R.string.consent_voice_input)))
             robot.reveal(robot.text(R.string.ai_feature_vision_detail))
             assertNull(robot.find(robot.text(R.string.image_enable)))

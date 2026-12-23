@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 import com.alpha.assistant.memory.connectors.ConnectorSnapshot
 import com.alpha.assistant.memory.connectors.ConnectorSource
 
-internal enum class MemoryPanel { LIBRARY, UPCOMING, CONNECTORS, VIEWS, BACKUP, DEVICES, SETTINGS, CLOUD, REMEMBER }
+internal enum class MemoryPanel { LIBRARY, UPCOMING, CONNECTORS, VIEWS, BACKUP, DEVICES, SETTINGS, ACCESS, RUNS, OWN_RULES, REMEMBER, DEVELOPER }
 internal enum class MemoryCapture { AUDIO, CAMERA }
 
 /** The shell retains this state and owns the store and the main-thread scope. */
@@ -54,18 +54,29 @@ internal class MemoryPageState(
         }
     }
 
-    fun changeCloudPolicy(area: MemoryArea, fact: MemoryFact?, choice: CloudChoice) {
-        if (space.id != SELF || temporary || busy) return
-        val intended = recipient
-        if (choice.rule?.recipient != null && choice.rule.recipient != intended) {
-            notice = R.string.res_review_changed
-            return
+    /** One tap of the owner for [areas]. The store refuses it when the page shows old rules. */
+    fun changeAccess(areas: Set<MemoryArea>, mode: CloudMode, includeSaved: Boolean = false) {
+        if (space.id != SELF || temporary || busy || areas.isEmpty()) return
+        val version = cloudRules.version
+        val account = recipient
+        updateCloudRules {
+            if (mode == CloudMode.PROACTIVE) store.agree(areas, requireNotNull(account), includeSaved, System.currentTimeMillis(), version)
+            else store.changeAreas(version, areas, CloudRule(mode, account.takeIf { mode.automatic }), account)
         }
-        updateCloudRules { store.changeCloudRule(choice.version, area, fact, choice.rule, intended) }
     }
 
-    fun disableCloudMemory(version: String) {
+    /** The one rule that the owner gives to a record: private, or the rule of its area. */
+    fun keepFromAi(fact: MemoryFact, private: Boolean) {
+        if (space.id != SELF || temporary || busy) return
+        val version = cloudRules.version
+        val account = recipient
+        updateCloudRules { store.changeCloudRule(version, fact.details.area, fact, CloudRule.device.takeIf { private }, account) }
+    }
+
+    /** Works in a pause and with no key. */
+    fun closeAccess() {
         if (space.id != SELF || busy) return
+        val version = cloudRules.version
         updateCloudRules { store.disableCloudRules(version) }
     }
 
@@ -75,8 +86,11 @@ internal class MemoryPageState(
         cancelReviews()
         run {
             val result = storage(save)
-            if (result.isSuccess) cloudRules = result.getOrThrow()
-            else { notice = R.string.res_review_changed; readFacts() }
+            if (result.isSuccess) {
+                cloudRules = result.getOrThrow()
+                // Each change can start or stop the background work.
+                storage { AgentJobs.plan(store); MemoryJobs.reschedule(store) }
+            } else { notice = R.string.res_review_changed; readFacts() }
         }
     }
 
@@ -98,6 +112,8 @@ internal class MemoryPageState(
         private set
     var panel by mutableStateOf(MemoryPanel.LIBRARY)
         private set
+    /** The pages below [panel]. Back opens the last of them. */
+    private var trail = emptyList<MemoryPanel>()
     var captureMode by mutableStateOf<MemoryCapture?>(null)
     var captureMenu by mutableStateOf(false)
     private var savedViews by mutableStateOf<List<SavedMemoryView>>(emptyList())
@@ -142,7 +158,7 @@ internal class MemoryPageState(
     private val browseAccess get() = MemoryAccess(space.id, space.areas)
     val canGoBack get() = selectedId != null || query.isNotEmpty() || area != null || panel != MemoryPanel.LIBRARY || openedView != null
 
-    fun navigation() = listOf(space.id, area?.name.orEmpty(), selectedId.orEmpty(), panel.name, viewId.orEmpty(), temporary.toString())
+    fun navigation() = listOf(space.id, area?.name.orEmpty(), selectedId.orEmpty(), (trail + panel).joinToString("/") { it.name }, viewId.orEmpty(), temporary.toString())
 
     fun restoreNavigation(saved: List<String>) {
         if (saved.size !in 5..6 || facts != null) return
@@ -151,7 +167,9 @@ internal class MemoryPageState(
         if (saved[0] != SELF || temporary) store.allowPersonalActions(false)
         area = MemoryArea.entries.firstOrNull { it.name == saved[1] }
         selectedId = saved[2].ifBlank { null }
-        panel = MemoryPanel.entries.firstOrNull { it.name == saved[3] } ?: MemoryPanel.LIBRARY
+        val pages = saved[3].split('/').map { name -> MemoryPanel.entries.firstOrNull { it.name == name } ?: MemoryPanel.LIBRARY }
+        trail = pages.dropLast(1)
+        panel = pages.last()
         viewId = saved[4].ifBlank { null }
     }
 
@@ -169,11 +187,21 @@ internal class MemoryPageState(
         if (space.id != SELF) selectSpace(MemorySpace.owner, target) else showArea(target)
     }
 
-    fun showPanel(target: MemoryPanel) {
+    /** Another screen of Alphy opens a page of the Memory of the owner. */
+    fun openPage(target: MemoryPanel) {
+        if (space.id != SELF) selectSpace(MemorySpace.owner)
+        showPanel(MemoryPanel.LIBRARY)
+        showPanel(target)
+    }
+
+    fun showPanel(target: MemoryPanel) = show(target, if (target == MemoryPanel.LIBRARY) emptyList() else (trail + panel) - target)
+
+    private fun show(target: MemoryPanel, below: List<MemoryPanel>) {
         suggestions.close()
         peerReview = null
         restoreResult = null
         endQuestion()
+        trail = below
         panel = target
         query = ""
         selectedId = null
@@ -187,7 +215,9 @@ internal class MemoryPageState(
             selectedId != null -> selectedId = null
             query.isNotEmpty() -> query = ""
             viewId != null -> { viewId = null; openedView = null }
-            panel != MemoryPanel.LIBRARY -> showPanel(MemoryPanel.LIBRARY)
+            panel != MemoryPanel.LIBRARY -> show(trail.lastOrNull() ?: MemoryPanel.LIBRARY, trail.dropLast(1))
+            // Back also works while the page loads.
+            space.kind == SpaceKind.PERSONAL -> { area = null; showPanel(MemoryPanel.LIBRARY) }
             else -> showArea(null)
         }
     }
@@ -323,8 +353,8 @@ internal class MemoryPageState(
         endQuestion()
         if (temporary) return
         val access = if (fact == null) {
-            val area = area?.takeUnless { it == MemoryArea.INBOX } ?: space.areas.singleOrNull() ?: MemoryArea.ME
-            MemoryAccess(space.id, setOf(area))
+            // A question from an open area reads that area. A question from the home page reads all of them.
+            MemoryAccess(space.id, area?.takeUnless { it == MemoryArea.INBOX }?.let(::setOf) ?: (space.areas - MemoryArea.INBOX))
         } else MemoryAccess(fact.details.space, setOf(fact.details.area))
         if (fact != null && fact.details.space != space.id) return
         question = MemoryQuestion(fact, store, scope, access)
@@ -606,6 +636,9 @@ internal class MemoryPageState(
 
     var facts by mutableStateOf<List<MemoryFact>?>(null)
         private set
+    /** The day of each goal that has one. */
+    var goalDays by mutableStateOf<Map<String, java.time.LocalDate>>(emptyMap())
+        private set
     var loadFailed by mutableStateOf(false)
         private set
     var busy by mutableStateOf(false)
@@ -744,28 +777,16 @@ internal class MemoryPageState(
     private fun persistDraft(reAdd: Boolean) {
         val editing = draft ?: return
         if (!editing.hasChanges || editing.text.isBlank() || draftIssue != null) return
-        val choice = editing.cloudChoice
-        val account = recipient
-        if (choice != null) {
-            store.revokeApprovals()
-            cancelReviews()
-        }
         run {
             saveFailed = false
             val result = storage {
                 val original = editing.original
                 val details = editing.details(grouping)
-                fun save(): MemoryFact {
-                    if (original == null) return saveNew(editing, details, reAdd)
+                if (original == null) saveNew(editing, details, reAdd)
+                else {
                     val revision = if (editing.text != original.text && original.details.confirmed)
                         details.copy(editedAt = System.currentTimeMillis()) else details
-                    return store.edit(original.id, original.revision, editing.text, details = revision)
-                }
-                if (choice == null) save() else store.transaction {
-                    // A failed rule write must roll back the new text as well.
-                    val saved = save()
-                    store.changeCloudRule(choice.version, saved.details.area, saved, choice.rule, account)
-                    saved
+                    store.edit(original.id, original.revision, editing.text, details = revision)
                 }
             }
             when (val error = result.exceptionOrNull()) {
@@ -855,7 +876,8 @@ internal class MemoryPageState(
                 val permitted = requestedArea?.let { access.copy(areas = setOf(it)) } ?: access
                 if (saved.none { it.id == id && it.binding.area in permitted.areas }) null else store.openView(id, permitted)
             }
-            LibrarySnapshot(available, active, rows, saved, rendered, if (active.id == SELF) store.cloudRules() else CloudRules(""))
+            LibrarySnapshot(available, active, rows, saved, rendered, if (active.id == SELF) store.cloudRules() else CloudRules(""),
+                if (active.id == SELF) store.goalDays() else emptyMap())
         }
         if (ticket != readGeneration) return
         loadFailed = result.isFailure
@@ -874,6 +896,7 @@ internal class MemoryPageState(
         store.allowPersonalActions(space.id == SELF && !temporary)
         area = area?.takeIf { it in space.areas } ?: space.areas.singleOrNull()
         facts = page.facts
+        goalDays = page.days
         savedViews = page.views
         if (requestedView == viewId) {
             openedView = page.rendered
@@ -888,6 +911,7 @@ internal class MemoryPageState(
     private data class LibrarySnapshot(
         val spaces: List<MemorySpace>, val space: MemorySpace, val facts: List<MemoryFact>,
         val views: List<SavedMemoryView>, val rendered: CurrentMemoryView?, val rules: CloudRules,
+        val days: Map<String, java.time.LocalDate>,
     )
 
     private fun run(action: suspend () -> Unit) {

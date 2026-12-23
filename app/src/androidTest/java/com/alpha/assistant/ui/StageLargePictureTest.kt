@@ -304,9 +304,9 @@ class StageLargePictureTest {
                         File(checkNotNull(context.getExternalFilesDir("large-picture")), "$name-${if (wide) "fold" else "phone"}.png").outputStream().use {
                             check(shot.compress(Bitmap.CompressFormat.PNG, 100, it))
                         }
-                        // A corner of the card is the photo, or the tint of the card around a cut-out.
+                        // A corner of the card is the photo, or the tint of the card around a cut-out. The lower edge shows the tint past the round corner.
                         val corner = shot.getPixel(origin[0] + card.left + dp(4), origin[1] + card.top + dp(4))
-                        val tint = shot.getPixel(origin[0] + card.left + 1, origin[1] + card.bottom - 2)
+                        val tint = shot.getPixel(origin[0] + card.left + dp(24), origin[1] + card.bottom - 2)
                         if (!photo) assertTrue("$name: the corner #${Integer.toHexString(corner)} is the tint #${Integer.toHexString(tint)}", near(corner, tint))
                     } finally { shot.recycle() }
                 }

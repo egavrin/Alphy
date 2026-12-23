@@ -41,7 +41,7 @@ class VoiceSettingsScreenTest {
     private val common = listOf("Голосовой режим", PHONE, GPT_LIVE)
     private val speakers = listOf("Голос ассистента", "Женский", "Мужской")
     /** «Кто слушает» is one drop-down row (Alpha 51, R5): its label and the chosen value. The other values are in its menu. */
-    private val listeners = listOf("Кто слушает", "Ребёнок 7–10 лет")
+    private val listeners = listOf("Кто слушает", "Взрослый")
     private val phoneRows = common + robot.text(R.string.res_voice_phone) + speakers + listOf("Прослушать", "Звучание голоса", "Silero · без интернета") + listeners + listOf("Когда слушать", "По слову «Альфи»", "Всегда",
         "Слушать «Альфи» на экране чата", MODEL, PHONE_DECISIONS, "Проверка")
     private val gptLiveRows = common + robot.text(R.string.res_voice_gpt) + speakers + listeners + "Проверка"
@@ -116,7 +116,7 @@ class VoiceSettingsScreenTest {
                 lines += "Phone: ${scrollRange(scenario)}"
                 lines += "Rows: ${rows(scenario)}"
                 val values = listOf("Ребёнок 4–6 лет", "Ребёнок 7–10 лет", "Подросток", "Взрослый")
-                assertEquals(listOf("Ребёнок 7–10 лет"), rows(scenario).filter { it in values })
+                assertEquals(listOf("Взрослый"), rows(scenario).filter { it in values })
                 assertTrue("scroll $scroll px, before $SCROLL_BEFORE_PX px", scroll < SCROLL_BEFORE_PX)
                 fun field(read: (androidx.compose.ui.semantics.SemanticsConfiguration) -> Any?): Any? {
                     var result: Any? = null
@@ -127,17 +127,17 @@ class VoiceSettingsScreenTest {
                     return result
                 }
                 assertEquals(androidx.compose.ui.semantics.Role.DropdownList, field { it.getOrNull(SemanticsProperties.Role) })
-                assertEquals("Ребёнок 7–10 лет", field { it.getOrNull(SemanticsProperties.StateDescription) })
+                assertEquals("Взрослый", field { it.getOrNull(SemanticsProperties.StateDescription) })
                 robot.reveal("Кто слушает")
                 robot.click("Кто слушает")
-                robot.waitFor("Взрослый")
+                robot.waitFor("Ребёнок 7–10 лет")
                 robot.awaitFrames(20)
                 robot.saveScreen(evidence("listener-open.png"))
-                robot.click("Взрослый")
-                robot.waitUntil { VoiceSettings(fixture.context, fixture.voiceStore).listener == com.alpha.assistant.voice.Listener.ADULT }
-                robot.waitUntil { rows(scenario).filter { it in values } == listOf("Взрослый") }
-                assertEquals("Взрослый", field { it.getOrNull(SemanticsProperties.StateDescription) })
-                lines += "Chosen: Взрослый"
+                robot.click("Ребёнок 7–10 лет")
+                robot.waitUntil { VoiceSettings(fixture.context, fixture.voiceStore).listener == com.alpha.assistant.voice.Listener.CHILD_7_10 }
+                robot.waitUntil { rows(scenario).filter { it in values } == listOf("Ребёнок 7–10 лет") }
+                assertEquals("Ребёнок 7–10 лет", field { it.getOrNull(SemanticsProperties.StateDescription) })
+                lines += "Chosen: Ребёнок 7–10 лет"
             }
         } finally { evidence("listener.txt").writeText(lines.joinToString("\n", postfix = "\n")) }
     }

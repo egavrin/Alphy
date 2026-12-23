@@ -17,15 +17,16 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -39,6 +40,7 @@ import com.alpha.assistant.network.ui.MiniAppNetworkAccessHost
 import com.alpha.assistant.network.ui.MiniAppNetworkAccessSection
 import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaIcon
+import com.alpha.assistant.ui.AlphaStyle
 import com.alpha.assistant.ui.Glyph
 import com.alpha.assistant.ui.PoliteLiveRegion
 import com.alpha.assistant.ui.StatusLine
@@ -90,7 +92,7 @@ private fun Context.activity(): Activity? = when (this) {
             runCatching { request.launch(permissions.toTypedArray()) }.onFailure { error = R.string.access_request_failed }
         }) { Text(stringResource(R.string.access_request)) }
         TextButton(onClick = {
-            runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }
+            runCatching { context.startActivity(appDetails(context)) }
                 .onFailure { error = R.string.access_app_settings_failed }
         }) { Text(stringResource(R.string.access_app_settings)) }
         error?.let { StatusLine(Glyph.Close, MaterialTheme.colorScheme.error, stringResource(it), PoliteLiveRegion) }
@@ -98,104 +100,148 @@ private fun Context.activity(): Activity? = when (this) {
     if (divider) HorizontalDivider()
 }
 
-/** Render permission groups inside the Settings detail scroll container. */
+/** The access page of Settings, inside its scroll container. */
 @Composable internal fun AccessSettings(network: MiniAppNetworkAccessHost?, hidden: (String) -> Boolean) {
     val context = LocalContext.current
     var openFailed by remember { mutableStateOf(false) }
-    AndroidAccessOverview(grouped = true)
-    SettingsPanel { MiniAppNetworkAccessSection(network, showDisclosure = true, hidden) }
+    AndroidAccessOverview()
     SettingsPanel {
-        Text(stringResource(R.string.access_note))
-        AlphaButton(onClick = {
-            openFailed = try {
-                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))); false
-            } catch (_: ActivityNotFoundException) { true }
-        }, outlined = true) { Text(stringResource(R.string.access_system_settings), textAlign = TextAlign.Center) }
-        if (openFailed) StatusLine(Glyph.Close, MaterialTheme.colorScheme.error, stringResource(R.string.access_app_settings_failed), PoliteLiveRegion)
+        MiniAppNetworkAccessSection(network, showDisclosure = true, hidden)
+        Text(stringResource(R.string.access_note), style = AlphaStyle.small)
     }
+    SettingsPanel {
+        SettingsHeading(R.string.automations)
+        com.alpha.assistant.automations.AutomationDeviceSettings()
+    }
+    AlphaButton(onClick = { openFailed = runCatching { context.startActivity(appDetails(context)) }.isFailure },
+        Modifier.fillMaxWidth(), outlined = true) { Text(stringResource(R.string.access_system_settings), textAlign = TextAlign.Center) }
+    if (openFailed) StatusLine(Glyph.Close, MaterialTheme.colorScheme.error, stringResource(R.string.access_app_settings_failed), PoliteLiveRegion)
 }
 
+internal fun appDetails(context: Context) = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
 
-/** The access rows, emitted into the column of the caller. */
-@Composable fun AndroidAccessOverview(grouped: Boolean = false) {
+/** The groups of the accesses in the order of the page: the ones that the person can still decide on come first. */
+private enum class AccessGroup(@param:StringRes val title: Int, @param:StringRes val state: Int) {
+    OPEN(R.string.access_group_open, R.string.access_state_off),
+    GRANTED(R.string.access_group_granted, R.string.access_state_on),
+    ABSENT(R.string.access_group_absent, R.string.access_state_absent),
+}
+
+/** One access of Android: what Alphy uses it for, its state, and the one action of its row. */
+private class Access(val glyph: Glyph, @param:StringRes val title: Int, @param:StringRes val purpose: Int, val group: AccessGroup,
+    @param:StringRes val state: Int = group.state, val open: () -> Unit)
+
+/** One row for each access of Android, in groups. The caller gives the column. */
+@Composable fun AndroidAccessOverview() {
     val context = LocalContext.current
     val revision = platformAccessRevision()
     var refresh by remember { mutableIntStateOf(0) }
-    var message by remember { mutableStateOf<Int?>(null) }
-    val activityResult = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { refresh++ }
-    fun open(intent: Intent) {
-        runCatching { activityResult.launch(intent) }.onFailure { message = R.string.access_window_failed }
+    var failed by remember { mutableStateOf(false) }
+    val page = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { refresh++ }
+    fun open(intent: Intent) { failed = runCatching { page.launch(intent) }.isFailure }
+    val asked = remember { context.getSharedPreferences("android-access-requests", Context.MODE_PRIVATE) }
+    fun silent(permissions: List<String>) = context.activity()?.let { activity ->
+        permissions.none { ActivityCompat.shouldShowRequestPermissionRationale(activity, it) } } == true
+    // Android shows no dialog after repeated refusals, so its page follows a request that nobody saw.
+    var fallback by remember { mutableStateOf<Pair<List<String>, Intent>?>(null) }
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+        refresh++
+        fallback?.let { (missing, settings) -> if (missing.none { results[it] == true } && silent(missing)) open(settings) }
+        fallback = null
     }
-    fun granted(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
-    // Reading these values on resume keeps Android as the source of truth.
-    val foreground = remember(revision, refresh) { granted(Manifest.permission.ACCESS_COARSE_LOCATION) || granted(Manifest.permission.ACCESS_FINE_LOCATION) }
-    val background = remember(revision, refresh) { granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION) }
-    val notificationManager = context.getSystemService(NotificationManager::class.java)
-    val notifications = remember(revision, refresh) { notificationManager.areNotificationsEnabled() &&
-        (Build.VERSION.SDK_INT < 33 || granted(Manifest.permission.POST_NOTIFICATIONS)) }
-    val exact = remember(revision, refresh) { Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms() }
-    val listener = remember(revision, refresh) { notificationManager.isNotificationListenerAccessGranted(
-        ComponentName(context, com.alpha.assistant.automations.AutomationNotificationListener::class.java)) }
-    val locationHardware = context.packageManager.hasSystemFeature(PackageManager.FEATURE_LOCATION)
-    Text(stringResource(R.string.access_intro))
-    AccessGroup(grouped, R.string.settings_access_android) {
-        AndroidPermissionControl(stringResource(R.string.access_microphone), listOf(Manifest.permission.RECORD_AUDIO), PackageManager.FEATURE_MICROPHONE)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
-            AndroidPermissionControl(stringResource(R.string.access_local_network), listOf(Manifest.permission.ACCESS_LOCAL_NETWORK))
+    fun ask(permissions: List<String>, missing: List<String>, settings: Intent) {
+        fallback = (missing to settings).takeIf { missing.any { asked.getBoolean(it, false) } && silent(missing) }
+        asked.edit().apply { permissions.forEach { putBoolean(it, true) } }.apply()
+        failed = runCatching { request.launch(permissions.toTypedArray()) }.isFailure
+    }
+    // Reading these values on resume and after each request keeps Android as the source of truth.
+    val accesses = remember(revision, refresh) {
+        val packages = context.packageManager
+        val notifications = context.getSystemService(NotificationManager::class.java)
+        val details = appDetails(context)
+        val notificationSettings = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        val location = listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+        fun granted(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+        fun permission(glyph: Glyph, title: Int, purpose: Int, permissions: List<String>, feature: String? = null,
+            partial: Int = R.string.access_state_off, settings: Intent = details): Access {
+            val missing = permissions.filterNot(::granted)
+            return when {
+                feature != null && !packages.hasSystemFeature(feature) -> Access(glyph, title, purpose, AccessGroup.ABSENT) {}
+                missing.isEmpty() -> Access(glyph, title, purpose, AccessGroup.GRANTED) { open(settings) }
+                else -> Access(glyph, title, purpose, AccessGroup.OPEN, if (missing.size < permissions.size) partial else R.string.access_state_off) {
+                    ask(permissions, missing, settings)
+                }
+            }
         }
-        AndroidPermissionControl(stringResource(R.string.access_location), listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), PackageManager.FEATURE_LOCATION, onChanged = { refresh++ })
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.access_background_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            // Android does not tell the app that the user denied background access, so no state shows Close.
-            if (locationHardware && background) StatusLine(Glyph.Check, MaterialTheme.colorScheme.primary, stringResource(R.string.access_background_granted))
-            else StatusLine(Glyph.Shield, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(when {
-                !locationHardware -> R.string.access_background_no_hardware
-                !foreground -> R.string.access_background_needs_location
-                else -> R.string.access_background_missing
-            }))
-            if (Build.VERSION.SDK_INT == 29 && foreground && !background) {
-                AndroidPermissionControl(stringResource(R.string.access_background_next), listOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), onChanged = { refresh++ }, divider = false)
-            } else TextButton(onClick = { open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) },
-                enabled = foreground && locationHardware) { Text(stringResource(R.string.access_background_open)) }
-        }
-        HorizontalDivider()
-        AndroidPermissionControl(stringResource(R.string.access_calendar), listOf(Manifest.permission.READ_CALENDAR))
-        AndroidPermissionControl(stringResource(R.string.access_owned_calendar), listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR),
-            partial = R.string.access_owned_calendar_partial)
-        AndroidPermissionControl(stringResource(R.string.access_camera), listOf(Manifest.permission.CAMERA), PackageManager.FEATURE_CAMERA_ANY)
-        if (Build.VERSION.SDK_INT >= 33) AndroidPermissionControl(stringResource(R.string.access_notification_permission), listOf(Manifest.permission.POST_NOTIFICATIONS), onChanged = { refresh++ })
-        if (grouped) SettingsDisclosure(R.string.settings_access_scope) {
-            Text(stringResource(R.string.access_scope_note), style = MaterialTheme.typography.bodySmall)
+        fun setting(glyph: Glyph, title: Int, purpose: Int, on: Boolean, intent: Intent) =
+            Access(glyph, title, purpose, if (on) AccessGroup.GRANTED else AccessGroup.OPEN) { open(intent) }
+        listOfNotNull(
+            permission(Glyph.Mic, R.string.access_microphone, R.string.access_microphone_purpose, listOf(Manifest.permission.RECORD_AUDIO), PackageManager.FEATURE_MICROPHONE),
+            permission(Glyph.Bell, R.string.access_notifications_title, R.string.access_notifications_purpose,
+                listOf(Manifest.permission.POST_NOTIFICATIONS), settings = notificationSettings),
+            permission(Glyph.Calendar, R.string.access_calendar, R.string.access_calendar_purpose, listOf(Manifest.permission.READ_CALENDAR)),
+            permission(Glyph.Compose, R.string.access_owned_calendar, R.string.access_owned_calendar_purpose,
+                listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), partial = R.string.access_state_read_only),
+            permission(Glyph.Camera, R.string.access_camera, R.string.access_camera_purpose, listOf(Manifest.permission.CAMERA), PackageManager.FEATURE_CAMERA_ANY),
+            permission(Glyph.Target, R.string.access_location, R.string.access_location_purpose, location, PackageManager.FEATURE_LOCATION,
+                partial = R.string.access_state_approximate),
+            when {
+                !packages.hasSystemFeature(PackageManager.FEATURE_LOCATION) || granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION) ->
+                    permission(Glyph.Repeat, R.string.access_background_title, R.string.access_background_purpose,
+                        listOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), PackageManager.FEATURE_LOCATION)
+                location.none(::granted) -> Access(Glyph.Repeat, R.string.access_background_title, R.string.access_background_needs_location, AccessGroup.OPEN) {
+                    ask(location, location, details)
+                }
+                // Android answers this request with its own page and gives no result for a visit without a choice, so the next tap opens the page of the app.
+                else -> Access(Glyph.Repeat, R.string.access_background_title, R.string.access_background_purpose, AccessGroup.OPEN) {
+                    val background = listOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                    if (asked.getBoolean(background.single(), false)) open(details) else ask(background, background, details)
+                }
+            },
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) permission(Glyph.Link, R.string.access_local_network,
+                R.string.access_local_network_purpose, listOf(Manifest.permission.ACCESS_LOCAL_NETWORK)) else null,
+            setting(Glyph.Alarm, R.string.access_exact_title, R.string.access_exact_purpose,
+                context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms(),
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", context.packageName, null))),
+            setting(Glyph.Filter, R.string.access_listener_title, R.string.access_listener_purpose, notifications.isNotificationListenerAccessGranted(
+                ComponentName(context, com.alpha.assistant.automations.AutomationNotificationListener::class.java)),
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)),
+            setting(Glyph.Voice, R.string.assistant_title, R.string.access_assistant_purpose,
+                context.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true, Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)),
+        )
+    }
+    if (failed) StatusLine(Glyph.Close, MaterialTheme.colorScheme.error, stringResource(R.string.access_window_failed), PoliteLiveRegion)
+    for (group in AccessGroup.entries) {
+        val rows = accesses.filter { it.group == group }
+        if (rows.isNotEmpty()) SettingsPanel {
+            SettingsHeading(group.title)
+            Column { for (row in rows) AccessRow(row) }
         }
     }
-    AccessGroup(grouped, R.string.settings_access_automation) {
-        AccessSettingRow(R.string.access_notifications_title, if (notifications) R.string.access_notifications_on else R.string.access_notifications_off, notifications, R.string.access_notifications_open) {
-            open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+    SettingsDisclosure(R.string.settings_access_scope) {
+        Column(verticalArrangement = Arrangement.spacedBy(AlphaStyle.space2)) {
+            Text(stringResource(R.string.access_intro), style = AlphaStyle.small)
+            Text(stringResource(R.string.access_scope_note), style = AlphaStyle.small)
         }
-        // Below API 31, Android gives exact alarms without a separate access, so the row has no button.
-        AccessSettingRow(R.string.access_exact_title, if (exact) R.string.access_exact_on else R.string.access_exact_off, exact, if (Build.VERSION.SDK_INT >= 31) R.string.access_exact_open else null) {
-            if (Build.VERSION.SDK_INT >= 31) open(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")))
-        }
-        AccessSettingRow(R.string.access_listener_title, if (listener) R.string.access_listener_on else R.string.access_listener_off, listener, R.string.access_listener_open) {
-            open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        }
-        if (grouped) com.alpha.assistant.automations.AutomationDeviceSettings()
     }
-    if (grouped) SettingsPanel { AssistantSettingsRow() }
-    else {
-        AssistantSettingsRow()
-        HorizontalDivider()
-        Text(stringResource(R.string.access_scope_note), style = MaterialTheme.typography.bodySmall)
-    }
-    message?.let { StatusLine(Glyph.Close, MaterialTheme.colorScheme.error, stringResource(it), PoliteLiveRegion) }
 }
 
-@Composable
-private fun AccessGroup(grouped: Boolean, @StringRes title: Int, content: @Composable () -> Unit) {
-    if (grouped) SettingsPanel {
-        SettingsHeading(title)
-        content()
-    } else content()
+@Composable private fun AccessRow(access: Access) {
+    val colors = MaterialTheme.colorScheme
+    // A large font needs the width of the row for the words, so the state goes under them.
+    val below = LocalDensity.current.fontScale >= 1.3f
+    @Composable fun State() = Text(stringResource(access.state), style = AlphaStyle.small,
+        color = if (access.group == AccessGroup.GRANTED) colors.primary else colors.onSurfaceVariant)
+    Row(Modifier.fillMaxWidth().clickable(enabled = access.group != AccessGroup.ABSENT, role = Role.Button, onClick = access.open)
+        .heightIn(min = 55.dp).padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+        AlphaIcon(access.glyph, Modifier.size(24.dp), color = colors.onSurface)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(access.title), style = AlphaStyle.label)
+            Text(stringResource(access.purpose), style = AlphaStyle.small, color = colors.onSurfaceVariant)
+            if (below) State()
+        }
+        if (!below) State()
+    }
 }
 
 /** The assistant role is not requestable, so the row opens the Android assistant settings and tells the user to pick Alphy there. */
@@ -226,15 +272,4 @@ private fun AccessGroup(grouped: Boolean, @StringRes title: Int, content: @Compo
         Text(stringResource(R.string.assistant_pick_hint), style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.assistant_device_hint), style = MaterialTheme.typography.bodySmall)
     }
-}
-
-/** These settings have no denied state, so a missing access shows Shield. */
-@Composable private fun AccessSettingRow(@StringRes title: Int, @StringRes status: Int, granted: Boolean, @StringRes action: Int?, open: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        if (granted) StatusLine(Glyph.Check, MaterialTheme.colorScheme.primary, stringResource(status))
-        else StatusLine(Glyph.Shield, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(status))
-        if (action != null) TextButton(onClick = open) { Text(stringResource(action)) }
-    }
-    HorizontalDivider()
 }

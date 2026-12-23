@@ -74,8 +74,14 @@ class WorldLoopTest {
         NextStepDecider.decide = { _, _, ids, _ -> ids.take(1) }
         robot.instrumentation.uiAutomation.grantRuntimePermission(fixture.context.packageName, Manifest.permission.RECORD_AUDIO)
         mapDir.deleteRecursively()
-        store.lands[LAND] = BRIDGES
+        stock(BRIDGES)
         store.world = WORLD
+    }
+
+    /** The store holds [land], also as a part of the land of its area. */
+    private fun stock(land: String) {
+        store.lands[LAND] = land
+        store.lands["eng"] = JSONObject(land).put("id", "eng").put("name", "Техника").put("parent", JSONObject.NULL).toString()
     }
 
     @After fun remove() {
@@ -126,7 +132,7 @@ class WorldLoopTest {
     private fun here(model: ShellViewModel) = model.world.trail()?.here
 
     /**
-     * R14, R9, R10, R11, R12: «Начать путешествие» opens the land of the first topic of the world for the age of the listener, on «Ты здесь!».
+     * R14, R9, R10, R11, R12: «Начать путешествие» opens the first land of the world with a lesson for the age of the listener, on «Ты здесь!».
      * «Поехали!» starts the voice mode and the store lesson of the stop by its name with no routing call; the done line gives the star, the voice
      * mode ends, and the trail shows the star and the new «Ты здесь!». The card then says «Продолжить» with the next stop.
      */
@@ -135,7 +141,8 @@ class WorldLoopTest {
         robot.waitFor("Мосты")
         robot.waitFor(robot.text(R.string.map_here))
         assertEquals(LAND_ARCH, here(model))
-        assertEquals(listOf("/api/world" to "", "/api/land?$LAND" to ""), store.mapRequests.toList())
+        // Workspace asks the world and its area for a land with a lesson. The press then asks the land.
+        assertEquals(listOf("/api/world" to "", "/api/land?eng" to "", "/api/land?$LAND" to ""), store.mapRequests.toList())
         robot.click(ARCH_TITLE)
         robot.click(robot.text(R.string.map_go))
         robot.waitUntil { socket.connected }
@@ -153,7 +160,7 @@ class WorldLoopTest {
         // The link offer of the walk does not follow a lesson of the trail.
         assertFalse(voice.said().any { it.startsWith(MARK + "Кстати") })
         robot.back()
-        openWorkspace()
+        robot.waitFor(robot.text(R.string.res_workspace_hint))
         robot.waitFor(robot.text(R.string.map_continue))
         robot.waitFor(CABLE_TITLE)
     }
@@ -174,6 +181,8 @@ class WorldLoopTest {
         }
         launch { _, model ->
             robot.click(robot.text(R.string.map_start))
+            // The prepared result in Workspace has the name of the stop too.
+            robot.waitGone(robot.text(R.string.res_workspace_hint))
             robot.click(ARCH_TITLE)
             robot.click(robot.text(R.string.map_go))
             robot.waitUntil { socket.connected }
@@ -216,7 +225,6 @@ class WorldLoopTest {
         assertEquals("/api/land?$LAND" to "\"old\"", store.mapRequests.last())
         // The same land again: the store answers 304, and nothing is new.
         robot.back()
-        openWorkspace()
         robot.click(robot.text(R.string.map_continue))
         robot.waitUntil { store.mapRequests.size == 2 }
         robot.waitFor(ROPE_TITLE)
@@ -234,6 +242,84 @@ class WorldLoopTest {
         // A land that the phone does not have.
         scenario.onActivity { model.world.open("eng.roads") }
         robot.waitFor(robot.text(R.string.map_no_store))
+        store.lands["eng.roads"] = JSONObject(BRIDGES).put("id", "eng.roads").put("name", "Дороги").toString()
+        store.offline = false
+        robot.click(robot.text(R.string.retry))
+        robot.waitFor("Дороги")
+    }
+
+    /** A refused connection keeps the stored land on the screen, and the app stays open. */
+    @Test fun aRefusedConnectionKeepsTheStoredLand() = launch(address = REFUSED, prepare = { it.keep(LAND, BRIDGES, "old"); it.last = LAND }) { _, model ->
+        robot.click(robot.text(R.string.map_continue))
+        robot.waitFor(ARCH_TITLE)
+        // The two tries of the client end at once, because the port refuses them.
+        Thread.sleep(1_000)
+        assertFalse(model.world.failed)
+        robot.back()
+        robot.waitFor(robot.text(R.string.map_continue))
+    }
+
+    /** With no answer of the store and no stored land, Workspace says it and gives a retry. A later answer gives the card. */
+    @Test fun noConnectionInWorkspaceGivesARetry() {
+        launch(address = REFUSED) { _, _ ->
+            robot.waitFor(robot.text(R.string.map_no_store))
+            assertNull(robot.find(robot.text(R.string.map_start)))
+            robot.click(robot.text(R.string.retry))
+            robot.waitFor(robot.text(R.string.map_no_store))
+        }
+        launch(prepare = { store.offline = true }) { _, _ ->
+            robot.waitFor(robot.text(R.string.map_no_store))
+            store.offline = false
+            robot.click(robot.text(R.string.retry))
+            robot.waitFor(robot.text(R.string.map_start))
+            robot.waitGone(robot.text(R.string.map_no_store))
+        }
+    }
+
+    /** A land whose lessons do not exist yet gives no card, because the card must lead to a lesson. */
+    @Test fun aLandWithNoLessonGivesNoCard() = launch(prepare = { stock(NO_LESSONS); it.keep(LAND, NO_LESSONS, "old"); it.last = LAND }) { _, _ ->
+        robot.waitFor(robot.text(R.string.desktop_grid_title))
+        assertNull("The card leads to no lesson", robot.find(robot.text(R.string.map_continue)))
+        robot.waitUntil { store.mapRequests.any { it.first == "/api/world" } }
+        robot.awaitFrames(5)
+        assertNull(robot.find(robot.text(R.string.map_continue)))
+        assertNull(robot.find(robot.text(R.string.map_start)))
+        assertNull(robot.find(robot.text(R.string.map_no_store)))
+    }
+
+    /** A stop with no lesson does not block the next stop that has one. The arrow and Back return to Workspace. */
+    @Test fun aStopWithNoLessonBlocksNoLessonAndBackReturnsToWorkspace() = launch(prepare = { stock(GAP); it.keep(LAND, GAP, "old"); it.last = LAND }) { _, model ->
+        robot.click(robot.text(R.string.map_continue))
+        robot.waitUntil { here(model) == CABLE }
+        robot.click(CABLE_TITLE)
+        robot.waitFor(robot.text(R.string.map_go))
+        robot.click(robot.text(R.string.map_close))
+        robot.click(robot.text(R.string.map_back))
+        robot.waitFor(robot.text(R.string.res_workspace_hint))
+        robot.click(robot.text(R.string.map_continue))
+        robot.waitUntil { here(model) == CABLE }
+        robot.back()
+        robot.waitFor(robot.text(R.string.res_workspace_hint))
+    }
+
+    /** The button of the card keeps its word on one line at a large font on a narrow screen. */
+    @Test fun theCardKeepsItsButtonOnOneLineAtALargeFont() {
+        val width = fixture.context.resources.displayMetrics.widthPixels
+        val font = robot.shell("settings get system font_scale").trim()
+        try {
+            robot.shell("wm density ${width * 160 / 360}")
+            robot.shell("settings put system font_scale 1.5")
+            robot.waitUntil { android.content.res.Resources.getSystem().configuration.fontScale == 1.5f }
+            launch(prepare = { it.keep(LAND, BRIDGES, "old"); it.last = LAND }) { scenario, _ ->
+                robot.waitFor(robot.text(R.string.map_continue))
+                val button = robot.composedTextFit(scenario, "map-card").single { it.first == robot.text(R.string.map_continue) }
+                savePicture("desk-card-360dp-font15")
+                assertEquals("«${button.first}» lines", 1, button.second)
+            }
+        } finally {
+            robot.shell(if (font == "null") "settings delete system font_scale" else "settings put system font_scale $font")
+            robot.shell("wm density reset")
+        }
     }
 
     /** R14: with no store address the desk has no card, and nothing reaches a store. */
@@ -271,7 +357,6 @@ class WorldLoopTest {
                 robot.click(robot.text(R.string.map_start))
                 show(NUMBER, "trail-meadow-360dp")
                 robot.back()
-                openWorkspace()
                 robot.waitFor(robot.text(R.string.map_continue))
                 // The exit of the trail ends before the picture.
                 Thread.sleep(1_200)
@@ -299,6 +384,8 @@ class WorldLoopTest {
     private fun savePicture(picture: String) = robot.saveScreen(File(pictures, "$picture.png"))
 
     private companion object {
+        /** No program listens on this port, so the connection is refused at once. */
+        const val REFUSED = "http://127.0.0.1:9"
         const val LAND = "eng.bridges"
         /** The arch in the land has a merged id: its lesson pack tells the subject [ARCH], and the star still goes to the stop of the land. */
         const val LAND_ARCH = "eng.bridges.arch_bridge"
@@ -323,6 +410,11 @@ class WorldLoopTest {
         val BRIDGES = land(subject(LAND_ARCH, ARCH_TITLE, emptyList(), true, StoreFixtures.hash("arch.png")), subject(CABLE, CABLE_TITLE, listOf(LAND_ARCH), true),
             subject(StoreFixtures.DECK, DECK_TITLE, listOf(CABLE), false), subject(BEAM, BEAM_TITLE, listOf(LAND_ARCH, "other.land.subject"), false),
             subject("eng.bridges.stone", "Каменный мост", emptyList(), false))
+        private fun lessons(ready: (String) -> Boolean) = land(*JSONObject(BRIDGES).getJSONArray("subjects").let { list ->
+            (0 until list.length()).map { list.getJSONObject(it).apply { put("page", ready(getString("id"))) } } }.toTypedArray())
+        /** The bridges before the store has a lesson, and the bridges whose first stop alone has no lesson. */
+        val NO_LESSONS = lessons { false }
+        val GAP = lessons { it == CABLE }
         /** The same land with one more stop on the road of the beam bridge. */
         val GROWN = land(*JSONObject(BRIDGES).getJSONArray("subjects").let { list -> (0 until list.length()).map(list::getJSONObject) }.toTypedArray(),
             subject(ROPE, ROPE_TITLE, listOf(BEAM), false))

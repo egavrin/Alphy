@@ -1050,7 +1050,7 @@ class MiniAppPresentationWorkflowTest {
         assertEquals(1, JSONObject(first.tool.state).getInt("touches"))
         assertEquals(2, JSONObject(last.tool.state).getInt("touches"))
         if (conflict) {
-            shown("Инструмент изменился. Открой текущую версию.")
+            shown("Инструмент изменился. Откройте текущую версию.")
             waitUntil { !model.tools.busy }
             assertEquals(last.tool, boundaryAtConflict.get())
             assertEquals(checkNotNull(externalWrite.get()), store.tool(tool.id))

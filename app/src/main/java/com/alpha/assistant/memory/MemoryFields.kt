@@ -198,7 +198,6 @@ private fun MemoryDraft.planOutline(): Int {
             }, enabled = enabled) { update(draft.copy(entityId = it?.details?.entityId)) }
         }
     }
-    CloudDraftControl(state, draft)
     if (draft.reviewable) OptionRow(R.string.cloud_local_tools, draft.review, R.string.cloud_local_tools_hint, enabled) {
         update(draft.copy(review = it))
     }

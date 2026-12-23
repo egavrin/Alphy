@@ -278,8 +278,8 @@ class ToolStore private constructor(internal val context: Context, internal val 
     fun commitTool(t: ToolRecord, old: ToolRecord?, revision: Boolean, draft: ToolDraft? = null, effects: List<CapabilityRequest> = emptyList(), retainReceipt: Boolean = false, recordDeliveryId: String? = null, capabilityDeliveryId: String? = null, autonomous: Boolean = false,
         revisionLabel: String = if(t.revision==1) "Создание" else "Изменение",
         stoppedAutomations: List<StoppedAutomation> = emptyList()) = transaction {
-        check(!isDeleted(t.id) && (old == null || tool(old.id) == old)) { "Инструмент изменился. Открой текущую версию." }
-        check(!t.archived && old?.archived != true) { "Инструмент в архиве. Сначала восстанови его." }
+        check(!isDeleted(t.id) && (old == null || tool(old.id) == old)) { "Инструмент изменился. Откройте текущую версию." }
+        check(!t.archived && old?.archived != true) { "Инструмент в архиве. Сначала восстановите его." }
         check(effects.none {it.capability==NetworkEffectContract.ID} || effects.size==1)
         if(autonomous) {
             check(this.effects(t.id).none {it.phase!="terminal"}) {"A native action must finish before another state change."}
@@ -437,13 +437,13 @@ class ToolStore private constructor(internal val context: Context, internal val 
             }
             val tool = tool(effect.owner)
             val result = when {
-                tool == null || tool.archived || tool.revision != effect.revision || tool.stateVersion != effect.stateVersion -> CapabilityResult("cancelled","Инструмент изменился. Повтори действие в текущей версии.")
+                tool == null || tool.archived || tool.revision != effect.revision || tool.stateVersion != effect.stateVersion -> CapabilityResult("cancelled","Инструмент изменился. Повторите действие в текущей версии.")
                 ToolSpec.availablePersisted(tool.spec)?.capabilities?.contains(effect.request.capability)!=true -> CapabilityResult("denied","Инструмент не объявил эту системную функцию.")
                 else -> null
             }
             if(result != null) updateEffect(key,result,"terminal")
             else {
-                updateEffect(key,CapabilityResult("unknownOutcome","Выполнение началось. Проверь результат перед повторным действием."),"running")
+                updateEffect(key,CapabilityResult("unknownOutcome","Выполнение началось. Проверьте результат перед повторным действием."),"running")
                 claimed = effect
             }
         }
@@ -686,7 +686,7 @@ class ToolStore private constructor(internal val context: Context, internal val 
     fun recordLastConversation(expected: ToolRecord,conversationId: String): ToolRecord = updatePlacement(expected,"last_conversation_id",conversationId)
     private fun updatePlacement(expected: ToolRecord,column: String,value: Any): ToolRecord {
         transaction {
-            check(tool(expected.id)==expected && expected.saved && !expected.archived) { "Инструмент изменился. Открой текущую версию." }
+            check(tool(expected.id)==expected && expected.saved && !expected.archived) { "Инструмент изменился. Откройте текущую версию." }
             writableDatabase.execSQL("UPDATE tools SET $column=? WHERE id=?",arrayOf(value,expected.id))
         }
         return checkNotNull(tool(expected.id))
@@ -701,7 +701,7 @@ class ToolStore private constructor(internal val context: Context, internal val 
             put("archived",if(archived) 1 else 0); put("state_version",expected.stateVersion+1)
         },"id=? AND revision=? AND state_version=? AND archived=? AND saved=1",
             arrayOf(expected.id,expected.revision.toString(),expected.stateVersion.toString(),if(expected.archived) "1" else "0")) == 1) {
-            "Инструмент изменился. Открой текущую версию."
+            "Инструмент изменился. Откройте текущую версию."
         }
         invalidateAppSchedulesAndGrants(expected.id)
         if(archived) NavigationLedger(this).revoke(expected.id)

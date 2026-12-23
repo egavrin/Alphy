@@ -52,9 +52,9 @@ internal object AgentJobs {
 
     /** Plans the next run. The stop switch cancels each job, also a request in progress. Lock order: [MemoryJobs], this plan, store. */
     fun plan(store: MemoryStore) {
-        // A temporary chat has no session. It changes no plan, because the work of the owner continues.
-        if (store.name != OWNER_DATABASE || store.actionSession == null) return
-        synchronized(planLock) {
+        store.beforeStore(planLock) {
+            // A temporary chat has no session. It changes no plan, because the work of the owner continues.
+            if (store.name != OWNER_DATABASE || store.actionSession == null) return@beforeStore
             if (store.goalsEnabled()) place(store.app, RUNS, store.nextRunDelay(System.currentTimeMillis()))
             else scheduler(store.app).cancelAll()
         }
@@ -63,7 +63,7 @@ internal object AgentJobs {
     /** Plans one read of the open turns. A new call replaces the old plan. */
     fun readLater(context: Context, delay: Long) {
         val prefs = context.getSharedPreferences("private-settings-$OWNER_DATABASE", Context.MODE_PRIVATE)
-        synchronized(planLock) { if (prefs.getBoolean("goals", false)) place(context, READS, delay) }
+        synchronized(planLock) { if (prefs.goalsOn) place(context, READS, delay) }
     }
 
     internal suspend fun execute(context: Context, slot: Int): Unit = withContext(Dispatchers.IO) {

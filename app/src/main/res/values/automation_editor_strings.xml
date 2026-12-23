@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="automation_editor_when">Когда</string>
-    <string name="automation_editor_if">Если</string>
     <string name="automation_editor_do">Что сделать</string>
-    <string name="automation_editor_create">Создание сценария</string>
-    <string name="automation_editor_edit">Изменение сценария</string>
+    <string name="automation_editor_create">Новая автоматизация</string>
+    <string name="automation_editor_edit">Изменение автоматизации</string>
     <string name="automation_editor_name">Название</string>
-    <string name="automation_editor_default_name">Новый сценарий</string>
+    <string name="automation_editor_default_name">Новая автоматизация</string>
     <string name="automation_editor_save">Сохранить для проверки</string>
-    <string name="automation_editor_invalid">Проверь даты, время, числа и обязательные поля.</string>
+    <string name="automation_editor_invalid">Проверьте даты, время, числа и обязательные поля.</string>
     <string name="automation_editor_manual">Вручную</string>
     <string name="automation_editor_schedule">По расписанию</string>
     <string name="automation_editor_interval">Через интервал</string>
@@ -37,7 +36,7 @@
     <string name="automation_editor_radius">Радиус, 100–10000 м</string>
     <string name="automation_editor_enter">Вход в геозону</string>
     <string name="automation_editor_exit">Выход из геозоны</string>
-    <string name="automation_editor_app_sources">Выбери до 10 приложений. Сценарий не читает текст уведомлений.</string>
+    <string name="automation_editor_app_sources">Выберите до 10 приложений. Автоматизация не читает текст уведомлений.</string>
     <string name="automation_editor_time_window">Ограничить время</string>
     <string name="automation_editor_from_time">С какого времени</string>
     <string name="automation_editor_to_time">До какого времени</string>
@@ -57,7 +56,7 @@
     <string name="automation_editor_notice_title">Заголовок уведомления</string>
     <string name="automation_editor_notice_text">Текст уведомления</string>
     <string name="automation_editor_calendar">Календарь</string>
-    <string name="automation_editor_calendar_permission">Разреши доступ к календарю на экране автоматизаций.</string>
+    <string name="automation_editor_calendar_permission">Разрешите доступ к календарю на экране автоматизаций.</string>
     <string name="automation_editor_calendar_from">Начало периода</string>
     <string name="automation_editor_calendar_to">Конец периода</string>
     <string name="automation_editor_rolling_days">Дней от начала текущего дня, от 1 до 30</string>
@@ -70,7 +69,7 @@
     <string name="automation_editor_target_field">Поле</string>
     <string name="automation_editor_target_value">Новое значение</string>
     <string name="automation_editor_target_version">Версия мини-приложения: %1$d</string>
-    <string name="automation_editor_pick_current_target">Выбери текущую версию мини-приложения.</string>
+    <string name="automation_editor_pick_current_target">Выберите текущую версию мини-приложения.</string>
     <string name="automation_editor_pick_option">Выбрать</string>
     <string name="automation_editor_app_settings">Настройки Android</string>
     <string name="automation_editor_app_browser">Браузер</string>
@@ -80,10 +79,10 @@
     <string name="automation_editor_map_query">Место для поиска</string>
     <string name="automation_back">Назад</string>
     <string name="automation_create_chat">Создать в чате</string>
-    <string name="automation_empty_title">Сценариев пока нет</string>
-    <string name="automation_empty_chat">Попросите Alphy создать сценарий в чате.</string>
-    <string name="automation_rule_options">Действия сценария</string>
-    <string name="automation_enabled">Включён</string>
+    <string name="automation_empty_title">Автоматизаций пока нет</string>
+    <string name="automation_empty_chat">Напишите Alphy в чате, когда и что сделать.</string>
+    <string name="automation_rule_options">Действия автоматизации</string>
+    <string name="automation_enabled">Включена</string>
     <string name="automation_paused">На паузе</string>
     <string name="automation_revision">Версия %1$d</string>
     <string name="automation_pause">Пауза</string>
@@ -95,7 +94,7 @@
     <string name="automation_edit">Изменить</string>
     <string name="automation_dry_run">Проверка без действий</string>
     <string name="automation_run">Запустить</string>
-    <string name="automation_delete_title">Удалить сценарий?</string>
+    <string name="automation_delete_title">Удалить автоматизацию?</string>
     <string name="automation_delete_explanation">Запуски остановятся.\nЖурнал запусков хранится 30 дней.</string>
     <string name="automation_next_run">Следующий запуск</string>
     <string name="automation_next_run_value">Следующий запуск: %1$s</string>
@@ -116,9 +115,23 @@
     <string name="automation_agent_action">Задача Alphy</string>
     <string name="automation_agent_destination">Результат появится в чате «%1$s». Уведомление откроет этот чат.</string>
     <string name="automation_agent_missing_chat">Чат недоступен</string>
-    <string name="automation_agent_consent">Alphy отправляет в сервис ИИ инструкцию, время запуска и поисковые запросы. Доступны открытые веб-источники.</string>
     <string name="automation_agent_timing">Подготовка начинается за 15 минут. Если Android задержит работу, доставка возможна в течение часа после указанного времени.</string>
     <string name="automation_agent_test_scope">Проверка отправит задачу в сервис ИИ и покажет ответ здесь. Расписание и уведомления не запускаются.</string>
-    <string name="automation_calendar_sync_retired">Сценарий отключён. Синхронизация календаря с мини-приложением больше недоступна.</string>
+    <string name="automation_calendar_sync_retired">Автоматизация отключена. Синхронизация календаря с мини-приложением больше недоступна.</string>
     <string name="automation_retired_history">Журнал запусков</string>
+    <string name="automation_draft">Черновик</string>
+    <string name="automation_open_draft">Открыть черновик</string>
+    <string name="automation_open">Открыть автоматизацию</string>
+    <string name="automation_chat_prompt">Когда и что сделать?</string>
+    <string name="automation_discard_title">Закрыть без сохранения?</string>
+    <string name="automation_discard_text">Изменения в черновике пропадут.</string>
+    <string name="automation_discard">Не сохранять</string>
+    <string name="automation_keep_editing">Продолжить правку</string>
+    <string name="automation_more">Подробнее</string>
+    <string name="automation_conditions">Условия</string>
+    <string name="automation_data">Кто получит данные</string>
+    <string name="automation_data_ai">%1$s получит текст задачи, время запуска и поисковые запросы. Если сохранён ключ Exa, запросы и ссылки из задачи получит и Exa. Тогда ответ использует открытые веб-источники.</string>
+    <string name="automation_data_ai_none">Подключённый сервис ИИ</string>
+    <string name="automation_data_local">Никто. Данные остаются на телефоне.</string>
+    <string name="automation_data_app">Приложение, которое вы откроете: оно получит указанные данные.</string>
 </resources>

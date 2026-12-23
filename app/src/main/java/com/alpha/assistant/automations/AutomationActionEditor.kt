@@ -110,6 +110,10 @@ internal val automationActionLabels=linkedMapOf(
     actions: List<AutomationActionDraft>, tools: ToolController, notice: String,
     changed: (List<AutomationActionDraft>)->Unit
 ) {
+    actions.singleOrNull()?.takeIf { it.capability == AGENT_ACTION }?.let { task ->
+        AutomationActionFields(task, tools) { changed(listOf(it)) }
+        return
+    }
     val labels=automationActionLabels.mapValues { stringResource(it.value) }
     var selectedId by rememberSaveable { mutableStateOf(actions.singleOrNull()?.id) }
     fun move(index: Int,direction: Int) {
@@ -138,10 +142,8 @@ internal val automationActionLabels=linkedMapOf(
                         val update: (AutomationActionDraft) -> Unit = { next ->
                             changed(actions.map { if (it.id == next.id) next else it })
                         }
-                        if (action.capability != AGENT_ACTION) {
-                            AutomationChoice(action.capability, labels - AGENT_ACTION) { capability ->
-                                if (capability != action.capability) update(newAutomationAction(capability, notice, action.id))
-                            }
+                        AutomationChoice(action.capability, labels - AGENT_ACTION) { capability ->
+                            if (capability != action.capability) update(newAutomationAction(capability, notice, action.id))
                         }
                         AutomationActionFields(action, tools, update)
                     }
@@ -162,7 +164,7 @@ internal val automationActionLabels=linkedMapOf(
             }
         }
     }
-    if (actions.none { it.capability == AGENT_ACTION }) FilledTonalButton(
+    FilledTonalButton(
         enabled = actions.size < 3,
         onClick = {
             val next = newAutomationAction("notification.post", notice)
@@ -191,10 +193,10 @@ internal val automationActionLabels=linkedMapOf(
     val args=draft.args
     fun set(key: String,value: Any) { changed(draft.edit { put(key,value) }) }
     when(draft.capability) {
-        AGENT_ACTION -> AutomationField(stringResource(R.string.automation_agent_action), args.getString("instruction")) { set("instruction", it) }
+        AGENT_ACTION -> AutomationField(stringResource(R.string.automation_agent_action), args.getString("instruction"), long = true) { set("instruction", it) }
         "notification.post" -> {
             AutomationField(stringResource(R.string.automation_editor_notice_title),args.optString("title")) {set("title",it)}
-            AutomationField(stringResource(R.string.automation_editor_notice_text),args.optString("text")) {set("text",it)}
+            AutomationField(stringResource(R.string.automation_editor_notice_text),args.optString("text"),long=true) {set("text",it)}
         }
         "calendar.read","calendar.read.rolling" -> {
             val calendars by produceState<Map<String,String>?>(null,context) {

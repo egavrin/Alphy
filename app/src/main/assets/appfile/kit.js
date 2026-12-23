@@ -7026,9 +7026,9 @@ const KINDS = ["blue", "red", "green"].map(namedColor);
 const BOX = { width: 330, margin: 6, gap: 8, grid: 4, ring: 4, least: 12, most: 64, small: 9, picture: 110, band: 16, tallest: 1.4 };
 /**
  * The drawing height with the stepper under the card and with no stepper. The large picture card is taller with no stepper. With the margin of 6,
- * only these two ratios keep the empty bands of the card on each axis under 30% in sum at both the phone and the fold sizes (evidence/content/c2/scripts/bands.py).
+ * only these two ratios keep the empty bands of the card on each axis under 30% in sum at both the phone and the fold sizes (StageReadTest).
  */
-const HEIGHT = { stepper: 317, alone: 351 };
+const HEIGHT = { stepper: 340, alone: 374 };
 const UNIT = /^u(\d+)$/;
 
 /** The characters that take a full text size: CJK, kana, Hangul, and the full-width forms, by their Unicode ranges. */

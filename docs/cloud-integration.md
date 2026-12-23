@@ -4,7 +4,7 @@ Alphy connects to one AI service. The user enters one API key from OpenAI, Anthr
 
 ## Private Memory
 
-Cloud chat starts without access to saved records. **Memory → ⋯ → Cloud memory** can enable \`search_memory\` for the owner's eligible typed records. A model can request one phrase from the current question. Alphy filters by policy before ranking, checks the recipient and shows a review if required. The answer uses a separate request with tool calls disabled. An empty lookup ends on the phone. The [Cloud memory guide](cloud-memory.md) defines the limits.
+Cloud chat starts without access to saved records. The page **AI access to memory** can enable \`search_memory\` for the owner's eligible typed records. A model can request one phrase from the current question. Alphy filters by policy before ranking, checks the recipient and shows a review if required. The answer uses a separate request with tool calls disabled. An empty lookup ends on the phone. The [Cloud memory guide](cloud-memory.md) defines the limits.
 
 The private question view works on the device. For manual disclosure, type the question, open the attachment menu and review the matches. Check the named provider, question and record text before selecting **Send once**.
 

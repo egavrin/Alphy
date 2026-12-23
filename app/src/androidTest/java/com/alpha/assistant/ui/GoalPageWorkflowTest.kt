@@ -140,6 +140,24 @@ class GoalPageWorkflowTest {
         robot.reveal("Synthetic diary")
     }
 
+    /** The window gets its focus back and reads the goals again, while the first read of the page still runs. */
+    @Test fun aReloadLosesNeitherTheResultToOpenNorTheDeletion() = shell { scenario, desk ->
+        val goal = healthGoal()
+        seed.complete(goal, seed.result(ResultKind.SCREEN, "Synthetic diary"))
+        scenario.onActivity {
+            desk.showAgent(model, goal.fact.id, result = true)
+            desk.refresh(model, invalidate = true)
+        }
+        robot.waitFor(robot.text(R.string.goalwork_less))
+        val fact = store.list().single { it.id == goal.fact.id }
+        store.delete(fact.id, fact.revision)
+        scenario.onActivity {
+            desk.refresh(model, invalidate = true)
+            desk.refresh(model, invalidate = true)
+        }
+        robot.waitUntil { !desk.open }
+    }
+
     @Test fun anOldGoalSaysWhyItsLessonStops() = shell { scenario, desk ->
         store.setGoalsEnabled(true)
         for (text in listOf("Learn AI models at home", "Learn language models at work")) store.saveGoal(text)
@@ -180,20 +198,17 @@ class GoalPageWorkflowTest {
     @Test fun cloudMemoryGivesTheAgreementAndListsTheRuns() = shell { scenario, _ ->
         repeat(2) { store.writeTalk("Synthetic work note $it", MemoryArea.WORK) }
         val before = System.currentTimeMillis()
-        fun open() {
-            robot.click(robot.text(R.string.vault_options))
-            robot.click(robot.text(R.string.cloud_memory_title))
-        }
-        robot.click(robot.text(R.string.res_memory))
-        open()
-        robot.reveal(robot.text(R.string.cloud_runs_none))
-        robot.reveal(robot.text(R.string.vault_work), forward = null)
-        robot.click(robot.text(R.string.vault_work))
-        click(R.string.cloud_prepare)
-        click(R.string.talk_allow_saved, 2)
-        robot.click(robot.text(R.string.cloud_apply))
+        val access = robot.text(R.string.access_title)
+        store.setGoalsEnabled(false)
+        robot.openAccess()
+        robot.waitUntil { robot.toggle(access).isEnabled }
+        assertTrue(robot.toggle(access).performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))
+        robot.click(robot.text(R.string.access_confirm_button))
+        robot.switch(robot.text(R.string.access_prepare), true)
         robot.waitUntil { store.cloudRules().areas[MemoryArea.WORK]?.mode == CloudMode.PROACTIVE }
-        assertTrue(checkNotNull(store.cloudRules().areas[MemoryArea.WORK]).includeSaved)
+        assertFalse("Saved records need their own tap.", checkNotNull(store.cloudRules().areas[MemoryArea.WORK]).includeSaved)
+        robot.switch(robot.text(R.string.talk_allow_saved, 2), true)
+        robot.waitUntil { store.cloudRules().areas[MemoryArea.WORK]?.includeSaved == true }
         robot.waitUntil { store.goalsEnabled() }
         assertTrue("The agreement has the time of the tap.", checkNotNull(store.cloudRules().areas[MemoryArea.WORK]?.grantedAt) in before..System.currentTimeMillis())
         // The run uses the time of now, because the agreement is new.
@@ -201,10 +216,7 @@ class GoalPageWorkflowTest {
         val goal = store.startGoal(store.writeTalk("Synthetic work goal", MemoryArea.WORK, now, RecordType.GOAL), setOf(MemoryArea.WORK), null, null, now)
         seed.complete(goal, seed.result(ResultKind.SCREEN, "Synthetic plan"), now + 3 * 60_000)
         assertEquals(goal.fact.id, store.runRecords().single().goal)
-        click(R.string.res_memory_back)
-        open()
-        robot.reveal(robot.text(R.string.cloud_runs))
-        robot.scrollForward()
+        click(R.string.access_runs)
         robot.waitUntil { robot.texts().any { robot.text(R.string.run_screen) in it } }
         assertFalse("The list has no private text.", robot.texts().any { "Synthetic" in it })
     }
@@ -256,7 +268,7 @@ class GoalPageWorkflowTest {
         open(pupil)
         robot.waitGone(app)
         assertNull(robot.find("Synthetic investigation"))
-        robot.click(robot.text(R.string.res_saved_apps))
+        robot.click(robot.text(R.string.mini_apps))
         robot.awaitFrames(30)
         assertNull(robot.find(app))
         assertTrue("The search of the library", library(app).isEmpty())
@@ -274,10 +286,10 @@ class GoalPageWorkflowTest {
 
     @Test fun theStopSwitchHidesTheGoalsAndStopsTheRuns() = shell { scenario, desk ->
         val goal = healthGoal()
-        robot.click(robot.text(R.string.res_privacy))
-        robot.click(robot.text(R.string.goal_assistance))
+        robot.openAccess()
+        robot.switch(robot.text(R.string.goal_assistance), false)
         robot.waitUntil { !store.goalsEnabled() && !desk.busy }
-        robot.click(robot.text(R.string.understood))
+        robot.click(robot.text(R.string.res_assistant))
         assertNull(runBlocking { store.reserveRun(System.currentTimeMillis() + MemoryAgenda.HOUR) })
         scenario.onActivity { desk.showAgent(model, goal.fact.id) }
         robot.awaitFrames(30)

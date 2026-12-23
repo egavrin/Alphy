@@ -24,13 +24,12 @@ class LegacyKeyNoticeWorkflowTest {
         robot.waitUntil { robot.composed(scenario, "settings-pane") }
         if (section != null) robot.click(robot.text(section))
     }
-    /** Taps the use button of a card. Then the open consent and the save button are in view, the provider is selected, and the old key is masked. */
+    /** Taps the use button of a card. Then the consent and the save button are in view, the provider is selected, and the old key is masked. */
     private fun useOldKey(@androidx.annotation.StringRes use: Int, provider: String) {
         robot.click(robot.text(use))
-        // The consent opens above the save button and pushes it out of view, so the next check passes only after the app scrolls.
-        robot.waitFor(robot.text(R.string.consent_text, provider))
+        robot.waitFor(robot.text(R.string.consent_short, provider))
         robot.awaitTarget(robot.text(R.string.consent_and_save))
-        assertTrue(robot.find(robot.text(R.string.consent_text, provider))?.isVisibleToUser == true)
+        assertTrue(robot.find(robot.text(R.string.consent_short, provider))?.isVisibleToUser == true)
         // The provider field and the key field can be above the scroll position.
         robot.reveal(robot.text(R.string.key_label), forward = false)
         robot.selected(provider)
@@ -105,7 +104,7 @@ class LegacyKeyNoticeWorkflowTest {
             robot.reveal(robot.text(R.string.key_missing), forward = false)
             assertTrue(fixture.legacy.has(AiProvider.OPENROUTER))
             assertNull(fixture.keys.account().getOrThrow())
-            robot.waitFor(robot.text(R.string.legacy_openrouter))
+            robot.reveal(robot.text(R.string.legacy_openrouter), forward = false)
             // The key stays in the field, so a second try with network saves it and then clears the old store.
             fixture.keyCheck = { KeyCheck.ACCEPTED }
             saveOldKey(AiAccount(AiProvider.OPENROUTER, OPENROUTER_KEY), { fixture.legacy.has(AiProvider.OPENROUTER) })

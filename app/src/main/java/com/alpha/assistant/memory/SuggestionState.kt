@@ -45,7 +45,7 @@ internal class SuggestionState(private val page: MemoryPageState, private val sc
     val available get() = ready && !page.temporary && page.space.id == SELF && store.actionSession != null
 
     private suspend fun publish(read: suspend () -> SuggestionBook) = serial.withLock {
-        val next = withContext(Dispatchers.IO) { read() }
+        val next = withContext(Dispatchers.IO) { read().let { it.copy(pending = store.shown(it.pending)) } }
         if (book != next) {
             book = next
             expiry?.cancel()
@@ -75,10 +75,10 @@ internal class SuggestionState(private val page: MemoryPageState, private val sc
         catch (_: RuntimeException) { ready = false }
     }
 
-    /** The word patterns read a chat only when the owner switched the cloud source off. With it, the talk reader finds more. */
+    /** The word patterns read a chat only when the reader of the talk does not. The reader finds more. */
     fun turn(chat: String?, text: String): SuggestionTurn? {
         val rules = book.rules
-        if (!available || busy || !rules.local || rules.cloud && chat != null ||
+        if (!available || busy || !rules.local || rules.cloud && chat != null && store.goalsEnabled() ||
             statements(text).none(rules::accepts)) return null
         return SuggestionTurn(chat,text,rules,if (chat == null) null else page.recipient,
             store.approvalGeneration,generation.get())

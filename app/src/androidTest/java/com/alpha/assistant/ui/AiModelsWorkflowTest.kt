@@ -148,6 +148,11 @@ class AiModelsWorkflowTest {
     @Test fun onboardingShowsNoModels() {
         fixture.install(saveKey = false, onboarding = true)
         fixture.launch().use { scenario ->
+            // The introduction opens from the privacy panel.
+            robot.waitFor(robot.text(R.string.composer_label))
+            robot.click(robot.text(R.string.res_privacy))
+            robot.reveal(robot.text(R.string.res_guide))
+            robot.click(robot.text(R.string.res_guide))
             robot.click(robot.text(R.string.onboarding_next))
             saveKey(OPENROUTER_KEY, AiProvider.OPENROUTER)
             assertTrue(robot.composedText(scenario, robot.text(R.string.ai_available)))

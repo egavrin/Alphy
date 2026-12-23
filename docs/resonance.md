@@ -65,13 +65,13 @@ The baseline is `cf5253b4`, the current remote main revision on December 21, 202
 | Card | `#FFFFFF` | `#20232C` | Fields, output previews, detail surface |
 | Ink | `#20232B` | `#F1F1F5` | Titles, text, controls |
 | Muted | `#626670` | `#BCBCCA` | Supporting text, input outlines |
-| Accent | `#555AD7` | `#A5A8FF` | Primary action |
+| Accent | `#555AD7` | `#B0B3FF` | Primary action |
 | Bubble | `#E5E4F7` | `#34355B` | A message from the person |
 | Voice glow | `#A7A8F5` | `#7479D5` | Decoration at a nonzero audio level |
 
 | Context | Mark in light mode | Small text in light mode | Dark mode |
 | --- | --- | --- | --- |
-| Chat | `#555AD7` | `#494EC4` | `#A5A8FF` |
+| Chat | `#555AD7` | `#494EC4` | `#B0B3FF` |
 | Learning | `#A86A20` | `#885211` | `#F0BB75` |
 | Health | `#287D69` | `#1E6957` | `#80D6BD` |
 | Device control | `#397EAB` | `#28648C` | `#8FCAF5` |
@@ -116,7 +116,7 @@ The [vector](resonance.svg) and [Android drawable](../app/src/main/res/drawable/
 | Save in Memory | The private SQLite store encrypts the content, category, timestamps, extracted source and source URI using AES-GCM with an Android Keystore key. Row ID, origin type and revision remain visible to the store. A known version 2 store upgrades transactionally. A failed migration retains the original records. |
 | Import | Android’s document picker requests a local source. Alphy reads UTF-8 text, Markdown or a text PDF up to 8 MiB and 32 pages. Extracted text is limited to 64,000 characters. The reader runs off the UI thread. PDF parsing uses a fresh isolated Android service. Review the labeled extracts before saving. There is no OCR or medical inference. |
 | Ask in Memory | Local search shows up to three passages with source links. A question scoped to one record stays in that record. Local questions stay out of chat history. Search embeddings for private records do not enter a persistent index. |
-| Cloud memory | Choose an area rule or a record exception. The chat input shows the service and a pause control. For model-requested review, the question has already gone to the service. Saved text waits for approval. Automatic access requires a separate choice. See [Cloud memory](cloud-memory.md). |
+| Cloud memory | One page has one switch, one rule for all areas, and a switch for each area. A record can stay private. The chat input shows what the service can see, and a pause control. For model-requested review, the question has already gone to the service. Saved text waits for approval. Automatic access requires a separate choice. See [Cloud memory](cloud-memory.md). |
 | Send once | The review names the service and shows the draft and matched record text. The request checks the consent identity and record revisions again. Search is off. The answer is encrypted and private exchanges stay out of later provider context. See [cloud integration](cloud-integration.md). |
 | Export or open a source | A plain-text export leaves the encrypted store. The user selects its destination. Opening the original grants the viewer read access. The original remains under the source provider’s control. |
 | Delete | Delete the selected revision, release the last owned document grant, retire linked answers and redact linked action data. Startup reconciles missing record IDs after interruption. Alphy cannot delete previously exported copies, provider-side data or independent user messages. Older replies without source IDs cannot be associated reliably. |

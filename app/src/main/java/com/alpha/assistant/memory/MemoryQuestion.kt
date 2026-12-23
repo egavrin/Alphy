@@ -72,9 +72,17 @@ internal class MemoryQuestion(
         composer.busy = false
     }
 
-    private fun submit() {
-        if (composer.busy || !composer.active) return
-        val query = composer.draft.text.trim().ifBlank { return }
+    /** The same question in more areas. */
+    fun searchAgain(areas: Set<MemoryArea>) {
+        val query = prompt
+        changeScope(areas)
+        search(query)
+    }
+
+    private fun submit() { search(composer.draft.text.trim()) }
+
+    private fun search(query: String) {
+        if (composer.busy || !composer.active || query.isBlank()) return
         expiry?.cancel()
         composer.busy = true
         prompt = query
@@ -85,7 +93,7 @@ internal class MemoryQuestion(
                 passages = withContext(Dispatchers.IO) { findPassages(query) }
                 if (passages.isEmpty()) notice = R.string.res_local_empty
                 else checkTime()
-                composer.draft = Draft()
+                if (composer.draft.text.trim() == query) composer.draft = Draft()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: MemoryStoreException) {

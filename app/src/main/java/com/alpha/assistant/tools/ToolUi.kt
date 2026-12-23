@@ -570,7 +570,9 @@ private data class DraftPreviewContent(val spec: ToolSpec, val ui: String, val s
             checking = false
         }
     }
-    ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = dismiss, sheetState = sheet, properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)) {
+        SheetBackHandler(sheet, scope, close = dismiss)
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val captured = confirmedScope
             Text(stringResource(R.string.tool_delete_title, ToolSpec.storedTitle((captured?.tool ?: tool).spec)),

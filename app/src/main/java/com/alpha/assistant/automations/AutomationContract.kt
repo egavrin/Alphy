@@ -60,7 +60,7 @@ data class AutomationDefinition(val json: String, val name: String, val trigger:
     companion object {
         val actionIds = setOf("notification.post","calendar.read","calendar.read.rolling","tool.state.set","app.open","link.open","maps.open","calendar.create")
         fun parse(input: JSONObject): AutomationDefinition {
-            require(input.toString().toByteArray().size <= 20000) { "Сценарий слишком большой" }
+            require(input.toString().toByteArray().size <= 20000) { "Автоматизация слишком большая" }
             require(input.keys().asSequence().toSet() == setOf("name","trigger","conditions","actions"))
             val j = JSONObject(input.toString())
             val name = j.getString("name"); require(name.isNotBlank() && name.length <= 100)
@@ -71,7 +71,7 @@ data class AutomationDefinition(val json: String, val name: String, val trigger:
                 "notification" -> {
                     val a = t.getJSONArray("packages"); require(a.length() in 1..10)
                     val sources = (0 until a.length()).map { a.getString(it) }
-                    require(sources.distinct().size == sources.size && sources.all { it.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")) && it != "com.alpha.assistant" }) { "Выбери приложения, кроме Alphy" }
+                    require(sources.distinct().size == sources.size && sources.all { it.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")) && it != "com.alpha.assistant" }) { "Выберите приложения, кроме Alphy" }
                     setOf("type","packages")
                 }
                 "geofence" -> {
@@ -136,8 +136,8 @@ data class AutomationDefinition(val json: String, val name: String, val trigger:
                 }
             }
             require(actions.map { it.id }.distinct().size == actions.size)
-            if(actions.any { it.capability in setOf("app.open","link.open","maps.open","calendar.create") }) require(actions.size == 1) { "Открытие приложения должно быть отдельным сценарием" }
-            if(actions.any { it.capability == AGENT_ACTION }) require(actions.size == 1) { "Задача Alphy выполняется отдельным сценарием." }
+            if(actions.any { it.capability in setOf("app.open","link.open","maps.open","calendar.create") }) require(actions.size == 1) { "Открытие приложения должно быть отдельной автоматизацией" }
+            if(actions.any { it.capability == AGENT_ACTION }) require(actions.size == 1) { "Задача Alphy выполняется отдельной автоматизацией." }
             if(type == "schedule" && t.getBoolean("exact")) require(actions.all { it.capability in setOf("notification.post", AGENT_ACTION) }) { "Точное время доступно только для уведомлений Alphy. Остальные действия выполняются приблизительно." }
             return AutomationDefinition(j.toString(),name,t,c,actions)
         }
@@ -147,6 +147,10 @@ data class AutomationEvent(val type: String, val token: String, val source: Stri
 data class AutomationRule(val id: String, val revision: Int, val approvedRevision: Int, val enabled: Boolean,
     val definition: AutomationDefinition, val nextAt: Long?, val attention: String)
 data class AutomationRun(val id: String, val ruleId: String, val revision: Int, val token: String,
-    val time: Long, val status: String, val message: String, val details: String)
+    val time: Long, val status: String, val message: String, val details: String) {
+    /** False for a check without actions and for an occurrence that ended before its first action: reserved, replaced, or canceled. */
+    val started: Boolean get() = status !in setOf("dryRun", "pending", "preparing", "ready") && !token.startsWith("dry:") &&
+        !(status == "cancelled" && details == "[]")
+}
 
 data class AutomationStep(val now: Long, val dry: Boolean)

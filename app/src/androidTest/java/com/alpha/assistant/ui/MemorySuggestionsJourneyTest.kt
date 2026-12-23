@@ -23,8 +23,6 @@ class MemorySuggestionsJourneyTest {
     private val ru = InstrumentationRegistry.getArguments().getString("sampleLanguage") == "ru"
     private fun label(en: String, rus: String) = if (ru) rus else en
     private val menu get() = label("Remember from chat", "Память из чата")
-    private val automatic get() = label("Automatic", "Автоматически")
-    private val manual get() = label("Manual", "Вручную")
     private val review get() = label("Review", "Проверить")
     private val receipt get() = robot.text(R.string.talk_receipt_saved, spanish)
     private val undo get() = label("Undo", "Отменить сохранение")
@@ -46,19 +44,13 @@ class MemorySuggestionsJourneyTest {
     private fun openSettings() {
         click(R.string.res_memory)
         click(R.string.vault_options)
-        robot.waitFor(menu)
+        click(R.string.vault_preferences)
         robot.click(menu)
         robot.waitUntil { model.memoryPage.panel == MemoryPanel.REMEMBER && !model.memoryPage.busy }
         robot.waitFor(menu)
     }
-    private fun mode(area: MemoryArea, value: String) {
-        robot.reveal(robot.text(area.label))
-        click(area.label)
-        robot.reveal(value)
-        robot.click(value)
-        robot.captureStep(if (value == manual) "manual" else "automatic")
-        click(R.string.cloud_apply)
-        robot.waitGone(robot.text(R.string.cloud_apply))
+    private fun switch(id: Int, on: Boolean) {
+        robot.switch(robot.text(id), on)
         robot.waitUntil { !model.memoryPage.busy && !model.memoryPage.suggestions.busy }
     }
     private fun install(server: LoopbackServer) {
@@ -85,14 +77,29 @@ class MemorySuggestionsJourneyTest {
     }
     private fun facts() = model.memoryStore.list()
 
-    @Test fun allAreasDefaultToReviewWithSeparateAutomaticAndManualChoices() {
+    /** One switch, one choice for all areas, and an area is closed by its own switch. */
+    @Test fun oneSwitchAndOneChoiceSetAllAreasAndEachAreaCanBeClosed() {
         fixture.install(saveKey = false)
         fixture.launch().use {
             openSettings()
+            fun rules() = model.memoryStore.suggestionBook().rules
+            assertTrue(robot.toggle(robot.text(R.string.suggest_switch)).isChecked)
+            assertTrue(robot.toggle(robot.text(R.string.suggest_review_mode)).isChecked)
             robot.captureStep("seven-areas")
-            mode(MemoryArea.LEARNING, automatic)
-            mode(MemoryArea.WORK, manual)
-            robot.captureStep("separate-policies")
+            switch(R.string.suggest_auto, true)
+            assertEquals(personalAreas.associateWith { RememberMode.AUTOMATIC }, personalAreas.associateWith(rules()::mode))
+            switch(MemoryArea.WORK.label, false)
+            assertEquals(RememberMode.MANUAL, rules().mode(MemoryArea.WORK))
+            switch(R.string.suggest_review_mode, true)
+            assertEquals("A closed area stays closed.", RememberMode.MANUAL, rules().mode(MemoryArea.WORK))
+            assertEquals(RememberMode.SUGGEST, rules().mode(MemoryArea.LEARNING))
+            robot.captureStep("one-closed-area")
+            switch(R.string.suggest_switch, false)
+            assertFalse(rules().local || rules().cloud)
+            assertNull(robot.find(robot.text(R.string.suggest_auto)))
+            switch(R.string.suggest_switch, true)
+            assertTrue(rules().local && rules().cloud)
+            assertEquals(RememberMode.MANUAL, rules().mode(MemoryArea.WORK))
             assertTrue(facts().isEmpty())
             assertTrue(model.memoryStore.cloudRules().areas.isEmpty())
         }
@@ -152,7 +159,8 @@ class MemorySuggestionsJourneyTest {
             install(server)
             fixture.launch().use { scenario ->
                 openSettings()
-                mode(MemoryArea.LEARNING, automatic)
+                switch(R.string.suggest_auto, true)
+                for (area in personalAreas - MemoryArea.LEARNING) switch(area.label, false)
                 click(R.string.res_assistant)
                 send(scenario, spanish)
                 robot.waitUntil(30_000) { robot.find(receipt) != null }
@@ -175,16 +183,23 @@ class MemorySuggestionsJourneyTest {
     @Test fun aPrivateLocalInputNeedsNoAccountAndStartsOnlyOnRequest() {
         fixture.install(saveKey = false)
         fixture.launch().use { scenario ->
-            openSettings()
-            val start = label("Try on device", "Проверить на устройстве")
+            click(R.string.res_memory)
+            click(R.string.vault_options)
+            click(R.string.vault_preferences)
+            robot.waitFor(menu)
+            robot.reveal(robot.text(R.string.memset_developer))
+            click(R.string.memset_developer)
+            val start = robot.text(R.string.suggest_trial_open)
             robot.reveal(start)
             robot.click(start)
             robot.edit(label("Your text", "Ваш текст"), spanish)
             robot.hideKeyboard(scenario)
             robot.captureStep("offline-input")
             robot.click(label("Find suggestions", "Найти предложения"))
-            robot.waitUntil(30_000) { robot.find(review) != null }
+            val pending = robot.text(R.string.suggest_pending)
+            robot.waitUntil(30_000) { robot.find(pending) != null }
             assertTrue(facts().isEmpty())
+            robot.reveal(review)
             robot.click(review)
             robot.waitFor(spanish)
             robot.captureStep("offline-review")
@@ -196,20 +211,11 @@ class MemorySuggestionsJourneyTest {
         }
     }
 
-    private fun switch(id: Int) {
-        robot.reveal(robot.text(id))
-        click(id)
-        robot.waitUntil { !model.memoryPage.suggestions.busy }
-    }
-
     @Test fun cloudAloneCanOfferAnEditableNoteWithAUserSelectedArea() {
         server().use { server ->
             install(server)
+            MemoryStore(fixture.context,db).use { it.changeSuggestions(RememberRules(local = false)) }
             fixture.launch().use { scenario ->
-                openSettings()
-                switch(R.string.suggest_on_device)
-                assertFalse(model.memoryStore.suggestionBook().rules.local)
-                click(R.string.res_assistant)
                 send(scenario,spanish)
                 robot.waitFor(ask)
                 robot.captureStep("cloud-only")
@@ -238,13 +244,14 @@ class MemorySuggestionsJourneyTest {
         }
     }
 
-    @Test fun disablingCloudSuggestionsStopsTheReaderAndLocalStillWorks() {
+    /** Without the help with goals no reader runs, so the phone looks for facts, and the page says who does it. */
+    @Test fun theGoalSwitchStopsTheReaderAndThePhoneStillWorks() {
         server().use { server ->
             install(server)
             fixture.launch().use { scenario ->
+                model.memoryStore.setGoalsEnabled(false)
                 openSettings()
-                switch(R.string.suggest_cloud)
-                assertFalse(model.memoryStore.suggestionBook().rules.cloud)
+                robot.waitFor(robot.text(R.string.suggest_by_phone))
                 click(R.string.res_assistant)
                 send(scenario,spanish)
                 robot.waitUntil(30_000) { robot.find(ask) != null }
@@ -254,6 +261,23 @@ class MemorySuggestionsJourneyTest {
                 assertTrue(facts().isEmpty())
                 scenario.onActivity { model.deleteConversation(checkNotNull(model.snapshot.selectedId)) }
                 robot.waitUntil { model.memoryStore.suggestionBook().pending.isEmpty() }
+                assertCalls(server, 2, 0)
+            }
+        }
+    }
+
+    @Test fun theSwitchOffStopsTheReaderAndThePhone() {
+        server().use { server ->
+            install(server)
+            fixture.launch().use { scenario ->
+                openSettings()
+                robot.waitFor(robot.text(R.string.suggest_by_service, "OpenAI"))
+                switch(R.string.suggest_switch, false)
+                click(R.string.res_assistant)
+                send(scenario,spanish)
+                robot.awaitFrames(120)
+                assertNull(robot.find(ask))
+                assertTrue(model.memoryStore.suggestionBook().pending.isEmpty() && facts().isEmpty())
                 assertCalls(server, 2, 0)
             }
         }

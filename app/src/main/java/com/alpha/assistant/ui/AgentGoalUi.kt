@@ -119,7 +119,7 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         GlyphButton(Glyph.Back, stringResource(R.string.goal_back)) { desk.back(model) }
         Spacer(Modifier.weight(1f))
-        if (edit != null) GlyphButton(Glyph.Compose, stringResource(R.string.goalwork_edit), edit)
+        if (edit != null) GlyphButton(Glyph.Compose, stringResource(R.string.goalwork_edit), onClick = edit)
     }
 }
 
@@ -241,7 +241,7 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
     val recipient = page.recipient
     val give = rememberAgreement(page) { choice ->
         if (recipient != null) desk.change(model, { page.refresh() }) { now ->
-            for (one in choice.areas) agree(one, recipient, choice.includeSaved, now)
+            agree(choice.areas, recipient, choice.includeSaved, now)
             then(now)
         }
     }
@@ -574,7 +574,7 @@ private fun AgentGoal.needsNetwork(offline: Boolean, now: Long = System.currentT
     val goals = desk.agents.filter { area == null || area in it.areas }.sortedBy { it.state == GoalState.FINISHED }
     if (goals.isEmpty()) return
     val offline = rememberOffline()
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.goalwork_goals), Modifier.semantics { heading() }, style = AlphaStyle.heading)
         for (goal in goals) key(goal.fact.id) {
             ListedGoal(goal.fact.text, goalDetail(goal), { desk.showAgent(model, goal.fact.id) }) { GoalChips(goal, goal.needsNetwork(offline)) }

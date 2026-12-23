@@ -12,11 +12,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
     val label = stringResource(R.string.res_list_menu)
     Box {
         IconButton(onClick = { add = true }, enabled = state.canOpenEditor,
-            modifier = Modifier.semantics { contentDescription = label }) {
+            modifier = Modifier.size(48.dp).semantics { contentDescription = label }) {
             AlphaIcon(Glyph.Plus, Modifier.size(26.dp), accent = true)
         }
         DropdownMenu(add, { add = false }) {
@@ -81,42 +81,76 @@ import kotlinx.coroutines.launch
         savedSources = sources.keys.toList(), savedSourceLabels = sources)
 }
 
-@Composable internal fun MemorySettings(state: MemoryPageState) {
+@Composable private fun SettingsGroup(title: Int?, content: @Composable ColumnScope.() -> Unit) {
+    if (title != null) Text(stringResource(title), Modifier.padding(top = 8.dp).semantics { heading() }, style = AlphaStyle.heading)
+    AlphaCard(Modifier.fillMaxWidth(), content = content)
+}
+
+/** The one page with the settings of Memory. A row opens the page of its subject. */
+@Composable internal fun MemorySettings(state: MemoryPageState, profile: (@Composable () -> Unit)?) {
     val context = LocalContext.current
     var denied by remember { mutableStateOf(false) }
     val result = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
         denied = !allowed
         state.changeReminders(allowed)
     }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(stringResource(R.string.vault_privacy), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OptionRow(R.string.vault_temporary, state.temporary, R.string.vault_temporary_hint, change = state::changeTemporary)
-        HorizontalDivider()
-        if (state.space.id == SELF) {
-            DirectoryRow(Glyph.Cloud, stringResource(R.string.cloud_memory_title), stringResource(R.string.cloud_memory_link)) {
-                state.showPanel(MemoryPanel.CLOUD)
+    val own = state.space.id == SELF
+    val inCard = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
+    @Composable fun Line() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SettingsGroup(R.string.memset_access) {
+            if (own) {
+                DirectoryRow(accessGlyph(state), stringResource(R.string.access_title), accessStatus(state)) { state.showPanel(MemoryPanel.ACCESS) }
+                Line()
             }
-            HorizontalDivider()
+            SwitchRow(stringResource(R.string.vault_temporary), state.temporary, true, inCard, stringResource(R.string.vault_temporary_hint),
+                change = state::changeTemporary)
+            Line()
+            SwitchRow(stringResource(R.string.vault_shield), state.screenShield, true, inCard, stringResource(R.string.vault_shield_hint),
+                change = state::changeShield)
         }
-        OptionRow(R.string.vault_shield, state.screenShield, R.string.vault_shield_hint, change = state::changeShield)
-        HorizontalDivider()
-        OptionRow(R.string.vault_group, state.grouping, R.string.vault_group_hint, change = state::changeGrouping)
-        HorizontalDivider()
-        OptionRow(R.string.vault_reminders, state.reminders, R.string.vault_reminder_hint) { enabled ->
-            val permission = Manifest.permission.POST_NOTIFICATIONS
-            if (enabled && context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) result.launch(permission)
-            else { denied = false; state.changeReminders(enabled) }
+        SettingsGroup(R.string.memset_sources) {
+            if (own) {
+                DirectoryRow(Glyph.Chat, stringResource(R.string.suggest_title), stringResource(R.string.memset_chat_hint)) { state.showPanel(MemoryPanel.REMEMBER) }
+                Line()
+                DirectoryRow(Glyph.Link, stringResource(R.string.memory_connector_title), stringResource(R.string.memset_device_hint)) { state.showPanel(MemoryPanel.CONNECTORS) }
+                Line()
+            }
+            DirectoryRow(Glyph.Refresh, stringResource(R.string.vault_peers), stringResource(R.string.memset_peers_hint)) { state.showPanel(MemoryPanel.DEVICES) }
         }
-        if (denied || state.reminders && !context.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled())
-            MemoryNotice(R.string.vault_notification_off)
-        HorizontalDivider()
-        OptionRow(R.string.vault_followups, state.followUpsEnabled, R.string.vault_followups_hint,
-            enabled = !state.busy && !state.temporary, change = state::changeFollowUps)
-        HorizontalDivider()
+        SettingsGroup(R.string.memset_behavior) {
+            SwitchRow(stringResource(R.string.vault_group), state.grouping, true, inCard, stringResource(R.string.vault_group_hint),
+                change = state::changeGrouping)
+            Line()
+            SwitchRow(stringResource(R.string.vault_reminders), state.reminders, true, inCard, stringResource(R.string.vault_reminder_hint)) { enabled ->
+                val permission = Manifest.permission.POST_NOTIFICATIONS
+                if (enabled && context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) result.launch(permission)
+                else { denied = false; state.changeReminders(enabled) }
+            }
+            if (denied || state.reminders && !context.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled())
+                Box(inCard) { MemoryNotice(R.string.vault_notification_off) }
+            Line()
+            SwitchRow(stringResource(R.string.vault_followups), state.followUpsEnabled, !state.busy && !state.temporary, inCard,
+                stringResource(R.string.vault_followups_hint), change = state::changeFollowUps)
+        }
+        if (profile != null) SettingsGroup(R.string.memset_name) { Box(Modifier.padding(14.dp)) { profile() } }
+        SettingsGroup(R.string.memset_copy) {
+            DirectoryRow(Glyph.Archive, stringResource(R.string.vault_archive), stringResource(R.string.memset_copy_hint)) { state.showPanel(MemoryPanel.BACKUP) }
+        }
+        SettingsGroup(null) {
+            DirectoryRow(Glyph.Settings, stringResource(R.string.memset_developer), stringResource(R.string.memset_developer_hint)) { state.showPanel(MemoryPanel.DEVELOPER) }
+        }
+    }
+}
+
+/** The technical controls. A person who only uses Memory needs none of them. */
+@Composable internal fun DeveloperPanel(state: MemoryPageState) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SessionSearchSettings(state)
         if (!state.temporary && state.space.id == SELF) {
             HorizontalDivider()
             HomeModelSettings(state)
+            SuggestionTrial(state.suggestions)
         }
     }
 }

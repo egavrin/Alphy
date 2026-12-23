@@ -46,11 +46,10 @@
     <string name="vault_component_checklist">Список дел</string>
     <string name="vault_component_exercise">Практика</string>
     <string name="vault_preferences">Настройки памяти</string>
-    <string name="vault_privacy">Записи хранятся на устройстве. Для ответа ИИ можно выбрать только разрешённые вами заметки. Каждый раз вы решаете, что отправить.</string>
     <string name="vault_group">Предлагать разделы автоматически</string>
     <string name="vault_group_hint">Распределять новые записи на устройстве. Предложения можно изменить. Неоднозначные записи останутся во входящих.</string>
     <string name="vault_temporary">Чат без памяти</string>
-    <string name="vault_temporary_hint">До отключения или перезапуска Alphy чат не читает и не сохраняет записи памяти. История чата остаётся.</string>
+    <string name="vault_temporary_hint">Открытый чат не читает и не сохраняет записи памяти. История чата остаётся.</string>
     <string name="vault_reminders">Личные напоминания</string>
     <string name="vault_reminder_hint">Только для ваших дел с датой. До трёх в день с 08:00 до 21:00. Текст дел скрыт.</string>
     <string name="vault_notice">Откройте память, чтобы проверить ближайшие планы.</string>
@@ -299,4 +298,19 @@
     <string name="vault_map_history">История практики</string>
     <string name="vault_map_show_links">Показать связанные записи</string>
     <string name="vault_map_hide_links">Скрыть связанные записи</string>
+    <string name="vault_recorded">Записано: %1$s</string>
+    <string name="vault_goal_day">Срок: %1$s</string>
+    <string name="vault_searched">Alphy искал здесь: %1$s.</string>
+    <string name="vault_search_all">Искать во всех разделах</string>
+    <string name="memset_access">Доступ</string>
+    <string name="memset_sources">Источники</string>
+    <string name="memset_behavior">Поведение</string>
+    <string name="memset_name">Имя</string>
+    <string name="memset_copy">Сохранность</string>
+    <string name="memset_chat_hint">Что Alphy запоминает из сообщений</string>
+    <string name="memset_device_hint">Контакты, календарь и Health Connect</string>
+    <string name="memset_peers_hint">Обмен зашифрованными файлами</string>
+    <string name="memset_copy_hint">Зашифрованный файл с записями</string>
+    <string name="memset_developer">Для разработчика</string>
+    <string name="memset_developer_hint">Поисковый индекс и домашняя модель</string>
 </resources>

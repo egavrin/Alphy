@@ -215,7 +215,7 @@ class ShellScreenshotTest {
                     capturePanel(scenario, directory, "onboarding-old-key", PHONE_WIDTH)
                     // «Использовать» masks the old key, selects DeepSeek, opens the consent, and scrolls to the save button.
                     robot.click(robot.text(R.string.legacy_deepseek_use))
-                    robot.waitFor(robot.text(R.string.consent_text, "DeepSeek"))
+                    robot.waitFor(robot.text(R.string.consent_short, "DeepSeek"))
                     robot.awaitTarget(robot.text(R.string.consent_and_save))
                     capturePanel(scenario, directory, "onboarding-old-key-used", PHONE_WIDTH)
                     enterKey("sk-ant-api03-alpha-test-only")
@@ -349,6 +349,11 @@ class ShellScreenshotTest {
                     capture("learning-player", background, primary)
                     robot.back()
                     robot.waitFor(robot.text(R.string.course_outline))
+                    // A lesson has the back arrow and no menu.
+                    robot.back()
+                    robot.waitFor(robot.text(R.string.course_learning))
+                    robot.back()
+                    robot.waitFor(robot.text(R.string.desktop_prompt))
                     open(scenario, R.string.automations)
                     robot.waitFor(robot.text(R.string.automation_empty_title))
                     capture("automations", surface, primary)
@@ -423,8 +428,8 @@ class ShellScreenshotTest {
             Triple(R.string.settings_ai, R.string.key_ready, "ai"),
             Triple(R.string.settings_voice, R.string.voice_mode_voice, "voice"),
             Triple(R.string.settings_appearance, R.string.settings_theme, "appearance"),
-            Triple(R.string.access, R.string.access_intro, "access"),
-            Triple(R.string.memory_title, R.string.memory_empty, "memory"),
+            Triple(R.string.access, R.string.access_microphone, "access"),
+            Triple(R.string.res_privacy, R.string.res_device_scope, "data"),
             Triple(R.string.update_title, R.string.update_check, "updates"),
         )) {
             val label = robot.text(section)
@@ -436,15 +441,6 @@ class ShellScreenshotTest {
             if (section == R.string.access) {
                 robot.reveal(robot.text(R.string.access_system_settings))
                 captureSettingsPage(scenario, directory, "access-end")
-            }
-            if (section == R.string.memory_title) {
-                robot.reveal(robot.text(R.string.memory_add))
-                robot.click(robot.text(R.string.memory_add))
-                robot.waitFor(robot.text(R.string.memory_text))
-                captureSettingsPage(scenario, directory, "memory-editor")
-                robot.reveal(robot.text(R.string.memory_cancel), forward = null)
-                robot.click(robot.text(R.string.memory_cancel))
-                robot.waitFor(robot.text(R.string.memory_empty))
             }
             if (!split) {
                 robot.back()

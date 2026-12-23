@@ -41,7 +41,7 @@
     <string name="failure_tool_changed">Мини-приложение изменилось. Откройте текущую версию.</string>
     <string name="failure_widget_busy">Мини-приложение занято другим действием. Повторите после его завершения.</string>
     <string name="failure_open_app">Откройте мини-приложение, чтобы выполнить это действие.</string>
-    <string name="failure_automation_draft">Не удалось подготовить сценарий. Уточните запрос.</string>
+    <string name="failure_automation_draft">Не удалось подготовить автоматизацию. Уточните запрос.</string>
     <string name="failure_cancelled">Запрос остановлен.</string>
     <string name="failure_app">Не получилось собрать мини-приложение. Уточните запрос и повторите.</string>
 </resources>

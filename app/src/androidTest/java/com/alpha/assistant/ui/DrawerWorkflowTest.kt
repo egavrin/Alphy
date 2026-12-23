@@ -64,6 +64,41 @@ class DrawerWorkflowTest {
         }
     }
 
+    /** The menu of a chat row names its chat, so no long press is necessary. A deletion asks first, and the open chat closes with it. */
+    @Test fun aChatRowRenamesAndDeletesItsChat() {
+        fixture.seedChat("alpha", "Alpha chat", "Alpha message", selected = true)
+        fixture.seedChat("beta", "Beta chat", "Beta message", updatedAt = 2)
+        fun titles() = fixture.store.load().conversations.map { it.title }.sorted()
+        fun menu(title: String, action: Int) {
+            robot.assertTarget(robot.text(R.string.conversation_actions, title))
+            robot.click(robot.text(R.string.conversation_actions, title))
+            robot.click(robot.text(action))
+        }
+        fixture.launch().use { scenario ->
+            robot.waitFor("Alpha message")
+            robot.openDrawer(scenario)
+            menu("Beta chat", R.string.conversation_rename)
+            robot.edit(robot.text(R.string.rename_label), "Gamma chat")
+            robot.click(robot.text(R.string.rename_save))
+            robot.waitUntil { titles() == listOf("Alpha chat", "Gamma chat") }
+            robot.waitFor("Gamma chat")
+            assertEquals("The menu opens no chat", "alpha", selectedId(scenario))
+            menu("Alpha chat", R.string.conversation_delete)
+            robot.waitFor(robot.text(R.string.conversation_delete_title))
+            robot.click(robot.text(R.string.cancel))
+            assertEquals(listOf("Alpha chat", "Gamma chat"), titles())
+            menu("Alpha chat", R.string.conversation_delete)
+            robot.click(robot.text(R.string.delete))
+            robot.waitUntil { titles() == listOf("Gamma chat") }
+            robot.waitUntil { fixture.model?.snapshot?.selectedId == null }
+            // Back during the close of the dialog goes to the dialog.
+            robot.waitGone(robot.text(R.string.conversation_delete_title))
+            robot.back()
+            robot.awaitDrawerClosed(scenario)
+            robot.waitGone("Alpha message")
+        }
+    }
+
     @Test fun footerStaysReachableWhileHistoryScrolls() {
         fixture.seedChat("alpha", "Alpha chat", "Alpha message", selected = true)
         repeat(30) { index ->

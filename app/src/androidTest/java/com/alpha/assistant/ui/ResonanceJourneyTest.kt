@@ -1,6 +1,8 @@
 package com.alpha.assistant.ui
 
 import com.alpha.assistant.R
+import com.alpha.assistant.memory.MemoryArea
+import com.alpha.assistant.memory.MemoryDetails
 import com.alpha.assistant.memory.MemoryStore
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.After
@@ -33,11 +35,12 @@ class ResonanceJourneyTest {
                 it.id == android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK &&
                     it.label?.toString() == robot.text(R.string.res_history)
             })
-            click(R.string.res_privacy)
+            robot.openSettings(scenario, R.string.res_privacy)
             waitFor(R.string.res_privacy_missing)
             robot.reveal(robot.text(R.string.res_device_scope))
             robot.captureStep("privacy")
-            click(R.string.understood)
+            robot.back()
+            robot.back()
             robot.edit(robot.text(R.string.composer_label), "Keep this thought")
             if (robot.find(robot.text(R.string.res_workspace)) == null) robot.back()
             click(R.string.res_workspace)
@@ -111,6 +114,22 @@ class ResonanceJourneyTest {
             waitFor(R.string.memory_empty)
             click(R.string.res_assistant)
             assertNull(robot.find(fact))
+            assertEquals(0, fixture.provider.calls)
+        }
+    }
+
+    @Test fun aQuestionFromTheMemoryHomeSearchesEachArea() {
+        val fact = "The Harbor project uses the north dock."
+        MemoryStore(fixture.context, database).use { it.saveExplicitFact(fact, details = MemoryDetails(MemoryArea.WORK, confirmed = true)) }
+        fixture.install()
+        fixture.launch().use {
+            click(R.string.res_memory)
+            robot.reveal(robot.text(R.string.res_try_local))
+            click(R.string.res_try_local)
+            robot.edit(robot.text(R.string.composer_label), "Which dock does the Harbor project use?")
+            click(R.string.composer_send)
+            waitFor(R.string.res_local_source)
+            robot.waitFor(fact)
             assertEquals(0, fixture.provider.calls)
         }
     }

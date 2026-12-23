@@ -56,13 +56,14 @@ class StagePreviewWorkflowTest {
         val provider = Screens(SHIP, holdRouting = true)
         live(provider) { scenario, model ->
             stage.socket.say(APP_REQUEST, "d1", 100)
-            robot.waitUntil(30_000) { provider.routed.isCompleted && robot.composedTextIn(scenario, STRIP, robot.text(R.string.live_voice_working)) }
+            // Over a stage with no app, the heading has the status. With the preview, the strip has it.
+            robot.waitUntil(30_000) { provider.routed.isCompleted && robot.composedText(scenario, robot.text(R.string.res_status_preparing)) }
             show(model, frame)
             // The whole preview, with its control, so the check of the control below is not empty.
             robot.waitUntil { robot.composedTextIn(scenario, STAGE, SHIP_TITLE) && canvasLabels() == SHIP_LABELS &&
                 robot.composedIn(scenario, STAGE) { SemanticsActions.OnClick in it } }
             assertFalse("the control of the preview is off", controlOn())
-            assertTrue("the strip keeps its working status", robot.composedTextIn(scenario, STRIP, robot.text(R.string.live_voice_working)))
+            assertTrue("the strip keeps its working status", robot.composedTextIn(scenario, STRIP, robot.text(R.string.res_status_preparing)))
             ToolStore(context, "${stage.fixture.name}.db-tools.db").use { store ->
                 assertEquals("store rows and draft rows", 0 to 0, store.tools().size to store.drafts().size)
             }

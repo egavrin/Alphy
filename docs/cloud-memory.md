@@ -1,25 +1,27 @@
 # Cloud memory in Alphy
 
-**Memory → ⋯ → Cloud memory** controls model access. The phone keeps the original records. You can search them offline. Connecting a service, saving a note or pairing another device grants no model access.
+**AI access to memory** controls model access on one page. Open it from the status line under the title of Memory, from the line above the chat input, or from **Settings → Data and services**. The phone keeps the original records. You can search them offline. Connecting a service, saving a note or pairing another device grants no model access.
 
 To control which details Alphy may learn from new messages, open [Remember from chat](remember-from-chat.md). The two sets of rules are independent. An area that allows personalized answers still excludes notes learned from chat.
 
 ## Choose a rule
 
-Choose an area. To change one record, open it or its editor and select **Cloud access**. Review the service and tap **Apply**. When you use the editor, save the record to commit both changes.
+The first line of the page says what the connected service can see now. One switch opens the memory. A sheet names the service and the included areas, and its button gives access to all seven areas. The same switch removes all access with one tap, also in a pause and without a key.
+
+While the switch is on, one choice applies to all open areas. Each area has its own switch. An area shows its rule only when the open areas differ. To keep one record away from the service, open the record and choose **⋯ → Do not show to AI**. **Records with their own rule** lists these records. The mark of a private record stays when you turn the access off and on again.
 
 | Rule | What happens when you ask a question in Assistant |
 | --- | --- |
-| **Only on device** | The record stays out of cloud chat, including the attachment menu. This is the initial area setting. |
-| **Ask every time** | The model can ask for relevant information. The question has already reached the chat provider. Alphy shows the service and exact excerpts. Clear any unwanted items. **Send once** releases the checked items for this answer. **Cancel** sends no excerpts. |
-| **Allow personalized answers** | The named provider can receive relevant excerpts automatically when it requests them. A new credential pauses this permission, even for the same provider. |
-| **Prepare without asking** | It includes personalized answers. Alphy can also send permitted records of this area for a goal while the app is closed. The records from before the agreement take part only if you select them. Files, documents, and recordings do not take part. A new credential pauses this permission. |
+| Area switch off | The records of the area stay out of cloud chat, including the attachment menu. This is the initial setting. |
+| **Ask each time** | The model can ask for relevant information. The question has already reached the chat provider. Alphy shows the service and exact excerpts. Clear any unwanted items. **Send once** releases the checked items for this answer. **Cancel** sends no excerpts. |
+| **Use in answers** | The named provider can receive relevant excerpts automatically when it requests them. A new credential pauses this permission, even for the same provider. |
+| **Prepare in advance** | It includes **Use in answers**. Alphy can also send permitted records of this area for a goal while the app is closed. The records from before the agreement take part only if you select them. Files, documents, and recordings do not take part. A new credential pauses this permission. |
 
-Area rules cover existing and future eligible records. **Use area setting** removes a record exception. Making an area private removes all broader sharing permissions. Setting it to Ask also revokes automatic exceptions. More restrictive exceptions stay in place when you enable an area.
+Area rules cover existing and future eligible records. Clearing **Do not show to AI** gives the record the rule of its area again. Closing an area removes all broader sharing permissions. Setting it to Ask also revokes automatic exceptions. More restrictive exceptions stay in place when you enable an area.
 
-For example, set Work to automatic and mark a confidential project note **Only on device**. Ask which location you chose for the Harbor project. Alphy can use the permitted decision and omit the confidential note. If any match requires review, you see the entire proposed selection first.
+For example, set Work to automatic and choose **Do not show to AI** for a confidential project note. Ask which location you chose for the Harbor project. Alphy can use the permitted decision and omit the confidential note. If any match requires review, you see the entire proposed selection first.
 
-Above the main chat input, **Pause** starts **Chat without Memory**. **Resume** uses the saved choices again. Pause lasts until you resume or start a new app session. To revoke access to one area or record, choose **Only on device**. To revoke access to every record, choose **Turn off cloud memory** and confirm **Turn off for all areas**. This option works while paused. It clears automatic sharing and manual review permissions, including record exceptions. It keeps your notes and separate permissions for phone and home tools. Use **Ask Alphy about this** inside Memory for a private local question. Any separately configured home model has its own confirmation.
+Above the main chat input, **Pause** starts **Chat without Memory**. **Resume** uses the saved choices again. A pause belongs to the open chat and lasts until you resume. Prepared work for goals continues in a pause. To revoke access to every record, turn off the main switch. This option works while paused. It clears automatic sharing and manual review permissions, including record exceptions. It keeps your notes and separate permissions for phone and home tools. Use **Ask Alphy about this** inside Memory for a private local question. Any separately configured home model has its own confirmation.
 
 **Privacy limit.** A cloud service receives the question you type into Assistant. A service can keep information it receives. Changing a rule prevents future sharing. It cannot retract a previous request. Share information about other people only when you have authority to do so.
 
@@ -38,7 +40,7 @@ Previously approved Me notes retain manual review in the attachment menu. This a
 5. The host records the protected question, source identifiers, revisions and service before releasing the result. It checks the current credential generation, policy version, session, record revisions and deadlines again at HTTP admission and on completion. The lookup and its single-use grant each have a 120-second limit. The earlier deadline applies.
 6. The answer request contains the current question and authorized excerpts. The provider adapter preserves the call protocol. The app disables further tools and accepts only a text answer. It excludes the private exchange from later context, actions, web searches, lessons, generated apps and automations. Use the source links under the answer to check it. Editing, deleting or expiring a source retires its dependent answer.
 
-The model can decide that no lookup is necessary. A brief, ambiguous question may miss a record. Use a project name, identifier or date, or review the matches yourself from the attachment menu. Voice sessions, screen invocations, retries, attached files and background jobs cannot start this lookup. A background run for a goal has its own request, which [Proactive work](proactive-cloud-agent.md) describes. **Background requests** on the page **Cloud memory** shows each of them.
+The model can decide that no lookup is necessary. A brief, ambiguous question may miss a record. Use a project name, identifier or date, or review the matches yourself from the attachment menu. Voice sessions, screen invocations, retries, attached files and background jobs cannot start this lookup. A background run for a goal has its own request, which [Proactive work](proactive-cloud-agent.md) describes. **What Alphy sent** on the page **AI access to memory** shows each of them.
 
 ## Verification
 
@@ -49,7 +51,8 @@ The Android workflows use isolated databases, Android Keystore and local HTTP fi
 | `memory.CloudPolicyWorkflowTest` | All seven areas, exceptions, policy changes, a second store, key rotation, restoration and stale selections |
 | `memory.MemoryPeerWorkflowTest` | A new transfer and a later incoming edit both lose automatic permission |
 | `cloud.CloudMemoryTransportWorkflowTest` | Actual OpenAI, Anthropic, OpenRouter and DeepSeek request formats, rejected arguments, missing matches, revocation and terminal tool rejection |
-| `ui.CloudMemoryJourneyTest` | Area and editor controls, cold start, pause, review, deselection, cancellation, private exceptions, profile change, source links and later chat history |
+| `ui.CloudMemoryJourneyTest` | The main switch, area switches, cold start, pause, review, deselection, cancellation, private exceptions, profile change, source links and later chat history |
+| `ui.MemoryAccessPageWorkflowTest` | The status sentence, tap counts, mixed rules, private records, an old page, a new key and the ways to the page |
 | `memory.MemoryContinuityTest#packageUpdate` | Upgrade a seeded older APK in place. Pass `-e phase seed` to the older runner and `-e phase verify` to the new runner. Add `-e fromVault 5` for the previous Memory preview. |
 
 Prefix class names with `com.alpha.assistant.`. Use the Android test runner for the application ID under test. The tests exercise the local application and provider protocols. They do not measure a hosted model's choice to call a tool or its retention behavior.

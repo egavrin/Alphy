@@ -1,6 +1,6 @@
 <resources>
     <string name="notice_ready">Alphy: кое-что готово</string>
-    <string name="notice_urgent">Важно: открой Alphy</string>
+    <string name="notice_urgent">Важно: откройте Alphy</string>
     <string name="talk_allow_ask">Разрешить Alphy готовить это без вопроса?</string>
     <string name="talk_allow_data">Данные раздела «%1$s» увидит %2$s. Отправленное нельзя отозвать.</string>
     <string name="talk_allow_saved">Использовать и то, что уже сохранено (%1$d)</string>
@@ -139,10 +139,6 @@
     <string name="goalwork_old_note">Alphy сможет сам готовить результаты для этой цели.</string>
     <string name="goalwork_duplicate">Другая цель уже использует этот урок.</string>
     <string name="goalwork_learned">Этот урок уже пройден на карте. Завершите цель или начните новую.</string>
-    <string name="cloud_prepare">Готовить без вопроса</string>
-    <string name="cloud_prepare_hint">Alphy сам готовит результаты по целям этого раздела и отправляет нужные записи в %1$s, также когда приложение закрыто.</string>
-    <string name="cloud_short_prepare">Готовит без вопроса · %1$s</string>
-    <string name="cloud_runs">Фоновые запросы</string>
     <string name="cloud_runs_none">Alphy ещё ничего не отправлял в фоне.</string>
     <string name="run_sent">Отправлено, ответа нет</string>
     <string name="run_none">Нового результата нет</string>

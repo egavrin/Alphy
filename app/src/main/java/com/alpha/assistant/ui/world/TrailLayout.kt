@@ -3,7 +3,7 @@ package com.alpha.assistant.ui.world
 import com.alpha.assistant.store.Land
 import com.alpha.assistant.store.Subject
 
-/** The state of a stop: a star ([Got]), each need that the land has is got ([Open]), else [Shut]. */
+/** The state of a stop: a star ([Got]), no lesson to do before it ([Open], see [waitsFor]), else [Shut]. */
 internal enum class StopState { Got, Open, Shut }
 
 /**
@@ -13,7 +13,21 @@ internal enum class StopState { Got, Open, Shut }
 internal data class TrailStop(val subject: Subject, val state: StopState, val column: Int, val row: Float, val from: String?, val onGoalRoad: Boolean)
 
 /** The trail of the land [land]: its [stops], the count of subjects in the fog, «Ты здесь!» ([here]), the [goal], and the stops [left] on the road to it. */
-internal data class Trail(val land: String, val stops: List<TrailStop>, val fog: Int, val here: String?, val goal: String?, val left: Int)
+internal data class Trail(val land: String, val stops: List<TrailStop>, val fog: Int, val here: String?, val goal: String?, val left: Int) {
+    /** The stop of «Ты здесь!» when its lesson can open. */
+    val next: TrailStop? get() = stops.find { it.subject.id == here && it.subject.ready }
+}
+
+/**
+ * The lessons that [subject] still waits for: each need of the land ([byId]) with no star. A need with no lesson can give no star yet, so its own
+ * needs stand in for it, and it blocks no later stop.
+ */
+internal fun waitsFor(subject: Subject, byId: Map<String, Subject>, stars: Set<String>): List<Subject> {
+    val seen = HashSet<String>()
+    fun walk(s: Subject): List<Subject> = s.needs.mapNotNull(byId::get).filter { it.id !in stars && seen.add(it.id) }
+        .flatMap { if (it.ready) listOf(it) else walk(it) }
+    return walk(subject)
+}
 
 /** At most this many stops show on one trail (G8). */
 internal const val MAX_STOPS = 40
@@ -41,10 +55,10 @@ internal fun trail(land: Land, stars: Set<String>, goal: String?): Trail {
         d.also { depths[id] = it }
     }
     val stops = land.subjects.filter { it.id in linked }.sortedBy { depth(it.id) }
-    // A cycle gives no Got need, so its stops stay Shut.
+    // A cycle of lessons gives no Got need, so its stops stay Shut.
     fun stateOf(s: Subject) = when {
         s.id in stars -> StopState.Got
-        s.needs.all { it !in byId || it in stars } -> StopState.Open
+        waitsFor(s, byId, stars).isEmpty() -> StopState.Open
         else -> StopState.Shut
     }
     // Each stop hangs on its deepest need of a smaller depth; a stop with none starts a road.
@@ -85,7 +99,8 @@ internal fun trail(land: Land, stars: Set<String>, goal: String?): Trail {
         byId.getValue(id).needs.filter { it in places }.forEach(::walk)
     }
     reached?.let(::walk)
-    val open = stops.filter { states[it.id] == StopState.Open }
+    // «Ты здесь!» stands on a stop with a lesson while one is open.
+    val open = stops.filter { states[it.id] == StopState.Open }.let { all -> all.filter { it.ready }.ifEmpty { all } }
     val here = (open.firstOrNull { it.id in road } ?: open.firstOrNull { places.getValue(it.id).first == 0 } ?: open.firstOrNull())?.id
     // R7: with more than MAX_STOPS stops, the rows up to ROWS_ABOVE above here and the nearest rows below it, at most MAX_STOPS.
     val hereRow = here?.let { places.getValue(it).second } ?: 0

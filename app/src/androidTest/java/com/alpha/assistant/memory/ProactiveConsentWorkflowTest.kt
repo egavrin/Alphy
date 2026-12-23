@@ -24,7 +24,11 @@ class ProactiveConsentWorkflowTest {
     }
 
     @Test fun onlyAnExplicitAgreementCanScheduleWork() = isolated {
-        assertFalse(goalsEnabled())
+        // The switch of a new profile is on, but it is not an agreement.
+        assertTrue(goalsEnabled())
+        assertTrue(goalViews().isEmpty())
+        assertNull(nextGoalDelay())
+        setGoalsEnabled(false)
         runCatching { saveGoal(words) }
         assertTrue(list().isEmpty())
         val pupil = createSpace(SpaceKind.LEARNER, "Synthetic learner")
@@ -86,6 +90,7 @@ class ProactiveConsentWorkflowTest {
         isolated {
             val left = original.newPeer(scope, "One")
             val right = newPeer(scope, "Two")
+            setGoalsEnabled(false)
             original.pairPeer(left.id, peerCard(right.id), right.code)
             pairPeer(right.id, original.peerCard(left.id), left.code)
             original.setGoalsEnabled(true)

@@ -506,6 +506,45 @@ internal class ShellRobot(fixture: String) {
         click(text(R.string.menu))
         awaitDrawerOpen(scenario)
     }
+    /** The consent text of the key page. It names the page with the access to Memory. */
+    fun consent(provider: String): String = text(R.string.consent_text, provider, text(R.string.access_title))
+    /** Opens a page of Settings from the menu. */
+    fun openSettings(scenario: ActivityScenario<*>, @StringRes section: Int) {
+        openDrawer(scenario)
+        click(text(R.string.settings))
+        awaitDrawerClosed(scenario)
+        reveal(text(section))
+        click(text(section))
+    }
+    /** Opens «Доступ ИИ к памяти» with one tap on the status line of Memory. */
+    fun openAccess() {
+        click(text(R.string.res_memory))
+        tapAction(text(R.string.access_title))
+        toggle(text(R.string.access_title))
+    }
+    /** Taps the control that names its action [label] to a screen reader. */
+    fun tapAction(label: String) {
+        // The status line of Memory changes while the page loads, so a node can leave between the search and the tap.
+        waitUntil {
+            first(diagnostics.freshRoot()) { it.isEnabled && it.actionList.any { action ->
+                action.id == AccessibilityNodeInfo.ACTION_CLICK && action.label?.toString() == label } }
+                ?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+        }
+        automation.waitForIdle(100, 3000)
+    }
+    /** The row of [label] with a switch, a check, or a radio button. The title of a page can have the same words. */
+    fun toggle(label: String): AccessibilityNodeInfo {
+        var node: AccessibilityNodeInfo? = null
+        waitUntil { node = first(diagnostics.freshRoot()) { it.isCheckable && label in texts(it).map(String::trimEnd) }; node != null }
+        return node!!
+    }
+    /** Taps the row of [label] and waits until it shows [on]. */
+    fun switch(label: String, on: Boolean) {
+        reveal(label, forward = null)
+        waitUntil { toggle(label).isEnabled }
+        assertTrue(diagnostics.click(label, toggle(label)))
+        waitUntil { toggle(label).isChecked == on }
+    }
     fun awaitDrawerOpen(scenario: ActivityScenario<*>) = waitFor(closeDrawerLabel(scenario))
     fun awaitDrawerClosed(scenario: ActivityScenario<*>) = waitGone(closeDrawerLabel(scenario))
     /** The top of the keyboard in screen pixels, or null while the keyboard is hidden. */
@@ -528,6 +567,8 @@ internal class ShellRobot(fixture: String) {
     fun hideKeyboard(scenario: ActivityScenario<*>) {
         scenario.onActivity { WindowCompat.getInsetsController(it.window, it.window.decorView).hide(WindowInsetsCompat.Type.ime()) }
         waitUntil { keyboardTop(scenario) == null }
+        // Android reports the closed keyboard one or two frames before the app draws it. Until then the keyboard is at its full height, and Back is for it.
+        awaitFrames(6)
     }
     /**
      * In landscape, [focus] raises the keyboard. Then each of [labels] must be a full target that ends at or above the keyboard top.
@@ -760,10 +801,12 @@ internal class ShellRobot(fixture: String) {
         diagnostics.target(label)
         var node = find(label)
         val directions = if (forward == null) listOf(true, false) else listOf(forward)
-        for (down in directions) {
+        // A page that opens now can take no scroll yet, so the search both ways goes on for the time of a wait.
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        do for (down in directions) {
             val action = if (down) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
             repeat(10) { if (node == null) { scroll(action); node = find(label) } }
-        }
+        } while (node == null && forward == null && SystemClock.uptimeMillis() < deadline)
         val target = node?.let(::revealTarget)
         if (target?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.id) == true) {
             // Android can accept this action in a stationary dialog. Sample the target even when it has no scroll container.
@@ -822,6 +865,11 @@ internal class ShellRobot(fixture: String) {
         if (node == null) return null
         if (node.text?.toString()?.trimEnd() == label || node.contentDescription?.toString() == label) return node
         repeat(node.childCount) { find(childOrNull(node, it), label)?.let { match -> return match } }
+        return null
+    }
+    private fun first(node: AccessibilityNodeInfo?, match: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
+        if (node == null || match(node)) return node
+        repeat(node.childCount) { first(childOrNull(node, it), match)?.let { found -> return found } }
         return null
     }
     private fun texts(node: AccessibilityNodeInfo?): List<String> = if (node == null) emptyList() else

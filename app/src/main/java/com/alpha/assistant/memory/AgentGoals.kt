@@ -477,6 +477,11 @@ internal fun MemoryStore.agentGoals(now: Long = System.currentTimeMillis()): Lis
     Desk(this@agentGoals, this, now).run { rows().map(::view) }
 }
 
+/** The owner also sees the days in a chat without memory. */
+internal fun MemoryStore.agentGoalDays(): Map<String, LocalDate> = transaction {
+    Desk(this@agentGoalDays, this, System.currentTimeMillis()).rows().mapNotNull { row -> row.day?.let { row.id to it } }.toMap()
+}
+
 /** Null keeps the present value. */
 internal fun MemoryStore.changeGoal(
     id: String, text: String?, day: LocalDate?, time: LocalTime?, less: Boolean?, now: Long,

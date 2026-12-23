@@ -101,7 +101,7 @@ class ProactiveSignedUpgradeTest {
         }
         MemoryStore(context, memory).use { store ->
             assertTrue(store.list().all { it.details.origin == Origin.LEGACY && !it.cloudEligible })
-            assertFalse(store.goalsEnabled())
+            assertTrue(store.goalsEnabled())
             assertTrue(store.goalViews().isEmpty())
             assertNull(store.nextGoalDelay())
         }

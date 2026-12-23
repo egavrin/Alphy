@@ -89,7 +89,26 @@ internal data class CloudRules(
         (!tool || fact.details.area in areas || fact.id in records) && mode(fact, account) != CloudMode.DEVICE
 }
 
-internal data class CloudChoice(val version: String, val rule: CloudRule?)
+/** What the connected service can use now. The access page, the label in Memory, and the line in the chat read this one view. */
+internal class MemoryAccessView(private val rules: CloudRules, facts: List<MemoryFact>?, account: MemoryRecipient?) {
+    /** The present mode of each area. A rule for an old key gives no access. */
+    val modes: Map<MemoryArea, CloudMode> = MemoryArea.entries.filterNot { it == MemoryArea.INBOX }.associateWith { area ->
+        val manual = area == MemoryArea.ME && facts.orEmpty().any { it.manualChatReview && it.id !in rules.records }
+        rules.areas[area]?.effective(account) ?: if (manual) CloudMode.ASK else CloudMode.DEVICE
+    }
+    val open = modes.filterValues { it != CloudMode.DEVICE }.keys
+    /** The service gets records of these areas with no question. */
+    val automatic = modes.filterValues { it.automatic }.keys
+    /** The one mode of all open areas, or null when they differ. */
+    val common = open.mapTo(mutableSetOf()) { modes.getValue(it) }.singleOrNull()
+    val includesSaved get() = open.isNotEmpty() && open.all { rules.areas[it]?.includeSaved == true }
+    /** The owner keeps some records of an open area private. */
+    val hidden = rules.records.values.any { it.area in open && it.rule.mode == CloudMode.DEVICE }
+    /** The service gets some records of a closed area. */
+    val granted = rules.records.values.any { it.area !in open && it.rule.effective(account) != CloudMode.DEVICE }
+    val shared = account != null && (open.isNotEmpty() || granted)
+    val oldKey = account != null && !shared && rules.areas.values.any { it.recipient != null && it.recipient != account }
+}
 
 private const val DEFAULTS = "cloud-defaults"
 private fun VaultSession.saveDefaults(areas: Map<MemoryArea, CloudRule>) {
@@ -195,13 +214,20 @@ internal enum class AreaState { AGREED, OPEN, MANUAL, DECLINED }
 /** The time in which "Not now" keeps the agreement card of an area away. */
 private const val DECLINE_TIME = 14 * MemoryAgenda.DAY
 
-/** The owner's tap for one area. The first agreement also switches the background work on. */
-internal fun MemoryStore.agree(area: MemoryArea, account: MemoryRecipient, includeSaved: Boolean, now: Long): CloudRules {
-    val book = cloudRules()
-    val rules = changeCloudRule(book.version, area, null, CloudRule(CloudMode.PROACTIVE, account, now, includeSaved), account)
-    if (book.areas.values.none { it.mode == CloudMode.PROACTIVE } && !goalsEnabled()) setGoalsEnabled(true)
-    return rules
+/** One rule for several areas, or no change at all. An old [version] is refused. A tap that has no page passes null. */
+internal fun MemoryStore.changeAreas(
+    version: String?, areas: Set<MemoryArea>, rule: CloudRule, account: MemoryRecipient?,
+): CloudRules = transaction {
+    areas.fold(cloudRules().also { if (version != null && it.version != version) throw MemoryRequestInvalidatedException() }) { book, area ->
+        changeCloudRule(book.version, area, null, rule, account)
+    }
 }
+
+/** The owner's tap for [areas]. The work for a goal needs the switch, so the tap also turns it on, after the store has the agreement. */
+internal fun MemoryStore.agree(
+    areas: Set<MemoryArea>, account: MemoryRecipient, includeSaved: Boolean, now: Long, version: String? = null,
+): CloudRules = changeAreas(version, areas, CloudRule(CloudMode.PROACTIVE, account, now, includeSaved), account)
+    .also { if (!goalsEnabled()) setGoalsEnabled(true) }
 
 internal fun MemoryStore.areaState(area: MemoryArea, account: MemoryRecipient?, now: Long): AreaState = transaction {
     val book = suggestionBook()

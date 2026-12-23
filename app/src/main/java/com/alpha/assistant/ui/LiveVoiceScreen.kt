@@ -116,7 +116,7 @@ internal fun ShellViewModel.ownsLiveVoice(activity: Activity?): Boolean = liveVo
             val short = compact || maxHeight < 420.dp
             Column(Modifier.fillMaxSize()) {
                 AgentRunBar(model.agent)
-                if (!short) VoiceHeading(model)
+                if (!short && !stageShowsApp(model)) VoiceHeading(model)
                 // The card shares the room of the stage, so it never moves the controls off the screen.
                 Column(Modifier.weight(1f)) {
                     DialogueStage(model, chat, cardActions, openTool, openAutomation, settings, Modifier.weight(1f))

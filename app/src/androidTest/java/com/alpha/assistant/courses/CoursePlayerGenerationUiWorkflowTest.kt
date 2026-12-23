@@ -117,13 +117,27 @@ class CoursePlayerGenerationUiWorkflowTest {
             val content = robot.bounds(generatedText)
             val back = robot.bounds(robot.text(R.string.course_back_to_outline))
             val slide = robot.bounds(robot.text(R.string.course_slide_position, 2, 3))
-            val lesson = robot.bounds(robot.text(R.string.course_lesson_position, 1, 1))
+            val lesson = robot.assertTarget(robot.text(R.string.course_lesson_position, 1, 1))
             robot.diagnostics.capture("compact-top-bar")
-            assertTrue("The slide position must be in the top bar: $slide / $back", slide.top < back.bottom && slide.bottom > back.top)
-            assertTrue("The lesson position must be in the top bar: $lesson / $back", lesson.top < back.bottom && lesson.bottom > back.top)
-            val gap = (content.top - back.bottom) / InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
+            // The title has the first row of the bar, and both positions share the second row.
+            assertTrue("The slide position must be right below the title: $slide / $back", slide.top >= back.bottom && slide.bottom <= lesson.bottom)
+            assertTrue("The lesson position must be right below the title: $lesson / $back", lesson.top - back.bottom in 0..1)
+            val gap = (content.top - lesson.bottom) / InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
             assertTrue("The slide must start right below the top bar, but the gap is $gap dp", gap <= 24f)
         }
+    }
+
+    @Test fun theLessonHeaderShowsTheWholeTitleAndFullTargets() = withPlayer(Runtime {}) { _, _ ->
+        openPlayer()
+        robot.waitFor(generatedText)
+        val back = robot.assertTarget(robot.text(R.string.course_back_to_outline))
+        robot.assertTarget(robot.text(R.string.course_slide_previous))
+        robot.assertTarget(robot.text(R.string.course_lesson_position, 1, 1))
+        robot.assertTarget(robot.text(R.string.course_tutor_open))
+        val title = robot.bounds("Compare fractions")
+        assertTrue("The title stands beside the back arrow: $title / $back", title.top < back.bottom && title.bottom > back.top)
+        assertTrue("The title has the width of the window: $title",
+            title.width() > InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.widthPixels * 0.6f)
     }
 
     @Test fun backAndForwardReviewEarlierSlidesWithoutNewWork() {

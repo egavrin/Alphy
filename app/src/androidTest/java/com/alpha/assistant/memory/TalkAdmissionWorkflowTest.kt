@@ -308,14 +308,18 @@ class TalkAdmissionWorkflowTest {
         assertEquals(3, goals().size)
     }
 
-    @Test fun anAgreementWithTheStopSwitchOff_savesAndWaits() {
-        agree(HEALTH)
+    @Test fun anAgreementTurnsTheSwitchOn_andOffStopsEachItem() {
         val card = card(CardKind.AGREEMENT, admit(item()))
         store.setGoalsEnabled(false)
+        assertEquals("No screen has the question", emptyList<SuggestionEntry>(), store.shown(store.suggestionBook().pending))
+        // The switch went off while the reader worked.
+        nothing(admit(item("Разобрать чердак")))
+        nothing(admit(item("Дом стоит у реки", FACT)))
+        assertEquals(listOf(card), store.suggestionBook().pending)
         saved(answer(card, allow(LIFE)))
-        assertFalse(store.goalsEnabled())
-        assertEquals(GoalState.PAUSED, goals().single().state)
-        assertNull(store.nextRunDelay(System.currentTimeMillis()))
+        assertTrue(store.goalsEnabled())
+        assertEquals(GoalState.ACTIVE, goals().single().state)
+        assertNotNull(store.nextRunDelay(System.currentTimeMillis()))
     }
 
     @Test fun aChangedAccountStopsTheTap() {

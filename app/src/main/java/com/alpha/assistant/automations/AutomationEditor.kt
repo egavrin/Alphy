@@ -1,7 +1,11 @@
 package com.alpha.assistant.automations
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
@@ -12,10 +16,11 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
 import com.alpha.assistant.tools.ToolController
@@ -31,8 +36,8 @@ import java.time.LocalTime
 
 internal enum class AutomationEditorSection(@StringRes val title: Int) {
     WHEN(R.string.automation_editor_when),
-    IF(R.string.automation_editor_if),
-    ACTIONS(R.string.automation_editor_do)
+    ACTIONS(R.string.automation_editor_do),
+    IF(R.string.automation_conditions)
 }
 
 private val triggerLabels=linkedMapOf(
@@ -88,6 +93,10 @@ internal val automationEditTargetSaver = listSaver<AutomationEditTarget?, Any>(
 
 private val automationJsonSaver = Saver<JSONObject, String>(save = { it.toString() }, restore = ::JSONObject)
 
+private fun List<AutomationActionDraft>.key() = joinToString("\n") { "${it.request.json()} ${it.stateValue}" }
+
+/** The page of one automation: when and what come first. A changed draft closes only after a question. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable internal fun AutomationEditor(
     rule: AutomationEditTarget?, tools: ToolController, proposal: AutomationDefinition?,
     initialSection: AutomationEditorSection, appLabels: Map<String,String>, busy: Boolean,
@@ -107,8 +116,32 @@ private val automationJsonSaver = Saver<JSONObject, String>(save = { it.toString
         mutableStateOf((old ?: proposal)?.actions?.map { AutomationActionDraft(it) }
             ?: listOf(newAutomationAction("notification.post",notice)))
     }
-    var section by rememberSaveable { mutableStateOf(initialSection) }
     var failure by remember { mutableStateOf<String?>(null) }
+    var discard by rememberSaveable { mutableStateOf(false) }
+    fun close() {
+        val start = old ?: proposal
+        val same = start != null && name == start.name && trigger.toString() == start.trigger.toString() &&
+            conditions.toString() == start.conditions.toString() && actions.key() == start.actions.map { AutomationActionDraft(it) }.key()
+        if (same) cancel() else discard = true
+    }
+    BackHandler { if (!busy) close() }
+    if (discard) AlertDialog(
+        onDismissRequest = { discard = false },
+        title = { Text(stringResource(R.string.automation_discard_title)) },
+        text = { Text(stringResource(R.string.automation_discard_text)) },
+        containerColor = MaterialTheme.colorScheme.surface,
+        confirmButton = { TextButton(onClick = { discard = false; cancel() }) { Text(stringResource(R.string.automation_discard)) } },
+        dismissButton = { TextButton(onClick = { discard = false }) { Text(stringResource(R.string.automation_keep_editing)) } },
+    )
+    // A press on a row of the automation opens the editor on that part.
+    val initialView = remember { BringIntoViewRequester() }
+    var initialShown by rememberSaveable { mutableStateOf(initialSection == AutomationEditorSection.WHEN) }
+    LaunchedEffect(Unit) {
+        if (initialShown) return@LaunchedEffect
+        withFrameNanos {}
+        initialView.bringIntoView()
+        initialShown = true
+    }
 
     fun validatedDraft(use: (AutomationDefinition) -> Unit) {
         runCatching {
@@ -130,26 +163,25 @@ private val automationJsonSaver = Saver<JSONObject, String>(save = { it.toString
         ) {
             AutomationHeading(
                 stringResource(if (rule == null) R.string.automation_editor_create else R.string.automation_editor_edit),
-                cancel.takeIf { back && !busy },
+                if (back && !busy) ::close else null,
             )
             if (proposal != null) {
                 Text(stringResource(R.string.automation_agent_proposal), style = MaterialTheme.typography.bodySmall)
             }
             AutomationField(stringResource(R.string.automation_editor_name), name) { name = it }
-            SecondaryTabRow(selectedTabIndex = section.ordinal, containerColor = Color.Transparent) {
-                AutomationEditorSection.entries.forEach { group ->
-                    Tab(
-                        selected = section == group, onClick = { section = group },
-                        selectedContentColor = MaterialTheme.colorScheme.primary,
-                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        text = { Text(stringResource(group.title), style = MaterialTheme.typography.labelLarge) },
-                    )
+            AutomationEditorSection.entries.forEach { section ->
+                Column(if (section == initialSection) Modifier.bringIntoViewRequester(initialView) else Modifier,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(section.title), Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                    when (section) {
+                        AutomationEditorSection.WHEN -> AutomationTriggerFields(trigger, appLabels) { trigger = it }
+                        AutomationEditorSection.ACTIONS -> AutomationActions(actions, tools, notice) { actions = it }
+                        AutomationEditorSection.IF -> {
+                            if (trigger.getString("type") == "schedule") AutomationScheduleDetails(trigger) { trigger = it }
+                            AutomationConditionFields(conditions) { conditions = it }
+                        }
+                    }
                 }
-            }
-            when (section) {
-                AutomationEditorSection.WHEN -> AutomationTriggerFields(trigger, appLabels) { trigger = it }
-                AutomationEditorSection.IF -> AutomationConditionFields(conditions) { conditions = it }
-                AutomationEditorSection.ACTIONS -> AutomationActions(actions, tools, notice) { actions = it }
             }
         }
         HorizontalDivider()
@@ -162,7 +194,7 @@ private val automationJsonSaver = Saver<JSONObject, String>(save = { it.toString
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                TextButton(enabled = !busy, onClick = cancel, modifier = Modifier.heightIn(min = 48.dp)) {
+                TextButton(enabled = !busy, onClick = ::close, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.cancel))
                 }
                 if (actions.singleOrNull()?.capability == AGENT_ACTION) {
@@ -210,21 +242,17 @@ private val automationJsonSaver = Saver<JSONObject, String>(save = { it.toString
             if(repeat=="once") AutomationDate(stringResource(R.string.automation_editor_date),LocalDate.parse(trigger.getString("date"))) {
                 edit {put("date",it.toString())}
             }
-            AutomationZone(trigger.getString("zone")) {edit {put("zone",it)}}
             if(repeat=="weekly") {
                 val days=trigger.getJSONArray("days").let { a -> (0 until a.length()).map(a::getInt).toSet() }
-                stringArrayResource(R.array.automation_editor_weekdays).forEachIndexed { index,day ->
-                    val number=index+1
-                    AutomationToggle(day,number in days) { checked ->
-                        val next=if(checked) days+number else days-number
-                        edit {put("days",JSONArray(next.sorted()))}
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 4) {
+                    stringArrayResource(R.array.automation_editor_weekdays).forEachIndexed { index,day ->
+                        val number=index+1
+                        FilterChip(number in days, {
+                            edit {put("days",JSONArray((if(number in days) days-number else days+number).sorted()))}
+                        }, { Text(day) })
                     }
                 }
             }
-            AutomationSwitch(
-                Glyph.Clock, stringResource(R.string.automation_editor_exact), trigger.getBoolean("exact"),
-                supportingText = stringResource(R.string.automation_editor_exact_help),
-            ) { edit { put("exact", it) } }
         }
         "geofence" -> {
             mapOf("latitude" to R.string.automation_editor_latitude,"longitude" to R.string.automation_editor_longitude,
@@ -247,6 +275,15 @@ private val automationJsonSaver = Saver<JSONObject, String>(save = { it.toString
                 }
         }
     }
+}
+
+@Composable private fun AutomationScheduleDetails(trigger: JSONObject, changed: (JSONObject) -> Unit) {
+    fun edit(block: JSONObject.() -> Unit) { changed(JSONObject(trigger.toString()).apply(block)) }
+    AutomationZone(trigger.getString("zone")) { edit { put("zone", it) } }
+    AutomationSwitch(
+        Glyph.Clock, stringResource(R.string.automation_editor_exact), trigger.getBoolean("exact"),
+        supportingText = stringResource(R.string.automation_editor_exact_help),
+    ) { edit { put("exact", it) } }
 }
 
 @Composable private fun AutomationConditionFields(conditions: JSONObject,changed: (JSONObject)->Unit) {

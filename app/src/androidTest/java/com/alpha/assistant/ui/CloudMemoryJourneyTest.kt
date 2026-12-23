@@ -24,11 +24,9 @@ class CloudMemoryJourneyTest {
     // using the same fixed scenario language as the question, independently of resource configuration.
     private val russian = androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("sampleLanguage") == "ru"
     private fun label(en: String, ru: String) = if (russian) ru else en
-    private val cloud get() = robot.text(R.string.cloud_memory_title)
-    private val auto get() = robot.text(R.string.cloud_auto)
-    private val ask get() = robot.text(R.string.cloud_ask)
-    private val device get() = robot.text(R.string.cloud_local)
-    private val apply get() = robot.text(R.string.cloud_apply)
+    private val access get() = robot.text(R.string.access_title)
+    private val work get() = robot.text(MemoryArea.WORK.label)
+    private val health get() = robot.text(MemoryArea.HEALTH.label)
     private val subject get() = label("Harbor project", "Маяк")
     private val question get() = label("What did we decide for the Harbor project?", "Что мы решили по проекту «Маяк»?")
     private val approved get() = label("Harbor project decision · use the north dock.", "Проект «Маяк» · встречаемся у северного причала.")
@@ -63,27 +61,22 @@ class CloudMemoryJourneyTest {
         fixture.install(chat = CloudChatProvider(fixture.keys, fixture.models, fixture.exa, Endpoints { server.url }))
     }
 
-    private fun settings() {
-        click(R.string.res_memory)
-        click(R.string.vault_options)
-        robot.waitFor(cloud)
-        robot.click(cloud)
-        robot.waitFor(robot.text(R.string.vault_work))
-    }
-
-    private fun choose(mode: String) {
-        robot.reveal(robot.text(R.string.vault_work))
-        click(R.string.vault_work)
-        robot.reveal(mode)
-        robot.click(mode)
-        robot.captureStep("policy-" + when (mode) { auto -> "auto"; ask -> "review"; else -> "local" })
-        robot.click(apply)
-        robot.waitGone(apply)
+    /** Opens the whole memory, takes [choice] for each area, and closes Health. */
+    private fun open(choice: Int = R.string.access_answers) {
+        robot.openAccess()
+        robot.waitUntil { robot.toggle(access).isEnabled }
+        assertTrue(robot.toggle(access).performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))
+        click(R.string.access_confirm_button)
+        robot.waitFor(robot.text(R.string.access_all, "OpenAI"))
+        if (choice != R.string.access_answers) robot.switch(robot.text(choice), true)
+        robot.switch(health, false)
         robot.waitUntil { !model.memoryPage.busy }
+        robot.captureStep("access-open")
     }
 
     private fun send(scenario: ActivityScenario<*>) {
-        click(R.string.res_assistant)
+        // The open tab takes no tap.
+        if (robot.find(robot.text(R.string.composer_label)) == null) click(R.string.res_assistant)
         robot.edit(robot.text(R.string.composer_label), question)
         robot.hideKeyboard(scenario)
         click(R.string.composer_send)
@@ -94,12 +87,9 @@ class CloudMemoryJourneyTest {
         server().use { server ->
             install(server)
             fixture.launch().use { scenario ->
-                settings()
-                robot.captureStep("policies")
-                choose(auto)
+                open()
                 scenario.recreate()
-                robot.waitFor(cloud)
-                robot.captureStep("policies-enabled")
+                robot.waitFor(robot.text(R.string.access_except, "OpenAI", health))
                 send(scenario)
                 robot.waitFor(answer)
                 robot.captureStep("personalized")
@@ -137,8 +127,7 @@ class CloudMemoryJourneyTest {
         server().use { server ->
             install(server)
             fixture.launch().use { scenario ->
-                settings()
-                choose(ask)
+                open(R.string.access_ask_each)
                 send(scenario)
                 robot.waitFor(approved)
                 robot.click(aside)
@@ -167,21 +156,16 @@ class CloudMemoryJourneyTest {
         server().use { server ->
             install(server)
             fixture.launch().use { scenario ->
-                settings()
-                choose(auto)
+                open()
                 click(R.string.res_memory_back)
-                robot.reveal(robot.text(R.string.vault_work))
-                click(R.string.vault_work)
+                robot.reveal(work)
+                robot.click(work)
                 robot.reveal(aside, forward = null)
                 robot.click(aside)
-                robot.reveal(robot.text(R.string.cloud_record))
-                click(R.string.cloud_record)
-                robot.waitFor(device)
-                robot.click(device)
-                robot.captureStep("record-choice")
-                robot.click(apply)
-                robot.waitGone(apply)
+                click(R.string.access_record_menu)
+                click(R.string.access_hide)
                 robot.waitUntil { !model.memoryPage.busy && model.memoryPage.cloudRules.records[excluded.id]?.rule == CloudRule.device }
+                robot.waitFor(robot.text(R.string.access_record_hidden))
                 robot.captureStep("record-private")
                 send(scenario)
                 robot.waitFor(answer)
@@ -205,47 +189,36 @@ class CloudMemoryJourneyTest {
                     CloudRule(CloudMode.AUTOMATIC, recipient), recipient)
             }
             fixture.launch().use { scenario ->
-                robot.waitFor(robot.text(R.string.cloud_status_auto, "OpenAI"))
+                robot.waitFor(robot.text(R.string.access_only, "OpenAI", work))
                 robot.edit(robot.text(R.string.composer_label), question)
                 robot.hideKeyboard(scenario)
                 robot.captureStep("before-send")
                 click(R.string.cloud_pause)
-                robot.waitFor(robot.text(R.string.vault_temporary))
+                robot.waitFor(robot.text(R.string.access_paused))
                 robot.captureStep("chat-paused")
                 click(R.string.composer_send)
                 robot.waitUntil { server.requests.isNotEmpty() && model.activeRequestMessageId == null }
                 assertFalse(server.requests.first().body.contains("search_memory"))
                 assertTrue(server.requests.none { it.body.contains(approved) })
                 click(R.string.cloud_resume)
-                robot.waitFor(robot.text(R.string.cloud_status_auto, "OpenAI"))
+                robot.waitFor(robot.text(R.string.access_only, "OpenAI", work))
             }
         }
     }
 
-    @Test fun aNewRecordCanOptInWithoutEnablingItsArea() {
+    /** The rule of one record works in a closed area, and the answer from it goes away with the record. */
+    @Test fun anOpenRecordInAClosedAreaReachesTheAnswer() {
         server().use { server ->
             install(server)
+            val recipient = MemoryRecipient(AiProvider.OPENAI, checkNotNull(fixture.keys.consentIdentity()))
+            val record = MemoryStore(fixture.context, database).use { store ->
+                store.saveExplicitFact(approved, details = MemoryDetails(MemoryArea.WORK, RecordType.DECISION, confirmed = true)).also {
+                    store.changeCloudRule(store.cloudRules().version, MemoryArea.WORK, it, CloudRule(CloudMode.AUTOMATIC, recipient), recipient)
+                }
+            }
             fixture.launch().use { scenario ->
-                click(R.string.res_memory)
-                robot.reveal(robot.text(R.string.vault_work))
-                click(R.string.vault_work)
-                click(R.string.memory_add)
-                robot.edit(robot.text(R.string.memory_text), approved)
-                robot.hideKeyboard(scenario)
-                robot.reveal(robot.text(R.string.cloud_record))
-                click(R.string.cloud_record)
-                robot.reveal(auto)
-                robot.click(auto)
-                robot.click(apply)
-                robot.waitGone(apply)
-                robot.reveal(robot.text(R.string.memory_save))
-                click(R.string.memory_save)
-                robot.waitFor(robot.text(R.string.res_ask_record))
-                robot.waitUntil { !model.memoryPage.busy }
-                val record = model.memoryPage.facts!!.single()
-                val book = model.memoryPage.cloudRules
-                assertNull(book.areas[MemoryArea.WORK])
-                assertEquals(CloudMode.AUTOMATIC, book.records.getValue(record.id).rule.mode)
+                robot.waitFor(robot.text(R.string.access_only, "OpenAI", robot.text(R.string.access_records)))
+                assertNull(model.memoryPage.cloudRules.areas[MemoryArea.WORK])
                 robot.captureStep("one-record")
                 send(scenario)
                 robot.waitFor(answer)
@@ -287,7 +260,7 @@ class CloudMemoryJourneyTest {
                     CloudRule(CloudMode.ASK), recipient)
             }
             fixture.launch().use { scenario ->
-                robot.waitFor(robot.text(R.string.cloud_status_ask, "OpenAI"))
+                robot.waitFor(robot.text(R.string.access_ask, "OpenAI"))
                 scenario.onActivity { model.editDraft(Draft(question)); model.send() }
                 robot.waitFor(approved)
                 assertEquals(1, server.requests.size)
@@ -306,8 +279,7 @@ class CloudMemoryJourneyTest {
         server().use { server ->
             install(server)
             fixture.launch().use { scenario ->
-                settings()
-                choose(ask)
+                open(R.string.access_ask_each)
                 send(scenario)
                 robot.waitFor(approved)
                 scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
@@ -361,12 +333,10 @@ class CloudMemoryJourneyTest {
         }
         fixture.launch().use { scenario ->
             click(R.string.cloud_pause)
-            settings()
-            robot.reveal(robot.text(R.string.cloud_turn_off))
-            click(R.string.cloud_turn_off)
-            robot.waitFor(robot.text(R.string.cloud_turn_off_confirm))
+            robot.openAccess()
+            robot.waitFor(robot.text(R.string.access_paused))
             robot.captureStep("turn-off")
-            click(R.string.cloud_turn_off_confirm)
+            robot.switch(access, false)
             robot.waitUntil { !model.memoryPage.busy && model.memoryPage.cloudRules.accessFor(account) == CloudMode.DEVICE }
             scenario.recreate()
             MemoryStore(fixture.context, database).use { store ->
@@ -385,16 +355,12 @@ class CloudMemoryJourneyTest {
         seed()
         fixture.install(saveKey = false)
         fixture.launch().use {
-            settings()
-            robot.waitFor(robot.text(R.string.cloud_no_account))
+            robot.openAccess()
+            robot.waitFor(robot.text(R.string.access_no_key))
+            robot.waitFor(robot.text(R.string.access_none))
             assertNull(model.memoryPage.recipient)
-            robot.reveal(robot.text(R.string.vault_work))
-            click(R.string.vault_work)
-            robot.reveal(auto)
             robot.captureStep("no-account")
-            val option = robot.waitFor(auto)
-            assertFalse(option.isEnabled && option.parent?.isEnabled == true)
-            click(R.string.cancel)
+            assertFalse(robot.toggle(access).isEnabled || robot.toggle(access).isChecked)
             assertTrue(model.memoryPage.cloudRules.areas.isEmpty())
             assertEquals(0, fixture.provider.calls)
         }
@@ -405,8 +371,7 @@ class CloudMemoryJourneyTest {
         server().use { server ->
             install(server)
             fixture.launch().use { scenario ->
-                settings()
-                choose(ask)
+                open(R.string.access_ask_each)
                 send(scenario)
                 robot.waitFor(approved)
                 robot.waitFor(robot.text(R.string.res_review_send))

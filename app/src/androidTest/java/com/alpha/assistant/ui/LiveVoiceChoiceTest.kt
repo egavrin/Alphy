@@ -20,8 +20,8 @@ class LiveVoiceChoiceTest {
     private val robot = ShellRobot("voice-choice")
     private val socket = FakeLiveTransport()
 
-    /** The rules of telling of the default listener, a child of 7 to 10 (the telling plan of 2026-12-02, T1). */
-    private val telling get() = AppFilePrompt.load(fixture.context).telling("child7")
+    /** The rules of telling of the default listener, an adult. */
+    private val telling get() = AppFilePrompt.load(fixture.context).telling("adult")
 
     @After fun remove() = fixture.remove()
 

@@ -65,17 +65,17 @@ object AutomationRuntime {
     fun triggerFailure(context: Context, rule: AutomationRule, requireMonitor: Boolean = true): String? = when(rule.definition.type) {
         "geofence" -> when {
             !googleAvailable(context) -> "Геозоны недоступны: нужны рабочие Сервисы Google Play."
-            !locationAllowed(context) -> "Для геозон разреши точную геопозицию и доступ «Всегда» в Android."
+            !locationAllowed(context) -> "Для геозон разрешите точную геопозицию и доступ «Всегда» в Android."
             !context.getSystemService(android.location.LocationManager::class.java).isLocationEnabled -> "Геопозиция устройства выключена."
             else -> null
         }
         "notification" -> when {
-            !listenerAllowed(context) -> "Разреши Alphy доступ к уведомлениям в Android."
+            !listenerAllowed(context) -> "Разрешите Alphy доступ к уведомлениям в Android."
             rule.definition.notificationPackages().any { source -> runCatching { context.packageManager.getApplicationInfo(source,0) }.isFailure } -> "Одно из выбранных приложений удалено или недоступно."
             else -> null
         }
-        "charging" -> if(requireMonitor && !ChargingMonitor.active) "Наблюдение питания остановлено. Запусти его из Alphy и включи сценарий снова." else null
-        "schedule" -> if(rule.definition.trigger.optBoolean("exact") && !exactAllowed(context)) "Точные напоминания запрещены Android. Разреши будильники и напоминания, затем включи сценарий." else null
+        "charging" -> if(requireMonitor && !ChargingMonitor.active) "Наблюдение питания остановлено. Запустите его из Alphy и включите автоматизацию снова." else null
+        "schedule" -> if(rule.definition.trigger.optBoolean("exact") && !exactAllowed(context)) "Точные напоминания запрещены Android. Разрешите будильники и напоминания, затем включите автоматизацию." else null
         else -> null
     }
     fun dependencies(rule: AutomationRule, toolId: String) = rule.definition.actions.any {
@@ -85,16 +85,16 @@ object AutomationRuntime {
         .filter { it.capability == "tool.state.set" }.firstNotNullOfOrNull { action ->
             val target=tools.tool(action.args.getString("toolId"))
             when {
-                target == null -> "Целевой инструмент недоступен. Все действия сценария остановлены."
-                target.archived -> "Целевой инструмент в архиве. Восстанови его и включи сценарий вручную."
+                target == null -> "Целевое мини-приложение недоступно. Все действия автоматизации остановлены."
+                target.archived -> "Целевое мини-приложение в архиве. Восстановите его и включите автоматизацию вручную."
                 ToolSpec.availablePersisted(target.spec)==null -> "The target artifact protocol is unavailable. Its saved data remains intact."
-                target.revision != action.args.getInt("revision") -> "Версия целевого инструмента изменилась. Проверь сценарий."
+                target.revision != action.args.getInt("revision") -> "Версия целевого мини-приложения изменилась. Проверьте автоматизацию."
                 else -> null
             }
         }
     suspend fun prepareApproval(store: AutomationStore, id: String, revision: Int): AutomationApproval = mutex.withLock {
         val rule=checkNotNull(store.rule(id))
-        check(rule.revision == revision && id !in deleting) { "Сценарий изменился. Проверь текущую версию." }
+        check(rule.revision == revision && id !in deleting) { "Автоматизация изменилась. Проверьте текущую версию." }
         AutomationApproval(rule,store.approvalToken(id))
     }
 
@@ -102,12 +102,12 @@ object AutomationRuntime {
         val expected=approval.rule
         fun checkApproval() {
             check(store.approvalToken(expected.id)==approval.archiveToken && expected.id !in deleting) {
-                "Разрешение на запуск изменилось. Проверь сценарий и включи его заново."
+                "Разрешение на запуск изменилось. Проверьте автоматизацию и включите её заново."
             }
         }
         checkApproval()
         val current=checkNotNull(store.rule(expected.id))
-        check(current.revision == expected.revision) { "Сценарий изменился. Проверь текущую версию." }
+        check(current.revision == expected.revision) { "Автоматизация изменилась. Проверьте текущую версию." }
         validate(current)
         store.transaction {
             checkApproval()
@@ -119,7 +119,7 @@ object AutomationRuntime {
 
     private fun eligibilityFailure(rule: AutomationRule,validate: (AutomationRule)->String?): String? =
         validate(rule) ?: if(rule.definition.scheduled && rule.definition.nextAfter(System.currentTimeMillis())==null) {
-            "Выбери будущее время расписания."
+            "Выберите будущее время расписания."
         } else null
 
     internal suspend fun activateApproved(store: AutomationStore,approval: AutomationApproval,agentConsent: String? = null,validate: (AutomationRule)->String?) {
@@ -174,25 +174,25 @@ object AutomationRuntime {
     }
 
     internal suspend fun deleteRule(context: Context,store: AutomationStore,expected: AutomationRule) {
-        check(deleting.add(expected.id)) { "Сценарий уже удаляется." }
+        check(deleting.add(expected.id)) { "Автоматизация уже удаляется." }
         try {
             store.stopForDeletion(expected.id,expected.revision)
             cancelAlarm(context,store,expected.id)
             mutex.withLock {
                 geofenceMutex.withLock {
                     check(store.rule(expected.id)?.revision==expected.revision) {
-                        "Сценарий изменился. Проверь текущую версию перед удалением."
+                        "Автоматизация изменилась. Проверьте текущую версию перед удалением."
                     }
                     val registered=store.geofenceRegistrations(expected.id)
                     if(registered.isNotEmpty()) {
-                        check(googleAvailable(context)) { "Сервисы Google Play не отключили геозону. Сценарий остановлен." }
+                        check(googleAvailable(context)) { "Сервисы Google Play не отключили геозону. Автоматизация остановлена." }
                         val client=LocationServices.getGeofencingClient(context)
                         for(batch in registered.chunked(100)) {
                             try {
                                 val generation=rulesGeneration(context,store)
                                 withTimeout(4000) {client.removeGeofences(batch.map {geofenceId(generation,it)}).awaitTask()}
                             } catch(failure: TimeoutCancellationException) {
-                                error("Сервисы Google Play не отключили геозону. Сценарий остановлен.")
+                                error("Сервисы Google Play не отключили геозону. Автоматизация остановлена.")
                             }
                         }
                     }
@@ -272,19 +272,19 @@ object AutomationRuntime {
     /** Uses the same gate as rule effects. Persist pauses first, so interruption cannot enable background work. */
     suspend fun archiveTool(tools: ToolStore, rules: AutomationStore, expected: ToolRecord) = mutex.withLock {
       ArtifactCoordinator.get(tools,expected.id).ordered {
-        check(current(tools,expected.id)==expected && !expected.archived) { "Инструмент изменился. Открой текущую версию." }
+        check(current(tools,expected.id)==expected && !expected.archived) { "Мини-приложение изменилось. Откройте текущую версию." }
         close(tools,expected.revision)
         val saved=checkNotNull(tools.tool(expected.id))
         rules.transaction {
             rules.rules().filter { dependencies(it,expected.id) }.forEach {
-                rules.attention(it.id,it.revision,"Инструмент в архиве. После восстановления включи сценарий вручную.")
+                rules.attention(it.id,it.revision,"Мини-приложение в архиве. После восстановления включите автоматизацию вручную.")
             }
         }
         ToolStore.effectMutex.withLock { tools.setArchived(saved,true) }
       }
     }
-    private const val TOOL_REVISION_CHANGED="Версия целевого инструмента изменилась. Проверь сценарий."
-    private const val TOOL_DELETED="Целевой инструмент удалён. Все действия сценария остановлены."
+    private const val TOOL_REVISION_CHANGED="Версия целевого мини-приложения изменилась. Проверьте автоматизацию."
+    private const val TOOL_DELETED="Целевое мини-приложение удалено. Все действия автоматизации остановлены."
 
     internal suspend fun <T> withToolRevisionChange(tools: ToolStore,owner: String,change: suspend ArtifactCoordinator.(AutomationStore)->T): T =
         mutex.withLock {
@@ -293,7 +293,7 @@ object AutomationRuntime {
             }
         }
 
-    private const val TOOL_CHANGE_PAUSE="Сценарий остановлен перед операцией с мини-приложением. Проверь его и включи сценарий вручную."
+    private const val TOOL_CHANGE_PAUSE="Автоматизация остановлена перед операцией с мини-приложением. Проверьте её и включите вручную."
     private data class PausedDependency(val rule: AutomationRule,val token: String,val log: AutomationRun?)
     internal data class ToolRevisionImpact(val id: String,val revision: Int,val name: String,val enabled: Boolean,
         val approvalToken: String?)
@@ -347,7 +347,7 @@ object AutomationRuntime {
     suspend fun deletionSnapshot(tools: ToolStore,rules: AutomationStore,expected: ToolRecord): ToolDeletionSnapshot = mutex.withLock {
         ArtifactCoordinator.get(tools,expected.id).ordered {
             check(expected.saved && tools.tool(expected.id)==expected && (expected.archived || current(tools,expected.id)==expected)) {
-                "Инструмент изменился. Открой текущую версию."
+                "Мини-приложение изменилось. Откройте текущую версию."
             }
             ToolStore.effectMutex.withLock {
                 deletionScope(tools,expected,rules.rules().filter { dependencies(it,expected.id) })
@@ -367,7 +367,7 @@ object AutomationRuntime {
         val expected=snapshot.tool
         val owner=expected.id
         ArtifactCoordinator.get(tools,owner).ordered {
-            check(expected.archived || current(tools,owner)==expected) { "Инструмент изменился. Подтверди удаление ещё раз." }
+            check(expected.archived || current(tools,owner)==expected) { "Мини-приложение изменилось. Подтвердите удаление ещё раз." }
             ToolStore.effectMutex.withLock {
                 CapabilityResources(tools.context,tools).ordered {
                     ToolWidgets.withBindings {
@@ -413,19 +413,19 @@ object AutomationRuntime {
         if(action.capability == "tool.state.set") return toolsForRules(context,store).use { tools ->
             val tool = tools.tool(action.args.getString("toolId"))
             when {
-                tool == null || tool.archived || tool.revision != action.args.getInt("revision") -> "Целевой инструмент изменился или недоступен. Проверь и одобри новую версию сценария."
+                tool == null || tool.archived || tool.revision != action.args.getInt("revision") -> "Целевое мини-приложение изменилось или недоступно. Проверьте и одобрите новую версию автоматизации."
                 else -> runCatching {
                     val spec=ToolSpec.parsePersisted(tool.spec)
                     require(spec.schema.get(action.args.getString("field")) is String)
                     spec.validateState(JSONObject(tool.state).put(action.args.getString("field"),action.args.get("value")).toString())
                     null
-                }.getOrElse { "Новое значение не соответствует полю инструмента." }
+                }.getOrElse { "Новое значение не соответствует полю мини-приложения." }
             }
         }
         nativeActionFailure(context,action)?.let {return it}
         val nativeId=if(action.capability == "calendar.read.rolling") "calendar.read" else action.capability
         if(nativeId == "calendar.read" && AndroidCapabilities(context).calendars().none { it.first == action.args.getLong("calendarId") })
-            return "Выбранный календарь недоступен. Проверь источник и включи сценарий снова."
+            return "Выбранный календарь недоступен. Проверьте источник и включите автоматизацию снова."
         return null
     }
 
@@ -447,7 +447,7 @@ object AutomationRuntime {
         triggerFailure(context,rule) ?: AgentAutomationRuntime.accessFailure(context,store,rule,requireAgentConsent) ?: dependencyFailure(context,store,rule) ?:
             rule.definition.actions.firstNotNullOfOrNull {actionFailure(context,store,it)}
     } catch(_: SecurityException) {
-        "Доступ Android отозван. Проверь разрешения и включи сценарий снова."
+        "Доступ Android отозван. Проверьте разрешения и включите автоматизацию снова."
     }
 
     fun executor(context: Context, store: AutomationStore) = AutomationExecutor(store,{ charging(context) },{ rule,action ->
@@ -472,12 +472,12 @@ object AutomationRuntime {
     }
 
     internal suspend fun requestOneTime(store: AutomationStore,rule: AutomationRule): AutomationOneTime.Request = mutex.withLock {
-        check(rule.id !in deleting) {"Сценарий удаляется."}
+        check(rule.id !in deleting) {"Автоматизация удаляется."}
         AutomationOneTime.request(store,rule)
     }
 
     internal suspend fun prepareOneTime(context: Context,store: AutomationStore,request: AutomationOneTime.Request): AutomationOneTime.Proposal = mutex.withLock {
-        check(request.ruleId !in deleting) {"Сценарий удаляется."}
+        check(request.ruleId !in deleting) {"Автоматизация удаляется."}
         toolsForRules(context,store).use {oneTime(context,it).prepare(store,request)}
     }
 
@@ -498,7 +498,7 @@ object AutomationRuntime {
     }
 
     private suspend fun perform(context: Context, store: AutomationStore, rule: AutomationRule, action: CapabilityRequest, step: AutomationStep): CapabilityResult {
-        if(!step.dry && !store.active(rule.id,rule.revision)) return CapabilityResult("cancelled","Сценарий остановлен.")
+        if(!step.dry && !store.active(rule.id,rule.revision)) return CapabilityResult("cancelled","Автоматизация остановлена.")
         if(action.capability == "tool.state.set") {
             val result=toolsForRules(context,store).use { tools -> AutomationTools.execute(tools,action,step.dry,AutomationTools.renderer(context,tools)) {store.active(rule.id,rule.revision)} }
             if(!step.dry) {
@@ -530,7 +530,7 @@ object AutomationRuntime {
         if(!store.claimUserRun(run)) return null
         val denied=triggerFailure(context,rule) ?: dependencyFailure(context,store,rule) ?: actionFailure(context,store,action)
         if(denied != null) { store.attention(rule.id,rule.revision,denied); return store.finish(run,"revoked",denied,run.details) }
-        if(!store.active(rule.id,rule.revision)) return store.finish(run,"cancelled","Сценарий выключен или изменён.",run.details)
+        if(!store.active(rule.id,rule.revision)) return store.finish(run,"cancelled","Автоматизация выключена или изменена.",run.details)
         val result=try { AndroidCapabilities(context).execute(action,true,launch) }
             catch(_: Exception) { CapabilityResult("unknownOutcome","Результат открытия неизвестен. Автоматического повтора нет.") }
         store.effect(run.id,action.id,result.json().toString())
@@ -599,7 +599,7 @@ object AutomationRuntime {
                     else manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pending)
                     true
                 } catch(_: SecurityException) {
-                    store.attention(rule.id,rule.revision,"Android запретил расписание. Проверь доступ к точным напоминаниям.")
+                    store.attention(rule.id,rule.revision,"Android запретил расписание. Проверьте доступ к точным напоминаниям.")
                     cancelAlarm(context,store,rule.id)
                     false
                 }
@@ -675,9 +675,9 @@ object AutomationRuntime {
                 }
             }
         } catch(_: SecurityException) {
-            rules.forEach { store.attention(it.id,it.revision,"Доступ к геопозиции отозван. Разреши точную геопозицию и доступ «Всегда», затем включи сценарий снова.") }
+            rules.forEach { store.attention(it.id,it.revision,"Доступ к геопозиции отозван. Разрешите точную геопозицию и доступ «Всегда», затем включите автоматизацию снова.") }
         } catch(_: Exception) {
-            rules.forEach { store.attention(it.id,it.revision,"Сервисы Google Play не зарегистрировали геозону. Проверь разрешения и повтори включение.") }
+            rules.forEach { store.attention(it.id,it.revision,"Сервисы Google Play не зарегистрировали геозону. Проверьте разрешения и повторите включение.") }
         }
     }
     suspend fun registerGeofences(store: AutomationStore, fingerprint: String, force: Boolean, remove: suspend () -> Unit, add: suspend () -> Unit): Boolean {
@@ -694,7 +694,7 @@ object AutomationRuntime {
             val event = GeofencingEvent.fromIntent(intent) ?: return@launch
             if(event.hasError()) {
                 store.setState("geofences","!unregistered")
-                store.rules().filter { it.definition.type == "geofence" && it.enabled }.forEach { store.attention(it.id,it.revision,"Сервисы Google Play сообщили ошибку геозоны: ${event.errorCode}. Проверь доступ и включи сценарий снова.") }
+                store.rules().filter { it.definition.type == "geofence" && it.enabled }.forEach { store.attention(it.id,it.revision,"Сервисы Google Play сообщили ошибку геозоны: ${event.errorCode}. Проверьте доступ и включите автоматизацию снова.") }
                 return@launch
             }
             val transition = when(event.geofenceTransition) { Geofence.GEOFENCE_TRANSITION_ENTER -> "enter"; Geofence.GEOFENCE_TRANSITION_EXIT -> "exit"; else -> return@launch }

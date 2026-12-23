@@ -35,6 +35,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -45,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaField
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,12 +74,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -97,12 +102,16 @@ import com.alpha.assistant.tools.ToolContent
 import com.alpha.assistant.tools.ToolUiCatalog
 import com.alpha.assistant.ui.AdaptiveShellLayout
 import com.alpha.assistant.ui.AlphaIcon
+import com.alpha.assistant.ui.AlphaStyle
 import com.alpha.assistant.ui.CourseComposer
 import com.alpha.assistant.ui.ComposerState
 import com.alpha.assistant.ui.Glyph
+import com.alpha.assistant.ui.GlyphButton
 import com.alpha.assistant.ui.Resonance
 import com.alpha.assistant.ui.ResonanceContext
 import com.alpha.assistant.ui.ResonanceState
+import com.alpha.assistant.ui.RussianHyphenation
+import com.alpha.assistant.ui.SheetBackHandler
 import com.alpha.assistant.ui.ShellViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -381,12 +390,21 @@ internal fun CourseLibraryScreen(
         courseId != null -> R.string.course_back_to_library
         else -> R.string.course_exit
     }
+    // The page of a course has its topic. A course that still loads has no title yet.
+    val pageTitle = when (val current = page) {
+        is CoursePage.Outline -> current.course.setup.topic
+        is CoursePage.Complete -> current.course.setup.topic
+        is CoursePage.Unavailable -> current.course.setup.topic
+        else -> if (courseId == null) stringResource(R.string.course_learning) else null
+    }
     @Composable
     fun PageContent(sceneCovered: Boolean = false) {
         when (val current = reviewed ?: page) {
             null -> LinearProgressIndicator(Modifier.fillMaxWidth())
             CoursePage.LoadFailed -> CourseRecovery(R.string.course_load_failed) { refresh++ }
-            is CoursePage.Library -> SavedCourses(current.courses, onStartCourse) { navigate(it) }
+            is CoursePage.Library -> SavedCourses(current.courses, onStartCourse,
+                onPlay = { navigate(it, play = true) },
+                onRefine = if (refinement == null || composerModel == null) null else ({ navigate(it, refine = true) })) { navigate(it) }
             is CoursePage.Outline -> SavedOutline(
                 current.course,
                 refinement,
@@ -412,7 +430,6 @@ internal fun CourseLibraryScreen(
                 },
             )
             is CoursePage.Complete -> {
-                CourseHeading(current.course.setup.topic)
                 Text(stringResource(R.string.course_complete))
                 if (!returnToHost) {
                     TextButton(onClick = { navigate(null) }) { Text(stringResource(R.string.course_back_to_library)) }
@@ -545,7 +562,7 @@ internal fun CourseLibraryScreen(
                     onReview = ::review,
                     slidePane = { sceneCovered ->
                         if (slide == null) {
-                            CoursePageFrame(Modifier.fillMaxSize(), backLabel, busy, notice, ::back) { PageContent() }
+                            CoursePageFrame(Modifier.fillMaxSize(), pageTitle, backLabel, busy, notice, ::back) { PageContent() }
                         } else {
                             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                                 if (notice != 0) Text(stringResource(notice),
@@ -558,23 +575,40 @@ internal fun CourseLibraryScreen(
             }
         }
     } else {
-        CoursePageFrame(modifier.fillMaxWidth(), backLabel, busy, notice, ::back) { PageContent() }
+        CoursePageFrame(modifier.fillMaxWidth(), pageTitle, backLabel, busy, notice, ::back) { PageContent() }
     }
 }
 
 @Composable
 private fun CoursePageFrame(
     modifier: Modifier,
+    title: String?,
     backLabel: Int,
     busy: Boolean,
     notice: Int,
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = onBack, enabled = !busy) { Text(stringResource(backLabel)) }
-        if (notice != 0) Text(stringResource(notice), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        content()
+    // The header and the margins of the page of the mini-apps.
+    Column(modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.widthIn(max = 640.dp).fillMaxWidth().heightIn(min = 60.dp).padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            CourseBack(backLabel, busy, onBack)
+            if (title != null) Text(title, Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() },
+                style = MaterialTheme.typography.titleLarge.merge(RussianHyphenation), maxLines = 3, overflow = TextOverflow.Ellipsis)
+        }
+        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (notice != 0) Text(stringResource(notice), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            content()
+        }
+    }
+}
+
+@Composable
+private fun CourseBack(label: Int, busy: Boolean, onBack: () -> Unit) {
+    val back = stringResource(label)
+    IconButton(onClick = onBack, enabled = !busy, modifier = Modifier.size(48.dp).semantics { contentDescription = back }) {
+        AlphaIcon(Glyph.Back)
     }
 }
 
@@ -601,26 +635,23 @@ private fun CoursePlayerLayout(
             return@AdaptiveShellLayout
         }
 
-        // One row holds the lesson title, both positions, and every action, so the slide gets the rest of the window.
+        // A wide window has the lesson title, both positions, and every action in one row. A phone gives the title its own row.
         @Composable fun Toolbar() {
             BoxWithConstraints {
                 val roomy = maxWidth >= 600.dp
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val back = stringResource(backLabel)
-                    IconButton(onClick = onBack, enabled = !busy, modifier = Modifier.semantics { contentDescription = back }) {
-                        AlphaIcon(Glyph.Back)
-                    }
-                    Text(slide.step.lessonTitle, Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+                @Composable fun Title(modifier: Modifier) = Text(slide.step.lessonTitle, modifier.padding(horizontal = 4.dp).semantics { heading() },
+                    maxLines = if (LocalDensity.current.fontScale > 1.3f) 3 else 2, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleMedium.merge(RussianHyphenation))
+                @Composable fun Position(modifier: Modifier) {
                     val previous = stringResource(R.string.course_slide_previous)
                     IconButton(onClick = { onReview(slide.number - 2) }, enabled = !busy && slide.number > 1,
-                        modifier = Modifier.semantics { contentDescription = previous }) {
+                        modifier = Modifier.size(48.dp).semantics { contentDescription = previous }) {
                         AlphaIcon(Glyph.Chevron, Modifier.rotate(180f), color = LocalContentColor.current)
                     }
                     val total = slide.course.progress.totalSlides
                     val position = stringResource(R.string.course_slide_position, slide.number, total)
                     Text(if (roomy) position else stringResource(R.string.desktop_course_lesson_progress, slide.number, total),
-                        Modifier.padding(end = 8.dp).semantics { contentDescription = position }, maxLines = 1,
+                        modifier.padding(end = 8.dp).semantics { contentDescription = position }, maxLines = 1,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
                     val lessons = slide.course.outline.lessons
                     val lesson = lessons.indexOfFirst { it.id == slide.step.lessonId } + 1
@@ -631,6 +662,8 @@ private fun CoursePlayerLayout(
                             maxLines = 1)
                         AlphaIcon(Glyph.Chevron, Modifier.padding(start = 4.dp).size(16.dp).rotate(90f))
                     }
+                }
+                @Composable fun ChatAction() {
                     val chat = stringResource(R.string.course_tutor_open)
                     FilledTonalButton(
                         onClick = { if (session.open) session.close() else session.show() },
@@ -644,6 +677,21 @@ private fun CoursePlayerLayout(
                     ) {
                         AlphaIcon(Glyph.Chat, color = LocalContentColor.current)
                         if (roomy) Text(chat, Modifier.padding(start = 6.dp))
+                    }
+                }
+                if (roomy) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CourseBack(backLabel, busy, onBack)
+                    Title(Modifier.weight(1f))
+                    Position(Modifier)
+                    ChatAction()
+                } else Column(Modifier.padding(horizontal = 8.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        CourseBack(backLabel, busy, onBack)
+                        Title(Modifier.weight(1f))
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Position(Modifier.weight(1f))
+                        ChatAction()
                     }
                 }
             }
@@ -689,10 +737,14 @@ private fun CoursePlayerLayout(
         } else {
             Lesson(covered = session.open, modifier = safe.imePadding())
             if (session.open) {
+                val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                val scope = rememberCoroutineScope()
                 ModalBottomSheet(
                     onDismissRequest = session::close,
-                    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                    sheetState = sheet,
+                    properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
                 ) {
+                    SheetBackHandler(sheet, scope, close = session::close)
                     Chat(Modifier.fillMaxHeight(0.85f))
                 }
             }
@@ -802,16 +854,57 @@ private fun CourseTutorPanel(session: CourseTutorSession, model: ShellViewModel?
 }
 
 @Composable
-private fun SavedCourses(courses: List<CourseSnapshot>, onStartCourse: (() -> Unit)?, onOpen: (String) -> Unit) {
-    CourseHeading(stringResource(R.string.course_library))
-    if (onStartCourse != null) AlphaButton(onClick = onStartCourse) { Text(stringResource(R.string.course_new)) }
-    if (courses.isEmpty()) Text(stringResource(R.string.course_empty))
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(courses, key = { it.id }) { course ->
-            TextButton(onClick = { onOpen(course.id) }) { Text(course.setup.topic) }
-            CourseProgressText(course.progress)
+private fun SavedCourses(
+    courses: List<CourseSnapshot>,
+    onStartCourse: (() -> Unit)?,
+    onPlay: (String) -> Unit,
+    onRefine: ((String) -> Unit)?,
+    onOpen: (String) -> Unit,
+) {
+    LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
+        if (onStartCourse != null) item { AlphaButton(onClick = onStartCourse) { Text(stringResource(R.string.course_new)) } }
+        if (courses.isEmpty()) item {
+            Text(stringResource(R.string.course_empty), Modifier.padding(vertical = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        items(courses, key = { it.id }) { course -> CourseRow(course, onPlay, onRefine, onOpen) }
+    }
+}
+
+/** A row of the list of the mini-apps: the badge, the topic with its progress, and the menu. */
+@Composable
+private fun CourseRow(course: CourseSnapshot, onPlay: (String) -> Unit, onRefine: ((String) -> Unit)?, onOpen: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val progress = course.progress
+    var menu by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().clip(AlphaStyle.block).clickable(role = Role.Button) { onOpen(course.id) }
+        .heightIn(min = 76.dp).padding(start = 6.dp, top = 8.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Surface(Modifier.size(44.dp), shape = AlphaStyle.block, color = colors.surfaceContainerHighest) {
+            Box(contentAlignment = Alignment.Center) { AlphaIcon(Glyph.Learn, Modifier.size(28.dp), color = colors.primary) }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(course.setup.topic, style = MaterialTheme.typography.titleMedium.merge(RussianHyphenation))
+            Text(stringResource(R.string.course_progress, progress.completedSlides, progress.totalSlides),
+                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            LinearProgressIndicator(progress = { progress.completedSlides.toFloat() / progress.totalSlides },
+                Modifier.fillMaxWidth().padding(top = 4.dp).clearAndSetSemantics {}, drawStopIndicator = {})
+        }
+        Box {
+            GlyphButton(Glyph.MoreVertical, stringResource(R.string.course_options, course.setup.topic)) { menu = true }
+            DropdownMenu(menu, { menu = false }) {
+                DropdownMenuItem(text = { Text(stringResource(progress.openLabel)) }, onClick = { menu = false; onPlay(course.id) })
+                if (onRefine != null) DropdownMenuItem(text = { Text(stringResource(R.string.course_refinement_open)) },
+                    onClick = { menu = false; onRefine(course.id) })
+            }
         }
     }
+    HorizontalDivider(color = colors.outlineVariant)
+}
+
+private val CourseProgress.openLabel: Int get() = when {
+    isComplete -> R.string.course_view_completion
+    completedSlides > 0 -> R.string.course_resume
+    else -> R.string.course_open
 }
 
 @Composable
@@ -826,40 +919,35 @@ private fun SavedOutline(
     onResume: () -> Unit,
     sourceAction: @Composable () -> Unit,
 ) {
-    CourseHeading(course.setup.topic)
-    CourseProgressText(course.progress)
     if (refining && refinement != null && model != null) {
         key(course.id, course.revision) {
             CourseOutlineRefinementPanel(course, refinement, model, onApplying, onApplied) { onRefining(false) }
         }
-    } else {
-        AlphaButton(onClick = onResume) {
-            Text(stringResource(when {
-                course.progress.isComplete -> R.string.course_view_completion
-                course.progress.completedSlides > 0 -> R.string.course_resume
-                else -> R.string.course_open
-            }))
-        }
-        sourceAction()
-        TextButton(onClick = { onRefining(true) }, enabled = refinement != null && model != null) {
-            Text(stringResource(R.string.course_refinement_open))
-        }
-        if (refinement == null || model == null) Text(stringResource(R.string.course_refinement_unavailable))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                Text(course.setup.level)
+    } else LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CourseProgressText(course.progress)
                 Text(course.setup.goal)
-                CourseHeading(stringResource(R.string.course_outline))
+                Text(course.setup.level, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                AlphaButton(onClick = onResume, modifier = Modifier.fillMaxWidth()) { Text(stringResource(course.progress.openLabel)) }
+                sourceAction()
+                TextButton(onClick = { onRefining(true) }, enabled = refinement != null && model != null) {
+                    Text(stringResource(R.string.course_refinement_open))
+                }
+                if (refinement == null || model == null) Text(stringResource(R.string.course_refinement_unavailable))
+                Text(stringResource(R.string.course_outline), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             }
-            courseOutlineItems(course.outline)
         }
+        courseOutlineItems(course.outline)
     }
 }
 
 private fun LazyListScope.courseOutlineItems(outline: CourseOutline) {
     outline.lessons.forEach { lesson ->
-        item(key = "lesson:${lesson.id}") { CourseHeading(lesson.title) }
-        items(lesson.slides, key = { "slide:${it.id}" }) { Text(it.goal) }
+        item(key = "lesson:${lesson.id}") {
+            Text(lesson.title, Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+        }
+        items(lesson.slides, key = { "slide:${it.id}" }) { Text(it.goal, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -1325,7 +1413,6 @@ private fun CourseGenerationPage(
     onReload: () -> Unit,
 ) {
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        CourseHeading(page.course.setup.topic)
         CourseProgressText(page.course.progress)
         Text(page.step.slide.goal)
         val message = when {

@@ -208,7 +208,7 @@ class AppFileChatWorkflowTest {
             robot.waitUntil { robot.texts().any { "34.50" in it } }
             robot.back()
             robot.waitFor(robot.text(R.string.res_recent_apps))
-            click(R.string.res_saved_apps)
+            click(R.string.mini_apps)
             robot.waitFor("Tip split")
             robot.captureStep("app-library")
             robot.click("Tip split")

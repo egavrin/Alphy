@@ -1,13 +1,9 @@
 <resources>
     <string name="suggest_title">Remember from chat</string>
-    <string name="suggest_intro">Choose what Alphy can remember from your messages. Each area starts in Suggest mode.</string>
-    <string name="suggest_manual">Manual</string>
-    <string name="suggest_manual_hint">Save only when you ask. Clear pending suggestions for this area.</string>
     <string name="suggest_review_mode">Suggest</string>
-    <string name="suggest_review_hint">Review, edit or dismiss each suggestion before saving.</string>
-    <string name="suggest_auto">Automatic</string>
-    <string name="suggest_auto_hint">Save clear new facts on this device. Review possible corrections first.</string>
-    <string name="suggest_auto_limit">Applies to new messages only. This gives no cloud access to saved notes.</string>
+    <string name="suggest_review_hint">You check each record before Alphy saves it.</string>
+    <string name="suggest_auto">Save at once</string>
+    <string name="suggest_auto_hint">You can undo a save for seven days.</string>
     <string name="suggest_ask">Remember this?</string>
     <string name="suggest_saved">Saved automatically</string>
     <string name="suggest_undo">Undo</string>
@@ -16,12 +12,6 @@
     <string name="suggest_hide">Hide</string>
     <string name="suggest_pending">For review</string>
     <string name="suggest_home">Review suggestions</string>
-    <string name="suggest_sources">Who can suggest</string>
-    <string name="suggest_on_device">On-device model</string>
-    <string name="suggest_on_device_hint">Find personal details locally in your messages.</string>
-    <string name="suggest_cloud">Cloud model</string>
-    <string name="suggest_cloud_hint">Suggest a sentence from a message you already send to the provider.</string>
-    <string name="suggest_policy_help">Suggestions stay on this device. Turning off a model clears suggestions made only by that model.</string>
     <string name="suggest_from_both">Device + %1$s</string>
     <string name="suggest_from_local">On device</string>
     <string name="suggest_source">%1$s · %2$s</string>
@@ -30,7 +20,7 @@
     <string name="suggest_previous">Current note</string>
     <string name="suggest_text">Your text</string>
     <string name="suggest_before_save">Only you can confirm this note. It stays on this device.</string>
-    <string name="suggest_trial">Try on device</string>
+    <string name="suggest_trial">Test of memory from chat</string>
     <string name="suggest_trial_hint">Enter a fact or preference. Alphy will suggest a note for review, even in Automatic mode. This creates no chat and sends nothing to the cloud.</string>
     <string name="suggest_find">Find suggestions</string>
     <string name="suggest_no_matches">No new suggestions. Try a lasting preference or goal.</string>
@@ -40,6 +30,12 @@
     <string name="suggest_queue_hint">Pending suggestions expire after seven days. Alphy cannot use them in answers.</string>
     <string name="suggest_more">Show more</string>
     <string name="suggest_finding">Checking on this device…</string>
-    <string name="suggest_area_help">Choose a rule for this area.</string>
     <string name="suggest_reviewed_note">Note</string>
+    <string name="suggest_switch">Remember from chat</string>
+    <string name="suggest_by_service">%1$s finds in your messages what to remember.</string>
+    <string name="suggest_by_phone">Your phone finds in your messages what to remember.</string>
+    <string name="suggest_off_agreed">For areas with Prepare in advance, Alphy still reads your chats.</string>
+    <string name="suggest_off_removes">When you turn this or an area off, its suggestions disappear.</string>
+    <string name="suggest_trial_about">See what your phone finds in your text.</string>
+    <string name="suggest_trial_open">Test a text</string>
 </resources>

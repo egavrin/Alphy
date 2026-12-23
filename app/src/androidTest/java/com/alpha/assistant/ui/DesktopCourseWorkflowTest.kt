@@ -197,7 +197,7 @@ class DesktopCourseWorkflowTest {
             click(R.string.desktop_remove_tile, course.setup.topic)
             robot.waitUntil { layoutIds() == listOf("desktop-tool", automation.id) }
             click(R.string.desktop_done)
-            click(R.string.res_saved_lessons)
+            click(R.string.course_learning)
             reveal(course.setup.topic)
             assertEquals(0, saved(course.id)?.progress?.completedSlides)
         }

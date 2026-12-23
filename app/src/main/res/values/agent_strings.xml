@@ -68,6 +68,6 @@
     <string name="agent_memory_saved">Сохранено в памяти.</string>
     <string name="agent_artifact_saved">Данные мини-приложения обновлены.</string>
     <string name="agent_interval">Каждые %1$d мин. после сохранения.</string>
-    <string name="agent_rule_inactive">Сохранён неактивный сценарий. Для запуска проверьте его и выберите «Включить».</string>
-    <string name="agent_rule_review">Сценарий требует новой проверки перед включением.</string>
+    <string name="agent_rule_inactive">Автоматизация сохранена и выключена. Для запуска проверьте её и выберите «Включить».</string>
+    <string name="agent_rule_review">Автоматизация требует новой проверки перед включением.</string>
 </resources>

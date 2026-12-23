@@ -6,8 +6,6 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,27 +14,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
-
-@Composable internal fun PrivacyPanel(model: ShellViewModel, settings: (SettingsSection) -> Unit, guide: () -> Unit, close: () -> Unit) {
-    val provider = model.accountProvider
-    AlertDialog(onDismissRequest = close,
-        title = { Text(stringResource(R.string.res_privacy)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatusLine(Glyph.Lock, MaterialTheme.colorScheme.onSurface, stringResource(R.string.res_privacy_local))
-                StatusLine(Glyph.Cloud, MaterialTheme.colorScheme.onSurface,
-                    if (provider == null) stringResource(R.string.res_privacy_missing) else stringResource(R.string.res_privacy_cloud, provider.displayName))
-                StatusLine(Glyph.Mic, MaterialTheme.colorScheme.onSurface, voiceProcessing(model))
-                StatusLine(Glyph.Shield, MaterialTheme.colorScheme.onSurface, stringResource(R.string.res_device_scope))
-                GoalToggle(model)
-                if (model.onboarding) TextButton(onClick = guide) { Text(stringResource(R.string.res_guide)) }
-                TextButton(onClick = { settings(SettingsSection.Ai) }) { Text(stringResource(R.string.settings_ai)) }
-                TextButton(onClick = { settings(SettingsSection.Voice) }) { Text(stringResource(R.string.settings_voice)) }
-                TextButton(onClick = { settings(SettingsSection.Access) }) { Text(stringResource(R.string.res_permissions)) }
-            }
-        },
-        confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.understood)) } })
-}
 
 /** True while the phone has no network with a checked connection. */
 @Composable internal fun rememberOffline(): Boolean {

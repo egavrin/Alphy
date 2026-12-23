@@ -1,13 +1,9 @@
 <resources>
     <string name="suggest_title">Память из чата</string>
-    <string name="suggest_intro">Выберите, что Alphy может запоминать из ваших сообщений. По умолчанию во всех разделах включён режим «Предлагать».</string>
-    <string name="suggest_manual">Вручную</string>
-    <string name="suggest_manual_hint">Сохранять по вашей просьбе. Удалить ожидающие проверки предложения в этом разделе.</string>
     <string name="suggest_review_mode">Предлагать</string>
-    <string name="suggest_review_hint">Проверяйте, меняйте или отклоняйте каждое предложение перед сохранением.</string>
-    <string name="suggest_auto">Автоматически</string>
-    <string name="suggest_auto_hint">Сохранять новые однозначные факты на этом устройстве. Возможные исправления сначала показывать вам.</string>
-    <string name="suggest_auto_limit">Только для новых сообщений. Облачная модель не получит доступ к записям.</string>
+    <string name="suggest_review_hint">Вы проверяете каждую запись перед сохранением.</string>
+    <string name="suggest_auto">Сохранять сразу</string>
+    <string name="suggest_auto_hint">Сохранение можно отменить в течение семи дней.</string>
     <string name="suggest_ask">Запомнить это?</string>
     <string name="suggest_saved">Сохранено автоматически</string>
     <string name="suggest_undo">Отменить сохранение</string>
@@ -16,12 +12,6 @@
     <string name="suggest_hide">Скрыть</string>
     <string name="suggest_pending">На проверку</string>
     <string name="suggest_home">Проверить предложения</string>
-    <string name="suggest_sources">Кто может предлагать</string>
-    <string name="suggest_on_device">Модель на устройстве</string>
-    <string name="suggest_on_device_hint">Искать личные факты в ваших сообщениях на устройстве.</string>
-    <string name="suggest_cloud">Облачная модель</string>
-    <string name="suggest_cloud_hint">Предлагать фразу из сообщения, которое вы уже отправляете провайдеру.</string>
-    <string name="suggest_policy_help">Предложения остаются на устройстве. При отключении модели её предложения исчезнут, если их не поддержала вторая модель.</string>
     <string name="suggest_from_both">Устройство + %1$s</string>
     <string name="suggest_from_local">На устройстве</string>
     <string name="suggest_source">%1$s · %2$s</string>
@@ -30,7 +20,7 @@
     <string name="suggest_previous">Текущая запись</string>
     <string name="suggest_text">Ваш текст</string>
     <string name="suggest_before_save">Вы решаете, сохранить ли запись. Она останется на устройстве.</string>
-    <string name="suggest_trial">Проверить на устройстве</string>
+    <string name="suggest_trial">Проверка памяти из чата</string>
     <string name="suggest_trial_hint">Введите факт или предпочтение. Alphy предложит запись на проверку даже в автоматическом режиме. Чат не создаётся, данные не отправляются в облако.</string>
     <string name="suggest_find">Найти предложения</string>
     <string name="suggest_no_matches">Новых предложений нет. Попробуйте описать своё предпочтение или цель.</string>
@@ -40,6 +30,12 @@
     <string name="suggest_queue_hint">Предложения на проверке удаляются через семь дней. Alphy не использует их в ответах.</string>
     <string name="suggest_more">Показать ещё</string>
     <string name="suggest_finding">Проверка на устройстве…</string>
-    <string name="suggest_area_help">Выберите режим для этого раздела.</string>
     <string name="suggest_reviewed_note">Запись</string>
+    <string name="suggest_switch">Запоминать из чата</string>
+    <string name="suggest_by_service">%1$s находит в ваших сообщениях, что стоит запомнить.</string>
+    <string name="suggest_by_phone">Телефон сам находит в ваших сообщениях, что стоит запомнить.</string>
+    <string name="suggest_off_agreed">Для разделов с «Готовить заранее» Alphy продолжает читать разговоры.</string>
+    <string name="suggest_off_removes">Если выключить память из чата или раздел, предложения на проверке исчезнут.</string>
+    <string name="suggest_trial_about">Посмотрите, что телефон найдёт в вашем тексте.</string>
+    <string name="suggest_trial_open">Проверить текст</string>
 </resources>

@@ -62,6 +62,7 @@ import com.alpha.assistant.tools.ToolRecord
 import com.alpha.assistant.tools.ToolSpec
 import com.alpha.assistant.tools.toolErrorMessage
 import com.alpha.assistant.ui.world.ContinueCard
+import com.alpha.assistant.ui.world.NoStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -187,8 +188,11 @@ import java.util.TimeZone
         }
         value = course.takeUnless { checked }
     }
-    // The card «Продолжить» of the knowledge map needs a store address (knowledge map plan, job 1, R14).
+    // The card «Продолжить» of the knowledge map needs a store address (knowledge map plan, job 1, R14) and a lesson that can open.
     val mapClient = model.mapClient()
+    val journey = remember(mapClient, model.world.version, model.world.stars, model.world.found) { if (mapClient == null) null else model.world.offer() }
+    val noStore = mapClient != null && journey == null && model.world.unreachable
+    LaunchedEffect(mapClient, isDesktopVisible, journey) { if (mapClient != null && isDesktopVisible) model.world.look() }
     BoxWithConstraints(Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
         val compactText = LocalDensity.current.fontScale < 1.5f
         val columns = if (maxWidth >= 480.dp && compactText) 2 else 1
@@ -205,12 +209,15 @@ import java.util.TimeZone
                     Text(stringResource(R.string.res_workspace_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     WorkspaceLibraries(open, openLibrary)
                     if (isDesktopVisible && !editing) preparedResults?.invoke()
-                    if (mapClient != null || event != null || attention.isNotEmpty() || unfinishedCourse != null) {
+                    if (journey != null || noStore || event != null || attention.isNotEmpty() || unfinishedCourse != null) {
                         Text(stringResource(R.string.now_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
-            if (mapClient != null) item(key = "now-map", span = { GridItemSpan(maxLineSpan) }) { ContinueCard(model.world, mapClient) }
+            if (journey != null || noStore) item(key = "now-map", span = { GridItemSpan(maxLineSpan) }) {
+                if (journey != null) ContinueCard(journey, model.world, mapClient)
+                else NoStore(enabled = !model.world.looking, retry = model.world::look)
+            }
             attention.forEach { automationItem ->
                 item(key = "attention:${automationItem.rule.id}", span = { GridItemSpan(maxLineSpan) }) {
                     NowCard(Glyph.Repeat, stringResource(R.string.desktop_now_automation_attention),
@@ -403,13 +410,13 @@ private val CourseSnapshot.lessonPosition: Int
                     .heightIn(min = 62.dp).padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     AlphaIcon(glyph, color = context.ink(isSystemInDarkTheme()))
-                    Text(stringResource(label), Modifier.weight(1f), style = AlphaStyle.heading)
+                    Text(stringResource(label), Modifier.weight(1f), style = AlphaStyle.heading.merge(RussianHyphenation))
                     AlphaIcon(Glyph.Chevron, Modifier.size(18.dp))
                 }
             }
-            Library(Glyph.Grid, R.string.res_saved_apps, ResonanceContext.Creation, apps)
+            Library(Glyph.Grid, R.string.mini_apps, ResonanceContext.Creation, apps)
             HorizontalDivider(Modifier.padding(start = 52.dp), color = colors.outlineVariant)
-            Library(Glyph.Notebook, R.string.res_saved_lessons, ResonanceContext.Learning) { open(ShellDestination.Courses) }
+            Library(Glyph.Notebook, R.string.course_learning, ResonanceContext.Learning) { open(ShellDestination.Courses) }
             HorizontalDivider(Modifier.padding(start = 52.dp), color = colors.outlineVariant)
             Library(Glyph.Repeat, R.string.automations, ResonanceContext.Control) { open(ShellDestination.Automations) }
         }

@@ -64,6 +64,13 @@ class ContentStoreClientTest {
         val closed = ContentStoreClient("http://127.0.0.1:9", cache)
         assertNull(closed.pack("Мост", "ru"))
         assertEquals("network", closed.lastFailure)
+        // Each caller of the map and of a file reads one kind of failure, also after the second try.
+        val calls: List<suspend () -> Any?> = listOf({ closed.land("eng", "ru", null) }, { closed.world("ru", null) }, { closed.file("0".repeat(64)) })
+        calls.forEach { call ->
+            val failure = runCatching { call() }.exceptionOrNull()
+            assertTrue("A refused connection gives $failure", failure is StoreFailure)
+            assertEquals("network", (failure as StoreFailure).kind)
+        }
     }
 
     @Test fun aFileIsReadOnceAndKeptByItsHash() = runBlocking {

@@ -9,7 +9,7 @@ import com.alpha.assistant.store.Land
 import com.alpha.assistant.store.MyMap
 import com.alpha.assistant.store.StoreFailure
 import com.alpha.assistant.store.Subject
-import kotlinx.coroutines.CancellationException
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,21 +46,57 @@ internal class MapState(val map: MyMap, private val client: () -> ContentStoreCl
     /** The trail of the land on the screen, or null. */
     fun trail(): Trail? = land?.let { trail(it, stars, null) }
 
-    /** The card «Продолжить» (R14): the last land with its trail, or null for «Начать путешествие». */
-    fun last(): Pair<Land, Trail>? {
-        version
-        return map.last?.let(map::land)?.let { it to trail(it, stars, null) }
+    /** The land that [look] found for the card. The phone keeps a land only when the person opens it. */
+    var found by mutableStateOf<Land?>(null); private set
+    /** [look] waits for the store. */
+    var looking by mutableStateOf(false); private set
+    /** The last [look] had no answer of the store. */
+    var unreachable by mutableStateOf(false); private set
+
+    /** The land of the card of Workspace: [last] is false for «Начать путешествие». */
+    class Offer(val land: Land, val trail: Trail, val last: Boolean)
+
+    /**
+     * The card «Продолжить» (R14), only for a land with a lesson that the person can open: the last land while it has a next lesson, else the land of
+     * [look], else the last land for a lesson that has its star. Null for no card.
+     */
+    fun offer(): Offer? {
+        val last = map.last?.let(map::land)?.let { Offer(it, trail(it, stars, null), true) }
+        val next = found?.let { Offer(it, trail(it, stars, null), last != null) }
+        return listOfNotNull(last, next).firstOrNull { it.trail.next != null }
+            ?: last?.takeIf { it.trail.stops.any { stop -> stop.state == StopState.Got && stop.subject.ready } }
     }
 
-    /** R14: the last land, else the land of the first topic of the world file with subjects in the age band of the listener. */
-    fun continueJourney() {
-        map.last?.let { return open(it) }
-        topic = ""; land = null; fresh = emptySet(); failed = false; waiting = true
-        loading?.cancel()
-        loading = scope.launch {
-            val first = firstTopic(map.world()) ?: fetchWorld()?.let(::firstTopic)
-            if (first == null) { waiting = false; failed = true } else enter(first, HashSet())
+    /** Asks the store for a land with a lesson when the phone has none. */
+    fun look() {
+        if (looking || offer()?.trail?.next != null) return
+        looking = true
+        scope.launch {
+            try {
+                found = withContext(Dispatchers.Default) { lessonLand() }
+                unreachable = false
+            } catch (failure: IOException) {
+                android.util.Log.w("AlphyMap", "look: ${failure.message}")
+                unreachable = true
+            } finally { looking = false }
         }
+    }
+
+    /**
+     * The first topic of the world file that has a lesson to open and subjects in the age band of the listener. The land of an area holds the
+     * subjects of all its topics, so one request answers for each of them. A small topic opens the land of its parent (R3), so it does not count.
+     */
+    private suspend fun lessonLand(): Land? {
+        val store = client() ?: return null
+        store.world(LANG, map.worldEtag())?.let { withContext(Dispatchers.IO) { map.keepWorld(it.json, it.etag) } }
+        for ((area, topics) in topics(map.world())) {
+            // An area that the store cannot give must not hide the lessons of the next area.
+            val answer = try { store.land(area, LANG, null) } catch (failure: StoreFailure) { if (failure.kind.startsWith("http_")) continue else throw failure }
+            val all = answer?.let { Land.parse(it.json) } ?: continue
+            val lands = topics.map { (id, name) -> all.copy(id = id, name = name, subjects = all.subjects.filter { it.topic == id || it.topic.startsWith("$id.") }) } + all
+            lands.firstOrNull { land -> trail(land, stars, null).let { it.next != null && (land === all || it.stops.size >= MIN_STOPS) } }?.let { return it }
+        }
+        return null
     }
 
     /** R2: shows the stored land of [topic] at once, then asks the store with its ETag. */
@@ -80,8 +116,8 @@ internal class MapState(val map: MyMap, private val client: () -> ContentStoreCl
         val store = client()
         val new = try {
             store?.land(id, LANG, stored?.let { map.etag(id) })?.let { answer -> withContext(Dispatchers.IO) { map.keep(id, answer.json, answer.etag) } }
-        } catch (cancel: CancellationException) { throw cancel } catch (failure: StoreFailure) {
-            android.util.Log.w("AlphyMap", "land $id: ${failure.kind}"); null
+        } catch (failure: IOException) {
+            android.util.Log.w("AlphyMap", "land $id: ${failure.message}"); null
         }
         val now = withContext(Dispatchers.IO) { map.land(id) }
         waiting = false
@@ -114,19 +150,17 @@ internal class MapState(val map: MyMap, private val client: () -> ContentStoreCl
         version++
     }
 
-    private suspend fun fetchWorld(): String? = try {
-        client()?.world(LANG, map.worldEtag())?.let { withContext(Dispatchers.IO) { map.keepWorld(it.json, it.etag) } }
-        map.world()
-    } catch (cancel: CancellationException) { throw cancel } catch (failure: StoreFailure) { android.util.Log.w("AlphyMap", "world: ${failure.kind}"); null }
-
-    /** The first topic of [world] with a subject in the age band of the listener. */
-    private fun firstTopic(world: String?): String? = try {
-        val root = Json.parseToJsonElement(world ?: return null) as JsonObject
+    /** Each area of [world] with its topics (id and name) that have a subject in the age band of the listener. */
+    private fun topics(world: String?): List<Pair<String, List<Pair<String, String>>>> = try {
+        val root = Json.parseToJsonElement(world.orEmpty()) as JsonObject
         val band = (root["bands"] as JsonArray).mapNotNull { (it as JsonPrimitive).intOrNull }.indexOfLast { age() >= it }
-        (root["areas"] as JsonArray).flatMap { ((it as JsonObject)["topics"] as JsonArray).map { t -> t as JsonObject } }
-            .firstOrNull { t -> ((t["counts"] as JsonArray).getOrNull(band) as? JsonPrimitive)?.intOrNull?.let { it > 0 } == true }
-            ?.let { (it["id"] as JsonPrimitive).content }
-    } catch (_: Exception) { null }
+        fun JsonObject.text(name: String) = (getValue(name) as JsonPrimitive).content
+        (root["areas"] as JsonArray).map { it as JsonObject }.map { area ->
+            area.text("id") to (area["topics"] as JsonArray).map { it as JsonObject }
+                .filter { t -> ((t["counts"] as JsonArray).getOrNull(band) as? JsonPrimitive)?.intOrNull?.let { it > 0 } == true }
+                .map { it.text("id") to it.text("name") }
+        }.filter { it.second.isNotEmpty() }
+    } catch (_: Exception) { emptyList() }
 
     private companion object {
         const val LANG = "ru"

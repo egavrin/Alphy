@@ -31,7 +31,7 @@ object AutomationTools {
         coordinator.ensureAvailable()
         val current=coordinator.current(tools,id,revision)
         check(current.saved && current==tools.tool(id) && !tools.artifactWorkPending(id)) {
-            "У мини-приложения есть несохранённые изменения или незавершённое действие. Закрой его и повтори проверку."
+            "У мини-приложения есть несохранённые изменения или незавершённое действие. Закройте его и повторите проверку."
         }
         return current
     }
@@ -81,20 +81,20 @@ object AutomationTools {
         if(!dry)flush(tools)
         val old=current(tools,action.args.getString("toolId"))
         check(!tools.artifactWorkPending(old.id)) {"A native result must finish before automation can change state."}
-        check(!old.archived) { "Инструмент в архиве" }
-        check(old.revision == action.args.getInt("revision")) { "Версия инструмента изменилась" }
+        check(!old.archived) { "Мини-приложение в архиве" }
+        check(old.revision == action.args.getInt("revision")) { "Версия мини-приложения изменилась" }
         val spec=ToolSpec.parsePersisted(old.spec)
         val state=nextState(spec,old,action)
         val rendered=prepareOutput(render(old,state))
         require(rendered.effects.isEmpty() && JSONObject(rendered.state).toString() == JSONObject(state).toString()) { "Отображение изменило данные или запросило системное действие" }
         spec.validateState(rendered.state); spec.validateUi(JSONObject(rendered.ui),JSONObject(rendered.state))
         if(!dry) {
-            check(stillApproved()) { "Сценарий выключен или изменён" }
+            check(stillApproved()) { "Автоматизация выключена или изменена" }
             val next=old.copy(state=rendered.state,ui=rendered.ui,stateVersion=old.stateVersion+1)
             tools.commitTool(next,old,false,autonomous=true)
             committed(next,rendered)
         }
         val preview="${action.args.getString("field")} = ${action.args.get("value")}"
-        CapabilityResult("succeeded",if(dry) "Изменения рассчитаны без сохранения." else "Данные и интерфейс инструмента обновлены.",JSONObject().put("preview",preview).put("state",JSONObject(state)).put("ui",JSONObject(rendered.ui)))
+        CapabilityResult("succeeded",if(dry) "Изменения рассчитаны без сохранения." else "Данные и интерфейс мини-приложения обновлены.",JSONObject().put("preview",preview).put("state",JSONObject(state)).put("ui",JSONObject(rendered.ui)))
     }
 }

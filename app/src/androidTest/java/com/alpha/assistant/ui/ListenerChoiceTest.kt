@@ -26,7 +26,7 @@ import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * The telling plan of 2026-12-02 (T1 and T2): the choice «Кто слушает» in «Голос» with four values, the child of 7 to 10 by default. The choice
+ * The telling plan of 2026-12-02 (T1 and T2): the choice «Кто слушает» in «Голос» with four values, an adult by default. The choice
  * survives a restart, and the next session start of the voice mode and the idea call of the next step get the rules of telling of that listener.
  */
 class ListenerChoiceTest {
@@ -62,7 +62,7 @@ class ListenerChoiceTest {
     }
 
     /**
-     * One launch, a restart of the app for the store: with [choose], «Взрослый» is chosen in «Голос». Gives the instructions of the first
+     * One launch, a restart of the app for the store: with [choose], «Ребёнок 7–10 лет» is chosen in «Голос». Gives the instructions of the first
      * `session.start` of the voice mode and the system text of one idea call.
      */
     private fun launched(choose: Boolean): Pair<String, String> {
@@ -81,8 +81,8 @@ class ListenerChoiceTest {
                 // «Кто слушает» is one drop-down row (Alpha 51, R5): a tap opens the menu of the values.
                 robot.reveal(robot.text(R.string.listener))
                 robot.click(robot.text(R.string.listener))
-                robot.click(robot.text(R.string.listener_adult))
-                robot.waitUntil { settings.listener == Listener.ADULT }
+                robot.click(robot.text(R.string.listener_child_7_10))
+                robot.waitUntil { settings.listener == Listener.CHILD_7_10 }
             }
             scenario.onActivity { model.startLiveVoice(voiceApproval = false) }
             robot.waitUntil { socket.sentOf("session.start").isNotEmpty() }
@@ -94,18 +94,18 @@ class ListenerChoiceTest {
         }
     }
 
-    /** T1 and T2: the default listener, then «Взрослый», which the store keeps after a restart and the next session start takes. */
+    /** T1 and T2: the default listener is an adult, then «Ребёнок 7–10 лет», which the store keeps after a restart and the next session start takes. */
     @Test fun theChosenListenerReachesTheVoiceAndTheIdeaCall() {
-        assertEquals(Listener.CHILD_7_10, settings.listener)
+        assertEquals(Listener.ADULT, settings.listener)
         val (instructions, ideas) = launched(choose = false)
-        assertEquals(LiveProtocol.instructions(LiveVoice.FEMALE, telling(Listener.CHILD_7_10)), instructions)
-        assertTrue(ideas, telling(Listener.CHILD_7_10) in ideas)
+        assertEquals(LiveProtocol.instructions(LiveVoice.FEMALE, telling(Listener.ADULT)), instructions)
+        assertTrue(ideas, telling(Listener.ADULT) in ideas)
         val (chosen, chosenIdeas) = launched(choose = true)
-        assertEquals(Listener.ADULT, settings.listener)
-        assertTrue(chosenIdeas, telling(Listener.ADULT) in chosenIdeas)
-        assertEquals(LiveProtocol.instructions(LiveVoice.FEMALE, telling(Listener.ADULT)), chosen)
+        assertEquals(Listener.CHILD_7_10, settings.listener)
+        assertTrue(chosenIdeas, telling(Listener.CHILD_7_10) in chosenIdeas)
+        assertEquals(LiveProtocol.instructions(LiveVoice.FEMALE, telling(Listener.CHILD_7_10)), chosen)
         val (restarted, _) = launched(choose = false)
-        assertEquals(Listener.ADULT, settings.listener)
-        assertEquals(LiveProtocol.instructions(LiveVoice.FEMALE, telling(Listener.ADULT)), restarted)
+        assertEquals(Listener.CHILD_7_10, settings.listener)
+        assertEquals(LiveProtocol.instructions(LiveVoice.FEMALE, telling(Listener.CHILD_7_10)), restarted)
     }
 }

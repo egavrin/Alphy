@@ -1,6 +1,7 @@
 package com.alpha.assistant.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,16 +67,13 @@ import java.util.Date
     back: () -> Unit,
     focusReady: Boolean,
 ) {
-    var menuId by rememberSaveable { mutableStateOf<String?>(null) }
-    var renameId by rememberSaveable { mutableStateOf<String?>(null) }
-    var renameText by rememberSaveable { mutableStateOf("") }
-    var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    val actions = rememberChatActions()
     var historyMenu by remember { mutableStateOf(false) }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(focusReady) {
-        if (focusReady && renameId == null && deleteId == null && !confirmClear) {
+        if (focusReady && !actions.asking && !confirmClear) {
             focusRequester.requestFocus()
             keyboard?.show()
         }
@@ -97,14 +96,15 @@ import java.util.Date
             Result.failure(failure)
         }
     }
-    val results = if (hasQuery) hits?.getOrNull().orEmpty().mapNotNull { hit ->
+    // A chat can match in its title, its draft, and several messages. The hits come best first, so its first hit is its one row.
+    val results = if (hasQuery) hits?.getOrNull().orEmpty().distinctBy { it.conversationId }.mapNotNull { hit ->
         conversations.firstOrNull { it.id == hit.conversationId }?.let { it to hit }
     } else conversations.map { it to HistoryResult(it.id) }
     // The shell consumes the IME inset except in tabletop mode.
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.Back, stringResource(R.string.search_back), back)
+            GlyphButton(Glyph.Back, stringResource(R.string.search_back), onClick = back)
             Text(stringResource(R.string.search), Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
                 style = type.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Box {
@@ -134,7 +134,7 @@ import java.util.Date
                 }),
                     Modifier.padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = colors.onSurfaceVariant)
             }
-            items(results, key = { (chat, hit) -> "${chat.id}:${hit.messageId ?: hit.draft}" }) { (c, hit) ->
+            items(results, key = { (chat) -> chat.id }) { (c, hit) ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Row(Modifier.weight(1f).clickable { select(hit) }.padding(vertical = 10.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -153,14 +153,7 @@ import java.util.Date
                                 style = type.bodySmall, color = colors.onSurfaceVariant)
                         }
                     }
-                    Box {
-                        val actions = stringResource(R.string.conversation_actions, c.title)
-                        GlyphButton(Glyph.MoreVertical, actions) { menuId = c.id }
-                        DropdownMenu(expanded = menuId == c.id, onDismissRequest = { menuId = null }) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.conversation_rename)) }, onClick = { renameId = c.id; renameText = c.title; menuId = null })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.conversation_delete), color = MaterialTheme.colorScheme.error) }, onClick = { deleteId = c.id; menuId = null })
-                        }
-                    }
+                    actions.Menu(c)
                 }
             }
         }
@@ -187,30 +180,7 @@ import java.util.Date
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         )
     }
-    val dismissRename = { renameId = null }
-    if (renameId != null) AlertDialog(onDismissRequest = dismissRename, title = { Text(stringResource(R.string.rename_title)) }, text = {
-        val renameLabel = stringResource(R.string.rename_label)
-        AlphaField(value = renameText, onValueChange = { renameText = it }, label = { Text(renameLabel) }, singleLine = true,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = renameLabel }, isError = renameText.isBlank(),
-            supportingText = { if (renameText.isBlank()) Text(stringResource(R.string.rename_placeholder)) })
-    }, confirmButton = {
-        TextButton(onClick = {
-            renameId?.let { rename(it, renameText) }
-            dismissRename()
-        }, enabled = renameText.isNotBlank()) { Text(stringResource(R.string.rename_save)) }
-    },
-        dismissButton = { TextButton(onClick = dismissRename) { Text(stringResource(R.string.cancel)) } })
-    val deleting = conversations.find { it.id == deleteId }
-    val dismissDelete = { deleteId = null }
-    if (deleting != null) AlertDialog(onDismissRequest = dismissDelete, title = { Text(stringResource(R.string.conversation_delete_title)) }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState())) { Text(stringResource(R.string.conversation_delete_text, deleting.title)) }
-    }, confirmButton = {
-        TextButton(onClick = {
-            delete(deleting.id)
-            dismissDelete()
-        }) { Text(stringResource(R.string.delete)) }
-    },
-        dismissButton = { TextButton(onClick = dismissDelete) { Text(stringResource(R.string.cancel)) } })
+    actions.Dialogs(conversations, rename, delete)
     val dismissClear = { confirmClear = false }
     if (confirmClear) AlertDialog(onDismissRequest = dismissClear, title = { Text(stringResource(R.string.clear_history_title)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -225,3 +195,60 @@ import java.util.Date
     },
         dismissButton = { TextButton(onClick = dismissClear) { Text(stringResource(R.string.cancel)) } })
 }
+
+/** The menu of a chat row and the dialogs of its actions, for the chat search and the drawer. The dialogs stay after a recreation. */
+internal class ChatActions(menuId: String? = null, renameId: String? = null, renameText: String = "", deleteId: String? = null) {
+    private var menuId by mutableStateOf(menuId)
+    private var renameId by mutableStateOf(renameId)
+    private var renameText by mutableStateOf(renameText)
+    private var deleteId by mutableStateOf(deleteId)
+    val asking get() = renameId != null || deleteId != null
+
+    @Composable fun Menu(chat: Conversation) {
+        Box {
+            GlyphButton(Glyph.MoreVertical, stringResource(R.string.conversation_actions, chat.title)) { menuId = chat.id }
+            // The drawer has the color of the menu, and a dark theme shows no shadow, so the menu has an edge.
+            DropdownMenu(expanded = menuId == chat.id, onDismissRequest = { menuId = null },
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.conversation_rename)) },
+                    onClick = { renameId = chat.id; renameText = chat.title; menuId = null })
+                DropdownMenuItem(text = { Text(stringResource(R.string.conversation_delete), color = MaterialTheme.colorScheme.error) },
+                    onClick = { deleteId = chat.id; menuId = null })
+            }
+        }
+    }
+
+    @Composable fun Dialogs(conversations: List<Conversation>, rename: (String, String) -> Unit, delete: (String) -> Unit) {
+        val dismissRename = { renameId = null }
+        if (renameId != null) AlertDialog(onDismissRequest = dismissRename, title = { Text(stringResource(R.string.rename_title)) }, text = {
+            val renameLabel = stringResource(R.string.rename_label)
+            AlphaField(value = renameText, onValueChange = { renameText = it }, label = { Text(renameLabel) }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = renameLabel }, isError = renameText.isBlank(),
+                supportingText = { if (renameText.isBlank()) Text(stringResource(R.string.rename_placeholder)) })
+        }, confirmButton = {
+            TextButton(onClick = {
+                renameId?.let { rename(it, renameText) }
+                dismissRename()
+            }, enabled = renameText.isNotBlank()) { Text(stringResource(R.string.rename_save)) }
+        },
+            dismissButton = { TextButton(onClick = dismissRename) { Text(stringResource(R.string.cancel)) } })
+        val deleting = conversations.find { it.id == deleteId }
+        val dismissDelete = { deleteId = null }
+        if (deleting != null) AlertDialog(onDismissRequest = dismissDelete, title = { Text(stringResource(R.string.conversation_delete_title)) }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) { Text(stringResource(R.string.conversation_delete_text, deleting.title)) }
+        }, confirmButton = {
+            TextButton(onClick = {
+                delete(deleting.id)
+                dismissDelete()
+            }) { Text(stringResource(R.string.delete)) }
+        },
+            dismissButton = { TextButton(onClick = dismissDelete) { Text(stringResource(R.string.cancel)) } })
+    }
+
+    companion object {
+        val Saver = listSaver<ChatActions, String?>({ listOf(it.menuId, it.renameId, it.renameText, it.deleteId) },
+            { (menu, rename, text, delete) -> ChatActions(menu, rename, text.orEmpty(), delete) })
+    }
+}
+
+@Composable internal fun rememberChatActions(): ChatActions = rememberSaveable(saver = ChatActions.Saver) { ChatActions() }

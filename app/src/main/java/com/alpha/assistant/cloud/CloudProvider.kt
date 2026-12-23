@@ -1050,7 +1050,7 @@ The user reviews and approves the plan before any device action.
         fun bindDraft(arguments: String, chatId: String): ChatToolReply.Decision {
             val definition = try { AutomationDraftTool.bind(arguments, chatId) }
             catch (_: Exception) {
-                throw CloudFailure("automation_draft", "Не удалось подготовить сценарий. Уточните запрос.",
+                throw CloudFailure("automation_draft", "Не удалось подготовить автоматизацию. Уточните запрос.",
                     ResponseShape("automation.draft", "$", "arguments"))
             }
             return ChatToolReply.Decision("automation", "", definition.json, "none")

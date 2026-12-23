@@ -575,7 +575,7 @@ class ToolEngine(private val store: ToolStore, private val generation: ToolGener
                 // The live state of a drawing commits first, so the revision starts from the newest state. A verified repair keeps the state of its run.
                 draftBase(it,d.baseRevision)
                 val live=current(store,it)
-                if (expected != null) check(live==expected) { "Инструмент изменился. Открой текущую версию." }
+                if (expected != null) check(live==expected) { "Инструмент изменился. Откройте текущую версию." }
                 flush(store)
                 checkNotNull(store.tool(it))
             }
@@ -1049,7 +1049,7 @@ class ToolEngine(private val store: ToolStore, private val generation: ToolGener
     suspend fun rollback(id: String, revision: Int, stateVersion: Int, target: Int): ToolRecord =
         AutomationRuntime.withToolRevisionChange(store,id) { rules ->
             val old=current(id,revision,stateVersion)
-            check(current(store,id)==old) { "Инструмент изменился. Открой текущую версию." }
+            check(current(store,id)==old) { "Инструмент изменился. Откройте текущую версию." }
             val (spec,state)=restoreSpec(old,target)
             val preview=renderRestore(old,spec,state)
             val next=old.copy(revision=revision+1,stateVersion=stateVersion+1,spec=preview.spec.json,state=state,ui=preview.ui)
@@ -1073,7 +1073,7 @@ class ToolEngine(private val store: ToolStore, private val generation: ToolGener
         ArtifactCoordinator.get(store,expected.id).ordered {
             val current=current(store,expected.id,expected.revision)
             check(expected.saved && !expected.archived && current.saved && current.createdAt==expected.createdAt) {
-                "Инструмент изменился. Открой текущую версию."
+                "Инструмент изменился. Откройте текущую версию."
             }
             flush(store)
             update(current(store,expected.id,expected.revision)).also { committed(it) }
@@ -1083,7 +1083,7 @@ class ToolEngine(private val store: ToolStore, private val generation: ToolGener
         current(store,id);flush(store);store.markSaved(id);committed(checkNotNull(store.tool(id)))
     }
     private fun current(id: String, revision: Int, stateVersion: Int) = checkNotNull(store.tool(id)).also {
-        check(!it.archived) { "Инструмент в архиве. Сначала восстанови его." }
-        check(it.revision == revision && it.stateVersion == stateVersion) { "Инструмент изменился. Открой текущую версию." }
+        check(!it.archived) { "Инструмент в архиве. Сначала восстановите его." }
+        check(it.revision == revision && it.stateVersion == stateVersion) { "Инструмент изменился. Откройте текущую версию." }
     }
 }

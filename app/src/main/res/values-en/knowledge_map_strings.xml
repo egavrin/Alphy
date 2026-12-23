@@ -5,7 +5,7 @@
     <string name="map_here">You are here!</string>
     <string name="map_here_chip">You are here</string>
     <string name="map_all_done">Everything here is complete</string>
-    <string name="map_back">Back to workspace</string>
+    <string name="map_back">Back</string>
     <string name="map_new">new</string>
     <string name="map_fog_clouds">Beyond the clouds</string>
     <string name="map_fog_stars">Beyond the stars</string>

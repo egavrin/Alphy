@@ -25,27 +25,35 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.YearMonth
-import java.util.Locale
 
 @Composable internal fun SectionTitle(id: Int) {
     Text(stringResource(id), Modifier.padding(top = 6.dp).semantics { heading() }, style = AlphaStyle.readingSection)
 }
+
+/** The day of each goal in the library. A row reads it, because the record of a goal has only the time of its words. */
+internal val LocalGoalDays = staticCompositionLocalOf<Map<String, java.time.LocalDate>> { emptyMap() }
+
+/** The time of the event, or the time of the record with its name. */
+@Composable internal fun MemoryFact.recordDate(): String =
+    if (details.observedAt != null) localDate(eventTime) else stringResource(R.string.vault_recorded, localDate(eventTime))
 
 @Composable internal fun RecordRow(fact: MemoryFact, active: Boolean, select: (MemoryFact) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val details = fact.details
     val accent = details.area.ink()
     val schedule = details.commitment
+    val goalDay = LocalGoalDays.current[fact.id]
     val subtitle = when {
         details.processing != Processing.READY -> stringResource(details.processing.label)
         !details.validAt(System.currentTimeMillis()) -> stringResource(R.string.vault_expired)
         schedule?.progress == Progress.COMPLETE -> stringResource(R.string.vault_completed)
         schedule?.progress == Progress.DISMISSED -> stringResource(R.string.vault_dismissed)
         schedule?.dueAt != null -> localDate(schedule.dueAt, true)
+        goalDay != null -> stringResource(R.string.vault_goal_day, talkDay(goalDay))
         schedule?.condition?.isNotEmpty() == true -> schedule.condition
         details.steps.isNotEmpty() -> stringResource(R.string.vault_step_progress, details.steps.count { it.done }, details.steps.size)
         details.subject.isNotBlank() && details.type != RecordType.OBSERVATION -> details.subject
-        else -> localDate(fact.eventTime)
+        else -> fact.recordDate()
     }
     val shape = AlphaStyle.block
     Row(Modifier.fillMaxWidth().clip(shape).background(if (active) colors.primaryContainer else colors.surfaceContainer)

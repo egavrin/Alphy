@@ -53,12 +53,12 @@ On the stage, the card of a failed request shows a fixed text for the group of i
 
 | Group | Error codes | String | Text |
 | --- | --- | --- | --- |
-| Key | `KEY_ERRORS` (`cloud/CloudKey.kt`) | `stage_error_key` | «Нужна настройка сервиса ИИ. Нажми «Открыть настройки».» |
-| Search | `search_no_usable_results`, `source_attribution` | `stage_error_search` | «Поиск не дал ответа. Скажи «попробуй ещё раз» или спроси по-другому.» |
-| Image | `image_generation` | `stage_error_image` | «Картинка не получилась. Проверь картинки в настройках «Сервис ИИ» или спроси без картинки.» |
-| No answer | `LiveVoiceBridge.NO_ANSWER_CODES`, and each `http_<status>` code | `stage_error_no_answer` | «Сервис ИИ не ответил. Скажи «попробуй ещё раз».» |
-| Too big | `LiveVoiceBridge.TOO_BIG_CODES` | `stage_error_too_big` | «Это не помещается на один экран. Скажи короче, одной фразой.» |
-| Other | each other code | `stage_error_other` | «Не получилось. Скажи «попробуй ещё раз» или спроси по-другому.» |
+| Key | `KEY_ERRORS` (`cloud/CloudKey.kt`) | `stage_error_key` | «Нужна настройка сервиса ИИ. Нажмите «Открыть настройки».» |
+| Search | `search_no_usable_results`, `source_attribution` | `stage_error_search` | «Поиск не дал ответа. Скажите «попробуй ещё раз» или спросите по-другому.» |
+| Image | `image_generation` | `stage_error_image` | «Картинка не получилась. Проверьте картинки в настройках «Сервис ИИ» или спросите без картинки.» |
+| No answer | `LiveVoiceBridge.NO_ANSWER_CODES`, and each `http_<status>` code | `stage_error_no_answer` | «Сервис ИИ не ответил. Скажите «попробуй ещё раз».» |
+| Too big | `LiveVoiceBridge.TOO_BIG_CODES` | `stage_error_too_big` | «Это не помещается на один экран. Скажите короче, одной фразой.» |
+| Other | each other code | `stage_error_other` | «Не получилось. Скажите «попробуй ещё раз» или спросите по-другому.» |
 
 The key group comes first, because `auth` is also a code of no answer. The card of a key error keeps its «Открыть настройки» button. The no-answer and too-big groups use the codes of a failed full generation (`LiveVoiceBridge.fullFailed`), but the voice gets its own host line for that failure (`docs/voice-integration.md`).
 

@@ -19,6 +19,7 @@ import com.alpha.assistant.ui.AlphaField
 import com.alpha.assistant.R
 import com.alpha.assistant.ui.AlphaIcon
 import com.alpha.assistant.ui.Glyph
+import com.alpha.assistant.ui.RussianHyphenation
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -44,22 +45,24 @@ import java.util.Locale
     }
 }
 
-@Composable internal fun AutomationField(label: String, value: String, change: (String) -> Unit) {
+/** With [long], the field shows several lines and grows with its text. */
+@Composable internal fun AutomationField(label: String, value: String, long: Boolean = false, change: (String) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, Modifier.semantics { hideFromAccessibility() }, style = MaterialTheme.typography.labelLarge)
-        AutomationInput(label, value, Modifier.fillMaxWidth(), change = change)
+        AutomationInput(label, value, Modifier.fillMaxWidth(), long = long, change = change)
     }
 }
 
 @Composable private fun AutomationInput(
-    label: String, value: String, modifier: Modifier, placeholder: String? = null, change: (String) -> Unit,
+    label: String, value: String, modifier: Modifier, placeholder: String? = null, long: Boolean = false, change: (String) -> Unit,
 ) {
     AlphaField(
         value = value,
         onValueChange = change,
         modifier = modifier.heightIn(min = 48.dp).semantics { contentDescription = label },
         placeholder = if (placeholder != null) ({ Text(placeholder) }) else null,
-        singleLine = true,
+        singleLine = !long,
+        minLines = if (long) 3 else 1,
         textStyle = MaterialTheme.typography.bodyMedium,
     )
 }
@@ -109,7 +112,7 @@ private val pickerTimeFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, Modifier.weight(0.40f), style = MaterialTheme.typography.labelLarge)
+            Text(label, Modifier.weight(0.40f), style = MaterialTheme.typography.labelLarge.merge(RussianHyphenation))
             content(Modifier.weight(0.60f))
         }
     }
@@ -121,7 +124,7 @@ private val pickerTimeFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
         onClick = open,
         enabled = enabled,
         modifier = modifier.heightIn(min = 48.dp),
-        contentPadding = PaddingValues(horizontal = 12.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
     ) {
         Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.width(6.dp))

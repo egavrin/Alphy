@@ -294,7 +294,7 @@ class StageTemplateWorkflowTest {
             val (task, count) = TemplateTalk.withoutLibrary(call.turns.single().text)
             // The level of drawing of a picture stands under a spoken request: simple. The rules of telling of the default listener follow it (T2).
             assertEquals(ChatToolReply.generationPrompt(SCREEN_REQUEST, "", "", emptyList(),
-                host = AppFilePrompt.hostLines(prompt.pictureLevel(spoken = true), prompt.templateTelling("child7"))), task)
+                host = AppFilePrompt.hostLines(prompt.pictureLevel(spoken = true), prompt.templateTelling("adult"))), task)
             assertEquals(phases.toString(), listOf(count), TemplateTalk.libraryMarks(phases))
             assertFalse(prompt.dialogue in call.turns.single().text)
             assertEquals(listOf("early_plan_start", "early_plan_used"), phases.filter { it.startsWith("early_plan") })

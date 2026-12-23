@@ -11,8 +11,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.test.core.app.ActivityScenario
-import com.alpha.assistant.CloudTestActivity
 import com.alpha.assistant.R
 import com.alpha.assistant.memory.MemoryStore
 import com.alpha.assistant.next.EventKind
@@ -21,6 +19,7 @@ import com.alpha.assistant.next.Interests
 import com.alpha.assistant.tools.textLayout
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,22 +36,17 @@ class MemoryShellWorkflowTest {
             val save = robot.text(R.string.memory_save)
             robot.edit(composer, "Keep this chat draft")
 
-            openMemory(scenario)
+            openMemory()
             robot.waitFor(robot.text(R.string.memory_empty))
+            robot.click(robot.text(R.string.res_list_menu))
             robot.click(robot.text(R.string.memory_add))
             robot.edit(factEditor, "Initial local fact")
             robot.click(save)
             robot.waitFor("Initial local fact")
 
-            robot.click(robot.text(R.string.memory_edit_fact, 1))
+            robot.click(robot.text(R.string.memory_edit))
             assertEquals("Initial local fact", robot.field(factEditor).text.toString())
             robot.edit(factEditor, UPDATED_FACT)
-            robot.openDrawer(scenario)
-            robot.back()
-            robot.awaitDrawerClosed(scenario)
-            assertEquals(UPDATED_FACT, robot.field(factEditor).text.toString())
-            robot.waitGone(robot.text(R.string.memory_discard_title))
-
             scenario.recreate()
             assertEquals(UPDATED_FACT, robot.field(factEditor).text.toString())
             robot.back()
@@ -61,17 +55,15 @@ class MemoryShellWorkflowTest {
             assertEquals(UPDATED_FACT, robot.field(factEditor).text.toString())
             robot.click(save)
             robot.waitFor(UPDATED_FACT)
-            robot.waitFor(robot.text(R.string.memory_edit_fact, 1))
-            for ((label, expected) in listOf(robot.text(R.string.memory_title) to AlphaStyle.readingTitle, UPDATED_FACT to AlphaStyle.readingBody)) {
-                val style = textLayout(scenario, label).layoutInput.style
-                assertEquals(label, expected.fontFamily, style.fontFamily)
-                assertEquals(label, expected.fontSize, style.fontSize)
-                assertEquals(label, expected.lineHeight, style.lineHeight)
-            }
+            robot.waitFor(robot.text(R.string.memory_edit))
+            val style = textLayout(scenario, UPDATED_FACT).layoutInput.style
+            assertEquals(AlphaStyle.readingTitle.fontFamily, style.fontFamily)
+            assertEquals(AlphaStyle.readingTitle.fontSize, style.fontSize)
+            assertEquals(AlphaStyle.readingTitle.lineHeight, style.lineHeight)
             robot.diagnostics.capture("saved-after-recreation")
 
             robot.back()
-            robot.waitFor(robot.text(R.string.settings))
+            robot.waitFor(robot.text(R.string.res_your_memory))
             robot.back()
             robot.waitFor("Original memory discussion")
             assertEquals("Keep this chat draft", robot.field(composer).text.toString())
@@ -103,13 +95,11 @@ class MemoryShellWorkflowTest {
             empty.install()
             empty.launch().use { scenario ->
                 robot.waitUntil { robot.composed(scenario, "desktop") }
-                openMemory(scenario)
+                openMemory()
                 robot.waitFor(robot.text(R.string.memory_empty))
                 robot.waitGone(UPDATED_FACT)
                 robot.back()
                 robot.waitGone(robot.text(R.string.memory_empty))
-                robot.waitFor(robot.text(R.string.settings))
-                robot.back()
                 robot.waitUntil { robot.composed(scenario, "desktop") }
             }
             assertEquals(0, empty.provider.calls)
@@ -154,17 +144,13 @@ class MemoryShellWorkflowTest {
                 }
             }
             robot.waitUntil { robot.composed(scenario, "short-memory-shell") && robot.composed(scenario, "desktop") }
-            openMemory(scenario)
-            val title = robot.text(R.string.memory_title)
+            openMemory()
+            val title = robot.text(R.string.res_your_memory)
             robot.waitUntil { robot.find(title)?.isHeading == true }
-            robot.assertTarget(robot.text(R.string.memory_add))
-            assertEquals(1, robot.texts().count { it == robot.text(R.string.memory_title) })
-            robot.assertTarget(robot.text(R.string.menu))
-            robot.assertTarget(robot.text(R.string.settings))
+            assertEquals(1, robot.texts().count { it == title })
+            for (button in listOf(R.string.vault_options, R.string.res_list_menu, R.string.menu)) robot.assertTarget(robot.text(button))
             robot.reveal(robot.text(R.string.memory_empty))
             robot.diagnostics.capture("short-window-large-text")
-            robot.back()
-            robot.waitFor(robot.text(R.string.settings))
             robot.back()
             robot.waitUntil { robot.composed(scenario, "desktop") }
         }
@@ -209,14 +195,7 @@ class MemoryShellWorkflowTest {
         }
     }
 
-    private fun openMemory(scenario: ActivityScenario<CloudTestActivity>) {
-        val title = robot.text(R.string.memory_title)
-        robot.openDrawer(scenario)
-        robot.click(robot.text(R.string.settings))
-        robot.awaitDrawerClosed(scenario)
-        robot.reveal(title)
-        robot.click(title)
-    }
+    private fun openMemory() = robot.click(robot.text(R.string.res_memory))
 
     private fun withFixture(test: (ShellFixture) -> Unit) {
         val fixture = ShellFixture("memory-shell")

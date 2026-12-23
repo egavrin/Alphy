@@ -72,8 +72,8 @@ internal object MemoryJobs {
     /** Two interchangeable slots let the running job persist its successor before jobFinished.
      * They share one due queue. There is no periodic work and neither slot carries user data. */
     fun planGoals(store: MemoryStore, running: Int? = null) {
-        if (store.name != OWNER_DATABASE) return
-        synchronized(planLock) {
+        store.beforeStore(planLock) {
+            if (store.name != OWNER_DATABASE) return@beforeStore
             val next = if (running == GOALS) NEXT_GOALS else GOALS
             val delay = store.nextGoalDelay()
             if (delay != null) schedule(store.app, next, delay)
@@ -90,7 +90,7 @@ internal object MemoryJobs {
     internal fun <T> withCourseSignal(context: Context, database: String, courseId: String, commit: () -> T): T {
         val possible = database == OWNER_COURSES && runCatching {
             context.getSharedPreferences("private-settings-$OWNER_DATABASE", Context.MODE_PRIVATE)
-                .getBoolean("goals", false) && context.getDatabasePath(OWNER_DATABASE).exists()
+                .goalsOn && context.getDatabasePath(OWNER_DATABASE).exists()
         }.getOrDefault(false)
         if (!possible) return commit()
         return synchronized(planLock) {
@@ -108,7 +108,7 @@ internal object MemoryJobs {
     /** Lock order is that of [execute]: plan, store, transaction. [change] calls `arm` last, before its commit.
      * A failed arm stops the commit. The short wake covers process death before [planGoals]. */
     internal fun <T> withGoalCommit(store: MemoryStore, change: VaultSession.(arm: () -> Unit) -> T): T =
-        synchronized(planLock) {
+        store.beforeStore(planLock) {
             store.transaction { change { if (store.name == OWNER_DATABASE) prearmGoals(store.app) } }
         }
 
@@ -140,8 +140,8 @@ internal object MemoryJobs {
 
     /** Reconcile only the next eligible reminder. There is no timer when no commitment needs attention. */
     fun reschedule(store: MemoryStore) {
-        if (store.name != OWNER_DATABASE) return
-        synchronized(planLock) {
+        store.beforeStore(planLock) {
+            if (store.name != OWNER_DATABASE) return@beforeStore
             reconcile(store, deliver = false)
             // Startup also repairs an interruption between a committed edit and scheduling.
             if (store.goalsEnabled()) planGoals(store)
@@ -151,7 +151,7 @@ internal object MemoryJobs {
     fun clockChanged(context: Context) {
         if (!context.getDatabasePath(OWNER_DATABASE).exists()) return
         val prefs = context.getSharedPreferences("private-settings-$OWNER_DATABASE", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("goals", false)) runCatching { schedule(context, GOALS, 0) }
+        if (prefs.goalsOn) runCatching { schedule(context, GOALS, 0) }
         if (!prefs.getBoolean("reminders", false)) return
         runCatching { schedule(context, RECHECK, 0) }
     }

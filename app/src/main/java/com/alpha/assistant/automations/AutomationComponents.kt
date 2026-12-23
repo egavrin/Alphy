@@ -34,7 +34,7 @@ class AutomationNotificationListener : NotificationListenerService() {
     }
     override fun onListenerDisconnected() {
         AutomationRuntime.launch(this) { store ->
-            store.rules().filter { it.enabled && it.definition.type == "notification" }.forEach { store.attention(it.id,it.revision,"Слушатель уведомлений отключён Android. После восстановления доступа включи сценарий снова. Пропущенные уведомления не воспроизводятся.") }
+            store.rules().filter { it.enabled && it.definition.type == "notification" }.forEach { store.attention(it.id,it.revision,"Слушатель уведомлений отключён Android. После восстановления доступа включите автоматизацию снова. Пропущенные уведомления не воспроизводятся.") }
         }
     }
 }
@@ -55,7 +55,7 @@ class ChargingMonitor : Service() {
         manager.createNotificationChannel(NotificationChannel("alpha-automation-monitor","Наблюдение питания",NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this,71,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         startForeground(7101,Notification.Builder(this,"alpha-automation-monitor").setSmallIcon(R.drawable.ic_alpha)
-            .setContentTitle("Alphy: наблюдение питания").setContentText("Сценарии видят подключение и отключение зарядки. Остановить можно в Alphy.")
+            .setContentTitle("Alphy: наблюдение питания").setContentText("Автоматизации видят подключение и отключение зарядки. Остановить можно в Alphy.")
             .setOngoing(true).setContentIntent(open).build())
         active = true
         AutomationRuntime.launch(this) { store ->

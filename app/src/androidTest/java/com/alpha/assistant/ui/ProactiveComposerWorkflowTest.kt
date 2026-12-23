@@ -391,7 +391,7 @@ class ProactiveComposerWorkflowTest {
                 robot.click(robot.text(R.string.res_assistant))
                 robot.waitFor(secret)
                 robot.click(robot.text(R.string.res_memory))
-                robot.waitFor(robot.text(R.string.goal_list))
+                robot.reveal(robot.text(R.string.goal_list))
                 robot.click(robot.text(R.string.goal_list))
                 // The record is also visible in Memory. Wait for the list before choosing it.
                 robot.waitFor(robot.text(R.string.gp_summary))

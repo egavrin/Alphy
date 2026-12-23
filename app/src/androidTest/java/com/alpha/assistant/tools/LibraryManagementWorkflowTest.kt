@@ -406,7 +406,7 @@ class LibraryManagementWorkflowTest {
                 }
                 val paused=rules.rule(dependent.id)!!
                 assertFalse(paused.enabled)
-                assertTrue(paused.attention,paused.attention.contains("остановлен перед операцией"))
+                assertTrue(paused.attention,paused.attention.contains("остановлена перед операцией"))
                 assertEquals(paused.attention,rules.history(dependent.id).single().message)
                 assertTrue(runCatching {AutomationRuntime.approve(rules,approval) {}}.isFailure)
             } } } finally {app.deleteDatabase(name);app.deleteDatabase(rulesName);app.deleteDatabase("$name-medicine.db")}
@@ -507,7 +507,7 @@ class LibraryManagementWorkflowTest {
                 waitFor("v2 · Новая кнопка");waitFor(app.getString(R.string.tool_generation_preview_state))
                 assertNull(find(diagnostics.freshRoot(),"Вернуть v1"))
                 click("Закрыть")
-                click("Открыть сценарий «Зависимый сценарий»")
+                click("Открыть автоматизацию «Зависимый сценарий»")
                 waitFor("Зависимый сценарий"); waitFor("Проверить и включить")
                 assertNull(find(diagnostics.freshRoot(),"Другой сценарий"))
                 instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)

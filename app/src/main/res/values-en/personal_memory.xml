@@ -46,11 +46,10 @@
     <string name="vault_component_checklist">Checklist</string>
     <string name="vault_component_exercise">Practice</string>
     <string name="vault_preferences">Memory settings</string>
-    <string name="vault_privacy">Records stay on this device. Only notes you mark for review can be included in an AI reply. You choose what to send each time.</string>
     <string name="vault_group">Suggest areas automatically</string>
     <string name="vault_group_hint">Sort new Inbox items on this device. You can change suggestions. Alphy leaves unclear items in the Inbox.</string>
     <string name="vault_temporary">Chat without Memory</string>
-    <string name="vault_temporary_hint">Until you turn this off or restart Alphy, chat cannot read or save memories. Chat history still works.</string>
+    <string name="vault_temporary_hint">The open chat does not read or save memories. Chat history still works.</string>
     <string name="vault_reminders">Private reminders</string>
     <string name="vault_reminder_hint">For your own dated commitments only. Up to three a day, between 08:00 and 21:00. Notifications hide the details.</string>
     <string name="vault_notice">Open Memory to review upcoming plans.</string>
@@ -299,4 +298,19 @@
     <string name="vault_map_history">Practice history</string>
     <string name="vault_map_show_links">Show linked records</string>
     <string name="vault_map_hide_links">Hide linked records</string>
+    <string name="vault_recorded">Saved: %1$s</string>
+    <string name="vault_goal_day">Due: %1$s</string>
+    <string name="vault_searched">Alphy searched here: %1$s.</string>
+    <string name="vault_search_all">Search all areas</string>
+    <string name="memset_access">Access</string>
+    <string name="memset_sources">Sources</string>
+    <string name="memset_behavior">Behavior</string>
+    <string name="memset_name">Name</string>
+    <string name="memset_copy">Safety</string>
+    <string name="memset_chat_hint">What Alphy remembers from messages</string>
+    <string name="memset_device_hint">Contacts, calendar, and Health Connect</string>
+    <string name="memset_peers_hint">Exchange of encrypted files</string>
+    <string name="memset_copy_hint">An encrypted file with your records</string>
+    <string name="memset_developer">For developers</string>
+    <string name="memset_developer_hint">Search index and home model</string>
 </resources>

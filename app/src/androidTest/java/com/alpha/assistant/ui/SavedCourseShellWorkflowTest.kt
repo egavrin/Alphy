@@ -1,5 +1,7 @@
 package com.alpha.assistant.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ActivityScenario
 import com.alpha.assistant.CloudTestActivity
 import com.alpha.assistant.R
@@ -47,13 +49,9 @@ class SavedCourseShellWorkflowTest {
             robot.back()
             robot.waitGone(SLIDE_TEXT)
             robot.waitFor(robot.text(R.string.course_outline))
-            robot.openDrawer(scenario)
-            robot.back()
-            robot.awaitDrawerClosed(scenario)
-            robot.waitFor(robot.text(R.string.course_outline))
             robot.back()
             robot.waitGone(robot.text(R.string.course_outline))
-            robot.waitFor(robot.text(R.string.course_library))
+            robot.waitFor(robot.text(R.string.course_learning))
             robot.back()
             robot.waitFor("Original discussion message")
             assertEquals("Original chat draft", robot.field(composer).text.toString())
@@ -74,6 +72,27 @@ class SavedCourseShellWorkflowTest {
         assertEquals("The course store is closed.", runCatching { closedStore.courses() }.exceptionOrNull()?.message)
         CourseStore(fixture.context, databaseName(fixture)).use {
             assertEquals(listOf(COURSE_TITLE), it.courses().map { course -> course.setup.topic })
+        }
+    }
+
+    /** The page of the lessons has one title and the back arrow. The whole row opens the course. */
+    @Test fun theLessonsPageHasOneTitleAndRowsThatOpen() = withFixture { fixture ->
+        seedCourse(fixture)
+        fixture.install(saveKey = false)
+        fixture.launch().use { scenario ->
+            openCourses(scenario)
+            robot.waitFor(COURSE_TITLE)
+            var titles = 0
+            scenario.onActivity { activity ->
+                titles = robot.nodes(activity).count { node -> node.config.contains(SemanticsProperties.Heading) &&
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == robot.text(R.string.course_learning) } == true }
+            }
+            assertEquals("Titles «${robot.text(R.string.course_learning)}»", 1, titles)
+            robot.assertTarget(robot.text(R.string.course_exit))
+            val row = robot.assertTarget(COURSE_TITLE)
+            assertTrue("The row holds the progress: $row", row.contains(robot.bounds(robot.text(R.string.course_progress, 0, 2))))
+            robot.click(robot.text(R.string.course_exit))
+            robot.waitUntil { robot.composed(scenario, "desktop") }
         }
     }
 
@@ -119,6 +138,25 @@ class SavedCourseShellWorkflowTest {
         assertEquals(0, fixture.provider.calls)
     }
 
+    /** The sheet has its own window, so Back must reach it inside the shell too. */
+    @Test fun backClosesTheLessonChatBeforeTheLesson() = withFixture { fixture ->
+        seedCourse(fixture)
+        fixture.install(saveKey = false)
+        fixture.launch().use { scenario ->
+            openCourses(scenario)
+            robot.click(COURSE_TITLE)
+            robot.click(robot.text(R.string.course_open))
+            robot.waitFor(SLIDE_TEXT)
+            robot.click(robot.text(R.string.course_tutor_open))
+            robot.waitFor(robot.text(R.string.course_tutor_close))
+            robot.back()
+            robot.waitGone(robot.text(R.string.course_tutor_close))
+            robot.waitFor(SLIDE_TEXT)
+            robot.back()
+            robot.waitFor(robot.text(R.string.course_outline))
+        }
+    }
+
     @Test fun aSecondShellShowsItsOwnEmptyCourseLibrary() = withFixture { seeded ->
         seedCourse(seeded)
         withFixture { empty ->
@@ -130,7 +168,7 @@ class SavedCourseShellWorkflowTest {
                 robot.waitGone(COURSE_TITLE)
                 robot.diagnostics.capture("isolated-empty-library")
                 robot.click(robot.text(R.string.course_exit))
-                robot.waitGone(robot.text(R.string.course_library))
+                robot.waitGone(robot.text(R.string.course_learning))
                 robot.waitUntil { robot.composed(scenario, "desktop") }
                 assertFalse(robot.composed(scenario, "settings-pane"))
             }
@@ -145,7 +183,7 @@ class SavedCourseShellWorkflowTest {
         robot.openDrawer(scenario)
         robot.click(robot.text(R.string.course_learning))
         robot.awaitDrawerClosed(scenario)
-        robot.waitFor(robot.text(R.string.course_library))
+        robot.waitFor(robot.text(R.string.course_learning))
     }
 
     internal companion object {

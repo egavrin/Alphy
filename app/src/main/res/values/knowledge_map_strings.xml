@@ -7,7 +7,7 @@
     <string name="map_here">Ты здесь!</string>
     <string name="map_here_chip">Ты здесь</string>
     <string name="map_all_done">Здесь всё пройдено</string>
-    <string name="map_back">Назад на стол</string>
+    <string name="map_back">Назад</string>
     <string name="map_stars" translatable="false">★ %1$d</string>
     <string name="map_new">новое</string>
     <string name="map_fog_clouds">Дальше — за облаками</string>

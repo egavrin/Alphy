@@ -206,7 +206,7 @@ class DesktopWorkflowTest {
             robot.awaitDrawerClosed(scenario)
             robot.reveal(robot.text(R.string.access))
             robot.click(robot.text(R.string.access))
-            robot.waitFor(robot.text(R.string.access_intro))
+            robot.waitFor(robot.text(R.string.access_microphone))
             robot.reveal(robot.text(R.string.access_calendar), forward = null)
             robot.diagnostics.capture("permissions-in-settings")
         }

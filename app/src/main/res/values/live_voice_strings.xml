@@ -22,7 +22,7 @@
     <string name="voice_mode_voice_female">Женский</string>
     <string name="voice_mode_voice_male">Мужской</string>
     <!-- The engine on the phone (split voice design, E2, E14, E16, E11). -->
-    <string name="live_voice_waiting_name">Скажи «Альфи»</string>
+    <string name="live_voice_waiting_name">Скажите «Альфи»</string>
     <string name="live_voice_tap_stop">Остановить ответ</string>
     <string name="live_voice_phone_failed">Голосовой режим на телефоне не запустился. Начните заново.</string>
     <string name="live_voice_idle_end">Голосовой режим завершён: долго не было речи</string>
@@ -77,12 +77,12 @@
     <!-- A fixed text: the server message of an error event can echo part of the key (spec 5.3.6). -->
     <string name="live_voice_failed">OpenAI: ошибка голосового режима. Начните заново.</string>
     <!-- The fixed text of a failed request on the stage, by its error group, with what the person can say next (plan "one scene", decision 22). -->
-    <string name="stage_error_search">Поиск не дал ответа. Скажи «попробуй ещё раз» или спроси по-другому.</string>
-    <string name="stage_error_image">Картинка не получилась. Проверь картинки в настройках «Сервис ИИ» или спроси без картинки.</string>
-    <string name="stage_error_no_answer">Сервис ИИ не ответил. Скажи «попробуй ещё раз».</string>
-    <string name="stage_error_too_big">Это не помещается на один экран. Скажи короче, одной фразой.</string>
-    <string name="stage_error_other">Не получилось. Скажи «попробуй ещё раз» или спроси по-другому.</string>
-    <string name="stage_error_key">Нужна настройка сервиса ИИ. Нажми «Открыть настройки».</string>
+    <string name="stage_error_search">Поиск не дал ответа. Скажите «попробуй ещё раз» или спросите по-другому.</string>
+    <string name="stage_error_image">Картинка не получилась. Проверьте картинки в настройках «Сервис ИИ» или спросите без картинки.</string>
+    <string name="stage_error_no_answer">Сервис ИИ не ответил. Скажите «попробуй ещё раз».</string>
+    <string name="stage_error_too_big">Это не помещается на один экран. Скажите короче, одной фразой.</string>
+    <string name="stage_error_other">Не получилось. Скажите «попробуй ещё раз» или спросите по-другому.</string>
+    <string name="stage_error_key">Нужна настройка сервиса ИИ. Нажмите «Открыть настройки».</string>
     <!-- The label of a turn that the voice answered alone (plan "one scene", decision 20). -->
     <string name="chat_spoken_label">Сказано голосом</string>
     <!-- The work card of the stage while a hand-off searches or builds a screen, with its subject (plan "one scene", decision 21). -->

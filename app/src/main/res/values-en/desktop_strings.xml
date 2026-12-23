@@ -3,13 +3,13 @@
     <string name="desktop_grid_title">Pinned</string>
     <string name="desktop_edit">Edit</string>
     <string name="desktop_done">Done</string>
-    <string name="desktop_empty">Pin an app, lesson or automation to keep it here.</string>
+    <string name="desktop_empty">Pin a mini-app, lesson or automation to keep it here.</string>
     <string name="desktop_example_list">Make a shopping list</string>
     <string name="desktop_example_habits">Make a habit tracker</string>
     <string name="desktop_example_timer">Make a cooking timer</string>
     <string name="desktop_open_library">Open library</string>
     <string name="desktop_open_tile">Open “%1$s”</string>
-    <string name="desktop_remove_tile">Remove “%1$s” from workspace</string>
+    <string name="desktop_remove_tile">Remove “%1$s” from Workspace</string>
     <string name="desktop_move_earlier">Move “%1$s” closer to the start</string>
     <string name="desktop_move_later">Move “%1$s” closer to the end</string>
     <string name="desktop_layout_failed">Could not save or read the tile order. Your saved data is available.</string>

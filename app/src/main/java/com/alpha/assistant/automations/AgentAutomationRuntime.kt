@@ -47,7 +47,7 @@ internal object AgentAutomationRuntime {
         val consent = SecureKeyStore(context).consentIdentity()
         return when {
             consent == null -> "Сохраните ключ сервиса ИИ и подтвердите доступ."
-            requireApprovedConsent && store.state(consentKey(rule.id)) != consent -> "Ключ сервиса ИИ изменился. Проверьте и включите сценарий заново."
+            requireApprovedConsent && store.state(consentKey(rule.id)) != consent -> "Ключ сервиса ИИ изменился. Проверьте и включите автоматизацию заново."
             !notificationAllowed(context) -> "Разрешите уведомления Alphy в настройках Android."
             !ShellStore(context).use { it.hasConversation(agent.conversationId) } -> "Чат для доставки удалён."
             else -> null
@@ -106,9 +106,9 @@ internal object AgentAutomationRuntime {
     }
 
     private fun authorityFailure(context: Context, store: AutomationStore, occurrence: AgentOccurrence, now: Long): String? {
-        val rule = store.rule(occurrence.run.ruleId) ?: return "Сценарий удалён."
+        val rule = store.rule(occurrence.run.ruleId) ?: return "Автоматизация удалена."
         if (!store.active(rule.id, occurrence.run.revision) || store.approvalToken(rule.id).orEmpty() != occurrence.approval)
-            return "Сценарий остановлен или изменён."
+            return "Автоматизация остановлена или изменена."
         if (rule.definition.zone() != occurrence.zone || (now < occurrence.target && rule.nextAt != occurrence.target))
             return "Время запуска изменилось."
         if (store.state(consentKey(rule.id)) != occurrence.credential) return "Доступ к сервису ИИ изменился."
@@ -294,7 +294,7 @@ internal object AgentAutomationRuntime {
 
     private fun postNotification(context: Context, name: String, chat: String, occurrence: String) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Инструменты Alphy", NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.res_action_notifications), NotificationManager.IMPORTANCE_DEFAULT))
         val uri = Uri.Builder().scheme("alpha").authority("automation-chat").appendPath(chat).build()
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
             .setData(uri).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

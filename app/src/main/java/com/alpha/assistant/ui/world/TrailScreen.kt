@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -67,10 +70,13 @@ import androidx.compose.ui.unit.sp
 import com.alpha.assistant.R
 import com.alpha.assistant.store.ContentStoreClient
 import com.alpha.assistant.store.Subject
+import com.alpha.assistant.ui.AlphaButton
+import com.alpha.assistant.ui.AlphaCard
 import com.alpha.assistant.ui.AlphaIcon
 import com.alpha.assistant.ui.AlphaStyle
 import com.alpha.assistant.ui.Glyph
 import com.alpha.assistant.ui.MapArt
+import com.alpha.assistant.ui.RussianHyphenation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -90,7 +96,7 @@ import kotlinx.coroutines.withContext
             when {
                 land == null || trail == null -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (state.failed) Text(stringResource(R.string.map_no_store), color = colors.onSurface, style = AlphaStyle.heading)
+                    if (state.failed) NoStore(enabled = true) { state.topic?.let(state::open) }
                     else { CircularProgressIndicator(); Text(stringResource(R.string.map_wait), color = colors.onSurfaceVariant) }
                 }
                 else -> TrailMap(trail, land.area, state, client) { chosen = it }
@@ -181,10 +187,12 @@ import kotlinx.coroutines.withContext
 /** The roads: each stop is joined to the stop its road comes from; a side road leaves its stop upward, then turns out. The done part has its own color. */
 @Composable private fun Roads(trail: Trail, scenery: Scenery, x: (Int) -> Dp, y: (Float) -> Dp) {
     val byId = trail.stops.associateBy { it.subject.id }
+    // The done part has no gap below «Ты здесь!» at a stop with no lesson.
+    val passed = generateSequence(trail.here) { byId[it]?.from }.toSet()
     Canvas(Modifier.fillMaxSize()) {
         for (done in listOf(false, true)) for (stop in trail.stops) {
             val from = byId[stop.from ?: continue] ?: continue
-            if (done && !(stop.state == StopState.Got || stop.subject.id == trail.here)) continue
+            if (done && !(stop.state == StopState.Got || stop.subject.id in passed)) continue
             val a = Offset(x(from.column).toPx(), y(from.row).toPx())
             val b = Offset(x(stop.column).toPx(), y(stop.row).toPx())
             val side = a.x != b.x
@@ -202,19 +210,21 @@ import kotlinx.coroutines.withContext
     val pop = remember(stop.subject.id) { Animatable(1f) }
     LaunchedEffect(moved, stop.state, here) { if (moved) { pop.snapTo(.6f); pop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)) } }
     val colors = MaterialTheme.colorScheme
-    val ring = when (stop.state) { StopState.Got -> MapArt.completedRing; StopState.Open -> MapArt.gold; StopState.Shut -> MapArt.lockedRing }
+    // A stop with no lesson has no gold ring, and no lock because nothing is to do before it.
+    val quiet = stop.state == StopState.Shut || stop.state == StopState.Open && !stop.subject.ready
+    val ring = when { stop.state == StopState.Got -> MapArt.completedRing; quiet -> MapArt.lockedRing; else -> MapArt.gold }
     Box(modifier.width(PLATE_WIDTH).testTag("stop:${stop.subject.id}")) {
         Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = press), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Box(Modifier.size(size).scale(pop.value)) {
                 StopCircle(stop.subject.picture, client, scenery.sign, size, ring, if (stop.column == 0 || here) 6.dp else 5.dp,
-                    if (stop.state == StopState.Shut) MapArt.lockedFill else MapArt.white, if (stop.state == StopState.Shut) .45f else 1f)
+                    if (quiet) MapArt.lockedFill else MapArt.white, if (quiet) .45f else 1f)
                 if (stop.state != StopState.Open) Badge(stop.state, Modifier.align(Alignment.TopEnd).offset(8.dp, (-8).dp))
             }
             Text(stop.subject.name, Modifier.testTag("plate:${stop.subject.id}").background(
-                if (stop.state == StopState.Shut) colors.surfaceVariant else colors.surfaceContainer, AlphaStyle.block).padding(horizontal = 8.dp, vertical = 3.dp),
-                color = if (stop.state == StopState.Shut) colors.onSurfaceVariant else colors.onSurface, fontSize = (if (stop.column == 0) PLATE else PLATE - 1).sp,
-                lineHeight = ((if (stop.column == 0) PLATE else PLATE - 1) * 1.2f).sp, fontWeight = if (stop.state == StopState.Shut) FontWeight.Normal else FontWeight.SemiBold,
+                if (quiet) colors.surfaceVariant else colors.surfaceContainer, AlphaStyle.block).padding(horizontal = 8.dp, vertical = 3.dp),
+                color = if (quiet) colors.onSurfaceVariant else colors.onSurface, fontSize = (if (stop.column == 0) PLATE else PLATE - 1).sp,
+                lineHeight = ((if (stop.column == 0) PLATE else PLATE - 1) * 1.2f).sp, fontWeight = if (quiet) FontWeight.Normal else FontWeight.SemiBold,
                 textAlign = TextAlign.Center, maxLines = plateLines(), overflow = TextOverflow.Ellipsis)
         }
         if (here) Tag(R.string.map_here, Modifier.align(Alignment.TopCenter).offset(y = -hereRise()).testTag("here-label"))
@@ -268,38 +278,46 @@ private const val PLATE = 12.5f
     TrailScreen(model.world, model.mapClient(), back, start = { pressed = true; model.startLandLesson(it); voiceStart() }, message)
 }
 
+/** «Нет связи с хранилищем» with a retry, on the trail and in Workspace. */
+@Composable internal fun NoStore(enabled: Boolean, retry: () -> Unit) = AlphaCard(Modifier.fillMaxWidth()) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.map_no_store), color = MaterialTheme.colorScheme.onSurface, style = AlphaStyle.heading)
+        AlphaButton(retry, Modifier.heightIn(min = 48.dp), outlined = true, enabled = enabled) { Text(stringResource(R.string.retry)) }
+    }
+}
+
 /**
- * The card «Продолжить» of the row "now" of «Мой стол» (knowledge map plan, job 1, R14): a small landscape with the stop of «Ты здесь!», the name
- * of the last land with the count of its stars, and the name of that stop. With no last land it says «Начать путешествие». A press opens the trail.
+ * The card «Продолжить» of the row "now" of Workspace (knowledge map plan, job 1, R14): a small landscape with the stop of «Ты здесь!», the name
+ * of the land with the count of its stars, and the name of that stop. With no last land it says «Начать путешествие». A press opens the trail.
  */
-@Composable internal fun ContinueCard(state: MapState, client: ContentStoreClient?) {
-    // The files of my map are read again only when the map changed.
-    val last = remember(state.version, state.stars) { state.last() }
-    val here = last?.second?.let { trail -> trail.stops.find { it.subject.id == trail.here } }
+@Composable internal fun ContinueCard(offer: MapState.Offer, state: MapState, client: ContentStoreClient?) {
+    val (land, trail) = offer.land to offer.trail
+    val next = trail.next
     val title = when {
-        last == null -> stringResource(R.string.map_start)
-        here == null -> stringResource(R.string.map_all_done)
-        else -> here.subject.name
+        !offer.last -> stringResource(R.string.map_start)
+        next == null -> stringResource(R.string.map_all_done)
+        else -> next.subject.name
     }
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().heightIn(min = 84.dp).clip(AlphaStyle.card).background(colors.surfaceContainer)
-        .border(1.dp, colors.outlineVariant, AlphaStyle.card).clickable(role = Role.Button) { last?.let { state.open(it.first.id) } ?: state.continueJourney() }
-        .testTag("map-card"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.width(92.dp).heightIn(min = 84.dp), contentAlignment = Alignment.Center) {
-            Landscape(last?.first?.area.orEmpty(), Modifier.matchParentSize())
-            StopCircle(here?.subject?.picture, client, if (last != null && here == null) "★" else sceneryOf(last?.first?.area.orEmpty()).sign, 58.dp,
-                MapArt.gold, 5.dp)
-        }
-        Column(Modifier.weight(1f).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            last?.let { (land, trail) ->
-                Text(stringResource(R.string.map_card_land, land.name, trail.stops.count { it.state == StopState.Got }), color = colors.onSurfaceVariant,
-                    style = AlphaStyle.small)
+    Box(Modifier.fillMaxWidth().heightIn(min = 84.dp).clip(AlphaStyle.card).background(colors.surfaceContainer)
+        .border(1.dp, colors.outlineVariant, AlphaStyle.card).clickable(role = Role.Button) { state.open(land.id) }
+        .testTag("map-card"), contentAlignment = Alignment.CenterStart) {
+        // The text sets the height of the card, and the picture fills it.
+        Box(Modifier.matchParentSize()) {
+            Box(Modifier.width(92.dp).fillMaxHeight().clipToBounds(), contentAlignment = Alignment.Center) {
+                Landscape(land.area, Modifier.matchParentSize())
+                StopCircle(next?.subject?.picture, client, if (next == null) "★" else sceneryOf(land.area).sign, 58.dp, MapArt.gold, 5.dp)
             }
-            Text(title, color = colors.onSurface, style = AlphaStyle.heading)
-            // The button sits under the title, so a long name keeps the width of the card at 360 dp.
-            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (here != null) Tag(R.string.map_here_chip)
-                if (last != null) Text(stringResource(R.string.map_continue), Modifier.background(colors.primary, AlphaStyle.pill)
+        }
+        Column(Modifier.padding(start = 104.dp, top = 10.dp, bottom = 10.dp, end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (offer.last) Text(stringResource(R.string.map_card_land, land.name, trail.stops.count { it.state == StopState.Got }), color = colors.onSurfaceVariant,
+                style = AlphaStyle.small)
+            Text(title, color = colors.onSurface, style = AlphaStyle.heading.merge(RussianHyphenation))
+            // The button sits under the title, and under the tag at a large font, so each word stays on one line.
+            if (offer.last) FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically) {
+                if (next != null) Tag(R.string.map_here_chip)
+                Text(stringResource(R.string.map_continue), Modifier.background(colors.primary, AlphaStyle.pill)
                     .padding(horizontal = 12.dp, vertical = 6.dp), color = colors.onPrimary, style = AlphaStyle.label)
             }
         }

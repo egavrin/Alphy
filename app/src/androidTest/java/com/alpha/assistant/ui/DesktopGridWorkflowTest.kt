@@ -210,7 +210,7 @@ class DesktopGridWorkflowTest {
             robot.click(robot.text(R.string.res_workspace))
             click(R.string.desktop_open_library)
             placeFromLibrary("water", "Water counter")
-            click(R.string.res_saved_apps)
+            click(R.string.mini_apps)
             placeFromLibrary("steps", "Steps counter")
 
             click(R.string.desktop_open_tile, "Water counter")
@@ -272,7 +272,7 @@ class DesktopGridWorkflowTest {
             click(R.string.tool_options)
             click(R.string.tool_chat)
             click(R.string.res_workspace)
-            click(R.string.res_saved_apps)
+            click(R.string.mini_apps)
             click("Water counter")
             reveal("Glasses: 2")
             click(R.string.tool_options)
@@ -426,7 +426,7 @@ class DesktopGridWorkflowTest {
             robot.click(robot.text(R.string.res_workspace))
             robot.click(placeAutomation(rule))
             assertReviewRequired(rule)
-            assertTrue(checkNotNull(automation(rule.id)).attention.contains("Целевой инструмент"))
+            assertTrue(checkNotNull(automation(rule.id)).attention.contains("Целевое мини-приложение"))
         }
         assertEquals(0, fixture.provider.calls)
     }

@@ -8,7 +8,7 @@
     <string name="tool_export_share">Поделиться файлом</string>
     <string name="tool_export_failed">Не удалось подготовить файл мини-приложения.</string>
     <string name="tool_manual_edit">Редактировать вручную</string>
-    <string name="tool_manual_edit_notice">Измените описание JSON. При сохранении Alphy проверит данные и приостановит связанные сценарии.</string>
+    <string name="tool_manual_edit_notice">Измените описание JSON. При сохранении Alphy проверит данные и приостановит связанные автоматизации.</string>
     <string name="tool_manual_edit_definition">Описание мини-приложения (JSON)</string>
     <string name="tool_manual_edit_save">Проверить и сохранить</string>
     <string name="tool_manual_edit_size">Описание превышает допустимый размер (%1$d КиБ).</string>

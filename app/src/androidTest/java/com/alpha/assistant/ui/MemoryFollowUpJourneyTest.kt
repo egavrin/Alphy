@@ -77,6 +77,7 @@ class MemoryFollowUpJourneyTest {
             robot.back()
             tap(R.string.vault_options)
             tap(R.string.vault_preferences)
+            robot.waitFor(robot.text(R.string.suggest_title))
             tap(R.string.vault_followups)
             robot.waitUntil { page.followUpsEnabled }
             robot.back()

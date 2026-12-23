@@ -79,6 +79,15 @@ class MemoryStore(context: Context, internal val name: String = "alpha-memory.db
         }
     }
 
+    /**
+     * The one order of locks: the plan of [MemoryJobs], the plan of [AgentJobs], the switch of the goals, and then the store. Each plan reads the
+     * store, so a plan that starts inside a store call can wait for a thread that waits for the store.
+     */
+    internal fun <T> beforeStore(lock: Any, action: () -> T): T {
+        check(Thread.holdsLock(lock) || !Thread.holdsLock(lifecycleLock)) { "A plan or the switch starts inside a store call." }
+        return synchronized(lock, action)
+    }
+
     private fun checkOpen() { check(!closeRequested) { "The memory store is closed." } }
 
     internal fun <T> read(action: VaultSession.() -> T): T {

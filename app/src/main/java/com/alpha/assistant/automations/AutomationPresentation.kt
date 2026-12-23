@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
 import com.alpha.assistant.ui.AlphaIcon
 import com.alpha.assistant.ui.Glyph
+import com.alpha.assistant.ui.RussianHyphenation
 import com.alpha.assistant.ui.GlyphButton
 import java.time.Instant
 import java.time.LocalDate
@@ -136,7 +137,7 @@ private val automationTimeFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.R
                             ) {
                                 Text(rule.definition.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                AutomationStatus(rule.enabled)
+                                AutomationStatus(rule)
                             }
                             Text(
                                 if (next == null) automationTriggerSummary(rule.definition)
@@ -182,18 +183,24 @@ private val automationTimeFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.R
 
 @Composable internal fun AutomationHeading(title: String, back: (() -> Unit)?, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (back != null) GlyphButton(Glyph.Back, stringResource(R.string.automation_back), back)
+        if (back != null) GlyphButton(Glyph.Back, stringResource(R.string.automation_back), onClick = back)
         Text(title, Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() },
             style = MaterialTheme.typography.headlineSmall)
     }
 }
 
-@Composable internal fun AutomationStatus(enabled: Boolean) {
+/** A version that the person did not approve yet is a draft, also before its first save ([rule] is null). */
+@Composable internal fun AutomationStatus(rule: AutomationRule?) {
+    val enabled = rule?.enabled == true
     val tone = AlphaStyle.colors(isSystemInDarkTheme()).let { if (enabled) it.success else it.warning }
     val fill = tone.soft
     val text = tone.onSoft
     Text(
-        stringResource(if (enabled) R.string.automation_enabled else R.string.automation_paused),
+        stringResource(when {
+            enabled -> R.string.automation_enabled
+            rule != null && rule.approvedRevision == rule.revision -> R.string.automation_paused
+            else -> R.string.automation_draft
+        }),
         Modifier.background(fill, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
         color = text, style = MaterialTheme.typography.labelMedium,
     )
@@ -213,8 +220,8 @@ private val automationTimeFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.R
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AlphaIcon(glyph, Modifier.size(19.dp))
-        Text(label, Modifier.weight(0.42f), style = MaterialTheme.typography.titleSmall)
-        Text(value, Modifier.weight(0.58f), style = MaterialTheme.typography.bodyMedium,
+        Text(label, Modifier.weight(0.42f), style = MaterialTheme.typography.titleSmall.merge(RussianHyphenation))
+        Text(value, Modifier.weight(0.58f), style = MaterialTheme.typography.bodyMedium.merge(RussianHyphenation),
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
     }
     HorizontalDivider()
@@ -223,8 +230,8 @@ private val automationTimeFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.R
 internal val AutomationEditorSection.glyph: Glyph
     get() = when (this) {
         AutomationEditorSection.WHEN -> Glyph.Calendar
-        AutomationEditorSection.IF -> Glyph.Filter
         AutomationEditorSection.ACTIONS -> Glyph.Bolt
+        AutomationEditorSection.IF -> Glyph.Filter
     }
 
 @Composable internal fun AutomationError(error: String, modifier: Modifier = Modifier) {
@@ -260,7 +267,7 @@ internal val AutomationEditorSection.glyph: Glyph
         item {
             AutomationHeading(rule.definition.name, back)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                AutomationStatus(rule.enabled)
+                AutomationStatus(rule)
                 Text(stringResource(R.string.automation_revision, rule.revision), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium)
             }
@@ -277,7 +284,7 @@ internal val AutomationEditorSection.glyph: Glyph
                 AutomationSummaryRow(section.glyph, stringResource(section.title), summary, { edit(section) }, enabled = !busy)
             }
             val next = rule.nextAt?.takeIf { rule.enabled }
-            val last = history.firstOrNull()
+            val last = history.firstOrNull { it.started && it.status !in setOf("missed", "skipped") }
             if (next != null || last != null) {
                 Spacer(Modifier.height(12.dp))
                 HorizontalDivider()
@@ -368,7 +375,7 @@ internal val AutomationEditorSection.glyph: Glyph
     val (glyph, tint) = when (run.status) {
         "succeeded", "launched" -> Glyph.Check to AlphaStyle.colors(isSystemInDarkTheme()).success.ink
         "dryRun" -> Glyph.Flask to colors.primary
-        "cancelled", "skipped", "missed", "awaitingUser" -> Glyph.Clock to colors.onSurfaceVariant
+        "pending", "preparing", "ready", "cancelled", "skipped", "missed", "awaitingUser" -> Glyph.Clock to colors.onSurfaceVariant
         else -> Glyph.Close to colors.error
     }
     Row(

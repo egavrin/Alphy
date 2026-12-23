@@ -23,10 +23,9 @@ internal data class MemoryDraft(
     val condition: String = seed.commitment?.condition.orEmpty(),
     val steps: String = seed.steps.joinToString("\n") { it.label },
     val review: Boolean = seed.disclosure != Disclosure.LOCAL_ONLY,
-    val cloudChoice: CloudChoice? = null,
     val acceptExtract: Boolean = false,
 ) {
-    val hasChanges get() = cloudChoice != null || text != original?.text.orEmpty() || file != original?.attachment ||
+    val hasChanges get() = text != original?.text.orEmpty() || file != original?.attachment ||
         area != seed.area || type != seed.type || entityId != seed.entityId || subject != seed.subject || amount != seed.value?.amount.orEmpty() ||
         seed.value != null && unit != seed.value.unit || observed != seed.observedAt || due != seed.commitment?.dueAt ||
         validUntil != seed.validUntil || owner != seed.commitment?.owner?.takeUnless { it == SELF }.orEmpty() ||
@@ -38,7 +37,7 @@ internal data class MemoryDraft(
 
     fun asType(area: MemoryArea, type: RecordType): MemoryDraft {
         val usesValue = type == RecordType.OBSERVATION || type in MemoryDetails.monetary || type == RecordType.ASSESSMENT
-        return copy(area = area, type = type, review = false, cloudChoice = cloudChoice.takeIf { this.area == area },
+        return copy(area = area, type = type, review = false,
             entityId = entityId.takeIf { this.area == area && (this.type == type ||
                 this.type != area.entityType && type != area.entityType) }, amount = if (usesValue && this.type == type) amount else "",
             unit = when {

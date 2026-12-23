@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="course_library">Курсы</string>
     <string name="course_new">Новый курс</string>
     <string name="course_creation_unavailable">Создание курса сейчас недоступно.</string>
     <string name="course_entry_unavailable">Не удалось открыть выбранный курс.</string>
-    <string name="course_empty">Сохранённых курсов пока нет.</string>
+    <string name="course_empty">Уроков пока нет. Напишите в чате, чему хотите научиться.</string>
     <string name="course_load_failed">Не удалось загрузить сохранённые данные курса.</string>
     <string name="course_save_failed">Не удалось сохранить. Попробуйте ещё раз.</string>
     <string name="course_reload">Обновить</string>
     <string name="course_reloaded">Состояние курса изменилось. Открыта сохранённая позиция.</string>
-    <string name="course_exit">Выйти из курсов</string>
-    <string name="course_back_to_library">К списку курсов</string>
+    <string name="course_exit">Назад</string>
+    <string name="course_back_to_library">К урокам</string>
     <string name="course_back_to_outline">К плану курса</string>
     <string name="course_outline">План курса</string>
+    <string name="course_options">Действия курса «%1$s»</string>
     <string name="course_open">Открыть курс</string>
     <string name="course_resume">Продолжить</string>
     <string name="course_view_completion">Посмотреть результат</string>

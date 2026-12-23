@@ -129,10 +129,6 @@
     <string name="goalwork_old_note">Alphy can prepare results for this goal by itself.</string>
     <string name="goalwork_duplicate">Another goal already uses this lesson.</string>
     <string name="goalwork_learned">You already completed this lesson on the map. Finish the goal or start a new one.</string>
-    <string name="cloud_prepare">Prepare without asking</string>
-    <string name="cloud_prepare_hint">Alphy prepares results for the goals of this area by itself and sends the necessary records to %1$s, also while the app is closed.</string>
-    <string name="cloud_short_prepare">Prepares without asking · %1$s</string>
-    <string name="cloud_runs">Background requests</string>
     <string name="cloud_runs_none">Alphy has sent nothing in the background yet.</string>
     <string name="run_sent">Sent, no answer yet</string>
     <string name="run_none">No new result</string>

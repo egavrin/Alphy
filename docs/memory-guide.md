@@ -4,7 +4,7 @@ Open **Memory** in the bottom bar or the side rail. The seven areas stay empty u
 
 ## Remember a detail from chat
 
-Open **Memory → ⋯ → Remember from chat**. All seven areas start in **Suggest**. You can turn on **Automatic** for Learning while keeping **Suggest** for Work and **Manual** for Health. You can also enable either model separately. Use **Try on device** for a private test without an account. See [Remember from chat](remember-from-chat.md) for examples, correction and undo.
+Open **Memory → ⋯ → Memory settings → Remember from chat**. All seven areas start in **Suggest**. One choice sets **Suggest** or **Save at once** for all areas, and each area has its own switch. **For developers** in the same settings has a private test without an account. See [Remember from chat](remember-from-chat.md) for examples, correction and undo.
 
 ## Save something now
 
@@ -56,13 +56,13 @@ Open an area and choose **Save a view**. Describe the view in English or Russian
 
 Private capture, local recall, views and follow-ups need no provider. A source may be on a cloud-backed file provider you selected. The local app cannot control that provider or a third-party keyboard.
 
-New records start on this device. **Memory → ⋯ → Cloud memory** sets the default for an area, including future typed records. Open a note and choose **Cloud access** to make an exception. **Use area setting** removes that exception.
+New records start on this device. Tap the status line under the title of Memory to open **AI access to memory**. One switch opens all seven areas, and each area has its own switch. Open a note and choose **⋯ → Do not show to AI** to keep it private.
 
-- **Only on device** keeps matching records out of cloud chat. Choosing it for an area revokes sharing exceptions in that area.
-- **Ask every time** shows matching excerpts and the service before sending any saved text. A request from the model follows your initial chat question. Clear any unwanted checkboxes. Choose **Send once** or **Cancel**.
-- **Allow personalized answers** lets the named service receive relevant excerpts without another prompt. A replacement credential pauses the automatic rule. Review the record and service before you enable it again.
+- A closed area keeps its records out of cloud chat. Closing it revokes sharing exceptions in that area.
+- **Ask each time** shows matching excerpts and the service before sending any saved text. A request from the model follows your initial chat question. Clear any unwanted checkboxes. Choose **Send once** or **Cancel**.
+- **Use in answers** lets the named service receive relevant excerpts without another prompt. A replacement credential pauses the automatic rule. Review the record and service before you enable it again.
 
-The label above the chat input shows which service can use Memory. **Pause** starts **Chat without Memory**. **Resume** uses the saved choices again. To revoke access permanently, set the record or area to **Only on device**. To revoke all automatic and manual cloud access at once, choose **Turn off cloud memory** and confirm **Turn off for all areas**. This also works while paused and keeps your notes.
+The label above the chat input shows which service can use Memory. **Pause** starts **Chat without Memory**. **Resume** uses the saved choices again. To revoke all automatic and manual cloud access at once, turn off the main switch of **AI access to memory**. This also works while paused and keeps your notes.
 
 For a manual preview, type a question in Assistant, open the attachment menu and choose **Review Memory for this reply**. Check the records and service before choosing **Send once**. Previously approved Me notes retain this manual option until you change their settings. A service can keep information it has received. See [Cloud memory](cloud-memory.md) for examples and exclusions.
 

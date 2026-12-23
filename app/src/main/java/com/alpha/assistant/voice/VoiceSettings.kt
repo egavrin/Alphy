@@ -30,9 +30,9 @@ internal class VoiceSettings(context: Context, name: String = STORE) {
     var liveVoice: LiveVoice
         get() = LiveVoice.entries.firstOrNull { it.name == prefs.getString("live_voice", null) } ?: LiveVoice.FEMALE
         set(value) { prefs.edit().putString("live_voice", value.name).apply() }
-    /** «Кто слушает». A child of 7 to 10 by default (the owner's decision of 2026-12-02). The next start of the voice mode takes it. */
+    /** «Кто слушает». An adult by default. The next start of the voice mode takes it. */
     var listener: Listener
-        get() = Listener.entries.firstOrNull { it.name == prefs.getString("listener", null) } ?: Listener.CHILD_7_10
+        get() = Listener.entries.firstOrNull { it.name == prefs.getString("listener", null) } ?: Listener.ADULT
         set(value) { prefs.edit().putString("listener", value.name).apply() }
     /** «Голосовой режим». The engine on the phone by default (the owner's decision of 2026-12-03). The next start of the voice mode takes it. */
     var engine: VoiceEngineKind

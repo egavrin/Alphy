@@ -108,7 +108,10 @@ internal class ContentStoreClient(private val base: String, private val cache: F
         // One more try after a connection failure: a kept connection that the store or the path closed ends a call with
         // "unexpected end of stream" (seen on a phone on 2026-12-08). The calls of the store only read.
         try { once(client, request, limit) } catch (failure: StoreFailure) { throw failure } catch (cancel: CancellationException) { throw cancel }
-        catch (failure: IOException) { android.util.Log.w("AlphyStore", "call again after ${failure.javaClass.simpleName}: ${failure.message}"); once(client, request, limit) }
+        catch (failure: IOException) {
+            android.util.Log.w("AlphyStore", "call again after ${failure.javaClass.simpleName}: ${failure.message}")
+            try { once(client, request, limit) } catch (again: StoreFailure) { throw again } catch (_: IOException) { throw StoreFailure("network") }
+        }
 
     private suspend fun once(client: OkHttpClient, request: Request, limit: Int): Body = client.newCall(request).await().use { response ->
         if (response.code == 304 && request.header("If-None-Match") != null) return@use Body(null, response.header("ETag"))

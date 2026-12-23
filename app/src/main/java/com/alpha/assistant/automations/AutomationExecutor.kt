@@ -22,7 +22,7 @@ class AutomationExecutor(private val store: AutomationStore, private val chargin
         store.prune(now)
         val condition = rule.definition.conditionFailure(charging(),now)
         if(condition != null) return store.finish(claim,"skipped",condition)
-        if(dry && rule.approvedRevision != revision) return store.finish(claim,"dryRun","План без доступа к личным данным. Сначала одобри версию, затем проверь фактические изменения.",
+        if(dry && rule.approvedRevision != revision) return store.finish(claim,"dryRun","План без доступа к личным данным. Сначала одобрите версию, затем проверьте фактические изменения.",
             JSONArray(rule.definition.actions.map { it.json().put("status","succeeded").put("message","Только план").put("preview",true).put("data",org.json.JSONObject().put("preview",AutomationDataflow.describe(it))) }).toString())
         return runClaim(rule,claim,now,dry)
     }
@@ -40,7 +40,7 @@ class AutomationExecutor(private val store: AutomationStore, private val chargin
         fun stop(action: CapabilityRequest): AutomationRun? {
             if(oneTime!=null) return oneTime.authority.stopped()?.let {store.finish(claim,it.status,checkNotNull(it.message),results.toString())}
             if(!dry && !store.active(rule.id,rule.revision))
-                return store.finish(claim,"cancelled","Сценарий выключен или изменён. Остальные действия отменены.",results.toString())
+                return store.finish(claim,"cancelled","Автоматизация выключена или изменена. Остальные действия отменены.",results.toString())
             val denied=accessFailure(rule,action) ?: return null
             if(!dry) store.attention(rule.id,rule.revision,denied)
             return store.finish(claim,"revoked",denied,results.toString())
@@ -70,7 +70,7 @@ class AutomationExecutor(private val store: AutomationStore, private val chargin
                     throw cancel
                 }
                 catch(stopped: AutomationOneTime.Stopped) { CapabilityResult(stopped.status,checkNotNull(stopped.message)) }
-                catch(_: SecurityException) { CapabilityResult("denied","Android отозвал доступ. Проверь разрешения.") }
+                catch(_: SecurityException) { CapabilityResult("denied","Android отозвал доступ. Проверьте разрешения.") }
                 catch(_: Exception) { if(dry) CapabilityResult("failed","Не удалось рассчитать изменения. Данные не изменены.") else unknown }
                 if(!dry) store.effect(claim.id,action.id,result.json().put("attempts",attempts).toString())
                 if(result.status !in setOf("unavailable","failed")) break

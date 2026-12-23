@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -71,18 +72,16 @@ import com.alpha.assistant.data.Conversation
     title: String?,
     onMenu: () -> Unit,
     onNewChat: (() -> Unit)?,
-    privacy: (() -> Unit)? = null,
+    /** The Assistant is a tab, so it has the button of the other tabs. */
+    tab: Boolean,
 ) {
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (privacy == null) GlyphButton(Glyph.Menu, stringResource(R.string.menu), onMenu)
+        if (!tab) GlyphButton(Glyph.Menu, stringResource(R.string.menu), onClick = onMenu)
         if (title == null) Spacer(Modifier.weight(1f))
         else Text(title, Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (onNewChat != null) GlyphButton(Glyph.NewChat, stringResource(R.string.new_chat), onNewChat)
-        if (privacy != null) {
-            GlyphButton(Glyph.Lock, stringResource(R.string.res_privacy), privacy)
-            ProfileMenuButton(onMenu)
-        }
+        if (onNewChat != null) GlyphButton(Glyph.NewChat, stringResource(R.string.new_chat), onClick = onNewChat)
+        if (tab) ProfileMenuButton(onMenu)
     }
 }
 
@@ -109,7 +108,9 @@ import com.alpha.assistant.data.Conversation
 }
 
 @Composable internal fun ShellDrawerSheet(drawerState: DrawerState, conversations: List<Conversation>, selectedId: String?,
-    destination: ShellDestination?, profileName: String, open: (ShellDestination) -> Unit, openChat: (String) -> Unit, newChat: () -> Unit) {
+    destination: ShellDestination?, profileName: String, open: (ShellDestination) -> Unit, openChat: (String) -> Unit, newChat: () -> Unit,
+    rename: (String, String) -> Unit, delete: (String) -> Unit) {
+    val actions = rememberChatActions()
     BoxWithConstraints {
         // Leave room for the scrim's tap target and accessibility action.
         val sheetWidth = (maxWidth * 0.75f).coerceIn(360.dp, 560.dp)
@@ -163,9 +164,13 @@ import com.alpha.assistant.data.Conversation
                         selected = selected,
                         onClick = { openChat(chat.id) },
                         modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-                        badge = if (selected) {
-                            { AlphaIcon(Glyph.Check, Modifier.size(18.dp), color = colors.primary) }
-                        } else null,
+                        badge = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (selected) AlphaIcon(Glyph.Check, Modifier.size(18.dp), color = colors.primary)
+                                // The badge slot ends 24 dp before the row, so the menu moves to the end of the row.
+                                Box(Modifier.offset(x = 16.dp)) { actions.Menu(chat) }
+                            }
+                        },
                         shape = AlphaStyle.block,
                         colors = itemColors,
                     )
@@ -175,6 +180,7 @@ import com.alpha.assistant.data.Conversation
             DrawerFooter(profileName, newChat) { open(ShellDestination.Settings) }
         }
     }
+    actions.Dialogs(conversations, rename, delete)
 }
 
 @Composable private fun DrawerFooter(profileName: String, newChat: () -> Unit, settings: () -> Unit) {
@@ -239,5 +245,5 @@ import com.alpha.assistant.data.Conversation
     }
 }
 
-@Composable internal fun GlyphButton(glyph: Glyph, label: String, onClick: () -> Unit) =
-    IconButton(onClick = onClick, modifier = Modifier.size(48.dp).semantics { contentDescription = label }) { AlphaIcon(glyph) }
+@Composable internal fun GlyphButton(glyph: Glyph, label: String, enabled: Boolean = true, onClick: () -> Unit) =
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp).semantics { contentDescription = label }, enabled = enabled) { AlphaIcon(glyph) }

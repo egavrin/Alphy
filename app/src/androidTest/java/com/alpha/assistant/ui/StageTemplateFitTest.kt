@@ -29,7 +29,7 @@ import kotlin.math.roundToInt
  * Gate 3 (Task 9): a template file at its text caps, also with each text inside the picture at 1.25 times its cap, fits the dialogue stage with no scroll. For each cap
  * file, the scripted template reply is the file and the voice path stores it. Then the stage has no vertical scroll, and the canvas, the
  * control, and each text, also the whole caption, are shown above the strip. Each file prints one JSON line with the file and the size
- * class. The controller runs the class at the phone and the fold size.
+ * class. The controller runs the class at the phone size, at 360 dp (`wm density 480` on a screen of 1080 px), and at the fold size.
  */
 class StageTemplateFitTest {
     private val robot = ShellRobot("stage-template-fit")
@@ -245,7 +245,7 @@ class StageTemplateFitTest {
             // Steps and a play control together at the caps (stage 7, fix list 1, F4).
             "steps-play-caps",
             // The longest walks of the telling plan of 2026-12-02 (T5): 8 steps of 90 characters for a small child, and 6 of 140 for an adult.
-            // Under the default listener each gets one repair call, which gives the same file, so the stored file is the reply.
+            // Under the default listener, an adult, a walk of another listener gets one repair call, which gives the same file, so the stored file is the reply.
             "steps8-caps", "steps-caps140")
         /** The forms of the data family (block 2 plan, stage 5). */
         val DATA_FORMS = setOf("compare", "table", "chart", "nodata")

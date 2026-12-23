@@ -748,10 +748,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
 
     /**
      * The knowledge map (knowledge map plan, job 1): my map in the files of the app, and the trail on the screen. The age of the child comes from
-     * «Кто слушает».
+     * «Кто слушает». An adult listener names no age of a child, and the store has no topics for 18, so the map then starts at 8.
      */
     internal val world = MapState(MyMap(File(application.filesDir, "${store.databaseName}-my-map")), ::storeClient, {
-        when (voice.settings.listener) { Listener.CHILD_4_6 -> 5; Listener.CHILD_7_10 -> 8; Listener.TEEN -> 13; Listener.ADULT -> 18 }
+        when (voice.settings.listener) { Listener.CHILD_4_6 -> 5; Listener.CHILD_7_10, Listener.ADULT -> 8; Listener.TEEN -> 13 }
     }, viewModelScope)
 
     /** The trail is on the screen: a land is open and no voice mode plays its lesson. */
@@ -1986,10 +1986,15 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             })
     }
     internal val agent get() = phoneAgent.value
-    internal data class ChatAutomationSetup(val conversationId: String, val definition: String)
+    internal data class ChatAutomationSetup(val conversationId: String, val messageId: String, val definition: String)
     internal var chatAutomationSetup by mutableStateOf<ChatAutomationSetup?>(null)
         private set
     internal fun dismissAutomationSetup() { chatAutomationSetup = null }
+    /** Opens the draft of the automation card of [message] again. */
+    internal fun openAutomationDraft(message: Message) {
+        chatAutomationSetup = ChatAutomationSetup(snapshot.selectedId ?: return, message.id, message.automationDraft ?: return)
+        if (liveVoice.active) endLiveVoice(text(R.string.live_voice_on_screen))
+    }
     internal fun automationChatTitle(id: String): String? = snapshot.conversations.find { it.id == id }?.title
 
     internal suspend fun testAutomation(definition: com.alpha.assistant.automations.AutomationDefinition, target: Long, session: CloudSession): JSONObject =
@@ -3437,17 +3442,17 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 }
                 completed.automationDraft?.let { json ->
                     val definition = com.alpha.assistant.automations.AutomationDefinition.parse(JSONObject(json))
-                    val canOpen = draftChat != null && answerFragment.isEmpty() && completed.provenance == MessageProvenance.CLEAN &&
-                        (definition.agent == null || definition.agent?.conversationId == conversationId) &&
-                        snapshot.selected?.takeIf { it.id == conversationId }?.messages?.lastOrNull { it.role == "user" }?.id == user.id
-                    if (canOpen) {
-                        chatAutomationSetup = ChatAutomationSetup(conversationId, definition.json)
+                    val valid = draftChat != null && answerFragment.isEmpty() && completed.provenance == MessageProvenance.CLEAN &&
+                        (definition.agent == null || definition.agent?.conversationId == conversationId)
+                    // The card in the chat keeps the draft, also when the person looks at another chat now.
+                    if (valid && snapshot.selected?.takeIf { it.id == conversationId }?.messages?.lastOrNull { it.role == "user" }?.id == user.id) {
+                        chatAutomationSetup = ChatAutomationSetup(conversationId, assistant.id, definition.json)
                         endLiveVoice(text(R.string.live_voice_on_screen))
                     }
-                    val notice = if (canOpen) R.string.chat_automation_setup else R.string.chat_automation_unavailable
+                    val notice = if (valid) R.string.chat_automation_setup else R.string.chat_automation_unavailable
                     updateMessage(request, assistant.id) {
                         it.copy(text = getApplication<Application>().getString(notice), status = "complete", error = "", errorCode = "",
-                            provenance = MessageProvenance.CLEAN)
+                            provenance = MessageProvenance.CLEAN, automationDraft = definition.json.takeIf { valid })
                     }
                     return@launch
                 }

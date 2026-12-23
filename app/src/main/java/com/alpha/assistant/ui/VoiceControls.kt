@@ -4,9 +4,7 @@ import android.Manifest
 import android.app.KeyguardManager
 import android.content.*
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.PowerManager
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -29,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.alpha.assistant.capabilities.appDetails
 import com.alpha.assistant.R
 import com.alpha.assistant.cloud.AiProvider
 import com.alpha.assistant.cloud.LiveVoice
@@ -149,7 +149,7 @@ import com.alpha.assistant.voice.PhoneVoice
     FlowRow {
         if (canPrompt) TextButton(onClick = retry) { Text(stringResource(R.string.voice_mic_allow)) }
         TextButton(onClick = {
-            runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }
+            runCatching { context.startActivity(appDetails(context)) }
                 .onFailure { voice.permissionDenied() }
         }) { Text(stringResource(R.string.voice_android_settings)) }
     }
@@ -205,25 +205,29 @@ internal fun VoiceSettingsScreen(model: ShellViewModel) {
     val female = stringResource(R.string.voice_mode_voice_female)
     val male = stringResource(R.string.voice_mode_voice_male)
     val sampleText = stringResource(R.string.voice_silero_sample_text)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.weight(1f)) {
-            SettingsChoice(R.string.voice_mode_voice, LiveVoice.entries, voice, { if (it.male) male else female }) {
-                settings.liveVoice = it
-                voice = it
+    @Composable fun Voices() = SettingsChoice(R.string.voice_mode_voice, LiveVoice.entries, voice, { if (it.male) male else female }) {
+        settings.liveVoice = it
+        voice = it
+    }
+    @Composable fun Listen(modifier: Modifier) = AlphaButton(onClick = {
+        playing = true; failed = false
+        scope.launch {
+            try {
+                if (model.phoneVoiceInUse == PhoneVoice.ELEVENLABS) failed = !model.playElevenSample(sampleText)
+                else sample = sileroSample(context, sampleText, voice.silero)
             }
+            catch (stop: CancellationException) { throw stop }
+            catch (_: Exception) { failed = true }
+            finally { playing = false }
         }
-        if (phone) AlphaButton(onClick = {
-            playing = true; failed = false
-            scope.launch {
-                try {
-                    if (model.phoneVoiceInUse == PhoneVoice.ELEVENLABS) failed = !model.playElevenSample(sampleText)
-                    else sample = sileroSample(context, sampleText, voice.silero)
-                }
-                catch (stop: CancellationException) { throw stop }
-                catch (_: Exception) { failed = true }
-                finally { playing = false }
-            }
-        }, Modifier.padding(top = 32.dp), enabled = !playing, outlined = true) { Text(stringResource(R.string.voice_silero_listen)) }
+    }, modifier, enabled = !playing, outlined = true) { Text(stringResource(R.string.voice_silero_listen)) }
+    // Beside the button, a large font has no room for a whole word.
+    if (LocalDensity.current.fontScale >= 1.3f) {
+        Voices()
+        if (phone) Listen(Modifier.fillMaxWidth())
+    } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.weight(1f)) { Voices() }
+        if (phone) Listen(Modifier.padding(top = 32.dp))
     }
     if (phone && playing) Text(stringResource(R.string.voice_silero_playing), Modifier.then(PoliteLiveRegion))
     if (phone && failed) Text(stringResource(if (model.phoneVoiceInUse == PhoneVoice.ELEVENLABS) R.string.phone_voice_eleven_failed
@@ -235,7 +239,7 @@ internal fun VoiceSettingsScreen(model: ShellViewModel) {
         val ways = listOf(R.string.voice_listen_name, R.string.voice_listen_always).map { stringResource(it) }
         SettingsChoice(R.string.voice_listen_way, ListenWay.entries, way, { ways[it.ordinal] }) { settings.listenWay = it; way = it }
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(model.appListeningOn, role = Role.Switch) { model.chooseAppListening(it) },
-            verticalAlignment = Alignment.CenterVertically) {
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.voice_app_listening), Modifier.weight(1f))
             Switch(model.appListeningOn, onCheckedChange = null)
         }

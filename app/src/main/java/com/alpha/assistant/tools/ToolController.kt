@@ -1420,7 +1420,7 @@ class ToolController internal constructor(private val app: Application, private 
         }
         if(store.primaryLibrary) {
             val shortcut=com.alpha.assistant.surfaces.ToolWidgets.shortcutId(tool.id,store.library.generation)
-            app.getSystemService(ShortcutManager::class.java).disableShortcuts(listOf(shortcut),"Инструмент в архиве. Восстанови его в Alpha.")
+            app.getSystemService(ShortcutManager::class.java).disableShortcuts(listOf(shortcut),"Инструмент в архиве. Восстановите его в Alphy.")
             com.alpha.assistant.automations.AutomationRuntime.refresh(app)
         }
         refresh()
@@ -1664,7 +1664,7 @@ class ToolController internal constructor(private val app: Application, private 
             networkAccessHost = networkAccess
             if(store.changes.value==change) previews.reconcile(previewRequest,pending)
             if(selectedId==selected) {dependentRules = dependencies; effects = actions}
-            if(selectedId != null && loaded.none { it.id == selectedId }) { error = "Этот инструмент недоступен. Выбери другой сохранённый инструмент."; errorCode = null }
+            if(selectedId != null && loaded.none { it.id == selectedId }) { error = "Этот инструмент недоступен. Выберите другой сохранённый инструмент."; errorCode = null }
         }
     }
 }

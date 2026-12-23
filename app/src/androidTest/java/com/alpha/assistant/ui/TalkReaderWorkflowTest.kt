@@ -1,5 +1,6 @@
 package com.alpha.assistant.ui
 
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import com.alpha.assistant.CloudTestActivity
 import com.alpha.assistant.R
@@ -369,6 +370,36 @@ class TalkReaderWorkflowTest {
         store.setGoalsEnabled(true)
         assertTrue(openTurns())
         assertTrue("Words said with the switch off were read later", provider.reads.isEmpty())
+    }
+
+    /** A new profile shows the switch on, because the reader looks for the first goal. Off stops it before each agreement too. */
+    @Test fun theSwitchShowsWhatTheReaderDoesBeforeTheFirstAgreement() = shell(agreed = false) { scenario ->
+        assertTrue("The switch of a new profile", store.goalsEnabled())
+        provider.items = listOf(readerItem(goalWords, text = goalText))
+        scenario.send(goalWords)
+        robot.waitUntil { provider.reads.size == 1 }
+        val question = robot.text(R.string.talk_allow_ask)
+        robot.waitFor(question)
+        lateinit var desk: GoalDesk
+        scenario.onActivity { desk = ViewModelProvider(it)[GoalDesk::class.java] }
+        scenario.onActivity { desk.enable(model, false) }
+        robot.waitUntil { !store.goalsEnabled() }
+        robot.waitGone(question)
+        // Neither the open chat nor the later reader makes a request, and no new card comes.
+        val other = "Я хочу разобрать кладовку"
+        provider.items = listOf(readerItem(other))
+        scenario.send(other)
+        during { assertEquals(1, provider.reads.size) }
+        assertTrue(openTurns())
+        assertEquals(1, provider.reads.size)
+        assertNull(robot.find(question))
+        // The question about the first goal comes back with the switch.
+        scenario.onActivity { desk.enable(model, true) }
+        robot.waitUntil { store.goalsEnabled() }
+        robot.waitFor(question)
+        provider.items = emptyList()
+        scenario.send("Ещё одна мысль")
+        robot.waitUntil { provider.reads.size == 2 }
     }
 
     @Test fun aDeletedChatAndAnotherAccountTakeNoLateItem() = shell { scenario ->

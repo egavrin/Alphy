@@ -94,7 +94,7 @@ class MemoryDeviceJourneyTest {
             assertTrue(page.facts!!.isEmpty())
             click(R.string.vault_options)
             click(R.string.vault_preferences)
-            click(R.string.vault_group)
+            tap(R.string.vault_group)
             robot.waitUntil { page.grouping }
             robot.back()
             click(R.string.res_list_menu)

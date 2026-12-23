@@ -31,8 +31,6 @@
     <string name="ai_models">Models</string>
     <string name="ai_models_chat">Chat and mini-apps</string>
     <string name="ai_models_images">Images</string>
-    <string name="settings_access_android">Android permissions</string>
-    <string name="settings_access_automation">Notifications and automations</string>
     <string name="settings_access_scope">How Alphy uses permissions</string>
     <string name="settings_network_disclosure">How network access works</string>
     <string name="semantic_preparing">Preparing on-device search…</string>
@@ -42,4 +40,9 @@
     <string name="settings_screenshot_review_hint">This takes more time. The AI service receives a screenshot of the first screen and can adjust the layout. Alphy skips this review for apps with personal data.</string>
     <string name="settings_plan_step">Use a quick plan to build simple apps</string>
     <string name="settings_plan_step_hint">This is faster. Alphy builds simple mini-apps from one plan and uses full generation for other apps.</string>
+    <string name="ai_feature_search_key">needs an Exa key</string>
+    <string name="ai_other_services">Other services</string>
+    <string name="service_key_added">Key added</string>
+    <string name="service_key_absent">No key</string>
+    <string name="consent_short">%1$s gets your messages, the chat history, and everything you add. The full list is under the button.</string>
 </resources>

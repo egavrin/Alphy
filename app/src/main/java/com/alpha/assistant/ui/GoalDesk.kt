@@ -10,7 +10,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.border
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -120,6 +118,8 @@ internal class GoalDesk : ViewModel() {
     var switchingDisplay by mutableStateOf(false)
         private set
     private var epoch = 0
+    /** The page opens the result of its goal after the first read that is not superseded. */
+    private var opensResult = false
     private val lock = Mutex()
 
     fun own(model: ShellViewModel) = model.memoryPage.space.id == SELF && !model.memoryPage.temporary
@@ -155,6 +155,8 @@ internal class GoalDesk : ViewModel() {
         if (!own(model)) return withdraw(model)
         val result = io(model, { own(model) }) {
             val on = goalsEnabled()
+            // A new profile has the switch on and no vault yet. This look must not make one.
+            if (on && !app.getDatabasePath(name).exists()) return@io Triple(true, emptyList<GoalView>(), emptyList<AgentGoal>() to null)
             val goals = if (on) agentGoals() else emptyList()
             val open = goals.firstOrNull { it.fact.id == selected }?.let { goal ->
                 val sources = goal.result?.sources.orEmpty()
@@ -164,10 +166,13 @@ internal class GoalDesk : ViewModel() {
             Triple(on, if (on) goalViews() else emptyList(), goals to open)
         }
         if (turn != epoch) return
-        if (!own(model) || result?.first != true) return withdraw(model)
+        if (!own(model)) return withdraw(model)
+        // An agreement on another page can also turn the switch on.
+        if (!enabled && result?.first == true) model.memoryPage.suggestions.restore()
+        if (result?.first != true) return withdraw(model)
         enabled = true
-        // The owner deleted the goal of the open page.
-        val gone = page?.let { it.id == selected && result.third.first.none { goal -> goal.fact.id == it.id } } == true
+        // The owner deleted the goal of the open page. [reply] marks such a page, because a reload clears [page] before the answer comes.
+        val gone = reply != null && selected != null && result.third.first.none { it.fact.id == selected }
         views = result.second
         agents = result.third.first
         page = result.third.second?.takeIf { it.id == selected }
@@ -188,6 +193,10 @@ internal class GoalDesk : ViewModel() {
         if (taskNote?.first != stamp) taskNote = null
         if (taskItem?.first != stamp) taskItem = null
         if (item?.health == null) journalDay = null
+        if (opensResult) {
+            opensResult = false
+            talk?.result?.let { read(model, it) }
+        }
     }
 
     private fun withdraw(model: ShellViewModel) {
@@ -203,6 +212,8 @@ internal class GoalDesk : ViewModel() {
         viewModelScope.launch {
             // The one stop switch: it also ends the jobs, the alarms, and the reading of the talk.
             val ok = io(model, { !on || own(model) }) { setGoalsEnabled(on); plan() } != null
+            // The cards of the talk follow the switch.
+            model.memoryPage.suggestions.restore()
             load(model)
             failed = !ok
         }
@@ -358,6 +369,7 @@ internal class GoalDesk : ViewModel() {
     }
 
     fun hide(model: ShellViewModel) {
+        opensResult = false
         cancelCapture(model)
         log = null
         taskNote = null
@@ -419,10 +431,8 @@ internal class GoalDesk : ViewModel() {
             }
         }, {})
         reply = state
-        viewModelScope.launch {
-            load(model)
-            if (result) agent?.result?.let { read(model, it) }
-        }
+        opensResult = result
+        refresh(model)
     }
 
     /** Opens a result that has a screen or a lesson. A question stays on the page of the goal. */
@@ -670,12 +680,12 @@ private fun defaultGoalReason(view: GoalView) = when (view.status) {
 @Composable internal fun GoalToggle(model: ShellViewModel) {
     val desk = goalDesk()
     if (!desk.own(model)) return
+    val page = model.memoryPage
     Column {
-        Row(Modifier.fillMaxWidth().toggleable(desk.enabled, role = Role.Switch) { desk.enable(model, it) }, verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.goal_assistance), Modifier.weight(1f), style = AlphaStyle.body)
-            Switch(desk.enabled, null)
-        }
-        Text(stringResource(R.string.goal_toggle_note), style = AlphaStyle.small)
+        SwitchRow(stringResource(R.string.goal_assistance), desk.enabled, true, hint = stringResource(
+            // With no reader, the owner adds each goal.
+            if (page.suggestions.book.rules.cloud || personalAreas.any { page.cloudRules.agreed(it, page.recipient) }) R.string.goal_toggle_note
+            else R.string.goal_toggle_manual)) { desk.enable(model, it) }
         GoalNotice(desk)
     }
 }
@@ -771,9 +781,7 @@ internal fun GoalView.lessonButton() = when {
     if (workspace) ReadyResults(model, desk) else AgentLibrary(model, desk, area)
     if (items.isEmpty()) return
     val mixed = items.any { it.capability.area != MemoryArea.LEARNING }
-    // The Workspace header has its own inset.
-    val inset = if (workspace) Modifier else Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-    AlphaCard(inset.fillMaxWidth(), onClick = { desk.show(model, null, prepared = workspace, domain = area) }) {
+    AlphaCard(Modifier.fillMaxWidth(), onClick = { desk.show(model, null, prepared = workspace, domain = area) }) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AlphaIcon(if (workspace) Glyph.Folder else Glyph.Target, accent = true)

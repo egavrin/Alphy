@@ -4,41 +4,29 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import android.text.format.DateUtils
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
 import com.alpha.assistant.ui.AlphaButton
+import com.alpha.assistant.ui.AlphaCard
 import com.alpha.assistant.ui.AlphaField
 import com.alpha.assistant.ui.AlphaIcon
 import com.alpha.assistant.ui.AlphaStyle
 import com.alpha.assistant.ui.Glyph
+import com.alpha.assistant.ui.SwitchRow
 import com.alpha.assistant.ui.fromTalk
 
 internal val personalAreas = MemoryArea.entries.filterNot { it == MemoryArea.INBOX }
-private val RememberMode.label get() = when (this) {
-    RememberMode.MANUAL -> R.string.suggest_manual
-    RememberMode.SUGGEST -> R.string.suggest_review_mode
-    RememberMode.AUTOMATIC -> R.string.suggest_auto
-}
-private val RememberMode.description get() = when (this) {
-    RememberMode.MANUAL -> R.string.suggest_manual_hint
-    RememberMode.SUGGEST -> R.string.suggest_review_hint
-    RememberMode.AUTOMATIC -> R.string.suggest_auto_hint
-}
+private val RememberMode.label get() = if (this == RememberMode.AUTOMATIC) R.string.suggest_auto else R.string.suggest_review_mode
 
 @Composable private fun Note(text: String) {
     Text(text, style = AlphaStyle.small, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -95,17 +83,6 @@ private val RememberMode.description get() = when (this) {
     }
 }
 
-@Composable private fun ModelSwitch(title: Int, hint: Int, selected: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(AlphaStyle.block).toggleable(value = selected, enabled = enabled, role = Role.Switch, onValueChange = change)
-        .padding(vertical = 4.dp),verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(stringResource(title),style = AlphaStyle.heading)
-            Note(stringResource(hint))
-        }
-        Switch(checked = selected,onCheckedChange = null,enabled = enabled)
-    }
-}
-
 @Composable private fun Entries(state: SuggestionState, entries: List<SuggestionEntry>, title: Int, hint: Int) {
     if (entries.isEmpty()) return
     var limit by remember { mutableIntStateOf(3) }
@@ -113,6 +90,17 @@ private val RememberMode.description get() = when (this) {
     entries.take(limit).forEach { item -> key(item.id) { EntryCard(state,item) } }
     if (entries.size > limit) TextButton({ limit += 6 }) { Text(stringResource(R.string.suggest_more)) }
     Note(stringResource(hint))
+}
+
+/** A test of the search on the phone. Its suggestions wait here for a review. */
+@Composable internal fun SuggestionTrial(state: SuggestionState) {
+    if (!state.available || !state.book.rules.local) return
+    HorizontalDivider()
+    Text(stringResource(R.string.suggest_trial),style = AlphaStyle.heading)
+    Note(stringResource(R.string.suggest_trial_about))
+    AlphaButton(state::tryLocal,enabled = !state.busy,outlined = true) { Text(stringResource(R.string.suggest_trial_open)) }
+    if (!state.testing && state.editing == null) state.notice?.let { Note(stringResource(it)) }
+    Entries(state,state.book.pending,R.string.suggest_pending,R.string.suggest_queue_hint)
 }
 
 @Composable internal fun RememberPanel(page: MemoryPageState) {
@@ -129,76 +117,36 @@ private val RememberMode.description get() = when (this) {
         TextButton(page::refresh) { Text(stringResource(R.string.suggest_unavailable)) }
         return
     }
-    val colors = MaterialTheme.colorScheme
     val rules = state.book.rules
-    var editing by remember(rules.version) { mutableStateOf<MemoryArea?>(null) }
+    val on = rules.local || rules.cloud
     val enabled = state.available && !state.busy && !page.busy
+    // The reader of the talk works for the connected service while the help with goals is on. Without it, the phone looks for facts.
+    val reader = page.recipient?.provider?.displayName?.takeIf { rules.cloud && page.store.goalsEnabled() }
+    val agreed = page.store.goalsEnabled() && MemoryArea.entries.any { page.cloudRules.agreed(it, page.recipient) }
     Column(Modifier.fillMaxWidth(),verticalArrangement = Arrangement.spacedBy(13.dp)) {
         if (!state.testing && state.editing == null) state.notice?.let { Note(stringResource(it)) }
         Entries(state,state.book.pending,R.string.suggest_pending,R.string.suggest_queue_hint)
-        Text(stringResource(R.string.suggest_intro),style = AlphaStyle.readingBody)
-        Column(Modifier.fillMaxWidth().clip(AlphaStyle.card).background(colors.surfaceContainer)
-            .border(1.dp,colors.outlineVariant,AlphaStyle.card)) {
-            personalAreas.forEachIndexed { index, area ->
-                if (index > 0) HorizontalDivider(color = colors.outlineVariant)
-                val mode = rules.mode(area)
-                DirectoryRow(area.icon,stringResource(area.label),stringResource(mode.label),
-                    accent = mode == RememberMode.AUTOMATIC,enabled = enabled) { editing = area }
-            }
+        AlphaCard(Modifier.fillMaxWidth()) {
+            SwitchRow(stringResource(R.string.suggest_switch),on,enabled,Modifier.padding(horizontal = 14.dp,vertical = 4.dp),
+                hint = when {
+                    !on -> if (agreed) stringResource(R.string.suggest_off_agreed) else null
+                    reader != null -> stringResource(R.string.suggest_by_service,reader)
+                    else -> stringResource(R.string.suggest_by_phone)
+                }) { state.configure(rules.copy(local = it,cloud = it)) }
         }
-        Text(stringResource(R.string.suggest_sources),style = AlphaStyle.readingSection)
-        ModelSwitch(R.string.suggest_on_device,R.string.suggest_on_device_hint,rules.local,enabled) {
-            state.configure(rules.copy(local = it))
-        }
-        ModelSwitch(R.string.suggest_cloud,R.string.suggest_cloud_hint,rules.cloud,enabled) {
-            state.configure(rules.copy(cloud = it))
-        }
-        Note(stringResource(R.string.suggest_policy_help))
-        if (rules.local) AlphaButton(state::tryLocal,Modifier.fillMaxWidth(),enabled,outlined = true) {
-            AlphaIcon(Glyph.Lock,Modifier.size(18.dp),accent = true)
-            Spacer(Modifier.width(7.dp))
-            Text(stringResource(R.string.suggest_trial))
-        }
+        if (on) AreaRules(listOf(RememberMode.SUGGEST to R.string.suggest_review_hint,RememberMode.AUTOMATIC to R.string.suggest_auto_hint)
+            .map { (mode, hint) -> AreaChoice(mode,stringResource(mode.label),stringResource(hint)) },
+            personalAreas.associateWith { area -> rules.mode(area).takeIf { it != RememberMode.MANUAL } },enabled,
+            choose = { mode -> state.configure(rules.copy(modes = rules.modes + personalAreas.filter { rules.mode(it) != RememberMode.MANUAL }.associateWith { mode })) },
+            change = { area, open ->
+                val common = personalAreas.map(rules::mode).filter { it != RememberMode.MANUAL }.distinct().singleOrNull()
+                state.configure(rules.copy(modes = rules.modes + (area to if (open) common ?: RememberMode.SUGGEST else RememberMode.MANUAL)))
+            })
+        if (state.book.pending.isNotEmpty()) Note(stringResource(R.string.suggest_off_removes))
         Entries(state,state.book.recent,R.string.suggest_history,R.string.suggest_history_hint)
-    }
-    editing?.let { area ->
-        ModeDialog(area,rules.mode(area),dismiss = { editing = null }) { mode ->
-            editing = null
-            state.configure(rules.copy(modes = rules.modes + (area to mode)))
-        }
     }
 }
 
-@Composable private fun ModeDialog(area: MemoryArea, initial: RememberMode, dismiss: () -> Unit, apply: (RememberMode) -> Unit) {
-    var choice by remember(area,initial) { mutableStateOf(initial) }
-    val colors = MaterialTheme.colorScheme
-    AlertDialog(
-        onDismissRequest = dismiss,
-        title = { Text(stringResource(area.label),style = AlphaStyle.readingSection) },
-        text = {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Note(stringResource(R.string.suggest_area_help))
-                for (mode in RememberMode.entries) {
-                    val selected = mode == choice
-                    Row(Modifier.fillMaxWidth().clip(AlphaStyle.card)
-                        .background(if (selected) colors.primaryContainer else Color.Transparent)
-                        .selectable(selected,role = Role.RadioButton) { choice = mode }.padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                        RadioButton(selected,onClick = null)
-                        Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(stringResource(mode.label),style = AlphaStyle.heading)
-                            Note(stringResource(mode.description))
-                        }
-                    }
-                }
-                Note(stringResource(R.string.suggest_auto_limit))
-            }
-        },
-        confirmButton = { AlphaButton({ apply(choice) },enabled = choice != initial) { Text(stringResource(R.string.cloud_apply)) } },
-        dismissButton = { TextButton(dismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-}
 @Composable internal fun SuggestionDialogs(state: SuggestionState) {
     if (!state.available) return
     val item = state.editing

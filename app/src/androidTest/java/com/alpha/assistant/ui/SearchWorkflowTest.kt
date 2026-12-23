@@ -4,7 +4,9 @@ import android.graphics.Rect
 import com.alpha.assistant.R
 import com.alpha.assistant.data.Conversation
 import com.alpha.assistant.data.Draft
+import com.alpha.assistant.data.Message
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -72,6 +74,25 @@ class SearchWorkflowTest {
             robot.waitFor(robot.text(R.string.search_none))
             robot.click(robot.text(R.string.search_back))
             robot.waitGone(searchField)
+        }
+    }
+
+    // Failure case: each message that matches gives one more row for the same chat.
+    @Test fun aChatWithManyMatchesShowsOneTime() {
+        fixture.install()
+        val matches = List(3) { Message("match-$it", if (it % 2 == 0) "user" else "assistant", "Compiler.2 report, part $it", it + 1L, "complete") }
+        fixture.store.saveConversation(Conversation("many", "Build notes", 1, 9, messages = matches))
+        fixture.seedChat("single", "Compiler.2 guide", "Other message", updatedAt = 5)
+        fixture.launch().use { scenario ->
+            robot.openDrawer(scenario)
+            robot.click(robot.text(R.string.search))
+            robot.awaitDrawerClosed(scenario)
+            robot.edit(robot.text(R.string.search_field), "compiler.2")
+            robot.waitFor(robot.text(R.string.search_results))
+            robot.waitFor("Compiler.2 guide")
+            robot.hideKeyboard(scenario)
+            robot.waitFor("Build notes")
+            assertEquals("rows of the chat", 1, robot.texts().count { it == "Build notes" })
         }
     }
 

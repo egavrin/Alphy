@@ -61,6 +61,23 @@ class TrailLayoutTest {
         assertEquals(StopState.Open, trail(l, setOf("a", "b"), null).stop("c").state)
     }
 
+    /** A stop with no lesson can give no star, so it passes the question on to its own needs. */
+    @Test fun aStopWithNoLessonBlocksNoLaterStop() {
+        val soon = s("b", "a").copy(ready = false)
+        val l = land(s("a"), soon, s("c", "b"), s("d", "c"))
+        val start = trail(l, emptySet(), null)
+        assertEquals(listOf(StopState.Open, StopState.Shut, StopState.Shut, StopState.Shut), start.stops.map { it.state })
+        val next = trail(l, setOf("a"), null)
+        assertEquals(listOf(StopState.Got, StopState.Open, StopState.Open, StopState.Shut), next.stops.map { it.state })
+        // «Ты здесь» stands on a stop with a lesson.
+        assertEquals("c", next.here)
+        assertEquals("b", trail(land(s("a").copy(ready = false), s("b", "a")), emptySet(), null).here)
+        // The layout does not depend on the lessons.
+        assertEquals(trail(land(s("a"), s("b", "a"), s("c", "b"), s("d", "c")), emptySet(), null).places(), start.places())
+        // A cycle of stops with no lesson ends the walk.
+        assertEquals(StopState.Open, trail(land(s("x", "y").copy(ready = false), s("y", "x").copy(ready = false), s("z", "x")), emptySet(), null).stop("z").state)
+    }
+
     @Test fun aLandWithNoLinksIsAllFog() {
         val t = trail(land(s("a"), s("b"), s("c")), emptySet(), null)
         assertEquals(emptyList<TrailStop>(), t.stops)

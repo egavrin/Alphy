@@ -1,4 +1,5 @@
 <resources>
     <string name="goal_home_ready">Следующий шаг готов</string>
     <string name="goal_home_saved">Цель сохранена</string>
+    <string name="goal_toggle_manual">Готовит результаты для ваших целей.</string>
 </resources>

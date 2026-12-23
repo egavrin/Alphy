@@ -26,7 +26,7 @@ private const val SAME_MEANING = 0.91f
 /** The reader of a new message and the reader of the open turns can find the same item at one time. */
 private val admitting = Mutex()
 private val children = setOf(Listener.CHILD_4_6, Listener.CHILD_7_10, Listener.TEEN)
-private val TalkItem.startsWork get() = kind == GOAL || kind == PROMISE || kind == EVENT
+internal val TalkItem.startsWork get() = kind == GOAL || kind == PROMISE || kind == EVENT
 private val TalkItem.changes get() = kind == CHANGE || kind == STOP
 private val TalkItem.type get() = when (kind) {
     GOAL -> RecordType.GOAL
@@ -49,7 +49,8 @@ internal suspend fun MemoryStore.admit(item: TalkItem, turn: TalkTurn, chat: Str
         admitting.withLock {
             if (!item.changes && repeatsMeaning(item, now)) Admission.Nothing("repeated")
             else transaction {
-                if (actionSession == null || connectedAccount() != account) Admission.Nothing("account")
+                // The owner can turn the switch off while the reader works.
+                if (!goalsEnabled() || connectedAccount() != account) Admission.Nothing("account")
                 else Place(this@admit, this, chat, account, now).place(item, otherSpeaker = turn.spoken && turn.listener in children)
             }
         }.also { if (it is Admission.Saved) planWork() }
@@ -93,8 +94,8 @@ internal suspend fun MemoryStore.answer(card: SuggestionEntry, choice: CardChoic
                     }
                     is CardChoice.Allow -> {
                         if (card.kind != CardKind.AGREEMENT) stale()
-                        for (area in choice.areas) if (areaState(area, account, now) != AreaState.AGREED)
-                            agree(area, account, choice.includeSaved, now)
+                        changeAreas(null, choice.areas.filterTo(mutableSetOf()) { areaState(it, account, now) != AreaState.AGREED },
+                            CloudRule(CloudMode.PROACTIVE, account, now, choice.includeSaved), account)
                         val open = journal().pending.filter { it.kind == CardKind.AGREEMENT && it.area in choice.areas }
                         remove { it in open }
                         // The oldest item gets the oldest receipt.
@@ -105,8 +106,15 @@ internal suspend fun MemoryStore.answer(card: SuggestionEntry, choice: CardChoic
                     }
                 }
             }
-        }.also { planWork() }
+        }.also {
+            if (choice is CardChoice.Allow && !goalsEnabled()) setGoalsEnabled(true)
+            planWork()
+        }
     }
+
+/** With the switch off, a question about a goal waits in the store, and no screen has it. */
+internal fun MemoryStore.shown(pending: List<SuggestionEntry>) =
+    if (preferences.goalsOn) pending else pending.filterNot { it.item?.startsWork == true }
 
 /** Takes back one saved item. The refused words do not come back. */
 internal fun MemoryStore.undo(receipt: SuggestionEntry, now: Long) {

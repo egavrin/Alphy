@@ -433,14 +433,14 @@ class AppFileChangeWorkflowTest {
         assertEquals(first, store.tool(before.id))
         var second: ToolRecord? = null
         duringCall = { if (it.generationStage == APP_FILE_CHANGE) second = engine.saveManualDefinition(first, JSONObject(first.spec).toString(2)) }
-        assertEquals("Инструмент изменился. Открой текущую версию.", change(first, listOf(Scripted.Text(BOUGHT))).failure.message)
+        assertEquals("Инструмент изменился. Откройте текущую версию.", change(first, listOf(Scripted.Text(BOUGHT))).failure.message)
         assertEquals(checkNotNull(second), store.tool(before.id))
         duringCall = {}
         var third: ToolRecord? = null
         val atSave = change(checkNotNull(second), listOf(Scripted.Text(BOUGHT)), beforeAccept = {
             third = engine.saveManualDefinition(checkNotNull(second), JSONObject(checkNotNull(second).spec).toString(2))
         })
-        assertEquals("Инструмент изменился. Открой текущую версию.", atSave.failure.message)
+        assertEquals("Инструмент изменился. Откройте текущую версию.", atSave.failure.message)
         assertEquals(checkNotNull(third), store.tool(before.id))
         assertEquals(4, store.revisions(before.id).size)
     }

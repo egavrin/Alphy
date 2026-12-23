@@ -2,6 +2,7 @@ package com.alpha.assistant.memory
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.alpha.assistant.memory.GoalAction.*
 import com.alpha.assistant.memory.GoalCapability.*
@@ -455,15 +456,16 @@ internal fun MemoryStore.goalMap(): MyMap {
 
 private fun MemoryStore.completedSubjects() = goalMap().stars().mapTo(mutableSetOf()) { it.id }
 
-internal fun MemoryStore.goalsEnabled(): Boolean = actionSession != null && preferences.getBoolean("goals", false)
+/** The switch "Goal assistance". It is on in a new profile, because the reader of the talk works to find the first goal. */
+internal val SharedPreferences.goalsOn get() = getBoolean("goals", true)
+internal fun MemoryStore.goalsEnabled(): Boolean = actionSession != null && preferences.goalsOn
 
 /** The synchronous commit result is necessary here. The AndroidX edit extension discards it. */
 @android.annotation.SuppressLint("UseKtx")
 internal fun MemoryStore.setGoalsEnabled(enabled: Boolean) {
     val session = requireNotNull(actionSession)
-    synchronized(enableLock) {
-        val was = preferences.getBoolean("goals", false)
-        if (!enabled || !was) {
+    beforeStore(enableLock) {
+        if (!enabled || !preferences.goalsOn) {
             transaction {
                 check(actionSession == session)
                 // Publish off first. A crash before commit cannot revive any prepared results.
@@ -541,6 +543,14 @@ internal fun MemoryStore.saveGoal(
     }
     updates.update { it + 1 }
     MemoryJobs.planGoals(this)
+}
+
+/** The day of each goal that has one. It makes no plan and changes no goal. */
+internal fun MemoryStore.goalDays(): Map<String, LocalDate> = transaction {
+    val days = goalIds().mapNotNull { id ->
+        goal(id)?.takeIf { it.capability == VISIT || it.capability.dated }?.str("day")?.let { id to LocalDate.parse(it) }
+    }
+    days.toMap() + agentGoalDays()
 }
 
 internal fun MemoryStore.goalViews(): List<GoalView> {

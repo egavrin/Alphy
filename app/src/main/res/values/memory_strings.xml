@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="memory_title">Память</string>
-    <string name="memory_exit">Выйти из памяти</string>
     <string name="memory_empty">Пока нет записей</string>
     <string name="memory_add">Добавить заметку</string>
     <string name="memory_edit">Изменить</string>
     <string name="memory_edit_title">Изменить факт</string>
-    <string name="memory_edit_fact">Изменить факт %1$d</string>
     <string name="memory_delete">Удалить</string>
-    <string name="memory_delete_fact">Удалить факт %1$d</string>
     <string name="memory_delete_title">Удалить запись?</string>
     <string name="memory_text">Заметка</string>
     <string name="memory_save">Сохранить</string>

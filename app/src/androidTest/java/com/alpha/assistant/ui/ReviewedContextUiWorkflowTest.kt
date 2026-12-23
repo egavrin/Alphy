@@ -237,7 +237,7 @@ class ReviewedContextUiWorkflowTest {
                 assertEquals(reviewed, store.load().conversations.single { it.id == chat.id }.draft)
                 robot.openDrawer(scenario); robot.click(robot.text(R.string.settings)); robot.awaitDrawerClosed(scenario)
                 robot.reveal(robot.text(R.string.access)); robot.click(robot.text(R.string.access))
-                robot.waitFor(robot.text(R.string.access_intro))
+                robot.waitFor(robot.text(R.string.access_microphone))
                 robot.reveal(robot.text(R.string.access_calendar), forward = null)
                 assertEquals(reviewed, store.load().conversations.single { it.id == chat.id }.draft)
                 assertEquals(0, sends)

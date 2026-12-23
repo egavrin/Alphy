@@ -2037,7 +2037,7 @@ class ShellLiveVoiceWorkflowTest {
         const val FULL_NO_ANSWER = LiveVoiceBridge.FULL_NO_ANSWER + LiveVoiceBridge.FULL_HINT
         /** The chat text of an exception that is not a CloudFailure in an operation of the apps (ruling FX-10). */
         const val APP_INTERNAL = "Внутренняя ошибка Alphy: мини-приложение не готово. Сохранённые мини-приложения и данные не изменились. Повторите запрос."
-        const val STOPPED = LiveVoiceBridge.FAILED + "Запрос остановлен."
+        const val STOPPED = LiveVoiceBridge.FAILED + "Ответ остановлен"
         /** A plan reply for a thing that the kit cannot give. */
         const val OUTSIDE = "outside(\"game\")"
         /** The calc plan with a fault in the line of perPerson. */

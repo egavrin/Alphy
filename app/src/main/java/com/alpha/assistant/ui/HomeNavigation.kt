@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.alpha.assistant.R
+import com.alpha.assistant.tools.WholeWordAutoSize
 
 internal enum class Home(val destination: ShellDestination?, val label: Int, val icon: Glyph?) {
     Assistant(null, R.string.res_assistant, null),
@@ -54,7 +55,9 @@ internal enum class Home(val destination: ShellDestination?, val label: Int, val
             Column(item.heightIn(min = 64.dp).padding(horizontal = 2.dp, vertical = 5.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Symbol()
-                Text(label, style = AlphaStyle.small, color = tint, textAlign = TextAlign.Center)
+                // A third of a narrow screen has no room for «Ассистент» in the largest font, and a word must not break.
+                Text(label, style = AlphaStyle.small, color = tint, textAlign = TextAlign.Center,
+                    autoSize = WholeWordAutoSize(AlphaStyle.fitFloor, AlphaStyle.small.fontSize))
                 Box(Modifier.width(58.dp).height(3.dp).clip(AlphaStyle.pill)
                     .then(if (active) Modifier.background(tint) else Modifier))
             }

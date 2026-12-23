@@ -15,7 +15,7 @@
     <string name="shell_course_plan_failed">Could not prepare an outline. Check the AI service settings and try again.</string>
     <string name="shell_course_save_failed">Could not save the course. Review the outline and try again.</string>
     <string name="shell_course_setup_in_chat">I will prepare an outline for your course. You can refine it in chat.</string>
-    <string name="shell_course_open_learning">Open Learning to set up a course.</string>
+    <string name="shell_course_open_learning">Open Lessons to set up a course.</string>
     <string name="shell_course_continue">Resume</string>
     <string name="shell_course_progress">Slides completed · %1$d of %2$d</string>
 </resources>

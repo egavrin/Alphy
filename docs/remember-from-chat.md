@@ -1,22 +1,22 @@
 # Remember from chat
 
-Open **Memory → ⋯ → Remember from chat**. Choose each area independently. Alphy starts all seven areas in **Suggest**, even after an upgrade.
+Open **Memory → ⋯ → Memory settings → Remember from chat**. One switch controls the feature. One choice applies to all areas, and each area has its own switch. Alphy starts all seven areas in **Suggest**.
 
 | Choice | What happens to a new personal statement |
 | --- | --- |
-| **Manual** | Alphy stops proposing notes for this area and clears its pending suggestions. You can still add a note or explicitly ask Alphy to remember something. |
+| Area switch off | Alphy stops proposing notes for this area and clears its pending suggestions. You can still add a note or explicitly ask Alphy to remember something. |
 | **Suggest** | A card shows the sentence, proposed area and source. Choose **Review** to edit it, change the area and save. Choose **Dismiss** to remove the suggestion. |
-| **Automatic** | A clear new fact can be saved on this device. The card shows **Saved automatically** and **Undo**. Uncertain classification or a possible change to an existing value still needs review. |
+| **Save at once** | A clear new fact can be saved on this device. The card shows **Saved automatically** and **Undo**. Uncertain classification or a possible change to an existing value still needs review. |
 
-For example, set **Learning** to **Automatic** and leave **Work** in **Suggest**. “I started learning Spanish” can go straight into Learning. “We decided to use two reviews for the Harbor project” waits for review in Work. Changing a rule never accepts an older draft.
+For example, choose **Save at once** and turn **Work** off. “I started learning Spanish” can go straight into Learning. Alphy proposes nothing for Work. Changing a rule never accepts an older draft.
 
-## Choose a model
+## Who finds the facts
 
-Both switches start on. **On-device model** uses the bundled EmbeddingGemma model. **Cloud model** sends each new message of yours to the connected provider one more time, in a separate request beside the reply. The provider returns goals, dates, promises, facts and preferences that it finds in your words. While this switch is on, the on-device model does not read the chat. If you turn it off, the on-device model reads the chat, and the separate request runs only for areas that you permitted Alphy to prepare without a question. After you permit the first area, the switch that stops all goal work also stops the separate request. Ordinary provider chat still sends your message to the selected service.
+The page names who reads your messages. The connected provider gets each new message of yours one more time, in a separate request beside the reply. It returns goals, dates, promises, facts and preferences that it finds in your words. Without a connected provider, or with **Goal assistance** off, the bundled EmbeddingGemma model on the phone looks for facts. Then no separate request leaves the phone. If you turn **Remember from chat** off, the separate request runs only for areas with **Prepare in advance**. Ordinary provider chat still sends your message to the selected service.
 
-To try the on-device model without a service account, select **Try on device**, enter a personal statement and tap **Find suggestions**. This creates no conversation. It always asks for review, including for areas set to Automatic. Alphy can miss a statement or choose the wrong area. You can always add a note by hand.
+To try the model on the phone without a service account, open **Memory settings → For developers → Test a text**, enter a personal statement and tap **Find suggestions**. This creates no conversation and always asks for review. Alphy can miss a statement or choose the wrong area. You can always add a note by hand.
 
-Turning off a source clears pending items suggested only by that source. A joint suggestion remains if the other source is enabled. Suggestions come from new typed and spoken messages in the personal profile. Temporary chats, screen captures, attachments, text shared from another app, automation and repeated answers do not start this flow. A message that asks Alphy not to remember it also does not. **Chat without Memory** belongs to one chat. Another chat keeps its own choice. An explicit request to remember something keeps its separate review step.
+Turning the feature or an area off clears its pending items. Suggestions come from new typed and spoken messages in the personal profile. Temporary chats, screen captures, attachments, text shared from another app, automation and repeated answers do not start this flow. A message that asks Alphy not to remember it also does not. **Chat without Memory** belongs to one chat. Another chat keeps its own choice. An explicit request to remember something keeps its separate review step.
 
 ## Inspect or undo
 
@@ -28,7 +28,7 @@ Turning off a source clears pending items suggested only by that source. A joint
 
 ## Saving and sharing
 
-[Cloud memory](cloud-memory.md) controls access to stored facts. A provider can propose text from your current chat while access to your saved facts is off. A note from this flow stays excluded from cloud recall, including when its area allows personalized answers. Recovery and peer transfer of saved records still require their own explicit steps. The source message follows ordinary chat storage rules.
+[Cloud memory](cloud-memory.md) controls access to stored facts. A provider can propose text from your current chat while access to your saved facts is off. A note from this flow stays excluded from cloud recall, including when its area is open to the service. Recovery and peer transfer of saved records still require their own explicit steps. The source message follows ordinary chat storage rules.
 
 ## Implementation and checks
 
@@ -42,7 +42,7 @@ Run these Android instrumentation workflows on an isolated test device with the 
 
 | Workflow | Expected result |
 | --- | --- |
-| `ui.MemorySuggestionsJourneyTest` | Independent switches, seven rules, review, correction, undo, no-account input and interrupted replies |
+| `ui.MemorySuggestionsJourneyTest` | One switch, one choice, seven area switches, review, correction, undo, no-account input and interrupted replies |
 | `ui.TalkReaderWorkflowTest` | One reader request for each turn, open turns, temporary chats and text that the person did not write |
 | `memory.TalkAdmissionWorkflowTest` | Each kind of item, date, secret, agreement, repeated item and undo |
 | `memory.MemorySuggestionPolicyWorkflowTest` | Real bilingual embeddings, encrypted reopens, duplicate suppression, conflicts and stale revisions |

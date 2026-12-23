@@ -39,7 +39,7 @@ class MemoryUiWorkflowTest {
 
     @Test fun emptyAddEditDeleteAndCancelStayLocal() = workflow {
         waitFor(R.string.memory_empty)
-        click(R.string.memory_add)
+        add()
         assertSaveDisabled()
         edit("Discard this draft")
         click(R.string.memory_cancel)
@@ -52,14 +52,14 @@ class MemoryUiWorkflowTest {
         assertTrue(store.list().isEmpty())
 
         val original = "  Первая строка\nВторая строка  "
-        click(R.string.memory_add)
+        add()
         edit(original)
         click(R.string.memory_save)
-        robot.waitUntil { original in robot.texts() }
+        waitFor(R.string.memory_edit)
         val fact = store.list().single()
         assertEquals(original, fact.text)
 
-        click(R.string.memory_edit_fact, 1)
+        click(R.string.memory_edit)
         assertDraft(original)
         val updated = "Изменённый факт"
         edit(updated)
@@ -72,12 +72,13 @@ class MemoryUiWorkflowTest {
         assertEquals(fact.copy(text = updated, revision = fact.revision + 1,
             details = fact.details.copy(editedAt = editedAt)), saved)
 
-        click(R.string.memory_delete_fact, 1)
+        click(R.string.memory_delete)
         waitFor(R.string.memory_delete_title)
         click(R.string.memory_cancel)
-        waitFor(R.string.memory_add)
+        waitFor(R.string.memory_edit)
         assertEquals(updated, store.list().single().text)
-        click(R.string.memory_delete_fact, 1)
+        click(R.string.memory_delete)
+        waitFor(R.string.memory_delete_title)
         click(R.string.memory_delete)
         waitFor(R.string.memory_empty)
         assertTrue(store.list().isEmpty())
@@ -86,7 +87,8 @@ class MemoryUiWorkflowTest {
     @Test fun staleEditKeepsDraftAndRequiresReviewOfLatestRevision() {
         val original = store.saveExplicitFact("Initial revision")
         workflow {
-            click(R.string.memory_edit_fact, 1)
+            robot.click(original.text)
+            click(R.string.memory_edit)
             edit("My revised text")
             val latest = MemoryStore(fixture.context, name).use {
                 it.edit(original.id, original.revision, "Concurrent revision")
@@ -110,7 +112,8 @@ class MemoryUiWorkflowTest {
     @Test fun deletedEditTargetCanOnlyBecomeANewFactByExplicitChoice() {
         val original = store.saveExplicitFact("To be removed")
         workflow {
-            click(R.string.memory_edit_fact, 1)
+            robot.click(original.text)
+            click(R.string.memory_edit)
             edit("Retain my draft")
             MemoryStore(fixture.context, name).use { it.delete(original.id, original.revision) }
             click(R.string.memory_save)
@@ -128,7 +131,9 @@ class MemoryUiWorkflowTest {
     @Test fun deleteConfirmationDoesNotApplyToAConcurrentRevision() {
         val original = store.saveExplicitFact("Before deletion")
         workflow {
-            click(R.string.memory_delete_fact, 1)
+            robot.click(original.text)
+            click(R.string.memory_delete)
+            waitFor(R.string.memory_delete_title)
             val latest = MemoryStore(fixture.context, name).use {
                 it.edit(original.id, original.revision, "Keep this revision")
             }
@@ -142,7 +147,7 @@ class MemoryUiWorkflowTest {
     @Test fun failedWriteKeepsDraftAcrossActivityRecreationAndAllowsRetry() = workflow { scenario ->
         waitFor(R.string.memory_empty)
         rejectWrites()
-        click(R.string.memory_add)
+        add()
         edit("An unsaved memory fact")
         click(R.string.memory_save)
         waitFor(R.string.memory_save_failed)
@@ -175,10 +180,11 @@ class MemoryUiWorkflowTest {
     @Test fun longTextAndNativeAccessibility() {
         val fact = store.saveExplicitFact("Начало\n${"длинный текст ".repeat(55)}\nКонец")
         workflow { scenario ->
-            assertTrue(waitFor(R.string.memory_title).isHeading)
-            robot.assertTarget(robot.text(R.string.memory_add))
-            val edit = robot.text(R.string.memory_edit_fact, 1)
-            val delete = robot.text(R.string.memory_delete_fact, 1)
+            assertTrue(waitFor(R.string.res_your_memory).isHeading)
+            robot.assertTarget(robot.text(R.string.res_list_menu))
+            robot.click(fact.title)
+            val edit = robot.text(R.string.memory_edit)
+            val delete = robot.text(R.string.memory_delete)
             robot.reveal(edit)
             robot.assertTarget(edit)
             robot.reveal(delete)
@@ -212,14 +218,14 @@ class MemoryUiWorkflowTest {
         assertDraft(original)
         database().use { it.execSQL("DROP TRIGGER fixture_reject_write") }
         click(R.string.memory_save)
-        robot.waitUntil { original in robot.texts() }
+        waitFor(R.string.memory_edit)
         assertEquals(original, store.list().single().text)
         withPage(scenario) { assertFalse(it.reviewingChatFact) }
 
         scenario.recreate()
         mount(scenario)
-        robot.waitUntil { original in robot.texts() }
-        click(R.string.memory_add)
+        click(R.string.res_memory_back)
+        add()
         edit("Another fact")
         click(R.string.memory_save)
         robot.waitFor("Another fact")
@@ -233,7 +239,7 @@ class MemoryUiWorkflowTest {
                 it.refresh()
                 assertFalse(it.tryOpenPrefilledEditor("Chat text"))
             }
-            click(R.string.memory_add)
+            add()
             edit("New fact draft")
             withPage(scenario) {
                 assertFalse(it.tryOpenPrefilledEditor("Chat text"))
@@ -242,7 +248,8 @@ class MemoryUiWorkflowTest {
             click(R.string.memory_cancel)
             click(R.string.memory_discard)
 
-            click(R.string.memory_edit_fact, 1)
+            robot.click(fact.text)
+            click(R.string.memory_edit)
             edit("Edited fact draft")
             withPage(scenario) {
                 assertFalse(it.tryOpenPrefilledEditor("Chat text"))
@@ -258,7 +265,7 @@ class MemoryUiWorkflowTest {
         click(R.string.memory_cancel)
         click(R.string.memory_discard)
         waitFor(R.string.memory_empty)
-        click(R.string.memory_add)
+        add()
         edit("A local fact")
         click(R.string.memory_save)
         robot.waitFor("A local fact")
@@ -280,7 +287,7 @@ class MemoryUiWorkflowTest {
             val holder = pageHolder(activity)
             activity.setContent {
                 AlphaTheme {
-                    MemoryScreen(holder.state, onExit = activity::finish, modifier = Modifier.safeDrawingPadding().imePadding())
+                    MemoryScreen(holder.state, ask = {}, modifier = Modifier.safeDrawingPadding().imePadding())
                 }
             }
         }
@@ -295,6 +302,11 @@ class MemoryUiWorkflowTest {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = PageHolder(store) as T
         })[PageHolder::class.java]
+
+    private fun add() {
+        click(R.string.res_list_menu)
+        click(R.string.memory_add)
+    }
 
     private fun waitFor(id: Int) = robot.waitFor(robot.text(id))
 

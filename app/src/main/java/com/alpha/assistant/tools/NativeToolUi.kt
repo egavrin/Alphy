@@ -4,6 +4,7 @@ import com.alpha.assistant.capabilities.actionSummary
 import com.alpha.assistant.controls.R as ControlsR
 import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaField
+import com.alpha.assistant.ui.SheetBackHandler
 import com.alpha.assistant.ui.alphaFieldColors
 import com.alpha.assistant.ui.AlphaStyle
 import com.alpha.assistant.ui.PHOTO_DOTS_HEIGHT
@@ -469,8 +470,9 @@ internal data class WholeWordAutoSize(val min: TextUnit, val max: TextUnit, val 
         val sizes = generateSequence(if (max.isSpecified) max.value else 14f) { it - 1f }.takeWhile { it >= min.value }.map { it.sp }
         fun fits(size: TextUnit, oneLine: Boolean): Boolean {
             val layout = performLayout(constraints, text, size)
-            // [wordsOnly]: a text with its own line cap, such as a caption, gets smaller only for a word that no line holds.
-            if (layout.hasVisualOverflow && !wordsOnly) return false
+            // [wordsOnly]: a text with its own line cap, such as a caption, gets smaller for a word that no line holds. For a line above its cap it
+            // gets smaller too, but not below the small text style.
+            if (if (wordsOnly) size > AlphaStyle.small.fontSize && layout.multiParagraph.didExceedMaxLines else layout.hasVisualOverflow) return false
             return if (oneLine) layout.lineCount == 1 else (0 until layout.lineCount - 1).all { line ->
                 val end = layout.getLineEnd(line)
                 end >= text.length || text[end - 1].isWhitespace() || text[end - 1] == '-' || text[end].isWhitespace()
@@ -1448,11 +1450,18 @@ private fun courseSceneSlot(root: JSONObject): Int? {
                 CompositionLocalProvider(LocalToolBackground provides MaterialTheme.colorScheme.surfaceContainerHigh, content = content)
             }},
             confirmButton={TextButton(onClick={event(node.getString("dismissAction"),null)},enabled=enabled) {Text(miniAppString(R.string.tool_generated_dialog_close, text))}})
-        "bottomSheet" -> ModalBottomSheet(onDismissRequest={if(enabled)event(node.getString("dismissAction"),null)},sheetGesturesEnabled=enabled) {
-            Column(modifier.heightIn(max=640.dp).verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                Text(text,style=MaterialTheme.typography.titleLarge)
-                content()
-                TextButton(onClick={event(node.getString("dismissAction"),null)},enabled=enabled) {Text(miniAppString(R.string.tool_generated_dialog_close, text))}
+        "bottomSheet" -> {
+            val sheet = rememberModalBottomSheetState()
+            val scope = rememberCoroutineScope()
+            val dismiss = {if(enabled)event(node.getString("dismissAction"),null)}
+            ModalBottomSheet(onDismissRequest=dismiss,sheetState=sheet,sheetGesturesEnabled=enabled,
+                properties=ModalBottomSheetProperties(shouldDismissOnBackPress=false)) {
+                SheetBackHandler(sheet,scope,canClose={enabled},close=dismiss)
+                Column(modifier.heightIn(max=640.dp).verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                    Text(text,style=MaterialTheme.typography.titleLarge)
+                    content()
+                    TextButton(onClick={event(node.getString("dismissAction"),null)},enabled=enabled) {Text(miniAppString(R.string.tool_generated_dialog_close, text))}
+                }
             }
         }
         "transition" -> NativeTransition(node,state,modifier) {content()}
@@ -2646,14 +2655,17 @@ internal fun dataValue(text: String): String {
         val base=ContentBase.get(context)
         thingSigns(base,things.mapIndexed {index,thing -> thing.getString("text").let {name -> Triple(name,signs?.optString(index).orEmpty(),name.trim().take(1).uppercase())}})
     }
-    val valueStyle=MaterialTheme.typography.titleMedium.copy(fontFeatureSettings="tnum")
+    // The stage of the voice mode has the shorter rows, so a comparison at its caps and its card fit the stage on a phone and on a fold.
+    val stage=LocalLiveUi.current?.stage == true
+    // At 360 dp the card has more lines, and three values side by side have no room for the large style.
+    val tight=stage && LocalConfiguration.current.screenWidthDp < COMPARE_TIGHT_DP
+    val valueStyle=(if(tight) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium).copy(fontFeatureSettings="tnum")
     val nameStyle=MaterialTheme.typography.labelLarge
     val measurer=rememberTextMeasurer()
-    // The stage of the voice mode has the shorter rows, so a comparison at its caps and its card fit the stage on a phone and on a fold.
-    val (rowTop,rowBottom)=if(LocalLiveUi.current?.stage == true) STAGE_COMPARE_ROW else COMPARE_ROW
+    val (rowTop,rowBottom)=if(tight) TIGHT_COMPARE_ROW else if(stage) STAGE_COMPARE_ROW else COMPARE_ROW
     DataPanel {
-    Column(verticalArrangement=Arrangement.spacedBy(COMPARE_ROW_GAP)) {
-        BoxWithConstraints(Modifier.padding(start=AlphaStyle.space2,end=AlphaStyle.space2,bottom=6.dp)) {
+    Column(verticalArrangement=Arrangement.spacedBy(if(tight) 2.dp else COMPARE_ROW_GAP)) {
+        BoxWithConstraints(Modifier.padding(start=AlphaStyle.space2,end=AlphaStyle.space2,bottom=if(tight) 0.dp else 6.dp)) {
         // Each name stands beside its sign when the longest word of every name fits there, else each name stands under its sign.
         val besideRoom=with(LocalDensity.current) { ((maxWidth-AlphaStyle.space2*(things.size-1))/things.size.coerceAtLeast(1)-COMPARE_PICTURE-AlphaStyle.space1).roundToPx() }
         val beside=remember(columns.toString(),besideRoom,nameStyle) {
@@ -2701,7 +2713,7 @@ internal fun dataValue(text: String): String {
                 Text(label,Modifier.kitCut(label),style=MaterialTheme.typography.bodySmall,color=scheme.onSurfaceVariant,maxLines=2,overflow=TextOverflow.Ellipsis)
                 Row(horizontalArrangement=Arrangement.spacedBy(AlphaStyle.space2)) {
                     values.forEachIndexed {thing,value ->
-                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(if(tight) 4.dp else 6.dp)) {
                             Text(value,style=valueStyle,maxLines=1,autoSize=TextAutoSize.StepBased(AlphaStyle.fitFloor,valueStyle.fontSize))
                             if(top != null) {
                                 val number=checkNotNull(numbers[thing])
@@ -2725,6 +2737,9 @@ private val COMPARE_BAR=6.dp
 /** The top and bottom padding of a row of a comparison (target `.cmprow`: 8 px and 10 px), and on the stage of the voice mode 6 dp each. */
 private val COMPARE_ROW=AlphaStyle.space1 to 10.dp
 private val STAGE_COMPARE_ROW=6.dp to 6.dp
+private val TIGHT_COMPARE_ROW=4.dp to 4.dp
+/** A stage below this width in dp has the tight rows. */
+private const val COMPARE_TIGHT_DP=400
 
 /**
  * True inside one stage panel that holds a data part and its card, such as the preview of a chat card (C1, C6): the part draws no panel of its

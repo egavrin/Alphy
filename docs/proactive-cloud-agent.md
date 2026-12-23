@@ -12,7 +12,7 @@ A screen that opens never starts a request. When a request fails, the app shows 
 
 | Step | Code | Rule |
 | --- | --- | --- |
-| 1. Read | `cloud/TalkReader.kt` | One request for each new message of the person, beside the answer. It has the message, the day, the time zone, and the open goals of agreed areas. It has no tools and no other record. If the last words of a spoken message come during the request, the complete message gets one more request. |
+| 1. Read | `cloud/TalkReader.kt` | One request for each new message of the person, beside the answer. The switch "Goal assistance" stops it, and a new profile has this switch on. It has the message, the day, the time zone, and the open goals of agreed areas. It has no tools and no other record. If the last words of a spoken message come during the request, the complete message gets one more request. |
 | 2. Admit | `memory/TalkAdmission.kt`, `memory/TalkChecks.kt` | The phone checks the source words, secrets, the date, repeated items, and the area. It saves the item with Undo, asks one question, or drops the item. If a child is the listener, the question whose words they are waits for the end of the voice talk. |
 | 3. Agree | `memory/CloudMemoryPolicy.kt` | The first goal of an area asks one time for the agreement. The agreement names the service and the credential generation. "Not now" stops the question for this area for some time. |
 | 4. Reserve | `memory/AgentGoals.kt` | One attempt for one occurrence of a goal. Its digest has the revision of each permitted fact. No lock is held during the request. |

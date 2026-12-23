@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="memory_title">Memory</string>
-    <string name="memory_exit">Exit memory</string>
     <string name="memory_empty">No saved records yet</string>
     <string name="memory_add">Add note</string>
     <string name="memory_edit">Edit</string>
     <string name="memory_edit_title">Edit fact</string>
-    <string name="memory_edit_fact">Edit fact %1$d</string>
     <string name="memory_delete">Delete</string>
-    <string name="memory_delete_fact">Delete fact %1$d</string>
     <string name="memory_delete_title">Delete this record?</string>
     <string name="memory_text">Note</string>
     <string name="memory_save">Save</string>

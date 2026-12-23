@@ -51,6 +51,10 @@ class DialogueStageContentTest {
         assertFalse(robot.composedIn(scenario, STAGE) { it.getOrNull(SemanticsProperties.TestTag) == CHARACTER })
         assertTrue(robot.composedTextIn(scenario, STRIP, robot.text(R.string.live_voice_listening)))
         assertTrue(robot.composedTextIn(scenario, STRIP, robot.text(R.string.live_voice_mic_on)))
+        // The app gets the height: no heading over the stage, and one row of the voice under it.
+        val layer = robot.composedBounds(scenario, "live_voice_layer").first
+        val height = robot.composedBounds(scenario, STAGE).first.height()
+        assertTrue("the stage has $height of ${layer.height()} px", height >= layer.height() * 0.8f)
     }
 
     /** Ruling 3: a finished answer with a generated image shows its card on the stage, and a later answer with no image removes it. */

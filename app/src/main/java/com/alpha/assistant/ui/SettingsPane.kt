@@ -1,5 +1,6 @@
 package com.alpha.assistant.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -92,7 +93,6 @@ import com.alpha.assistant.cloud.Capability
 import com.alpha.assistant.cloud.ProviderProfile
 import com.alpha.assistant.cloud.detectProvider
 import com.alpha.assistant.images.ImageModel
-import com.alpha.assistant.memory.MemoryScreen
 import com.alpha.assistant.next.Event
 import com.alpha.assistant.next.EventKind
 import com.alpha.assistant.next.InterestProfile
@@ -111,7 +111,9 @@ internal enum class SettingsSection(@StringRes val label: Int, val glyph: Glyph)
     Appearance(R.string.settings_appearance, Glyph.Screen),
     Access(R.string.access, Glyph.Shield),
     Health(R.string.health_title, Glyph.Bolt),
+    /** Its row opens the settings of Memory, which are a page of Memory. */
     Memory(R.string.memory_title, Glyph.Notebook),
+    Data(R.string.res_privacy, Glyph.Lock),
     Interests(R.string.interests_title, Glyph.Heart),
     Updates(R.string.update_title, Glyph.Refresh),
     Licenses(R.string.settings_licenses, Glyph.Info),
@@ -119,7 +121,7 @@ internal enum class SettingsSection(@StringRes val label: Int, val glyph: Glyph)
 
 private val settingsGroups = listOf(
     R.string.settings_group_app to listOf(SettingsSection.Ai, SettingsSection.Voice, SettingsSection.Appearance),
-    R.string.settings_group_data to listOf(SettingsSection.Access, SettingsSection.Health, SettingsSection.Memory, SettingsSection.Interests),
+    R.string.settings_group_data to listOf(SettingsSection.Access, SettingsSection.Health, SettingsSection.Memory, SettingsSection.Data, SettingsSection.Interests),
     R.string.settings_group_maintenance to listOf(SettingsSection.Updates, SettingsSection.Licenses),
 )
 
@@ -130,9 +132,13 @@ internal fun SettingsPane(
     hinge: IntRange?,
     select: (SettingsSection?) -> Unit,
     openUpdateInstaller: () -> Unit,
+    openAccess: () -> Unit,
+    guide: () -> Unit,
+    bar: Boolean,
+    openMenu: () -> Unit,
 ) {
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-        SettingsLayout(model, selected, hinge, select, openUpdateInstaller)
+        SettingsLayout(model, selected, hinge, select, openUpdateInstaller, openAccess, guide, bar, openMenu)
     }
 }
 
@@ -143,6 +149,10 @@ private fun SettingsLayout(
     hinge: IntRange?,
     select: (SettingsSection?) -> Unit,
     openUpdateInstaller: () -> Unit,
+    openAccess: () -> Unit,
+    guide: () -> Unit,
+    bar: Boolean,
+    openMenu: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.background).testTag("settings-pane")) {
@@ -151,39 +161,50 @@ private fun SettingsLayout(
         val density = LocalDensity.current
         val railWidth = if (hinge == null) SettingsRailWidth else with(density) { hinge.first.toDp() }
         val hingeWidth = if (hinge == null) 1.dp else with(density) { (hinge.last - hinge.first).toDp() }
-        Row(Modifier.fillMaxSize()) {
-            if (split || section == null) {
-                SettingsMenu(
-                    model, section, select, split,
-                    if (split) Modifier.width(railWidth).fillMaxHeight() else Modifier.fillMaxSize(),
-                )
-            }
-            if (split) Spacer(Modifier.width(hingeWidth).fillMaxHeight().background(colors.outlineVariant))
-            if (section != null) {
-                Column(Modifier.weight(1f).fillMaxHeight().testTag("settings-detail")) {
-                    if (!split) TextButton({
-                        if (section == SettingsSection.Memory && model.memoryPage.draft != null) model.memoryPage.cancelEditor()
-                        else select(null)
-                    }, Modifier.padding(start = 12.dp).heightIn(min = 48.dp).testTag("settings-back")) {
-                        AlphaIcon(Glyph.Back, Modifier.padding(end = 4.dp), accent = true)
-                        Text(stringResource(R.string.settings))
-                    }
-                    key(section) {
-                        when (section) {
-                            SettingsSection.Ai -> AiSettings(model)
-                            SettingsSection.Voice -> SettingsDetail(section) { SettingsPanel { VoiceSettingsScreen(model) } }
-                            SettingsSection.Appearance -> SettingsDetail(section) { AppearanceSettings() }
-                            SettingsSection.Access -> SettingsDetail(section) { AccessSettings(model.tools.networkAccessHost, model.tools::hidden) }
-                            SettingsSection.Health -> SettingsDetail(section) { HealthSettings() }
-                            SettingsSection.Memory -> MemoryScreen(model.memoryPage, settingsPage = true, profile = { NameSettings(model) })
-                            SettingsSection.Interests -> SettingsDetail(section) { InterestsSettings(model.interests) }
-                            SettingsSection.Updates -> SettingsDetail(section) { SettingsPanel { UpdateSettings(model.updates, openUpdateInstaller) } }
-                            SettingsSection.Licenses -> SettingsDetail(section) { LicenseSettings() }
+        val back = { select(null) }
+        // A page that stands alone goes to the list first, however the person opened it.
+        BackHandler(!split && section != null, back)
+        Column(Modifier.fillMaxSize()) {
+            if (bar && (split || section == null)) ShellTopBar(stringResource(R.string.settings), openMenu, onNewChat = null, tab = false)
+            Row(Modifier.fillMaxWidth().weight(1f)) {
+                if (split || section == null) {
+                    SettingsMenu(
+                        model, section, select, split,
+                        if (split) Modifier.width(railWidth).fillMaxHeight() else Modifier.fillMaxSize(),
+                    )
+                }
+                if (split) Spacer(Modifier.width(hingeWidth).fillMaxHeight().background(colors.outlineVariant))
+                if (section != null) {
+                    Column(Modifier.weight(1f).fillMaxHeight().testTag("settings-detail")) {
+                        if (bar) SettingsPageBar(section.label, back.takeUnless { split })
+                        key(section) {
+                            when (section) {
+                                SettingsSection.Ai -> AiSettings(model)
+                                SettingsSection.Voice -> SettingsDetail { SettingsPanel { VoiceSettingsScreen(model) } }
+                                SettingsSection.Appearance -> SettingsDetail { AppearanceSettings() }
+                                SettingsSection.Access -> SettingsDetail { AccessSettings(model.tools.networkAccessHost, model.tools::hidden) }
+                                SettingsSection.Health -> SettingsDetail { HealthSettings() }
+                                SettingsSection.Memory -> Unit
+                                SettingsSection.Data -> SettingsDetail { DataSettings(model, openAccess, guide) }
+                                SettingsSection.Interests -> SettingsDetail { InterestsSettings(model.interests) }
+                                SettingsSection.Updates -> SettingsDetail { SettingsPanel { UpdateSettings(model.updates, openUpdateInstaller) } }
+                                SettingsSection.Licenses -> SettingsDetail { LicenseSettings() }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** The title of a page of Settings. A page beside the list has no arrow, because the list stays in view. */
+@Composable
+private fun SettingsPageBar(@StringRes title: Int, back: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (back != null) GlyphButton(Glyph.Back, stringResource(R.string.goal_back), onClick = back)
+        Text(stringResource(title), Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
+            style = MaterialTheme.typography.titleLarge, maxLines = 2)
     }
 }
 
@@ -193,10 +214,9 @@ private fun SettingsMenu(model: ShellViewModel, selected: SettingsSection?, sele
     Column(
         modifier.testTag("settings-menu")
             .background(if (split) colors.surfaceContainerLow else colors.background)
-            .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
+            .verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SettingsHeading(R.string.settings, if (split) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall)
         NameSettings(model)
         SettingsPanel { AssistantSettingsRow() }
         for ((title, sections) in settingsGroups) {
@@ -229,17 +249,15 @@ private fun SettingsMenu(model: ShellViewModel, selected: SettingsSection?, sele
 
 @Composable
 private fun SettingsDetail(
-    section: SettingsSection,
     scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = SettingsDetailWidth + 40.dp).fillMaxWidth()
-                .verticalScroll(scroll).padding(horizontal = 20.dp, vertical = 20.dp),
+                .verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            SettingsHeading(section.label, MaterialTheme.typography.headlineMedium)
             content()
         }
     }
@@ -378,17 +396,19 @@ internal fun SettingsHeading(
 }
 
 @Composable
-internal fun SettingsDisclosure(@StringRes label: Int, initiallyOpen: Boolean = false, content: @Composable () -> Unit) =
-    SettingsDisclosure(stringResource(label), initiallyOpen, content)
+internal fun SettingsDisclosure(@StringRes label: Int, content: @Composable () -> Unit) =
+    SettingsDisclosure(stringResource(label), content = content)
 
 @Composable
-internal fun SettingsDisclosure(label: String, initiallyOpen: Boolean = false, content: @Composable () -> Unit) {
-    // A new default replaces the earlier choice, so a saved key closes the consent that was open during entry.
-    var expanded by rememberSaveable(initiallyOpen) { mutableStateOf(initiallyOpen) }
+internal fun SettingsDisclosure(label: String, detail: String? = null, content: @Composable () -> Unit) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
     Column {
         HorizontalDivider()
         TextButton({ expanded = !expanded }, Modifier.fillMaxWidth()) {
-            Text(label, Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(label)
+                if (detail != null) Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
             AlphaIcon(Glyph.Chevron, Modifier.rotate(if (expanded) -90f else 90f), accent = true)
         }
         if (expanded) content()
@@ -406,7 +426,7 @@ internal fun NameSettings(model: ShellViewModel) {
 @Composable
 private fun AiSettings(model: ShellViewModel) {
     val scroll = rememberScrollState()
-    SettingsDetail(SettingsSection.Ai, scroll) {
+    SettingsDetail(scroll) {
         AiKeyPanel(model, scroll)
         ModelSettings(model)
         GenerationPanel(model.accountProvider)
@@ -554,15 +574,9 @@ internal fun AiKeyPanel(model: ShellViewModel, scroll: ScrollState) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, enabled = !verifying,
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = label })
             if (typing) ProviderChoice(typedProvider, enabled = !verifying) { typedProvider = it }
-            if (model.accountProvider == null) {
-                KeyGuide { helpFailed = it }
-                helpFailed?.let { StatusLine(Glyph.Close, colors.error, stringResource(R.string.key_help_failed, it), PoliteLiveRegion) }
-            }
-        }
-        // The consent text is open while the user consents: during key entry and before consent (spec 14.1).
-        val consenting = typing || status != KeyStatus.Ready
-        if (provider != null) SettingsDisclosure(stringResource(R.string.ai_disclosure, provider.displayName), initiallyOpen = consenting) {
-            ConsentText(provider)
+            // The person consents with the button, so one line above it says who gets what. The disclosure under the button has all of it.
+            if (typing || status != KeyStatus.Ready) Text(stringResource(R.string.consent_short, provider?.displayName ?: stringResource(R.string.settings_ai)),
+                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
         if (status != KeyStatus.Checking) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val idle = !model.keyBusy
@@ -594,12 +608,18 @@ internal fun AiKeyPanel(model: ShellViewModel, scroll: ScrollState) {
             }
         }
         model.keyFailure?.let { StatusLine(Glyph.Close, colors.error, it, PoliteLiveRegion) }
+        if (provider != null) SettingsDisclosure(stringResource(R.string.ai_disclosure, provider.displayName)) { ConsentText(provider) }
+        if (entry && model.accountProvider == null) {
+            KeyGuide { helpFailed = it }
+            helpFailed?.let { StatusLine(Glyph.Close, colors.error, stringResource(R.string.key_help_failed, it), PoliteLiveRegion) }
+        }
         if (provider != null) AvailableFunctions(model, provider)
         if (model.accountProvider != null) TextButton(onClick = { confirmDelete = true }, enabled = !model.keyBusy) { Text(stringResource(R.string.key_delete)) }
     }
-    ServiceKeyPanel(model.exaKey)
-    ServiceKeyPanel(model.typesafeKey)
-    ServiceKeyPanel(model.elevenKey)
+    SettingsPanel {
+        SettingsHeading(R.string.ai_other_services)
+        for (service in listOf(model.exaKey, model.typesafeKey, model.elevenKey)) ServiceKeyRow(service)
+    }
     val dismissDelete = { confirmDelete = false }
     if (confirmDelete) AlertDialog(onDismissRequest = dismissDelete, title = { Text(stringResource(R.string.key_delete_title)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(stringResource(R.string.key_delete_text)) } },
@@ -613,33 +633,34 @@ internal fun AiKeyPanel(model: ShellViewModel, scroll: ScrollState) {
 }
 
 /**
- * A service key beside the AI key (the Exa key of the web search, spec 7.7, and the Typesafe key of Jev, E11): its status, its field with
- * the consent line, and its save and delete actions. The field never shows the stored key. The AI key and each service key are independent.
+ * A service key beside the AI key (the Exa key of the web search, spec 7.7, and the Typesafe key of Jev, E11): one row with its state, which
+ * opens its field with the consent line, and its save and delete actions. The field never shows the stored key. The AI key and each service key are independent.
  */
 @Composable
-internal fun ServiceKeyPanel(key: ServiceKey) {
+private fun ServiceKeyRow(key: ServiceKey) {
     val colors = MaterialTheme.colorScheme
     val texts = key.texts
     // remember, not rememberSaveable, so a recreation clears the typed key.
     var value by remember { mutableStateOf("") }
     val saved = key.saved ?: return
     val idle = !key.busy
-    SettingsPanel {
-        SettingsHeading(texts.title)
-        if (saved) StatusLine(Glyph.Check, colors.primary, stringResource(texts.ready), PoliteLiveRegion)
-        else StatusLine(Glyph.Cloud, colors.onSurfaceVariant, stringResource(texts.missing), PoliteLiveRegion)
-        val label = stringResource(texts.label)
-        AlphaField(value = value, onValueChange = { value = it }, label = { Text(label) }, visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, enabled = idle,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label })
-        Text(stringResource(texts.consent), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AlphaButton(onClick = { key.save(value) { if (it) value = "" } }, enabled = idle && value.isNotBlank(), outlined = true) {
-                Text(stringResource(texts.save))
+    SettingsDisclosure(stringResource(texts.title), detail = stringResource(if (saved) R.string.service_key_added else R.string.service_key_absent)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AlphaStyle.space2)) {
+            if (saved) StatusLine(Glyph.Check, colors.primary, stringResource(texts.ready), PoliteLiveRegion)
+            else StatusLine(Glyph.Cloud, colors.onSurfaceVariant, stringResource(texts.missing), PoliteLiveRegion)
+            val label = stringResource(texts.label)
+            AlphaField(value = value, onValueChange = { value = it }, label = { Text(label) }, visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, enabled = idle,
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = label })
+            Text(stringResource(texts.consent), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AlphaButton(onClick = { key.save(value) { if (it) value = "" } }, enabled = idle && value.isNotBlank(), outlined = true) {
+                    Text(stringResource(texts.save))
+                }
+                if (saved) TextButton(onClick = key::clear, enabled = idle) { Text(stringResource(texts.delete)) }
             }
-            if (saved) TextButton(onClick = key::clear, enabled = idle) { Text(stringResource(texts.delete)) }
+            key.message?.let { StatusLine(Glyph.Close, colors.error, it, PoliteLiveRegion) }
         }
-        key.message?.let { StatusLine(Glyph.Close, colors.error, it, PoliteLiveRegion) }
     }
 }
 
@@ -681,7 +702,7 @@ internal fun <T> MenuChoice(label: String, options: List<T>, selected: T?, text:
     var expanded by remember { mutableStateOf(false) }
     val value = selected?.let(text).orEmpty()
     ExposedDropdownMenuBox(expanded = expanded && enabled, onExpandedChange = { expanded = it }) {
-        AlphaField(value = value, onValueChange = {}, readOnly = true, enabled = enabled, singleLine = true,
+        AlphaField(value = value, onValueChange = {}, readOnly = true, enabled = enabled,
             label = { Text(label) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded && enabled) },
             supportingText = supporting?.let { { Text(it) } },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled).fillMaxWidth().testTag(tag)
@@ -705,7 +726,7 @@ internal fun <T> MenuChoice(label: String, options: List<T>, selected: T?, text:
 private fun ConsentText(provider: AiProvider) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val style = MaterialTheme.typography.bodyMedium
-        Text(stringResource(R.string.consent_text, provider.displayName), style = style)
+        Text(stringResource(R.string.consent_text, provider.displayName, stringResource(R.string.access_title)), style = style)
         if (provider == AiProvider.OPENROUTER) Text(stringResource(R.string.consent_openrouter), style = style)
         // The voice mode exists only with OpenAI, and GPT-Live hears the microphone.
         if (provider == AiProvider.OPENAI) Text(stringResource(R.string.consent_voice_input), style = style)
@@ -721,7 +742,10 @@ private fun AvailableFunctions(model: ShellViewModel, provider: AiProvider) {
     Column {
         if (Capability.CHAT in capabilities) FunctionRow(R.string.ai_feature_chat, available = true)
         if (Capability.VISION in capabilities) FunctionRow(R.string.ai_feature_vision, stringResource(R.string.ai_feature_vision_detail), available = true)
-        if (Capability.SEARCH in capabilities) FunctionRow(R.string.ai_feature_search, available = true)
+        // The search runs through Exa for each provider, so its key decides.
+        val search = model.exaKey.saved
+        if (Capability.SEARCH in capabilities) FunctionRow(R.string.ai_feature_search,
+            stringResource(R.string.ai_feature_search_key).takeIf { search == false }, available = search == true)
         if (Capability.IMAGES in capabilities) ImageSwitchRow(model, provider)
         else FunctionRow(R.string.ai_feature_images, stringResource(R.string.ai_feature_images_unavailable, provider.displayName))
         // The composer microphone: GigaAM recognizes the speech on the phone for every provider (the voice screen decision of 2026-12-03).
@@ -785,12 +809,13 @@ internal fun KeyGuide(onOpenFailed: (url: String) -> Unit) {
             // The whole row opens the link, so its touch target is at least 48 dp (decision 5). TalkBack reads the row with the provider name.
             Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = open).padding(vertical = 8.dp),
                 contentAlignment = Alignment.CenterStart) {
-                Row {
+                // A large font has no room for the gap text beside the name, so it goes to the next line.
+                FlowRow {
                     Text(buildAnnotatedString {
                         withLink(LinkAnnotation.Url(page, linkStyles) { open() }) { append(provider.displayName) }
                         append(" — ")
                     }, Modifier.alignByBaseline())
-                    Text(gap, Modifier.weight(1f).alignByBaseline())
+                    Text(gap, Modifier.alignByBaseline())
                 }
             }
         }

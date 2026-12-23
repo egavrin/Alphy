@@ -67,7 +67,7 @@ internal data class AlphaColors(
 
 /** The mark can use the exact context hue. Small text needs the stronger foreground. */
 internal enum class ResonanceContext(private val light: Color, private val text: Color, private val night: Color) {
-    Chat(Color(0xFF555AD7), Color(0xFF494EC4), Color(0xFFA5A8FF)),
+    Chat(Color(0xFF555AD7), Color(0xFF494EC4), Color(0xFFB0B3FF)),
     Learning(Color(0xFFA86A20), Color(0xFF885211), Color(0xFFF0BB75)),
     Health(Color(0xFF287D69), Color(0xFF1E6957), Color(0xFF80D6BD)),
     Control(Color(0xFF397EAB), Color(0xFF28648C), Color(0xFF8FCAF5)),

@@ -33,7 +33,7 @@ import com.alpha.assistant.ui.AlphaStyle
 
 /**
  * The sheet of a stop (knowledge map plan, job 1, R10): `Open` and ready «Поехали!», `Open` and not ready «Скоро будет», `Got` «Повторить», `Shut`
- * «Сначала пройди: …» with the needs in the land that are not got. [subjects] give the names of the needs; [voiceMessage] shows why the lesson
+ * «Сначала пройди: …» with the lessons that it waits for. [subjects] give the names of the needs; [voiceMessage] shows why the lesson
  * did not start.
  */
 @Composable internal fun StopSheet(stop: TrailStop, subjects: List<Subject>, stars: Set<String>, voiceMessage: String?, close: () -> Unit, go: () -> Unit) {
@@ -48,17 +48,18 @@ import com.alpha.assistant.ui.AlphaStyle
             Column(Modifier.padding(AlphaStyle.space3), verticalArrangement = Arrangement.spacedBy(AlphaStyle.space1)) {
                 Text(subject.name, style = AlphaStyle.heading, color = colors.onSurface)
                 if (subject.line.isNotBlank()) Text(subject.line, style = AlphaStyle.body, color = colors.onSurfaceVariant)
-                val (chip, chipColor, chipInk) = when (stop.state) {
-                    StopState.Got -> Triple(R.string.map_state_got, success.soft, success.onSoft)
-                    StopState.Open -> Triple(R.string.map_state_open, colors.primaryContainer, colors.primary)
-                    StopState.Shut -> Triple(R.string.map_state_shut, colors.surfaceVariant, colors.onSurfaceVariant)
+                if (stop.state != StopState.Open || subject.ready) {
+                    val (chip, chipColor, chipInk) = when (stop.state) {
+                        StopState.Got -> Triple(R.string.map_state_got, success.soft, success.onSoft)
+                        StopState.Open -> Triple(R.string.map_state_open, colors.primaryContainer, colors.primary)
+                        StopState.Shut -> Triple(R.string.map_state_shut, colors.surfaceVariant, colors.onSurfaceVariant)
+                    }
+                    Text(stringResource(chip), Modifier.background(chipColor, AlphaStyle.pill).padding(horizontal = 12.dp, vertical = 6.dp),
+                        color = chipInk, style = AlphaStyle.small)
                 }
-                Text(stringResource(chip), Modifier.background(chipColor, AlphaStyle.pill).padding(horizontal = 12.dp, vertical = 6.dp),
-                    color = chipInk, style = AlphaStyle.small)
                 if (stop.state == StopState.Shut) {
-                    val byId = subjects.associateBy { it.id }
-                    val needs = subject.needs.filter { it in byId && it !in stars }.map { byId.getValue(it).name }
-                    if (needs.isNotEmpty()) Text(stringResource(R.string.map_first, needs.joinToString(", ")), color = colors.onSurfaceVariant, style = AlphaStyle.body)
+                    val needs = waitsFor(subject, subjects.associateBy { it.id }, stars)
+                    if (needs.isNotEmpty()) Text(stringResource(R.string.map_first, needs.joinToString(", ") { it.name }), color = colors.onSurfaceVariant, style = AlphaStyle.body)
                 }
                 voiceMessage?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = colors.error, style = AlphaStyle.body) }
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

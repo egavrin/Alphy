@@ -44,16 +44,15 @@ internal val Message.isTalk get() = role == "user" && provenance == MessageProve
 internal fun Message.talkTurn(listener: Listener) = TalkTurn(id, text, byVoice, listener, appAuthored)
 
 /**
- * The reader works before the first agreement, because it finds the first goal. After an agreement, the stop switch also stops the reader.
- * With the cloud source of "Remember from chat" off, it works only for agreed areas.
+ * The switch of the goals says if the reader works, also before the first agreement: the reader finds the first goal.
+ * With "Remember from chat" off, it works only for agreed areas.
  */
 internal fun MemoryStore.readsTalk(account: MemoryRecipient): Boolean {
-    if (actionSession == null || connectedAccount() != account) return false
+    if (!goalsEnabled() || connectedAccount() != account) return false
     if (!app.getDatabasePath(name).exists()) return true
     return transaction {
         val areas = cloudRules()
-        (goalsEnabled() || areas.areas.values.none { it.mode == CloudMode.PROACTIVE }) &&
-            (journal().rules.cloud || areas.areas.keys.any { areas.agreed(it, account) })
+        journal().rules.cloud || areas.areas.keys.any { areas.agreed(it, account) }
     }
 }
 
@@ -74,6 +73,8 @@ internal suspend fun MemoryStore.readTalk(
         if (held.size < ids.size || !readsTalk(account)) return@withContext false
         val rules = if (app.getDatabasePath(name).exists()) cloudRules() else null
         val goals = if (rules == null) emptyList() else agentGoals().filter { it.state != GoalState.FINISHED && rules.agreed(it.fact.details.area, account) }
+            // The owner can keep one goal of an agreed area from the service.
+            .filter { rules?.records?.get(it.fact.id)?.rule?.mode != CloudMode.DEVICE }
             .takeLast(GOALS).mapIndexed { index, goal -> "g${index + 1}" to goal }
         val open = goals.map { (ref, goal) ->
             val question = goal.result?.takeIf { it.kind == ResultKind.QUESTION }?.question ?: goal.result?.afterDate?.takeIf { goal.state == GoalState.NEXT }

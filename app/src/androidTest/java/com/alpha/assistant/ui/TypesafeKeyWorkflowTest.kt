@@ -22,6 +22,13 @@ class TypesafeKeyWorkflowTest {
         robot.awaitDrawerClosed(scenario)
         robot.waitUntil { robot.composed(scenario, "settings-pane") }
         robot.click(robot.text(R.string.settings_ai))
+        open()
+    }
+    /** The row of the service shows its state, and a tap opens its field. */
+    private fun open() {
+        robot.reveal(robot.text(R.string.typesafe_key_title), forward = null)
+        robot.waitFor(robot.text(R.string.service_key_absent))
+        robot.click(robot.text(R.string.typesafe_key_title))
     }
     private fun save(value: String) {
         robot.reveal(robot.text(R.string.typesafe_key_label), forward = null)

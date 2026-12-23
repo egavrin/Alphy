@@ -19,6 +19,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CopyOnWriteArrayList
@@ -47,6 +48,22 @@ class CourseEntryUiWorkflowTest {
         }
     }
 
+    /** The start screen of a course in its own window has the arrow and the topic in one row, as each other page. */
+    @Test fun theStartScreenOfACourseHasAHeader() {
+        val exits = AtomicInteger()
+        withLibrary(
+            entryOnMount = { CourseEntryRequest("start", it.id, CourseEntryDestination.OUTLINE, exitToHostOnBack = true) },
+            onExit = { exits.incrementAndGet() },
+        ) { _, _, saved ->
+            waitFor(R.string.course_outline)
+            val back = robot.assertTarget(robot.text(R.string.course_exit))
+            val title = robot.bounds(saved.setup.topic)
+            assertTrue("$title / $back", title.left >= back.right && title.top < back.bottom && title.bottom > back.top)
+            click(R.string.course_exit)
+            robot.waitUntil { exits.get() == 1 }
+        }
+    }
+
     @Test fun reachedEntryUsesTheSavedPositionAndBackDoesNotReplayIt() = withLibrary(
         entryOnMount = { CourseEntryRequest("resume-chat-card", it.id, CourseEntryDestination.REACHED_SLIDE) },
     ) { screen, store, saved ->
@@ -55,7 +72,7 @@ class CourseEntryUiWorkflowTest {
         robot.back()
         waitFor(R.string.course_outline)
         robot.back()
-        waitFor(R.string.course_library)
+        waitFor(R.string.course_learning)
         assertEquals(listOf("resume-chat-card"), screen.handled)
         assertEquals(saved, store.course(saved.id))
     }
@@ -205,7 +222,7 @@ class CourseEntryUiWorkflowTest {
                             }
                         }
                     }
-                    if (entryOnMount == null) waitFor(R.string.course_library)
+                    if (entryOnMount == null) waitFor(R.string.course_learning)
                     run(screen, store, saved)
                     assertEquals(0, fixture.provider.calls)
                 }

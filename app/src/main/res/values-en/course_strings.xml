@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="course_library">Courses</string>
     <string name="course_new">New course</string>
     <string name="course_creation_unavailable">Course creation is unavailable.</string>
     <string name="course_entry_unavailable">Could not open the selected course.</string>
-    <string name="course_empty">No saved courses yet.</string>
+    <string name="course_empty">No lessons yet. Tell Alphy in a chat what you want to learn.</string>
     <string name="course_load_failed">Could not load saved course data.</string>
     <string name="course_save_failed">Could not save. Try again.</string>
     <string name="course_reload">Reload</string>
     <string name="course_reloaded">The course changed. Alphy restored your saved position.</string>
-    <string name="course_exit">Exit courses</string>
-    <string name="course_back_to_library">Back to courses</string>
+    <string name="course_exit">Back</string>
+    <string name="course_back_to_library">Back to lessons</string>
     <string name="course_back_to_outline">Back to outline</string>
     <string name="course_outline">Course outline</string>
+    <string name="course_options">Actions for %1$s</string>
     <string name="course_open">Open course</string>
     <string name="course_resume">Resume</string>
     <string name="course_view_completion">View results</string>

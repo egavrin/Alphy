@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="automation_editor_when">When</string>
-    <string name="automation_editor_if">If</string>
     <string name="automation_editor_do">Action</string>
-    <string name="automation_editor_create">Create automation</string>
+    <string name="automation_editor_create">New automation</string>
     <string name="automation_editor_edit">Edit automation</string>
     <string name="automation_editor_name">Name</string>
     <string name="automation_editor_default_name">New automation</string>
@@ -86,7 +85,7 @@
     <string name="automation_back">Back</string>
     <string name="automation_create_chat">Create in chat</string>
     <string name="automation_empty_title">No automations yet</string>
-    <string name="automation_empty_chat">Ask Alphy to create an automation in chat.</string>
+    <string name="automation_empty_chat">Tell Alphy in a chat when and what to do.</string>
     <string name="automation_rule_options">Automation actions</string>
     <string name="automation_enabled">Enabled</string>
     <string name="automation_paused">Paused</string>
@@ -120,9 +119,23 @@
     <string name="automation_agent_action">Alphy task</string>
     <string name="automation_agent_destination">The result appears in the chat “%1$s”. The notification opens that chat.</string>
     <string name="automation_agent_missing_chat">Chat unavailable</string>
-    <string name="automation_agent_consent">Alphy sends the instruction, run time, and search queries to the AI service. The service can use public web sources.</string>
     <string name="automation_agent_timing">Preparation starts 15 minutes early. If Android delays the task, delivery can occur within one hour after the scheduled time.</string>
     <string name="automation_agent_test_scope">The test sends the task to the AI service and shows the response here. It does not start the schedule or send notifications.</string>
     <string name="automation_calendar_sync_retired">Automation disabled. Calendar sync with the mini-app is unavailable.</string>
     <string name="automation_retired_history">Run log</string>
+    <string name="automation_draft">Draft</string>
+    <string name="automation_open_draft">Open draft</string>
+    <string name="automation_open">Open automation</string>
+    <string name="automation_chat_prompt">When and what to do?</string>
+    <string name="automation_discard_title">Close without saving?</string>
+    <string name="automation_discard_text">The changes in this draft will be lost.</string>
+    <string name="automation_discard">Don’t save</string>
+    <string name="automation_keep_editing">Keep editing</string>
+    <string name="automation_more">Details</string>
+    <string name="automation_conditions">Conditions</string>
+    <string name="automation_data">Who gets the data</string>
+    <string name="automation_data_ai">%1$s gets the task text, the run time, and the search queries. If an Exa key is saved, Exa also gets the queries and the links in the task. The answer then uses public web sources.</string>
+    <string name="automation_data_ai_none">The connected AI service</string>
+    <string name="automation_data_local">No one. The data stays on the phone.</string>
+    <string name="automation_data_app">The app that you open gets this data.</string>
 </resources>

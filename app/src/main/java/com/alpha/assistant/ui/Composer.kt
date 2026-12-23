@@ -29,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -82,8 +84,9 @@ internal class ComposerState(
 
 /** The message composer of the shell, the mini-app split, and the assistant half sheet.
  * [compact] puts the field and the round actions in one row and hides the other lines, while the keyboard takes most of a landscape window.
- * [settings] opens «Сервис ИИ». [liveVoice]: the full chat and the assistant sheet offer the voice mode and show its end status
+ * [settings] opens «Сервис ИИ». [memoryAccess] opens «Доступ ИИ к памяти». [liveVoice]: the full chat and the assistant sheet offer the voice mode and show its end status
  * (spec 5.1.2, 5.8, 5.11).
+ * [focus] puts the cursor in the field and opens the keyboard, for a button that asks for the field.
  * [actions] replace the microphone and send buttons and get whether the draft can be sent. The voice mode screen passes its own. */
 @Composable internal fun Composer(
     model: ShellViewModel,
@@ -98,8 +101,10 @@ internal class ComposerState(
     requiresQuestion: Boolean = false,
     displayedCapture: AssistCapture? = null,
     settings: () -> Unit,
+    memoryAccess: () -> Unit = {},
     liveVoice: Boolean = false,
     attach: Boolean = true,
+    focus: Boolean = false,
     margin: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
     actions: (@Composable (hasInput: Boolean) -> Unit)? = null,
 ) {
@@ -107,8 +112,10 @@ internal class ComposerState(
     val privateTurn = destination != null && destination === model.memoryPage.question?.composer
     val correcting = destination != null && destination === model.agent.correction
     val searchFocus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(focus) { if (focus) { searchFocus.requestFocus(); keyboard?.show() } }
     val historyTarget = model.historyTarget
-    androidx.compose.runtime.LaunchedEffect(historyTarget, destination) {
+    LaunchedEffect(historyTarget, destination) {
         if (destination == null && historyTarget?.draft == true && historyTarget.conversationId == model.snapshot.selectedId) {
             searchFocus.requestFocus()
             model.consumeHistoryTarget(historyTarget)
@@ -133,7 +140,7 @@ internal class ComposerState(
     Column(modifier.fillMaxWidth().padding(margin)) {
         if (destination == null && assistantInvocation == null && !model.liveVoice.active &&
             !model.voice.active && draft.attachments.isEmpty() && model.snapshot.selected?.refinementTargetId == null) {
-            com.alpha.assistant.memory.ChatMemoryStatus(model.memoryPage)
+            com.alpha.assistant.memory.ChatMemoryStatus(model.memoryPage, memoryAccess)
             if (!compact && draft.text.isBlank() && request == null)
                 com.alpha.assistant.memory.ChatSuggestion(model.memoryPage.suggestions,model.snapshot.selectedId)
         }

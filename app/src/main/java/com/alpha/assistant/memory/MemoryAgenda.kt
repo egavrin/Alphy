@@ -156,7 +156,7 @@ internal fun MemoryStore.guessForTalk(now: Long, pending: List<SuggestionEntry> 
     val today = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
     val silent = silentOffers(GUESS)
     if (preferences.getLong("guessDay", -1) == today || now < restUntil(silent.values)) return@transaction null
-    pending.firstOrNull { it.kind == CardKind.GUESS && it.id !in silent }?.also { guess ->
+    shown(pending).firstOrNull { it.kind == CardKind.GUESS && it.id !in silent }?.also { guess ->
         preferences.edit(commit = true) { putLong("guessDay", today) }
         changeOffers { it + "$GUESS|${guess.id}|$now" }
     }

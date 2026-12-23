@@ -178,6 +178,7 @@ class ProactiveHealthWorkflowTest {
                 val right = other.newPeer(health, "Two")
                 pairPeer(left.id, other.peerCard(right.id), right.code)
                 other.pairPeer(right.id, peerCard(left.id), left.code)
+                other.setGoalsEnabled(false)
                 setGoalsEnabled(true)
                 saveGoal(visit, GoalCapability.VISIT, tomorrow, source())
                 val recipient = MemoryRecipient(AiProvider.OPENAI, "synthetic-generation")

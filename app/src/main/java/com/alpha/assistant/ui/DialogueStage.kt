@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -223,9 +224,12 @@ private fun newNodes(old: String, ui: String): Set<String> {
     }
 }
 
-/** True when the stage shows an app or a preview, and not the large character. */
-private fun stageShowsApp(model: ShellViewModel): Boolean =
-    model.stageToolId != null || model.tools.stagePreviews.current != null || model.liveWorkCard != null
+/** True when the stage shows an app, a preview, or a generated picture, and not the large character. The voice then takes one row under it. */
+internal fun stageShowsApp(model: ShellViewModel): Boolean =
+    model.stageToolId != null || model.tools.stagePreviews.current != null || model.liveWorkCard != null ||
+        model.snapshot.selected?.messages?.find { it.id == model.liveVoiceCardId }?.let { showsOnTheStage(it) && hasPicture(it) } == true
+
+private fun hasPicture(message: Message) = message.attachments.any { it.mime == GeneratedImage.ATTACHMENT }
 
 /** The work card of the stage while a hand-off searches or builds a screen with no frame yet (plan "one scene", decision 21). */
 @Composable private fun StageWorkCard(text: String) {
@@ -273,7 +277,8 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
     }
 }
 
-@Composable internal fun VoiceHeading(model: ShellViewModel, compact: Boolean = false) {
+/** The text of the state of the voice. The microphone is off when nothing runs and nobody can speak. */
+@Composable private fun voiceStatus(model: ShellViewModel): Int {
     val voice = model.liveVoice
     val state = voiceState(model)
     // Keep word boundaries out of the live region. Resonance still uses the current PCM level on every frame.
@@ -289,7 +294,9 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
             betweenWords = false
         }
     }
-    val status = when (state) {
+    // Between two words and between two sentences of a walk, the status stays (plan "one scene", decision 17).
+    val walks = model.liveWalking && !voice.userSpeaking && (voice.phase == LivePhase.LISTENING || voice.phase == LivePhase.SPEAKING)
+    return if (walks) R.string.live_voice_speaking else when (state) {
         ResonanceState.Speaking -> R.string.live_voice_speaking
         ResonanceState.Listening -> R.string.live_voice_listening
         ResonanceState.Working -> R.string.live_voice_working
@@ -299,7 +306,7 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
             else -> R.string.res_status_voice_start
         }
         ResonanceState.Waiting -> when (voice.phase) {
-            LivePhase.WAITING -> R.string.live_voice_waiting_name
+            LivePhase.WAITING -> if (voice.userMuted) R.string.live_voice_mic_off else R.string.live_voice_waiting_name
             LivePhase.SPEAKING -> when {
                 betweenWords -> R.string.live_voice_speaking
                 heard -> R.string.res_voice_paused
@@ -307,8 +314,20 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
             }
             else -> R.string.res_status_review
         }
-        else -> R.string.res_status_wait
+        else -> R.string.live_voice_mic_off
     }
+}
+
+/** The state of the microphone beside [status], which can already say that the microphone is off. */
+@Composable private fun MicrophoneState(model: ShellViewModel, status: Int) {
+    val on = model.liveVoice.microphoneActive && !model.liveVoice.userMuted
+    if (on || status != R.string.live_voice_mic_off) Text(stringResource(if (on) R.string.live_voice_mic_on else R.string.live_voice_mic_off),
+        PoliteLiveRegion, color = MaterialTheme.colorScheme.onSurfaceVariant, style = AlphaStyle.small, textAlign = TextAlign.Center)
+}
+
+@Composable internal fun VoiceHeading(model: ShellViewModel, compact: Boolean = false) {
+    val voice = model.liveVoice
+    val status = voiceStatus(model)
     val colors = MaterialTheme.colorScheme
     val interrupt = if (voice.stopsByTap) Modifier.clickable(
         onClickLabel = stringResource(R.string.live_voice_tap_stop), onClick = voice::tapStop,
@@ -317,14 +336,10 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
         .testTag("dialogue_strip_status"), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (!compact) Text(stringResource(R.string.app_name), style = AlphaStyle.title)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (stageShowsApp(model) || compact) VoiceMark(model, 28.dp)
-            Text(stringResource(status), Modifier.weight(1f, fill = false).then(PoliteLiveRegion),
-                style = if (compact) AlphaStyle.label else AlphaStyle.heading, textAlign = TextAlign.Center)
-            val microphone = voice.microphoneActive && !voice.userMuted
-            Text(stringResource(if (microphone) R.string.live_voice_mic_on else R.string.live_voice_mic_off),
-                Modifier.weight(1f, fill = false).then(PoliteLiveRegion), color = colors.onSurfaceVariant,
-                style = AlphaStyle.small, textAlign = TextAlign.Center)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), itemVerticalAlignment = Alignment.CenterVertically) {
+            if (compact) VoiceMark(model, 28.dp)
+            Text(stringResource(status), PoliteLiveRegion, style = if (compact) AlphaStyle.label else AlphaStyle.heading, textAlign = TextAlign.Center)
+            MicrophoneState(model, status)
         }
         if (!compact && voice.microphoneActive && !voice.userMuted) {
             Text(stringResource(if (voice.openAiOnly) R.string.res_audio_openai else R.string.res_transcript_openai),
@@ -371,7 +386,7 @@ private fun stageShowsApp(model: ShellViewModel): Boolean =
         val gutter = if (maxWidth >= 600.dp) 16.dp else 8.dp
         // The card of the voice mode on the stage. A card with a generated image stands in place of the scene, so the character goes too.
         val card = chat?.messages?.find { it.id == model.liveVoiceCardId }?.takeIf(::showsOnTheStage)
-        val picture = card?.attachments?.any { it.mime == GeneratedImage.ATTACHMENT } == true
+        val picture = card?.let(::hasPicture) == true
         // In a short space, such as landscape with the keyboard, the decorative character goes.
         val character = if (picture) null else if (model.openCard() != null) 72.dp.takeIf { maxHeight >= 96.dp }
             else minOf(160.dp, maxHeight / 4).takeIf { it >= 48.dp }
@@ -547,35 +562,80 @@ internal fun speechTail(text: String, fits: (String) -> Boolean): String {
     }
 }
 
+/**
+ * The state of the voice and its controls in one row, so an app or a picture gets the height of the stage. A large font puts the controls
+ * under the state. While the voice speaks, the state is the button that interrupts it.
+ */
+@Composable private fun VoiceBar(model: ShellViewModel, onEnd: () -> Unit, type: () -> Unit) {
+    val voice = model.liveVoice
+    val status = voiceStatus(model)
+    @Composable fun State(modifier: Modifier) {
+        val interrupt = if (voice.stopsByTap) Modifier.clickable(role = Role.Button, onClick = voice::tapStop) else Modifier
+        Row(modifier.clip(AlphaStyle.block).then(interrupt).heightIn(min = 48.dp).testTag("dialogue_strip_status"),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            VoiceMark(model, 28.dp)
+            Column {
+                Text(stringResource(status), PoliteLiveRegion, style = AlphaStyle.label)
+                if (voice.stopsByTap) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AlphaIcon(Glyph.Pause, Modifier.size(14.dp), accent = true)
+                    Text(stringResource(R.string.res_voice_interrupt), color = MaterialTheme.colorScheme.primary, style = AlphaStyle.small)
+                } else MicrophoneState(model, status)
+            }
+        }
+    }
+    @Composable fun Controls() = Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        MicrophoneAction(voice)
+        RoundAction(Glyph.Stop, stringResource(R.string.live_voice_end), onEnd, primary = true)
+        RoundAction(Glyph.Keyboard, stringResource(R.string.res_type), type)
+    }
+    val place = Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)
+    if (LocalDensity.current.fontScale < 1.4f) Row(place, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        State(Modifier.weight(1f))
+        Controls()
+    } else Column(place) {
+        State(Modifier.fillMaxWidth())
+        Box(Modifier.align(Alignment.CenterHorizontally)) { Controls() }
+    }
+}
+
+@Composable private fun MicrophoneAction(voice: VoiceEngine) =
+    RoundAction(if (voice.userMuted) Glyph.MicOff else Glyph.Mic,
+        stringResource(if (voice.userMuted) R.string.live_voice_unmute else R.string.live_voice_mute), { voice.mute(!voice.userMuted) })
+
 @Composable internal fun DialogueStrip(model: ShellViewModel, compact: Boolean, onEnd: () -> Unit, openContext: () -> Unit,
     settings: () -> Unit, onContextAnchorChanged: (ContextMenuAnchor?) -> Unit) {
     val voice = model.liveVoice
     var typing by rememberSaveable { mutableStateOf(false) }
+    // Not saved: after a rotation the field stays, and the keyboard opens only when the person wants it.
+    var focus by remember { mutableStateOf(false) }
+    val type = { typing = true; focus = true }
     val correction = model.agent.correction
-    val canInterrupt = voice.stopsByTap
-    val mute = if (voice.userMuted) R.string.live_voice_unmute else R.string.live_voice_mute
-    val mic = if (voice.userMuted) Glyph.MicOff else Glyph.Mic
+    val full = stageShowsApp(model)
+    val field = typing || compact || correction != null
     Column(Modifier.fillMaxWidth().testTag("dialogue_strip"), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (compact) VoiceHeading(model, compact = true)
+        if (full && field) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (compact || full && field) VoiceHeading(model, compact = true)
         SpeechLine(voice)
         if (voice.note.isNotEmpty()) Text(voice.note, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)
             .testTag("live_voice_note").then(PoliteLiveRegion), color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelMedium)
-        if (canInterrupt && !compact) TextButton(voice::tapStop) {
+        if (voice.stopsByTap && !compact && (!full || field)) TextButton(voice::tapStop) {
             AlphaIcon(Glyph.Pause, accent = true)
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.res_voice_interrupt))
         }
-        if (!typing && !compact && correction == null) {
+        if (!field && full) VoiceBar(model, onEnd, type)
+        else if (!field) {
             Row(Modifier.widthIn(max = 440.dp).fillMaxWidth().padding(horizontal = 8.dp, vertical = 18.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly) {
-                VoiceControl(mic, if (voice.userMuted) R.string.res_unmute else R.string.res_mute, mute) { voice.mute(!voice.userMuted) }
+                VoiceControl(if (voice.userMuted) Glyph.MicOff else Glyph.Mic, R.string.access_microphone,
+                    if (voice.userMuted) R.string.live_voice_unmute else R.string.live_voice_mute) { voice.mute(!voice.userMuted) }
                 VoiceControl(Glyph.Stop, R.string.res_stop, R.string.live_voice_end, primary = true, action = onEnd)
-                VoiceControl(Glyph.Keyboard, R.string.res_type, R.string.res_type) { typing = true }
+                VoiceControl(Glyph.Keyboard, R.string.res_type, R.string.res_type, action = type)
             }
         } else {
-            if (typing && !compact && correction == null) TextButton({ typing = false }) { Text(stringResource(R.string.res_resume_voice)) }
-            Composer(model, openContext, compact = compact, destination = correction,
+            if (typing && !compact && correction == null) TextButton({ typing = false; focus = false }) { Text(stringResource(R.string.res_resume_voice)) }
+            Composer(model, openContext, compact = compact, destination = correction, focus = focus,
                 onContextAnchorChanged = onContextAnchorChanged, settings = settings) { hasInput ->
                 if (correction?.busy == true) {
                     RoundAction(Glyph.Stop, stringResource(R.string.composer_stop), correction.cancel, primary = true)
@@ -587,7 +647,7 @@ internal fun speechTail(text: String, fits: (String) -> Boolean): String {
                         enabled = !model.attachmentBusy)
                     Spacer(Modifier.width(5.dp))
                 }
-                RoundAction(mic, stringResource(mute), { voice.mute(!voice.userMuted) })
+                MicrophoneAction(voice)
                 Spacer(Modifier.width(5.dp))
                 RoundAction(Glyph.Stop, stringResource(R.string.live_voice_end), onEnd, primary = !hasInput)
             }

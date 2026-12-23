@@ -52,6 +52,8 @@ class AutomationStore(private val context: Context, name: String = ToolLibrarySt
             put("run_id", run.id); put("target", target); put("zone", zone.id); put("prepare_at", prepareAt)
             put("approval", approval); put("credential", credential)
         })
+        // The run starts at its target, not at its reservation.
+        writableDatabase.update("runs", ContentValues().apply { put("time", target) }, "id=?", arrayOf(run.id))
         finish(run, "pending", "Задача ожидает подготовки.")
         return checkNotNull(agentRun(run.id))
     }
@@ -88,16 +90,17 @@ class AutomationStore(private val context: Context, name: String = ToolLibrarySt
         "SELECT id, json_extract(definition, '$.name') FROM rules WHERE retired_reason IS NOT NULL ORDER BY rowid DESC", null
     ).use { cursor -> buildList { while (cursor.moveToNext()) add(RetiredRule(cursor.getString(0),cursor.getString(1))) } }
 
-    fun save(id: String?, input: JSONObject, expectedRevision: Int? = null): AutomationRule {
+    /** [newId] is the ID of a new automation. The draft of a chat gives the ID of its message, so its card finds the automation. */
+    fun save(id: String?, input: JSONObject, expectedRevision: Int? = null, newId: String = UUID.randomUUID().toString()): AutomationRule {
         val definition = AutomationDefinition.parse(input)
-        val key = id ?: UUID.randomUUID().toString()
+        val key = id ?: newId
         transaction {
             val old = id?.let { checkNotNull(rule(it)) }
-            check(old == null || old.revision == expectedRevision) { "Сценарий изменился. Открой текущую версию." }
-            check(old != null || rules().size < 50) { "Можно сохранить не более 50 сценариев" }
+            check(if (old == null) rule(key) == null else old.revision == expectedRevision) { "Автоматизация изменилась. Откройте текущую версию." }
+            check(old != null || rules().size < 50) { "Можно сохранить не более 50 автоматизаций" }
             writableDatabase.insertWithOnConflict("rules",null,ContentValues().apply {
                 put("id",key); put("revision",(old?.revision ?: 0)+1); put("approved",0); put("enabled",0)
-                put("definition",definition.json); putNull("next_at"); put("attention","Проверь и одобри эту версию сценария.")
+                put("definition",definition.json); putNull("next_at"); put("attention","Проверьте и одобрите эту версию автоматизации.")
             },SQLiteDatabase.CONFLICT_REPLACE)
         }
         return checkNotNull(rule(key))
@@ -108,7 +111,7 @@ class AutomationStore(private val context: Context, name: String = ToolLibrarySt
             (scheduledAt == null || it.nextAt == scheduledAt)
     } == true
     fun approve(id: String, revision: Int) {
-        check(writableDatabase.update("rules",ContentValues().apply { put("approved",revision); put("enabled",1); put("attention","") },"id=? AND revision=? AND retired_reason IS NULL",arrayOf(id,revision.toString())) == 1) { "Сценарий изменился" }
+        check(writableDatabase.update("rules",ContentValues().apply { put("approved",revision); put("enabled",1); put("attention","") },"id=? AND revision=? AND retired_reason IS NULL",arrayOf(id,revision.toString())) == 1) { "Автоматизация изменилась" }
     }
     internal fun approvalToken(id: String): String? = state("approval-archive:$id")
 
@@ -147,8 +150,8 @@ class AutomationStore(private val context: Context, name: String = ToolLibrarySt
     }
 
     internal fun stopForDeletion(id: String,revision: Int) = transaction {
-        check(rule(id)?.revision==revision) { "Сценарий изменился. Проверь текущую версию перед удалением." }
-        attention(id,revision,"Сценарий остановлен перед удалением.")
+        check(rule(id)?.revision==revision) { "Автоматизация изменилась. Проверьте текущую версию перед удалением." }
+        attention(id,revision,"Автоматизация остановлена перед удалением.")
     }
 
     internal fun geofenceRegistrations(id: String): List<String> = readableDatabase.rawQuery(
@@ -157,7 +160,7 @@ class AutomationStore(private val context: Context, name: String = ToolLibrarySt
 
     internal fun removeStoppedRule(id: String,revision: Int) = transaction {
         check(writableDatabase.delete("rules","id=? AND revision=? AND enabled=0",arrayOf(id,revision.toString()))==1) {
-            "Сценарий изменился. Проверь текущую версию перед удалением."
+            "Автоматизация изменилась. Проверьте текущую версию перед удалением."
         }
         writableDatabase.delete("trigger_state","key=? OR key GLOB ? OR key GLOB ?",
             arrayOf("approval-archive:$id","geo:$id:*","geo-clock:$id:*"))
@@ -178,11 +181,9 @@ class AutomationStore(private val context: Context, name: String = ToolLibrarySt
         buildList { while(c.moveToNext()) add(c.runRecord()) }
     }
     fun latestRun(rule: AutomationRule): AutomationRun? = readableDatabase.rawQuery(
-        "SELECT * FROM runs WHERE rule_id=? AND revision=? AND token NOT GLOB 'dry:*' AND status<>'dryRun' ORDER BY time DESC,rowid DESC LIMIT 1",
+        "SELECT * FROM runs WHERE rule_id=? AND revision=? ORDER BY time DESC,rowid DESC",
         arrayOf(rule.id,rule.revision.toString())
-    ).use { c ->
-        if(c.moveToFirst()) c.runRecord() else null
-    }
+    ).use { c -> generateSequence { if(c.moveToNext()) c.runRecord() else null }.firstOrNull { it.started } }
     fun occurrence(id: String, token: String): AutomationRun? = readableDatabase.rawQuery("SELECT * FROM runs WHERE rule_id=? AND token=?",arrayOf(id,token)).use { c ->
         if(c.moveToFirst()) c.runRecord() else null
     }
@@ -233,7 +234,7 @@ class AutomationStore(private val context: Context, name: String = ToolLibrarySt
         transaction {
             if(!active(run.ruleId,run.revision)) return@transaction
             claimed=writableDatabase.update("runs",ContentValues().apply {
-                put("status","unknownOutcome"); put("message","Запуск интерфейса начат. Проверь результат перед новым действием.")
+                put("status","unknownOutcome"); put("message","Запуск интерфейса начат. Проверьте результат перед новым действием.")
             },"id=? AND status='awaitingUser'",arrayOf(run.id)) == 1
         }
         return claimed

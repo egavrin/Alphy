@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -81,7 +82,6 @@ import com.alpha.assistant.data.Conversation
 import com.alpha.assistant.data.Message
 import com.alpha.assistant.memory.MemoryScreen
 import com.alpha.assistant.memory.MemoryInquiry
-import com.alpha.assistant.memory.MemoryArea
 import com.alpha.assistant.memory.MemoryPanel
 import com.alpha.assistant.memory.goalsEnabled
 import androidx.activity.compose.BackHandler
@@ -106,25 +106,32 @@ private data class MiniAppOrigin(
     val destination: ShellDestination?,
     val conversationId: String?,
     val settingsSection: SettingsSection?,
-    val settingsFromMenu: Boolean,
     val automationRuleId: String?,
 ) : java.io.Serializable
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable fun AlphaShell(model: ShellViewModel) {
+    KeyboardBackHandler()
     val context = LocalContext.current
     var destination by rememberSaveable { mutableStateOf<ShellDestination?>(null) }
-    var privacy by rememberSaveable { mutableStateOf(false) }
     var guide by rememberSaveable { mutableStateOf(false) }
     var fromWorkspace by rememberSaveable { mutableStateOf(false) }
     var fromLearning by rememberSaveable { mutableStateOf(false) }
+    var landFromWorkspace by rememberSaveable { mutableStateOf(false) }
+    // «Создать в чате» of the automations: an empty chat that waits for the text.
+    var automationChat by rememberSaveable { mutableStateOf(false) }
+    // The page of Memory that the chat or Settings opened. Back on it returns there.
+    var memoryEntry by rememberSaveable { mutableStateOf<MemoryPanel?>(null) }
+    var memoryFromChat by rememberSaveable { mutableStateOf(false) }
+    var memoryFromSection by rememberSaveable { mutableStateOf<SettingsSection?>(null) }
     val memory = model.memoryPage
     // Save navigation identifiers only. No draft, search, source text or permission enters saved instance state.
     rememberSaveable(saver = androidx.compose.runtime.saveable.Saver<com.alpha.assistant.memory.MemoryPageState, ArrayList<String>>(
         save = { ArrayList(it.navigation()) }, restore = { saved -> memory.apply { restoreNavigation(saved) } },
     )) { memory }
     var settingsSection by rememberSaveable { mutableStateOf<SettingsSection?>(null) }
-    var settingsFromMenu by rememberSaveable { mutableStateOf(true) }
+    // The screen that Back shows after the list of Settings.
+    var settingsOrigin by rememberSaveable { mutableStateOf<ShellDestination?>(null) }
     val memoryHost = androidx.activity.compose.LocalActivity.current
     androidx.lifecycle.compose.LifecycleStartEffect(model, memoryHost) {
         onStopOrDispose {
@@ -138,8 +145,7 @@ private data class MiniAppOrigin(
     LaunchedEffect(goalRivals) { if (destination == null && true in goalRivals) desk.hide(model) }
     LaunchedEffect(desk.views, desk.agents) { if (desk.views.isNotEmpty() || desk.agents.isNotEmpty()) model.world.reload() }
     MemoryWindowProtection(model, library = destination == ShellDestination.Memory || desk.open || desk.composer != null ||
-        (desk.views.isNotEmpty() || desk.agents.isNotEmpty()) && (destination == null || destination == ShellDestination.Workspace) ||
-        destination == ShellDestination.Settings && settingsSection == SettingsSection.Memory, chat = destination == null)
+        (desk.views.isNotEmpty() || desk.agents.isNotEmpty()) && (destination == null || destination == ShellDestination.Workspace), chat = destination == null)
     val updateHandoff = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         model.updates.handoffReturned()
     }
@@ -152,13 +158,15 @@ private data class MiniAppOrigin(
     var refinementToolId by rememberSaveable { mutableStateOf<String?>(null) }
     val libraryOrigin = miniAppOrigin?.destination == ShellDestination.MiniApps
     fun captureMiniAppOrigin() = MiniAppOrigin(destination, model.snapshot.selectedId,
-        settingsSection, settingsFromMenu, automationRuleId)
+        settingsSection, automationRuleId)
     var libraryArchive by rememberSaveable { mutableStateOf(false) }
     val miniAppRequests = rememberSaveable(destination == ShellDestination.MiniApps) {
         mutableStateOf(emptyMap<String, String>())
     }
     var search by rememberSaveable { mutableStateOf("") }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
+    // The page of one automation has its own header, and only its Back leaves an open editor.
+    var automationPage by remember { mutableStateOf(false) }
     // Only the current foreground host can finish a course lookup. Switching tabs expires its token.
     val courseHostVisible = (destination == null || destination == ShellDestination.Workspace) &&
         !contextSheet && !model.loading && !model.loadFailed && model.courseSetup == null &&
@@ -194,6 +202,7 @@ private data class MiniAppOrigin(
                 android.widget.Toast.makeText(context, R.string.share_draft_course, android.widget.Toast.LENGTH_LONG).show()
                 return@LaunchedEffect
             }
+            automationChat = false
             model.dismissCourseSetup()
             model.closeChatCourse()
             desk.hide(model)
@@ -220,9 +229,9 @@ private data class MiniAppOrigin(
             } else {
                 miniAppOrigin = null
                 refinementToolId = null
+                if (target == ShellDestination.Settings && destination != target) settingsOrigin = destination
                 destination = target
                 settingsSection = SettingsSection.Ai
-                settingsFromMenu = false
                 automationRuleId = model.surfaceAutomationRuleId
             }
             model.consumeSurface()
@@ -235,6 +244,8 @@ private data class MiniAppOrigin(
     val snapshot = model.snapshot
     val chatCourseEntry = model.courseEntry?.takeIf { it.inChat }
     val sourcedCourseGeneration = remember(model) { CourseSourcedSlideGenerationHost(model::generateSourcedCourseSlide) }
+    LaunchedEffect(snapshot.selectedId) { if (snapshot.selectedId != null) automationChat = false }
+    val newAutomation = automationChat && destination == null && snapshot.selectedId == null
     LaunchedEffect(model, snapshot.selectedId, destination, chatCourseEntry) {
         if (destination == null && chatCourseEntry == null) model.refreshChatCourses(snapshot.selectedId)
     }
@@ -249,6 +260,9 @@ private data class MiniAppOrigin(
     val scope = rememberCoroutineScope()
     fun navigate(target: ShellDestination?) {
         fromLearning = false
+        landFromWorkspace = false
+        automationChat = false
+        memoryEntry = null
         fromWorkspace = destination == ShellDestination.Workspace && target in setOf(
             ShellDestination.Courses, ShellDestination.Automations, ShellDestination.MiniApps)
         if (target != null) memory.endQuestion()
@@ -263,9 +277,9 @@ private data class MiniAppOrigin(
         automationRuleId = null
         miniAppOrigin = null
         refinementToolId = null
+        if (target == ShellDestination.Settings && destination != target) settingsOrigin = destination
         destination = target
         settingsSection = null
-        settingsFromMenu = true
         focus.clearFocus()
     }
     fun openMiniApp() {
@@ -276,12 +290,29 @@ private data class MiniAppOrigin(
     fun openSettings(section: SettingsSection) {
         navigate(ShellDestination.Settings)
         settingsSection = section
-        settingsFromMenu = false
+    }
+    fun openMemoryPage(page: MemoryPanel) {
+        memoryFromChat = destination == null
+        memoryFromSection = settingsSection
+        navigate(ShellDestination.Memory)
+        memory.openPage(page)
+        memoryEntry = page
+    }
+    fun leaveMemoryPage() {
+        memory.showPanel(MemoryPanel.LIBRARY)
+        // The page of Memory was a step inside Settings, so Settings keeps the screen that Back shows after its list.
+        val origin = settingsOrigin
+        navigate(if (memoryFromChat) null else ShellDestination.Settings)
+        if (!memoryFromChat) {
+            settingsOrigin = origin
+            settingsSection = memoryFromSection
+        }
     }
     fun selectSettings(section: SettingsSection?) {
+        if (section == SettingsSection.Memory) return openMemoryPage(MemoryPanel.SETTINGS)
         focus.clearFocus()
-        settingsSection = section
-        settingsFromMenu = true
+        // A second Back can come before the list is on the screen.
+        if (section == null && settingsSection == null) navigate(settingsOrigin) else settingsSection = section
     }
     fun askMemory(fact: com.alpha.assistant.memory.MemoryFact?) {
         navigate(null)
@@ -293,6 +324,10 @@ private data class MiniAppOrigin(
         model.select(null)
         model.dismissAutomationSetup()
         navigate(null)
+    }
+    fun newAutomationChat() {
+        newChat()
+        automationChat = true
     }
     fun openAutomation(id: String) {
         navigate(ShellDestination.Automations)
@@ -330,7 +365,6 @@ private data class MiniAppOrigin(
         if (origin != null) {
             destination = origin.destination
             settingsSection = origin.settingsSection
-            settingsFromMenu = origin.settingsFromMenu
             automationRuleId = origin.automationRuleId
             val current = model.snapshot
             if (current.selectedId != origin.conversationId) {
@@ -341,9 +375,14 @@ private data class MiniAppOrigin(
     }
     fun back() {
         when {
-            model.landShown && destination == null -> { model.world.close(); model.select(null) }
+            model.landShown && destination == null -> {
+                model.world.close()
+                model.select(null)
+                if (landFromWorkspace) navigate(ShellDestination.Workspace)
+            }
+            newAutomation -> navigate(ShellDestination.Automations)
             focusedMiniApp -> closeMiniApp()
-            destination == ShellDestination.Settings && settingsFromMenu && settingsSection != null -> selectSettings(null)
+            destination == ShellDestination.Settings -> navigate(settingsOrigin)
             fromLearning && destination == ShellDestination.Courses -> navigate(ShellDestination.Memory)
             fromWorkspace && destination != null -> navigate(ShellDestination.Workspace)
             destination != null -> navigate(null)
@@ -386,7 +425,10 @@ private data class MiniAppOrigin(
         ) { paneLayout ->
             val narrowRefinement = editingMiniApp && !paneLayout.paired
             LaunchedEffect(model.landShown, destination) {
-                if (model.landShown && destination == ShellDestination.Workspace) navigate(null)
+                if (model.landShown && destination == ShellDestination.Workspace) {
+                    navigate(null)
+                    landFromWorkspace = true
+                }
             }
             val chatVisible = destination == null || narrowRefinement
             val detailVisible = focusedMiniApp && !narrowRefinement
@@ -400,7 +442,7 @@ private data class MiniAppOrigin(
                 originChat,
                 miniAppOrigin?.destination?.takeUnless { it == ShellDestination.MiniApps || !focusedMiniApp },
                 ShellRoute.MiniAppLibrary.takeIf { libraryVisible && (!focusedMiniApp || libraryOrigin) },
-                ShellRoute.NewChat.takeIf { pairedChat && previewingMiniApp && originChat == null && refinementChat == null },
+                ShellRoute.NewChat.takeIf { newAutomation || pairedChat && previewingMiniApp && originChat == null && refinementChat == null },
                 refinementChat,
                 destination.takeUnless { narrowRefinement || (libraryVisible && !focusedMiniApp) },
                 // The trail of a land covers the desk and the chat of its last lesson; the voice mode of a lesson shows the chat (knowledge map plan, job 1).
@@ -413,7 +455,8 @@ private data class MiniAppOrigin(
                     {
                         if (it == ShellDestination.MiniApps) model.tools.select(null)
                         navigate(it); closeDrawer()
-                    }, { memory.endQuestion(); model.select(it); navigate(null); closeDrawer() }) { newChat(); closeDrawer() }
+                    }, { memory.endQuestion(); model.select(it); navigate(null); closeDrawer() }, { newChat(); closeDrawer() },
+                    model::renameConversation, model::deleteConversation)
             }, drawerState = drawerState, gesturesEnabled = drawerState.isOpen || destination == null) {
                 val drawingInsets = when {
                     immersive -> Modifier
@@ -438,11 +481,12 @@ private data class MiniAppOrigin(
                             if (chatVisible) contextPaneTop = it.boundsInWindow().top
                         }) {
                             if (!detailVisible && !goalPage && !compact && (!libraryVisible || narrowRefinement) &&
-                                destination != ShellDestination.Search && (!primary || destination == null) && !landOpen) {
-                                val title = stringResource(if (chatVisible || destination == ShellDestination.Settings) R.string.app_name else destination?.title ?: R.string.app_name)
+                                destination != ShellDestination.Search && destination != ShellDestination.Settings &&
+                                destination != ShellDestination.Courses && !automationPage && (!primary || destination == null) && !landOpen) {
+                                val title = stringResource(if (chatVisible) R.string.app_name else destination?.title ?: R.string.app_name)
                                 ShellTopBar(title.takeUnless { rail && !shortRail && chatVisible }, onMenu = { focus.clearFocus(); scope.launch { drawerState.open() } },
                                     onNewChat = if (destination == null && snapshot.selectedId != null) ::newChat else null,
-                                    privacy = if (destination == null) ({ privacy = true }) else null)
+                                    tab = destination == null)
                                 if (chatVisible && !imeVisible) OfflineNotice()
                             }
                             @Composable fun SaveFailure() {
@@ -461,7 +505,7 @@ private data class MiniAppOrigin(
                             }
                             if (model.saveFailed && !immersive && !compact && !pairedChat) SaveFailure()
                             AppKeyWordListening(model, chatVisible && !goalMode && memory.question == null && model.memoryReview == null &&
-                                !memory.reviewingChatFact && !privacy && !guide && !drawerTargetsOpen && !contextSheet,
+                                !memory.reviewingChatFact && !guide && !drawerTargetsOpen && !contextSheet,
                                 Modifier.align(Alignment.CenterHorizontally))
                             val assistantGoal = !goalMode && deviceUnlocked && !compact && desk.shows(model) &&
                                 destination == null && !landOpen && !model.liveVoice.active && memory.question == null &&
@@ -469,17 +513,14 @@ private data class MiniAppOrigin(
                                 snapshot.selected?.refinementTargetId == null
                             // The empty Assistant owns the card, so the goal slot never shows a second one.
                             val emptyGoal = assistantGoal && backStack.last() == ShellRoute.Desktop && (desk.featured() != null || desk.waiting() != null)
-                            val goalHome = emptyGoal && !contextSheet && !privacy && model.memoryReview == null &&
+                            val goalHome = emptyGoal && !contextSheet && model.memoryReview == null &&
                                 !memory.reviewingChatFact
                             val preparedResults: (@Composable () -> Unit)? =
                                 if (destination != ShellDestination.Workspace || goalMode || !deviceUnlocked || compact || !desk.shows(model)) null
                                 else ({ GoalLibrary(model, desk, workspace = true) })
                             val goalExtra: (@Composable () -> Unit)? = when {
                                 goalMode || !deviceUnlocked || compact || !desk.shows(model) -> null
-                                assistantGoal -> if (emptyGoal) null else ({ GoalConversation(model, desk) })
-                                destination == ShellDestination.Memory &&
-                                    memory.panel == MemoryPanel.LIBRARY && memory.query.isBlank() && memory.selectedId == null &&
-                                    memory.area != MemoryArea.INBOX && memory.draft == null -> ({ GoalLibrary(model, desk, workspace = false) })
+                                assistantGoal && !emptyGoal -> ({ GoalConversation(model, desk) })
                                 else -> null
                             }
                             GoalSlot(Modifier.fillMaxWidth().weight(1f), goalExtra) {
@@ -505,6 +546,7 @@ private data class MiniAppOrigin(
                                 val currentHasArchive by rememberUpdatedState(hasArchive)
                                 val currentGoalHome by rememberUpdatedState(goalHome)
                                 val currentPreparedResults by rememberUpdatedState(preparedResults)
+                                val goalsListed by rememberUpdatedState(!goalMode && deviceUnlocked && !compact)
                                 @Composable fun ChatEntry(conversation: Conversation?) {
                                     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().testTag("chat").then(
                                         if (currentLayout.tabletopGap != null) Modifier.imePadding() else Modifier,
@@ -630,7 +672,10 @@ private data class MiniAppOrigin(
                                             }
                                             ShellDestination.Memory -> MemoryScreen(memory, ask = ::askMemory, newGoal = if (desk.shows(model)) ({ desk.capture(model) }) else null, courses = {
                                                 com.alpha.assistant.memory.MemoryCourses(model.courseStore, model::openLearningCourse)
-                                            })
+                                            }, onMenu = { focus.clearFocus(); scope.launch { drawerState.open() } },
+                                                leave = if (memoryEntry == memory.panel) ::leaveMemoryPage else null,
+                                                goals = { GoalToggle(model) },
+                                                goalList = if (goalsListed) ({ GoalLibrary(model, desk, workspace = false) }) else null, profile = { NameSettings(model) })
                                             ShellDestination.Workspace -> DesktopPane(model, ::navigate, isDesktopVisible = desktopVisible,
                                                 onMenu = { focus.clearFocus(); scope.launch { drawerState.open() } },
                                                 preparedResults = currentPreparedResults)
@@ -643,8 +688,9 @@ private data class MiniAppOrigin(
                                             ShellDestination.Automations -> if (model.tools.storageUnavailable) ToolLibraryUnavailablePane()
                                                 else com.alpha.assistant.automations.AutomationsPane(model.tools,
                                                     openRuleId = automationRuleId, showAll = { automationRuleId = null },
-                                                    split = currentLayout.automationSplit, createInChat = ::newChat, exit = ::back,
-                                                    chatTitle = model::automationChatTitle, agentTest = model::testAutomation)
+                                                    split = currentLayout.automationSplit, createInChat = ::newAutomationChat, exit = ::back,
+                                                    chatTitle = model::automationChatTitle, provider = model.accountProvider?.displayName,
+                                                    onPage = { automationPage = it }, agentTest = model::testAutomation)
                                             ShellDestination.Courses -> CourseLibraryScreen(
                                                 model.courseStore, model.courseController, onExit = ::back,
                                                 tutor = model.courseTutor, generation = model.courseGeneration,
@@ -656,6 +702,8 @@ private data class MiniAppOrigin(
                                             ShellDestination.Settings -> SettingsPane(
                                                 model, settingsSection, currentLayout.settingsHinge, ::selectSettings,
                                                 openUpdateInstaller = { model.updates.handoff { updateHandoff.launch(it) } },
+                                                openAccess = { openMemoryPage(MemoryPanel.ACCESS) }, guide = { navigate(null); guide = true },
+                                                bar = !currentCompact, openMenu = { focus.clearFocus(); scope.launch { drawerState.open() } },
                                             )
                                         }
                                     }
@@ -669,8 +717,13 @@ private data class MiniAppOrigin(
                                 Modifier.align(Alignment.CenterHorizontally).widthIn(max = 620.dp).fillMaxWidth().testTag("composer"),
                                 compact = compact, onContextAnchorChanged = { contextAnchor = it },
                                 destination = memory.question?.composer ?: model.agent.correction ?: model.courseSetup?.composer,
-                                placeholder = if (memory.question != null) R.string.res_local_ask else R.string.res_ask,
-                                settings = { openSettings(SettingsSection.Ai) }, liveVoice = memory.question == null)
+                                placeholder = when {
+                                    memory.question != null -> R.string.res_local_ask
+                                    newAutomation -> R.string.automation_chat_prompt
+                                    else -> R.string.res_ask
+                                }, focus = newAutomation,
+                                settings = { openSettings(SettingsSection.Ai) }, memoryAccess = { openMemoryPage(MemoryPanel.ACCESS) },
+                                liveVoice = memory.question == null)
                             if (bottomBar) HomeNavigation(destination, false, ::navigate)
                         }
                     }
@@ -685,8 +738,6 @@ private data class MiniAppOrigin(
     }
     model.memoryReview?.let { MemoryReviewDialog(model, it) }
     com.alpha.assistant.memory.SuggestionDialogs(model.memoryPage.suggestions)
-    if (privacy) PrivacyPanel(model, settings = { privacy = false; openSettings(it) },
-        guide = { privacy = false; guide = true }, close = { privacy = false })
     if (destination == null && chatCourseEntry != null) key(chatCourseEntry.request.requestId) {
         CourseLibraryScreen(model.courseStore, model.courseController,
             onExit = { model.closeChatCourse(chatCourseEntry.request.requestId) },
@@ -720,8 +771,8 @@ private data class MiniAppOrigin(
     val automationSetup = model.chatAutomationSetup?.takeIf { it.conversationId == model.snapshot.selectedId }
     if (automationSetup != null) key(automationSetup) {
         ChatSetupDialog(model::dismissAutomationSetup) {
-            com.alpha.assistant.automations.AutomationsPane(model.tools, chatSetup = automationSetup.definition,
-                finishSetup = model::dismissAutomationSetup, chatTitle = model::automationChatTitle,
+            com.alpha.assistant.automations.AutomationsPane(model.tools, chatSetup = automationSetup.definition, chatSetupId = automationSetup.messageId,
+                finishSetup = model::dismissAutomationSetup, chatTitle = model::automationChatTitle, provider = model.accountProvider?.displayName,
                 agentTest = model::testAutomation)
         }
     }
@@ -967,6 +1018,10 @@ private data class MiniAppOrigin(
                 }
             }
         }
+        message.automationDraft?.let { draft ->
+            Spacer(Modifier.height(8.dp))
+            ChatAutomationCard(message.id, draft, model.tools, { model.openAutomationDraft(message) }, openAutomation)
+        }
         if (message.status == "not_sent") Text(stringResource(R.string.chat_message_not_sent),
             Modifier.padding(start = 5.dp, top = 6.dp), style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -980,6 +1035,28 @@ private data class MiniAppOrigin(
     text = { Text(stringResource(R.string.chat_link_error_detail)) },
     confirmButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.understood)) } },
 )
+
+/** The automation that a reply prepared. The card shows the saved automation with the ID of the message, else the [draft] of the message. */
+@Composable private fun ChatAutomationCard(id: String, draft: String, tools: com.alpha.assistant.tools.ToolController, openDraft: () -> Unit, open: (String) -> Unit) {
+    val stored by desktopAutomations(tools.automationDatabase)
+    val rules = stored?.getOrNull()
+    val rule = rules?.find { it.rule.id == id }?.rule
+    val definition = rule?.definition ?: remember(draft) {
+        runCatching { com.alpha.assistant.automations.AutomationDefinition.parse(org.json.JSONObject(draft)) }.getOrNull()
+    } ?: return
+    AlphaCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(definition.name, style = AlphaStyle.readingTitle)
+            if (rules != null) com.alpha.assistant.automations.AutomationStatus(rule)
+            Text(com.alpha.assistant.automations.automationTriggerSummary(definition), style = AlphaStyle.label)
+            Text(com.alpha.assistant.automations.actionText(definition, tools), style = AlphaStyle.small,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            AlphaButton(onClick = { if (rule == null) openDraft() else open(rule.id) }, enabled = rules != null) {
+                Text(stringResource(if (rule == null) R.string.automation_open_draft else R.string.automation_open))
+            }
+        }
+    }
+}
 
 @Composable private fun ChatCourseCard(
     course: CourseSnapshot,

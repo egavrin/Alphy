@@ -9,6 +9,7 @@ import com.alpha.assistant.CloudTestActivity
 import com.alpha.assistant.R
 import com.alpha.assistant.ui.ShellFixture
 import com.alpha.assistant.ui.ShellRobot
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -66,6 +67,7 @@ class AutomationCardEditorWorkflowTest {
 
     @Test fun nativeTimeEditKeepsThreeOrderedActionsAndExplicitZone() = withRule { store,rule,_ ->
         click("Когда")
+        robot.waitFor("Время: 08:15")
         click("Время: 08:15")
         val automation=instrumentation.uiAutomation
         val info=automation.serviceInfo
@@ -112,6 +114,8 @@ class AutomationCardEditorWorkflowTest {
         assertEquals(rule.definition.json,store.rule(rule.id)?.definition?.json)
         assertEquals(1,store.rule(rule.id)?.revision)
         click("Отмена")
+        robot.click(robot.text(R.string.automation_discard))
+        robot.waitFor(robot.text(R.string.automation_edit))
         assertEquals(rule.definition.json,store.rule(rule.id)?.definition?.json)
     }
 
@@ -132,8 +136,89 @@ class AutomationCardEditorWorkflowTest {
         scenario.recreate()
         assertEquals(draftName, robot.field(nameField).text.toString())
         click("Сохранить для проверки")
-        robot.reveal("Сценарий изменился. Открой текущую версию.")
+        robot.reveal("Автоматизация изменилась. Откройте текущую версию.")
         assertEquals(concurrent.definition.json,store.rule(rule.id)?.definition?.json)
         assertEquals(2,store.rule(rule.id)?.revision)
+    }
+
+    private val task = "Собери главные новости науки за прошлый день, выбери пять самых важных, объясни каждую двумя простыми предложениями " +
+        "и добавь ссылку на первоисточник. Не повторяй вчерашние новости."
+    private fun agent() = JSONObject("""{"name":"Новости науки",
+        "trigger":{"type":"schedule","repeat":"daily","time":"08:15","zone":"device","exact":false},"conditions":{},"actions":[]}""")
+        .put("actions", JSONArray().put(JSONObject().put("id", "task").put("capability", AGENT_ACTION)
+            .put("args", JSONObject().put("instruction", task).put("conversationId", "chat"))))
+
+    @Test fun aChangedDraftAsksBeforeItIsLostAndAnUnchangedDraftDoesNot() = withRule { store, rule, scenario ->
+        val edit = robot.text(R.string.automation_edit)
+        val name = robot.text(R.string.automation_editor_name)
+        val question = robot.text(R.string.automation_discard_title)
+        click(edit)
+        robot.field(name)
+        robot.back()
+        robot.waitFor(edit)
+        assertNull(robot.find(question))
+
+        click(edit)
+        robot.edit(name, "Changed name")
+        robot.hideKeyboard(scenario)
+        robot.back()
+        robot.waitFor(question)
+        robot.click(robot.text(R.string.automation_keep_editing))
+        robot.waitGone(question)
+        scenario.recreate()
+        assertEquals("Changed name", robot.field(name).text.toString())
+        click(robot.text(R.string.cancel))
+        robot.waitFor(question)
+        robot.click(robot.text(R.string.automation_discard))
+        robot.waitFor(edit)
+        assertEquals(rule.definition.json, store.rule(rule.id)?.definition?.json)
+    }
+
+    @Test fun theFirstViewOfTheEditorShowsWhenAndTheWholeTask() = withRule(agent()) { _, _, scenario ->
+        click(robot.text(R.string.automation_edit))
+        robot.waitGone(robot.text(R.string.automation_rule_options))
+        fun field(node: AccessibilityNodeInfo? = robot.diagnostics.freshRoot()): AccessibilityNodeInfo? =
+            if (node == null || node.isEditable && node.text?.startsWith(task) == true) node
+            else (0 until node.childCount).firstNotNullOfOrNull { index -> node.getChild(index)?.let { field(it) } }
+        fun lines() = robot.composedTextFit(scenario, "automation-detail").single { it.first.startsWith(task) }.second
+        robot.waitUntil { field()?.isVisibleToUser == true }
+        assertTrue("The time is on the first view", robot.waitFor("Время: 08:15").isVisibleToUser)
+        val before = lines()
+        assertTrue("The task has $before lines", before >= 3)
+        assertTrue(checkNotNull(field()).performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, android.os.Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "$task\n$task")
+        }))
+        robot.waitUntil { lines() == before * 2 }
+    }
+
+    @Test fun theApprovalShowsWhoGetsTheDataBeforeTheDetails() = withRule(agent()) { store, rule, _ ->
+        click(robot.text(R.string.automation_review_enable))
+        robot.waitFor(robot.text(R.string.automation_data))
+        robot.waitFor(robot.text(R.string.automation_data_ai, robot.text(R.string.automation_data_ai_none)))
+        robot.waitFor(task)
+        val details = robot.text(R.string.automation_enable_permission)
+        assertNull(robot.find(details))
+        robot.click(robot.text(R.string.automation_more))
+        robot.reveal(details)
+        robot.reveal(robot.text(R.string.automation_agent_timing))
+        assertFalse(checkNotNull(store.rule(rule.id)).enabled)
+    }
+
+    @Test fun aReservedOccurrenceIsNoLastRun() = withRule(agent()) { store, rule, _ ->
+        store.approve(rule.id, rule.revision)
+        val now = System.currentTimeMillis()
+        val run = checkNotNull(store.begin(checkNotNull(store.rule(rule.id)), AutomationEvent("schedule", "first"), now, false))
+        store.addAgentRun(run, now + 3_600_000L, java.time.ZoneId.systemDefault(), now + 1_800_000L, "approval", "credential")
+        val changed = android.content.Intent(AutomationRuntime.CHANGED).setPackage(instrumentation.targetContext.packageName)
+        instrumentation.targetContext.sendBroadcast(changed)
+        robot.reveal(status("pending"))
+        assertNull(robot.find(robot.text(R.string.automation_last_run)))
+        assertNull(store.latestRun(rule))
+        store.finish(run, "succeeded", "")
+        instrumentation.targetContext.sendBroadcast(changed)
+        robot.reveal(robot.text(R.string.automation_last_run), forward = null)
+        assertEquals(run.id, store.latestRun(rule)?.id)
+        // The time of the run is the time that the automation planned, not the time of the reservation.
+        assertEquals(now + 3_600_000L, store.latestRun(rule)?.time)
     }
 }

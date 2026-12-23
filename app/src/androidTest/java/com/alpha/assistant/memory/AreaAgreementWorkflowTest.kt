@@ -21,6 +21,9 @@ internal fun MemoryStore.writeTalk(
     write(MemoryFact(UUID.randomUUID().toString(), text, MemorySource.TALK, 1L, savedAt, details.kind, details = details), true)
 }
 
+internal fun MemoryStore.agree(area: MemoryArea, account: MemoryRecipient, includeSaved: Boolean, now: Long) =
+    agree(setOf(area), account, includeSaved, now)
+
 /** Real encrypted stores with synthetic records. No provider and no system job takes part. */
 class AreaAgreementWorkflowTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -190,15 +193,28 @@ class AreaAgreementWorkflowTest {
         }
     }
 
-    @Test fun theFirstAgreementSwitchesTheWorkOn() = open {
+    /** The reader of a new profile finds the first goal, so the switch is on. Each agreement needs the work, so it ends a stop. */
+    @Test fun theSwitchIsOnInANewProfileAndWithEachAgreement() = open {
         val now = System.currentTimeMillis()
-        assertFalse(goalsEnabled())
-        agree(WORK, account, includeSaved = false, now)
         assertTrue(goalsEnabled())
-        setGoalsEnabled(false)
-        // Only the switch of the user ends this stop.
-        agree(HEALTH, account, includeSaved = false, now)
-        assertFalse(goalsEnabled())
+        for (area in listOf(WORK, HEALTH)) {
+            setGoalsEnabled(false)
+            assertFalse(goalsEnabled())
+            agree(area, account, includeSaved = false, now)
+            assertTrue(goalsEnabled())
+        }
+    }
+
+    @Test fun severalAreasChangeTogetherOrNotAtAll() = open {
+        val now = System.currentTimeMillis()
+        val old = cloudRules().version
+        val rules = agree(setOf(WORK, HEALTH), account, includeSaved = false, now, old)
+        assertEquals(setOf(WORK, HEALTH), rules.areas.filterValues { it.mode == CloudMode.PROACTIVE }.keys)
+        assertTrue(runCatching { changeAreas(old, setOf(ME, LIFE), CloudRule(CloudMode.AUTOMATIC, account), account) }
+            .exceptionOrNull() is MemoryRequestInvalidatedException)
+        assertTrue(runCatching { changeAreas(rules.version, setOf(ME, INBOX), CloudRule(CloudMode.AUTOMATIC, account), account) }.isFailure)
+        assertTrue(runCatching { changeAreas(rules.version, setOf(ME), CloudRule(CloudMode.AUTOMATIC, nextKey), account) }.isFailure)
+        assertEquals(rules, cloudRules())
     }
 
     @Test fun chatSearch_neverReturnsATalkRecord() = open {

@@ -166,7 +166,7 @@ class CapabilityBroker(private val context: Context, private val store: ToolStor
             throw cancel
         }
         catch(_: SecurityException) { CapabilityResult("denied","Android не разрешил действие. Разрешите доступ в настройках Android и повторите.") }
-        catch(_: Exception) { CapabilityResult("unknownOutcome","Системная функция не подтвердила результат. Проверь его перед повторным действием.") }
+        catch(_: Exception) { CapabilityResult("unknownOutcome","Системная функция не подтвердила результат. Проверьте его перед повторным действием.") }
         store.finishEffect(key,result)
         return checkNotNull(store.effect(key)).result
     }

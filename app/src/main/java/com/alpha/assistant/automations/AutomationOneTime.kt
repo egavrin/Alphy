@@ -140,10 +140,10 @@ internal class AutomationOneTime(
                 if(!proposal.checkWith(job)) return@coroutineScope null
                 try {
                     val rule=current(store,proposal.request)
-                    check(foreground()) {"Открой Alphy, чтобы выполнить проверку."}
+                    check(foreground()) {"Откройте Alphy, чтобы выполнить проверку."}
                     val claim=validateTargets(proposal.targets) {
                         currentCoroutineContext().ensureActive()
-                        check(foreground()) {"Открой Alphy, чтобы выполнить проверку."}
+                        check(foreground()) {"Откройте Alphy, чтобы выполнить проверку."}
                         val now=clock()
                         checkConditions(rule,now)
                         checkAccess(rule.definition)
@@ -153,7 +153,7 @@ internal class AutomationOneTime(
                     val authority=Authority(proposal,job) {
                         when {
                             !foreground() -> Stopped("cancelled","Alphy свернута. Остальные действия не выполнены.")
-                            store.oneTimeRule(proposal.request)==null -> Stopped("cancelled","Сценарий или его разрешение изменились.")
+                            store.oneTimeRule(proposal.request)==null -> Stopped("cancelled","Автоматизация или её разрешение изменились.")
                             else -> firstAccessFailure(rule.definition)?.let {Stopped("revoked",it)}
                         }
                     }
@@ -182,7 +182,7 @@ internal class AutomationOneTime(
 
     private fun firstAccessFailure(definition: AutomationDefinition): String? = try {
         definition.actions.firstNotNullOfOrNull(accessFailure)
-    } catch(_: SecurityException) {"Android отозвал доступ. Проверь разрешения."}
+    } catch(_: SecurityException) {"Android отозвал доступ. Проверьте разрешения."}
 
     private fun checkAccess(definition: AutomationDefinition) {
         firstAccessFailure(definition)?.let {error(it)}
@@ -242,7 +242,7 @@ internal class AutomationOneTime(
         }
 
         private fun current(store: AutomationStore,request: Request) = checkNotNull(store.oneTimeRule(request)) {
-            "Сценарий изменился, включён или удалён. Подготовь новую проверку выключенного сценария."
+            "Автоматизация изменилась, включена или удалена. Подготовьте новую проверку выключенной автоматизации."
         }
     }
 }
