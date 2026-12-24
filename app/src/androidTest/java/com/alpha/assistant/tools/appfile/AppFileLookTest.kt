@@ -92,15 +92,6 @@ class AppFileLookTest {
         assertNull(spec.title,model.tools.error)
     }
     private fun state(store: ToolStore,id: String)=JSONObject(checkNotNull(store.tool(id)).state)
-    /**
-     * Waits until an action of the screen carries the state version of the last live value: the shell model publishes the stored version,
-     * and two frames compose it. The host refuses an action with an older version ("The mini-app data changed. Reopen it."), and its
-     * finish button goes before that publication (Task 11b-2b, second round).
-     */
-    private fun published(robot: ShellRobot,model: ShellViewModel,store: ToolStore,id: String) {
-        robot.waitUntil {model.tools.tools.find {it.id == id}?.stateVersion == checkNotNull(store.tool(id)).stateVersion}
-        robot.awaitFrames(2)
-    }
     /** A string of the host in the resources of a language. */
     private fun word(tag: String,resource: Int,vararg args: Any)=instrumentation.targetContext.let {context ->
         context.createConfigurationContext(Configuration(context.resources.configuration).apply {setLocale(Locale.forLanguageTag(tag))}).getString(resource,*args)}
@@ -313,10 +304,9 @@ class AppFileLookTest {
     /**
      * The steps of a person who adds two products to a list app through the UI layer, the same for the baseline app and for the kit plan.
      * The field "Prodotto" is a live input of the host, and "Aggiungi" adds the row.
-     * 1. Type "Latte" and press "Aggiungi" directly: no row, the host's notice to finish the edit, and the typed text as the stored draft.
-     * 2. Finish the edit with the host's finish button and press "Aggiungi": one row, its check mark "Preso", and an empty field.
-     * 3. Tap the field, type "Pane", press the action key of the keyboard, and press "Aggiungi": two rows in the state and on the screen.
-     * Each press after a finish waits for the condition of published. step gets the label of each step when it is done.
+     * 1. Type "Latte" and press "Aggiungi" when the text is stored, with no finish step: one row, its check mark "Preso", and an empty field.
+     * 2. Tap the field, type "Pane", press the action key of the keyboard, and press "Aggiungi": two rows in the state and on the screen.
+     * No press waits for the screen to show the stored version. step gets the label of each step when it is done.
      */
     private fun addTwoRows(robot: ShellRobot,model: ShellViewModel,store: ToolStore,id: String,scenario: ActivityScenario<CloudTestActivity>,
         list: ListFields,step: (String)->Unit={}) {
@@ -325,24 +315,15 @@ class AppFileLookTest {
         fun draft()=list.draft(state(store,id))
         fun empty()=robot.field("Prodotto").text.isNullOrEmpty()
         robot.enter("Prodotto","Latte")
-        robot.click("Aggiungi")
-        robot.waitFor(word("it",ControlsR.string.tool_live_input_finish_first_en))
         robot.waitUntil {draft() == "Latte"}
-        assertEquals("the press directly after the typing adds no row",0,rows())
-        step("1-pressed-after-typing")
-        // The host shows its finish button under the field, not an apply button.
-        robot.waitFor(finish)
-        assertNull(robot.find(word("it",ControlsR.string.tool_generated_apply_en,"Prodotto")))
-        robot.click(finish)
-        robot.waitGone(finish)
-        step("2-finish-button")
-        published(robot,model,store,id)
+        // The press can come before the screen shows the stored version, and the row is still added.
         robot.click("Aggiungi")
         robot.waitUntil {rows() == 1}
+        assertNull(model.tools.error)
         robot.waitUntil {empty()}
         robot.reveal("Preso",forward=null)
-        step("3-added-after-finish-button")
-        // The action key of the keyboard is the other step that finishes the edit.
+        step("1-added-after-typing")
+        // The action key of the keyboard finishes the edit.
         robot.reveal("Prodotto",forward=null)
         val editor=Rect().also {robot.field("Prodotto").getBoundsInScreen(it)}
         robot.shell("input tap ${editor.centerX()} ${editor.centerY()}")
@@ -352,14 +333,14 @@ class AppFileLookTest {
         assertTrue(robot.field("Prodotto").performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id))
         robot.waitGone(finish)
         robot.hideKeyboard(scenario)
-        step("4-keyboard-action")
-        published(robot,model,store,id)
+        step("2-keyboard-action")
         robot.click("Aggiungi")
         robot.waitUntil {rows() == 2}
+        assertNull(model.tools.error)
         // With the field empty, each product name on the screen is a node of its row.
         robot.waitUntil {empty()}
         for(product in listOf("Latte","Pane")) robot.reveal(product,forward=null)
-        step("5-added-after-keyboard-action")
+        step("3-added-after-keyboard-action")
     }
     /** A saved baseline app: its spec keeps the appLanguage field of the host. */
     private fun baseline(name: String)=ToolSpec.parsePersisted(instrumentation.context.assets.open("appfile/baseline/$name.json").use {it.readBytes().decodeToString()})
@@ -386,8 +367,27 @@ class AppFileLookTest {
             }
         }
     }
-    /** Step zero of Task 11c: the baseline list app of the current agent loop needs a finish step between the typing of a product and its row. */
-    @Test fun theBaselineListNeedsAFinishStepBetweenTheTypingAndTheRow()=
+    /** Failure case: a press that carries the screen version from before the stored text showed an error and added no row. */
+    @Test fun aPressFromTheScreenBeforeTheStoredTextAddsTheRow() {
+        val id="appfile-mock-shopping-it"
+        val spec=runBlocking {parsedAndSmoked(SandboxClient(instrumentation.targetContext),"mock-shopping-it","it")}
+        inShell("appfile-old-press",mapOf(id to spec)) {robot,model,store,_ ->
+            open(robot,model,id,spec)
+            val shown=checkNotNull(model.tools.tools.find {it.id == id})
+            fun add(node: JSONObject): String?=node.optString("action").takeIf {node.optString("text") == "Aggiungi" && it.isNotEmpty()}
+                ?: node.optJSONArray("children")?.let {all -> (0 until all.length()).firstNotNullOfOrNull {add(all.getJSONObject(it))}}
+            val action=checkNotNull(add(JSONObject(shown.ui)))
+            robot.enter("Prodotto","Latte")
+            robot.waitUntil {KIT_LIST.draft(state(store,id)) == "Latte"}
+            assertTrue(checkNotNull(store.tool(id)).stateVersion>shown.stateVersion)
+            instrumentation.runOnMainSync {model.tools.interact(shown,action,null)}
+            robot.waitUntil {!model.tools.busy}
+            assertNull(model.tools.error)
+            assertEquals(1,KIT_LIST.rows(state(store,id)))
+        }
+    }
+    /** The baseline list app of the current agent loop needs no finish step between the typing of a product and its row. */
+    @Test fun theBaselineListNeedsNoFinishStepBetweenTheTypingAndTheRow()=
         stepsOf("appfile-showcase-lang-shopping-it",baseline("showcase-lang-shopping-it"),BASELINE_LIST,"appfile-step-zero")
     /** The kit plan of the same request takes the same steps as the baseline list app. */
     @Test fun theKitListTakesTheStepsOfTheBaselineList()=
@@ -433,8 +433,7 @@ class AppFileLookTest {
             assertEquals(0.0,tip(),0.0)
             assertNotEquals(moved,total())
             shownWithNoStep()
-            // The step buttons and the apply button of a number field send an ordinary action, which the host refuses while a live edit is open.
-            published(robot,model,store,id)
+            // The step buttons and the apply button of a number field send an ordinary action, which goes through after the value of the slider is stored.
             robot.click(word("en",ControlsR.string.tool_number_increase_en,"People"))
             robot.click(word("en",ControlsR.string.tool_generated_apply_en,"People"))
             robot.waitUntil {state(store,id).getInt("people") == 5}

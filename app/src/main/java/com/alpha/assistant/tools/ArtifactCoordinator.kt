@@ -84,10 +84,10 @@ internal class ArtifactCoordinator private constructor() {
         return checkNotNull(live)
     }
     /**
-     * True when only timer or frame ticks, or the flush of the live state that the UI showed at [stateVersion], committed after it,
+     * True when only timer or frame ticks, live input, or the flush of the live state that the UI showed at [stateVersion], committed after it,
      * so an action that the UI showed at it still applies.
      */
-    fun ticksOnlySince(store: ToolStore,id: String,stateVersion: Int): Boolean {
+    fun actionStillApplies(store: ToolStore,id: String,stateVersion: Int): Boolean {
         val saved=store.tool(id) ?: return false
         return durable==saved && stateVersion in quietVersion..saved.stateVersion
     }
@@ -264,7 +264,10 @@ internal class ArtifactCoordinator private constructor() {
         val saved=checkNotNull(durable)
         val next=old.copy(state=output.state,ui=output.ui,stateVersion=saved.stateVersion+1)
         store.commitTool(next,saved,false,autonomous=true)
+        val quiet=if(quietControl==controlVersion) quietVersion else saved.stateVersion
         committed(next,output)
+        // The screen can still show the version before the typed text, so a button of that version stays valid.
+        quietVersion=quiet
     }
 
     private suspend fun evaluateLiveInput(store: ToolStore,generation: ToolGenerationService,old: ToolRecord,event: JSONObject,

@@ -207,6 +207,27 @@ class LiveInputDeliveryWorkflowTest {
         }
     }
 
+    // Failure case: a button that was pressed after the typed text was stored, but before the screen showed the stored version, failed and did nothing.
+    @Test fun aPressFromTheScreenBeforeTheStoredTextUsesThatText(): Unit=runBlocking {
+        fixture {store,engine,_,initial,coordinator ->
+            val first=engine.openArtifact(initial)
+            val lease=coordinator.ordered {attachLiveInput(store,initial.id,1,first.sessionGeneration)}
+            var shown=first
+            for((frame,text) in listOf("typ","typed").withIndex()) {
+                val typed=receipt(coordinator.offerLiveInput(store,lease,shown,"edit",text,false) {true})
+                coordinator.liveInputFrame(store,initial.id,frame+1L)
+                shown=(withTimeout(5000) {typed.await()} as LiveInputResult.Accepted).snapshot
+            }
+            assertTrue(shown.tool.stateVersion>initial.stateVersion)
+            val pressed=engine.interact(initial.id,1,initial.stateVersion,"stop",null)
+            assertEquals("typed",JSONObject(pressed.state).getString("text"))
+            // The press itself changes the data, so a second press from the old screen is refused.
+            val stale=runCatching {engine.interact(initial.id,1,initial.stateVersion,"stop",null)}.exceptionOrNull()
+            assertTrue("$stale",stale is IllegalStateException)
+            assertEquals(pressed,store.tool(initial.id))
+        }
+    }
+
     // Failure case: a press that stopped the frames came between the snapshot of the host of the drawing and its frame event, and the late frame stopped the drawing.
     @Test fun aFrameAfterAPressThatStopsTheFramesChangesNothing(): Unit=runBlocking {
         fixture {store,engine,_,initial,_ ->

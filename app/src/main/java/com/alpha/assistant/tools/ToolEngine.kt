@@ -801,8 +801,8 @@ class ToolEngine(private val store: ToolStore, private val generation: ToolGener
         if (localButton?.active?.invoke() == false) throw CancellationException("The mini-app closed.")
         if(video!=null) check(video.active()) {"The video host is unavailable."}
         val widgetBase=if(allowDeviceEffects) null else checkNotNull(store.tool(id))
-        // A tick may commit between the click and this queue slot. The action is validated against the current UI below.
-        val captured=current(store,id,revision,stateVersion.takeUnless {ticksOnlySince(store,id,it)})
+        // A tick or typed text may commit between the click and this queue slot. The action is validated against the current UI below.
+        val captured=current(store,id,revision,stateVersion.takeUnless {actionStillApplies(store,id,it)})
         if(allowDeviceEffects) flush(store)
         val input=if(allowDeviceEffects) current(store,id,revision) else captured
         val spec = ToolSpec.parsePersisted(input.spec)
