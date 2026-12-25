@@ -150,6 +150,13 @@ internal class MapState(val map: MyMap, private val client: () -> ContentStoreCl
         version++
     }
 
+    /** The star of the store subject [id] that a talk told to its end. */
+    fun star(id: String) {
+        land?.subjects?.find { it.id == id }?.let { return star(it) }
+        map.star(id, id.substringBeforeLast('.'))
+        reload()
+    }
+
     /** Each area of [world] with its topics (id and name) that have a subject in the age band of the listener. */
     private fun topics(world: String?): List<Pair<String, List<Pair<String, String>>>> = try {
         val root = Json.parseToJsonElement(world.orEmpty()) as JsonObject

@@ -579,6 +579,13 @@ internal class PhoneVoiceEngine(
         refresh()
     }
 
+    override fun dropReply() {
+        if (!speaksNow) return
+        stopReply("drop", SystemClock.uptimeMillis())
+        cut.clear(); late.clear(); namePause = false; thinkStopped = false
+        rest()
+    }
+
     override fun tapStop() { if (stopsByTap) stopReply("tap", SystemClock.uptimeMillis()) }
 
     /**

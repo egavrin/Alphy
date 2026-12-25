@@ -78,6 +78,9 @@
     <string name="chat_spoken_label">Spoken</string>
     <string name="stage_work_search">Searching for %s</string>
     <string name="stage_work_build">Building screen for %s</string>
+    <string name="stage_work_lesson">Making a lesson: %s</string>
+    <string name="store_step_back">Previous step</string>
+    <string name="store_step_next">Next step</string>
     <string name="decision_model">Command interpretation</string>
     <string name="decision_model_phone">On device · offline</string>
     <string name="decision_model_jev">Jev · cloud-based</string>

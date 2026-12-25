@@ -57,7 +57,10 @@ class WorldLoopTest {
     private val robot = ShellRobot("world")
     private val socket = FakeLiveTransport()
     private val voice = ScriptedLiveVoice(socket, robot)
-    private val store = StoreFixtures.FakeStore(answer = { question -> if (question == ARCH_TITLE) StoreFixtures.only(ARCH, pictures = true) else null })
+    // The name of the arch finds another subject, so only a request of its id tells the arch.
+    private val store = StoreFixtures.FakeStore(answer = { StoreFixtures.only(CABLE, pictures = true) }).also { fake ->
+        fake.packs = { ids -> if (ids == listOf(LAND_ARCH)) StoreFixtures.only(ARCH, pictures = true) else null }
+    }
     private val decideView = ViewDecider.decide
     private val ask = NextIdeas.ask
     private val decideNext = NextStepDecider.decide
@@ -133,7 +136,7 @@ class WorldLoopTest {
 
     /**
      * R14, R9, R10, R11, R12: «Начать путешествие» opens the first land of the world with a lesson for the age of the listener, on «Ты здесь!».
-     * «Поехали!» starts the voice mode and the store lesson of the stop by its name with no routing call; the done line gives the star, the voice
+     * «Поехали!» starts the voice mode and the store lesson of the stop by its id with no routing call; the done line gives the star, the voice
      * mode ends, and the trail shows the star and the new «Ты здесь!». The card then says «Продолжить» with the next stop.
      */
     @Test fun theLoopFromTheDeskToANewStar() = launch { scenario, model ->
@@ -149,7 +152,8 @@ class WorldLoopTest {
         socket.emit(LIVE_STARTED)
         robot.waitUntil { model.liveVoice.phase == LivePhase.LISTENING }
         ARCH_STEPS.forEach(voice::hear)
-        assertEquals(listOf(ARCH_TITLE), store.questions.toList())
+        assertEquals(listOf(listOf(LAND_ARCH)), store.idRequests.toList())
+        assertEquals(emptyList<String>(), store.questions.toList())
         voice.hear(StoreWalk.doneLine("ru"))
         robot.waitUntil(30_000) { !model.liveVoice.active }
         assertEquals(setOf(LAND_ARCH), model.world.stars)

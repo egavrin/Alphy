@@ -12,6 +12,17 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 
+/** The JSON of [file], or null for a file that is absent or does not parse. */
+internal fun readJson(file: File): JsonElement? = try { if (file.isFile) Json.parseToJsonElement(file.readText()) else null } catch (_: Exception) { null }
+
+/** Writes [value] to a temp file first, so a stop in the write keeps the file before. */
+internal fun writeJson(file: File, value: JsonElement) {
+    file.parentFile?.mkdirs()
+    val temp = File(file.parentFile, file.name + ".part")
+    temp.writeText(value.toString())
+    if (!temp.renameTo(file)) { file.delete(); temp.renameTo(file) }
+}
+
 /** A finished store lesson: the subject [id] of the land [topic], with its [age] for the rings of the world. */
 internal data class Star(val id: String, val topic: String, val age: Int?)
 
@@ -36,7 +47,7 @@ internal class MyMap(private val dir: File) {
         val file = landFile(topic) ?: return emptySet()
         val land = Land.parse(json) ?: return emptySet()
         val before = land(topic)
-        write(file, buildJsonObject { put("etag", etag); put("land", Json.parseToJsonElement(json)) })
+        writeJson(file, buildJsonObject { put("etag", etag); put("land", Json.parseToJsonElement(json)) })
         return before?.let { old -> land.subjects.map { it.id }.toSet() - old.subjects.map { it.id }.toSet() }.orEmpty()
     }
 
@@ -45,10 +56,10 @@ internal class MyMap(private val dir: File) {
     @Synchronized fun worldEtag(): String? = read(File(dir, WORLD))?.text("etag")
     @Synchronized fun keepWorld(json: String, etag: String) {
         val world = try { Json.parseToJsonElement(json) as JsonObject } catch (_: Exception) { return }
-        write(File(dir, WORLD), buildJsonObject { put("etag", etag); put("world", world) })
+        writeJson(File(dir, WORLD), buildJsonObject { put("etag", etag); put("world", world) })
     }
 
-    @Synchronized fun stars(): List<Star> = (readElement(File(dir, STARS)) as? JsonArray)?.mapNotNull { item ->
+    @Synchronized fun stars(): List<Star> = (readJson(File(dir, STARS)) as? JsonArray)?.mapNotNull { item ->
         (item as? JsonObject)?.let { s -> Star(s.text("id") ?: return@mapNotNull null, s.text("topic").orEmpty(), (s["age"] as? JsonPrimitive)?.intOrNull) }
     }.orEmpty()
 
@@ -61,7 +72,7 @@ internal class MyMap(private val dir: File) {
     @Synchronized private fun addStar(id: String, topic: String, age: Int?) {
         val all = stars()
         if (all.any { it.id == id }) return
-        write(File(dir, STARS), buildJsonArray {
+        writeJson(File(dir, STARS), buildJsonArray {
             (all + Star(id, topic, age)).forEach { star ->
                 add(buildJsonObject { put("id", star.id); put("topic", star.topic); put("age", star.age) })
             }
@@ -81,7 +92,7 @@ internal class MyMap(private val dir: File) {
 
     private fun state() = read(File(dir, STATE))
 
-    private fun writeState(last: String?, goals: Map<String, String>) = write(File(dir, STATE), buildJsonObject {
+    private fun writeState(last: String?, goals: Map<String, String>) = writeJson(File(dir, STATE), buildJsonObject {
         put("last", last)
         put("goals", JsonObject(goals.mapValues { JsonPrimitive(it.value) }))
     })
@@ -89,15 +100,7 @@ internal class MyMap(private val dir: File) {
     /** The file of the land [topic]: only a dotted id of the store is a file name. */
     private fun landFile(topic: String): File? = topic.takeIf(TOPIC::matches)?.let { File(dir, "lands/$it.json") }
 
-    private fun readElement(file: File): JsonElement? = try { if (file.isFile) Json.parseToJsonElement(file.readText()) else null } catch (_: Exception) { null }
-    private fun read(file: File): JsonObject? = readElement(file) as? JsonObject
-
-    private fun write(file: File, value: JsonElement) {
-        file.parentFile?.mkdirs()
-        val temp = File(file.parentFile, file.name + ".part")
-        temp.writeText(value.toString())
-        if (!temp.renameTo(file)) { file.delete(); temp.renameTo(file) }
-    }
+    private fun read(file: File): JsonObject? = readJson(file) as? JsonObject
 
     private fun JsonObject.text(name: String): String? = (this[name] as? JsonPrimitive)?.takeIf { it.isString && it !is JsonNull }?.content
 

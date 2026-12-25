@@ -71,4 +71,6 @@ internal interface VoiceEngine {
     /** Stop only the current reply. Leave the session and the conversation open. */
     val stopsByTap: Boolean get() = false
     fun tapStop() {}
+    /** Stops the current reply and forgets its rest, so a text that comes now is said at once. */
+    fun dropReply() = tapStop()
 }

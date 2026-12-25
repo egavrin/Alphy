@@ -421,7 +421,7 @@ private fun StoreBlock() {
     fun list(items: List<String>) = items.joinToString(", ").ifEmpty { "—" }
     fun ms(value: Long?) = value?.toString() ?: "—"
     Column(Modifier.then(PoliteLiveRegion).testTag("store_check")) {
-        val mode = stringResource(if (record.mode == "lesson") R.string.store_mode_lesson else R.string.store_mode_live)
+        val mode = stringResource(if (record.mode == "live") R.string.store_mode_live else R.string.store_mode_lesson)
         Text(stringResource(R.string.store_check_head, java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date(record.at)),
             mode, record.question))
         Text(stringResource(R.string.store_check_subjects, list(record.subjects)))

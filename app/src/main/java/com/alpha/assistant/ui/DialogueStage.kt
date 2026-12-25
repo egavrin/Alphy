@@ -615,7 +615,13 @@ internal fun speechTail(text: String, fits: (String) -> Boolean): String {
     Column(Modifier.fillMaxWidth().testTag("dialogue_strip"), horizontalAlignment = Alignment.CenterHorizontally) {
         if (full && field) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         if (compact || full && field) VoiceHeading(model, compact = true)
-        SpeechLine(voice)
+        val step = model.liveStoreStep
+        if (step == null) SpeechLine(voice)
+        else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            RoundAction(Glyph.Back, stringResource(R.string.store_step_back), { model.moveStoreStep(-1) }, enabled = step.first > 1)
+            Box(Modifier.weight(1f)) { SpeechLine(voice) }
+            RoundAction(Glyph.Next, stringResource(R.string.store_step_next), { model.moveStoreStep(1) })
+        }
         if (voice.note.isNotEmpty()) Text(voice.note, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)
             .testTag("live_voice_note").then(PoliteLiveRegion), color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelMedium)

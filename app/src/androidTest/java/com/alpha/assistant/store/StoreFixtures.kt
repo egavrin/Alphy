@@ -173,6 +173,59 @@ internal object StoreFixtures {
 
     val BRIDGES: String by lazy { pack() }
 
+    /** The answer for exactly the subjects [ids] of [from] in their order, with only their cards, views, and the links between them. An unknown id is left out. */
+    fun byIds(ids: List<String>, from: String = pack(pictures = true, wait = false)): String = JSONObject(from).also { root ->
+        fun items(name: String) = root.getJSONArray(name).let { list -> (0 until list.length()).map(list::getJSONObject) }
+        val subjects = items("subjects").associateBy { it.getString("id") }
+        root.put("subjects", JSONArray(ids.mapNotNull(subjects::get)))
+        listOf("cards", "views").forEach { name -> root.put(name, JSONArray(items(name).filter { it.getString("subject") in ids })) }
+        root.put("links", JSONArray(items("links").filter { it.getString("from") in ids && it.getString("to") in ids }))
+    }.toString()
+
+    /** The answer of `POST /api/find` for [query]: the bridge subjects and one view, or a miss. */
+    fun found(query: String, miss: Boolean = false): String {
+        val results = if (miss) emptyList() else listOf(ARCH, CABLE).map { JSONObject().put("kind", "subject").put("id", it).put("score", 0.7).put("title", it)
+            .put("line", it).put("topic", "eng.bridges").put("age", 5).put("steps", 3).put("seconds", 30).put("views", 1) } +
+            JSONObject().put("kind", "view").put("id", ARCH_SIDE).put("viewKind", "picture").put("score", 0.6).put("line", "арка сбоку").put("subject", ARCH)
+                .put("animated", false).put("file", JSONObject().put("name", "side.png").put("hash", hash("side.png")))
+        return JSONObject().put("query", query).put("miss", miss).put("results", JSONArray(results)).toString()
+    }
+
+    /** The answer of `POST /api/contents` for the subjects [ids] of the bridges, from the same steps, cards, and views as [byIds]. */
+    fun contents(ids: List<String>): String {
+        val root = JSONObject(byIds(ids))
+        fun items(name: String) = root.getJSONArray(name).let { list -> (0 until list.length()).map(list::getJSONObject) }
+        return JSONObject().put("subjects", JSONArray(items("subjects").map { subject ->
+            val id = subject.getString("id")
+            JSONObject().put("id", id).put("title", subject.getString("title")).put("line", subject.getString("line")).put("topic", "eng.bridges").put("age", 5)
+                .put("steps", JSONArray(subject.getJSONArray("steps").let { list -> (0 until list.length()).map(list::getJSONObject) }.map { step ->
+                    JSONObject().put("id", step.getString("id")).put("idea", step.getString("idea")).put("text", step.getString("text")).put("cards", step.getJSONArray("cards"))
+                        .put("show", step.get("show")) }))
+                .put("must", JSONArray()).put("telling", JSONObject.NULL).put("mistakes", JSONArray())
+                .put("cards", JSONArray(items("cards").filter { it.getString("subject") == id }.map { card -> JSONObject().put("id", card.getString("id"))
+                    .put("text", card.getString("text")).put("quote", "q").put("source", card.getJSONObject("source").put("licence", "CC BY")) }))
+                .put("views", JSONArray(items("views").filter { it.getString("subject") == id }.map { view -> JSONObject().put("id", view.getString("id"))
+                    .put("viewKind", "picture").put("line", view.getJSONObject("line").getString("ru")).put("animated", false)
+                    .put("file", JSONObject().put("name", "a.png").put("hash", "h")) }))
+                .put("needs", JSONArray()).put("related", JSONArray())
+        })).toString()
+    }
+
+    const val COURSE = "eng.bridges@5"
+    const val COURSE_TITLE = "Мосты"
+    fun lessonTitle(n: Int) = "Мосты, часть $n"
+
+    /** The course of the bridges, one lesson for each list of subjects. Each step of [pack] is a required point with the idea «Point SUBJECT STEP». */
+    fun course(vararg lessons: List<String>): String {
+        val steps = mapOf(ARCH to 3, CABLE to 2, DECK to 3)
+        return JSONObject().put("course", JSONObject().put("id", COURSE).put("topic", "eng.bridges").put("title", COURSE_TITLE).put("lang", "ru").put("age", 5)
+            .put("seconds", 60 * lessons.size)).put("lessons", JSONArray(lessons.mapIndexed { index, subjects ->
+                JSONObject().put("n", index + 1).put("title", lessonTitle(index + 1)).put("subjects", JSONArray(subjects)).put("seconds", 60)
+                    .put("must", JSONArray(subjects.flatMap { subject -> (1..steps.getValue(subject)).map { n ->
+                        JSONObject().put("subject", subject).put("step", "s$n").put("idea", "Point $subject s$n") } }))
+            })).toString()
+    }
+
     const val IDEA_4_6 = "Камни арки держатся друг за друга."
     const val IDEA_7_10 = "Сила сжатия идёт по дуге к опорам."
     const val ADULT_NOTE = "Покажите ребёнку настоящий арочный мост."
@@ -217,6 +270,22 @@ internal object StoreFixtures {
      */
     class FakeStore(@Volatile var answer: (String) -> String? = { BRIDGES }, @Volatile var delayMs: Long = 0) : AutoCloseable {
         val questions = CopyOnWriteArrayList<String>()
+        /** The answer of a pack request of ids (null for an empty pack), and each such request in its order. */
+        @Volatile var packs: (List<String>) -> String? = { byIds(it) }
+        val idRequests = CopyOnWriteArrayList<List<String>>()
+        /** The answer of each course request (null for no course), and the body of each. */
+        @Volatile var course: String? = null
+        val courseRequests = CopyOnWriteArrayList<JSONObject>()
+        @Volatile var courseDelayMs = 0L
+        /** The answer of each search and each read of contents (null for 404, as a store before the search contract), and the body of each. */
+        @Volatile var find: (String) -> String? = { found(it) }
+        @Volatile var contents: (List<String>) -> String? = { StoreFixtures.contents(it) }
+        val finds = CopyOnWriteArrayList<JSONObject>()
+        val reads = CopyOnWriteArrayList<List<String>>()
+        /** The error of the contract for a body with an unknown key, another age or language, or a list over its limit. */
+        private fun refused(body: JSONObject, keys: Set<String>) = body.keys().asSequence().any { it !in keys } || body.optInt("age", 5) !in 3..10 ||
+            body.optString("lang") !in setOf("ru", "en") || body.optInt("limit", 8) !in 1..20 || body.has("ids") && body.getJSONArray("ids").length() !in 1..12
+        private fun reply(text: String?) = text?.let { MockResponse.Builder().body(it).build() } ?: MockResponse.Builder().code(404).body("{}").build()
         val fileReads = ConcurrentHashMap<String, Int>()
         /** The answers of GET /api/land by topic and of GET /api/world (knowledge map plan, job 1). Each carries the hash of its body as its ETag. */
         val lands = ConcurrentHashMap<String, String>()
@@ -240,8 +309,30 @@ internal object StoreFixtures {
                     val path = request.url.encodedPath
                     if (path == "/api/land") return tagged(request, lands[request.url.queryParameter("topic")])
                     if (path == "/api/world") return tagged(request, world)
+                    if (path == "/api/course") {
+                        courseRequests += JSONObject(checkNotNull(request.body).utf8())
+                        if (courseDelayMs > 0) Thread.sleep(courseDelayMs)
+                        return MockResponse.Builder().body(course ?: """{"course":null,"lessons":[]}""").build()
+                    }
+                    if (path == "/api/find" || path == "/api/contents") {
+                        val body = JSONObject(checkNotNull(request.body).utf8())
+                        val search = path == "/api/find"
+                        if (refused(body, if (search) setOf("query", "lang", "age", "kinds", "limit") else setOf("ids", "lang", "age")))
+                            return MockResponse.Builder().code(400).body("{}").build()
+                        if (search) { finds += body; return reply(find(body.getString("query"))) }
+                        val ids = body.getJSONArray("ids").let { list -> (0 until list.length()).map(list::getString) }
+                        reads += ids
+                        return reply(contents(ids))
+                    }
                     if (path == "/api/lesson/pack") {
-                        val question = JSONObject(checkNotNull(request.body).utf8()).getString("q")
+                        val body = JSONObject(checkNotNull(request.body).utf8())
+                        if (body.has("q") == body.has("ids")) return MockResponse.Builder().code(400).body("{}").build()
+                        body.optJSONArray("ids")?.let { list ->
+                            val ids = (0 until list.length()).map(list::getString)
+                            idRequests += ids
+                            return MockResponse.Builder().body(packs(ids) ?: """{"subjects":[],"cards":[],"links":[],"views":[]}""").build()
+                        }
+                        val question = body.getString("q")
                         // The warm pack of the start of the voice mode is no question of the talk.
                         if (question == ContentStoreClient.WARM) return MockResponse.Builder().body("""{"subjects":[],"cards":[],"links":[],"views":[]}""").build()
                         questions += question

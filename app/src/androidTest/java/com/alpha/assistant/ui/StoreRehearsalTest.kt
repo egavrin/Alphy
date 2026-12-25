@@ -14,6 +14,9 @@ import com.alpha.assistant.semantic.ContentBase
 import com.alpha.assistant.semantic.LibraryEntry
 import com.alpha.assistant.semantic.LibrarySearch
 import com.alpha.assistant.semantic.testContentBase
+import com.alpha.assistant.data.Draft
+import com.alpha.assistant.store.CourseProgress
+import com.alpha.assistant.store.MyMap
 import com.alpha.assistant.store.StoreCalls
 import com.alpha.assistant.store.StoreFixtures
 import com.alpha.assistant.store.StoreFixtures.ARCH
@@ -23,6 +26,7 @@ import com.alpha.assistant.store.StoreFixtures.ARCH_STEPS
 import com.alpha.assistant.store.StoreFixtures.CABLE
 import com.alpha.assistant.store.StoreFixtures.CABLE_STEPS
 import com.alpha.assistant.store.StoreFixtures.DECK
+import com.alpha.assistant.store.StoreFixtures.DECK_STEPS
 import com.alpha.assistant.store.StoreLog
 import com.alpha.assistant.store.StoreRecord
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -31,6 +35,8 @@ import com.alpha.assistant.tools.AgentScriptProvider
 import com.alpha.assistant.tools.VectorPictures
 import com.alpha.assistant.tools.appfile.plan as appFilePlan
 import com.alpha.assistant.voice.FakeLiveTransport
+import com.alpha.assistant.voice.LIVE_STARTED
+import com.alpha.assistant.voice.LivePhase
 import com.alpha.assistant.voice.LiveProtocol.ACCEPT
 import com.alpha.assistant.voice.LiveProtocol.MARK
 import com.alpha.assistant.voice.LiveProtocol.USER_COMMAND
@@ -71,7 +77,10 @@ class StoreRehearsalTest {
     private val decisions = CopyOnWriteArrayList<String>()
     @Volatile private var waitMet = false
 
+    private val mapDir get() = java.io.File(fixture.context.filesDir, "${fixture.store.databaseName}-my-map")
+
     @Before fun base() {
+        mapDir.deleteRecursively()
         val base = testContentBase()
         ContentBase.use(base)
         LibrarySearch.use(LibrarySearch(base.entries.map(LibraryEntry::of), null, null, scenesRun = { true }))
@@ -88,6 +97,8 @@ class StoreRehearsalTest {
             shell.remove()
         } finally {
             store.close()
+            mapDir.deleteRecursively()
+            VoiceSettings(fixture.context, fixture.voiceStore).listener = Listener.ADULT
             ViewDecider.decide = decideView
             NextIdeas.ask = ask
             NextStepDecider.decide = decideNext
@@ -122,7 +133,7 @@ class StoreRehearsalTest {
             val text = when {
                 request.systemInstructions.startsWith(StoreCalls.RETELL_MARK) -> {
                     retells += request
-                    val lines = request.turns.single().text.removePrefix("STEPS:\n").substringBefore("\nNOTES for steps").lines()
+                    val lines = request.turns.single().text.removePrefix("STEPS:\n").substringBefore("\nNOTES for steps").substringBefore("\nMUST:").lines()
                     JSONObject().put("steps", JSONArray(lines.map { told(it.substringAfter(". ")) })).toString()
                 }
                 request.systemInstructions.startsWith(StoreCalls.ROUTE_MARK) -> { routes += request; answers.poll() ?: "{}" }
@@ -406,6 +417,268 @@ class StoreRehearsalTest {
         } finally { settings.listener = before }
     }
 
+    private fun series(n: Int) = "${ChatToolReply.SERIES}${StoreFixtures.COURSE}#$n"
+
+    /** The routing decision of a theme: the listed lesson of the course, and [decide] for each other request. */
+    private fun theme(text: String, request: CloudRequest): JSONObject =
+        request.views.map { it.id }.find { it.startsWith(ChatToolReply.SERIES) }?.takeIf { text == THEME || text == "Давай" }
+            ?.let { JSONObject(chatDecision("screen", "Сейчас расскажу.", "The thing")).put("show", true).put("family", "explain").put("view", it) }
+            ?: decide(text, request)
+
+    /** The store has the course of the bridges with [lessons], for a child of 4 to 6. */
+    private fun course(vararg lessons: List<String>) {
+        setAddress(store.base)
+        VoiceSettings(fixture.context, fixture.voiceStore).listener = Listener.CHILD_4_6
+        store.course = StoreFixtures.course(*lessons)
+    }
+
+    private fun progress() = CourseProgress(mapDir).of(StoreFixtures.COURSE)
+    private fun stars() = MyMap(mapDir).stars().map { it.id }
+
+    /** The host sent the end line [marked], and the main thread also saved the end of the lesson, which comes after the line in the same call. */
+    private fun ended(marked: String, talk: ScriptedLiveVoice = voice) {
+        robot.waitUntil(15_000) { marked in talk.said() }
+        robot.instrumentation.runOnMainSync {}
+    }
+
+    private val lessonOne = listOf(ARCH_STEPS[0]) + (ARCH_STEPS.drop(1) + CABLE_STEPS).map(::told)
+    private val nextTwo = "На этом всё по этой теме. Следующий урок: ${StoreFixtures.lessonTitle(2)}."
+
+    /**
+     * A theme asks the course with the age of the listener, and lesson 1 tells its subjects in their order from a pack of their ids. The retell
+     * gets the required points. «Давай» tells lesson 2 with no routing call, and the last lesson ends the course with no offer.
+     */
+    @Test fun aThemePlaysItsCourseLessonByLesson() {
+        course(listOf(ARCH, CABLE), listOf(DECK))
+        val talk = StoreTalk(::theme)
+        shell.live(talk) { _, model, _ ->
+            voice.say(THEME, "d1")
+            lessonOne.forEach { voice.hear(it) }
+            ended(MARK + nextTwo)
+            assertEquals(listOf("ru", 5, 10, THEME), store.courseRequests.single().let { listOf(it.get("lang"), it.get("age"), it.get("lessons"), it.get("q")) })
+            assertEquals(listOf(listOf(ARCH, CABLE)), store.idRequests.toList())
+            assertTrue(talk.routed.single().views.toString(), talk.routed.single().views.any { it.id == series(1) })
+            val retells = talk.retells.map { it.turns.single().text }.sortedByDescending { ARCH in it }
+            assertTrue(retells.toString(), retells[0].endsWith("\nMUST:\n1. Point $ARCH s2\n2. Point $ARCH s3"))
+            assertTrue(retells.toString(), retells[1].endsWith("\nMUST:\n1. Point $CABLE s1\n2. Point $CABLE s2"))
+            assertEquals("course" to listOf(ARCH, CABLE), checkNotNull(StoreLog.last).let { it.mode to it.subjects })
+            assertEquals(listOf(ARCH, CABLE), stars())
+            assertEquals(listOf(CourseProgress.Done(1, listOf(ARCH, CABLE))) to null, progress().let { it.done to it.place })
+            assertEquals(setOf("$ARCH/s1", "$ARCH/s2", "$ARCH/s3", "$CABLE/s1", "$CABLE/s2"), progress().told)
+            voice.say("Давай", "d2", classified(USER_OFFER, ACCEPT, 0.9))
+            (listOf(DECK_STEPS[0]) + DECK_STEPS.drop(1).map(::told)).forEach { voice.hear(it) }
+            ended(MARK + "Это был последний урок. Курс пройден: ${StoreFixtures.COURSE_TITLE}.")
+            assertEquals(listOf(listOf(ARCH, CABLE), listOf(DECK)), store.idRequests.toList())
+            assertEquals(1, talk.routed.size)
+            assertEquals(emptyList<CloudRequest>(), talk.screens)
+            assertEquals(emptyList<String>(), decisions.toList())
+            assertEquals(listOf(1, 2), progress().done.map { it.n })
+            assertEquals(setOf(ARCH, CABLE, DECK), stars().toSet())
+            assertEquals(stars().toSet(), model.world.stars)
+        }
+    }
+
+    /** The step controls act on a lesson of a course with the voice of GPT-Live too: each press stops the reply and tells the item beside it. */
+    @Test fun theStepControlsMoveACourseLesson() {
+        course(listOf(ARCH, CABLE))
+        val talk = StoreTalk(::theme)
+        shell.live(talk) { _, model, _ ->
+            fun said(text: String) = voice.said().count { text in it }
+            fun press(by: Int, text: String) {
+                val before = said(text)
+                robot.instrumentation.runOnMainSync { model.moveStoreStep(by) }
+                robot.waitUntil(10_000) { said(text) > before }
+            }
+            voice.say(THEME, "d1")
+            voice.hear(ARCH_STEPS[0])
+            robot.waitUntil(10_000) { model.liveStoreStep == 1 to 5 }
+            press(1, told(ARCH_STEPS[1]))
+            voice.hear(told(ARCH_STEPS[1]))
+            robot.waitUntil(10_000) { model.liveStoreStep == 2 to 5 }
+            press(-1, ARCH_STEPS[0])
+            // A sentence of the first pass is already in the list, so the voice waits until the host sent it again.
+            lessonOne.forEach { text -> robot.waitUntil(20_000) { voice.said().last().endsWith(text) }; voice.hear(text) }
+            ended(MARK + "Это был последний урок. Курс пройден: ${StoreFixtures.COURSE_TITLE}.")
+            robot.waitUntil(5_000) { model.liveStoreStep == null }
+            assertEquals(1, talk.routed.size)
+            assertEquals(listOf(ARCH, CABLE), stars())
+        }
+    }
+
+    /** «Давай» that the classifier missed goes to the routing call, which lists the offered lesson. A new theme in as few words gets its own course. */
+    @Test fun aMissedYesOpensTheNextLesson() {
+        course(listOf(CABLE), listOf(DECK))
+        val talk = StoreTalk(::theme)
+        shell.live(talk) { _, _, _ ->
+            voice.say(THEME, "d1")
+            voice.hear(CABLE_STEPS[0]); voice.hear(told(CABLE_STEPS[1]))
+            ended(MARK + nextTwo)
+            voice.say("Давай", "d2", classified(USER_OFFER, ACCEPT, 0.3))
+            voice.hear(DECK_STEPS[0])
+            assertEquals(listOf(series(2)), talk.routed[1].views.map { it.id }.filter { it.startsWith(ChatToolReply.SERIES) })
+            assertEquals(listOf(listOf(CABLE), listOf(DECK)), store.idRequests.toList())
+            voice.hear(told(DECK_STEPS[1])); voice.hear(told(DECK_STEPS[2]))
+            store.course = StoreFixtures.course(listOf(ARCH)).replace(StoreFixtures.COURSE, "eng.other@5")
+            voice.say(THEME, "d3")
+            voice.hear(ARCH_STEPS[0])
+            assertEquals(listOf(THEME, "Давай", THEME), store.courseRequests.map { it.getString("q") })
+        }
+    }
+
+    /** The continue command after the end of a lesson starts the next one, with no routing call. */
+    @Test fun theContinueCommandStartsTheNextLesson() {
+        course(listOf(CABLE), listOf(DECK))
+        val talk = StoreTalk(::theme)
+        shell.live(talk) { _, _, _ ->
+            voice.say(THEME, "d1")
+            voice.hear(CABLE_STEPS[0]); voice.hear(told(CABLE_STEPS[1]))
+            ended(MARK + nextTwo)
+            voice.say("Дальше", "d2", classified(USER_COMMAND, "continue", 0.9))
+            voice.hear(DECK_STEPS[0])
+            assertEquals(1, talk.routed.size)
+            assertEquals(listOf(listOf(CABLE), listOf(DECK)), store.idRequests.toList())
+        }
+    }
+
+    /** A question in the middle of a step does not count its point as told: the step is said again first. */
+    @Test fun aCutStepIsNotToldYet() {
+        course(listOf(ARCH))
+        shell.live(StoreTalk(::theme)) { _, model, _ ->
+            voice.say(THEME, "d1")
+            voice.hear(ARCH_STEPS[0])
+            voice.hear(told(ARCH_STEPS[1]), next = 700)
+            robot.waitUntil(10_000) { progress().place == CourseProgress.Place(1, ARCH, "s2") }
+            val count = shell.messages(model).size
+            voice.say(OTHER_QUESTION, "d2")
+            shell.waitForTheAnswer(model, count)
+            voice.say("Продолжай", "d3", classified(USER_COMMAND, "continue", 0.9))
+            robot.waitUntil(10_000) { "d3" to MARK + told(ARCH_STEPS[1]) in socket.commentary() }
+            voice.hear(told(ARCH_STEPS[1]), next = 700)
+            during(1_500) { assertEquals(setOf("$ARCH/s1"), progress().told) }
+        }
+    }
+
+    /** The voice mode ends in the middle of the second subject. The same theme in a new voice mode goes on at that subject and step. */
+    @Test fun anInterruptedLessonGoesOnInANewTalk() {
+        course(listOf(ARCH, CABLE), listOf(DECK))
+        shell.live(StoreTalk(::theme)) { _, model, _ ->
+            voice.say(THEME, "d1")
+            lessonOne.forEach { voice.hear(it, next = if (it == lessonOne.last()) 700 else 1_500) }
+            robot.waitUntil(10_000) { progress().place == CourseProgress.Place(1, CABLE, "s2") }
+            robot.instrumentation.runOnMainSync { model.endLiveVoice() }
+            robot.waitUntil(10_000) { !model.liveVoice.active }
+            // The last sentence had no end, so the lesson is not done.
+            assertEquals(emptyList<CourseProgress.Done>(), progress().done)
+            assertEquals(listOf(ARCH), stars())
+            socket.sent.clear()
+            robot.instrumentation.runOnMainSync { model.startLiveVoice(voiceApproval = false) }
+            robot.waitUntil(10_000) { "session.start" in socket.types() }
+            socket.emit(LIVE_STARTED)
+            robot.waitUntil(10_000) { model.liveVoice.phase == LivePhase.LISTENING }
+            val again = ScriptedLiveVoice(socket, robot)
+            again.say(THEME, "e1")
+            again.hear(CABLE_STEPS[1])
+            assertEquals("Ванты", stageTitle(model))
+            ended(MARK + nextTwo, again)
+            assertFalse(again.said().toString(), again.said().any { it == MARK + ARCH_STEPS[0] || it == MARK + CABLE_STEPS[0] })
+            assertEquals(listOf(1), progress().done.map { it.n })
+            assertEquals(null, progress().place)
+            assertEquals(listOf(ARCH, CABLE), stars())
+        }
+    }
+
+    /** A lesson that the store does not give is not drawn by the model: the voice says so, and the next yes asks for the same lesson again. */
+    @Test fun aLessonThatDoesNotOpenIsNotImprovised() {
+        course(listOf(CABLE), listOf(DECK))
+        val talk = StoreTalk(::theme)
+        shell.live(talk) { _, _, _ ->
+            voice.say(THEME, "d1")
+            voice.hear(CABLE_STEPS[0]); voice.hear(told(CABLE_STEPS[1]))
+            ended(MARK + nextTwo)
+            store.packs = { null }
+            voice.say("Давай", "d2", classified(USER_OFFER, ACCEPT, 0.9))
+            voice.hear(StoreWalk.lostLine("ru"))
+            assertEquals(emptyList<CloudRequest>(), talk.screens)
+            store.packs = { StoreFixtures.byIds(it) }
+            voice.say("Давай", "d3")
+            voice.hear(DECK_STEPS[0])
+            assertEquals(emptyList<CloudRequest>(), talk.screens)
+        }
+    }
+
+    /** The subjects of a lesson have no view: the voice tells each step, and the next lesson is offered. */
+    @Test fun aLessonWithNoViewIsTold() {
+        course(listOf(CABLE), listOf(DECK))
+        store.packs = { ids -> JSONObject(StoreFixtures.byIds(ids)).also { root ->
+            root.put("views", JSONArray())
+        }.toString() }
+        val talk = StoreTalk(::theme)
+        shell.live(talk) { _, _, _ ->
+            voice.say(THEME, "d1")
+            voice.hear(CABLE_STEPS[0]); voice.hear(told(CABLE_STEPS[1]))
+            ended(MARK + nextTwo)
+            voice.say("Давай", "d2", classified(USER_OFFER, ACCEPT, 0.9))
+            voice.hear(DECK_STEPS[0])
+            assertEquals(emptyList<CloudRequest>(), talk.screens)
+        }
+    }
+
+    /** A theme typed in the voice mode starts its course too. */
+    @Test fun aTypedThemePlaysItsCourse() {
+        course(listOf(CABLE), listOf(DECK))
+        shell.live(StoreTalk(::theme)) { _, model, _ ->
+            robot.instrumentation.runOnMainSync { model.editDraft(Draft(THEME)); model.sendLiveTyped() }
+            voice.hear(CABLE_STEPS[0]); voice.hear(told(CABLE_STEPS[1]))
+            ended(MARK + nextTwo)
+            assertEquals(listOf(CABLE), stars())
+        }
+    }
+
+    /** A typed request that names no store subject gets its answer and no lesson. */
+    @Test fun aTypedRequestWithNoThemeGetsItsAnswer() {
+        course(listOf(CABLE), listOf(DECK))
+        val talk = StoreTalk(::theme)
+        shell.live(talk) { _, model, _ ->
+            robot.instrumentation.runOnMainSync { model.editDraft(Draft("Привет")); model.sendLiveTyped() }
+            robot.waitUntil(15_000) { model.snapshot.selected?.messages?.lastOrNull()?.let { it.status == "complete" && it.text == OTHER_ANSWER } == true }
+            assertEquals(emptyList<List<String>>(), store.idRequests.toList())
+            assertEquals(emptyList<CloudRequest>(), talk.screens)
+            assertEquals(false, checkNotNull(model.snapshot.selected).messages.first { it.role == "user" }.byVoice)
+        }
+    }
+
+    /** The course came after the wait of the routing call and before the answer: the lesson that the end offers opens. */
+    @Test fun aLateCourseOffersALessonThatOpens() {
+        course(listOf(ARCH), listOf(CABLE))
+        store.answer = { StoreFixtures.only(ARCH) }
+        store.courseDelayMs = 2_000
+        val talk = StoreTalk { text, request -> Thread.sleep(1_500); theme(text, request) }
+        shell.live(talk) { _, _, _ ->
+            voice.say(ARCH_QUESTION, "d1")
+            lessonOne.take(3).forEach { voice.hear(it) }
+            assertFalse(talk.routed.single().views.any { it.id.startsWith(ChatToolReply.SERIES) })
+            ended(MARK + nextTwo)
+            voice.say("Давай", "d2", classified(USER_OFFER, ACCEPT, 0.9))
+            voice.hear(CABLE_STEPS[0])
+            assertEquals(listOf(listOf(CABLE)), store.idRequests.toList())
+        }
+    }
+
+    /** The answer to one question of the course ends with the hint of the next lesson, so a yes after it does not reach the model with nothing to open. */
+    @Test fun anAnswerFromACourseOffersItsNextLesson() {
+        course(listOf(ARCH), listOf(CABLE))
+        store.answer = { StoreFixtures.only(ARCH) }
+        shell.live(StoreTalk(::theme)) { _, _, _ ->
+            voice.say(ARCH_QUESTION, "d1")
+            lessonOne.take(3).forEach { voice.hear(it) }
+            ended(MARK + nextTwo)
+            assertEquals(emptyList<CourseProgress.Done>(), progress().done)
+            voice.say("Давай", "d2", classified(USER_OFFER, ACCEPT, 0.9))
+            voice.hear(CABLE_STEPS[0])
+            assertEquals(listOf(listOf(CABLE)), store.idRequests.toList())
+        }
+    }
+
     /** An animated SVG picture with scenes opens as the view of its step, and its frames change on the stage. */
     @Test fun anAnimatedVectorPictureWithScenesPlays() = plays("steps.svg", shots = 7)
 
@@ -449,6 +722,7 @@ class StoreRehearsalTest {
 
     private companion object {
         const val ARCH_QUESTION = "Почему арочный мост не падает?"
+        const val THEME = "Расскажи про мосты"
         const val LESSON_QUESTION = "Научи меня по шагам, как устроены мосты"
         const val OTHER_QUESTION = "А из чего делают тросы?"
         const val OTHER_ANSWER = "Тросы делают из стальных проволок."

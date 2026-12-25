@@ -193,6 +193,8 @@ import java.util.TimeZone
     val journey = remember(mapClient, model.world.version, model.world.stars, model.world.found) { if (mapClient == null) null else model.world.offer() }
     val noStore = mapClient != null && journey == null && model.world.unreachable
     LaunchedEffect(mapClient, isDesktopVisible, journey) { if (mapClient != null && isDesktopVisible) model.world.look() }
+    val madeLessons = if (mapClient == null) emptyList() else model.madeLessons.take(MADE_LESSONS)
+    val lessonStart = rememberLiveVoiceStart(model)
     BoxWithConstraints(Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
         val compactText = LocalDensity.current.fontScale < 1.5f
         val columns = if (maxWidth >= 480.dp && compactText) 2 else 1
@@ -209,7 +211,7 @@ import java.util.TimeZone
                     Text(stringResource(R.string.res_workspace_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     WorkspaceLibraries(open, openLibrary)
                     if (isDesktopVisible && !editing) preparedResults?.invoke()
-                    if (journey != null || noStore || event != null || attention.isNotEmpty() || unfinishedCourse != null) {
+                    if (journey != null || noStore || madeLessons.isNotEmpty() || event != null || attention.isNotEmpty() || unfinishedCourse != null) {
                         Text(stringResource(R.string.now_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     }
                 }
@@ -217,6 +219,12 @@ import java.util.TimeZone
             if (journey != null || noStore) item(key = "now-map", span = { GridItemSpan(maxLineSpan) }) {
                 if (journey != null) ContinueCard(journey, model.world, mapClient)
                 else NoStore(enabled = !model.world.looking, retry = model.world::look)
+            }
+            // The lessons that the agent of the phone made open again with no model call.
+            madeLessons.forEach { lesson ->
+                item(key = "made-lesson:${lesson.id}", span = { GridItemSpan(maxLineSpan) }) {
+                    NowCard(Glyph.Learn, lesson.plan.title, lesson.plan.question) { model.startMadeLesson(lesson); lessonStart() }
+                }
             }
             attention.forEach { automationItem ->
                 item(key = "attention:${automationItem.rule.id}", span = { GridItemSpan(maxLineSpan) }) {
@@ -384,6 +392,9 @@ private val CourseSnapshot.lessonPosition: Int
         stringResource(R.string.desktop_now_calendar_detail, event.title ?: stringResource(R.string.desktop_now_calendar_untitled),
             format.format(Date(event.start))), onClick = open)
 }
+
+/** The made lessons that Workspace shows. */
+private const val MADE_LESSONS = 3
 
 @Composable private fun NowCard(glyph: Glyph, title: String, text: String, note: String? = null, onClick: (() -> Unit)? = null) {
     val modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)

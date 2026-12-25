@@ -122,11 +122,11 @@ internal data class StorePack(val subjects: List<Subject>, val cards: List<Card>
             View(view.text("id"), view.text("subject"), view.text("kind"), names, view.texts("line"), actions, view.textOrNull("waits"), files, scene)
         }
 
-        private fun JsonPrimitive.string(): String = if (isString) content else error("not a string")
-        private fun JsonObject.text(name: String): String = (this[name] as? JsonPrimitive)?.string() ?: error("no $name")
+        internal fun JsonPrimitive.string(): String = if (isString) content else error("not a string")
+        internal fun JsonObject.text(name: String): String = (this[name] as? JsonPrimitive)?.string() ?: error("no $name")
         private fun JsonObject.textOrNull(name: String): String? = this[name]?.takeIf { it !is JsonNull }?.let { (it as JsonPrimitive).string() }
         private fun JsonObject.number(name: String): Double? = this[name]?.takeIf { it !is JsonNull }?.let { (it as JsonPrimitive).doubleOrNull ?: error(name) }
-        private fun JsonObject.list(name: String): JsonArray = this[name] as? JsonArray ?: error("no $name")
+        internal fun JsonObject.list(name: String): JsonArray = this[name] as? JsonArray ?: error("no $name")
         private fun JsonObject.listOrEmpty(name: String): JsonArray = this[name]?.takeIf { it !is JsonNull }?.let { it as JsonArray } ?: JsonArray(emptyList())
         private fun JsonObject.objectOrNull(name: String): JsonObject? = this[name]?.takeIf { it !is JsonNull }?.let { it as JsonObject }
         private fun JsonObject.texts(name: String): Map<String, String> = objectOrNull(name)?.mapValues { (_, it) -> (it as JsonPrimitive).string() }.orEmpty()

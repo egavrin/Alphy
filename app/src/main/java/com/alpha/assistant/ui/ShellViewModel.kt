@@ -73,12 +73,16 @@ import com.alpha.assistant.store.ContentStoreClient
 import com.alpha.assistant.store.MyMap
 import com.alpha.assistant.store.Subject
 import com.alpha.assistant.ui.world.MapState
+import com.alpha.assistant.store.LessonMaker
 import com.alpha.assistant.store.PackCheck
 import com.alpha.assistant.store.RouteCheck
+import com.alpha.assistant.store.SavedLessons
 import com.alpha.assistant.store.StoreAddress
 import com.alpha.assistant.store.StoreCalls
 import com.alpha.assistant.store.StoreFailure
 import com.alpha.assistant.store.StoreLog
+import com.alpha.assistant.store.CourseProgress
+import com.alpha.assistant.store.StoreCourse
 import com.alpha.assistant.store.StorePack
 import com.alpha.assistant.store.StoreRecord
 import com.alpha.assistant.store.StoreViews
@@ -206,6 +210,8 @@ private const val PHOTO_WAIT_MS = 8_000L
 private const val IDEAS_MS = 15_000L
 /** A5: the longest wait of the routing call for the pack of the Content Store, from the start of its request. A later pack lists nothing. */
 private const val PACK_WAIT_MS = 1_500L
+/** The largest age of a course request of the store. */
+private const val COURSE_AGE_MAX = 10
 /** The lesson of the trail waits this long for the voice mode to listen (knowledge map plan, R11). */
 private const val LESSON_START_MS = 20_000L
 /** After the done line of a lesson of the trail, the voice mode waits this long for its speech to start, and then for it to end (R12). */
@@ -338,6 +344,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     /** The last actions on the stage app for the routing line (plan "one scene", decision 10). */
     internal val liveActions: List<com.alpha.assistant.tools.SceneAction> get() = liveBridge?.actions.orEmpty()
     /** The work card of the stage and the plan card that left it (plan "one scene", decision 21). */
+    /** The step controls of the store walk on the stage: its present item and its count, or null with no walk. */
+    internal val liveStoreStep: Pair<Int, Int>? get() = liveBridge?.storeStep
+    internal fun moveStoreStep(by: Int) { liveBridge?.moveStore(by) }
     internal val liveWorkCard: String? get() = liveBridge?.workCard
     internal val liveHiddenPlan: String? get() = liveBridge?.hiddenPlan
     /** The uptime until which a screen or an app that Alphy opens is expected in front (spec 5.8.1, [expectAlphyScreen]). */
@@ -750,9 +759,91 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * The knowledge map (knowledge map plan, job 1): my map in the files of the app, and the trail on the screen. The age of the child comes from
      * «Кто слушает». An adult listener names no age of a child, and the store has no topics for 18, so the map then starts at 8.
      */
-    internal val world = MapState(MyMap(File(application.filesDir, "${store.databaseName}-my-map")), ::storeClient, {
-        when (voice.settings.listener) { Listener.CHILD_4_6 -> 5; Listener.CHILD_7_10, Listener.ADULT -> 8; Listener.TEEN -> 13 }
-    }, viewModelScope)
+    internal val world = MapState(MyMap(mapDir()), ::storeClient, ::listenerAge, viewModelScope)
+    private fun mapDir() = File(getApplication<Application>().filesDir, "${store.databaseName}-my-map")
+    private fun listenerAge() = when (voice.settings.listener) { Listener.CHILD_4_6 -> 5; Listener.CHILD_7_10, Listener.ADULT -> 8; Listener.TEEN -> 13 }
+
+    /** The progress of the courses of the store, and the courses that the store gave in this app run, by their id. */
+    internal val courseProgress = CourseProgress(mapDir())
+    private val storeCourses = HashMap<String, StoreCourse>()
+
+    /** The lessons that the agent of the phone made, newest first (Workspace shows them). */
+    private val savedLessons = SavedLessons(mapDir())
+    internal var madeLessons by mutableStateOf(savedLessons.all()); private set
+
+    /**
+     * The lesson agent for the request [question] of the theme [theme] ([LessonMaker]): its model turns run on the session of the request, and
+     * its tools ask only the Content Store. A lesson that passed the checks is kept on the phone.
+     */
+    private suspend fun makeLesson(request: Active, question: String, theme: String, key: String): Pair<LessonMaker.Result, SavedLessons.Lesson?> {
+        val client = storeClient() ?: return LessonMaker.Failed(listOf("no store")) to null
+        val language = scriptLanguage(question)
+        val age = listenerAge().coerceAtMost(COURSE_AGE_MAX)
+        val ages = voice.settings.listener.ages
+        val instructions = LessonMaker.instructions(language, ages)
+        val maker = LessonMaker({ turns -> StoreCalls.ask(provider, key, CloudRequest(turns, search = false, systemInstructions = instructions, jsonObject = true,
+            // The reasoning of the model counts as output too, so the lesson does not end in the middle.
+            expandedWriterOutput = true), request.session) },
+            { query, kinds -> client.find(query, language, age, kinds) }, { ids -> client.contents(ids, language, age) },
+            scenes = com.alpha.assistant.tools.three.ThreeSceneWebView.available())
+        val at = android.os.SystemClock.elapsedRealtime()
+        val result = maker.make(question, theme, language, ages)
+        android.util.Log.i("AlphyStore", "lesson agent ${result.javaClass.simpleName} in ${android.os.SystemClock.elapsedRealtime() - at} ms, turns=${maker.turns}, " +
+            "calls=${maker.calls.size}")
+        maker.faults.forEachIndexed { index, faults -> android.util.Log.i("AlphyStore", "lesson faults ${index + 1}: ${faults.joinToString(" | ")}") }
+        maker.strange.forEach { android.util.Log.i("AlphyStore", "lesson answer of another form: $it") }
+        val made = result as? LessonMaker.Made ?: return result to null
+        val lesson = SavedLessons.Lesson(UUID.randomUUID().toString(), System.currentTimeMillis(), question, language, made.material.used(made.plan), made.plan)
+        withContext(Dispatchers.IO) { savedLessons.add(lesson) }
+        madeLessons = savedLessons.all()
+        return result to lesson
+    }
+
+    /** Starts the kept lesson [lesson] when the voice mode listens. The press starts the voice mode beside this call, as for a lesson of the trail. */
+    internal fun startMadeLesson(lesson: SavedLessons.Lesson) {
+        viewModelScope.launch {
+            withTimeoutOrNull(LESSON_START_MS) { snapshotFlow { liveVoice.active && liveVoice.phase != LivePhase.CONNECTING }.first { it } } ?: return@launch
+            liveBridge?.takeIf { liveVoice.active }?.lesson(lesson.plan.title, "${ChatToolReply.MAKE}:${lesson.id}")
+        }
+    }
+
+    /** The course and the lesson of the routing view [entry] ([StoreCalls.seriesEntry]), or null. */
+    private fun seriesOf(entry: String): Pair<StoreCourse, StoreCourse.Lesson>? {
+        val course = storeCourses[entry.removePrefix(ChatToolReply.SERIES).substringBeforeLast('#')] ?: return null
+        return entry.substringAfterLast('#').toIntOrNull()?.let(course::lesson)?.let { course to it }
+    }
+
+    /**
+     * The item [index] of [walk] shows now, after the voice told the item [told] (0 for none). The course keeps its place and the told point, and
+     * the subject that ended before it gets its star, also when the talk started it.
+     */
+    internal fun storeStep(walk: StoreWalk, index: Int, told: Int) {
+        val item = walk.item(index)
+        if (walk.made == null && walk.shown in 1 until index && walk.item(walk.shown).subject != item.subject) world.star(walk.item(walk.shown).subject)
+        val step = item.step ?: return
+        walk.series?.takeIf { it.lesson != null }?.let {
+            courseProgress.shown(it.course.id, CourseProgress.Place(checkNotNull(it.lesson).n, item.subject, step.id),
+                // An item that shows again after a pause is not told yet.
+                point(walk, told.takeIf { it < index } ?: 0))
+        }
+    }
+
+    /** The required point of the lesson that the item [told] of [walk] tells, or null. */
+    private fun point(walk: StoreWalk, told: Int): String? = told.takeIf { it > 0 }?.let(walk::item)?.let { item ->
+        walk.series?.lesson?.must?.find { it.subject == item.subject && it.step == item.step?.id }?.let { CourseProgress.point(it.subject, it.step) }
+    }
+
+    /**
+     * The walk of a store answer told its last item ([told], or 0 when the voice did not say it). True for a lesson of the trail, which gives its
+     * own star and gets no offer.
+     */
+    internal fun storeDone(walk: StoreWalk, told: Int): Boolean {
+        if (landLessonDone(walk)) return true
+        if (walk.made != null) return false
+        world.star(walk.lastSubject)
+        walk.series?.run { lesson?.let { courseProgress.finish(course.id, it, point(walk, told)) } }
+        return false
+    }
 
     /** The trail is on the screen: a land is open and no voice mode plays its lesson. */
     internal val landShown get() = world.topic != null && !liveVoice.active
@@ -764,7 +855,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
 
     /**
      * R11: «Поехали!» or «Повторить» on the trail. The press starts the voice mode beside this call; when the mode listens, the present store lesson of
-     * [subject] runs with its name as the question and the view `store:<id>`, with no routing call.
+     * [subject] runs with its name as the question and the view `store:<id>`, with no routing call. Its pack is asked by the id ([startRequest]).
      */
     internal fun startLandLesson(subject: Subject) {
         landLesson = subject
@@ -785,7 +876,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * R12: the walk of the lesson of the trail said its done line. The subject gets its star when the walk told it, and the voice mode ends after the
      * line sounded, so the trail shows again. True for a walk of the trail: it then gets no link offer.
      */
-    internal fun landLessonDone(walk: StoreWalk): Boolean {
+    private fun landLessonDone(walk: StoreWalk): Boolean {
         val subject = landLesson?.takeIf { walk.messageId == landLessonMessage } ?: return false
         landLesson = null
         world.star(subject)
@@ -802,31 +893,51 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         return true
     }
 
-    /** A5: the pack request of [question] beside the routing call, checked by PackCheck. With no store address, nothing reaches a store (A1). */
-    private fun startPack(request: Active, question: String) {
+    /**
+     * A5: the pack request of [question] beside the routing call, or of the subjects [ids], checked by PackCheck. With no store address, nothing
+     * reaches a store (A1).
+     */
+    private fun startPack(request: Active, question: String, ids: List<String>? = null, language: String = scriptLanguage(question)) {
         val client = storeClient() ?: return
         val started = android.os.SystemClock.elapsedRealtime()
         request.packStart = started
         request.pack = viewModelScope.async(Dispatchers.IO) {
-            client.pack(question, scriptLanguage(question))?.forNarration()?.let(PackCheck::check).also {
+            (if (ids == null) client.pack(question, language) else client.pack(ids, language))?.forNarration()?.let(PackCheck::check).also {
                 request.packMs = android.os.SystemClock.elapsedRealtime() - started
                 android.util.Log.i("AlphyStore", "pack in ${request.packMs} ms")
-                if (it == null) android.util.Log.w("AlphyStore", "pack failed: ${client.lastFailure}")
-                else if (it.second.total > 0) android.util.Log.i("AlphyStore", "pack drops ${it.second}")
+                if (it != null && it.second.total > 0) android.util.Log.i("AlphyStore", "pack drops ${it.second}")
             }
         }
     }
 
+    /** The course request of the theme in [question] beside its pack request. The store has courses for the ages up to [COURSE_AGE_MAX]. */
+    private fun startCourse(request: Active, question: String) {
+        val client = storeClient() ?: return
+        request.course = viewModelScope.async(Dispatchers.IO) {
+            client.course(scriptLanguage(question), listenerAge().coerceAtMost(COURSE_AGE_MAX), q = question)
+        }
+    }
+
     /**
-     * A5, A8: the routing views of the pack of [request], when it came within [PACK_WAIT_MS] of its start: each subject with steps, and the
-     * pseudo view lesson when two subjects with steps have a link. A late or failed pack lists nothing, so the routing call decides as before.
+     * A5, A8: the routing views of the store answers of [request] that came within [PACK_WAIT_MS] of its start: each subject with steps, the pseudo
+     * view lesson when two subjects with steps have a link, and the course of the theme at its next lesson. A late or failed answer lists nothing,
+     * so the routing call decides as before. The lessons of [hinted] are listed too: a yes that the classifier missed opens the offered lesson.
      */
-    private suspend fun storeViews(request: Active): List<ChatToolReply.StoredView> {
-        val pending = request.pack ?: return emptyList()
-        val left = PACK_WAIT_MS - (android.os.SystemClock.elapsedRealtime() - request.packStart)
-        val pack = (if (pending.isCompleted) pending.await() else if (left > 0) withTimeoutOrNull(left) { pending.await() } else null)?.first
-            ?: return emptyList<ChatToolReply.StoredView>().also { android.util.Log.i("AlphyStore", "pack not ready for the routing call") }
-        return StoreCalls.views(pack)
+    private suspend fun storeViews(request: Active, hinted: List<String>): List<ChatToolReply.StoredView> {
+        suspend fun <T> inTime(name: String, pending: Deferred<T?>?): T? {
+            if (pending == null) return null
+            val left = PACK_WAIT_MS - (android.os.SystemClock.elapsedRealtime() - request.packStart)
+            if (!pending.isCompleted && (left <= 0 || withTimeoutOrNull(left) { pending.join() } == null))
+                return null.also { android.util.Log.i("AlphyStore", "$name not ready for the routing call") }
+            return pending.await()
+        }
+        val pack = inTime("pack", request.pack)?.first
+        val course = inTime("course", request.course)?.let { course ->
+            storeCourses[course.id] = course
+            StoreCalls.seriesView(course, courseProgress.lesson(course))
+        }
+        val offered = hinted.mapNotNull(::seriesOf).map { (course, lesson) -> StoreCalls.seriesView(course, lesson) }
+        return (pack?.let(StoreCalls::views).orEmpty() + listOfNotNull(course, StoreCalls.makeView.takeIf { storeClient() != null }) + offered).distinctBy { it.id }
     }
 
     /** The subject of a pack with the highest score, else the first one: the live answer after a failed route (A8) or a renamed offer (A7). */
@@ -860,19 +971,28 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * first step. Two retell batches (the rest of the first subject, then the rest of the walk) fit the later texts to the listener while
      * the walk tells (the telling rules of «Кто слушает», with the stored texts as the only facts): an item that is due before its batch
      * came is said with its stored text. False for a late or failed pack, no subject, or a failed first view: the present screen path runs.
+     *
+     * A lesson of a course ([view] `series:<course>#<n>`) tells its subjects in their order from a pack of their ids, from the step where it
+     * stopped, and its retell gets the required points. It also runs with no view, because its points come before its pictures.
+     *
+     * The [made] lesson of the agent of the phone is told in its own words with no retell. Its pack gives only its pictures and cards, so it also
+     * runs with no pack.
      */
     private suspend fun storeAnswer(request: Active, question: String, messageId: String, view: String, key: String, early: EarlyView?,
         follow: FollowDecision.Screen?, provenance: MessageProvenance, voiceConsent: VoiceConsent?,
         // The message keeps no generating status (the voice would say its wait line), so the view commits while the request is active.
-        canCommit: () -> Boolean): Boolean {
+        canCommit: () -> Boolean, made: SavedLessons.Lesson? = null): Boolean {
         fun no(reason: String) = false.also { android.util.Log.i("AlphyStore", "$view: present path, $reason") }
         val routingMs = android.os.SystemClock.elapsedRealtime() - request.startedAt
         val bridge = liveBridge?.takeIf { liveVoice.active } ?: return no("no voice mode")
+        val series = if (view.startsWith(ChatToolReply.SERIES)) seriesOf(view) ?: return no("no course") else null
+        series?.let { (course, lesson) -> startPack(request, question, lesson.subjects, course.lang) }
+        made?.let { startPack(request, question, it.subjects, it.language) }
         val pending = request.pack ?: return no("no pack request")
         val (pack, dropped) = (if (pending.isCompleted) pending.await() else withTimeoutOrNull(ContentStoreClient.PACK_MS + 500) { pending.await() })
-            ?: return no("no pack")
-        if (pack.subjects.isEmpty()) return no("no subject")
-        val language = follow?.language?.takeIf { it.isNotEmpty() } ?: scriptLanguage(question)
+            ?: (StorePack.EMPTY to PackCheck.Dropped()).takeIf { made != null } ?: return no("no pack")
+        if (pack.subjects.isEmpty() && made == null) return no("no subject")
+        val language = made?.language ?: series?.first?.lang ?: follow?.language?.takeIf { it.isNotEmpty() } ?: scriptLanguage(question)
         val telling = viewModelScope.async(Dispatchers.IO) { telling() }
         // The teaching notes of the pack go to the retell calls for the ages of the listener: a teen and an adult have no ages.
         val ages = voice.settings.listener.ages
@@ -883,28 +1003,42 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             StoreCalls.route(provider, key, question, pack, request.session, { calls = it }, { routeMs += it })?.also { faults = it.second }?.first
         } else null
         // A taken link offer asked by the title: the pack can name the subject by its id, else its best subject is that title (A7).
-        val subject = view.removePrefix(ChatToolReply.STORE).takeIf { pack.subject(it) != null } ?: bestSubject(pack).id
+        val subject = if (made != null) "" else view.removePrefix(ChatToolReply.STORE).takeIf { pack.subject(it) != null } ?: bestSubject(pack).id
         if (view == ChatToolReply.LESSON && route == null) faults = 2
-        val items = StoreWalk.items(pack, route ?: listOf(RouteCheck.Item(subject, null)))
+        val items = made?.let { StoreWalk.items(pack, it.plan, language) } ?: StoreWalk.items(pack, series?.second?.subjects?.map { RouteCheck.Item(it, null) } ?: route ?: listOf(RouteCheck.Item(subject, null)))
+        val place = if (series == null) null else {
+            // A lesson that stopped goes on at its step, or at the first step of its subject when the store has the step no more.
+            val kept = courseProgress.of(series.first.id).place
+            val step = items.indexOfFirst { it.subject == kept?.subject && it.step?.id == kept.step }
+            val start = if (step >= 0) step else maxOf(0, items.indexOfFirst { it.subject == kept?.subject })
+            StoreWalk.Series(series.first, series.second, series.first.after(series.second.n), start + 1)
+        } ?: request.course?.takeIf { made == null && follow == null && it.isCompleted }?.await()?.takeIf { course -> course.lessons.any { subject in it.subjects } }
+            // The answer to a question of a course goes on with the course: its subject counts as told.
+            // It can come after the wait of the routing call, so its lessons are kept here too: the offered one must open.
+            ?.let { storeCourses[it.id] = it; StoreWalk.Series(it, null, courseProgress.undone(it, setOf(subject))) }
+        val start = place?.start ?: 1
         // A first subject with no view starts with the first view of the walk, so a lesson does not fail on it.
-        val firstId = StoreWalk.viewAt(pack, items, 1) ?: items.firstNotNullOfOrNull { StoreWalk.firstView(pack, it.subject) } ?: return no("no view")
+        val firstId = (start downTo 1).firstNotNullOfOrNull { StoreWalk.viewAt(pack, items, it) }
+            ?: items.firstNotNullOfOrNull { StoreWalk.firstView(pack, it.subject) }
+        if (firstId == null && series == null && made == null) return no("no view")
         // A hand-off keeps no generating status (the voice would say its wait line). A follow message is complete from its start, so the
         // bridge reads its end only after a generating status, as for each other follow screen.
         if (follow != null) updateMessage(request, messageId, persist = false) { it.copy(status = "generating") }
         val earlyRecord = early?.takeIf { hasVoiceConsent(it.consent) }?.record
         val record = earlyRecord ?: try {
-            openStoreView(pack, firstId, language, request.conversationId, canCommit).also { bridge.showScene(messageId, it.id) }
+            firstId?.let { id -> openStoreView(pack, id, language, request.conversationId, canCommit).also { bridge.showScene(messageId, it.id) } }
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (failure: Exception) {
             android.util.Log.w("AlphyStore", "$firstId: view ${(failure as? StoreFailure)?.kind ?: failure.javaClass.simpleName}", failure)
-            return no("the first view failed")
+            if (series == null && made == null) return no("the first view failed")
+            null
         }
-        val viewMs = android.os.SystemClock.elapsedRealtime() - request.startedAt
+        val viewMs = record?.let { android.os.SystemClock.elapsedRealtime() - request.startedAt }
         val walkItems = items
-        val mode = if (route != null) "lesson" else "live"
+        val mode = if (made != null) "made" else if (series != null) "course" else if (route != null) "lesson" else "live"
         val subjects = walkItems.map { it.subject }.distinct()
-        val stored = StoreRecord(System.currentTimeMillis(), question, mode, subjects, views = listOf(firstId),
+        val stored = StoreRecord(System.currentTimeMillis(), question, mode, subjects, views = listOfNotNull(firstId.takeIf { record != null }),
             links = walkItems.mapNotNull { it.link?.id }, cards = walkItems.flatMap { item ->
                 (item.step?.cards.orEmpty().map { item.subject to it } + listOfNotNull(item.link?.let { it.claimSubject to it.claim }))
                     .mapNotNull { (subject, id) -> pack.card(subject, id)?.let { it.id to it.source.link } }
@@ -913,29 +1047,32 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         StoreLog.put(stored)
         // The links of the last subject name the subjects of the next offer; a taken one asks the store for its title (A7).
         pack.subjects.forEach { storeTitles[ChatToolReply.STORE + it.id] = it.title }
-        val walk = StoreWalk(messageId, request.conversationId, pack, walkItems, language, stored, request.startedAt)
-        walk.views[firstId] = record.id
+        val walk = StoreWalk(messageId, request.conversationId, pack, walkItems, language, stored, request.startedAt, place, made?.plan)
+        walk.nextLesson()?.let { storeTitles[checkNotNull(it.entry)] = it.topic }
+        if (firstId != null && record != null) walk.views[firstId] = record.id
         android.util.Log.i("AlphyStore", "walk of ${subjects.joinToString()} mode=$mode items=${walkItems.size} active=${isActive(request)}")
         if (!isActive(request)) return true
         if (earlyRecord != null) checkNotNull(early).kept = true
         bridge.storeStarted(walk, voiceConsent)
         updateMessage(request, messageId) {
-            it.copy(text = walkItems.joinToString(" ") { item -> item.sentence }, status = "complete", toolId = record.id, toolRevision = record.revision,
-                provenance = provenance)
+            it.copy(text = walk.text(), status = "complete", toolId = record?.id, toolRevision = record?.revision, provenance = provenance)
         }
         // The retell batches: the rest of the first subject first, so its texts come before they are due, then the rest of the walk.
-        val firstEnd = items.indexOfFirst { it.subject != items[0].subject }.takeIf { it > 0 } ?: items.size
-        listOf(2..firstEnd, firstEnd + 1..items.size).filterNot(IntRange::isEmpty).forEach { range ->
+        val firstEnd = (start until items.size).firstOrNull { items[it].subject != items[start - 1].subject } ?: items.size
+        if (made == null) listOf(start + 1..firstEnd, firstEnd + 1..items.size).filterNot(IntRange::isEmpty).forEach { range ->
             viewModelScope.launch {
                 val at = android.os.SystemClock.elapsedRealtime()
                 val told = StoreCalls.retell(provider, key, range.map { items[it - 1].sentence }, telling.await(), language, request.session,
-                    range.map { pack.subject(items[it - 1].subject)?.teaching?.let { notes -> StoreCalls.notes(notes, ages) }.orEmpty() })
+                    range.map { pack.subject(items[it - 1].subject)?.teaching?.let { notes -> StoreCalls.notes(notes, ages) }.orEmpty() },
+                    range.map { index -> items[index - 1].let { item ->
+                        series?.second?.must?.find { it.subject == item.subject && it.step == item.step?.id }?.idea.orEmpty()
+                    } })
                 val ms = android.os.SystemClock.elapsedRealtime() - at
                 walk.note { it.copy(retellMs = it.retellMs + ms, retold = it.retold || told != null) }
-                android.util.Log.i("AlphyStore", "retell ${range.first}..${range.last} in $ms ms ok=${told != null}")
+                android.util.Log.i("AlphyStore", "retell ${range.first}..${range.last} in $ms ms told=${told?.count { it != null } ?: 0}")
                 if (told == null) return@launch
                 walk.retold(range.first, told)
-                updateMessage(request, messageId) { it.copy(text = walk.items.joinToString(" ") { item -> item.sentence }) }
+                updateMessage(request, messageId) { it.copy(text = walk.text()) }
             }
         }
         // The other views of the walk load into the cache now, so each step shows its view at once.
@@ -1116,7 +1253,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val bridge = liveBridge?.takeIf { liveVoice.active }
         val first = bridge?.takeFirstCapture()
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            val id = (if (first == null) submitDraft(snapshot.draft, search = true)
+            // With a store address, typed words are a request of the talk as spoken ones are, so a theme can start its course.
+            val id = (if (first == null) submitDraft(snapshot.draft, search = true, live = bridge != null && storeClient() != null && snapshot.draft.attachments.isEmpty())
                 else submitAssistant(snapshot.draft, first.id, AssistantCapture.current?.takeIf { it.id == first.id })) ?: return@launch
             bridge?.typed(id, text)
         }
@@ -2136,6 +2274,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val voice: Boolean = false,
         /** A5: the checked pack of the Content Store for this request, its start, and its time, beside the routing call. */
         var pack: Deferred<Pair<StorePack, PackCheck.Dropped>?>? = null, var packStart: Long = 0L, var packMs: Long? = null,
+        /** The course of the theme of this request, beside the pack. */
+        var course: Deferred<StoreCourse?>? = null,
         /** The start of the request: the times of the store record count from it (A9). */
         val startedAt: Long = android.os.SystemClock.elapsedRealtime(),
         var memorySearch: com.alpha.assistant.cloud.CloudMemorySearch? = null)
@@ -2957,7 +3097,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      * app wrote the text, such as the request of a taken offer.
      */
     internal fun submitDraft(draft: Draft, search: Boolean, screenContext: ScreenContext? = null, spoken: Boolean = false,
-        reviewed: ApprovedRecords? = null, typedChat: Boolean = false, appAuthored: Boolean = false): String? {
+        reviewed: ApprovedRecords? = null, typedChat: Boolean = false, appAuthored: Boolean = false, live: Boolean = spoken): String? {
         if (loading || loadFailed || attachmentBusy || (draft.text.isBlank() && draft.attachments.isEmpty())) return null
         if (draft.text.length > MAX_CHAT_INPUT) {
             requestError = text(R.string.res_message_limit)
@@ -2994,7 +3134,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         snapshot = snapshot.copy(selectedId = updated.id, newDraft = nextNewDraft)
         enqueue(updated, assistant, persist {
             if (selected == null) store.createFromNewDraft(updated, nextNewDraft) else store.updateConversation(updated)
-        }, spoken, reviewed, typedChat)
+        }, live, reviewed, typedChat)
         reviewed?.let { trackMemorySources(it.selection.deadlines) }
         return assistant.id
     }
@@ -3114,11 +3254,19 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     listOfNotNull(user.text, stage?.let { ShownScreen.of(it)?.title }).joinToString(". "))
                 // A5: the pack request starts with the search, before the routing call. A taken offer of a link asks for its subject title (A7).
                 // A short answer to an offer of a store subject that the classifier did not take («Давай»): the pack asks for that subject, so
-                // the routing call can open it and draws no screen of its own for it.
-                val offered = liveBridge?.takeIf { liveVoice.active }?.hintedViews().orEmpty().firstNotNullOfOrNull(storeTitles::get)
+                // the routing call can open it and draws no screen of its own for it. An offered lesson of a course is listed beside the
+                // answers for the words, because short words can also name a new theme.
+                val hinted = liveBridge?.takeIf { liveVoice.active }?.hintedViews().orEmpty()
+                val offered = hinted.filter { it.startsWith(ChatToolReply.STORE) }.firstNotNullOfOrNull(storeTitles::get)
                     ?.takeIf { user.text.split(' ').count { word -> word.any(Char::isLetterOrDigit) } <= LiveVoiceBridge.ACCEPT_WORDS }
-                if (voiceScreen && next.follow == null) startPack(request, offered ?: user.text)
-                next.follow?.takeIf { it.view.startsWith(ChatToolReply.STORE) }?.let { startPack(request, it.brief) }
+                if (voiceScreen && next.follow == null) {
+                    startPack(request, offered ?: user.text)
+                    if (offered == null) startCourse(request, user.text)
+                }
+                // A lesson of the trail is asked by the id of its stop: its name can find another subject.
+                next.follow?.takeIf { it.view.startsWith(ChatToolReply.STORE) }?.let { follow ->
+                    startPack(request, follow.brief, landLesson?.id?.takeIf { follow.view == ChatToolReply.STORE + it }?.let(::listOf))
+                }
                 val continueLabel = getApplication<Application>().getString(R.string.stage_continue_steps)
                 val shownScreen = stage?.let { ShownScreen.of(it, tools.privateResults(it.id), withContext(Dispatchers.Main) { liveActions }, continueLabel) }?.line()
                 fun validateOperation(decision: ChatToolReply.Decision) {
@@ -3265,11 +3413,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                 }
                 // The views of a spoken request go to its routing call (views spec 7.2). A follow screen gets none.
                 val photosReady = request.photosNow != null && withContext(Dispatchers.IO) { (provider as? CloudSearchProvider)?.canSearchPictures() == true }
-                val views = if (voiceScreen && follow == null) storedViews(request.library, photosReady) + storeViews(request) else emptyList()
+                val views = if (voiceScreen && follow == null) storedViews(request.library, photosReady) + storeViews(request, hinted) else emptyList()
                 val talk = liveBridge?.takeIf { liveVoice.active && views.isNotEmpty() }
                 val viewIds = views.mapTo(HashSet()) { it.id }
-                // The fast open is for the stored views: the routing step judges web photos.
-                val stored = views.filter { it.id != ChatToolReply.PHOTOS && it.id != ChatToolReply.LESSON }
+                // The fast open is for the stored views: the routing step judges web photos and lessons.
+                val stored = views.filter { it.id != ChatToolReply.PHOTOS && it.id != ChatToolReply.LESSON && it.id != ChatToolReply.MAKE && !it.id.startsWith(ChatToolReply.SERIES) }
                 // A follow screen has its decision already, so it makes no routing call.
                 // F1, F2: beside the routing call, one direct question names a listed view, and an answer at ViewDecider.MIN or more opens it at once.
                 // F4: a failed, late, or low answer changes nothing.
@@ -3668,7 +3816,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                         .isData(checkNotNull(ToolSpec.availablePersisted(checkNotNull(changed))?.appFile)))
                     val bridge = liveBridge?.takeIf { liveVoice.active }
                     // A5, A8: a subject of the Content Store, or a lesson, is told by the walk of its stored steps, so the routing text is not said.
-                    val storeView = decoded.isScreen && !decoded.isData && (decoded.view.startsWith(ChatToolReply.STORE) || decoded.view == ChatToolReply.LESSON)
+                    val storeView = decoded.isScreen && !decoded.isData && ChatToolReply.isStore(decoded.view)
                     // The voice says the answer of a screen now: the screen comes later, or not at all (plan D, Db2).
                     if ((decoded.isScreen || dataChange) && !storeView) bridge?.screenStarted(assistant.id, decoded.text)
                     if (screenChange && !dataChange) bridge?.changeStarted(assistant.id)
@@ -3765,8 +3913,37 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                                 android.util.Log.i("AlphyStore", "${decoded.view}: store answer follow=${follow != null}")
                                 stopPlanCall(request)
                                 val early = earlyView?.takeIf { it.view == decoded.view }
-                                if (storeAnswer(request, user.text, assistant.id, decoded.view, key, early, follow, replyProvenance, next.voiceConsent,
-                                        { isActive(request) })) return@logged
+                                val talkLanguage = scriptLanguage(user.text)
+                                var storeId = decoded.view
+                                var line = StoreWalk.lostLine(talkLanguage)
+                                var lesson = madeLessons.find { storeId == "${ChatToolReply.MAKE}:${it.id}" }
+                                if (storeId == ChatToolReply.MAKE) {
+                                    bridge?.lessonMaking(assistant.id, StoreWalk.makingLine(talkLanguage))
+                                    val (result, made) = makeLesson(request, user.text, decoded.brief, key)
+                                    if (!isActive(request)) return@logged
+                                    lesson = made
+                                    when (result) {
+                                        is LessonMaker.Made -> Unit
+                                        LessonMaker.Miss -> { storeId = ""; line = StoreWalk.missLine(talkLanguage) }
+                                        // No lesson passed the checks: the ready lesson of the course of the theme, or the line that it did not open.
+                                        is LessonMaker.Failed -> {
+                                            storeId = request.course?.await()?.let { course ->
+                                                storeCourses[course.id] = course
+                                                StoreCalls.seriesEntry(course, courseProgress.lesson(course))
+                                            }.orEmpty()
+                                            if (storeId.isNotEmpty()) bridge?.lessonMaking(assistant.id, StoreWalk.readyLine(talkLanguage))
+                                        }
+                                    }
+                                }
+                                val own = storeId.isEmpty() || storeId.startsWith(ChatToolReply.MAKE) || storeId.startsWith(ChatToolReply.SERIES)
+                                if (storeId.isNotEmpty() && (lesson != null || !storeId.startsWith(ChatToolReply.MAKE)) && storeAnswer(request, user.text, assistant.id, storeId, key, early,
+                                        follow, replyProvenance, next.voiceConsent, { isActive(request) }, lesson)) return@logged
+                                // A lesson of a course or a made one is never replaced by a drawn screen: the voice says that it did not open.
+                                if (own) {
+                                    updateMessage(request, assistant.id) { it.copy(text = line, status = "complete", provenance = replyProvenance) }
+                                    bridge?.lessonLost(assistant.id, line)
+                                    return@logged
+                                }
                                 // A late pack, a failed view, or no fitting subject: the present screen path, and the voice says the routing text now.
                                 if (follow == null) bridge?.screenStarted(assistant.id, decoded.text)
                             }

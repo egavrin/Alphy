@@ -47,6 +47,25 @@ class ContentStoreClientTest {
         assertNull(client.lastFailure)
     }
 
+    @Test fun aPackOfIdsAndACourseFollowTheContract() = runBlocking {
+        server.enqueue(json(StoreFixtures.byIds(listOf(StoreFixtures.CABLE, "eng.bridges.ghost", StoreFixtures.ARCH))))
+        val ids = listOf(StoreFixtures.CABLE, "eng.bridges.ghost", StoreFixtures.ARCH)
+        assertEquals(listOf(StoreFixtures.CABLE, StoreFixtures.ARCH), checkNotNull(client.pack(ids, "ru")).subjects.map { it.id })
+        assertEquals("""{"ids":["eng.bridges.cable","eng.bridges.ghost","eng.bridges.arch"],"lang":"ru"}""", checkNotNull(server.takeRequest().body).utf8())
+        server.enqueue(json(StoreFixtures.course(listOf(StoreFixtures.ARCH), listOf(StoreFixtures.DECK))))
+        assertEquals(listOf(1, 2), checkNotNull(client.course("ru", 5, q = "мосты")).lessons.map { it.n })
+        val request = server.takeRequest()
+        assertEquals("/api/course", request.url.encodedPath)
+        assertEquals("""{"q":"мосты","lang":"ru","age":5,"lessons":10}""", checkNotNull(request.body).utf8())
+        server.enqueue(json("""{"course":null,"lessons":[]}"""))
+        assertNull(client.course("ru", 5, topic = "eng.bridges"))
+        assertNull(client.lastFailure)
+        assertEquals("""{"topic":"eng.bridges","lang":"ru","age":5,"lessons":10}""", checkNotNull(server.takeRequest().body).utf8())
+        server.enqueue(json("""{"course":{},"lessons":[]}"""))
+        assertNull(client.course("ru", 5, q = "мосты"))
+        assertEquals("json", client.lastFailure)
+    }
+
     @Test fun eachFailureGivesNullAndItsKind() = runBlocking {
         val cases = listOf(
             json("{}", 500) to "http_500",

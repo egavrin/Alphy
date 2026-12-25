@@ -20,6 +20,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** A failure of the store client: [kind] is network, timeout, http_STATUS, json, hash, or size. It never reaches the stage. */
@@ -28,10 +29,10 @@ internal class StoreFailure(val kind: String) : IOException(kind)
 /**
  * The client of the Content Store (A3, contract `2026-12-07-lessons-store-contract.md`) at [base], a URL that [StoreAddress] checked. It sends
  * no key and follows no redirect. [pack] has 2 s to connect and 3 s in all, [file] 8 s. A file is kept in [cache] by its SHA-256 and never read
- * twice. Each failure of [pack] gives null, so the turn goes on as without a store.
+ * twice. Each failure of [pack] and [course] gives null, so the turn goes on as without a store.
  */
 internal class ContentStoreClient(private val base: String, private val cache: File) {
-    /** The kind of the last failure of [pack], or null after a good pack. */
+    /** The kind of the last failure of [pack] or [course], or null after a good answer. */
     @Volatile var lastFailure: String? = null; private set
 
     private val client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
@@ -43,14 +44,40 @@ internal class ContentStoreClient(private val base: String, private val cache: F
     init { require(StoreAddress.base(base) == base) { "The store address is not checked" } }
 
     /** The pack of [question] in [lang], or null for a failure of any kind ([lastFailure] names it). */
-    suspend fun pack(question: String, lang: String, limit: Int = LIMIT): StorePack? = try {
-        val body = JSONObject().put("q", question).put("lang", lang).put("limit", limit).toString().toRequestBody(JSON)
-        val bytes = call(packClient, Request.Builder().url("$base/api/lesson/pack").post(body).header("Accept", "application/json").build(), MAX_PACK)
-        (try { StorePack.parse(bytes.decodeToString()) } catch (_: Exception) { throw StoreFailure("json") }).also { lastFailure = null }
+    suspend fun pack(question: String, lang: String, limit: Int = LIMIT): StorePack? =
+        post("lesson/pack", JSONObject().put("q", question).put("lang", lang).put("limit", limit), StorePack::parse)
+
+    /** The pack of exactly the subjects [ids] in their order. The store leaves out an id with no steps. Null as [pack] of a question. */
+    suspend fun pack(ids: List<String>, lang: String): StorePack? =
+        post("lesson/pack", JSONObject().put("ids", JSONArray(ids)).put("lang", lang), StorePack::parse)
+
+    /**
+     * The course of the theme in the words [q], or of the topic id [topic] (exactly one of them), for the [age]. Null with no [lastFailure]
+     * when the store has no course for it, and null as [pack] for a failure.
+     */
+    suspend fun course(lang: String, age: Int, q: String? = null, topic: String? = null, lessons: Int = LESSONS): StoreCourse? {
+        require((q == null) != (topic == null)) { "A course needs a question or a topic" }
+        return post("course", JSONObject().put("q", q).put("topic", topic).put("lang", lang).put("age", age).put("lessons", lessons), StoreCourse::parse)
+    }
+
+    /** The search of the store (`POST /api/$FIND`): the answer for [query] in [lang] for the [age], with results of [kinds]. Null as [pack] for a failure. */
+    suspend fun find(query: String, lang: String, age: Int, kinds: List<String>, limit: Int = FINDS): String? =
+        post(FIND, JSONObject().put("query", query).put("lang", lang).put("age", age).put("kinds", JSONArray(kinds)).put("limit", limit)) { JSONObject(it); it }
+
+    /** The material of the subjects and steps [ids] (`POST /api/contents`), at most [CONTENTS]. Null as [pack] for a failure. */
+    suspend fun contents(ids: List<String>, lang: String, age: Int): String? =
+        post("contents", JSONObject().put("ids", JSONArray(ids)).put("lang", lang).put("age", age)) { JSONObject(it); it }
+
+    private suspend fun <T> post(path: String, body: JSONObject, parse: (String) -> T): T? = try {
+        val request = Request.Builder().url("$base/api/$path").post(body.toString().toRequestBody(JSON)).header("Accept", "application/json").build()
+        val bytes = call(packClient, request, MAX_PACK)
+        (try { parse(bytes.decodeToString()) } catch (_: Exception) { throw StoreFailure("json") }).also { lastFailure = null }
     } catch (cancel: CancellationException) {
         throw cancel
     } catch (failure: IOException) {
         lastFailure = (failure as? StoreFailure)?.kind ?: "network"
+        // The pack and the course of one request run beside each other, so the line names its own call.
+        android.util.Log.w("AlphyStore", "$path failed: $lastFailure")
         null
     }
 
@@ -141,6 +168,13 @@ internal class ContentStoreClient(private val base: String, private val cache: F
         /** The time of a land or world request in all. */
         const val MAP_MS = 5_000L
         const val LIMIT = 12
+        /** The path of the search. A store before the search contract answers another request there, with an error status. */
+        const val FIND = "find"
+        /** The results of each kind of a search, and the most ids of one read of contents. */
+        const val FINDS = 8
+        const val CONTENTS = 12
+        /** The lessons of a course request. */
+        const val LESSONS = 10
         const val MAX_FILE = 2 * 1024 * 1024
         const val MAX_VIEW = 12L * 1024 * 1024
         private const val MAX_PACK = 2 * 1024 * 1024

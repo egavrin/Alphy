@@ -304,6 +304,7 @@ internal class LiveVoiceBridge(
         // The frame of a searched data form shows under the card until the data call draws (move A).
         val frame = model.tools.stagePreviews.current?.operationId == "${message.toolOperationId ?: id}:${AppFileNames.EARLY_FRAME}"
         return when {
+            id == lessonWork -> string(R.string.stage_work_lesson, subject)
             message.searchStatus == "searching" -> string(R.string.stage_work_search, subject)
             frame || id in screens && model.tools.stagePreviews.current == null && id != sceneMessage -> string(R.string.stage_work_build, subject)
             else -> null
@@ -1079,8 +1080,9 @@ internal class LiveVoiceBridge(
         if (consent == null || lastHadOffer || refusedTurn || pause > 0) null
         else model.startIdeas(words, stageScreen()?.title, lastQuestion, talkStart, consent)
 
-    /** The ready views of the offer that waits, or that the turn of a running hand-off passed: the routing step lists them. */
-    fun hintedViews(): List<String> = listOfNotNull(waiting, passed).flatMap { it.options }.mapNotNull { it.entry }
+    /** The ready views of the offer that waits, or that the turn of a running hand-off passed, and the next lesson: the routing step lists them. */
+    fun hintedViews(): List<String> = (listOfNotNull(waiting, passed).flatMap { it.options } + listOfNotNull(storeEnded()?.offered))
+        .mapNotNull { it.entry }.distinct()
 
     /**
      * A next step for the answer [messageId]. With [visible], the answer is visible now, as the words of the voice of a voice-only turn. These
@@ -1141,6 +1143,11 @@ internal class LiveVoiceBridge(
         val sentence = NextCandidates.sentence(picks)
         session.thinking(spoken(LiveProtocol.MARK, sentence))
         model.endAnswerWith(pending.messageId, sentence)
+        offered(picks, sentence)
+    }
+
+    /** The voice says the offer [sentence] of [picks] now: it waits for the person. */
+    private fun offered(picks: List<Candidate>, sentence: String) {
         val at = model.interests.clock()
         picks.forEach { model.interests.add(EventKind.OFFER, it.topic, it.entry.orEmpty(), at = at) }
         lastHadOffer = true
@@ -1407,7 +1414,7 @@ internal class LiveVoiceBridge(
 
     // The end of the mode also stops each narration call that a stored scene waits on (plan "one scene", decision 6).
     override fun ended(status: String, settingsRequired: Boolean) {
-        store?.hold?.cancel(); store = null
+        store?.hold?.cancel(); store = null; lessonWork = null
         narrator.stop(WalkStop.END)
         closeTurn()
         inputAnswers.clear(); outputPieces.clear(); follows.clear(); changedFrom.clear(); changeWalk = null; moving = null
@@ -1428,7 +1435,9 @@ internal class LiveVoiceBridge(
     }
 
     /** The walk of the latest answer of the Content Store (A5 to A8), from its start until the next one or the end of the mode. */
-    private var store: StoreWalk? = null
+    private var store by mutableStateOf<StoreWalk?>(null)
+    /** The message whose lesson the agent of the phone makes now: its work card shows until the walk begins. */
+    private var lessonWork by mutableStateOf<String?>(null)
     private var storeOfferConsent: ShellViewModel.VoiceConsent? = null
     /** The person turn when the walk asked its question (A6): the answer is a later turn. */
     private var storeAskTurn: PersonTurn? = null
@@ -1449,8 +1458,11 @@ internal class LiveVoiceBridge(
      */
     private fun storeOpen() = storeBusy() || store?.let { it.begun && !it.done && model.stageToolId in it.views.values } == true
 
-    /** The walk at its end with its view still on the stage: the continue command gets the done line, so the hand-off waits for its answer. */
-    private fun storeEnded() = store?.takeIf { it.done && model.stageToolId in it.views.values }
+    /**
+     * The walk at its end with its view still on the stage (or with no view): the continue command gets the next lesson or the done line, so the
+     * hand-off waits for its answer.
+     */
+    private fun storeEnded() = store?.takeIf { it.done && if (it.views.isEmpty()) model.stageToolId == it.endStage else model.stageToolId in it.views.values }
 
     /** A speech or a hand-off paused the walk: the continue command goes on with it. */
     private fun storePaused() = store?.let { it.paused && !it.done } == true
@@ -1458,12 +1470,29 @@ internal class LiveVoiceBridge(
     /** The walk begins: segment 1, whose first sentence [say] sends on the hand-off or as a host text. */
     private fun beginStore(say: (String) -> Unit) {
         val walk = store ?: return
+        lessonWork = null
         walk.begun = true
         narrator.stop(WalkStop.ANSWER)
         sceneWaits = null
         syncSceneItem()
-        segment(walk, 1, say)
+        segment(walk, walk.start, say)
     }
+
+    /** The agent of the phone makes the lesson of [messageId]: the voice says [line] now, and the work card shows until the message completes. */
+    fun lessonMaking(messageId: String, line: String) {
+        lessonWork = messageId
+        val delegation = handOffs.entries.firstOrNull { it.value == messageId }?.key
+        if (delegation != null) session.commentary(delegation, spoken(LiveProtocol.MARK, line))
+        else if (messageId in typed) session.thinking(spoken(LiveProtocol.MARK, line))
+    }
+
+    /** The follow answer [messageId] of a taken lesson has no lesson: the voice says [line]. The answer of a hand-off is said by [report]. */
+    fun lessonLost(messageId: String, line: String) {
+        if (follows.remove(messageId) != null) session.thinking(spoken(LiveProtocol.MARK, line))
+    }
+
+    /** The last shown item of [walk] when the voice told it, else 0: the person passed it, or the voice cannot say it. */
+    private fun told(walk: StoreWalk) = walk.shown.takeIf { it > 0 && it != walk.skipped && session.sayable(walk.item(it).sentence) } ?: 0
 
     /**
      * The narrator tells the items from [from] to the end of their segment ([StoreWalk.segmentEnd]): the item that waits or asks, or the last
@@ -1471,7 +1500,7 @@ internal class LiveVoiceBridge(
      */
     private fun segment(walk: StoreWalk, from: Int, say: (String) -> Unit) {
         if (from > walk.items.size) return finishStore(walk)
-        walk.paused = false; walk.segment = from
+        walk.paused = false; walk.segment = from; walk.at = from
         val end = walk.segmentEnd(from)
         // A sentence that the voice cannot say (an English card for the Russian voice) would end the walk: its item shows with no sentence.
         // The narrator reads each sentence when its item is due, so a retell batch that came during the segment is said from its own item on.
@@ -1487,8 +1516,9 @@ internal class LiveVoiceBridge(
 
     /** The item [index] of [walk] is told now: the stage shows the view of its step, and a step with an action presses it. Always true. */
     private suspend fun showStore(walk: StoreWalk, index: Int): Boolean {
-        walk.shown = index
-        walk.note { record -> record.copy(steps = (1..index).count { walk.item(it).step != null }) }
+        model.storeStep(walk, index, told(walk))
+        walk.shown = index; walk.at = index
+        walk.note { record -> record.copy(steps = (walk.start..index).count { walk.item(it).step != null }) }
         // A5: the view of the step, or the first view of a subject that starts here (its title and picture change with the subject).
         val view = walk.viewAt(index) ?: return true
         val toolId = walk.views[view] ?: try {
@@ -1535,6 +1565,14 @@ internal class LiveVoiceBridge(
                 walk.asking = k
                 storeAskTurn = personTurn
                 session.thinking(spoken(LiveProtocol.MARK, ask.text))
+                // A bet with no answer goes on by itself: a small child can stay silent.
+                if (walk.made != null) walk.hold = model.viewModelScope.launch {
+                    delay(BET_WAIT_MS)
+                    while (session.speaksNow || session.userSpeaking) delay(WAIT_POLL_MS)
+                    if (store !== walk || walk.asking != k) return@launch
+                    walk.asking = null; walk.hold = null
+                    betAnswered(walk, k, "") { session.thinking(it) }
+                }
             }
             else -> segment(walk, k + 1) { session.thinking(it) }
         }
@@ -1560,7 +1598,41 @@ internal class LiveVoiceBridge(
         val turn = personTurn?.takeIf { it !== storeAskTurn && it.words.isNotBlank() && !it.handOff } ?: return
         walk.asking = null
         walk.note { it.copy(answers = it.answers + turn.words.toString().trim()) }
-        segment(walk, k + 1) { session.thinking(it) }
+        betAnswered(walk, k, turn.words.toString()) { session.thinking(it) }
+    }
+
+    /**
+     * The walk goes on after the question of the item [k]. For the bet of a made lesson, the reply of the option that [words] name comes first, and
+     * for words that name no option the reply of the right one.
+     */
+    private fun betAnswered(walk: StoreWalk, k: Int, words: String, say: (String) -> Unit) {
+        walk.hold?.cancel(); walk.hold = null
+        val reply = walk.made?.bet?.let { (it.chosen(words) ?: it.right).reply }
+        segment(walk, k + 1) { next -> say(if (reply == null) next else spoken(LiveProtocol.MARK, reply + " " + next.removePrefix(LiveProtocol.MARK))) }
+    }
+
+    /** The item of the store walk that is told now, and the count of its items, for the step controls. Null with no walk that runs. */
+    val storeStep: Pair<Int, Int>? get() = store?.takeIf { it.begun && !it.done }?.let { it.at to it.items.size }
+
+    /** A press of a step control: the present sentence stops, and the walk tells the item [by] steps away. After the last item the walk ends. */
+    fun moveStore(by: Int) {
+        val walk = store?.takeIf { it.begun && !it.done } ?: return
+        // The stop of the reply ends the segment of the narrator. The pause keeps that end from starting the next segment.
+        walk.paused = true
+        session.dropReply()
+        moveStoreTo(walk, walk.at + by) { session.thinking(it) }
+    }
+
+    /** The walk goes on at the item [target], at its first item at the least. A question, a wait, and a stop of the walk end here. */
+    private fun moveStoreTo(walk: StoreWalk, target: Int, say: (String) -> Unit) {
+        narrator.stop(WalkStop.COMMAND)
+        walk.hold?.cancel(); walk.hold = null
+        walk.asking = null; walk.pendingWait = null; walk.ended = 0
+        stoppedWalk = null
+        val from = maxOf(walk.start, target)
+        // A passed item was not told.
+        if (from > walk.at) walk.skipped = walk.shown else walk.shown = from - 1
+        segment(walk, from, say)
     }
 
     /** A6: the answer to the question of the walk came with the hand-off [id]: the record keeps it, and the walk goes on. True when it took it. */
@@ -1569,7 +1641,7 @@ internal class LiveVoiceBridge(
         val k = walk.asking ?: return false
         walk.asking = null
         walk.note { it.copy(answers = it.answers + words.trim()) }
-        segment(walk, k + 1) { session.commentary(id, it) }
+        betAnswered(walk, k, words) { session.commentary(id, it) }
         return true
     }
 
@@ -1584,7 +1656,7 @@ internal class LiveVoiceBridge(
             hold.cancel(); walk.hold = null
             walk.pendingWait = walk.shown
             walk.resumeAt = walk.shown + 1
-        } else if (narrator.scene == walk.key && (narrator.walking || narrator.saysLast)) walk.resumeAt = maxOf(1, walk.shown)
+        } else if (narrator.scene == walk.key && (narrator.walking || narrator.saysLast)) walk.resumeAt = maxOf(walk.start, walk.shown)
         else return
         walk.paused = true
         android.util.Log.i("AlphyStore", "walk paused at ${walk.shown}, resume at ${walk.resumeAt}, wait ${walk.pendingWait}")
@@ -1593,10 +1665,20 @@ internal class LiveVoiceBridge(
     /** The continue command goes on with a paused walk at the same item (A8): the voice says its sentence. True when it took the turn. */
     private fun storeContinue(turn: PersonTurn, handOff: String?, words: String): Boolean {
         val command = turn.pieces.lastOrNull()?.let(inputAnswers::get)?.answers?.find { it.name == LiveProtocol.USER_COMMAND }
-        if (command == null || command.choice !in setOf("continue", "next") || command.confidence < COMMAND_MIN) return false
-        // After the end of the walk, with its view still on the stage, the command has no next step: the voice says so with no routing call.
+        if (command == null || command.choice !in setOf("continue", "next", "back", "repeat") || command.confidence < COMMAND_MIN) return false
+        if (command.choice == "back" || command.choice == "repeat") {
+            // A command that names another step, and a walk that ended, keep the present path.
+            val walk = store?.takeIf { it.paused && !it.done } ?: return false
+            turn.command = true
+            val say = answer(turn, handOff, words)
+            moveStoreTo(walk, if (command.choice == "back") walk.at - 1 else walk.at) { say(it, it.removePrefix(LiveProtocol.MARK)) }
+            return true
+        }
+        // After the end of the walk, with its view still on the stage, the command starts the next lesson of the course. With no next lesson, the
+        // voice says so with no routing call.
         storeEnded()?.let { walk ->
             turn.command = true
+            walk.offered?.let { passed = null; return take(turn, Offer(listOf(it), it.sentence), it, handOff, words) }
             StoreWalk.doneLine(walk.language).let { answer(turn, handOff, words)(spoken(LiveProtocol.MARK, it), it) }
             return true
         }
@@ -1605,6 +1687,7 @@ internal class LiveVoiceBridge(
         walk.pendingWait?.let { k -> walk.pendingWait = null; walk.note { it.copy(waits = it.waits + "$k:${command.choice}") } }
         val say = answer(turn, handOff, words)
         // next goes on after the shown item, and continue at the item of the pause (the same step after a question).
+        if (command.choice == "next" && walk.resumeAt <= walk.shown) walk.skipped = walk.shown
         val from = if (command.choice == "next") maxOf(walk.resumeAt, walk.shown + 1) else walk.resumeAt
         segment(walk, from) { say(it, it.removePrefix(LiveProtocol.MARK)) }
         return true
@@ -1627,22 +1710,28 @@ internal class LiveVoiceBridge(
 
     /**
      * The walk ended (A7): the voice says the done line, and the links of its told subjects are the options of its next step. With no linked
-     * subject in the pack there is no offer, so no model idea opens a screen that the store did not give.
+     * subject in the pack there is no offer, so no model idea opens a screen that the store did not give. A lesson of a course offers the next
+     * lesson, with no decision call that could drop it, and the last lesson ends the course.
      */
     private fun finishStore(walk: StoreWalk) {
         walk.done = true
+        walk.endStage = model.stageToolId
         syncSceneItem()
-        val line = StoreWalk.doneLine(walk.language)
+        val lesson = walk.series?.lesson
+        val links = if (lesson != null) emptyList() else walk.linkOptions()
+        val next = walk.nextLesson().takeIf { lesson != null || links.isEmpty() && !refusedTurn && pause == 0 }
+        val line = if (lesson != null && next == null) StoreWalk.courseDoneLine(walk.series.course.title, walk.language)
+            else listOfNotNull(StoreWalk.doneLine(walk.language), next?.sentence).joinToString(" ")
         session.thinking(spoken(LiveProtocol.MARK, line))
         model.endAnswerWith(walk.messageId, line)
         // A lesson of the trail gets its star, and the trail shows again with no offer (knowledge map plan, R12).
-        val trail = model.landLessonDone(walk)
+        val trail = model.storeDone(walk, told(walk))
         // The offer of the walk is its own: a question in the middle of the walk replaced the offer of its message, and no idea call is read.
         dropDue()
         lastHadOffer = false
-        val links = if (trail) emptyList() else walk.linkOptions()
+        if (next != null) { walk.offered = next; offered(listOf(next), next.sentence); return }
         val consent = storeOfferConsent?.takeIf(model::hasVoiceConsent)
-        if (consent != null && links.isNotEmpty() && !refusedTurn && pause == 0) due = Due(walk.messageId, walk.record.question, consent,
+        if (!trail && consent != null && links.isNotEmpty() && !refusedTurn && pause == 0) due = Due(walk.messageId, walk.record.question, consent,
             kotlinx.coroutines.CompletableDeferred(emptyList())).also { it.visible = true; it.links = links }
         sendDue()
     }
@@ -1708,19 +1797,21 @@ internal class LiveVoiceBridge(
         }
         // A follow screen shows its scene with no words. When the voice only promised an answer, the scene speaks as a new scene (C5).
         for ((id, answered) in follows.entries.toList()) {
-            val message = changed(id)?.takeIf { it.status == "complete" && it.toolId != null } ?: continue
+            // A lesson of a course can have no view: its message is then complete again before the flow shows its generating status.
+            val walks = store?.takeIf { it.messageId == id && !it.begun } != null
+            val message = (if (walks) message(id) else changed(id))?.takeIf { it.status == "complete" && (it.toolId != null || walks) } ?: continue
             follows -= id
-            val toolId = checkNotNull(message.toolId)
-            stageToolId = toolId
+            message.toolId?.let { stageToolId = it }
             session.countSilence()
             // A7: a taken offer of a link tells its subject by the walk.
-            if (store?.takeIf { it.messageId == id && !it.begun } != null) { beginStore { session.thinking(it) }; answerVisible(id, answerSaidNow = false); continue }
-            if (!answered && message.toolRevision == 1) sceneCame(toolId)
+            if (walks) { beginStore { session.thinking(it) }; answerVisible(id, answerSaidNow = false); continue }
+            if (!answered && message.toolRevision == 1) sceneCame(checkNotNull(message.toolId))
             answerVisible(id, answerSaidNow = false)
         }
         for ((id, text) in typed) {
             val message = changed(id)?.takeIf { it.status == "complete" } ?: continue
             message.toolId?.let { stageToolId = it }
+            if (store?.takeIf { it.messageId == id && !it.begun } != null) { beginStore { session.thinking(it) }; continue }
             // A typed plan has no hand-off, so GPT-Live neither reads nor approves it.
             if (message.text == planReady) planHandOff = null
             if (message.provenance == com.alpha.assistant.data.MessageProvenance.MEMORY_DERIVED) continue
@@ -1831,6 +1922,8 @@ internal class LiveVoiceBridge(
         /** A6: the longest wait of a step for its state field, and the time between two reads of it. */
         const val WAIT_MS = 60_000L
         const val WAIT_POLL_MS = 200L
+        /** The wait for the answer to the bet of a made lesson, from the start of its question. */
+        const val BET_WAIT_MS = 25_000L
         /** A test seam of A6: whether the state field of an app is true, for a stage that runs no scene. Null reads the state of the app. */
         @androidx.annotation.VisibleForTesting @Volatile var waitProbe: ((String?, String) -> Boolean)? = null
         /** An own press names the next change of its control within this time (decision 10). */

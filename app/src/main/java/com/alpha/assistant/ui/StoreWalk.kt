@@ -1,11 +1,18 @@
 package com.alpha.assistant.ui
 
 import com.alpha.assistant.next.Candidate
+import com.alpha.assistant.store.LessonPlan
 import com.alpha.assistant.store.StorePack
 import com.alpha.assistant.store.RouteCheck
+import com.alpha.assistant.store.StoreCalls
+import com.alpha.assistant.store.StoreCourse
 import com.alpha.assistant.store.StoreLog
 import com.alpha.assistant.store.StoreRecord
 import kotlinx.coroutines.Job
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /**
  * The walk of a store answer (A5) or of a lesson (A8) on one code path: [items] are the stored steps of one subject, or of each subject of the
@@ -13,13 +20,25 @@ import kotlinx.coroutines.Job
  * at a step that waits or asks (A6). The cursor ([shown], [resumeAt]) stays here, so the present continue command returns to the same step.
  */
 internal class StoreWalk(val messageId: String, val conversationId: String, val pack: StorePack, items: List<Item>, val language: String,
-    var record: StoreRecord, val startedAt: Long) {
+    var record: StoreRecord, val startedAt: Long, val series: Series? = null,
+    /** The lesson that the agent of the phone made, or null. Its walk gives no star, because it tells parts of its subjects. */
+    val made: LessonPlan? = null) {
+    /**
+     * The place of this walk in [course]: it tells [lesson] from the item [start] (from 1), or with no [lesson] one subject of the course.
+     * [next] is the lesson after it.
+     */
+    class Series(val course: StoreCourse, val lesson: StoreCourse.Lesson?, val next: StoreCourse.Lesson?, val start: Int = 1)
+
+    /** The first item that this walk tells. */
+    val start get() = series?.start ?: 1
+
+
     /** The items in their fixed order. A retell batch changes only the sentences ([retold]). */
     var items: List<Item> = items
         private set
 
-    /** The retold [texts] of the items from [from]: each text replaces the sentence of its own item, so the order never changes. */
-    fun retold(from: Int, texts: List<String>) {
+    /** The retold [texts] of the items from [from]: each text replaces the sentence of its own item, so the order never changes. A null keeps it. */
+    fun retold(from: Int, texts: List<String?>) {
         items = items.mapIndexed { index, item -> texts.getOrNull(index + 1 - from)?.let { item.copy(sentence = it) } ?: item }
     }
 
@@ -37,9 +56,17 @@ internal class StoreWalk(val messageId: String, val conversationId: String, val 
     /** A speech, a hand-off, or the end of the mode stopped the walk: the continue command goes on from [resumeAt]. */
     var paused = false
     var resumeAt = 1
-    var done = false
+    var done by mutableStateOf(false)
+    /** The item that the person cut and passed with the next command: its point was not told. */
+    var skipped = 0
+    /** The app on the stage when the walk ended: a walk with no view ends with it. */
+    var endStage: String? = null
+    /** The next lesson that the end of the walk offered. */
+    var offered: Candidate? = null
     /** The bridge began the walk: the message of its answer is complete. */
-    var begun = false
+    var begun by mutableStateOf(false)
+    /** The item that is told now or that comes next, for the step controls. */
+    var at by mutableIntStateOf(0)
     /** The segment whose end the bridge handled: the end of the last sentence and the end of its press come in either order. */
     var ended = 0
     /** A speech stopped the wait of this item (A6): the continue command ends that wait. */
@@ -70,6 +97,12 @@ internal class StoreWalk(val messageId: String, val conversationId: String, val 
         }.distinctBy { it.entry }.mapIndexed { index, option -> option.copy(id = "c${index + 1}") }
     }
 
+    /** The offer of the next lesson of the course, or null. Its sentence is the hint after the done line. */
+    fun nextLesson(): Candidate? = series?.run { next?.let { Candidate("c1", it.title, nextLine(it.title, language), it.title, StoreCalls.seriesEntry(course, it)) } }
+
+    /** The words of the walk for its message in the chat. */
+    fun text() = items.drop(start - 1).joinToString(" ") { it.sentence }
+
     /** The item [index] (from 1). */
     fun item(index: Int) = items[index - 1]
 
@@ -95,6 +128,22 @@ internal class StoreWalk(val messageId: String, val conversationId: String, val 
         }
 
         /**
+         * The items of the made lesson [plan] with the pictures and cards of [pack]. A sentence with no source belongs to the subject before it,
+         * and a view that the pack does not hold is left out. The bet is the question of its step.
+         */
+        fun items(pack: StorePack, plan: LessonPlan, language: String): List<Item> {
+            var subject = plan.steps.firstNotNullOfOrNull { it.subject }.orEmpty()
+            return plan.steps.mapIndexed { index, step ->
+                subject = step.subject ?: subject
+                val view = step.view?.takeIf { pack.view(it) != null }
+                val action = pack.subject(subject)?.steps?.find { it.id == step.step }?.show?.takeIf { it.view == view }?.action
+                val ask = plan.bet?.takeIf { it.after == index + 1 }?.let { StorePack.Ask(it.spoken(language), it.right.text, "") }
+                Item(subject, StorePack.Step(step.step.orEmpty(), step.say, step.say, step.cards.filter { pack.card(subject, it) != null },
+                    view?.let { StorePack.Show(it, action) }, ask, wait = false), null, step.say)
+            }
+        }
+
+        /**
          * The view that item [index] of [items] shows: the view of its step, else at the first item of a subject the first view of that subject
          * (its first step view, else its first view in the pack), so the picture and the title change with the subject. Else null: the stage keeps
          * the view before.
@@ -112,6 +161,20 @@ internal class StoreWalk(val messageId: String, val conversationId: String, val 
 
         /** The entry of a store subject in an offer and in the routing views: never a catalog id, because a catalog id has no colon. */
         const val ENTRY = com.alpha.assistant.cloud.ChatToolReply.STORE
+
+        /** The hint of the next lesson of a course, and the line after the last lesson of one. */
+        fun nextLine(title: String, language: String) = if (language == "ru") "Следующий урок: $title." else "The next lesson: $title."
+        fun courseDoneLine(title: String, language: String) =
+            if (language == "ru") "Это был последний урок. Курс пройден: $title." else "That was the last lesson. The course is finished: $title."
+
+        /** The line for a lesson of a course that the store did not give now. */
+        fun lostLine(language: String) = if (language == "ru") "Урок сейчас не открылся. Попроси меня ещё раз." else "The lesson did not open now. Ask me again."
+
+        /** The line at the start of a new lesson, the line for a store with no material, and the line before a ready lesson in place of a new one. */
+        fun makingLine(language: String) = if (language == "ru") "Сейчас соберу урок. Подожди немного." else "I am making the lesson now. Wait a moment."
+        fun missLine(language: String) = if (language == "ru") "Про это у меня пока нет проверенного материала, а выдумывать я не буду. Можно выбрать другую тему."
+            else "I have no checked material on this yet, and I will not make it up. You can choose another theme."
+        fun readyLine(language: String) = if (language == "ru") "Новый урок не получился, поэтому расскажу готовый." else "The new lesson did not work out, so here is a ready one."
 
         /** The line that ends a walk, and the answer to a continue command after its end, in [language]. */
         fun doneLine(language: String) = if (language == "ru") "На этом всё по этой теме." else "That is all on this topic."

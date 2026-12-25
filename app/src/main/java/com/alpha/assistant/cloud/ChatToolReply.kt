@@ -161,13 +161,29 @@ ${storeInstructions(views)}${viewLists(views)}
         if (views.any { it.id.startsWith(STORE) }) append("A view of kind subject is a stored explanation in steps with its own pictures or scenes. ",
             "For a question that a listed subject answers (what, why, how, what is inside), also with no request to see, give kind screen with that view. ",
             "The host tells its stored steps and shows its views, so the text is one short sentence.\n")
+        val series = views.any { it.id.startsWith(SERIES) }
+        if (series) append("A view of kind series is a course of short lessons on one theme from the store. The host tells its next lesson with its pictures. ",
+            "For a request to tell about a theme, to teach it, or to have a lesson on it, with no single question in it, give kind screen with the series of that theme. ",
+            "This comes before a listed subject, an answer, and a drawn lesson. A request to go on with the lessons gets it too. ",
+            "A single question gets a listed subject or an answer. A series whose theme and lessons are not about the request is never given. The text is one short sentence.\n")
+        if (views.any { it.id == MAKE }) append("The view $MAKE makes a new lesson from the store in about a minute. ",
+            "For a request to make, build, or invent a lesson about something, give kind screen with that view, never create and never a course. ",
+            "This comes before a series and a subject, also when one of them covers the theme. The brief names the theme with each of its parts. ",
+            "A request to tell, to explain, or to go on with lessons does not get it.\n")
         if (views.any { it.id == LESSON }) append("The view $LESSON walks several linked subjects of the list in steps. ",
-            "Give it only for a request to learn a topic in several steps, or to follow a path from one thing to another.\n")
+            if (series) "Give it only for a request to follow a path from one thing to another.\n"
+            else "Give it only for a request to learn a topic in several steps, or to follow a path from one thing to another.\n")
     }
 
     /** The prefix of the view id of a subject of the Content Store, and the pseudo view of a lesson through its linked subjects (A5, A8). */
     internal const val STORE = "store:"
     internal const val LESSON = "lesson"
+    /** The prefix of the view id of a lesson of a course of the Content Store. */
+    internal const val SERIES = "series:"
+    /** The view id of a new lesson that the agent of the phone makes, and with `:ID` after it, of a made lesson that the phone kept. */
+    internal const val MAKE = "make"
+    /** The host tells [view] by the walk of its stored steps. */
+    internal fun isStore(view: String) = view == MAKE || view.startsWith("$MAKE:") || view.startsWith(STORE) || view.startsWith(SERIES) || view == LESSON
 
     /** The list that ends both view instruction texts: the views of the turn. */
     private fun viewLists(views: List<StoredView>): String = """

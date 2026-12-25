@@ -88,6 +88,9 @@
     <!-- The work card of the stage while a hand-off searches or builds a screen, with its subject (plan "one scene", decision 21). -->
     <string name="stage_work_search">Ищу: %s</string>
     <string name="stage_work_build">Собираю экран: %s</string>
+    <string name="stage_work_lesson">Собираю урок: %s</string>
+    <string name="store_step_back">Предыдущий шаг</string>
+    <string name="store_step_next">Следующий шаг</string>
     <!-- «Кто понимает команды» of «Голос» (Alpha 53, plain words in Alpha 54): the source of the decisions of each phrase of the engine on the phone. -->
     <string name="decision_model">Кто понимает команды</string>
     <string name="decision_model_phone">Телефон · без интернета</string>
