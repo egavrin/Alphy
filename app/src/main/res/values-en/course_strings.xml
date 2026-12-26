@@ -27,6 +27,8 @@
     <string name="course_lesson_pending">Upcoming</string>
     <string name="course_slide_position">Slide %1$d of %2$d</string>
     <string name="course_slide_previous">Previous slide</string>
+    <string name="course_voice_off">Turn the voice off</string>
+    <string name="course_voice_on">Turn the voice on</string>
     <string name="course_slide_missing">This slide has yet to be saved.</string>
     <string name="course_slide_generation_failed">Could not prepare this slide. Your progress is saved.</string>
     <string name="course_generation_waiting">Preparing slide…</string>
@@ -39,6 +41,7 @@
     <string name="course_slide_invalid_answered">This slide uses an older format. You already answered it, so it cannot be rebuilt.</string>
     <string name="course_slide_rebuild">Rebuild slide</string>
     <string name="course_next">Next</string>
+    <string name="course_next_lesson">Next: lesson %1$d</string>
     <string name="course_finish">Finish</string>
     <string name="course_next_preparing">Preparing the next slide…</string>
     <string name="course_next_failed">Could not prepare the next slide.</string>
@@ -65,4 +68,23 @@
     <string name="course_tutor_canceled">Question canceled.</string>
     <string name="course_tutor_failed">Could not get an answer. You can send the question again.</string>
     <string name="course_tutor_learner_label">You</string>
+    <string name="course_begin">Start</string>
+    <string name="course_prepare">Prepare the lessons</string>
+    <string name="course_prepare_time">Takes about %1$d minutes. You can put the phone away.</string>
+    <string name="course_prepare_again">Continue the preparation</string>
+    <string name="course_preparing">Preparing lesson %1$d of %2$d · %3$d of %4$d ready</string>
+    <string name="course_prepared">Ready · %1$s, %2$s</string>
+    <string name="course_prepare_stopped">Preparation stopped · %1$d of %2$d ready</string>
+    <string name="course_prepare_failed">Could not prepare everything · %1$d of %2$d ready</string>
+    <string name="course_preparing_notice">Preparing lessons</string>
+    <string name="course_ready_notice">The lessons are ready</string>
+    <string name="course_made">%1$d of %2$d ready</string>
+    <plurals name="course_slides">
+        <item quantity="one">%1$d slide</item>
+        <item quantity="other">%1$d slides</item>
+    </plurals>
+    <plurals name="course_lesson_count">
+        <item quantity="one">%1$d lesson</item>
+        <item quantity="other">%1$d lessons</item>
+    </plurals>
 </resources>

@@ -27,6 +27,8 @@
     <string name="course_lesson_pending">Предстоит</string>
     <string name="course_slide_position">Слайд %1$d из %2$d</string>
     <string name="course_slide_previous">Предыдущий слайд</string>
+    <string name="course_voice_off">Выключить голос</string>
+    <string name="course_voice_on">Включить голос</string>
     <string name="course_slide_missing">Этот слайд ещё не сохранён.</string>
     <string name="course_slide_generation_failed">Не удалось подготовить этот слайд. Прогресс сохранён.</string>
     <string name="course_generation_waiting">Готовим слайд…</string>
@@ -39,6 +41,7 @@
     <string name="course_slide_invalid_answered">Этот слайд сохранён в старом формате, и на него уже есть ответ. Его нельзя подготовить заново.</string>
     <string name="course_slide_rebuild">Подготовить заново</string>
     <string name="course_next">Дальше</string>
+    <string name="course_next_lesson">Дальше: урок %1$d</string>
     <string name="course_finish">Завершить</string>
     <string name="course_next_preparing">Готовим следующий слайд…</string>
     <string name="course_next_failed">Не удалось подготовить следующий слайд.</string>
@@ -66,4 +69,27 @@
     <string name="course_tutor_canceled">Вопрос отменён.</string>
     <string name="course_tutor_failed">Не удалось получить ответ. Можно отправить вопрос ещё раз.</string>
     <string name="course_tutor_learner_label">Вы</string>
+    <string name="course_begin">Начать</string>
+    <string name="course_prepare">Подготовить уроки</string>
+    <string name="course_prepare_time">Займёт около %1$d минут. Телефон можно отложить.</string>
+    <string name="course_prepare_again">Продолжить подготовку</string>
+    <string name="course_preparing">Готовим урок %1$d из %2$d · готово %3$d из %4$d</string>
+    <string name="course_prepared">Готово · %1$s, %2$s</string>
+    <string name="course_prepare_stopped">Подготовка остановлена · готово %1$d из %2$d</string>
+    <string name="course_prepare_failed">Не удалось подготовить всё · готово %1$d из %2$d</string>
+    <string name="course_preparing_notice">Готовлю уроки</string>
+    <string name="course_ready_notice">Уроки готовы</string>
+    <string name="course_made">Готово %1$d из %2$d</string>
+    <plurals name="course_slides">
+        <item quantity="one">%1$d слайд</item>
+        <item quantity="few">%1$d слайда</item>
+        <item quantity="many">%1$d слайдов</item>
+        <item quantity="other">%1$d слайда</item>
+    </plurals>
+    <plurals name="course_lesson_count">
+        <item quantity="one">%1$d урок</item>
+        <item quantity="few">%1$d урока</item>
+        <item quantity="many">%1$d уроков</item>
+        <item quantity="other">%1$d урока</item>
+    </plurals>
 </resources>

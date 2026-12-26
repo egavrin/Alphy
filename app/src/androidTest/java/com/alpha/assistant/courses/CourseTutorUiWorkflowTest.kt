@@ -36,6 +36,7 @@ class CourseTutorUiWorkflowTest {
         robot.waitFor(robot.text(R.string.course_tutor_unavailable))
         assertFalse(robot.text(R.string.composer_send) in robot.texts())
         robot.back()
+        robot.waitGone(robot.text(R.string.course_tutor_unavailable))
         robot.waitFor("Saved explanation")
         robot.back()
         robot.waitFor(robot.text(R.string.course_outline))

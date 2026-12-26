@@ -38,7 +38,8 @@ object ArtifactProtocol {
     }
     /** Call this on merged retained surfaces before publication, as well as each returned surface map. */
     fun validateSurfaces(surfaces: JSONObject) {
-        require(surfaces.toString().toByteArray(Charsets.UTF_8).size<=GraphicsContract.FRAME_BYTES)
+        val bytes=surfaces.toString().toByteArray(Charsets.UTF_8).size
+        require(bytes<=GraphicsContract.FRAME_BYTES) {"The drawing has $bytes bytes and the limit is ${GraphicsContract.FRAME_BYTES}. Draw fewer things."}
         val budget=GraphicsContract.Budget()
         surfaces.keys().asSequence().forEachIndexed { index, id ->
             GraphicsContract.frame(surfaces.getJSONObject(id).toString(),"frame",budget,"$.surfaces[$index]")

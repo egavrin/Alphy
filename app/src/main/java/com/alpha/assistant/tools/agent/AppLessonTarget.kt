@@ -18,6 +18,12 @@ internal class AppLessonTarget(
     val scene: Boolean,
     /** The language of the reached slide goal. The model can use a different language that the course requests. */
     val languageHint: String?,
+    /** Looks at the drawing as an image data URL and gives what the agent must repair, or null when nothing is wrong. Null for no look. */
+    val look: (suspend (String) -> String?)? = null,
+    /** The host plays the slide and touches its one control, so the agent gives no checks. */
+    val played: Boolean = false,
+    /** What the host writes into the source of the agent. */
+    val source: (String) -> String = { it },
 )
 
 /** What a passing lesson finish adds to the slide: the cited sources and an optional picture request. */

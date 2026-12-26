@@ -73,6 +73,18 @@ class SingleCallTransportTest {
         }
     }
 
+    /** The few calls that need the best judgement take the last model of the list of the provider, and think. Each other call keeps the chosen one. */
+    @Test fun aCarefulCallTakesTheStrongestModel() = kotlinx.coroutines.runBlocking {
+        for (provider in listOf(AiProvider.OPENAI, AiProvider.ANTHROPIC)) for (careful in listOf(false, true)) LoopbackServer { _, out -> out.finish(provider) }.use { server ->
+            val chat = CloudChatProvider({ AiAccount(provider, key) }, Endpoints { server.url }, chatModel = { it.profile.chatModels.first() })
+            chat.respond(key, CloudRequest(listOf(CloudTurn("user", "INPUT")), search = false, jsonObject = true, careful = careful), CloudSession()) {}
+            val body = JSONObject(server.requests.single().body)
+            assertEquals(provider.id, provider.profile.chatModels.let { if (careful) it.last() else it.first() }, body.getString("model"))
+            val level = if (careful) provider.profile.reasoningOn else provider.profile.reasoningOff
+            for (name in level.keys()) assertEquals("${provider.id} $name", level.get(name).toString(), body.get(name).toString())
+        }
+    }
+
     @Test fun aRefusedSendMakesNoRequest() = LoopbackServer { _, out -> out.finish(AiProvider.OPENAI) }.use { server ->
         for (provider in AiProvider.entries) {
             val chat = CloudChatProvider({ AiAccount(provider, key) }, Endpoints { server.url })

@@ -29,6 +29,7 @@ import com.alpha.assistant.tools.agent.AppFileSteps
 import com.alpha.assistant.tools.agent.AppImageMaker
 import com.alpha.assistant.tools.agent.AppLessonTarget
 import com.alpha.assistant.tools.agent.AppSnapshot
+import com.alpha.assistant.tools.agent.TouchCheck
 import com.alpha.assistant.tools.agent.GenerationSettings
 import com.alpha.assistant.tools.agent.ScreenRun
 import com.alpha.assistant.tools.appfile.AppFileCompilation
@@ -87,7 +88,7 @@ class ToolExecutionPolicy internal constructor(
 class ToolGenerationService internal constructor(private val provider: ChatProvider, private val sandbox: SandboxClient,
     internal val imageGeneration: ImageGeneration) {
     constructor(provider: ChatProvider, sandbox: SandboxClient): this(provider,sandbox,ImageGeneration(sandbox.context))
-    internal fun retainedSession()=sandbox.retainedSession()
+    internal fun retainedSession(stepMs: Long = GraphicsContract.EVALUATION_MS)=sandbox.retainedSession(stepMs)
     /** True for the instructions of a template call of the explain family (the section Template): such a call uses no reasoning. */
     internal fun explainTemplate(instructions: String) = instructions == AppFilePrompt.load(sandbox.context).template
     /** The kit compiles [appFile] with the stored app [previous], with no model call. */
@@ -284,8 +285,8 @@ class ToolGenerationService internal constructor(private val provider: ChatProvi
         onPhase: ((String, String?, Long?) -> Unit)? = null, imageMaker: AppImageMaker? = null,
         sceneAssets: List<ThreeSceneAssetRef> = emptyList(), lesson: AppLessonTarget? = null,
         lessonIllustration: Boolean = false, planStep: AppFileLimits? = null, screen: ScreenRun? = null): AppAgentResult {
-        val screenshot: (suspend (ToolPreview) -> String)? = if (!GenerationSettings(sandbox.context).screenshotReview) null else { preview ->
-            val shot = AppSnapshot.capture(sandbox.context, preview)
+        val screenshot: (suspend (List<ToolPreview>) -> String)? = if (lesson?.look == null && !GenerationSettings(sandbox.context).screenshotReview) null else { previews ->
+            val shot = if (lesson?.look != null) AppSnapshot.drawings(sandbox.context, previews) else AppSnapshot.capture(sandbox.context, previews.first())
             try { AppSnapshot.dataUrl(shot) } finally { shot.recycle() }
         }
         return appAgent(key, session, onCompletion, onPhase).run(AppAgentRequest(prompt, base, images, artifactId, privateState, extraInstructions,
@@ -306,6 +307,14 @@ class ToolGenerationService internal constructor(private val provider: ChatProvi
         val made = checkNotNull(result.lesson)
         return LessonToolPreview(result.preview, made.sourceIds, made.illustration)
     }
+
+    /** Touches the one control of the picture [spec], with no model call. */
+    internal suspend fun touch(spec: ToolSpec, policy: ToolExecutionPolicy?): TouchCheck.Result = TouchCheck.run(sandbox.context, spec) { playing(spec, policy) }
+
+    /** The picture [spec] as it plays by itself: its start and its end. */
+    internal suspend fun still(spec: ToolSpec, policy: ToolExecutionPolicy?): String = TouchCheck.still(sandbox.context, spec, playing(spec, policy))
+
+    private fun playing(spec: ToolSpec, policy: ToolExecutionPolicy?) = ToolGenerationSmoke(sandbox, spec, "touch", 1, spec.initialState, checkActive = {}, generation = this, policy = policy)
 
     suspend fun evaluate(spec: ToolSpec, id: String, revision: Int, state: String, event: JSONObject, fallbackUi: String,
         retained: com.alpha.assistant.sandbox.GraphicsSession? = null, policy: ToolExecutionPolicy? = null): ToolPreview {
@@ -345,7 +354,7 @@ class ToolGenerationService internal constructor(private val provider: ChatProvi
         }
         if(controlEvent) generatedOutput(GenerationProblem.RESULT) { validateControl(JSONObject(fallbackUi),fullState) }
         val input=JSONObject().put("artifactId",id).put("revision",revision).put("state",fullState).put("event",event)
-        val result=execute(spec.source,input)
+        val result=execute(FilmKit.source(sandbox.context,spec.source),input)
         currentCoroutineContext().ensureActive()
         if(result.status != "OK") throw CloudFailure(sandboxCode(result.status),result.message)
         val raw=checkNotNull(result.json)

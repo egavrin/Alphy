@@ -8,9 +8,12 @@ import org.json.JSONObject
 /** A drawing surface. [style] is the one style of its drawing (SurfaceStyle): "scene", "shapes", "flat", or null for the scene rules with no sky and no hill. */
 data class ToolSurface(val id: String,val width: Int,val height: Int,val x: Int?=null,val y: Int?=null,val sizing: String="fixed",val style: String?=null)
 object GraphicsContract {
-    const val FRAME_BYTES=32768
+    /** A full picture of the film kit (assets/filmkit/film.js stops at 72000) and its envelope. An app is asked for 32 KiB (ArtifactProtocol.modelGuidance). */
+    const val FRAME_BYTES=73728
     /** Asynchronous submission-to-result watchdog, not script CPU time or a frame-rate guarantee. */
     const val EVALUATION_MS=100L
+    /** A step of a picture of a lesson. It is no game: one slow step on a loaded phone must not end it, and its time follows the clock. */
+    const val LESSON_STEP_MS=500L
     /** The color role of a drawing that follows the theme. NativeToolUi.drawingRoles gives its color. */
     internal const val SURFACE_ROLE="surface"
     class Budget {
@@ -121,7 +124,7 @@ object GraphicsContract {
     }
     fun frame(raw: String,eventType: String,budget: Budget=Budget(),surfacePath: String="$.surfaces[0]"): JSONObject {
         budget.bytes+=raw.toByteArray(Charsets.UTF_8).size
-        require(budget.bytes<=FRAME_BYTES)
+        require(budget.bytes<=FRAME_BYTES) {"The drawing has ${budget.bytes} bytes and the limit is $FRAME_BYTES. Draw fewer things."}
         val o=SandboxContract.objectFrom(raw)
         require(keys(o)==setOf("commands"))
         fun point(x: Double,y: Double,m: DoubleArray,count: Boolean=true) {

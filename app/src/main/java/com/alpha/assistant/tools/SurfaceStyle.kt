@@ -3,7 +3,6 @@ package com.alpha.assistant.tools
 import com.alpha.assistant.ui.AlphaStyle
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.WeakHashMap
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -48,7 +47,11 @@ internal object SurfaceStyle {
     /** The keep share of the backdrop under a text: a ground, the sky of the host, or the bare card (the drawer lifts a text on it in dark). */
     private const val ON_GROUND = 0.4; private const val ON_SKY = 0.1; private const val ON_CARD = 0.0
 
-    private val cache = WeakHashMap<JSONArray, Triple<ToolSurface, Boolean, JSONArray>>()
+    private const val CACHED = 16
+    private class Styled(val commands: JSONArray, val surface: ToolSurface, val shadows: Boolean, val out: JSONArray)
+
+    // The last results. A weak map would keep each picture for ever, because a result has the commands of its input in it.
+    private val cache = ArrayDeque<Styled>()
 
     /** True for a filled shape that covers the box of [surface]: a sky or a card of the drawing itself (R11 keeps its colors). */
     fun covers(surface: ToolSurface, command: JSONObject): Boolean = filled(command) && Run(surface, null).let { it.covers(it.box(command)) }
@@ -73,10 +76,10 @@ internal object SurfaceStyle {
 
     /** [pass] behind a cache on the identity of [commands], in the shadow [budget] of the surface: a static screen pays one time. */
     fun styled(surface: ToolSurface, commands: JSONArray, budget: Budget = Budget()): JSONArray = synchronized(cache) {
-        cache[commands]?.takeIf { it.first == surface && it.second == !budget.over }?.third?.let { return@synchronized it }
+        cache.firstOrNull { it.commands === commands && it.surface == surface && it.shadows == !budget.over }?.let { return@synchronized it.out }
         var out = pass(surface, commands, shadows = !budget.over)
         if (!budget.over && shadows(out) > SHADOW_BUDGET) { budget.over = true; out = pass(surface, commands, shadows = false) }
-        out.also { cache[commands] = Triple(surface, !budget.over, it) }
+        out.also { cache.addFirst(Styled(commands, surface, !budget.over, it)); if (cache.size > CACHED) cache.removeLast() }
     }
 
     /** The count of commands with a shadow, in groups too. */

@@ -9,8 +9,8 @@ import org.json.JSONObject
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** One retained artifact handler serves native controls and all identified surfaces. No event is retried. */
-class GraphicsSession(context: Context) {
+/** One retained artifact handler serves native controls and all identified surfaces. No event is retried. A step of the motion has [stepMs]. */
+class GraphicsSession(context: Context, private val stepMs: Long = GraphicsContract.EVALUATION_MS) {
     val id=UUID.randomUUID().toString()
     private val runtime=AndroidJsRuntime.get(context)
     private val lock=Any()
@@ -103,7 +103,7 @@ class GraphicsSession(context: Context) {
         JSONObject().put("artifactId",id).put("revision",revision).put("state",JSONObject(state)).put("event",event)
 
     private suspend fun send(active: AndroidJsRuntime.Isolate,payload: String,type: String,seq: Long,rememberState: Boolean): SandboxResult {
-        val deadline=if(type in setOf("frame","pointer","timer",SandboxContract.LIVE_INPUT_EVENT)) GraphicsContract.EVALUATION_MS else SandboxContract.EVALUATION_MS
+        val deadline=if(type in setOf("frame","pointer","timer",SandboxContract.LIVE_INPUT_EVENT)) stepMs else SandboxContract.EVALUATION_MS
         val result=active.evaluate("__alphaArtifactDispatch(${JSONObject.quote(payload)})",deadline)
         currentCoroutineContext().ensureActive()
         synchronized(lock) {if(closed || isolate !== active || sequence!=seq)return SandboxResult("CLOSED")}

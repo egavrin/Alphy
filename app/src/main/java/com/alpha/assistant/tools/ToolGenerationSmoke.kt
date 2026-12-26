@@ -74,7 +74,7 @@ internal class ToolGenerationSmoke(
                     if(type=="timer") require(event.getString("timerId") in timers)
                 }
                 val result=generation.executeEvent(spec,id,revision,state,event,ui,policy) { source,input ->
-                    execute(source,input.toString())
+                    execute(source,input.toString()).also {result -> result.reason?.let {throw CloudFailure("javascript_script_error",it)}}
                 }
                 if (spec.surfaces.isEmpty() && !result.timers.isNullOrEmpty()) {
                     throw ToolSmokeFailure(type, "$.timers[0]",

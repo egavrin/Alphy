@@ -103,7 +103,7 @@ data class ToolSpec private constructor(val json: String, val title: String, val
     fun action(ui: JSONObject, id: String): JSONObject? = ToolUiCatalog.action(ui,id)
 
     internal fun providerDefinition(): String {
-        if (appLanguage == null && iconId == null && appFile == null && !threeScene && generatedImages.isEmpty() && lessonImageIntent == null) return json
+        if (appLanguage == null && iconId == null && appFile == null && !threeScene && generatedImages.isEmpty() && lessonImageIntent == null && COURSE_VISUAL_FIELD !in json) return json
         val definition = JSONObject(json)
         definition.remove(APP_LANGUAGE_FIELD)
         definition.remove(APP_FILE_FIELD)
@@ -112,6 +112,7 @@ data class ToolSpec private constructor(val json: String, val title: String, val
         definition.remove("threeLibrary")
         definition.remove(GeneratedImage.FIELD)
         definition.remove("lessonImageIntent")
+        definition.remove(COURSE_VISUAL_FIELD)
         // The host built a stored scene from its entry: a model gets only the fields that a model writes.
         definition.remove(StoredScene.FIELD)
         return definition.toString()
@@ -178,6 +179,8 @@ data class ToolSpec private constructor(val json: String, val title: String, val
         private const val ICON_ID_FIELD = "iconId"
         private const val APP_LANGUAGE_FIELD = "appLanguage"
         private const val APP_FILE_FIELD = "appFile"
+        /** Where the picture of a course slide came from. The host writes it, and it is no part of the app state. */
+        const val COURSE_VISUAL_FIELD = "courseVisual"
 
         fun available(raw: String): ToolSpec? = try {parse(raw)} catch(_: IllegalArgumentException) {null} catch(_: IllegalStateException) {null} catch(_: org.json.JSONException) {null}
         internal fun availablePersisted(raw: String): ToolSpec? = try {parsePersisted(raw)} catch(_: IllegalArgumentException) {null} catch(_: IllegalStateException) {null} catch(_: org.json.JSONException) {null}
@@ -238,7 +241,7 @@ data class ToolSpec private constructor(val json: String, val title: String, val
             validateTool(ToolValidationCategory.FIELDS) {
                 val fields = j.keys().asSequence().toSet()
                 val optional = optionalGeneratedFields +
-                    (if (persisted) setOf(APP_LANGUAGE_FIELD,ICON_ID_FIELD,"sceneAssets","threeLibrary",GeneratedImage.FIELD,"lessonImageIntent",APP_FILE_FIELD,StoredScene.FIELD) else emptySet())
+                    (if (persisted) setOf(APP_LANGUAGE_FIELD,ICON_ID_FIELD,"sceneAssets","threeLibrary",GeneratedImage.FIELD,"lessonImageIntent",COURSE_VISUAL_FIELD,APP_FILE_FIELD,StoredScene.FIELD) else emptySet())
                 require(fields.containsAll(requiredGeneratedFields) && fields.all { it in requiredGeneratedFields || it in optional })
                 require(!j.has("capabilityResults") || j.get("capabilityResults") is Boolean) { "Неверные поля инструмента" }
             }
@@ -331,6 +334,7 @@ data class ToolSpec private constructor(val json: String, val title: String, val
             val lessonImageIntent = validateTool(ToolValidationCategory.FIELDS) {
                 if (j.has("lessonImageIntent")) ImageIntent.read(j.getJSONObject("lessonImageIntent")) else null
             }
+            validateTool(ToolValidationCategory.FIELDS) { require(!j.has(COURSE_VISUAL_FIELD) || j.get(COURSE_VISUAL_FIELD) is JSONObject) }
             val appFile = validateTool(ToolValidationCategory.FIELDS) {
                 if (j.has(APP_FILE_FIELD)) requireNotNull(j.get(APP_FILE_FIELD) as? String).also { require(it.length in 1..APP_FILE_MAX_CHARS) } else null
             }

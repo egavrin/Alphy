@@ -11,7 +11,7 @@ import java.io.File
 class FailureTextTest {
     /** The codes that show the general text: faults of the model or the host that give the person no step but a retry. */
     private val general = setOf("decision_language", "memory_fact", "widget_request",
-        "video_control_required", "video_result_required", "tilt_surface_required")
+        "video_control_required", "video_result_required", "tilt_surface_required", "course_calls")
 
     /** Each `CloudFailure("<code>"` literal of the app. Gradle runs a unit test in the module directory. */
     private val codes = File("src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" }

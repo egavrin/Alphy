@@ -14,6 +14,7 @@ import java.util.UUID
 
 /** Course storage is independent of the conversation and mini-app databases. */
 class CourseStore(context: Context, private val name: String = "alpha-courses.db") : Closeable {
+    internal val databaseName get() = name
     private val app = context.applicationContext
     private val helper = CourseDatabase(context.applicationContext, name)
     private val imageCleanup = com.alpha.assistant.tools.three.ThreeSceneAssetCleanup(context.applicationContext)
@@ -93,6 +94,26 @@ class CourseStore(context: Context, private val name: String = "alpha-courses.db
         update("slides", ContentValues().apply { put("definition", updated) },
             "course_id=? AND slide_id=? AND outline_revision=? AND definition=?",
             arrayOf(courseId, slideId, outlineRevision.toString(), expected)) == 1
+    }
+
+    /** The slides of a course that are made. */
+    internal fun slideIds(courseId: String): Set<String> = read {
+        rawQuery("SELECT slide_id FROM slides WHERE course_id=?", arrayOf(courseId)).use { rows -> buildSet { while (rows.moveToNext()) add(rows.getString(0)) } }
+    }
+
+    /**
+     * Keeps a slide that was made before the learner reached it. The revision stays, so a player that is open goes on. A slide that has an answer or
+     * that is done never changes, and with no [replace] a saved slide stays.
+     */
+    internal fun savePrepared(courseId: String, outlineRevision: Long, slideId: String, content: CourseSlideContent, replace: Boolean = false): Boolean = write {
+        val course = requireCourse(courseId)
+        if (course.outlineRevision != outlineRevision) reject(CourseRejection.STALE_REVISION)
+        val index = course.outline.steps().indexOfFirst { it.slide.id == slideId }
+        val exists = slideExists(courseId, slideId)
+        if (index < course.progress.completedSlides || exists && (!replace || exists("SELECT 1 FROM answers WHERE course_id=? AND slide_id=?", courseId, slideId))) return@write false
+        if (exists) delete("slides", "course_id=? AND slide_id=?", arrayOf(courseId, slideId))
+        insertSlide(course, slideId, content)
+        true
     }
 
     internal data class SceneSettings(val version: Long, val values: String)
@@ -297,7 +318,8 @@ class CourseStore(context: Context, private val name: String = "alpha-courses.db
             if (course.outline.steps().take(protected) != outline.steps().take(protected)) {
                 reject(CourseRejection.PROTECTED_PROGRESS)
             }
-            if (reached != null && !attempted) delete("slides", "course_id=? AND slide_id=?", arrayOf(courseId, reached))
+            // A slide that was made ahead tells the story of the old plan, so it goes too.
+            for (step in course.outline.steps().drop(protected)) delete("slides", "course_id=? AND slide_id=?", arrayOf(courseId, step.slide.id))
             updateCourse(course, ContentValues().apply {
                 put("outline", encoded)
                 put("outline_revision", Math.incrementExact(course.outlineRevision))

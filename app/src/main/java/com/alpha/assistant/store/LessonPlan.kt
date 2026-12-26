@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 
@@ -86,10 +87,15 @@ internal data class LessonPlan(val title: String, val question: String, val step
 /** The subjects that the agent read (`POST /api/contents`): the only sources, views, and cards of a lesson. */
 internal data class LessonMaterial(val subjects: List<Subject> = emptyList()) {
     data class Step(val id: String, val idea: String, val text: String, val cards: List<String>, val view: String?)
-    data class View(val id: String, val kind: String, val line: String, val animated: Boolean)
-    /** [notes] keeps the telling and the mistakes of the store for the model as they came. */
+    /** [file] and [hash] name the file of a picture. Another view has none. */
+    data class View(val id: String, val kind: String, val line: String, val animated: Boolean, val file: String = "", val hash: String = "")
+    /** What proves a card: the words of its source and the address of that source. */
+    data class Proof(val quote: String, val url: String)
+    /** [notes] keeps the telling and the mistakes of the store for the model as they came. [proofs] has the proof of each card by its id.
+     * [age] is the age that the store has the subject for, [needs] are the subjects that a learner must know before it, and [related] those beside it. */
     data class Subject(val id: String, val title: String, val line: String, val steps: List<Step>, val cards: Map<String, String>, val views: List<View>,
-        val notes: Map<String, JsonElement>)
+        val notes: Map<String, JsonElement>, val proofs: Map<String, Proof>, val age: Int = 0, val needs: List<String> = emptyList(),
+        val related: List<String> = emptyList())
 
     /** The subjects whose steps or views [plan] uses, in the order of its steps. */
     fun used(plan: LessonPlan): List<String> = plan.steps.flatMap { listOfNotNull(it.subject, owner(it.view)?.id) }.distinct()
@@ -100,7 +106,8 @@ internal data class LessonMaterial(val subjects: List<Subject> = emptyList()) {
 
     /** The material of both reads. A subject of both has the steps, cards, and views of both. */
     operator fun plus(other: LessonMaterial) = LessonMaterial((subjects + other.subjects).groupBy { it.id }.values.map { same ->
-        same.reduce { a, b -> a.copy(steps = (a.steps + b.steps).distinctBy { it.id }, cards = a.cards + b.cards, views = (a.views + b.views).distinctBy { it.id }) }
+        same.reduce { a, b -> a.copy(steps = (a.steps + b.steps).distinctBy { it.id }, cards = a.cards + b.cards, views = (a.views + b.views).distinctBy { it.id },
+            proofs = a.proofs + b.proofs) }
     })
 
     /** The material with no 3D scene, for a phone that cannot show one. */
@@ -130,8 +137,12 @@ internal data class LessonMaterial(val subjects: List<Subject> = emptyList()) {
             } }, subject.list("cards").associate { (it as JsonObject).let { card -> card.text("id") to card.text("text") } },
                 subject.list("views").map { (it as JsonObject).let { view ->
                     View(view.text("id"), (view["viewKind"] as? JsonPrimitive)?.content.orEmpty(), (view["line"] as? JsonPrimitive)?.content.orEmpty(),
-                        (view["animated"] as? JsonPrimitive)?.content == "true")
-                } }, subject.filterKeys { it == "telling" || it == "mistakes" }.filterValues { it !is JsonNull })
+                        (view["animated"] as? JsonPrimitive)?.content == "true", (view["file"] as? JsonObject)?.text("name").orEmpty(), (view["file"] as? JsonObject)?.text("hash").orEmpty())
+                } }, subject.filterKeys { it == "telling" || it == "mistakes" }.filterValues { it !is JsonNull },
+                subject.list("cards").associate { (it as JsonObject).let { card -> card.text("id") to
+                    Proof((card["quote"] as? JsonPrimitive)?.content.orEmpty(), ((card["source"] as? JsonObject)?.get("link") as? JsonPrimitive)?.content.orEmpty()) } },
+                (subject["age"] as? JsonPrimitive)?.intOrNull ?: 0, (subject["needs"] as? JsonArray).orEmpty().map { (it as JsonPrimitive).string() },
+                (subject["related"] as? JsonArray).orEmpty().map { (it as JsonPrimitive).string() })
         } })
     }
 }
@@ -189,7 +200,7 @@ internal object LessonCheck {
             if (step.say.trimEnd('"', '»', '”', ')').endsWith('?') && index > 1) fault("it ends with a question. Only the bet asks the listener. Say the thing itself")
             TESTS.find(step.say)?.let { fault("«${it.value}» tests or recaps. End on what the listener now sees") }
         }
-        plan.steps.firstOrNull()?.let { first -> ANNOUNCES.find(first.say)?.let { add("step 1: «${it.value.trim()}» greets or announces the lesson. Start inside the event") } }
+        plan.steps.firstOrNull()?.let { first -> ANNOUNCES.find(first.say)?.let { add("step 1: «${it.value.trim()}» greets or announces the lesson. Start with the thing itself") } }
         plan.bet?.let { bet ->
             if (bet.after !in 1 until plan.steps.size) add("bet: after is ${bet.after}, and it must be the number of a step from 1 to ${plan.steps.size - 1}")
             if (bet.options.size !in 2..3) add("bet: it has ${bet.options.size} option(s), and a bet has 2 or 3")
@@ -200,10 +211,18 @@ internal object LessonCheck {
         }
     }
 
+    /** The faults of the [texts] that the voice says on one slide of a course. */
+    fun narration(texts: List<String>, language: String, ages: IntRange?): List<String> = texts.flatMap { text -> speech(text, language, ages) +
+        listOfNotNull(ANNOUNCES.find(text)?.let { "«${it.value.trim()}» greets or announces the lesson. Start inside the event" },
+            TESTS.find(text)?.let { "«${it.value}» tests or recaps. End on what the listener now sees" }) }
+
+    /** The most words of one sentence that the voice says. */
+    fun sentenceWords(ages: IntRange?) = if (ages != null && ages.last <= 6) CHILD_WORDS else MAX_WORDS
+
     /** The faults of the sentences of [text] for the voice: the Russian voice leaves out a sentence with no Russian letter. */
     private fun speech(text: String, language: String, ages: IntRange?): List<String> = text.split(SENTENCE).filter { WORD.containsMatchIn(it) }.flatMap { sentence ->
         val words = WORD.findAll(sentence).count()
-        val most = if (ages != null && ages.last <= 6) CHILD_WORDS else MAX_WORDS
+        val most = sentenceWords(ages)
         listOfNotNull("the sentence «${sentence.take(40)}…» has $words words, and a sentence has at most $most. Split it".takeIf { words > most },
             "the sentence «${sentence.take(40)}…» has Latin letters. Write each word in Russian letters".takeIf { language == "ru" && sentence.any { it in 'a'..'z' || it in 'A'..'Z' } })
     }

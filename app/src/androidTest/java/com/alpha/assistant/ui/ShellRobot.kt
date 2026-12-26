@@ -232,6 +232,8 @@ internal class ShellFixture(prefix: String, freshVoice: Boolean = false) {
     @Volatile var exaCheck: suspend (String) -> KeyCheck = { KeyCheck.ACCEPTED }
     /** The Typesafe key store of the test (split voice design, E11). It starts empty. */
     val typesafe: SecureKeyStore = SecureKeyStore(context, "$name-typesafe", "$name-typesafe")
+    /** The ElevenLabs key store of the test. It starts empty, so no test sends a text to the voice of the cloud. */
+    val eleven = SecureKeyStore(context, "$name-eleven", "$name-eleven")
     /** The Typesafe key check of the settings. A device test never calls the real Typesafe. */
     @Volatile var typesafeCheck: suspend (String) -> KeyCheck = { KeyCheck.ACCEPTED }
     /** The download of one web photo of the photo card, read when the activity starts. Null keeps the network download of a paid check. */
@@ -272,7 +274,7 @@ internal class ShellFixture(prefix: String, freshVoice: Boolean = false) {
         CloudTestActivity.factory = { app ->
             ShellViewModel(app, chat, store, keys, voiceFactory = voice, liveVoiceFactory = liveVoice, offerOnboarding = onboarding, keyCheck = { keyCheck(it) }, legacy = legacy, models = models, imageStore = imageStore, voiceStore = voiceStore,
                 imageProviders = imageProviders, exaKeys = exa, exaCheck = { exaCheck(it) }, photoOpen = photoOpen,
-                typesafeKeys = typesafe, typesafeCheck = { typesafeCheck(it) }, phoneVoice = phoneVoice,
+                typesafeKeys = typesafe, typesafeCheck = { typesafeCheck(it) }, elevenKeys = eleven, phoneVoice = phoneVoice,
                 microphone = microphone, weatherLocator = weatherLocator ?: com.alpha.assistant.weather.AndroidWeatherLocator(app))
                 .openSeededChat(store).also { model = it }
         }
@@ -301,8 +303,9 @@ internal class ShellFixture(prefix: String, freshVoice: Boolean = false) {
             { keys.clear() },
             { exa.clear(); context.deleteSharedPreferences("$name-exa") },
             { typesafe.clear(); context.deleteSharedPreferences("$name-typesafe") },
+            { eleven.clear(); context.deleteSharedPreferences("$name-eleven") },
             { context.deleteSharedPreferences(name); context.deleteSharedPreferences("$name-models"); context.deleteSharedPreferences(imageStore); context.deleteSharedPreferences(voiceStore) },
-            { java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(name); deleteEntry("$name-exa"); deleteEntry("$name-typesafe") } },
+            { java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(name); deleteEntry("$name-exa"); deleteEntry("$name-typesafe"); deleteEntry("$name-eleven") } },
             // The clear methods also delete the Keystore aliases.
             { legacy.clear(AiProvider.DEEPSEEK); legacy.clear(AiProvider.OPENROUTER) },
             { context.deleteSharedPreferences(legacyDeepSeek); context.deleteSharedPreferences(legacyImages) },

@@ -65,7 +65,7 @@ internal class AppAgentRequest(
     /** 3D models that the user attached to this request. */
     val sceneAssets: List<ThreeSceneAssetRef> = emptyList(),
     /** The optional screenshot review: draws the first screen as an image data URL. Null when the review is off. */
-    val screenshot: (suspend (ToolPreview) -> String)? = null,
+    val screenshot: (suspend (List<ToolPreview>) -> String)? = null,
     /** A course slide. Null for a mini-app. */
     val lesson: AppLessonTarget? = null,
     /** A lesson finish can request one illustration. True only when pictures are on. */
@@ -123,8 +123,8 @@ internal class AppAgent(
 
     private class Finished(val summary: String, val lesson: AppLessonResult? = null)
 
-    private class Review(val image: String) {
-        override fun toString() = SCREENSHOT_REVIEW
+    private class Review(val image: String, private val text: String) {
+        override fun toString() = text
     }
 
     /** True after the host accepted a changed version. Read it also after a failed run. */
@@ -166,7 +166,8 @@ internal class AppAgent(
             request.sceneAssets).distinctBy { it.id }
         val madeImages = mutableListOf<GeneratedImage>()
         var submittedImages = 0
-        var reviewed = false
+        var looks = 0
+        var looked: Candidate? = null
 
         suspend fun checkActive() = session.checkActive(currentCoroutineContext())
 
@@ -196,6 +197,7 @@ internal class AppAgent(
                     }
                 }
             }
+            if (definition.has("source")) lesson?.let { definition.put("source", it.source(definition.getString("source"))) }
             if (!definition.has("description")) definition.put("description", "")
             if (!definition.has("capabilities")) definition.put("capabilities", JSONArray())
             moveToneIntoStyle(definition.opt("ui"))
@@ -306,20 +308,24 @@ internal class AppAgent(
                     (outcome.final?.takeUnless { privateApp }?.let { "\nScreen:\n${it.text}" } ?: "")
             }
             val finished = finish(reply, candidate, request, privateApp)
-            val shot = request.screenshot.takeIf { lesson == null }
-            return if (finished !is Finished || shot == null || reviewed || privateApp || candidate.spec.threeScene) finished
-            else {
-                // One review for each generation keeps the added time to one model step.
-                reviewed = true
-                // A capture failure skips the review. It must not block an app that passed its checks.
-                try { Review(shot(candidate.preview)) } catch (failure: CancellationException) { throw failure } catch (_: Exception) { finished }
-            }
+            // A slide with no drawing has nothing to look at.
+            val shot = request.screenshot.takeIf { lesson == null || lesson.look != null && candidate.spec.surfaces.isNotEmpty() }
+            // An agent that keeps its picture after a look ends there: the same picture gives the same faults.
+            if (finished !is Finished || shot == null || looks >= (if (lesson == null) 1 else LESSON_LOOKS) || privateApp || candidate.spec.threeScene || candidate === looked) return finished
+            // One review for each generation of an app keeps the added time to one model step. A picture of a lesson is looked at again after its repair.
+            looks++
+            looked = candidate
+            // A capture failure skips the review. It must not block an app that passed its checks.
+            return try {
+                val image = shot(listOfNotNull(candidate.preview, if (lesson == null) null else later(candidate, request)))
+                (if (lesson == null) SCREENSHOT_REVIEW else checkNotNull(lesson.look)(image))?.let { Review(image, it) } ?: finished
+            } catch (failure: CancellationException) { throw failure } catch (failure: Feedback) { throw failure } catch (_: Exception) { looks = LESSON_LOOKS; finished }
         }
 
         // A write or an edit can carry the finish arguments, so a passing version ends the loop in the same step.
         suspend fun acceptedThenFinish(tool: String, candidate: Candidate, reply: JSONObject): Any {
             val text = accepted(tool, candidate)
-            if (!reply.has("checks")) return text
+            if (!reply.has("checks") && lesson?.played != true) return text
             val result = try { finishing(reply, candidate) } catch (failure: Feedback) { "finish: REJECTED. ${failure.message}" }
             return if (result is String) "$text\n$result" else result
         }
@@ -497,6 +503,7 @@ internal class AppAgent(
             } catch (failure: Feedback) {
                 val tool = parsed?.optString("tool").orEmpty().ifEmpty { "reply" }
                 lastProblem = failure.message.orEmpty()
+                if (lesson != null) android.util.Log.i("AlphyAgent", "slide step $step $tool rejected: ${lastProblem.take(900)}")
                 "$tool: REJECTED. ${failure.message}"
             }
             val tool = parsed?.optString("tool").orEmpty()
@@ -519,6 +526,7 @@ internal class AppAgent(
     }
 
     private suspend fun finish(reply: JSONObject, candidate: Candidate, request: AppAgentRequest, privateApp: Boolean): Any {
+        if (request.lesson?.played == true) return Finished(reply.optString("summary").trim().take(600), lessonResult(reply, request.lesson, request.lessonIllustration))
         val checks = reply.optJSONArray("checks") ?: throw Feedback("finish needs checks.")
         if (checks.length() !in 1..12) throw Feedback("Give 1 to 12 checks.")
         val parsed = (0 until checks.length()).map { index ->
@@ -567,6 +575,18 @@ internal class AppAgent(
             }
             else -> null
         }
+    }
+
+    /** The drawing of a lesson slide some seconds after its start, and after the touch of its one control. Null when it cannot be played. */
+    private suspend fun later(candidate: Candidate, request: AppAgentRequest): ToolPreview? = try {
+        val touch = TouchCheck.step(JSONObject(candidate.preview.ui))
+        smokeFor(candidate, request).probe {
+            val outcome = AppSteps.run(this, listOfNotNull(touch, AppStep.Wait(LATER_MS)), everyStep = false)
+            if (outcome.failure == null) candidate.preview.copy(surfaces = surfaces) else throw Feedback("The picture stops ${if (touch == null) "some seconds after its start" else "after its touch"}: ${outcome.failure.take(300)}")
+        }
+    } catch (failure: CancellationException) { throw failure } catch (failure: Feedback) { throw failure } catch (failure: Exception) {
+        android.util.Log.w("AlphyAgent", "no later picture: ${failure.message?.take(200)}")
+        null
     }
 
     private fun smokeFor(candidate: Candidate, request: AppAgentRequest) = ToolGenerationSmoke(sandbox, candidate.spec,
@@ -880,6 +900,10 @@ internal class AppAgent(
     }
 
     private companion object {
+        /** A change in a lesson picture takes up to eight seconds, and one after a touch takes four. */
+        /** How many times the picture of a lesson is looked at. */
+        private const val LESSON_LOOKS = 4
+        private const val LATER_MS = 6_000L
         const val REPRODUCE_FIRST = "Reproduce the reported problem with run on the current app before you change it."
         const val PRIVATE_EDIT = "This app keeps private device data. The host keeps its ui and initialState private and unchanged. " +
             "Use edit_app without ui or initialState."

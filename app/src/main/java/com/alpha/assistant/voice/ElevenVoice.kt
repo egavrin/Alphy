@@ -5,6 +5,8 @@ import android.media.AudioTrack
 import android.os.SystemClock
 import com.alpha.assistant.cloud.Endpoints
 import com.alpha.assistant.cloud.checkedEleven
+import com.alpha.assistant.cloud.serviceKey
+import com.alpha.assistant.data.SecureKeyStore
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +25,10 @@ internal enum class PhoneVoice { SILERO, ELEVENLABS }
 /** The ElevenLabs key and the voice id of «Голос ElevenLabs» of one voice mode. */
 internal class ElevenChoice(val key: String, val voice: String)
 
+/** The voice of ElevenLabs that the [settings] choose, or null with the Silero voice chosen or with no saved key in [keys]. */
+internal fun elevenChoice(settings: VoiceSettings, keys: SecureKeyStore): ElevenChoice? =
+    if (settings.phoneVoice != PhoneVoice.ELEVENLABS) null else keys.serviceKey()?.let { ElevenChoice(it, ElevenVoice.teacher(settings.liveVoice.male).id) }
+
 /** A failed ElevenLabs call. [kind] is a status or `network`, never a text. [partial]: a part of the sentence already sounded. */
 internal class ElevenFailure(val kind: String, val partial: Boolean = false) : IOException("ElevenLabs: $kind")
 
@@ -31,18 +37,18 @@ internal class ElevenFailure(val kind: String, val partial: Boolean = false) : I
  * 2026-12-08, the most expressive one), as PCM of [SileroVoice.SAMPLE_RATE], so the audio device of the Silero voice plays it unchanged. The key
  * goes only to the ElevenLabs host ([checkedEleven]). The text of each sentence leaves the phone: the key panel says so.
  */
-internal class ElevenVoice(private val endpoints: Endpoints = Endpoints.PRODUCTION) {
+internal class ElevenVoice(private val endpoints: Endpoints = Endpoints.PRODUCTION, readSeconds: Long = 10) {
     data class Voice(val id: String, val name: String)
 
-    private val client = OkHttpClient.Builder().connectTimeout(5, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS)
+    private val client = OkHttpClient.Builder().connectTimeout(5, TimeUnit.SECONDS).readTimeout(readSeconds, TimeUnit.SECONDS)
         .followRedirects(false).followSslRedirects(false).build()
 
     /**
      * The sound of [sentence] in the voice of [choice]: [chunk] gets each piece in order, and what it throws passes unchanged. A failed call
-     * throws [ElevenFailure].
+     * throws [ElevenFailure]. [language] is the language of a text that is made ahead.
      */
-    fun speak(choice: ElevenChoice, sentence: String, chunk: (ShortArray) -> Unit) {
-        val body = JSONObject().put("text", sentence).put("model_id", MODEL).toString().toRequestBody("application/json".toMediaType())
+    fun speak(choice: ElevenChoice, sentence: String, language: String? = null, chunk: (ShortArray) -> Unit) {
+        val body = JSONObject().put("text", sentence).put("model_id", MODEL).put("language_code", language).toString().toRequestBody("application/json".toMediaType())
         val request = Request.Builder().url(endpoints.checkedEleven() + "/v1/text-to-speech/${choice.voice}/stream?output_format=pcm_$RATE")
             .header(KEY_HEADER, choice.key).post(body).build()
         call(request) { reply ->
@@ -110,7 +116,7 @@ internal suspend fun elevenSample(service: ElevenVoice, choice: ElevenChoice, te
  * Silero voice of the phone says the sentence, so a lost network or a refused key never makes a silent answer.
  */
 internal fun speakEleven(service: ElevenVoice, choice: ElevenChoice, sentence: String, chunk: (ShortArray) -> Unit): Boolean = try {
-    service.speak(choice, sentence, chunk)
+    service.speak(choice, sentence, chunk = chunk)
     true
 } catch (failure: ElevenFailure) {
     android.util.Log.w(VOICE_LOG, "elevenlabs failed: ${failure.kind} partial=${failure.partial}")

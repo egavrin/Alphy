@@ -52,10 +52,10 @@ internal interface PhoneParts {
 
 /**
  * The models of the phone: Silero VAD, GigaAM, and with [voice] the Silero voice. With a choice of [eleven], read at [open], ElevenLabs says
- * each sentence, and the Silero voice says a sentence that ElevenLabs cannot start.
+ * each sentence, and the Silero voice says a sentence that ElevenLabs cannot start. With no [ears], it only speaks: no recognizer loads.
  */
 internal class ModelParts(private val context: Context, private val voice: Boolean, private val eleven: () -> ElevenChoice? = { null },
-    private val elevenVoice: ElevenVoice = ElevenVoice()) : PhoneParts {
+    private val elevenVoice: ElevenVoice = ElevenVoice(), private val ears: Boolean = true) : PhoneParts {
     private var choice: ElevenChoice? = null
     override val voiceKey: String get() = choice?.voice.orEmpty()
     private var recognizer: GigaamRecognizer? = null
@@ -63,8 +63,10 @@ internal class ModelParts(private val context: Context, private val voice: Boole
     override val voiceRate = SileroVoice.SAMPLE_RATE
 
     override fun open() {
-        recognizer = GigaamModel.acquire(context)
-        Log.i(VOICE_LOG, "engine gigaam_load_ms=${GigaamModel.lastLoadMs}")
+        if (ears) {
+            recognizer = GigaamModel.acquire(context)
+            Log.i(VOICE_LOG, "engine gigaam_load_ms=${GigaamModel.lastLoadMs}")
+        }
         if (voice) {
             choice = runCatching(eleven).getOrNull()
             silero = SileroModel.acquire(context)
@@ -81,7 +83,7 @@ internal class ModelParts(private val context: Context, private val voice: Boole
         val model = checkNotNull(silero)
         synchronized(model) {
             val input = model.input(SileroText.numbers(sentence)) ?: return
-            model.synthesize(input, speaker) { pcm -> chunk(ShortArray(pcm.size) { (pcm[it].coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort() }) }
+            model.synthesize(input, speaker) { pcm -> chunk(pcm16(pcm)) }
         }
     }
 

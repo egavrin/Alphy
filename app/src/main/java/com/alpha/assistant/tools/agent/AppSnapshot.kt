@@ -4,6 +4,7 @@ import android.app.Presentation
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.media.Image
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -24,9 +26,13 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.alpha.assistant.cloud.ImageInput
+import com.alpha.assistant.tools.LibraryImages
 import com.alpha.assistant.tools.ToolContent
 import com.alpha.assistant.tools.ToolPreview
 import com.alpha.assistant.tools.three.ThreeSceneAssets
+import com.alpha.assistant.tools.drawSurfaceFrame
+import com.alpha.assistant.tools.drawingRoles
+import com.alpha.assistant.ui.AlphaStyle
 import com.alpha.assistant.ui.AlphaTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -38,6 +44,7 @@ import kotlin.math.roundToInt
 internal object AppSnapshot {
     const val WIDTH_DP = 360
     const val HEIGHT_DP = 760
+    private const val DRAWING_PX = 640
 
     /** The app is drawn on a private virtual display, so no activity is needed and the user does not see it. */
     suspend fun capture(context: Context, preview: ToolPreview): Bitmap = withContext(Dispatchers.Main) {
@@ -87,6 +94,36 @@ internal object AppSnapshot {
             owner.destroy()
             display.release()
             reader.close()
+        }
+    }
+
+    /** The drawings of [previews], one under the other. */
+    fun drawings(context: Context, previews: List<ToolPreview>): Bitmap {
+        val parts = previews.map { drawing(context, it) }
+        if (parts.size == 1) return parts.single()
+        return Bitmap.createBitmap(parts.first().width, parts.sumOf { it.height }, Bitmap.Config.ARGB_8888).also { whole ->
+            val canvas = Canvas(whole)
+            var y = 0f
+            for (part in parts) { canvas.drawBitmap(part, 0f, y, null); y += part.height; part.recycle() }
+        }
+    }
+
+    /** The part of the points, from 0 to 1, that the drawings of [one] and [other] have in clearly another color. */
+    fun changed(context: Context, one: ToolPreview, other: ToolPreview): Double {
+        val (a, b) = listOf(one, other).map { preview -> drawing(context, preview).let { shot -> IntArray(shot.width * shot.height).also { shot.getPixels(it, 0, shot.width, 0, 0, shot.width, shot.height); shot.recycle() } } }
+        fun far(p: Int, q: Int) = listOf(0, 8, 16).sumOf { kotlin.math.abs((p shr it and 255) - (q shr it and 255)) } > 60
+        return a.indices.count { a[it] != b[it] && far(a[it], b[it]) } / a.size.toDouble()
+    }
+
+    /** The first drawing of [preview] alone, on a light page, with no display. */
+    private fun drawing(context: Context, preview: ToolPreview): Bitmap {
+        val surface = preview.spec.surfaces.values.first()
+        val commands = checkNotNull(preview.surfaces?.optJSONObject(surface.id)?.optJSONArray("commands")) { "The first event drew nothing." }
+        val scheme = AlphaStyle.light.scheme()
+        return Bitmap.createBitmap(DRAWING_PX, DRAWING_PX * surface.height / surface.width, Bitmap.Config.ARGB_8888).also {
+            it.eraseColor(scheme.surface.toArgb())
+            drawSurfaceFrame(Canvas(it), surface, commands, it.width.toFloat(), it.height.toFloat(), scheme.drawingRoles(scheme.surface),
+                LibraryImages.ids(preview.surfaces).mapNotNull { id -> LibraryImages.load(context, id)?.let { picture -> LibraryImages.key(id) to picture } }.toMap())
         }
     }
 

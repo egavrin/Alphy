@@ -1,5 +1,9 @@
 package com.alpha.assistant.courses
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.graphics.Color
+import com.alpha.assistant.tools.ImmersiveSystemBars
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
@@ -34,17 +38,15 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import com.alpha.assistant.tools.LocalToolKeepsPage
 import com.alpha.assistant.ui.AlphaButton
 import com.alpha.assistant.ui.AlphaField
 import androidx.compose.material3.ModalBottomSheetProperties
@@ -59,6 +61,9 @@ import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -66,6 +71,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -75,9 +81,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -182,17 +188,21 @@ internal fun CourseLibraryScreen(
     val reachedSlide = page as? CoursePage.Slide
     val slide = reviewed ?: reachedSlide
     val nextRequest = reachedSlide?.nextRequest
+    // A course of the store is made whole before it plays, so this player only reads its slides.
+    val pendingSlide = page as? CoursePage.Unavailable
+    val storedCourse = (slide?.course ?: pendingSlide?.course)?.takeIf { it.outline.stored }
+    val nextHost = nextGeneration.takeIf { storedCourse == null }
     val context = LocalContext.current
     val imageGeneration = remember(context) { com.alpha.assistant.images.ImageGeneration(context.applicationContext) }
     val imageDefinition = slide?.imageDefinition
     var imageError by remember(slide?.course?.id, slide?.step?.slide?.id, slide?.course?.outlineRevision) { mutableStateOf<String?>(null) }
-    var nextRetry by remember(presentation, nextRequest, nextGeneration) { mutableIntStateOf(0) }
-    var nextPreparation by remember(presentation, nextRequest, nextGeneration, nextRetry) {
+    var nextRetry by remember(presentation, nextRequest, nextHost) { mutableIntStateOf(0) }
+    var nextPreparation by remember(presentation, nextRequest, nextHost, nextRetry) {
         mutableStateOf<CourseNextPreparation?>(null)
     }
-    LaunchedEffect(presentation, nextRequest, nextGeneration, nextRetry) {
+    LaunchedEffect(presentation, nextRequest, nextHost, nextRetry) {
         if (nextRequest != null) {
-            val result = withContext(Dispatchers.IO) { presentation.prepareNext(nextRequest, nextGeneration) }
+            val result = withContext(Dispatchers.IO) { presentation.prepareNext(nextRequest, nextHost) }
             ensureActive()
             nextPreparation = result
         }
@@ -205,6 +215,11 @@ internal fun CourseLibraryScreen(
             nextRetry++
         }
     }
+    // The slide that the learner can see now, with its scene open.
+    var shownSlide by remember { mutableStateOf<String?>(null) }
+    // The slide whose picture the learner touched.
+    var touchedSlide by remember { mutableStateOf<String?>(null) }
+    composerModel?.let { SlideNarration(it, slide?.takeIf { playing && it.step.slide.id == shownSlide }, touchedSlide) }
     val currentSlide by rememberUpdatedState(slide)
     val tutorSession = remember(slide?.course?.id, slide?.step?.slide?.id, tutor, composerModel) {
         CourseTutorSession(scope, composerModel) { draft, history ->
@@ -228,7 +243,7 @@ internal fun CourseLibraryScreen(
     fun startGeneration(pending: CoursePage.Unavailable, retry: Boolean) {
         val host = generation ?: return
         val request = pending.generationRequest ?: return
-        if (generationJob != null) return
+        if (generationJob != null || pending.course.outline.stored) return
         generationAttempts = HashMap(generationAttempts).apply { put(request.courseId, pending.generationReach) }
         notice = 0
         val task = scope.launch(start = CoroutineStart.LAZY) {
@@ -370,6 +385,11 @@ internal fun CourseLibraryScreen(
         }
         show(loaded, generateOnReach = play && prepare)
     }
+    // A learner who is ahead of the preparation sees each slide as soon as it is made.
+    LaunchedEffect(composerModel?.courseWork) {
+        if (storedCourse == null) return@LaunchedEffect
+        if (pendingSlide != null) refresh++ else if (nextPreparation == CourseNextPreparation.Unavailable) nextRetry++
+    }
     LaunchedEffect(presentation, courseId, playing, reviewIndex, refresh) {
         val id = courseId
         val index = reviewIndex
@@ -397,6 +417,34 @@ internal fun CourseLibraryScreen(
         is CoursePage.Unavailable -> current.course.setup.topic
         else -> if (courseId == null) stringResource(R.string.course_learning) else null
     }
+    // The picture fills the window on the stage. A long text, a typed answer, and a slide that failed are pages.
+    val staged = when (val current = reviewed ?: page) {
+        is CoursePage.Slide -> remember(current.ui, current.state, current.prompt) { current.onStage }
+        is CoursePage.Unavailable -> current.course.outline.stored || generationJob != null
+        else -> false
+    }
+    // The next slide of a course that is made during the play can fail. A made course has nothing to say here.
+    val nextProblem = when (nextPreparation) {
+        CourseNextPreparation.Unavailable -> R.string.course_next_unavailable
+        CourseNextPreparation.Stale -> R.string.course_next_changed
+        CourseNextPreparation.Failed -> R.string.course_next_failed
+        else -> null
+    }?.takeIf { storedCourse == null && reviewed == null && reachedSlide?.passed == true && nextRequest != null }
+    @Composable
+    fun Notices(modifier: Modifier) {
+        if (notice != 0) CourseNotice(stringResource(notice), modifier)
+        if (storedCourse == null) imageError?.let { CourseNotice(it, modifier) }
+        if (nextProblem != null) CourseNotice(stringResource(nextProblem), modifier, when (nextPreparation) {
+            CourseNextPreparation.Stale -> R.string.course_reload
+            CourseNextPreparation.Failed -> R.string.course_generation_retry
+            else -> null
+        }) {
+            if (nextPreparation == CourseNextPreparation.Stale) refresh++ else {
+                nextPreparation = null
+                nextRetry++
+            }
+        }
+    }
     @Composable
     fun PageContent(sceneCovered: Boolean = false) {
         when (val current = reviewed ?: page) {
@@ -418,7 +466,8 @@ internal fun CourseLibraryScreen(
                 },
                 onResume = { navigate(current.course.id, play = true, exitToHost = returnToHost) },
                 sourceAction = {
-                    if (sourcedGeneration != null) {
+                    // The slides of a store course have the sources of the store, so they need no web search.
+                    if (sourcedGeneration != null && current.course.outline.steps().none { it.slide.sources.isNotEmpty() }) {
                         CourseOutlineSourceAction(
                             current.course, presentation, sourcedGeneration, generation,
                             onPrepared = {
@@ -430,20 +479,33 @@ internal fun CourseLibraryScreen(
                 },
             )
             is CoursePage.Complete -> {
-                Text(stringResource(R.string.course_complete))
-                if (!returnToHost) {
-                    TextButton(onClick = { navigate(null) }) { Text(stringResource(R.string.course_back_to_library)) }
+                Column(Modifier.fillMaxWidth().padding(top = 40.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+                    Surface(Modifier.size(96.dp), shape = AlphaStyle.pill, color = AlphaStyle.colors(isSystemInDarkTheme()).success.soft) {
+                        Box(contentAlignment = Alignment.Center) { AlphaIcon(Glyph.Check, Modifier.size(48.dp), color = AlphaStyle.colors(isSystemInDarkTheme()).success.onSoft) }
+                    }
+                    Text(stringResource(R.string.course_complete), style = AlphaStyle.title)
+                    CourseProgressText(current.course.progress)
+                    if (!returnToHost) AlphaButton(onClick = { navigate(null) }) { Text(stringResource(R.string.course_back_to_library)) }
                 }
             }
-            is CoursePage.Unavailable -> {
+            is CoursePage.Unavailable -> if (staged) CourseStage(StageNav(current.course, current.course.progress.completedSlides + 1, ready = false, busy = true, speaking = false, {}, {})) {
+                // The slides of a store course are made whole before the play, so only a preparation that stopped has something to press.
+                val stored = current.course.outline.stored
+                val running = composerModel?.courseWork?.get(current.course.id)?.state == CoursePrepared.State.RUNNING
+                StageSlots(if (stored) "" else stringResource(R.string.course_generation_waiting), null, live = !stored, control = when {
+                    !stored -> ({
+                        AlphaButton(onClick = {
+                            stopGeneration()
+                            page = current.copy(issue = CourseSlideIssue.GENERATION_INTERRUPTED)
+                        }, outlined = true) { Text(stringResource(R.string.course_generation_cancel)) }
+                    })
+                    composerModel == null || running -> null
+                    else -> ({ AlphaButton(onClick = { composerModel.prepareCourse(current.course.id) }) { Text(stringResource(R.string.course_prepare_again)) } })
+                })
+            } else {
                 CourseGenerationPage(
                     current,
-                    waiting = generationJob != null,
                     hostAvailable = generation != null,
-                    onCancel = {
-                        stopGeneration()
-                        page = current.copy(issue = CourseSlideIssue.GENERATION_INTERRUPTED)
-                    },
                     onRetry = { startGeneration(current, retry = true) },
                     onReload = { refresh++ },
                 )
@@ -501,12 +563,36 @@ internal fun CourseLibraryScreen(
                     val requestId = UUID.randomUUID().toString()
                     update(requestId) { presentation.submit(current, requestId, answer) }
                 }
-                CourseSlidePlayer(
+                // A page does not go on while a live control of its scene has a value that the scene did not take.
+                var editing by remember { mutableStateOf(false) }
+                val scene = remember(controller, current.course.id, current.course.revision, current.step.slide.id, current.scene?.json) {
+                    current.scene?.let { controller.sceneHost(current) }
+                }
+                fun next() {
+                    if (current.review) review(current.number) else {
+                        val prepared = nextPreparation as? CourseNextPreparation.Ready
+                        update { presentation.next(current, prepared) }
+                    }
+                }
+                val nav = StageNav(current.course, current.number, ready = current.passed && !editing && (current.course.outline.stored || current.nextRequest == null ||
+                    nextPreparation is CourseNextPreparation.Ready), busy = busy, speaking = composerModel?.slideVoice?.speaking == true,
+                    onBack = { review(current.number - 2) }, onNext = ::next)
+                LaunchedEffect(scene, scene?.touched) { touchedSlide = slideId.takeIf { scene?.touched == true } }
+                if (staged) CourseStage(nav) {
+                    if (scene != null) CourseScene(scene, !busy && !sceneCovered, 0.dp, { shownSlide = slideId }, onEditing = {}, stage = true)
+                    else {
+                        LaunchedEffect(Unit) { shownSlide = slideId }
+                        // A slide with no picture keeps the last picture of its lesson. Null until the saved slides are read.
+                        val pictured by produceState(current.takeIf { it.pictured }) {
+                            if (value == null) value = withContext(Dispatchers.IO) { presentation.pictureBefore(current) } ?: current
+                        }
+                        // The picture of the slide itself can come later, or change.
+                        val shown = if (current.pictured) current else pictured
+                        StageStill(current, busy, if (shown == null) null else ({ StagePicture(shown, controller, sceneCovered) })) { submit(CourseAnswer.Choice(it)) }
+                    }
+                } else CourseSlidePlayer(
                     slide = current,
-                    imageError = imageError,
-                    sceneHost = remember(controller, current.course.id, current.course.revision, current.step.slide.id, current.scene?.json) {
-                        current.scene?.let { controller.sceneHost(current) }
-                    },
+                    sceneHost = scene,
                     busy = busy,
                     sceneCovered = sceneCovered,
                     text = currentText(),
@@ -526,24 +612,10 @@ internal fun CourseLibraryScreen(
                         // A draft can change before the button recomposes.
                         current.prompt?.answerFor(currentText(), currentOrder())?.let(::submit)
                     },
-                    nextPreparation = nextPreparation,
-                    onRetryNext = {
-                        when (nextPreparation) {
-                            CourseNextPreparation.Stale -> refresh++
-                            CourseNextPreparation.Failed -> {
-                                nextPreparation = null
-                                nextRetry++
-                            }
-                            else -> Unit
-                        }
-                    },
-                    onNext = {
-                        if (current.review) review(current.number) else {
-                            val prepared = nextPreparation as? CourseNextPreparation.Ready
-                            update { presentation.next(current, prepared) }
-                        }
-                    },
+                    onEditing = { editing = it },
                     scroll = lessonScroll,
+                    onShown = { shownSlide = slideId },
+                    nav = nav,
                 )
             }
         }
@@ -551,6 +623,7 @@ internal fun CourseLibraryScreen(
     if (fullWindow) {
         Dialog(onDismissRequest = { if (tutorSession.open) tutorSession.close() else back() },
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            ImmersiveSystemBars(true)
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 CoursePlayerLayout(
                     session = tutorSession,
@@ -560,15 +633,18 @@ internal fun CourseLibraryScreen(
                     busy = busy,
                     onBack = ::back,
                     onReview = ::review,
+                    pending = pendingSlide,
+                    staged = staged,
                     slidePane = { sceneCovered ->
-                        if (slide == null) {
+                        if (slide == null && pendingSlide == null) {
                             CoursePageFrame(Modifier.fillMaxSize(), pageTitle, backLabel, busy, notice, ::back) { PageContent() }
-                        } else {
-                            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-                                if (notice != 0) Text(stringResource(notice),
-                                    Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                                PageContent(sceneCovered)
-                            }
+                        } else if (staged) Box(Modifier.fillMaxSize()) {
+                            PageContent(sceneCovered)
+                            Column(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.displayCutout).padding(top = STAGE_BAR, start = 16.dp, end = 16.dp),
+                                Arrangement.spacedBy(8.dp)) { Notices(Modifier) }
+                        } else Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                            Notices(Modifier.padding(bottom = 8.dp))
+                            PageContent(sceneCovered)
                         }
                     },
                 )
@@ -577,6 +653,31 @@ internal fun CourseLibraryScreen(
     } else {
         CoursePageFrame(modifier.fillMaxWidth(), pageTitle, backLabel, busy, notice, ::back) { PageContent() }
     }
+}
+
+/**
+ * The voice of the player: it tells [slide] each time the slide comes on the screen, then answers a graded answer. Another slide, a closed
+ * player, and a paused app stop it. The microphone also stops it, because the voice must not sound into a recording.
+ */
+@Composable
+private fun SlideNarration(model: ShellViewModel, slide: CoursePage.Slide?, touchedSlide: String?) {
+    val voice = model.slideVoice
+    val state by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val on = state.isAtLeast(Lifecycle.State.RESUMED) && !voice.muted
+    val listening = model.voice.active || model.liveVoice.active
+    val narration = slide?.narration
+    val id = slide?.step?.slide?.id
+    // An answer from before the slide came on the screen gets no reply again.
+    val earlier = remember(id, on) { slide?.feedback }
+    val answer = slide?.feedback?.takeIf { it != earlier }
+    // What came of a touch is told after it, and an earlier slide that comes back starts from its text.
+    val touched = narration?.after != null && id == touchedSlide
+    LaunchedEffect(id, on, answer, touched) {
+        val text = when (answer?.correct) { null -> if (touched) narration?.after else narration?.text; true -> narration?.correct; false -> narration?.wrong }
+        if (on && !listening && text != null) voice.say(text) { slide?.let { model.courseSounds.read(it.course.id, text) } } else voice.stop()
+    }
+    LaunchedEffect(listening) { if (listening) voice.stop() }
+    DisposableEffect(voice) { onDispose { voice.leave() } }
 }
 
 @Composable
@@ -622,6 +723,8 @@ private fun CoursePlayerLayout(
     busy: Boolean,
     onBack: () -> Unit,
     onReview: (Int) -> Unit,
+    pending: CoursePage.Unavailable?,
+    staged: Boolean,
     slidePane: @Composable (Boolean) -> Unit,
 ) {
     var mapOpen by rememberSaveable(slide?.course?.id) { mutableStateOf(false) }
@@ -630,72 +733,17 @@ private fun CoursePlayerLayout(
     val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     AdaptiveShellLayout(immersive = false, pairApp = slide != null, systemInsets = insets, minimumPairWidth = 640.dp) { layout ->
         val safe = Modifier.fillMaxSize().windowInsetsPadding(insets)
+        val voice = composerModel?.slideVoice
         if (slide == null) {
-            Box(safe.imePadding()) { pane(false) }
-            return@AdaptiveShellLayout
-        }
-
-        // A wide window has the lesson title, both positions, and every action in one row. A phone gives the title its own row.
-        @Composable fun Toolbar() {
-            BoxWithConstraints {
-                val roomy = maxWidth >= 600.dp
-                @Composable fun Title(modifier: Modifier) = Text(slide.step.lessonTitle, modifier.padding(horizontal = 4.dp).semantics { heading() },
-                    maxLines = if (LocalDensity.current.fontScale > 1.3f) 3 else 2, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleMedium.merge(RussianHyphenation))
-                @Composable fun Position(modifier: Modifier) {
-                    val previous = stringResource(R.string.course_slide_previous)
-                    IconButton(onClick = { onReview(slide.number - 2) }, enabled = !busy && slide.number > 1,
-                        modifier = Modifier.size(48.dp).semantics { contentDescription = previous }) {
-                        AlphaIcon(Glyph.Chevron, Modifier.rotate(180f), color = LocalContentColor.current)
-                    }
-                    val total = slide.course.progress.totalSlides
-                    val position = stringResource(R.string.course_slide_position, slide.number, total)
-                    Text(if (roomy) position else stringResource(R.string.desktop_course_lesson_progress, slide.number, total),
-                        modifier.padding(end = 8.dp).semantics { contentDescription = position }, maxLines = 1,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
-                    val lessons = slide.course.outline.lessons
-                    val lesson = lessons.indexOfFirst { it.id == slide.step.lessonId } + 1
-                    val lessonPosition = stringResource(R.string.course_lesson_position, lesson, lessons.size)
-                    AlphaButton(onClick = { mapOpen = true }, enabled = !busy, contentPadding = PaddingValues(horizontal = 12.dp),
-                        modifier = Modifier.padding(end = 8.dp).semantics { contentDescription = lessonPosition }, outlined = true) {
-                        Text(if (roomy) lessonPosition else stringResource(R.string.course_lesson_position_short, lesson, lessons.size),
-                            maxLines = 1)
-                        AlphaIcon(Glyph.Chevron, Modifier.padding(start = 4.dp).size(16.dp).rotate(90f))
-                    }
-                }
-                @Composable fun ChatAction() {
-                    val chat = stringResource(R.string.course_tutor_open)
-                    FilledTonalButton(
-                        onClick = { if (session.open) session.close() else session.show() },
-                        enabled = !busy || session.open,
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.primary,
-                        ),
-                        contentPadding = if (roomy) ButtonDefaults.ContentPadding else PaddingValues(horizontal = 12.dp),
-                        modifier = Modifier.semantics { contentDescription = chat },
-                    ) {
-                        AlphaIcon(Glyph.Chat, color = LocalContentColor.current)
-                        if (roomy) Text(chat, Modifier.padding(start = 6.dp))
-                    }
-                }
-                if (roomy) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CourseBack(backLabel, busy, onBack)
-                    Title(Modifier.weight(1f))
-                    Position(Modifier)
-                    ChatAction()
-                } else Column(Modifier.padding(horizontal = 8.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        CourseBack(backLabel, busy, onBack)
-                        Title(Modifier.weight(1f))
-                    }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Position(Modifier.weight(1f))
-                        ChatAction()
-                    }
-                }
+            val bar: @Composable () -> Unit = {
+                if (pending != null) StageBar(pending.course, pending.step, pending.course.progress.completedSlides + 1, null, voice, busy, backLabel, staged, onBack, {}, {})
             }
-            HorizontalDivider()
+            if (staged) StageFrame(Modifier.fillMaxSize(), speaking = false, slide = null, bar) { pane(false) }
+            else Column(safe.imePadding()) {
+                bar()
+                pane(false)
+            }
+            return@AdaptiveShellLayout
         }
 
         @Composable fun Chat(modifier: Modifier) {
@@ -703,8 +751,13 @@ private fun CoursePlayerLayout(
         }
 
         @Composable fun Lesson(covered: Boolean = false, modifier: Modifier = Modifier.fillMaxSize()) {
-            Column(modifier) {
-                Toolbar()
+            val bar: @Composable () -> Unit = {
+                StageBar(slide.course, slide.step, slide.number, slide, voice, busy && !session.open, backLabel, staged, onBack,
+                    onLessons = { mapOpen = true }, onChat = { if (session.open) session.close() else session.show() })
+            }
+            if (staged) StageFrame(modifier, voice?.speaking == true, slide.step.slide.id, bar) { pane(mapOpen || covered) }
+            else Column(modifier) {
+                bar()
                 Box(Modifier.fillMaxWidth().weight(1f)) { pane(mapOpen || covered) }
             }
         }
@@ -735,7 +788,8 @@ private fun CoursePlayerLayout(
                 supportingPane = { if (session.open) Chat(Modifier.fillMaxSize()) else Box(Modifier.fillMaxSize()) },
                 modifier = safe.imePadding())
         } else {
-            Lesson(covered = session.open, modifier = safe.imePadding())
+            // Only a page keeps away from the edges of the window.
+            Lesson(covered = session.open, modifier = if (staged) Modifier.fillMaxSize() else safe.imePadding())
             if (session.open) {
                 val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
                 val scope = rememberCoroutineScope()
@@ -926,10 +980,12 @@ private fun SavedOutline(
     } else LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CourseProgressText(course.progress)
+                val prepared = model?.courseWork?.get(course.id)
+                if (prepared == null) CourseProgressText(course.progress)
                 Text(course.setup.goal)
                 Text(course.setup.level, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                AlphaButton(onClick = onResume, modifier = Modifier.fillMaxWidth()) { Text(stringResource(course.progress.openLabel)) }
+                if (model != null && prepared != null) CoursePreparationState(model, course, prepared, onResume)
+                else AlphaButton(onClick = onResume, modifier = Modifier.fillMaxWidth()) { Text(stringResource(course.progress.openLabel)) }
                 sourceAction()
                 TextButton(onClick = { onRefining(true) }, enabled = refinement != null && model != null) {
                     Text(stringResource(R.string.course_refinement_open))
@@ -942,7 +998,53 @@ private fun SavedOutline(
     }
 }
 
+/** The lessons of a course of the store, with no goal of a slide: those tell the story ahead of the lesson. */
+@Composable internal fun CourseLessonTitles(outline: CourseOutline) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val colors = MaterialTheme.colorScheme
+    outline.lessons.forEachIndexed { index, lesson ->
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Surface(Modifier.size(28.dp), shape = AlphaStyle.pill, color = colors.primaryContainer, contentColor = colors.primary) {
+                Box(contentAlignment = Alignment.Center) { Text("${index + 1}", style = AlphaStyle.label) }
+            }
+            Column(Modifier.weight(1f)) {
+                Text(lesson.title, style = AlphaStyle.heading.merge(RussianHyphenation))
+                if (lesson.summary.isNotEmpty()) Text(lesson.summary, style = AlphaStyle.small, color = colors.onSurfaceVariant)
+            }
+            Text(pluralStringResource(R.plurals.course_slides, lesson.slides.size, lesson.slides.size), style = AlphaStyle.small, color = colors.onSurfaceVariant)
+        }
+    }
+}
+
+/** Where the preparation of a course of the store stands, with its action. [open] plays the course. */
+@Composable internal fun CoursePreparationState(model: ShellViewModel, course: CourseSnapshot, at: CoursePrepared, open: () -> Unit) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val slides = pluralStringResource(R.plurals.course_slides, at.total, at.total)
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        val progress = course.progress
+        Text(when (at.state) {
+            CoursePrepared.State.READY -> if (progress.completedSlides > 0) stringResource(R.string.course_progress, progress.completedSlides, progress.totalSlides)
+                else stringResource(R.string.course_prepared, pluralStringResource(R.plurals.course_lesson_count, at.lessons, at.lessons), slides)
+            CoursePrepared.State.RUNNING -> stringResource(R.string.course_preparing, at.lesson, at.lessons, at.ready, at.total)
+            CoursePrepared.State.STOPPED -> stringResource(R.string.course_prepare_stopped, at.ready, at.total)
+            CoursePrepared.State.FAILED -> stringResource(R.string.course_prepare_failed, at.ready, at.total)
+        }, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = AlphaStyle.small, color = muted)
+        if (at.state != CoursePrepared.State.READY) LinearProgressIndicator({ at.ready.toFloat() / at.total }, Modifier.fillMaxWidth(), drawStopIndicator = {})
+        if (at.playable) AlphaButton(onClick = open, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(if (progress.completedSlides == 0) R.string.course_begin else progress.openLabel))
+        }
+        when (at.state) {
+            CoursePrepared.State.READY -> Unit
+            CoursePrepared.State.RUNNING -> TextButton({ model.stopCourse(course.id) }, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.agent_stop)) }
+            else -> TextButton({ model.prepareCourse(course.id) }, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.course_prepare_again)) }
+        }
+    }
+}
+
 private fun LazyListScope.courseOutlineItems(outline: CourseOutline) {
+    if (outline.stored) {
+        item(key = "lessons") { CourseLessonTitles(outline) }
+        return
+    }
     outline.lessons.forEach { lesson ->
         item(key = "lesson:${lesson.id}") {
             Text(lesson.title, Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
@@ -1202,7 +1304,6 @@ private fun CourseOutlineRefinementPanel(
 @Composable
 private fun CourseSlidePlayer(
     slide: CoursePage.Slide,
-    imageError: String?,
     sceneHost: CourseSceneHost?,
     busy: Boolean,
     sceneCovered: Boolean,
@@ -1212,46 +1313,25 @@ private fun CourseSlidePlayer(
     onText: (String) -> Unit,
     onOrder: (List<String>) -> Unit,
     onSubmit: () -> Unit,
-    nextPreparation: CourseNextPreparation?,
-    onRetryNext: () -> Unit,
-    onNext: () -> Unit,
+    onEditing: (Boolean) -> Unit,
     scroll: ScrollState,
+    onShown: () -> Unit,
+    nav: StageNav,
 ) {
+    if (sceneHost == null) LaunchedEffect(Unit) { onShown() }
     val colors = MaterialTheme.colorScheme
-    var sceneEditing by remember(sceneHost) { mutableStateOf(false) }
-    val nextBeforeDetails = sceneHost == null && slide.prompt == null &&
-        (slide.adaptationNote != null || slide.sources.isNotEmpty())
-    @Composable fun NextAction() {
-        when {
-            slide.nextRequest == null || nextPreparation is CourseNextPreparation.Ready ->
-                AlphaButton(onClick = onNext, enabled = !busy && !sceneEditing, modifier = Modifier.fillMaxWidth()) {
-                    val action = if (slide.number == slide.course.progress.totalSlides) R.string.course_finish else R.string.course_next
-                    Text(stringResource(action))
-                }
-            nextPreparation == null -> CourseNextNotice(R.string.course_next_preparing)
-            nextPreparation == CourseNextPreparation.Unavailable -> CourseNextNotice(R.string.course_next_unavailable)
-            else -> {
-                val stale = nextPreparation == CourseNextPreparation.Stale
-                CourseNextNotice(if (stale) R.string.course_next_changed else R.string.course_next_failed)
-                TextButton(onClick = onRetryNext, enabled = !busy) {
-                    Text(stringResource(if (stale) R.string.course_reload else R.string.course_generation_retry))
-                }
-            }
-        }
-    }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 960.dp).fillMaxSize().padding(vertical = 8.dp),
+    CompositionLocalProvider(LocalToolKeepsPage provides true) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 960.dp).fillMaxSize().padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val correct = slide.feedback?.correct
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 val canvasHeight = maxHeight * 0.60f
-                Column(Modifier.fillMaxWidth().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (sceneHost == null) ToolContent(ui = slide.ui, state = slide.state, enabled = false, embedded = true, event = { _, _ -> })
-                    else CourseScene(sceneHost, !busy && !sceneCovered, canvasHeight) { sceneEditing = it }
+                    else CourseScene(sceneHost, !busy && !sceneCovered, canvasHeight, onShown, onEditing = onEditing)
                     slide.imageDefinition?.generatedImages?.singleOrNull()?.let {
                         com.alpha.assistant.images.GeneratedImageView(it)
                     }
-                    imageError?.let { Text(it, color = colors.error) }
                     slide.prompt?.let {
                         Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainerLow) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1264,7 +1344,10 @@ private fun CourseSlidePlayer(
                     if (correct != null) {
                         val message = if (correct) slide.prompt?.correctFeedback else slide.prompt?.wrongHint
                         val announcement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                        Surface(shape = MaterialTheme.shapes.medium, color = if (correct) colors.secondaryContainer else colors.errorContainer) {
+                        val success = AlphaStyle.colors(isSystemInDarkTheme()).success
+                        // A wrong answer is quiet, as on the stage.
+                        Surface(shape = MaterialTheme.shapes.medium, color = if (correct) success.soft else colors.surfaceVariant,
+                            contentColor = if (correct) success.onSoft else colors.onSurfaceVariant) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(stringResource(if (correct) R.string.course_answer_correct else R.string.course_answer_wrong),
                                     if (message == null) announcement else Modifier)
@@ -1272,46 +1355,34 @@ private fun CourseSlidePlayer(
                             }
                         }
                     }
-                    if (nextBeforeDetails) NextAction()
-                    slide.adaptationNote?.let {
-                        CourseHeading(stringResource(R.string.course_adaptation))
-                        Text(it)
-                    }
-                    if (slide.sources.isNotEmpty()) {
-                        CourseHeading(stringResource(R.string.course_sources))
-                        slide.sources.forEach {
-                            Text(it.title)
-                            Text(it.url, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
                 }
             }
-            if (!nextBeforeDetails && (slide.prompt == null || correct == true)) NextAction()
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { StageBottom(nav) }
         }
-    }
+    } }
 }
 
 @Composable
 private fun CourseScene(
-    host: CourseSceneHost, enabled: Boolean, canvasHeight: Dp, onEditing: (Boolean) -> Unit,
+    host: CourseSceneHost, enabled: Boolean, canvasHeight: Dp, onShown: () -> Unit, onEditing: (Boolean) -> Unit, stage: Boolean = false,
 ) {
     var snapshot by remember(host) { mutableStateOf<ArtifactSnapshot?>(null) }
     val scope = rememberCoroutineScope()
+    val open = snapshot != null
+    LaunchedEffect(host, open) { if (open) onShown() }
     DisposableEffect(host) {
         onDispose { host.dispose() }
     }
-    NativeToolSurface(host.initial, host.spec, true, canvasHeight, host, covered = !enabled, opening = {
-        Row(Modifier.fillMaxWidth().padding(vertical = 20.dp), verticalAlignment = Alignment.CenterVertically,
+    NativeToolSurface(host.initial, host.spec, true, if (stage) drawingHeight() else canvasHeight, host, covered = !enabled, replay = stage, opening = {
+        if (stage) StageSlots("", null) else Row(Modifier.fillMaxWidth().padding(vertical = 20.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Resonance(Modifier.size(32.dp), ResonanceState.Working, ResonanceContext.Learning)
-            CourseNextNotice(R.string.res_opening_lesson)
+            Text(stringResource(R.string.res_opening_lesson), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
     }, content = {
         val accepted = snapshot ?: return@NativeToolSurface
         val record = accepted.tool
-        ToolContent(record.ui, record.state, enabled, embedded = true, courseSceneLayout = true,
-            liveInput = NativeLiveInput.automatic(host, accepted, enabled),
-            onLiveInputState = { unfinished, _ -> onEditing(unfinished) }) { action, value ->
+        fun send(action: String, value: Any?) {
             scope.launch {
                 try {
                     snapshot = host.event(JSONObject().put("type", "action").put("actionId", action)
@@ -1323,12 +1394,49 @@ private fun CourseScene(
                 }
             }
         }
+        val content: @Composable (String, String) -> Unit = { ui, state -> ToolContent(ui, state, enabled, embedded = true, courseSceneLayout = !stage,
+            background = if (stage) Color.Transparent else MaterialTheme.colorScheme.surface,
+            liveInput = NativeLiveInput.automatic(host, accepted, enabled),
+            onLiveInputState = { unfinished, _ -> onEditing(unfinished) }) { action, value -> send(action, value) } }
+        if (stage) StageScene(record.ui, record.state, enabled, press = { send(it, null) }) { content(it, record.state) } else content(record.ui, record.state)
     }) { snapshot = it }
 }
 
+/** The nearest earlier slide of the same lesson with a picture, or null. */
+private fun CoursePresentation.pictureBefore(slide: CoursePage.Slide): CoursePage.Slide? {
+    val steps = slide.course.outline.steps()
+    return (slide.number - 2 downTo 0).asSequence().takeWhile { steps[it].lessonId == slide.step.lessonId }
+        .firstNotNullOfOrNull { at -> review(slide.course.id, at)?.takeIf { it.pictured } }
+}
+
+/** The picture of [slide] alone, with no words and no controls. It takes no touch and saves nothing. */
 @Composable
-private fun CourseNextNotice(label: Int) {
-    Text(stringResource(label), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+private fun StagePicture(slide: CoursePage.Slide, controller: CourseController, covered: Boolean) {
+    val image = slide.imageDefinition?.generatedImages?.singleOrNull()
+    if (image != null) StagePrint(image)
+    else if (slide.scene == null) StageSign(slide)
+    else {
+        val host = remember(slide.course.id, slide.step.slide.id) { controller.sceneHost(slide) }
+        var snapshot by remember(host) { mutableStateOf<ArtifactSnapshot?>(null) }
+        DisposableEffect(host) { onDispose { host.dispose() } }
+        NativeToolSurface(host.initial, host.spec, true, drawingHeight(), host, covered = covered, input = false, opening = { StageWait() }, content = {
+            snapshot?.tool?.let { StageCanvas(remember(it.ui, it.state) { StageParts(JSONObject(it.ui), JSONObject(it.state)) }, it.state, true) }
+        }) { snapshot = it }
+    }
+}
+
+/** The learner can go on from this slide: it asks nothing, or its answer is right. */
+private val CoursePage.Slide.passed: Boolean get() = prompt == null || feedback?.correct == true
+
+/** A line about something that did not work, with its [action]. It reads over a picture and on a page. */
+@Composable
+private fun CourseNotice(text: String, modifier: Modifier = Modifier, action: Int? = null, onAction: () -> Unit = {}) {
+    Surface(modifier.fillMaxWidth(), shape = AlphaStyle.block, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Text(text, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, style = AlphaStyle.label)
+            if (action != null) TextButton(onClick = onAction) { Text(stringResource(action)) }
+        }
+    }
 }
 
 @Composable
@@ -1406,9 +1514,7 @@ private val CoursePage.Unavailable.generationReach: String
 @Composable
 private fun CourseGenerationPage(
     page: CoursePage.Unavailable,
-    waiting: Boolean,
     hostAvailable: Boolean,
-    onCancel: () -> Unit,
     onRetry: () -> Unit,
     onReload: () -> Unit,
 ) {
@@ -1416,7 +1522,6 @@ private fun CourseGenerationPage(
         CourseProgressText(page.course.progress)
         Text(page.step.slide.goal)
         val message = when {
-            waiting -> R.string.course_generation_waiting
             page.issue == CourseSlideIssue.INVALID ->
                 if (page.answered) R.string.course_slide_invalid_answered else R.string.course_slide_invalid
             page.generationRequest != null && !hostAvailable -> R.string.course_generation_unavailable
@@ -1427,10 +1532,6 @@ private fun CourseGenerationPage(
         }
         Text(stringResource(message), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         when {
-            waiting -> {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-                TextButton(onClick = onCancel) { Text(stringResource(R.string.course_generation_cancel)) }
-            }
             hostAvailable && page.generationRequest != null -> {
                 AlphaButton(onClick = onRetry) {
                     Text(stringResource(if (page.issue == CourseSlideIssue.INVALID) R.string.course_slide_rebuild

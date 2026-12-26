@@ -31,6 +31,7 @@ internal sealed interface CoursePage {
         val review: Boolean = false,
         /** The count of wrong answers to this slide. Each one starts the preparation of the next slide again. */
         val errors: Int = 0,
+        val narration: CourseNarration? = null,
     ) : CoursePage
 
     data class Unavailable(
@@ -299,7 +300,9 @@ internal class CoursePresentation(
         return CoursePage.Slide(course, step, number, saved.ui.toString(), saved.state.toString(), saved.exercise?.prompt,
             content.sources, content.adaptationNote, feedback, saved.scene,
             imageDefinition = saved.spec.takeIf { it.lessonImageIntent != null || it.generatedImages.isNotEmpty() },
-            errors = if (step.slide.kind.requiresAnswer) store.wrongAnswers(course.id, step.slide.id) else 0)
+            errors = if (step.slide.kind.requiresAnswer) store.wrongAnswers(course.id, step.slide.id) else 0,
+            // The voice is not worth a lost slide: a narration that does not load is silent.
+            narration = runCatching { CourseNarration.read(saved.spec, step.slide.kind) }.getOrNull())
     }
 
     private fun lastAttempt(courseId: String, step: CourseStep): CourseAnswerAttempt? =

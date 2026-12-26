@@ -152,8 +152,8 @@ private class SoundingAudio(private val inner: FakeLiveAudio, rate: Int, directo
 }
 
 /** The scripted recognizer with the Silero voice of the phone: [scripted] keeps each spoken sentence as before. */
-private class VoicedParts(private val scripted: ScriptedParts, context: android.content.Context) : com.alpha.assistant.voice.PhoneParts by scripted {
-    private val real = com.alpha.assistant.voice.ModelParts(context, voice = true)
+internal class VoicedParts(private val scripted: ScriptedParts, context: android.content.Context, ears: Boolean = true) : com.alpha.assistant.voice.PhoneParts by scripted {
+    private val real = com.alpha.assistant.voice.ModelParts(context, voice = true, ears = ears)
     override val voiceRate get() = real.voiceRate
     override fun open() { scripted.open(); real.open() }
     override fun speak(sentence: String, speaker: com.alpha.assistant.voice.SileroSpeaker, chunk: (ShortArray) -> Unit) {
@@ -167,7 +167,7 @@ private class VoicedParts(private val scripted: ScriptedParts, context: android.
  * What the speaker sounds, for the sound of the video: speech.wav with silence where nothing sounds, and speech.at with the epoch milliseconds of
  * its first sample. [play] runs on the playback worker, and the other calls run on the main thread.
  */
-private class SpeechRecord(private val directory: File, private val rate: Int) {
+internal class SpeechRecord(private val directory: File, private val rate: Int) {
     private val start = SystemClock.uptimeMillis()
     private val file = run {
         check(directory.isDirectory || directory.mkdirs())

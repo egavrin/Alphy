@@ -24,6 +24,9 @@ internal object StoreCalls {
     /** The name of a talk language in the retell instructions: the voice says only the talk language (a card text can be English). */
     val LANGUAGES = mapOf("ru" to "Russian", "en" to "English")
 
+    /** A2: the language of a short [text] that the language model cannot name: Russian for Cyrillic letters, else English, never English for Russian. */
+    fun scriptLanguage(text: String) = if (text.any { Character.UnicodeBlock.of(it) == Character.UnicodeBlock.CYRILLIC }) "ru" else "en"
+
     /** The rule of the child tellings that asks to call the telling a simple picture: a stored step is no picture of the whole, so the retell drops it. */
     private val SIMPLE_PICTURE = Regex("""Once in the telling, say that this is a simple picture[^.]*\.\s*""")
 

@@ -22,6 +22,9 @@ import com.alpha.assistant.chat.RefinementChoice
 import com.alpha.assistant.courses.CourseController
 import com.alpha.assistant.courses.CourseEntryDestination
 import com.alpha.assistant.courses.CourseEntryRequest
+import com.alpha.assistant.courses.CourseMaking
+import com.alpha.assistant.courses.CoursePreparations
+import com.alpha.assistant.courses.CoursePrepared
 import com.alpha.assistant.courses.CourseOutlineDraft
 import com.alpha.assistant.courses.CourseOutlineRefinementHost
 import com.alpha.assistant.courses.CourseOutlineService
@@ -35,8 +38,10 @@ import com.alpha.assistant.courses.CourseStore
 import com.alpha.assistant.courses.CourseStoreException
 import com.alpha.assistant.courses.CourseTutorHost
 import com.alpha.assistant.courses.CourseTutorRequest
+import com.alpha.assistant.courses.courseReply
 import com.alpha.assistant.courses.encode
 import com.alpha.assistant.courses.kind
+import com.alpha.assistant.courses.stored
 import com.alpha.assistant.surfaces.AssistContext
 import com.alpha.assistant.surfaces.AssistCapture
 import com.alpha.assistant.surfaces.AssistPageStatus
@@ -82,6 +87,7 @@ import com.alpha.assistant.store.StoreCalls
 import com.alpha.assistant.store.StoreFailure
 import com.alpha.assistant.store.StoreLog
 import com.alpha.assistant.store.CourseProgress
+import com.alpha.assistant.store.StoreCalls.scriptLanguage
 import com.alpha.assistant.store.StoreCourse
 import com.alpha.assistant.store.StorePack
 import com.alpha.assistant.store.StoreRecord
@@ -135,8 +141,12 @@ import com.alpha.assistant.voice.Listener
 import com.alpha.assistant.voice.LivePhase
 import com.alpha.assistant.voice.ModelParts
 import com.alpha.assistant.voice.PhoneParts
+import com.alpha.assistant.voice.SlideVoice
+import com.alpha.assistant.voice.SpeechSound
+import com.alpha.assistant.voice.SpeechTrack
 import com.alpha.assistant.voice.PhoneTiming
 import com.alpha.assistant.voice.PhoneVoiceEngine
+import com.alpha.assistant.voice.ElevenVoice
 import com.alpha.assistant.voice.SileroVoice
 import com.alpha.assistant.voice.silero
 import com.alpha.assistant.voice.VoiceEngine
@@ -197,10 +207,15 @@ internal typealias LiveVoiceFactory = (Application, CoroutineScope) -> VoiceEngi
 /**
  * The parts of the engine on the phone (split voice design, section 9): the audio of the voice mode, the models with or without the voice, the
  * decisions of «На телефоне», the times, and the host of the Jev and OpenAI decision calls. The app builds them from the phone; a device test
- * scripts them.
+ * scripts them. [slideParts] and [slideSound] are the voice and the speaker of the slides of a lesson, with no microphone.
  */
 internal class PhoneVoiceSetup(val audio: () -> LiveAudio, val parts: (voice: Boolean) -> PhoneParts, val decisions: DecisionSource,
-    val timing: PhoneTiming = PhoneTiming(), val decisionEndpoints: Endpoints = Endpoints.PRODUCTION)
+    val timing: PhoneTiming = PhoneTiming(), val decisionEndpoints: Endpoints = Endpoints.PRODUCTION,
+    val slideParts: () -> PhoneParts = { parts(true) }, val slideSound: () -> SpeechSound = { SpeechTrack(SileroVoice.SAMPLE_RATE) },
+    val slideSpeech: ElevenVoice = SLIDE_SPEECH)
+
+/** A whole narration takes longer than one sentence of the voice mode. */
+internal val SLIDE_SPEECH by lazy { ElevenVoice(readSeconds = 60) }
 
 /** One socket client for every voice mode of the process. It is built at the first connect. */
 private val okHttpLive by lazy { OkHttpLiveTransport() }
@@ -211,7 +226,6 @@ private const val IDEAS_MS = 15_000L
 /** A5: the longest wait of the routing call for the pack of the Content Store, from the start of its request. A later pack lists nothing. */
 private const val PACK_WAIT_MS = 1_500L
 /** The largest age of a course request of the store. */
-private const val COURSE_AGE_MAX = 10
 /** The lesson of the trail waits this long for the voice mode to listen (knowledge map plan, R11). */
 private const val LESSON_START_MS = 20_000L
 /** After the done line of a lesson of the trail, the voice mode waits this long for its speech to start, and then for it to end (R12). */
@@ -290,7 +304,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     private val phoneSetup = phoneVoice ?: PhoneVoiceSetup({ AndroidLiveAudio(application, SileroVoice.SAMPLE_RATE) },
         { withVoice -> ModelParts(application, withVoice, ::elevenChoice) },
         // The local decision model of the assets; with no readable model.json, «На телефоне» gives no decisions.
-        ModelSpec.read(application)?.let { spec -> PhoneDecisions(LocalDecisions(application, spec)) } ?: DecisionSource { null })
+        ModelSpec.read(application)?.let { spec -> PhoneDecisions(LocalDecisions(application, spec)) } ?: DecisionSource { null },
+        slideParts = { ModelParts(application, voice = true, ears = false) })
+    /** The narration of the slides of a lesson: the sound that the preparation made with ElevenLabs, or the voice on the phone. */
+    internal val slideVoice = SlideVoice(phoneSetup.slideParts, phoneSetup.slideSound) { voice.settings.liveVoice.silero }
     /**
      * «Модель решений» (Alpha 53): one source answers every question of a phrase. Jev gets only the Typesafe key and OpenAI only the OpenAI
      * account, so a failed call never falls to the other cloud or to the phone.
@@ -521,9 +538,6 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         return found.copy(entries = kept)
     }
 
-    /** A2: the language of a short [text] that the language model cannot name: Russian for Cyrillic letters, else English, never English for Russian. */
-    private fun scriptLanguage(text: String) = if (text.any { Character.UnicodeBlock.of(it) == Character.UnicodeBlock.CYRILLIC }) "ru" else "en"
-
     /** The text of the file of the entry [id], or null. */
     private fun fileOf(base: ContentBase, id: String): String? = base.filePath(id)?.let(base::open)?.use { it.readBytes().decodeToString() }
 
@@ -745,12 +759,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     private val storeTitles = HashMap<String, String>()
 
     /** The Content Store client of the address of «Адрес хранилища», or null for an empty or refused address (A1, A2). */
-    private fun storeClient(): ContentStoreClient? {
-        val base = StoreAddress.base(voice.settings.storeAddress) ?: return null
-        storeClientOf?.takeIf { it.first == base }?.let { return it.second }
-        return ContentStoreClient(base, File(getApplication<Application>().cacheDir, "store-files")).also { storeClientOf = base to it }
-    }
-    private var storeClientOf: Pair<String, ContentStoreClient>? = null
+    internal val courseMaking by lazy { CourseMaking(getApplication(), provider, { keys.cloudKey(getApplication()) }, voice.settings, ::elevenChoice, phoneSetup.slideSpeech) }
+    /** The sounds that the preparation of a course made. */
+    internal val courseSounds by lazy { com.alpha.assistant.courses.CourseSounds(getApplication(), courseStore.databaseName) }
+    private fun storeClient(): ContentStoreClient? = courseMaking.client()
 
     /** The client of the store for the trail: its pictures come by file hash (knowledge map plan, job 1). Null with no store address. */
     internal fun mapClient(): ContentStoreClient? = storeClient()
@@ -761,7 +773,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
      */
     internal val world = MapState(MyMap(mapDir()), ::storeClient, ::listenerAge, viewModelScope)
     private fun mapDir() = File(getApplication<Application>().filesDir, "${store.databaseName}-my-map")
-    private fun listenerAge() = when (voice.settings.listener) { Listener.CHILD_4_6 -> 5; Listener.CHILD_7_10, Listener.ADULT -> 8; Listener.TEEN -> 13 }
+    private fun listenerAge() = CourseMaking.age(voice.settings.listener)
 
     /** The progress of the courses of the store, and the courses that the store gave in this app run, by their id. */
     internal val courseProgress = CourseProgress(mapDir())
@@ -778,7 +790,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     private suspend fun makeLesson(request: Active, question: String, theme: String, key: String): Pair<LessonMaker.Result, SavedLessons.Lesson?> {
         val client = storeClient() ?: return LessonMaker.Failed(listOf("no store")) to null
         val language = scriptLanguage(question)
-        val age = listenerAge().coerceAtMost(COURSE_AGE_MAX)
+        val age = listenerAge().coerceAtMost(CourseMaking.AGE_MAX)
         val ages = voice.settings.listener.ages
         val instructions = LessonMaker.instructions(language, ages)
         val maker = LessonMaker({ turns -> StoreCalls.ask(provider, key, CloudRequest(turns, search = false, systemInstructions = instructions, jsonObject = true,
@@ -910,11 +922,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         }
     }
 
-    /** The course request of the theme in [question] beside its pack request. The store has courses for the ages up to [COURSE_AGE_MAX]. */
+    /** The course request of the theme in [question] beside its pack request. The store has courses for the ages up to [CourseMaking.AGE_MAX]. */
     private fun startCourse(request: Active, question: String) {
         val client = storeClient() ?: return
         request.course = viewModelScope.async(Dispatchers.IO) {
-            client.course(scriptLanguage(question), listenerAge().coerceAtMost(COURSE_AGE_MAX), q = question)
+            client.course(scriptLanguage(question), listenerAge().coerceAtMost(CourseMaking.AGE_MAX), q = question)
         }
     }
 
@@ -1407,7 +1419,29 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         application,
         if (store.databaseName == "alpha.db") "alpha-courses.db" else "${store.databaseName}-courses.db",
     )
-    internal val courseController = CourseController(courseStore, ToolGenerationService(provider, SandboxClient(application)))
+    /** The Content Store as the source of the courses. With no store address it reads nothing. */
+    internal val courseMaterial get() = courseMaking.material
+    internal val courseController = courseMaking.controller(courseStore)
+    /** The preparation of each course of the store. */
+    internal var courseWork by mutableStateOf(emptyMap<String, CoursePrepared>()); private set
+    init {
+        CoursePreparations.host(application, courseStore.databaseName, courseMaking)
+        viewModelScope.launch {
+            CoursePreparations.changes.collect {
+                val read = withContext(Dispatchers.IO) {
+                    runCatching {
+                        courseStore.courses().mapNotNull { course ->
+                            CoursePreparations.status(application, courseStore.databaseName, courseStore, course)?.let { course.id to it }
+                        }.toMap()
+                    }.getOrNull()
+                }
+                if (read != null) courseWork = read
+            }
+        }
+    }
+    internal fun playCourse(id: String) = openCourse(id, inChat = false)
+    internal fun prepareCourse(id: String) { viewModelScope.launch(Dispatchers.IO) { CoursePreparations.start(getApplication(), courseStore.databaseName, id) } }
+    internal fun stopCourse(id: String) { viewModelScope.launch(Dispatchers.IO) { CoursePreparations.stop(getApplication(), courseStore.databaseName, id) } }
     private val courseRequests = mutableMapOf<CloudSession, () -> Unit>()
     internal val courseGeneration = CourseSlideGenerationHost { request ->
         courseRequest { key, session ->
@@ -1446,11 +1480,11 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     internal val courseTutor = CourseTutorHost { request ->
         courseRequest { key, session -> tutorAnswer(request, key, session) }
     }
-    private val courseOutlines = CourseOutlineService(courseStore) { request ->
+    private val courseOutlines = CourseOutlineService(courseStore, courseMaterial, { voice.settings.listener.ages }) { request ->
         courseRequest { key, session ->
             val call = CloudRequest(listOf(CloudTurn("user", request.prompt, courseImages(request.attachments))),
                 search = false, jsonObject = true)
-            completeCourseResponse(call, key, session, request.maxResponseBytes).also {
+            provider.courseReply(call, key, session, request.maxResponseBytes).also {
                 check(it.toByteArray(Charsets.UTF_8).size <= request.maxResponseBytes)
             }
         }
@@ -1459,7 +1493,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         propose = { courseId, expectedRevision, instruction ->
             withContext(Dispatchers.IO) { courseOutlines.proposeRefinement(courseId, expectedRevision, instruction) }
         },
-        apply = { refinement -> withContext(Dispatchers.IO) { courseOutlines.apply(refinement) } },
+        apply = { refinement -> withContext(Dispatchers.IO) { courseOutlines.apply(refinement) }.also { if (it.outline.stored) prepareCourse(it.id) } },
     )
     internal var courseSetup by mutableStateOf<ShellCourseSetup?>(null); private set
     internal var courseEntry by mutableStateOf<ShellCourseEntry?>(null); private set
@@ -1555,7 +1589,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
                     closeComposer(setup.composer)
                     courseSetup = null
                     if (origin != null) chatCourses = listOf(saved) + chatCourses
-                    openCourse(saved.id, inChat = origin != null)
+                    // A course of the store opens when it is ready. The card in the chat shows how far it is.
+                    if (saved.outline.stored) prepareCourse(saved.id) else openCourse(saved.id, inChat = origin != null)
                 }
             } catch (cancel: CancellationException) {
                 throw cancel
@@ -1697,35 +1732,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         val images = courseImages(request.attachments)
         currentCoroutineContext().ensureActive()
         session.check()
-        val reply = completeCourseResponse(CloudRequest(listOf(CloudTurn("user", input, images)), search = false,
+        val reply = provider.courseReply(CloudRequest(listOf(CloudTurn("user", input, images)), search = false,
             systemInstructions = COURSE_TUTOR_INSTRUCTIONS), key, session, COURSE_TUTOR_REPLY_LIMIT)
         requireCurrent()
         return reply
-    }
-
-    private suspend fun completeCourseResponse(request: CloudRequest, key: String, session: CloudSession, limit: Int): String {
-        var length = 0
-        var completed: String? = null
-        currentCoroutineContext().ensureActive()
-        session.check()
-        provider.respond(key, request, session) { event ->
-            currentCoroutineContext().ensureActive()
-            session.check()
-            when (event) {
-                is CloudEvent.Text -> {
-                    check(event.value.length <= limit - length)
-                    length += event.value.length
-                }
-                is CloudEvent.RoundComplete -> {
-                    check(!event.hasToolCalls && completed == null && event.text.length <= limit)
-                    completed = event.text.trim().takeIf { it.isNotEmpty() } ?: error("Empty course reply.")
-                }
-                else -> error("Unexpected course response.")
-            }
-        }
-        currentCoroutineContext().ensureActive()
-        session.check()
-        return checkNotNull(completed) { "The course reply did not complete." }
     }
 
     private fun tutorContext(request: CourseTutorRequest): String {
@@ -2222,8 +2232,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     private fun elevenVoiceInUse() = com.alpha.assistant.voice.ElevenVoice.teacher(voice.settings.liveVoice.male)
     /** The ElevenLabs voice of the next voice mode: only with «ElevenLabs» chosen and a saved key. Else the Silero voice. */
     private fun elevenChoice(): com.alpha.assistant.voice.ElevenChoice? =
-        if (voice.settings.phoneVoice != com.alpha.assistant.voice.PhoneVoice.ELEVENLABS) null
-        else elevenKeys.serviceKey()?.let { com.alpha.assistant.voice.ElevenChoice(it, elevenVoiceInUse().id) }
+        com.alpha.assistant.voice.elevenChoice(voice.settings, elevenKeys)
     /** «Прослушать» with ElevenLabs in use: [text] in the teacher voice of «Голос ассистента». False for no key or a failed call. */
     internal suspend fun playElevenSample(text: String): Boolean {
         val key = withContext(Dispatchers.IO) { elevenKeys.serviceKey() } ?: return false
@@ -4176,6 +4185,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         voice.close()
         liveVoice.stop()
         appKeyWord.stop()
+        slideVoice.leave()
         tools.close()
         writes.close()
         synchronized(unpublishedSceneAssets) { releaseSceneAssetWrites(unpublishedSceneAssets.toList()) }

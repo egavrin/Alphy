@@ -72,15 +72,15 @@ class CoursePlayerGenerationUiWorkflowTest {
         withPlayer(runtime, prefetch = true) { store, saved ->
             openPlayer()
             robot.waitFor(generatedText)
-            waitFor(R.string.course_next_preparing)
+            waitForNext(false)
             robot.waitUntil { runtime.preparations.size == 1 }
-            assertNull(robot.find(robot.text(R.string.course_next)))
+            assertFalse(next()!!.isEnabled)
             assertSavedWork(store, saved)
             assertNull(store.slide(saved.id, "future"))
             robot.diagnostics.capture("next-preparing-on-current-slide")
 
             release.complete(Unit)
-            waitFor(R.string.course_next)
+            waitForNext(true)
             robot.waitFor(generatedText)
             assertNull(store.slide(saved.id, "future"))
             SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
@@ -111,33 +111,26 @@ class CoursePlayerGenerationUiWorkflowTest {
         }
     }
 
-    @Test fun topBarHoldsThePositionsAndTheSlideStartsRightBelowIt() {
+    @Test fun topBarHoldsThePositionsAndTheSlideIsBelowIt() {
         withPlayer(Runtime {}) { _, _ ->
             openPlayer()
             val content = robot.bounds(generatedText)
-            val back = robot.bounds(robot.text(R.string.course_back_to_outline))
+            val back = robot.assertTarget(robot.text(R.string.course_back_to_outline))
             val slide = robot.bounds(robot.text(R.string.course_slide_position, 2, 3))
-            val lesson = robot.assertTarget(robot.text(R.string.course_lesson_position, 1, 1))
+            val lesson = robot.bounds(robot.text(R.string.course_lesson_position, 1, 1))
             robot.diagnostics.capture("compact-top-bar")
-            // The title has the first row of the bar, and both positions share the second row.
-            assertTrue("The slide position must be right below the title: $slide / $back", slide.top >= back.bottom && slide.bottom <= lesson.bottom)
-            assertTrue("The lesson position must be right below the title: $lesson / $back", lesson.top - back.bottom in 0..1)
-            val gap = (content.top - lesson.bottom) / InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
-            assertTrue("The slide must start right below the top bar, but the gap is $gap dp", gap <= 24f)
+            // The line of the slides is at the top edge, and the lesson stands beside the back arrow below it.
+            assertTrue("$slide / $back", slide.bottom <= back.top)
+            assertTrue("$lesson / $back", lesson.left >= back.right && lesson.centerY() in back.top..back.bottom)
+            assertTrue("$content / $back", content.top >= back.bottom)
         }
     }
 
-    @Test fun theLessonHeaderShowsTheWholeTitleAndFullTargets() = withPlayer(Runtime {}) { _, _ ->
+    @Test fun theLessonHeaderHasFullTargets() = withPlayer(Runtime {}) { _, _ ->
         openPlayer()
         robot.waitFor(generatedText)
-        val back = robot.assertTarget(robot.text(R.string.course_back_to_outline))
-        robot.assertTarget(robot.text(R.string.course_slide_previous))
-        robot.assertTarget(robot.text(R.string.course_lesson_position, 1, 1))
-        robot.assertTarget(robot.text(R.string.course_tutor_open))
-        val title = robot.bounds("Compare fractions")
-        assertTrue("The title stands beside the back arrow: $title / $back", title.top < back.bottom && title.bottom > back.top)
-        assertTrue("The title has the width of the window: $title",
-            title.width() > InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.widthPixels * 0.6f)
+        for (id in listOf(R.string.course_back_to_outline, R.string.course_slide_previous, R.string.course_sources, R.string.course_lessons, R.string.course_tutor_open))
+            robot.assertTarget(robot.text(id))
     }
 
     @Test fun backAndForwardReviewEarlierSlidesWithoutNewWork() {
@@ -146,7 +139,7 @@ class CoursePlayerGenerationUiWorkflowTest {
             val previous = robot.text(R.string.course_slide_previous)
             openPlayer()
             robot.waitFor(generatedText)
-            waitFor(R.string.course_next)
+            waitForNext(true)
             val reached = checkNotNull(store.course(saved.id))
 
             click(R.string.course_slide_previous)
@@ -162,7 +155,7 @@ class CoursePlayerGenerationUiWorkflowTest {
             robot.waitFor(robot.text(R.string.course_slide_position, 2, 3))
 
             // The lesson list opens the first slide of a reached lesson.
-            robot.click(robot.text(R.string.course_lesson_position, 1, 1))
+            click(R.string.course_lessons)
             robot.click("1. Compare fractions")
             robot.waitFor("Saved practice")
             click(R.string.course_next)
@@ -189,7 +182,7 @@ class CoursePlayerGenerationUiWorkflowTest {
         }
         withPlayer(runtime, prefetch = true) { store, saved ->
             openPlayer()
-            waitFor(R.string.course_next_preparing)
+            waitForNext(false)
             robot.waitUntil { runtime.prompts.size == 2 }
             robot.back()
             waitFor(R.string.course_outline)
@@ -198,7 +191,7 @@ class CoursePlayerGenerationUiWorkflowTest {
             assertNull(store.slide(saved.id, "future"))
 
             click(R.string.course_resume)
-            waitFor(R.string.course_next)
+            waitForNext(true)
             assertEquals(2, runtime.preparations.size)
             assertEquals(1, runtime.requests.size)
             click(R.string.course_next)
@@ -216,14 +209,14 @@ class CoursePlayerGenerationUiWorkflowTest {
             robot.waitUntil { runtime.prompts.size == 1 }
             assertEquals(1, runtime.preparations.size)
             assertFalse(runtime.prompts.single().contains("\"correct\""))
-            assertNull(robot.find(robot.text(R.string.course_next)))
+            assertFalse(next()!!.isEnabled)
             assertNull(robot.find(robot.text(R.string.course_next_preparing)))
 
             robot.click("Half")
             waitFor(R.string.course_answer_correct)
-            waitFor(R.string.course_next_preparing)
+            waitForNext(false)
             release.complete(Unit)
-            waitFor(R.string.course_next)
+            waitForNext(true)
             assertEquals(1, runtime.preparations.size)
             assertEquals(1, runtime.prompts.size)
             assertNull(store.slide(saved.id, "explanation"))
@@ -259,7 +252,7 @@ class CoursePlayerGenerationUiWorkflowTest {
 
             robot.click("Half")
             waitFor(R.string.course_answer_correct)
-            waitFor(R.string.course_next)
+            waitForNext(true)
             assertEquals(2, runtime.preparations.size)
             click(R.string.course_next)
             robot.waitFor(generatedText)
@@ -280,7 +273,7 @@ class CoursePlayerGenerationUiWorkflowTest {
 
             robot.click("Half")
             waitFor(R.string.course_answer_correct)
-            waitFor(R.string.course_next)
+            waitForNext(true)
             assertNull(robot.find(robot.text(R.string.course_next_failed)))
             assertEquals(2, runtime.preparations.size)
             click(R.string.course_next)
@@ -314,7 +307,7 @@ class CoursePlayerGenerationUiWorkflowTest {
             robot.reveal(robot.text(R.string.course_check))
             click(R.string.course_check)
             robot.reveal(robot.text(R.string.course_answer_correct))
-            waitFor(R.string.course_next_preparing)
+            waitForNext(false)
             val progress = checkNotNull(store.course(saved.id)).progress
             assertEquals("explanation", progress.currentSlideId)
             release.complete(Unit)
@@ -366,11 +359,11 @@ class CoursePlayerGenerationUiWorkflowTest {
             robot.click("Half")
             val feedback = robot.waitFor(robot.text(R.string.course_answer_correct))
             assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE, feedback.liveRegion)
-            waitFor(R.string.course_next_preparing)
+            waitForNext(false)
             val committed = checkNotNull(store.course(saved.id))
             assertEquals("explanation", committed.progress.currentSlideId)
             assertEquals(1, committed.progress.completedSlides)
-            assertNull(robot.find(robot.text(R.string.course_next)))
+            assertFalse(next()!!.isEnabled)
             assertTrue(option.refresh())
             assertFalse(option.isEnabled)
             assertFalse(option.performAction(AccessibilityNodeInfo.ACTION_CLICK))
@@ -382,12 +375,12 @@ class CoursePlayerGenerationUiWorkflowTest {
             waitFor(R.string.course_answer_correct)
             assertNull(store.slide(saved.id, "explanation"))
             click(R.string.course_generation_retry)
-            waitFor(R.string.course_next_preparing)
+            waitForNext(false)
             waitFor(R.string.course_answer_correct)
             assertEquals(committed, store.course(saved.id))
 
             retry.complete(Unit)
-            waitFor(R.string.course_next)
+            waitForNext(true)
             waitFor(R.string.course_answer_correct)
             click(R.string.course_next)
             robot.waitFor(generatedText)
@@ -413,13 +406,13 @@ class CoursePlayerGenerationUiWorkflowTest {
             assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE, robot.waitFor(hint).liveRegion)
             assertNull(robot.find(explanation))
             assertEquals(saved.progress, store.course(saved.id)?.progress)
-            assertNull(robot.find(robot.text(R.string.course_next)))
+            assertFalse(next()!!.isEnabled)
 
             robot.click("Half")
             waitFor(R.string.course_answer_correct)
             assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE, robot.waitFor(explanation).liveRegion)
             assertNull(robot.find(hint))
-            waitFor(R.string.course_next)
+            waitForNext(true)
             robot.waitFor(practice)
             assertEquals(listOf(false, true), store.answers(saved.id).map { it.correct })
             robot.diagnostics.capture("choice-explanation-before-next")
@@ -436,10 +429,11 @@ class CoursePlayerGenerationUiWorkflowTest {
             click(R.string.course_open)
             val question = robot.bounds("Name the part.")
             val firstChoice = robot.bounds("Whole")
-            val source = robot.bounds("Fixture practice source")
             robot.diagnostics.capture("initial-choice-and-source")
             assertTrue("The question must appear above the first choice", question.bottom <= firstChoice.top)
-            assertTrue("The first choice must appear before the source", firstChoice.bottom <= source.top)
+            assertNull(robot.find("Fixture practice source"))
+            click(R.string.course_sources)
+            robot.waitFor("Fixture practice source")
         }
     }
 
@@ -447,7 +441,7 @@ class CoursePlayerGenerationUiWorkflowTest {
         val runtime = Runtime {}
         withPlayer(runtime, prefetch = true) { store, saved ->
             openPlayer()
-            waitFor(R.string.course_next)
+            waitForNext(true)
             val current = checkNotNull(store.course(saved.id))
             val lesson = current.outline.lessons.single()
             val replacement = CourseSlidePlan("replacement", CourseSlideKind.SUMMARY, "Review the revised topic")
@@ -634,7 +628,13 @@ class CoursePlayerGenerationUiWorkflowTest {
         withPlayer(runtime, search = { listOf(Source("Fixture source", "https://example.org/fractions")) }) { store, saved ->
             requestSources()
             robot.waitFor(generatedText)
+            click(R.string.course_sources)
             robot.waitFor("Fixture source")
+            robot.back()
+            robot.waitGone("Fixture source")
+            robot.waitFor(generatedText)
+            // The window of the sheet leaves after its text, and until then it takes the back press.
+            robot.awaitFrames(10)
             assertEquals(listOf(CourseSlideGenerationRequest(saved.id, saved.revision, "explanation") to sourceQuery),
                 runtime.sourceRequests)
             assertTrue(runtime.requests.isEmpty())
@@ -734,6 +734,12 @@ class CoursePlayerGenerationUiWorkflowTest {
     }
 
     private fun click(id: Int) = robot.click(robot.text(id))
+    /** Next always has its place. It is off until the next slide is ready. */
+    private fun waitForNext(ready: Boolean) = robot.waitUntil { next()?.isEnabled == ready }
+
+    /** The button itself: its description is a node of its own, which is never off. */
+    private fun next() = generateSequence(robot.find(robot.text(R.string.course_next))) { it.parent }.firstOrNull { it.className == "android.widget.Button" || it.isClickable }
+
     private fun waitFor(id: Int) = robot.waitFor(robot.text(id))
 
     private fun assertSavedWork(store: CourseStore, original: CourseSnapshot) {

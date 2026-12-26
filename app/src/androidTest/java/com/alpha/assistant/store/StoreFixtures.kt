@@ -46,7 +46,8 @@ internal object StoreFixtures {
         mapOf("arch.png" to picture(ARCH_COLOR), "big.png" to picture(BIG_COLOR, width = 1600, height = 1200), "side.png" to picture(Color.rgb(90, 140, 200)),
             "cable.png" to picture(Color.rgb(60, 160, 90)), "stone.webp" to picture(Color.GRAY, Bitmap.CompressFormat.WEBP_LOSSLESS),
             "scene.js" to SCENE.toByteArray(), "deck.json" to """{"span":12,"load":3}""".toByteArray()) +
-            VECTORS.associateWith { name -> InstrumentationRegistry.getInstrumentation().context.assets.open("store/$name").use { it.readBytes() } }
+            VECTORS.associateWith { name -> InstrumentationRegistry.getInstrumentation().context.assets.open("store/$name").use { it.readBytes() } } +
+            (LARGE_VECTOR to ("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 800 600\">" + "<circle cx=\"4\" cy=\"4\" r=\"2\"/>".repeat(3_000) + "</svg>").toByteArray())
     }
 
     fun hash(name: String) = ContentStoreClient.sha256(checkNotNull(files[name]))
@@ -191,23 +192,31 @@ internal object StoreFixtures {
         return JSONObject().put("query", query).put("miss", miss).put("results", JSONArray(results)).toString()
     }
 
-    /** The answer of `POST /api/contents` for the subjects [ids] of the bridges, from the same steps, cards, and views as [byIds]. */
-    fun contents(ids: List<String>): String {
-        val root = JSONObject(byIds(ids))
+    /**
+     * The answer of `POST /api/contents` for [ids] of the bridges, from the same steps, cards, and views as [byIds]. As in the store, an id
+     * `SUBJECT#STEP` gives its subject with only the named steps and their cards. [needs] has the subjects that a subject needs, [related] those beside it, and [ages] its age.
+     * [shown] has the name of the file in [files] of a view by its id. Another view has a file that the store does not give.
+     */
+    fun contents(ids: List<String>, needs: Map<String, List<String>> = emptyMap(), ages: Map<String, Int> = emptyMap(), shown: Map<String, String> = emptyMap(),
+        related: Map<String, List<String>> = emptyMap(), mistakes: Map<String, String> = emptyMap()): String {
+        val named = ids.filter { '#' in it }
+        val root = JSONObject(byIds(ids.map { it.substringBefore('#') }.distinct()))
+        fun kept(subject: String, step: JSONObject) = named.none { it.startsWith("$subject#") } || "$subject#${step.getString("id")}" in named
         fun items(name: String) = root.getJSONArray(name).let { list -> (0 until list.length()).map(list::getJSONObject) }
         return JSONObject().put("subjects", JSONArray(items("subjects").map { subject ->
             val id = subject.getString("id")
-            JSONObject().put("id", id).put("title", subject.getString("title")).put("line", subject.getString("line")).put("topic", "eng.bridges").put("age", 5)
-                .put("steps", JSONArray(subject.getJSONArray("steps").let { list -> (0 until list.length()).map(list::getJSONObject) }.map { step ->
+            JSONObject().put("id", id).put("title", subject.getString("title")).put("line", subject.getString("line")).put("topic", "eng.bridges").put("age", ages[id] ?: 5)
+                .put("steps", JSONArray(subject.getJSONArray("steps").let { list -> (0 until list.length()).map(list::getJSONObject) }.filter { kept(id, it) }.map { step ->
                     JSONObject().put("id", step.getString("id")).put("idea", step.getString("idea")).put("text", step.getString("text")).put("cards", step.getJSONArray("cards"))
                         .put("show", step.get("show")) }))
-                .put("must", JSONArray()).put("telling", JSONObject.NULL).put("mistakes", JSONArray())
+                .put("must", JSONArray()).put("telling", JSONObject.NULL)
+                .put("mistakes", JSONArray(listOfNotNull(mistakes[id]).map { JSONObject().put("mistake", it).put("do", "Скажи, как есть.") }))
                 .put("cards", JSONArray(items("cards").filter { it.getString("subject") == id }.map { card -> JSONObject().put("id", card.getString("id"))
                     .put("text", card.getString("text")).put("quote", "q").put("source", card.getJSONObject("source").put("licence", "CC BY")) }))
                 .put("views", JSONArray(items("views").filter { it.getString("subject") == id }.map { view -> JSONObject().put("id", view.getString("id"))
                     .put("viewKind", "picture").put("line", view.getJSONObject("line").getString("ru")).put("animated", false)
-                    .put("file", JSONObject().put("name", "a.png").put("hash", "h")) }))
-                .put("needs", JSONArray()).put("related", JSONArray())
+                    .put("file", shown[view.getString("id")]?.let(::file) ?: JSONObject().put("name", "a.png").put("hash", "h")) }))
+                .put("needs", JSONArray(needs[id].orEmpty())).put("related", JSONArray(related[id].orEmpty()))
         })).toString()
     }
 
@@ -239,6 +248,8 @@ internal object StoreFixtures {
 
     /** The animated SVG pictures of the test assets (store/): seven scenes of 3 s in a loop of 21 s, and a timer with a loop of 12 s. */
     val VECTORS = listOf("steps.svg", "timer.svg")
+    /** An SVG picture that is too long for the prompt of a slide. */
+    const val LARGE_VECTOR = "large.svg"
 
     /** The pack of the arch alone, whose first picture is the SVG picture [name] of [VECTORS]. */
     fun vector(name: String): String = JSONObject(only(ARCH)).also { root ->

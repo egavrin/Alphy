@@ -127,6 +127,8 @@ data class CloudRequest(
      * measured at that level (docs/superpowers/specs/2026-11-30-svg-pictures-design.md, S9). The data family keeps the low level.
      */
     val noReasoning: Boolean = false,
+    /** One of the few calls that need the best judgement, such as the last reading of a whole course: the last model of the list of the provider, with reasoning. */
+    val careful: Boolean = false,
     internal val expandedWriterOutput: Boolean = false,
     internal val capabilityDiscovery: (() -> JSONObject)? = null,
 )
@@ -377,7 +379,7 @@ class CloudChatProvider internal constructor(
     private fun account(key: String): AiAccount = accounts()?.takeIf { it.key == key }
         ?: throw CloudFailure("stale_account", "Ключ ИИ изменился во время запроса. Повторите запрос.")
 
-    private fun wire(key: String): ChatWire = when (val provider = account(key).provider) {
+    private fun wire(key: String, chatModel: (AiProvider) -> String = this.chatModel): ChatWire = when (val provider = account(key).provider) {
         AiProvider.OPENAI -> OpenAiResponsesWire(endpoints.checked(provider), chatModel(provider), http, recordEmptyCompletion)
         AiProvider.OPENROUTER, AiProvider.DEEPSEEK ->
             OpenAiCompatibleWire(provider, endpoints.checked(provider), chatModel(provider), http, recordEmptyCompletion)
@@ -394,7 +396,7 @@ class CloudChatProvider internal constructor(
     }
     override suspend fun respond(key: String, request: CloudRequest, session: CloudSession, emit: suspend (CloudEvent) -> Unit) {
         val account = account(key)
-        val wire = wire(key)
+        val wire = if (request.careful) wire(key) { it.profile.chatModels.last() } else wire(key)
         val priorCheck = session.beforeHttp
         val review = request.decisionContext?.reviewedMemory
         val context = request.decisionContext
@@ -472,7 +474,7 @@ class CloudChatProvider internal constructor(
         val callIds = mutableSetOf<String>()
         repeat(3) { round ->
             // A change call reasons as little as a plan call, so a change is as fast as a new plan.
-            val think = request.generationStage == CloudGenerationStage.AGENT
+            val think = request.generationStage == CloudGenerationStage.AGENT || request.careful
             // A call with the mark noReasoning asks for no reasoning at all. A wire with no such level reads only the type.
             val body = JSONObject().put("messages", messages).put("stream", true)
                 .put("thinking", JSONObject().put("type", if (think) "enabled" else "disabled").apply { if (request.noReasoning) put("effort", "none") })

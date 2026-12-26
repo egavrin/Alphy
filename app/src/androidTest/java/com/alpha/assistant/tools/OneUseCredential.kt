@@ -24,6 +24,10 @@ internal object OneUseCredential {
     fun receiveTypesafe(runId: String,timeoutMs: Int=30000,onReady: () -> Unit): String =
         envelope("compose-credential-$runId-typesafe",runId,timeoutMs,onReady) {serviceKey(it,"typesafe")}
 
+    /** The ElevenLabs key of a live check: `eleven\n<key>` on its own one-use socket. The host sends «-» when it has none, and this gives null. */
+    fun receiveEleven(runId: String,timeoutMs: Int=30000,onReady: () -> Unit): String? =
+        envelope("compose-credential-$runId-eleven",runId,timeoutMs,onReady) {serviceKey(it,"eleven")}.takeIf {it!="-"}
+
     private fun <T> envelope(name: String,runId: String,timeoutMs: Int,onReady: () -> Unit,parse: (ByteArray) -> T): T {
         require(runId.matches(Regex("[A-Za-z0-9-]{1,80}")))
         val server=LocalServerSocket(name)
@@ -87,9 +91,9 @@ internal fun AiAccount.liveChatModel(requested: String?=InstrumentationRegistry.
  * records `skipped` and skips before any provider call. [run] gets the account and the [model] that it uses, and returns the result.
  */
 /** [exa]: a check that searches the web gets the Exa key after the account (phase exaReady of run.py live-check), and stores it. */
-/** [typesafe]: a check of the voice engine on the phone gets the Typesafe key after the account and the Exa key (phase typesafeReady). */
+/** [typesafe]: a check of the voice engine on the phone gets the Typesafe key after the account and the Exa key (phase typesafeReady). [eleven]: a check of the voice of the cloud gets the ElevenLabs key, or null (phase elevenReady). */
 internal fun liveCheck(test: String, missing: (AiAccount) -> String?, model: (AiAccount) -> String?, exa: ((String) -> Unit)? = null,
-    typesafe: ((String) -> Unit)? = null, run: (AiAccount, String?) -> String) {
+    typesafe: ((String) -> Unit)? = null, eleven: ((String?) -> Unit)? = null, run: (AiAccount, String?) -> String) {
     val runId = InstrumentationRegistry.getArguments().getString("liveRunId")
     assumeTrue("Only run.py live-check starts this paid check.", runId != null)
     require(runId!!.matches(Regex("live-[a-f0-9]{12}")))
@@ -107,6 +111,7 @@ internal fun liveCheck(test: String, missing: (AiAccount) -> String?, model: (Ai
     assumeTrue(reason, reason == null)
     exa?.invoke(OneUseCredential.receiveExa(runId) { save("exaReady") })
     typesafe?.invoke(OneUseCredential.receiveTypesafe(runId) { save("typesafeReady") })
+    eleven?.invoke(OneUseCredential.receiveEleven(runId) { save("elevenReady") })
     try {
         val chosen = model(account)
         report.put("model", chosen ?: JSONObject.NULL)

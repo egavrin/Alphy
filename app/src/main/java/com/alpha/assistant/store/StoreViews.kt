@@ -34,17 +34,8 @@ internal object StoreViews {
 
     private suspend fun picture(view: StorePack.View, subject: StorePack.Subject?, language: String, file: File,
         import: suspend (ByteArray, String, String) -> ThreeSceneAssetRef): ToolSpec {
-        val mime = checkNotNull(PICTURES[view.files.single().name.substringAfterLast('.').lowercase()]) { "The picture format is not shown" }
-        val bytes = file.readBytes()
-        // An SVG picture, static or animated, has the size of its viewBox, and the image node draws it in the picture view with no script.
-        val (width, height) = if (mime == VectorPictures.MIME) checkNotNull(VectorPictures.size(bytes)) { "The vector picture has no viewBox" } else {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it) }
-            require(bounds.outWidth > 0 && bounds.outHeight > 0) { "The picture does not decode" }
-            bounds.outWidth to bounds.outHeight
-        }
         val title = title(view, subject, language)
-        val asset = import(bytes, view.files.single().name, mime)
-        val image = GeneratedImage(SLOT, title, if (width >= height * 3 / 2) ImageAspect.LANDSCAPE else ImageAspect.SQUARE, asset, width, height, MADE)
+        val image = image(file.readBytes(), view.files.single().name, title, import)
         val definition = JSONObject().put("formatVersion", 3).put("title", title).put("description", (view.line[language] ?: subject?.line).orEmpty().take(500))
             .put("capabilities", JSONArray()).put("stateSchema", JSONObject().put("ready", "boolean")).put("initialState", JSONObject().put("ready", true))
             .put("ui", JSONObject().put("type", "column").put("children", JSONArray().put(JSONObject().put("type", "image").put("assetSlot", SLOT)
@@ -52,6 +43,22 @@ internal object StoreViews {
             .put("source", "return {state:input.state};").put("appLanguage", language)
             .put(GeneratedImage.FIELD, JSONArray().put(image.json()))
         return ToolSpec.parsePersisted(definition.toString())
+    }
+
+    /** True for a file [name] of a format that a picture view shows. */
+    fun isPicture(name: String) = name.substringAfterLast('.', "").lowercase() in PICTURES
+
+    /** The picture [bytes] of the file [name] as a host image with [title] as its accessible name. Throws for a file that does not show. */
+    suspend fun image(bytes: ByteArray, name: String, title: String, import: suspend (ByteArray, String, String) -> ThreeSceneAssetRef): GeneratedImage {
+        val mime = checkNotNull(PICTURES[name.substringAfterLast('.').lowercase()]) { "The picture format is not shown" }
+        // An SVG picture, static or animated, has the size of its viewBox, and the image node draws it in the picture view with no script.
+        val (width, height) = if (mime == VectorPictures.MIME) checkNotNull(VectorPictures.size(bytes)) { "The vector picture has no viewBox" } else {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it) }
+            require(bounds.outWidth > 0 && bounds.outHeight > 0) { "The picture does not decode" }
+            bounds.outWidth to bounds.outHeight
+        }
+        val asset = import(bytes, name, mime)
+        return GeneratedImage(SLOT, title, if (width >= height * 3 / 2) ImageAspect.LANDSCAPE else ImageAspect.SQUARE, asset, width, height, MADE)
     }
 
     private suspend fun scene(view: StorePack.View, subject: StorePack.Subject?, language: String, files: List<File>,

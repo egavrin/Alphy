@@ -77,6 +77,8 @@
         </service>
         <service android:name=".memory.MemoryJobService" android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service android:name=".courses.CourseJobService" android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".memory.AgentJobService" android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".memory.PdfTextService" android:exported="false"

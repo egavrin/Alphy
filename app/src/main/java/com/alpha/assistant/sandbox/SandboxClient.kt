@@ -8,7 +8,7 @@ import org.json.JSONObject
 
 class SandboxClient internal constructor(context: Context,private val runtime: AndroidJsRuntime) {
     internal val context=context.applicationContext
-    fun retainedSession()=GraphicsSession(context)
+    fun retainedSession(stepMs: Long = com.alpha.assistant.tools.GraphicsContract.EVALUATION_MS)=GraphicsSession(context,stepMs)
     constructor(context: Context): this(context,AndroidJsRuntime.get(context))
     suspend fun availability(): SandboxResult=runtime.availability()
     /** Generation owns only the transient slot. Closing this lease never replaces a foreground session. */

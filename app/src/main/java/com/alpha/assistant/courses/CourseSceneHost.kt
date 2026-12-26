@@ -34,6 +34,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import java.security.MessageDigest
 
 /** The scene uses the same canvas host contract. Its record is an in-memory view of a course slide. */
@@ -55,6 +58,12 @@ internal class CourseSceneHost(
     private var viewport = spec.surfaces
     private var settings: CourseStore.SceneSettings? = null
     private var started = false
+    /** When the first step of the motion ran, and how many there were: a scene that stands still for a learner shows here why. */
+    private var firstStep = 0L
+    private var steps = 0
+    /** True after the first touch of the learner that the scene took. */
+    var touched by mutableStateOf(false)
+        private set
     @Volatile private var disposed = false
     @Volatile private var failed = false
     @Volatile private var lease = LiveInputLease(0)
@@ -85,7 +94,7 @@ internal class CourseSceneHost(
         current = current.copy(surfaces = JSONObject(), frames = emptySet(), timers = emptyMap(),
             sessionGeneration = lease.generation, viewport = null)
         policy.validateDefinition(spec.json)
-        generation.retainedSession().also { session = it }
+        generation.retainedSession(GraphicsContract.LESSON_STEP_MS).also { session = it }
         execute(JSONObject().put("type", "open"), opening = true)
     }
 
@@ -148,6 +157,8 @@ internal class CourseSceneHost(
                 viewport = viewport + (id to viewport.getValue(id).copy(width = event.getInt("width"), height = event.getInt("height")))
             }
             playback.update(output.playback, type)
+            if (type == "timer" || type == "frame") { if (steps++ == 0) firstStep = android.os.SystemClock.elapsedRealtime() }
+            if (input) touched = true
             val changedControl = type != "frame" && type != "timer" || ToolUiCatalog.liveInputContractChanged(old.tool.ui, output.ui)
             val control = checkNotNull(old.controlVersion) + if (changedControl) 1 else 0
             return old.copy(tool = old.tool.copy(state = output.state, ui = output.ui, stateVersion = control),
@@ -210,6 +221,7 @@ internal class CourseSceneHost(
     override fun cancelLiveInput() = queue.cancel(lease)
 
     override suspend fun close() = mutex.withLock {
+        Log.i("AlphyCourseScene", "scene of slide ${page.number} closes after $steps steps in ${if (steps == 0) 0 else android.os.SystemClock.elapsedRealtime() - firstStep} ms, touched=$touched")
         cancelLiveInput()
         session?.close()
         session = null

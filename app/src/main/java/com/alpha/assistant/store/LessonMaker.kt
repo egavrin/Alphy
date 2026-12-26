@@ -185,10 +185,7 @@ Return {"lesson": {"title": "...", "question": "...", "steps": [{"say": "...", "
 - bet: see THE BET. null when the material gives no honest guess.
 
 FACTS
-- Each fact, number, name, place, and cause comes from a step or a card that you read. The listener believes you and cannot check.
-- Make the idea simpler, but never false. Leave a detail out before you bend it. When a card says that something is not known or not always so, keep that.
-- A legend is told as a legend. Never invent the words or feelings of a real person.
-- A plant, a cloud, water, or a thing does not want or try. Say what happens.
+${LessonTelling.facts("a step or a card that you read")}
 
 ONE CASE
 - The lesson follows one case or one question from the first step to the last. A row of facts about a theme gives the listener no reason to wait for the next step.
@@ -207,18 +204,10 @@ THE BET
 - This is the only question to the listener. A question that checks memory turns the story into a test. So no other step after step 2 ends with a question.
 
 SPEECH
-- Talk as to a friend beside you. Say each sentence aloud: when nobody would say it so, write it again.
-- One thought in a sentence, with somebody or something that does an action. ${if (ages != null && ages.last <= 6) "About 5 to 10 words, never more than 16." else "About 8 to 16 words, never more than 26."}
-- Whole sentences with their small joining words. No chopped fragments, no rows of bare verbs, no slogans, and no phrase that sounds translated.
-- Everyday words. A new word comes once, right after plain words that say what it is. One thing keeps one name.
-- Say what a number is for before the number, or compare it with a thing that the listener knows. Write the number as in the card.
-- One comparison from the life of the listener is enough. It must work as the thing works.
-- No praise of the listener or of the theme, no «amazing», no «imagine», and no «look closely». Say what is there, and it is interesting by itself.
-- Never speak about the lesson, the picture, the screen, the store, a source, or a model. The listener is inside the event, not behind the stage.
-- Only letters, digits, and simple punctuation, because a voice reads it. ${if (language == "ru") "Each word is in Russian letters." else ""}
+${LessonTelling.speech(ages, language)}
 
 PICTURES
-- The picture shows the thing of the words now. A picture of another thing makes the listener lose both.
+${LessonTelling.PICTURE}
 - Change the view when the question or the place changes, and keep it while the words stay with it. Choose an animated view when the words tell a movement.
 - Step 1 has a view. Come back to it at the end when it shows the place of the case.
 """.trim()

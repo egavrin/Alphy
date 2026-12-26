@@ -51,7 +51,7 @@ def adb_command(adb, *args, serial="emulator-5556"):
 
 
 def child_environment():
-    return {key: value for key, value in os.environ.items() if key not in PROVIDER_KEYS.values() and key not in ("EXA_API_KEY", "TYPESAFE_API_KEY")}
+    return {key: value for key, value in os.environ.items() if key not in PROVIDER_KEYS.values() and key not in ("EXA_API_KEY", "TYPESAFE_API_KEY", "ELEVENLABS_API_KEY")}
 
 
 def semantic_chunk_count(dump):
@@ -148,7 +148,7 @@ def transfer_key(adb, run_id, account, *, serial="emulator-5556"):
 
 def transfer_exa_key(adb, run_id, key, *, serial="emulator-5556", name="exa"):
     """Sends a service key as `<name>\\n<key>` through its own one-use ADB peer: the Exa key after the device reports exaReady, and the
-    Typesafe key (name typesafe) after typesafeReady."""
+    Typesafe key (name typesafe) after typesafeReady, and the ElevenLabs key (name eleven, or "-" for none) after elevenReady."""
     if not re.fullmatch(r"[!-~]+", key) or len(key) > 8188:
         raise RuntimeError(f"The {name} key has an invalid credential envelope.")
     send_envelope(adb, f"compose-credential-{run_id}-{name}", bytearray(f"{name}\n{key}".encode("ascii")), serial)
@@ -267,7 +267,7 @@ def live_instrumentation(args, run_id, evidence, manifest, extras):
         manifest["command"] = command
         with (directory / "instrumentation.log").open("w") as log:
             process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=child_environment())
-            deadline = time.monotonic() + 1500
+            deadline = time.monotonic() + getattr(args, "deadline", 1500)
             # A test that searches the web asks for the Exa key after the account (phase exaReady). Other tests go on to "running".
             exa = "pending"
             while process.poll() is None and time.monotonic() < deadline:
@@ -293,7 +293,13 @@ def live_instrumentation(args, run_id, evidence, manifest, extras):
                         transfer_exa_key(args.adb, run_id, key, serial=args.serial, name="typesafe")
                         key = None
                         manifest["typesafe"] = True
-                    elif account is None and phase not in (None, "credentialReady", "exaReady", "typesafeReady"):
+                    elif account is None and phase == "elevenReady" and not manifest.get("eleven"):
+                        # With no key the check goes on with the voice of the phone.
+                        key = dotenv_value("ELEVENLABS_API_KEY")
+                        manifest["eleven"] = "not configured" if key is None else "sent"
+                        transfer_exa_key(args.adb, run_id, key or "-", serial=args.serial, name="eleven")
+                        key = None
+                    elif account is None and phase not in (None, "credentialReady", "exaReady", "typesafeReady", "elevenReady"):
                         exa = "unused"
                 time.sleep(0.25 if account is not None or exa == "pending" else 1)
             if process.poll() is None:
@@ -735,6 +741,7 @@ def main():
     checked.add_argument("--label", required=True)
     checked.add_argument("--test", required=True, help="com.alpha.assistant.<package>.Live<Name>#<method>")
     checked.add_argument("--extra", action="append", default=[], help="KEY=VALUE instrumentation argument of the test, repeatable.")
+    checked.add_argument("--deadline", type=int, default=1500, help="Seconds before the run stops the test.")
     checked.add_argument("--adb", default=ADB)
     checked.add_argument("--output", type=Path, default=ROOT / "evidence/live-checks")
     device = commands.add_parser("suite", help="Build, replace-install, and run device tests on the selected emulator.")

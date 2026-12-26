@@ -74,6 +74,10 @@ import androidx.navigationevent.NavigationEventHandler
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.alpha.assistant.R
+import com.alpha.assistant.courses.CourseLessonTitles
+import com.alpha.assistant.courses.CoursePreparationState
+import com.alpha.assistant.courses.steps
+import com.alpha.assistant.courses.stored
 import com.alpha.assistant.courses.CourseLibraryScreen
 import com.alpha.assistant.courses.CourseSnapshot
 import com.alpha.assistant.courses.CourseSourcedSlideGenerationHost
@@ -504,7 +508,7 @@ private data class MiniAppOrigin(
                                 openSettings(SettingsSection.Updates)
                             }
                             if (model.saveFailed && !immersive && !compact && !pairedChat) SaveFailure()
-                            AppKeyWordListening(model, chatVisible && !goalMode && memory.question == null && model.memoryReview == null &&
+                            AppKeyWordListening(model, chatVisible && chatCourseEntry == null && !goalMode && memory.question == null && model.memoryReview == null &&
                                 !memory.reviewingChatFact && !guide && !drawerTargetsOpen && !contextSheet,
                                 Modifier.align(Alignment.CenterHorizontally))
                             val assistantGoal = !goalMode && deviceUnlocked && !compact && desk.shows(model) &&
@@ -516,8 +520,9 @@ private data class MiniAppOrigin(
                             val goalHome = emptyGoal && !contextSheet && model.memoryReview == null &&
                                 !memory.reviewingChatFact
                             val preparedResults: (@Composable () -> Unit)? =
-                                if (destination != ShellDestination.Workspace || goalMode || !deviceUnlocked || compact || !desk.shows(model)) null
-                                else ({ GoalLibrary(model, desk, workspace = true) })
+                                if (destination != ShellDestination.Workspace || goalMode || !deviceUnlocked || compact) null
+                                // The preparation of a course is work of Alphy also for a person with no goals.
+                                else ({ if (desk.shows(model)) GoalLibrary(model, desk, workspace = true) else WorkList(model, desk) })
                             val goalExtra: (@Composable () -> Unit)? = when {
                                 goalMode || !deviceUnlocked || compact || !desk.shows(model) -> null
                                 assistantGoal && !emptyGoal -> ({ GoalConversation(model, desk) })
@@ -814,9 +819,9 @@ private data class MiniAppOrigin(
                     }), PoliteLiveRegion, style = AlphaStyle.label, color = colors.onSurfaceVariant)
                 }
                 Text(setup.input.topic, style = AlphaStyle.readingTitle)
-                Text(stringResource(R.string.shell_course_level_value, setup.input.level),
+                if (outline?.stored == true) CourseLessonTitles(outline) else Text(stringResource(R.string.shell_course_level_value, setup.input.level),
                     style = MaterialTheme.typography.bodySmall)
-                if (outline != null) {
+                if (outline != null && !outline.stored) {
                     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 220.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(outline.lessons, key = { it.id }) { lesson ->
@@ -832,7 +837,11 @@ private data class MiniAppOrigin(
                 setup.error?.let { Text(stringResource(it), color = colors.error) }
                 if (outline != null) {
                     AlphaButton(onClick = { model.startPreparedCourse(setup.id) }, enabled = !working && !model.attachmentBusy,
-                        modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shell_course_start)) }
+                        modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(if (outline.stored) R.string.course_prepare else R.string.shell_course_start))
+                    }
+                    if (outline.stored) Text(stringResource(R.string.course_prepare_time, courseMinutes(outline.steps().size)), Modifier.fillMaxWidth(),
+                        style = AlphaStyle.small, color = colors.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 } else if (!working) {
                     AlphaButton(onClick = { model.requestCoursePlan(setup.id) }, enabled = !model.attachmentBusy) {
                         Text(stringResource(R.string.shell_course_plan))
@@ -954,7 +963,7 @@ private data class MiniAppOrigin(
                     }
                     if (resumeCourse != null) items(courses.asReversed(), key = { "course-${it.id}" }) { course ->
                         ChatCourseCard(
-                            course, resume = { resumeCourse(course.id) },
+                            course, model, resume = { resumeCourse(course.id) },
                             openOutline = { model.openChatCourseOutline(course.id) },
                             refineOutline = { model.openChatCourseOutline(course.id, refine = true) },
                         )
@@ -1058,8 +1067,12 @@ private data class MiniAppOrigin(
     }
 }
 
+/** Rounded up to five minutes. A slide with its checks takes about one minute. */
+private fun courseMinutes(slides: Int) = (slides / 5 + 1) * 5
+
 @Composable private fun ChatCourseCard(
     course: CourseSnapshot,
+    model: ShellViewModel,
     resume: () -> Unit,
     openOutline: () -> Unit,
     refineOutline: () -> Unit,
@@ -1070,11 +1083,14 @@ private data class MiniAppOrigin(
         AlphaCard(Modifier.weight(1f)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(course.setup.topic, style = AlphaStyle.readingTitle)
-                Text(stringResource(R.string.res_interactive_course), style = AlphaStyle.label, color = muted)
-                Text(stringResource(R.string.shell_course_progress, course.progress.completedSlides, course.progress.totalSlides),
-                    style = AlphaStyle.small, color = muted)
+                val prepared = model.courseWork[course.id]
+                if (prepared != null) CoursePreparationState(model, course, prepared, resume) else {
+                    Text(stringResource(R.string.res_interactive_course), style = AlphaStyle.label, color = muted)
+                    Text(stringResource(R.string.shell_course_progress, course.progress.completedSlides, course.progress.totalSlides),
+                        style = AlphaStyle.small, color = muted)
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    AlphaButton(onClick = resume) {
+                    if (prepared == null) AlphaButton(onClick = resume) {
                         Text(stringResource(R.string.shell_course_continue))
                         Spacer(Modifier.width(6.dp))
                         AlphaIcon(Glyph.Chevron, Modifier.size(18.dp), color = LocalContentColor.current)

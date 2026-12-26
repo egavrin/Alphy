@@ -214,7 +214,7 @@ internal class AndroidJsRuntime internal constructor(context: Context,private va
                     is RuntimeFailure -> error.status
                     else -> status ?: "SCRIPT_ERROR"
                 }
-                close(code);return SandboxResult(code)
+                close(code);return SandboxResult(code,reason=if(code=="SCRIPT_ERROR")com.alpha.assistant.tools.FilmKit.reason(error.message) else null)
             } finally {busy.set(false)}
         }
         fun close(reason: String="CLOSED") {

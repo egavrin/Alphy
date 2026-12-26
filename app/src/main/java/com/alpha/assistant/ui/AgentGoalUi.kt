@@ -40,6 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alpha.assistant.courses.CoursePreparationState
+import com.alpha.assistant.courses.CoursePrepared
+import com.alpha.assistant.courses.CourseSnapshot
 import com.alpha.assistant.R
 import com.alpha.assistant.automations.AutomationRuntime
 import com.alpha.assistant.memory.*
@@ -50,6 +53,9 @@ import com.alpha.assistant.tools.MiniAppActions
 import com.alpha.assistant.tools.ToolContent
 import com.alpha.assistant.tools.designedCut
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -712,11 +718,25 @@ internal fun workOrder(goals: List<AgentGoal>, offline: Boolean): List<AgentGoal
 @Composable internal fun WorkList(model: ShellViewModel, desk: GoalDesk) {
     val offline = rememberOffline()
     val goals = workOrder(desk.agents, offline)
-    if (goals.isEmpty()) return
+    // A course that is made, that stopped, or that waits for its first opening.
+    val courses by produceState(emptyList<Pair<CourseSnapshot, CoursePrepared>>(), model.courseWork) {
+        value = withContext(Dispatchers.IO) { runCatching { model.courseStore.courses() }.getOrDefault(emptyList()) }
+            .mapNotNull { course -> model.courseWork[course.id]?.let { course to it } }
+            .filter { (course, at) -> at.state != CoursePrepared.State.READY || course.progress.completedSlides == 0 }
+    }
+    if (goals.isEmpty() && courses.isEmpty()) return
     var all by rememberSaveable { mutableStateOf(false) }
     val folded = if (all) emptyList() else goals.filter { it.work(offline) == Work.OPENED }.drop(3)
     Column(Modifier.fillMaxWidth().testTag("work_list"), Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.goalwork_list), Modifier.semantics { heading() }, style = AlphaStyle.readingSection)
+        for ((course, at) in courses) key(course.id) {
+            AlphaCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
+                    Text(course.setup.topic, style = AlphaStyle.heading, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    CoursePreparationState(model, course, at) { model.playCourse(course.id) }
+                }
+            }
+        }
         for (goal in goals - folded.toSet()) key(goal.fact.id) { WorkCard(model, desk, goal, goal.work(offline), offline) }
         if (folded.isNotEmpty()) TextButton({ all = true }) { Text(stringResource(R.string.suggest_more)) }
     }

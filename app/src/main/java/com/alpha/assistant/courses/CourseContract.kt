@@ -16,9 +16,11 @@ data class CourseSetup(
 
 data class CourseOutline(val lessons: List<CourseLessonPlan>)
 
-data class CourseLessonPlan(val id: String, val title: String, val slides: List<CourseSlidePlan>)
+/** [summary] is one line for the card of the course, or empty. */
+data class CourseLessonPlan(val id: String, val title: String, val slides: List<CourseSlidePlan>, val summary: String = "")
 
-data class CourseSlidePlan(val id: String, val kind: CourseSlideKind, val goal: String)
+/** [sources] are the steps of the Content Store that the slide teaches, as `SUBJECT#STEP`. Empty for a course with no store material. [visual] is the planned picture of such a slide. An [own] slide tells a link that the store lacks from common knowledge, so it has no sources. */
+data class CourseSlidePlan(val id: String, val kind: CourseSlideKind, val goal: String, val sources: List<String> = emptyList(), val visual: CourseVisual? = null, val own: Boolean = false)
 
 enum class CourseSlideKind {
     EXPLANATION, EXAMPLE, CHOICE, FILL_IN, ORDER, CHECK, SUMMARY;
@@ -136,6 +138,12 @@ internal fun CourseSnapshot.nextTarget(visibleSlideId: String, prepare: Boolean 
     return steps.getOrNull(index)?.let { CourseNextTarget(index, it) }
 }
 
+/** The most characters of the line of a lesson on the card of its course. */
+internal const val COURSE_SUMMARY_CHARS = 120
+
+/** The most steps of the Content Store that one slide teaches. */
+internal const val COURSE_SLIDE_STEPS = 3
+
 internal fun CourseOutline.steps(): List<CourseStep> = lessons.flatMap { lesson ->
     lesson.slides.map { CourseStep(lesson.id, lesson.title, it) }
 }
@@ -160,9 +168,13 @@ internal fun CourseOutline.encode(): String {
             courseText(slide.id, 128, "Slide ID")
             require(slideIds.add(slide.id)) { "Slide IDs must be unique within a course." }
             courseText(slide.goal, 512, "Slide goal")
+            require(slide.sources.size <= COURSE_SLIDE_STEPS) { "A slide teaches at most $COURSE_SLIDE_STEPS steps." }
+            slide.sources.forEach { courseText(it, 256, "Slide step") }
             JSONObject().put("id", slide.id).put("kind", slide.kind.name).put("goal", slide.goal)
+                .apply { if (slide.sources.isNotEmpty()) put("sources", JSONArray(slide.sources)); slide.visual?.let { put("visual", it.encode()) }; if (slide.own) put("own", true) }
         })
         JSONObject().put("id", lesson.id).put("title", lesson.title).put("slides", slides)
+            .apply { if (lesson.summary.isNotEmpty()) put("summary", lesson.summary.also { courseText(it, COURSE_SUMMARY_CHARS, "Lesson summary") }) }
     }).toString()
     require(encoded.toByteArray().size <= 192 * 1024) { "The outline exceeds 192 KiB." }
     return encoded
@@ -170,8 +182,9 @@ internal fun CourseOutline.encode(): String {
 
 internal fun decodeCourseOutline(encoded: String): CourseOutline = CourseOutline(JSONArray(encoded).mapObjects { lesson ->
     CourseLessonPlan(lesson.getString("id"), lesson.getString("title"), lesson.getJSONArray("slides").mapObjects { slide ->
-        CourseSlidePlan(slide.getString("id"), CourseSlideKind.valueOf(slide.getString("kind")), slide.getString("goal"))
-    })
+        CourseSlidePlan(slide.getString("id"), CourseSlideKind.valueOf(slide.getString("kind")), slide.getString("goal"),
+            slide.optJSONArray("sources")?.let { list -> List(list.length()) { list.getString(it) } }.orEmpty(), slide.optJSONObject("visual")?.let(CourseVisual::decode), slide.optBoolean("own"))
+    }, lesson.optString("summary"))
 })
 
 internal fun CourseSlideContent.encodeSources(): String {

@@ -164,6 +164,8 @@ import kotlin.math.roundToInt
 
 private val LocalEmbeddedTool = staticCompositionLocalOf { false }
 internal val LocalToolBackground = staticCompositionLocalOf { Color.Unspecified }
+/** True where the page is of the host, as in a course: a dark theme of an app then changes nothing. */
+internal val LocalToolKeepsPage = staticCompositionLocalOf { false }
 private val LocalRouteSystemBack = staticCompositionLocalOf { true }
 /** The technical preset aligns digits in columns with tabular figures. */
 private val LocalToolTabularDigits = staticCompositionLocalOf { false }
@@ -2977,7 +2979,7 @@ internal fun rootThemeColors(ui: String, shellDark: Boolean): ColorScheme? =
  */
 @Composable private fun NativePreset(preset: String, dark: Boolean, content: @Composable () -> Unit) {
     val shell = MaterialTheme.colorScheme
-    val colors = themeColors(dark, shell.background.luminance() < 0.5f)
+    val colors = themeColors(dark && !LocalToolKeepsPage.current, shell.background.luminance() < 0.5f)
     // The app lies on the surface of its host, so a card in the chat stays one block.
     val background = if (colors == shell) LocalToolBackground.current.takeOrElse { colors.background } else colors.background
     MaterialTheme(colorScheme = colors) {
@@ -3465,7 +3467,7 @@ private fun NativeSpeedChip(label: String, options: List<JSONObject>, enabled: B
 private const val STORED_PICTURE_SHARE = 0.56f
 
 /** A stored picture of the Content Store, a bitmap or a vector picture: it fills the width at its own ratio, for any pixel size. */
-@Composable private fun StoredPictureFrame(modifier: Modifier, width: Int, height: Int, picture: @Composable (Modifier) -> Unit) {
+@Composable internal fun StoredPictureFrame(modifier: Modifier, width: Int, height: Int, picture: @Composable (Modifier) -> Unit) {
     // The picture stays whole on a wide and low screen (an unfolded phone): its height is at most STORED_PICTURE_SHARE of the window.
     val highest = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * STORED_PICTURE_SHARE).dp
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {

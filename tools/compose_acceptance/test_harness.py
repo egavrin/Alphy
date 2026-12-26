@@ -243,6 +243,17 @@ class HarnessBoundaries(unittest.TestCase):
                     harness.transfer_exa_key("adb", "synthetic-run", key)
                 execute.assert_not_called()
 
+    def test_the_eleven_key_stays_out_of_commands_and_children(self):
+        sentinel = "synthetic-eleven-transfer"
+        payloads = []
+        with patch.dict(harness.os.environ, {"ELEVENLABS_API_KEY": sentinel}), \
+                patch.object(harness.subprocess, "run", return_value=Mock(stdout="12345\n", returncode=0)) as execute, \
+                patch.object(harness.socket, "create_connection", return_value=self.connection(payloads)):
+            harness.transfer_exa_key("adb", "synthetic-run", harness.dotenv_value("ELEVENLABS_API_KEY"), name="eleven")
+        self.assertNotIn(sentinel, repr([call.args for call in execute.call_args_list]))
+        self.assertTrue(all("ELEVENLABS_API_KEY" not in call.kwargs["env"] for call in execute.call_args_list))
+        self.assertTrue(payloads[0].endswith(b"eleven\n" + sentinel.encode()))
+
     def test_transfer_failure_is_sanitized_and_cleans_forward(self):
         sentinel = "synthetic-credential-failure"
         with patch.object(harness.subprocess, "run", return_value=Mock(stdout="12345\n", returncode=0)) as execute:

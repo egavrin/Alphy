@@ -157,8 +157,14 @@ class ShellCourseHostWorkflowTest {
             assertEquals(1, provider.searches.size)
             click(R.string.course_sourced_submit)
             robot.waitFor(slideText)
+            click(R.string.course_sources)
             robot.waitFor(provider.source.title)
             robot.waitFor(provider.source.url)
+            robot.back()
+            robot.waitGone(provider.source.url)
+            robot.waitFor(slideText)
+            // The window of the sheet leaves after its text, and until then it takes the back press.
+            robot.awaitFrames(10)
             assertEquals(listOf(cancelledQuery, submittedQuery), provider.searches.map { it.query })
             val completedCalls = provider.calls.toList()
             assertEquals(listOf(CloudGenerationStage.AGENT, CloudGenerationStage.AGENT),
@@ -177,6 +183,7 @@ class ShellCourseHostWorkflowTest {
             }
             click(R.string.shell_course_continue)
             robot.waitFor(slideText)
+            click(R.string.course_sources)
             robot.waitFor(provider.source.title)
             assertEquals(2, provider.searches.size)
             assertEquals(completedCalls, provider.calls.toList())

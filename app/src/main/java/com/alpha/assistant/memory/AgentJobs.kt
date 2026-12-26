@@ -111,22 +111,27 @@ internal object AgentJobs {
     private fun notice(store: MemoryStore, run: RunProgress): Notification? {
         val context = store.app
         if (!store.preferences.getBoolean("reminders", false) || !MemoryJobs.noticesAllowed(context, CHANNEL)) return null
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.goalwork_list), NotificationManager.IMPORTANCE_LOW)
-                .apply { lockscreenVisibility = Notification.VISIBILITY_SECRET })
         val stop = PendingIntent.getBroadcast(context, NOTICE, Intent(context, AgentStopReceiver::class.java)
             .putExtra(AgentStopReceiver.OCCURRENCE, run.occurrence), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val steps = RunStep.entries.size
-        return Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_alpha).setVisibility(Notification.VISIBILITY_SECRET).setLocalOnly(true)
-            .setOngoing(true).setOnlyAlertOnce(true)
-            .setContentTitle(context.getString(R.string.work_notice))
+        return quiet(context, R.string.work_notice).setOngoing(true).setOnlyAlertOnce(true)
             .setContentText(context.getString(R.string.goal_step, run.step.ordinal + 1, steps))
             // The middle of the present step, as in the list of the app.
             .setProgress(2 * steps, 2 * run.step.ordinal + 1, false)
             .setContentIntent(MemoryJobs.openIntent(context, NOTICE, store.transaction { keys.goalToken(run.goal, run.occurrence) }))
             .addAction(Notification.Action.Builder(null, context.getString(R.string.agent_stop), stop).build())
             .build()
+    }
+
+    internal fun noticesAllowed(context: Context) = MemoryJobs.noticesAllowed(context, CHANNEL)
+
+    /** A silent notice of the work of Alphy, with its channel. */
+    internal fun quiet(context: Context, title: Int): Notification.Builder {
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL, context.getString(R.string.goalwork_list), NotificationManager.IMPORTANCE_LOW)
+                .apply { lockscreenVisibility = Notification.VISIBILITY_SECRET })
+        return Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_alpha).setVisibility(Notification.VISIBILITY_SECRET).setLocalOnly(true)
+            .setContentTitle(context.getString(title))
     }
 
     /** The lessons that this phone can open. A lesson of the map comes from the store when it starts. */

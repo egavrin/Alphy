@@ -107,7 +107,7 @@ class CourseCanvasWorkflowTest {
                 robot.click(topic)
                 robot.click(robot.text(R.string.course_open))
                 val finish = robot.text(R.string.course_finish)
-                val map = robot.text(R.string.course_lesson_position, 1, 1)
+                val map = robot.text(R.string.course_lessons)
                 val canvas = "Diagram. "
                 val slider = "Speed"
                 robot.waitFor(finish)
@@ -119,8 +119,8 @@ class CourseCanvasWorkflowTest {
                 robot.diagnostics.capture("portrait-initial")
                 assertTrue("The lesson map must be closed at the initial position", robot.find("1. Shape") == null)
                 robot.assertScreenshotShows(canvas)
-                assertTrue(robot.bounds(instruction).bottom <= robot.bounds(canvas).top)
-                assertTrue(robot.bounds(canvas).bottom <= robot.bounds(slider).top)
+                assertTrue(robot.bounds(canvas).bottom <= robot.bounds(instruction).top)
+                assertTrue(robot.bounds(instruction).bottom <= robot.bounds(slider).top)
                 val wideBounds = robot.bounds(canvas)
                 assertTrue(kotlin.math.abs(wideBounds.width() - wideBounds.height()) <= 2)
                 assertTrue(robot.bounds(slider).bottom <= robot.bounds(finish).top)
@@ -139,10 +139,9 @@ class CourseCanvasWorkflowTest {
                 robot.captureStep("lesson-landscape")
                 val scene = robot.bounds(canvas)
                 val control = robot.bounds(slider)
-                assertTrue("The safe landscape pane must place the scene and slider side by side: $scene / $control",
-                    scene.right <= control.left && control.top < scene.bottom)
+                assertTrue("The slider lies on the lower half of the scene: $scene / $control", control.top > scene.centerY() && control.bottom <= scene.bottom)
                 assertEquals(accepted, checker.progress(slider), 0f)
-                assertTrue(robot.bounds(finish).top >= control.bottom)
+                assertTrue(robot.bounds(finish).left >= control.right)
                 assertTrue(robot.find("1. Shape") == null)
                 robot.click(map)
                 robot.waitFor("1. Shape")

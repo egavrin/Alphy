@@ -33,7 +33,7 @@ internal object LibraryImages {
     }
 
     /** The picture of [id], decoded once, or null when the base has no file for it. */
-    fun load(base: ContentBase,id: String): Bitmap? = decoded.get(id) ?: base.filePath(id)?.let(base::open)?.use(BitmapFactory::decodeStream)?.also {decoded.put(id,it)}
+    fun load(base: ContentBase,id: String): Bitmap? = decoded.get(id) ?: (FilmKit.texture(id) ?: base.filePath(id))?.let(base::open)?.use(BitmapFactory::decodeStream)?.also {decoded.put(id,it)}
     fun load(context: Context,id: String): Bitmap? = load(ContentBase.get(context),id)
 
     /** The ids of the pictures of the library in the commands of each surface. */

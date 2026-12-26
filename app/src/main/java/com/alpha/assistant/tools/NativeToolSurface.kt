@@ -107,6 +107,8 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
 @Composable internal fun NativeToolSurface(tool: ToolRecord,spec: ToolSpec,enabled: Boolean,maxCanvasHeight: Dp,host: ArtifactUiHost,immersive: Boolean=false,covered: Boolean=false,onCoverReady: (Boolean)->Unit = {},topControls: @Composable () -> Unit = {},stageAvailableHeight: Dp? = null,
     // False turns off only the touch of the drawing and its playback buttons: the frames and timers go on, as on the stage during a change.
     input: Boolean = true,
+    // A picture of a lesson: a stopped session opens again by itself, and it never shows an error over the picture.
+    replay: Boolean = false,
     opening: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit = {},drawingBefore: () -> ArtifactSnapshot? = {null},onSnapshot: (ArtifactSnapshot) -> Unit = {}) {
     val context=LocalContext.current
@@ -290,7 +292,7 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
                 // A replaced revision ends with no line, a busy slot is no failure and waits with no bound, and another failed open tries a few times first.
                 replaced=failure is SurfaceRevisionReplaced
                 waits=!published && (failure as? CloudFailure)?.code=="javascript_busy"
-                retry=waits || !replaced && !published && retries<OPEN_RETRIES
+                retry=waits || !replaced && (!published || replay) && retries<OPEN_RETRIES
                 if(!waits || !slotWait) logDropped(failure,when {waits -> "wait";retry -> "retry";else -> "stopped"})
                 slotWait=waits
                 if(!replaced && !retry) error=R.string.tool_session_stopped
@@ -465,7 +467,7 @@ private fun drawnTextBounds(snapshot: ArtifactSnapshot?,surfaces: List<ToolSurfa
         }
     }
     // With no touch, as on the stage during a change, a stopped session keeps its last drawing and shows no error until the touch comes back.
-    val shownError = error.takeIf { input }
+    val shownError = error.takeIf { input && !replay }
     val recovery: @Composable (Int) -> Unit = { failure ->
         StatusLine(Glyph.Close, scheme.error, stringResource(failure))
         TextButton(onClick = { attempt++; error = null }, enabled = enabled && !covered,

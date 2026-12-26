@@ -24,7 +24,6 @@ internal object SandboxContract {
     /** Validate the strict grammar before Android's permissive parser can discard duplicate keys or comments. */
     private class StrictJson(private val input: String) {
         private var position=0
-        private val number=Regex("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?")
         private fun space() { while(position < input.length && input[position] in " \t\r\n") position++ }
         private fun take(char: Char): Boolean {
             space()
@@ -48,6 +47,19 @@ internal object SandboxContract {
                 }
             }
             error("Unterminated JSON string.")
+        }
+        /** -?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)? by hand: a regular expression of Android copies the whole input for each number, 40 ms for a full picture. */
+        private fun numberEnd(): Int {
+            fun digits(from: Int): Int { var at=from; while(at < input.length && input[at] in '0'..'9') at++; return at }
+            val start=if(input[position] == '-') position+1 else position
+            var end=if(input.getOrNull(start) == '0') start+1 else digits(start)
+            require(end > start) { "Invalid JSON value." }
+            if(input.getOrNull(end) == '.') digits(end+1).let {if(it > end+1) end=it}
+            if(input.getOrNull(end).let {it == 'e' || it == 'E'}) {
+                val power=if(input.getOrNull(end+1).let {it == '+' || it == '-'}) end+2 else end+1
+                digits(power).let {if(it > power) end=it}
+            }
+            return end
         }
         private fun value(depth: Int) {
             space(); require(position < input.length)
@@ -76,8 +88,7 @@ internal object SandboxContract {
                     require(input.startsWith(literal,position)); position+=literal.length
                 }
                 else -> {
-                    val match=number.matchAt(input,position)
-                    require(match != null) { "Invalid JSON value." }; position=match.range.last+1
+                    position=numberEnd()
                 }
             }
         }
@@ -186,7 +197,8 @@ internal object SandboxContract {
 }
 
 /** Engine identity describes the implementation, not a proof of independent OS-process isolation. */
-data class SandboxResult(val status: String,val json: String?=null,val engine: String="androidx.javascriptengine") {
+/** [reason] is for the painter of a lesson picture only (FilmKit): no person sees it. */
+data class SandboxResult(val status: String,val json: String?=null,val engine: String="androidx.javascriptengine",val reason: String?=null) {
     val message: String get()=when(status) {
         "UNAVAILABLE" -> "JavaScript execution is unavailable. Update Android System WebView and reopen Alphy. Saved data is unchanged."
         "SANDBOX_DIED","MEMORY_LIMIT" -> "The JavaScript sandbox stopped. Other active mini-app sessions also stopped. Reopen the mini-app. Saved data is unchanged."
