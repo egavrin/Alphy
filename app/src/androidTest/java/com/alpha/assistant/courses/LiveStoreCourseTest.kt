@@ -46,7 +46,7 @@ import org.junit.Test
  * The chat model is the real one of the account. The slides are what that model draws, and no web search runs.
  *
  * Arguments (`run.py live-check --extra KEY=VALUE`): `storeRequest`, base64url of the UTF-8 request; `storeAddress`, the base of the store
- * (default: the store of the Mac from an emulator); `storeListener`, a [Listener] name (default CHILD_4_6); `storeStayMs`, the pause after
+ * (default: the store of the Mac from an emulator); `storeKey`, its access key (default: none); `storeListener`, a [Listener] name (default CHILD_4_6); `storeStayMs`, the pause after
  * the narration of each slide; `storeLessons`, how many lessons of the course the walk goes through (default 1); `storeEleven=true`, the paid voice of ElevenLabs when the host has its key; `storePicture=false`, a run for the words alone: a scripted painter draws, and the run ends when the course is ready; `storeCap`, the most HTTP calls of the chat model. The voice of the phone tells each slide. It writes
  * course-record.json, pictures, and the sound (speech.wav, speech.at) to live-check/<run id>.
  */
@@ -68,6 +68,7 @@ class LiveStoreCourseTest {
         val walk = StoreCourseWalk(ShellRobot("live-store-course"), fixture, directory, eleven = if (!asked) "off" else if (key == null) "not configured" else "on")
         val sound = SpeechRecord(directory, SileroVoice.SAMPLE_RATE)
         try {
+            arguments.getString("storeKey")?.let { check(fixture.storeKeys.saveSearchKey(it).isSuccess) }
             VoiceSettings(fixture.context, fixture.voiceStore).apply {
                 listener = arguments.getString("storeListener")?.let(Listener::valueOf) ?: Listener.CHILD_4_6
                 storeAddress = arguments.getString("storeAddress") ?: "http://10.0.2.2:4747"

@@ -27,16 +27,17 @@ import org.json.JSONObject
 internal class StoreFailure(val kind: String) : IOException(kind)
 
 /**
- * The client of the Content Store (A3, contract `2026-12-07-lessons-store-contract.md`) at [base], a URL that [StoreAddress] checked. It sends
- * no key and follows no redirect. [pack] has 2 s to connect and 3 s in all, [file] 8 s. A file is kept in [cache] by its SHA-256 and never read
+ * The client of the Content Store (A3, contract `2026-12-07-lessons-store-contract.md`) at [base], a URL that [StoreAddress] checked. Each
+ * request reads [key] and sends it in the header x-api-key, or no such header for null. It follows no redirect, so the key goes only to [base]. [pack] has 2 s to connect and 3 s in all, [file] 8 s. A file is kept in [cache] by its SHA-256 and never read
  * twice. Each failure of [pack] and [course] gives null, so the turn goes on as without a store.
  */
-internal class ContentStoreClient(private val base: String, private val cache: File) {
+internal class ContentStoreClient(private val base: String, private val cache: File, private val key: () -> String? = { null }) {
     /** The kind of the last failure of [pack] or [course], or null after a good answer. */
     @Volatile var lastFailure: String? = null; private set
 
     private val client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
-        .connectTimeout(CONNECT_MS, TimeUnit.MILLISECONDS).build()
+        .connectTimeout(CONNECT_MS, TimeUnit.MILLISECONDS)
+        .addInterceptor { chain -> chain.proceed(key()?.let { chain.request().newBuilder().header("x-api-key", it).build() } ?: chain.request()) }.build()
     private val packClient = client.newBuilder().callTimeout(PACK_MS, TimeUnit.MILLISECONDS).build()
     private val fileClient = client.newBuilder().callTimeout(FILE_MS, TimeUnit.MILLISECONDS).build()
     private val mapClient = client.newBuilder().callTimeout(MAP_MS, TimeUnit.MILLISECONDS).build()

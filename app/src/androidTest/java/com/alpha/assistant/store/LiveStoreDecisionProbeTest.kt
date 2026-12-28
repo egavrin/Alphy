@@ -27,7 +27,7 @@ import org.junit.Test
  * lesson its route call (with its repair). The result is a table of the decisions; the probe records and does not judge.
  *
  * Arguments: `storeQuestions`, the questions as base64url of UTF-8 lines (default: the bridge questions), and `storeAddress`, the base of a real
- * store (default: the fake store of the bridges on loopback). `run.py live-check --extra KEY=VALUE` passes them. It stops at [CAP] HTTP calls.
+ * store (default: the fake store of the bridges on loopback), with `storeKey`, its access key. `run.py live-check --extra KEY=VALUE` passes them. It stops at [CAP] HTTP calls.
  */
 class LiveStoreDecisionProbeTest {
     @Test fun decisions() = liveCheck("LiveStoreDecisionProbeTest", missing = { null }, model = { it.liveChatModel() }) { account, model ->
@@ -38,7 +38,7 @@ class LiveStoreDecisionProbeTest {
         try {
             val base = checkNotNull(StoreAddress.base(arguments.getString("storeAddress") ?: checkNotNull(fake).base)) { "The store address is refused" }
             val cache = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "store-probe")
-            val client = ContentStoreClient(base, cache)
+            val client = ContentStoreClient(base, cache) { arguments.getString("storeKey") }
             var calls = 0
             val provider = CloudChatProvider({ account }, Endpoints.PRODUCTION, chatModel = { checkNotNull(model) }, onHttpCall = { calls++ })
             val rows = JSONArray()

@@ -39,6 +39,9 @@ class ExaKeyWorkflowTest {
         robot.click(robot.text(R.string.exa_key_save))
     }
 
+    /** Other service rows are below the panel, so its message can be below the screen edge. */
+    private fun shown(id: Int) = robot.waitUntil { runCatching { robot.reveal(robot.text(id), forward = null) }.isSuccess }
+
     @Test fun exaKeySavesAfterACheckAndStaysIndependent() {
         val checks = CopyOnWriteArrayList<String>()
         var result = KeyCheck.REJECTED
@@ -47,20 +50,20 @@ class ExaKeyWorkflowTest {
         fixture.launch().use { scenario ->
             openSettings(scenario)
             save("exa-key-one")
-            robot.waitFor(robot.text(R.string.exa_key_rejected))
+            shown(R.string.exa_key_rejected)
             assertNull(fixture.exa.read().getOrThrow())
             result = KeyCheck.NO_CREDIT
             save("exa-key-two")
-            robot.waitFor(robot.text(R.string.exa_key_no_credit))
+            shown(R.string.exa_key_no_credit)
             assertEquals("exa-key-two", fixture.exa.read().getOrThrow())
             assertEquals(listOf("exa-key-one", "exa-key-two"), checks)
             // The field is empty after a save: it never shows the stored key.
-            robot.waitFor(robot.text(R.string.exa_key_ready))
+            shown(R.string.exa_key_ready)
             assertFalse(robot.field(robot.text(R.string.exa_key_label)).text?.toString().orEmpty().contains("exa-key-two"))
             // A clear of the Exa key keeps the AI key, and a clear of the AI key keeps the Exa key.
             robot.reveal(robot.text(R.string.exa_key_delete), forward = null)
             robot.click(robot.text(R.string.exa_key_delete))
-            robot.waitFor(robot.text(R.string.exa_key_missing))
+            shown(R.string.exa_key_missing)
             assertNull(fixture.exa.read().getOrThrow())
             assertEquals(AiProvider.OPENAI, fixture.keys.account().getOrThrow()?.provider)
             check(fixture.exa.saveSearchKey("exa-key-three").isSuccess)

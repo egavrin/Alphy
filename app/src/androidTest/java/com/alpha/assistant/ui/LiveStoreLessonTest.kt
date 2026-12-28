@@ -36,7 +36,7 @@ import org.junit.Test
  * sounds [CHAR_MS] for each character, so each step stays on the screen while the strip shows its words. No voice service is called.
  *
  * Arguments (`run.py live-check --extra KEY=VALUE`): `storeAddress`, the base of a real store (default: the fake store of the bridges on
- * loopback, with pictures only); `storeLines`, base64url of UTF-8 lines (the first is the request; each later line is said after [QUIET_MS]
+ * loopback, with pictures only); `storeKey`, its access key (default: none); `storeLines`, base64url of UTF-8 lines (the first is the request; each later line is said after [QUIET_MS]
  * of quiet, such as the answer to a question of the walk, «Продолжай» at a wait, or «Давай» to an offer); `storeListener`, a [Listener] name (the runner reads `listener` itself).
  * A request to make a lesson («Сделай урок про …») needs `storeAddress` or it uses the fake store, and one line after it answers the bet.
  * It writes store-record.json, lesson.json, and with `storeVoice=real` speech.wav to live-check/<run id>, and it stops at `storeCap` ([CAP] by
@@ -64,6 +64,7 @@ class LiveStoreLessonTest {
         val calls = AtomicInteger()
         val said = JSONArray()
         try {
+            arguments.getString("storeKey")?.let { check(fixture.storeKeys.saveSearchKey(it).isSuccess) }
             VoiceSettings(fixture.context, fixture.voiceStore).apply {
                 listenWay = ListenWay.ALWAYS
                 appListening = false

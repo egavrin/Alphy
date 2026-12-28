@@ -213,10 +213,10 @@ def live_check(args):
     for item in args.extra:
         # One word for the shell of the device: a key and a base64url or address value with no space or quote.
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,39}=[A-Za-z0-9_=:/.-]{1,4000}", item):
-            raise SystemExit(f"Use --extra KEY=VALUE with a base64url or address value: {item[:40]}")
+            raise SystemExit(f"Use --extra KEY=VALUE with a base64url or address value: {item.split('=')[0][:40]}")
         key, value = item.split("=", 1)
         extras += ["-e", key, value]
-    return live_instrumentation(args, run_id, "live-check", {"test": args.test, "extra": args.extra},
+    return live_instrumentation(args, run_id, "live-check", {"test": args.test, "extra": [re.sub(r"^storeKey=.*", "storeKey=<hidden>", item) for item in args.extra]},
                                 ["-e", "class", args.test, "-e", "liveRunId", run_id] + extras)
 
 
@@ -264,7 +264,8 @@ def live_instrumentation(args, run_id, evidence, manifest, extras):
             "fontScale": read_device("shell", "settings", "get", "system", "font_scale"),
         }
         command = device("shell", "am", "instrument", "-w", "-r", *extras, *(["-e", "aiModel", model] if model else []), RUNNER)
-        manifest["command"] = command
+        # The access key of the store stays out of the evidence.
+        manifest["command"] = ["<hidden>" if before == "storeKey" else word for before, word in zip([None, *command], command)]
         with (directory / "instrumentation.log").open("w") as log:
             process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=child_environment())
             deadline = time.monotonic() + getattr(args, "deadline", 1500)

@@ -23,6 +23,8 @@ class SecureKeyStore(context: Context, name: String = "alpha_ai_credentials", pr
         fun typesafe(context: Context) = SecureKeyStore(context, "alpha_typesafe", "alpha.typesafe.v1")
         /** The ElevenLabs key of «Звучание голоса». */
         fun eleven(context: Context) = SecureKeyStore(context, "alpha_eleven", "alpha.eleven.v1")
+        /** The access key of the Content Store of «Адрес хранилища». */
+        fun contentStore(context: Context) = SecureKeyStore(context, "alpha_store", "alpha.store.v1")
     }
     private val preferences = context.getSharedPreferences(name, Context.MODE_PRIVATE)
     // The user saves a key with «Согласиться и сохранить», so one commit stores the key and the consent.

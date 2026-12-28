@@ -274,6 +274,8 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     // The ElevenLabs key of «Звучание голоса». A test passes its own store and a check with no network.
     private val elevenKeys: SecureKeyStore = SecureKeyStore.eleven(application),
     private val elevenCheck: suspend (String) -> KeyCheck = { com.alpha.assistant.cloud.checkElevenKey(it, Endpoints.PRODUCTION) },
+    // The access key of the Content Store. A test passes its own store.
+    private val storeKeys: SecureKeyStore = SecureKeyStore.contentStore(application),
     // The engine on the phone: its audio, its models, and its decisions (split voice design). A device test passes scripted parts.
     phoneVoice: PhoneVoiceSetup? = null,
     // The download of one web photo (WebPictures). A device test serves its photos with no network.
@@ -759,7 +761,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
     private val storeTitles = HashMap<String, String>()
 
     /** The Content Store client of the address of «Адрес хранилища», or null for an empty or refused address (A1, A2). */
-    internal val courseMaking by lazy { CourseMaking(getApplication(), provider, { keys.cloudKey(getApplication()) }, voice.settings, ::elevenChoice, phoneSetup.slideSpeech) }
+    internal val courseMaking by lazy { CourseMaking(getApplication(), provider, { keys.cloudKey(getApplication()) }, voice.settings, ::elevenChoice, phoneSetup.slideSpeech, storeKeys::serviceKey) }
     /** The sounds that the preparation of a course made. */
     internal val courseSounds by lazy { com.alpha.assistant.courses.CourseSounds(getApplication(), courseStore.databaseName) }
     private fun storeClient(): ContentStoreClient? = courseMaking.client()
@@ -2224,6 +2226,10 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         R.string.eleven_key_ready, R.string.eleven_key_missing, R.string.eleven_key_label, R.string.eleven_key_consent,
         R.string.eleven_key_save, R.string.eleven_key_delete, R.string.eleven_key_format, R.string.eleven_key_rejected,
         R.string.eleven_key_no_credit)) { text(it) }
+    /** The access key of the Content Store: saved with no request, because the address can come later. Its only fault is a character that no header can hold. */
+    internal val storeKey = ServiceKey(storeKeys, { key -> if (key.all { it in '!'..'~' }) KeyCheck.ACCEPTED else KeyCheck.REJECTED }, viewModelScope,
+        ServiceKeyTexts(R.string.store_key_title, R.string.store_key_ready, R.string.store_key_missing, R.string.store_key_label, R.string.store_key_consent,
+            R.string.store_key_save, R.string.store_key_delete, R.string.store_key_format, R.string.store_key_format, R.string.store_key_format)) { text(it) }
     internal var phoneVoice by mutableStateOf(voice.settings.phoneVoice); private set
     /** The voice that speaks: the chosen one, and Silero while ElevenLabs has no saved key. */
     internal val phoneVoiceInUse get() = phoneVoice.takeIf { elevenKey.saved == true } ?: com.alpha.assistant.voice.PhoneVoice.SILERO
@@ -2534,6 +2540,7 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
             exaKey.refresh()
             typesafeKey.refresh()
             elevenKey.refresh()
+            storeKey.refresh()
         }
     }
     fun retrySave() {

@@ -22,6 +22,7 @@ import com.alpha.assistant.cloud.CloudFailure
 import com.alpha.assistant.cloud.CloudRequest
 import com.alpha.assistant.cloud.CloudSession
 import com.alpha.assistant.cloud.cloudKey
+import com.alpha.assistant.cloud.serviceKey
 import com.alpha.assistant.data.SecureKeyStore
 import com.alpha.assistant.memory.AgentJobs
 import com.alpha.assistant.memory.AgentStopReceiver
@@ -423,7 +424,7 @@ internal object CoursePreparations {
         if (log.wanted().isEmpty()) return@withContext
         val making = hosts[database] ?: SecureKeyStore(context).let { keys ->
             CourseMaking(context, CloudChatProvider(keys, AiModels(context), SecureKeyStore.exa(context), AgentJobs.endpoints(context)), { keys.cloudKey(context) }, VoiceSettings(context),
-                { elevenChoice(VoiceSettings(context), SecureKeyStore.eleven(context)) })
+                { elevenChoice(VoiceSettings(context), SecureKeyStore.eleven(context)) }, storeKey = SecureKeyStore.contentStore(context)::serviceKey)
         }
         CourseStore(context, database).use { store ->
             while (true) {

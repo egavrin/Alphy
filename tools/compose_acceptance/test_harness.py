@@ -404,6 +404,26 @@ class HarnessBoundaries(unittest.TestCase):
         self.assertNotIn(sentinel, json.dumps([command for command, _ in calls]))
         self.assertTrue(all(name not in options["env"] for _, options in calls for name in self.KEY_NAMES))
 
+    def test_the_store_key_reaches_the_test_and_stays_out_of_the_evidence(self):
+        sentinel = "synthetic-store-key"
+        with tempfile.TemporaryDirectory() as temporary:
+            args = harness.argparse.Namespace(serial="emulator-5564", label="live", test=self.LIVE_CHECK, adb="adb", output=Path(temporary) / "out",
+                                              extra=["storeAddress=https://store.example", "storeKey=" + sentinel])
+            code, _, calls = self.fake_device(temporary, {"ALPHY_AI_PROVIDER": "openai", "OPENAI_API_KEY": "synthetic-credential-key"},
+                                              {"phase": "complete", "provider": "openai", "model": None}, lambda: harness.live_check(args))
+            directory = next((args.output / "live").iterdir())
+            manifest = json.loads((directory / "manifest.json").read_text())
+            evidence = b"".join(path.read_bytes() for path in directory.iterdir())
+            args.extra = ["storeKey=" + sentinel + " x"]
+            with self.assertRaises(SystemExit) as refused:
+                harness.live_check(args)
+        self.assertEqual(0, code)
+        self.assertTrue(any(command[index:index + 2] == ["storeKey", sentinel] for command, _ in calls for index in range(len(command))))
+        self.assertNotIn(sentinel.encode(), evidence)
+        self.assertNotIn(sentinel, str(refused.exception))
+        self.assertEqual(["storeAddress=https://store.example", "storeKey=<hidden>"], manifest["extra"])
+        self.assertIn("<hidden>", manifest["command"])
+
     def test_live_check_records_the_text_faults_of_the_talk_and_prints_them_in_its_result_line(self):
         report = {"phase": "complete", "provider": "openai", "model": "gpt-transcribe", "textFaults": 3}
         with tempfile.TemporaryDirectory() as temporary:

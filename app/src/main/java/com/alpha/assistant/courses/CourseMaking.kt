@@ -21,10 +21,11 @@ import java.io.File
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-/** What makes the slides of a course: the model, its [key], and the Content Store of the [settings]. It has no screen, so a job in the background can use it. */
+/** What makes the slides of a course: the model, its [key], and the Content Store of the [settings] with its [storeKey]. It has no screen, so a job in the background can use it. */
 internal class CourseMaking(
     private val app: Context, private val provider: ChatProvider, val key: () -> String, private val settings: VoiceSettings,
     private val eleven: () -> ElevenChoice? = { null }, private val speech: ElevenVoice = SLIDE_SPEECH,
+    private val storeKey: () -> String? = { null },
 ) {
     val ages: IntRange? get() = settings.listener.ages
     val material = CourseMaterial(::client, { age(settings.listener).coerceAtMost(AGE_MAX) }, ThreeSceneAssets(app)::importGenerated)
@@ -34,11 +35,11 @@ internal class CourseMaking(
     @Synchronized fun client(): ContentStoreClient? {
         val base = StoreAddress.base(settings.storeAddress) ?: return null
         opened?.takeIf { it.first == base }?.let { return it.second }
-        return ContentStoreClient(base, File(app.cacheDir, "store-files")).also { opened = base to it }
+        return ContentStoreClient(base, File(app.cacheDir, "store-files"), storeKey).also { opened = base to it }
     }
 
     /** The same work with each model call through [other]. */
-    fun through(other: ChatProvider) = CourseMaking(app, other, key, settings, eleven, speech)
+    fun through(other: ChatProvider) = CourseMaking(app, other, key, settings, eleven, speech, storeKey)
 
     /** The sounds of the courses of [database]. */
     fun voice(database: String) = CourseVoice(CourseSounds(app, database), eleven, speech) { SileroAccentor(app.assets) }

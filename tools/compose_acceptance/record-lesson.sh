@@ -3,10 +3,10 @@
 # LiveStoreLessonTest, then the pieces joined into evidence/alphy-ui/<label>/lesson.mp4 beside the record of the run.
 # Usage: ALPHY_AI_PROVIDER=openai tools/compose_acceptance/record-lesson.sh SERIAL LABEL [--fold] [--course] [--lessons N] [--stages] [--request TEXT] [--rehearse] [--extra KEY=VALUE ...]
 # --fold records at the size of an open fold phone (2480x2248, density 520) and gives the emulator its own size back at each end.
-# The extras go to the test: storeAddress, storeLines, storeListener, storeVoice, storeCap (see LiveStoreLessonTest). With storeVoice=real,
+# The extras go to the test: storeAddress, storeKey, storeLines, storeListener, storeVoice, storeCap (see LiveStoreLessonTest). With storeVoice=real,
 # the test writes speech.wav and its start time, and lesson.mp4 gets that sound.
 # --course records LiveStoreCourseTest: a lesson of the lesson mode whose slides the model draws from the material of the store. Its extras are
-# storeAddress, storeListener, storeStayMs, and storeCap. The voice of the phone tells the slides, and lesson.mp4 gets that sound. --request gives the words of the person. course-record.json has the record of the run.
+# storeAddress, storeKey, storeListener, storeStayMs, and storeCap. The voice of the phone tells the slides, and lesson.mp4 gets that sound. --request gives the words of the person. course-record.json has the record of the run.
 # --lessons goes through the first N lessons (stages) of the course in one run, 1 by default. The finished video is <label>.mp4, below 45 MB: the
 # request, the outline, and the lessons one after the other, each narration to its end, with no long wait for the model. --stages also makes
 # <label>-stage-N.mp4 for each lesson of the same run.

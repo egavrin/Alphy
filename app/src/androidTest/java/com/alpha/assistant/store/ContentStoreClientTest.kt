@@ -92,6 +92,36 @@ class ContentStoreClientTest {
         }
     }
 
+    @Test fun eachRequestCarriesTheSavedKeyAndNoneWithoutOne() = runBlocking {
+        var key: String? = null
+        val keyed = ContentStoreClient(checkNotNull(StoreAddress.base(server.url("/").toString())), cache) { key }
+        val bytes = "picture bytes".toByteArray()
+        val calls: List<suspend () -> Any?> = listOf({ keyed.pack("Мост", "ru") }, { keyed.pack(listOf(StoreFixtures.ARCH), "ru") },
+            { keyed.course("ru", 5, q = "мосты") }, { keyed.find("мост", "ru", 5, listOf("subject")) }, { keyed.contents(listOf(StoreFixtures.ARCH), "ru", 5) },
+            { keyed.land("eng", "ru", null) }, { keyed.world("ru", null) }, { cache.deleteRecursively(); keyed.file(sha(bytes)) })
+        // The same client takes a new, a changed, and a deleted key at its next request.
+        for (saved in listOf(null, "store-key-one", "store-key-two", null)) {
+            key = saved
+            for (call in calls) {
+                server.enqueue(MockResponse.Builder().body(Buffer().write(bytes)).build())
+                call()
+                val request = server.takeRequest()
+                assertEquals("${request.url}", listOfNotNull(saved), request.headers.values("x-api-key"))
+                assertTrue("${request.url}", saved == null || saved !in request.url.toString() && saved !in request.body?.utf8().orEmpty())
+            }
+        }
+    }
+
+    @Test fun aRefusedKeyIsHttp401() = runBlocking {
+        val keyed = ContentStoreClient(checkNotNull(StoreAddress.base(server.url("/").toString())), cache) { "store-key-wrong" }
+        server.enqueue(json("{}", 401))
+        assertNull(keyed.pack("Мост", "ru"))
+        assertEquals("http_401", keyed.lastFailure)
+        server.enqueue(json("{}", 401))
+        val failure = runCatching { keyed.world("ru", null) }.exceptionOrNull()
+        assertEquals("http_401", (failure as StoreFailure).message)
+    }
+
     @Test fun aFileIsReadOnceAndKeptByItsHash() = runBlocking {
         val bytes = "picture bytes".toByteArray()
         server.enqueue(MockResponse.Builder().body(Buffer().write(bytes)).build())

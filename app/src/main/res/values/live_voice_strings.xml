@@ -115,6 +115,14 @@
     <string name="store_address">Адрес хранилища</string>
     <string name="store_address_hint">Например, http://192.168.1.20:4747. Пусто — без хранилища.</string>
     <string name="store_address_invalid">Адрес не подходит: http — только адрес домашней сети, иначе https.</string>
+    <string name="store_key_title">Хранилище: ключ доступа</string>
+    <string name="store_key_ready">Ключ хранилища сохранён на устройстве.</string>
+    <string name="store_key_missing">Ключ хранилища не добавлен. Домашнему хранилищу он не нужен.</string>
+    <string name="store_key_label">Ключ хранилища</string>
+    <string name="store_key_consent">Ключ уходит с каждым запросом в хранилище, адрес которого указан в «Голос» → «Проверка».</string>
+    <string name="store_key_save">Согласиться и сохранить ключ хранилища</string>
+    <string name="store_key_delete">Удалить ключ хранилища</string>
+    <string name="store_key_format">Ключ хранилища содержит пробелы или недопустимые символы. Замените ключ.</string>
     <string name="store_check">Последний ответ из хранилища</string>
     <string name="store_check_none">Ответов из хранилища ещё не было.</string>
     <string name="store_check_head" translatable="false">%1$s, %2$s: %3$s</string>

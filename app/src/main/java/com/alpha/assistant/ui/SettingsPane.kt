@@ -618,7 +618,7 @@ internal fun AiKeyPanel(model: ShellViewModel, scroll: ScrollState) {
     }
     SettingsPanel {
         SettingsHeading(R.string.ai_other_services)
-        for (service in listOf(model.exaKey, model.typesafeKey, model.elevenKey)) ServiceKeyRow(service)
+        for (service in listOf(model.exaKey, model.typesafeKey, model.elevenKey, model.storeKey)) ServiceKeyRow(service)
     }
     val dismissDelete = { confirmDelete = false }
     if (confirmDelete) AlertDialog(onDismissRequest = dismissDelete, title = { Text(stringResource(R.string.key_delete_title)) },
