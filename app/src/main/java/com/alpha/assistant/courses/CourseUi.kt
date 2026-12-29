@@ -675,7 +675,7 @@ private fun SlideNarration(model: ShellViewModel, slide: CoursePage.Slide?, touc
     val touched = narration?.after != null && id == touchedSlide
     LaunchedEffect(id, on, answer, touched) {
         val text = when (answer?.correct) { null -> if (touched) narration?.after else narration?.text; true -> narration?.correct; false -> narration?.wrong }
-        if (on && !listening && text != null) voice.say(text) { slide?.let { model.courseSounds.read(it.course.id, text) } } else voice.stop()
+        if (on && !listening && text != null) voice.say(text) { narration?.let { model.courseSounds.ofSlide(slide.course.id, it, text) } } else voice.stop()
     }
     LaunchedEffect(listening) { if (listening) voice.stop() }
     DisposableEffect(voice) { onDispose { voice.leave() } }

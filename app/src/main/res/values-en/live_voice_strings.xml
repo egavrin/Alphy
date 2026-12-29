@@ -45,7 +45,7 @@
     <string name="eleven_key_ready">ElevenLabs key saved on this device. Choose ElevenLabs under Voice sound in Voice settings.</string>
     <string name="eleven_key_missing">Add an ElevenLabs key to use its voice. Silero speaks in on-device voice mode by default.</string>
     <string name="eleven_key_label">ElevenLabs key</string>
-    <string name="eleven_key_consent">If you select ElevenLabs under Voice sound, ElevenLabs receives the text of every phrase the assistant speaks.</string>
+    <string name="eleven_key_consent">If you select ElevenLabs under Voice sound, ElevenLabs receives the text of every phrase the assistant speaks and the narration of your lessons.</string>
     <string name="eleven_key_save">Agree and save ElevenLabs key</string>
     <string name="eleven_key_delete">Delete ElevenLabs key</string>
     <string name="eleven_key_format">The ElevenLabs key contains spaces or line breaks. Replace the key.</string>

@@ -21,6 +21,7 @@ internal class CourseController(
     private val generation: CourseGeneration,
     private val material: CourseMaterial? = null,
     private val writer: LessonWriter? = null,
+    private val sounds: SlideSounds? = null,
 ) {
     constructor(store: CourseStore, tools: ToolGenerationService, material: CourseMaterial? = null, ages: () -> IntRange? = { null }) :
         this(store, CourseGeneration(tools, ages), material)
@@ -67,7 +68,7 @@ internal class CourseController(
             failIfCurrent(operation, reason)
             throw failure
         }
-        return store.commitGeneration(operation, content)
+        return store.commitGeneration(operation, content).also { sounds?.make(courseId, step, content) }
     }
 
     suspend fun prepareNext(request: CourseNextRequest, key: String, session: CloudSession): CourseSlideContent {
@@ -81,6 +82,7 @@ internal class CourseController(
         return generation.generate(key, input, session, artifactId(course.id, step.slide.id), step.slide.kind).also {
             checkActive(session)
             store.courseFor(request)
+            sounds?.make(course.id, step, it)
         }
     }
 

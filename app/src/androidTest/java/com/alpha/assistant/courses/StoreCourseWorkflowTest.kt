@@ -127,6 +127,8 @@ class StoreCourseWorkflowTest {
     private var told = true
     /** The narration of the slides that are made during the play. */
     @Volatile private var say = FIRST
+    /** The narration of the slides after the first one, when it is another one. */
+    @Volatile private var sayNext: String? = null
     /** The text of the lesson that [prompt] asks for: the first slide of the course has [FIRST], a guess has [GUESS], and each other one has [LAST]. */
     private fun script(prompt: String): String {
         val context = lessonContext(prompt)
@@ -184,7 +186,7 @@ class StoreCourseWorkflowTest {
                     val made = drawing(touch, Regex("words\\\\*\":\\\\*\"([^\"\\\\]+)").find(prompt)?.groupValues?.get(1) ?: words).apply {
                             if (touch) put("source", touchSource(touchPaintings, getString("source")))
                             if (dark) put("ui", JSONObject().put("type", "theme").put("preset", "soft").put("dark", true).put("children", JSONArray().put(getJSONObject("ui"))))
-                            if (told && NARRATION_FIELD in request.systemInstructions) telling(say) }
+                            if (told && NARRATION_FIELD in request.systemInstructions) telling(if (number == 1) say else sayNext ?: say) }
                     val wrong = broken.getOrNull(step).takeIf { number == 1 }
                     emit(CloudEvent.Text(if (wrong != null) agentWrite(wrong.toString()) else if (!request.agentAppAccepted && LOOK !in request.turns.last().text) agentWrite(made.toString()).also { if (touch) touchPaintings++ }
                         else JSONObject(agentFixtureFinish).apply { if (LOOK in request.turns.last().text) remove("checks"); if (sources.isNotEmpty()) put("sources", JSONArray(sources)) }.toString()))
@@ -1374,6 +1376,44 @@ class StoreCourseWorkflowTest {
             assertTrue(content(course().outline.lessons.single().slides.single()).sources.isEmpty())
             assertEquals(1, robot.shell("logcat -d -s AlphyStore").lines().count { "course with no store material" in it })
         }
+    }
+
+    /** A course with no store has the sound of the cloud too. With an answer [code] that is no sound, the voice of the phone tells the lesson. */
+    private fun cloudVoice(code: Int, test: (List<String>) -> Unit) {
+        val asked = CopyOnWriteArrayList<String>()
+        val server = mockwebserver3.MockWebServer().apply {
+            dispatcher = object : mockwebserver3.Dispatcher() {
+                override fun dispatch(request: mockwebserver3.RecordedRequest): mockwebserver3.MockResponse {
+                    asked += JSONObject(checkNotNull(request.body).utf8()).getString("text").replace("\u0301", "")
+                    return mockwebserver3.MockResponse.Builder().code(code).body(okio.Buffer().apply { repeat(2_400) { writeShortLe(6 + asked.size) } })
+                        .headersDelay(1_500, java.util.concurrent.TimeUnit.MILLISECONDS).build()
+                }
+            }
+            start()
+        }
+        server.use {
+            speech = ElevenVoice(Endpoints { "http://127.0.0.1:${server.port}" })
+            check(fixture.eleven.saveSearchKey("test-only-key").isSuccess)
+            sayNext = LAST
+            outline = outline(slide("EXPLANATION", "Каменный мост"), slide("EXAMPLE", "Вантовый мост"))
+            shell(address = null) { start(); shown(); test(asked) }
+        }
+    }
+
+    @Test fun theSoundOfTheCloudIsMadeForACourseWithNoStore() = cloudVoice(200) { asked ->
+        robot.waitUntil { sounds.any { it.played.isNotEmpty() } }
+        next()
+        robot.waitUntil { sounds.count { it.played.isNotEmpty() } == 2 }
+        assertTrue("the voice of the phone is quiet", parts.spoken.isEmpty() && parts.opens.get() == 0)
+        assertEquals("each slide has its own sound, and waits for it", listOf<Short>(7, 8), sounds.filter { it.played.isNotEmpty() }.map { it.played.toSet().single() })
+        assertEquals(listOf(FIRST, LAST), asked)
+    }
+
+    @Test fun withNoSoundOfTheCloudThePhoneTellsACourseWithNoStore() = cloudVoice(500) { asked ->
+        robot.waitUntil { parts.spoken.isNotEmpty() }
+        next()
+        robot.waitUntil { sentences(LAST).first() in parts.spoken }
+        assertEquals("two tries for the lesson", listOf(FIRST, FIRST), asked)
     }
 
     /** The voice of the phone reads only Russian. A slide in another language says so, and the hyphen of «well-known» is no text to read. */

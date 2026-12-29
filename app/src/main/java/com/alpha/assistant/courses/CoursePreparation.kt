@@ -321,16 +321,8 @@ internal class CoursePreparation(
         return told to content
     }
 
-    private suspend fun sound(course: CourseSnapshot, script: LessonScript) {
-        val spent = log.read(course.id)?.optInt(PreparationLog.ELEVEN_CHARACTERS) ?: 0
-        val made = voice.make(course.id, script.slides.flatMap { it.narration.texts },
-            StoreCalls.scriptLanguage("${course.setup.topic} ${course.setup.goal}"), ELEVEN_COURSE - spent)
-        if (made.requests == 0) return
-        log.change(course.id) {
-            put(PreparationLog.ELEVEN_REQUESTS, optInt(PreparationLog.ELEVEN_REQUESTS) + made.requests)
-            put(PreparationLog.ELEVEN_CHARACTERS, spent + made.characters)
-        }
-    }
+    private suspend fun sound(course: CourseSnapshot, script: LessonScript) =
+        voice.make(log, course.id, script.slides.flatMap { it.narration.texts }, StoreCalls.scriptLanguage("${course.setup.topic} ${course.setup.goal}"))
 
     private fun loads(courseId: String, step: CourseStep) = store.slide(courseId, step.slide.id)?.let { runCatching { checkSavedSlide(step, it.content) }.isSuccess } == true
 

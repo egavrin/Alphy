@@ -1,6 +1,8 @@
 package com.alpha.assistant.courses
 
 import android.content.Context
+import android.os.SystemClock
+import com.alpha.assistant.store.StoreCalls
 import com.alpha.assistant.voice.ElevenChoice
 import com.alpha.assistant.voice.ElevenFailure
 import com.alpha.assistant.voice.ElevenVoice
@@ -10,10 +12,16 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The made sounds of the courses, one directory for each course. A sound has the name of its text, so a text that is written again has no old sound.
@@ -25,6 +33,9 @@ internal class CourseSounds(private val directory: File) {
     private fun file(course: String, text: String) = File(File(directory, course), MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) } + ".pcm")
 
     fun has(course: String, text: String) = file(course, text).isFile
+
+    /** The sound of [text] when each text of its slide has one, so a slide never has two voices. */
+    fun ofSlide(course: String, narration: CourseNarration, text: String) = if (narration.texts.all { has(course, it) }) read(course, text) else null
 
     fun read(course: String, text: String): ShortArray? = file(course, text).takeIf { it.isFile }?.let { file ->
         val samples = ByteBuffer.wrap(file.readBytes()).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
@@ -49,8 +60,21 @@ internal class CourseVoice(val sounds: CourseSounds, private val choice: () -> E
 
     class Made(val requests: Int, val characters: Int)
 
+    val chosen: Boolean get() = runCatching(choice).getOrNull() != null
+
+    /** Makes [texts] with what is left of the characters of [course]. [log] counts each request before it goes, so a run that is stopped has its cost there. */
+    suspend fun make(log: PreparationLog, course: String, texts: List<String>, language: String?) {
+        val spent = log.read(course)?.optInt(PreparationLog.ELEVEN_CHARACTERS) ?: 0
+        make(course, texts, language, CoursePreparation.ELEVEN_COURSE - spent) { characters ->
+            log.change(course) {
+                put(PreparationLog.ELEVEN_REQUESTS, optInt(PreparationLog.ELEVEN_REQUESTS) + 1)
+                put(PreparationLog.ELEVEN_CHARACTERS, optInt(PreparationLog.ELEVEN_CHARACTERS) + characters)
+            }
+        }
+    }
+
     /** Makes each of [texts] that has no sound, with at most [room] characters. After two failures the rest stays with the voice of the phone. */
-    suspend fun make(course: String, texts: List<String>, language: String, room: Int): Made {
+    suspend fun make(course: String, texts: List<String>, language: String?, room: Int, sent: (Int) -> Unit = {}): Made {
         val chosen = choice() ?: return Made(0, 0)
         var requests = 0
         var characters = 0
@@ -62,12 +86,15 @@ internal class CourseVoice(val sounds: CourseSounds, private val choice: () -> E
                 currentCoroutineContext().ensureActive()
                 requests++
                 characters += spoken.length
+                sent(spoken.length)
+                val from = SystemClock.elapsedRealtime()
                 try {
                     val pcm = ByteArrayOutputStream()
                     runInterruptible(Dispatchers.IO) {
                         voice.speak(chosen, spoken, language) { samples -> pcm.write(ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN).apply { asShortBuffer().put(samples) }.array()) }
                     }
                     sounds.write(course, text, pcm.toByteArray())
+                    android.util.Log.i("AlphyStore", "course voice ms=${SystemClock.elapsedRealtime() - from} characters=${spoken.length}")
                     break
                 } catch (failure: ElevenFailure) {
                     currentCoroutineContext().ensureActive()
@@ -95,5 +122,39 @@ internal class CourseVoice(val sounds: CourseSounds, private val choice: () -> E
         const val MARK = "\u0301"
         const val VOWELS = "аеёиоуыэюя"
         val WORD = Regex("[а-яёА-ЯЁ+]+")
+    }
+}
+
+/**
+ * The sounds of the slides that are made during the play. The slide waits for them, at most [textMs] for each text. When one is not made, the rest
+ * of the lesson stays with the voice of the phone until the app ends: a lesson does not go from voice to voice, and no later slide waits again.
+ */
+internal class SlideSounds(private val voice: CourseVoice, private val log: PreparationLog, private val textMs: Long = TEXT_MS) {
+    // A read of the network does not end with its coroutine, so the work has an own scope and the slide does not wait for that end.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val quiet = ConcurrentHashMap.newKeySet<String>()
+
+    suspend fun make(course: String, step: CourseStep, content: CourseSlideContent) {
+        val lesson = "$course/${step.lessonId}"
+        if (lesson in quiet || !voice.chosen) return
+        val texts = runCatching { CourseNarration.read(parseCourseSpec(content, step.slide.kind), step.slide.kind) }.getOrNull()?.texts ?: return
+        // Only Russian is known from its letters. ElevenLabs finds another language by itself.
+        val work = scope.async { voice.make(log, course, texts, StoreCalls.scriptLanguage(texts.first()).takeIf { it == "ru" }) }
+        try {
+            withTimeoutOrNull(textMs * texts.size) { work.await() }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (failure: Exception) {
+            // The slide is made, and the voice of the phone tells it.
+            android.util.Log.w("AlphyStore", "slide voice not made: ${failure.javaClass.simpleName}")
+        } finally {
+            work.cancel()
+        }
+        if (!texts.all { voice.sounds.has(course, it) }) quiet += lesson
+    }
+
+    private companion object {
+        /** No time of a whole text is measured yet. The first sound of a sentence comes in 0.11 to 0.15 s (split voice design). */
+        const val TEXT_MS = 8_000L
     }
 }

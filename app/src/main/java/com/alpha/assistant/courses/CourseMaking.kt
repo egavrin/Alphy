@@ -53,7 +53,7 @@ internal class CourseMaking(
         }, material,
         LessonWriter({ ages }, spare) { prompt, key, session ->
             provider.courseReply(CloudRequest(listOf(CloudTurn("user", prompt)), search = false, jsonObject = true), key, session, SCRIPT_REPLY_LIMIT)
-        })
+        }, SlideSounds(voice(store.databaseName), PreparationLog(app, store.databaseName)))
 
     /** The last reader of all lessons of a course. */
     fun proof() = CourseProof({ ages }) { prompt, key, session ->
