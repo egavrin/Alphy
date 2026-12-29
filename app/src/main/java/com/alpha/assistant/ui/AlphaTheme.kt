@@ -160,6 +160,10 @@ internal object AlphaStyle {
     /** The site pill on a web photo, the same in both themes because it lies on the photo: dark at 58 %, and its white text and glyph. */
     val photoPill = Color(0x94141414)
     val onPhoto = Color(0xFFFFFFFF)
+    /** A photo of a lesson as a paper print in the film look, the same in both themes: the ground under the cloth, the paper, and its shadow (assets/filmkit/film.js). */
+    val filmGround = Color(0xFF073B49)
+    val printPaper = Color(0xFFEDE1C8)
+    val printShadow = Color(0x9E031319)
 
     val space1 = 8.dp
     val space2 = 12.dp

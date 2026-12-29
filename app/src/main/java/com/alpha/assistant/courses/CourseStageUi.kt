@@ -206,17 +206,14 @@ private val LocalStageLight = compositionLocalOf<State<Float>> { mutableFloatSta
     val ratio = image.width.toFloat() / image.height
     val below = if (sizes.under) 0.dp else sizes.words
     val width = minOf(sizes.box.width * PRINT, (sizes.box.height - below - (if (sizes.under) 0.dp else STAGE_BAR)) * PRINT * ratio)
-    Box(Modifier.fillMaxSize().background(FILM_GROUND), Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(AlphaStyle.filmGround), Alignment.Center) {
         linen?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-        Box(Modifier.padding(bottom = below).rotate(-2f).drawBehind { drawRect(PRINT_SHADOW, Offset(9.dp.toPx(), 10.dp.toPx())) }.background(PRINT_PAPER).padding(14.dp)) {
+        Box(Modifier.padding(bottom = below).rotate(-2f).drawBehind { drawRect(AlphaStyle.printShadow, Offset(9.dp.toPx(), 10.dp.toPx())) }.background(AlphaStyle.printPaper).padding(14.dp)) {
             GeneratedImageView(image, Modifier.width(width - 28.dp), height = (width - 28.dp) / ratio, framed = false)
         }
     }
 }
 private const val PRINT = 0.9f
-private val FILM_GROUND = Color(0xFF073B49)
-private val PRINT_PAPER = Color(0xFFEDE1C8)
-private val PRINT_SHADOW = Color(0x9E031319)
 
 /** The height of the seen part of a picture. */
 @Composable internal fun stageHeight(): Dp = LocalStageSizes.current.box.height
