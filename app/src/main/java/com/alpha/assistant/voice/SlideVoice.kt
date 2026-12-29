@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.alpha.assistant.store.StoreCalls
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +28,8 @@ internal class SlideVoice(private val parts: () -> PhoneParts, private val sound
     @Volatile private var playing: SpeechSound? = null
     /** From [say] to the end of its sound. */
     var speaking by mutableStateOf(false); private set
+    /** The last text of [say] has letters and none of them is Russian, so the voice of the phone cannot read it. */
+    var unreadable by mutableStateOf(false); private set
 
     fun mute(on: Boolean) { muted = on; if (on) stop() }
 
@@ -42,6 +45,11 @@ internal class SlideVoice(private val parts: () -> PhoneParts, private val sound
                 made()?.let { samples ->
                     for (at in samples.indices step PIECE) { ensureActive(); out.play(samples.copyOfRange(at, minOf(at + PIECE, samples.size))) }
                     out.finish()
+                    return@launch
+                }
+                if (text.any(Char::isLetter) && StoreCalls.scriptLanguage(text) != "ru") {
+                    Log.w(VOICE_LOG, "slide voice cannot read the text")
+                    if (playing === out) unreadable = true
                     return@launch
                 }
                 val model = voice ?: parts().also { it.open(); voice = it }
@@ -67,6 +75,7 @@ internal class SlideVoice(private val parts: () -> PhoneParts, private val sound
         job?.cancel(); job = null
         playing?.stop(); playing = null
         speaking = false
+        unreadable = false
     }
 
     fun leave() {

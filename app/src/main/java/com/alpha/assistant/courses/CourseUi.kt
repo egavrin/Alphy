@@ -433,6 +433,7 @@ internal fun CourseLibraryScreen(
     @Composable
     fun Notices(modifier: Modifier) {
         if (notice != 0) CourseNotice(stringResource(notice), modifier)
+        if (composerModel?.slideVoice?.unreadable == true) CourseNotice(stringResource(R.string.course_voice_russian_only), modifier)
         if (storedCourse == null) imageError?.let { CourseNotice(it, modifier) }
         if (nextProblem != null) CourseNotice(stringResource(nextProblem), modifier, when (nextPreparation) {
             CourseNextPreparation.Stale -> R.string.course_reload

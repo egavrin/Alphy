@@ -125,6 +125,8 @@ class StoreCourseWorkflowTest {
     private var words = "Машина едет по мосту."
     /** The drawn slides have a narration. */
     private var told = true
+    /** The narration of the slides that are made during the play. */
+    @Volatile private var say = FIRST
     /** The text of the lesson that [prompt] asks for: the first slide of the course has [FIRST], a guess has [GUESS], and each other one has [LAST]. */
     private fun script(prompt: String): String {
         val context = lessonContext(prompt)
@@ -182,7 +184,7 @@ class StoreCourseWorkflowTest {
                     val made = drawing(touch, Regex("words\\\\*\":\\\\*\"([^\"\\\\]+)").find(prompt)?.groupValues?.get(1) ?: words).apply {
                             if (touch) put("source", touchSource(touchPaintings, getString("source")))
                             if (dark) put("ui", JSONObject().put("type", "theme").put("preset", "soft").put("dark", true).put("children", JSONArray().put(getJSONObject("ui"))))
-                            if (told && NARRATION_FIELD in request.systemInstructions) telling(FIRST) }
+                            if (told && NARRATION_FIELD in request.systemInstructions) telling(say) }
                     val wrong = broken.getOrNull(step).takeIf { number == 1 }
                     emit(CloudEvent.Text(if (wrong != null) agentWrite(wrong.toString()) else if (!request.agentAppAccepted && LOOK !in request.turns.last().text) agentWrite(made.toString()).also { if (touch) touchPaintings++ }
                         else JSONObject(agentFixtureFinish).apply { if (LOOK in request.turns.last().text) remove("checks"); if (sources.isNotEmpty()) put("sources", JSONArray(sources)) }.toString()))
@@ -1370,6 +1372,30 @@ class StoreCourseWorkflowTest {
             assertFalse(outlines.first().turns.single().text.contains("SUBJECT#STEP"))
             assertTrue(content(course().outline.lessons.single().slides.single()).sources.isEmpty())
             assertEquals(1, robot.shell("logcat -d -s AlphyStore").lines().count { "course with no store material" in it })
+        }
+    }
+
+    /** The voice of the phone reads only Russian. A slide in another language says so, and the hyphen of «well-known» is no text to read. */
+    @Test fun aSlideThatTheVoiceOfThePhoneCannotReadSaysSo() {
+        say = "A well-known stone bridge stands on two banks, and each stone presses on the next one."
+        outline = outline(slide("EXPLANATION", "Каменный мост"), slide("EXAMPLE", "Вантовый мост"))
+        shell(address = null) {
+            start()
+            shown()
+            robot.waitFor(robot.text(R.string.course_voice_russian_only))
+            assertTrue(parts.spoken.isEmpty() && parts.opens.get() == 0 && sounds.all { it.played.isEmpty() })
+            next()
+            robot.waitFor(robot.text(R.string.course_voice_russian_only))
+        }
+    }
+
+    @Test fun aRussianSlideHasNoLineAboutTheVoice() {
+        outline = outline(slide("EXPLANATION", "Каменный мост"))
+        shell(address = null) {
+            start()
+            shown()
+            robot.waitUntil { parts.spoken.isNotEmpty() }
+            assertNull(robot.find(robot.text(R.string.course_voice_russian_only)))
         }
     }
 

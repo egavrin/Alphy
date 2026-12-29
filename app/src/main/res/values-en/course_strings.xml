@@ -29,6 +29,7 @@
     <string name="course_slide_previous">Previous slide</string>
     <string name="course_voice_off">Turn the voice off</string>
     <string name="course_voice_on">Turn the voice on</string>
+    <string name="course_voice_russian_only">The phone voice reads only Russian. The ElevenLabs voice reads other languages: you can choose it in Settings.</string>
     <string name="course_slide_missing">This slide has yet to be saved.</string>
     <string name="course_slide_generation_failed">Could not prepare this slide. Your progress is saved.</string>
     <string name="course_generation_waiting">Preparing slide…</string>

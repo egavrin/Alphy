@@ -29,6 +29,7 @@
     <string name="course_slide_previous">Предыдущий слайд</string>
     <string name="course_voice_off">Выключить голос</string>
     <string name="course_voice_on">Включить голос</string>
+    <string name="course_voice_russian_only">Голос телефона читает только по-русски. Другие языки читает голос ElevenLabs: его можно выбрать в настройках.</string>
     <string name="course_slide_missing">Этот слайд ещё не сохранён.</string>
     <string name="course_slide_generation_failed">Не удалось подготовить этот слайд. Прогресс сохранён.</string>
     <string name="course_generation_waiting">Готовим слайд…</string>
