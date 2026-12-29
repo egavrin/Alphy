@@ -1557,7 +1557,9 @@ class ShellViewModel @JvmOverloads internal constructor(application: Application
         courseSetup = pending
         courseSetupJob = viewModelScope.launch {
             try {
-                val outline = courseOutlines.propose(setup.input, change.attachments, setup.outline?.outline, change.text.trim())
+                val made = courseOutlines.propose(setup.input, change.attachments, setup.outline?.outline, change.text.trim())
+                // A changed plan asks the store for nothing new, so the reason of the first plan stays.
+                val outline = setup.outline?.let { made.copy(absence = it.absence) } ?: made
                 ensureActive()
                 if (courseSetup === pending) {
                     if (revise) setup.composer.draft = Draft()

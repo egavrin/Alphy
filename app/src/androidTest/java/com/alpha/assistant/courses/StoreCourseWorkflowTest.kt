@@ -1365,7 +1365,8 @@ class StoreCourseWorkflowTest {
         outline = outline(slide("EXPLANATION", "Каменный мост"))
         robot.shell("logcat -c")
         shell {
-            start()
+            assertEquals("the store answered", emptyList<String>(), noticesOfThePlan(R.string.shell_course_start))
+            robot.click(robot.text(R.string.shell_course_start))
             shown()
             assertTrue(store.finds.isNotEmpty())
             assertTrue(store.reads.isEmpty())
@@ -1397,6 +1398,40 @@ class StoreCourseWorkflowTest {
             robot.waitUntil { parts.spoken.isNotEmpty() }
             assertNull(robot.find(robot.text(R.string.course_voice_russian_only)))
         }
+    }
+
+    /** Asks for a course from the chat. Gives the lines about the store that its plan shows with the button [action]. */
+    private fun noticesOfThePlan(action: Int): List<String> {
+        robot.waitFor(robot.text(R.string.composer_label))
+        robot.edit(robot.text(R.string.composer_label), REQUEST)
+        robot.click(robot.text(R.string.composer_send))
+        robot.waitFor(robot.text(action))
+        return storeNotices()
+    }
+    private fun storeNotices() = listOf(R.string.shell_course_store_absent, R.string.shell_course_store_failed).map { robot.text(it) }.filter { robot.find(it) != null }
+
+    /** The plan says that it has no store, also after a change of the plan, which asks no store. */
+    @Test fun thePlanSaysThatNoStoreIsConnected() {
+        outline = outline(slide("EXPLANATION", "Каменный мост"))
+        shell(address = null) {
+            assertEquals(listOf(robot.text(R.string.shell_course_store_absent)), noticesOfThePlan(R.string.shell_course_start))
+            robot.edit(robot.text(R.string.composer_label), "Короче")
+            robot.click(robot.text(R.string.composer_send))
+            robot.waitUntil { outlines.size == 2 && robot.find(robot.text(R.string.shell_course_start))?.isEnabled == true }
+            assertEquals(listOf(robot.text(R.string.shell_course_store_absent)), storeNotices())
+        }
+    }
+
+    /** The searches of the store fail, as for a refused key or a store that is off. */
+    @Test fun thePlanSaysThatTheStoreDidNotAnswer() {
+        store.find = { null }
+        outline = outline(slide("EXPLANATION", "Каменный мост"))
+        shell { assertEquals(listOf(robot.text(R.string.shell_course_store_failed)), noticesOfThePlan(R.string.shell_course_start)) }
+    }
+
+    @Test fun aPlanFromTheStoreHasNoLineAboutIt() = shell {
+        assertEquals(emptyList<String>(), noticesOfThePlan(R.string.course_prepare))
+        assertTrue(store.reads.isNotEmpty())
     }
 
     /** The slide has no narration, as a slide of a course from before the voice: it is silent and has no control of the voice. */

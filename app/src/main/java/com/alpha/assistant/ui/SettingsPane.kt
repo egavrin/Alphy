@@ -618,7 +618,12 @@ internal fun AiKeyPanel(model: ShellViewModel, scroll: ScrollState) {
     }
     SettingsPanel {
         SettingsHeading(R.string.ai_other_services)
-        for (service in listOf(model.exaKey, model.typesafeKey, model.elevenKey, model.storeKey)) ServiceKeyRow(service)
+        for (service in listOf(model.exaKey, model.typesafeKey, model.elevenKey)) ServiceKeyRow(service)
+    }
+    SettingsPanel {
+        SettingsHeading(R.string.store_title)
+        StoreAddressField(model)
+        ServiceKeyRow(model.storeKey)
     }
     val dismissDelete = { confirmDelete = false }
     if (confirmDelete) AlertDialog(onDismissRequest = dismissDelete, title = { Text(stringResource(R.string.key_delete_title)) },
@@ -630,6 +635,21 @@ internal fun AiKeyPanel(model: ShellViewModel, scroll: ScrollState) {
             }) { Text(stringResource(R.string.delete)) }
         },
         dismissButton = { TextButton(onClick = dismissDelete) { Text(stringResource(R.string.cancel)) } })
+}
+
+/**
+ * «Адрес хранилища» (A1): the base URL of the Content Store. The field keeps what the person types, and an address that the store rule refuses
+ * says why under the field. The next spoken request takes it.
+ */
+@Composable
+private fun StoreAddressField(model: ShellViewModel) {
+    val settings = model.voice.settings
+    var text by remember(settings) { mutableStateOf(settings.storeAddress) }
+    val label = stringResource(R.string.store_address)
+    val wrong = text.isNotBlank() && com.alpha.assistant.store.StoreAddress.base(text) == null
+    AlphaField(value = text, onValueChange = { text = it; settings.storeAddress = it }, label = { Text(label) }, singleLine = true, isError = wrong,
+        supportingText = { Text(stringResource(if (wrong) R.string.store_address_invalid else R.string.store_address_hint)) },
+        modifier = Modifier.fillMaxWidth().testTag("store_address").semantics { contentDescription = label })
 }
 
 /**

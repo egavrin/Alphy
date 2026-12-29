@@ -260,8 +260,7 @@ internal fun VoiceSettingsScreen(model: ShellViewModel) {
                     Text(stringResource(R.string.voice_silero_load, run.loadMs))
                 }
             }
-            // A1, A9: the store is a check of the lessons from the Content Store, so its address and its last record stand in «Проверка».
-            StoreAddressField(model)
+            // A9: the last record of the store is a check of the lessons, so it stands in «Проверка».
             StoreBlock()
             WalkBlock()
             if (phone) DecisionsBlock(model)
@@ -396,21 +395,6 @@ private fun WalkBlock() {
         run.cause?.let { Text(stringResource(R.string.walk_check_cause, it)) }
         Text(stringResource(R.string.walk_check_unmarked, run.unmarked))
     }
-}
-
-/**
- * «Адрес хранилища» (A1): the base URL of the Content Store. The field keeps what the person types, and an address that the store rule refuses
- * says why under the field. The next spoken request takes it.
- */
-@Composable
-private fun StoreAddressField(model: ShellViewModel) {
-    val settings = model.voice.settings
-    var text by remember(settings) { mutableStateOf(settings.storeAddress) }
-    val label = stringResource(R.string.store_address)
-    val wrong = text.isNotBlank() && com.alpha.assistant.store.StoreAddress.base(text) == null
-    AlphaField(value = text, onValueChange = { text = it; settings.storeAddress = it }, label = { Text(label) }, singleLine = true, isError = wrong,
-        supportingText = { Text(stringResource(if (wrong) R.string.store_address_invalid else R.string.store_address_hint)) },
-        modifier = Modifier.fillMaxWidth().testTag("store_address").semantics { contentDescription = label })
 }
 
 /** «Последний ответ из хранилища» (A9): the last record of a store answer or a lesson, in the look of «Последний проход по шагам». */

@@ -1,6 +1,5 @@
 package com.alpha.assistant.ui
 
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
@@ -49,19 +48,7 @@ class VoiceSettingsScreenTest {
         "Голосовой движок", "Начать непрерывный сеанс", "Проба распознавания")
 
     /** The texts of the detail column after the title «Голос», in the order of the semantics tree. */
-    private fun rows(scenario: ActivityScenario<*>): List<String> {
-        val texts = ArrayList<String>()
-        scenario.onActivity { activity ->
-            fun visit(node: SemanticsNode) {
-                node.config.getOrNull(SemanticsProperties.Text)?.forEach { texts += it.text.trimEnd() }
-                node.children.forEach(::visit)
-                // The value of a read-only field comes after its label.
-                node.config.getOrNull(SemanticsProperties.EditableText)?.let { texts += it.text.trimEnd() }
-            }
-            robot.nodes(activity).filter { it.config.getOrNull(SemanticsProperties.TestTag) == "settings-detail" }.forEach(::visit)
-        }
-        return texts.dropWhile { it != "Голос" }.drop(1)
-    }
+    private fun rows(scenario: ActivityScenario<*>): List<String> = robot.detailTexts(scenario).dropWhile { it != "Голос" }.drop(1)
 
     /** The checked state of the merged row whose text is [label]. */
     private fun checked(scenario: ActivityScenario<*>, label: String): Boolean {
@@ -346,10 +333,10 @@ class VoiceSettingsScreenTest {
     }
 
     /**
-     * A1, A9: «Проверка» holds the empty field «Адрес хранилища» with its hint and the block of the last store answer, before the block of the
-     * last walk. An earlier test of this run can leave a store record, so the block shows a record or its empty line.
+     * A9: «Проверка» holds the block of the last store answer, before the block of the last walk. The field «Адрес хранилища» is not here: it
+     * stands with the store key in «Сервис ИИ» ([StoreKeyWorkflowTest]). An earlier test of this run can leave a store record, so the block shows a record or its empty line.
      */
-    @Test fun theCheckHoldsTheStoreAddressAndTheLastStoreAnswer() {
+    @Test fun theCheckHoldsTheLastStoreAnswerAndNoStoreAddress() {
         robot.shell("cmd uimode night no")
         fixture.install()
         fixture.launch().use { scenario ->
@@ -359,10 +346,8 @@ class VoiceSettingsScreenTest {
             robot.reveal("Последний ответ из хранилища")
             robot.waitUntil { "Последний ответ из хранилища" in rows(scenario) }
             val texts = rows(scenario)
-            val field = texts.indexOf("Адрес хранилища")
-            assertEquals(listOf("Адрес хранилища", "Например, http://192.168.1.20:4747. Пусто — без хранилища.", "Последний ответ из хранилища"),
-                texts.drop(field).filter { it.isNotEmpty() }.take(3))
-            assertTrue(texts.toString(), field >= 0 && texts.indexOf("Последний ответ из хранилища") < texts.indexOf(WALK))
+            assertFalse(texts.toString(), "Адрес хранилища" in texts || robot.composed(scenario, "store_address"))
+            assertTrue(texts.toString(), texts.indexOf("Последний ответ из хранилища") < texts.indexOf(WALK))
             assertEquals("", VoiceSettings(fixture.context, fixture.voiceStore).storeAddress)
         }
     }

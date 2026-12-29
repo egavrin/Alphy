@@ -95,14 +95,15 @@
     <string name="decisions_check_time">Median interpretation time per phrase · %d ms</string>
     <string name="decisions_check_no_time">No interpretation timings yet.</string>
     <string name="walk_check">Last step-by-step session</string>
+    <string name="store_title">Store</string>
     <string name="store_address">Store address</string>
-    <string name="store_address_hint">For example, http://192.168.1.20:4747. Leave blank to use no store.</string>
+    <string name="store_address_hint">For example, https://store.example.org or http://192.168.1.20:4747. Leave blank to use no store.</string>
     <string name="store_address_invalid">Invalid address. Use HTTP only for a home network address. Otherwise, use HTTPS.</string>
     <string name="store_key_title">Store access key</string>
     <string name="store_key_ready">Store key saved on this device.</string>
     <string name="store_key_missing">No store key added. A home store does not need one.</string>
     <string name="store_key_label">Store key</string>
-    <string name="store_key_consent">The key goes with every request to the store whose address is set under Test in Voice settings.</string>
+    <string name="store_key_consent">The key goes with every request to the store whose address is above, in the block “Store”.</string>
     <string name="store_key_save">Agree and save store key</string>
     <string name="store_key_delete">Delete store key</string>
     <string name="store_key_format">The store key contains spaces or invalid characters. Replace the key.</string>

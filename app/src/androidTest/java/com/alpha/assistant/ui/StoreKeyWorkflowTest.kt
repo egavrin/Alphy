@@ -11,8 +11,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 
-/** The access key of the Content Store in «Сервис ИИ»: save and delete, and the next request of the app to the store carries what is saved. */
+/**
+ * The block «Хранилище» in «Сервис ИИ»: the address of the Content Store, then its access key. The next request of the app goes to the typed
+ * address and carries the saved key.
+ */
 class StoreKeyWorkflowTest {
     private val fixture = ShellFixture("store-key")
     private val robot = ShellRobot("store-key")
@@ -36,8 +40,10 @@ class StoreKeyWorkflowTest {
         return server.takeRequest().headers.values("x-api-key")
     }
 
-    @Test fun theStoreKeySavesGoesWithTheNextRequestAndDeletes() {
-        VoiceSettings(fixture.context, fixture.voiceStore).storeAddress = server.url("/").toString()
+    private fun storedAddress() = VoiceSettings(fixture.context, fixture.voiceStore).storeAddress
+
+    @Test fun theStoreAddressAndKeyStandTogetherAndTheNextRequestTakesThem() {
+        robot.shell("cmd uimode night no")
         fixture.install()
         fixture.launch().use { scenario ->
             robot.openDrawer(scenario)
@@ -45,6 +51,24 @@ class StoreKeyWorkflowTest {
             robot.awaitDrawerClosed(scenario)
             robot.waitUntil { robot.composed(scenario, "settings-pane") }
             robot.click(robot.text(R.string.settings_ai))
+            robot.waitUntil { robot.composed(scenario, "store_address") }
+            robot.waitUntil { robot.text(R.string.store_key_title) in robot.detailTexts(scenario) }
+            val texts = robot.detailTexts(scenario).filter { it.isNotEmpty() }
+            assertEquals(listOf(R.string.store_title, R.string.store_address, R.string.store_address_hint, R.string.store_key_title).map { robot.text(it) },
+                texts.drop(texts.indexOf(robot.text(R.string.store_title))).take(4))
+            assertEquals("", storedAddress())
+            shown(R.string.store_key_title)
+            robot.awaitFrames(30)
+            robot.saveScreen(File(checkNotNull(fixture.context.getExternalFilesDir("store-setting")), "block.png"))
+            shown(R.string.store_address)
+            // Plain HTTP goes only to a home network address. The field keeps the text and says why.
+            robot.enter(robot.text(R.string.store_address), "http://store.example.org")
+            shown(R.string.store_address_invalid)
+            assertEquals("http://store.example.org", robot.field(robot.text(R.string.store_address)).text?.toString())
+            assertNull(checkNotNull(fixture.model).mapClient())
+            robot.enter(robot.text(R.string.store_address), server.url("/").toString())
+            robot.waitUntil { storedAddress() == server.url("/").toString() }
+            shown(R.string.store_address_hint)
             robot.reveal(robot.text(R.string.store_key_title), forward = null)
             robot.click(robot.text(R.string.store_key_title))
             shown(R.string.store_key_missing)

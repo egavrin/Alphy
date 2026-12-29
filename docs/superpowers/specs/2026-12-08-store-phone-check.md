@@ -7,7 +7,7 @@ Goal: on your phone, confirm that a lesson from the Content Store has speech, pi
 1. Start the store on the Mac so that it accepts connections from the home network, not only from localhost.
 2. Find the network address of the Mac, for example `192.168.1.20`. Connect the phone to the same Wi-Fi network.
 3. On the phone, open `http://192.168.1.20:4747/` in the browser. Any answer means that the phone can reach the store.
-4. In Alphy, open Settings → Голос → «Проверка». Type `http://192.168.1.20:4747` in «Адрес хранилища».
+4. In Alphy, open «Настройки» → «Сервис ИИ» → «Хранилище». Type `http://192.168.1.20:4747` in «Адрес хранилища».
 5. If the field shows «Адрес не подходит», the address is not a home-network address. Use `https` for any other host.
 
 ## What to say and what to see

@@ -835,6 +835,12 @@ private data class MiniAppOrigin(
                     }
                 }
                 setup.error?.let { Text(stringResource(it), color = colors.error) }
+                setup.outline?.absence?.let {
+                    StatusLine(Glyph.Cloud, colors.onSurfaceVariant, stringResource(when (it) {
+                        com.alpha.assistant.courses.StoreAbsence.NOT_CONNECTED -> R.string.shell_course_store_absent
+                        com.alpha.assistant.courses.StoreAbsence.NO_ANSWER -> R.string.shell_course_store_failed
+                    }))
+                }
                 if (outline != null) {
                     AlphaButton(onClick = { model.startPreparedCourse(setup.id) }, enabled = !working && !model.attachmentBusy,
                         modifier = Modifier.fillMaxWidth()) {

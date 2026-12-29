@@ -861,6 +861,20 @@ internal class ShellRobot(fixture: String) {
         scenario.onActivity { activity -> composed = nodes(activity).any { match(it.config) } }
         return composed
     }
+    /** The texts of the open page of Settings, its title first, in the order of the semantics tree. */
+    fun detailTexts(scenario: ActivityScenario<*>): List<String> {
+        val texts = ArrayList<String>()
+        scenario.onActivity { activity ->
+            fun visit(node: SemanticsNode) {
+                node.config.getOrNull(SemanticsProperties.Text)?.forEach { texts += it.text.trimEnd() }
+                node.children.forEach(::visit)
+                // The value of a read-only field comes after its label.
+                node.config.getOrNull(SemanticsProperties.EditableText)?.let { texts += it.text.trimEnd() }
+            }
+            nodes(activity).filter { it.config.getOrNull(SemanticsProperties.TestTag) == "settings-detail" }.forEach(::visit)
+        }
+        return texts
+    }
     /** Main thread only: each composed node of the activity. */
     fun nodes(activity: Activity, merged: Boolean = false): List<SemanticsNode> {
         fun root(view: View): ViewRootForTest? = view as? ViewRootForTest

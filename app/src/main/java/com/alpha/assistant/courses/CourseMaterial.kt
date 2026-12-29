@@ -14,6 +14,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
 
+/** Why a plan has no material of the Content Store: there is no address, or a request failed. A store that has nothing for the theme is no reason. */
+internal enum class StoreAbsence { NOT_CONNECTED, NO_ANSWER }
+
 /**
  * The Content Store as the source of a course: [search] finds the material of a new outline, [read] gets the subjects of a saved one again, and
  * [sources] gives the texts and cards of the steps of one slide. [client] is null with no store address, and then nothing is asked. [age] is the
@@ -23,6 +26,8 @@ internal class CourseMaterial(
     private val client: () -> ContentStoreClient?, private val age: () -> Int,
     private val keep: suspend (ByteArray, String, String) -> ThreeSceneAssetRef = { _, _, _ -> error("No place for a picture") },
 ) {
+    /** Why the last [search] gave no material. */
+    @Volatile var absence: StoreAbsence? = null; private set
     /** The latest calls of the store in their order, for the record of a run. */
     @Volatile var calls = emptyList<String>(); private set
     /** What the store lacks: the request, the missing link of its answer, and the search that found no proof of it. For the record of a run and the intake of the store. */
@@ -46,11 +51,13 @@ internal class CourseMaterial(
      * child who listens. With no answer of the model, the words of the theme still search.
      */
     suspend fun search(setup: CourseSetup, ages: IntRange?, ask: suspend (String) -> String): LessonMaterial? {
-        val client = client() ?: return null
+        absence = null
+        val client = client() ?: run { absence = StoreAbsence.NOT_CONNECTED; return null }
         val language = setup.language
+        var failed = false
         suspend fun find(queries: List<String>) = queries.map { query ->
             note("find: $query")
-            client.find(query, language, reach(), listOf("subject", "step"))?.let(::subjects).orEmpty()
+            client.find(query, language, reach(), listOf("subject", "step")).also { if (it == null) failed = true }?.let(::subjects).orEmpty()
         }
         val request = JSONObject().put("topic", setup.topic).put("request", setup.goal)
         if (ages != null) request.put("learner", "a child of ${ages.first} to ${ages.last} years")
@@ -59,9 +66,10 @@ internal class CourseMaterial(
         val queries = named + words.take((MAX_FINDS - MORE_NAMED - named.size).coerceAtLeast(1))
         val found = find(queries)
         val ids = inTurn(found).take(maxOf(MAX_FOUND, found.mapNotNull { it.firstOrNull() }.distinct().size))
-        val best = if (ids.isEmpty()) null else contents(client, ids, language)
+        val best = if (ids.isEmpty()) null else contents(client, ids, language) { failed = true }
         if (best == null) {
             android.util.Log.i("AlphyStore", "course with no store material")
+            if (failed) absence = StoreAbsence.NO_ANSWER
             return null
         }
         val read = ids.toMutableList()
@@ -160,9 +168,9 @@ internal class CourseMaterial(
         return (client() ?: error("No store")).file(view.hash).readBytes()
     }
 
-    private suspend fun contents(client: ContentStoreClient, ids: List<String>, language: String): LessonMaterial? {
+    private suspend fun contents(client: ContentStoreClient, ids: List<String>, language: String, failed: () -> Unit = {}): LessonMaterial? {
         note("contents: ${ids.joinToString()}")
-        val read = client.contents(ids, language, age())?.let { try { LessonMaterial.parse(it) } catch (_: Exception) { null } } ?: return null
+        val read = client.contents(ids, language, age()).also { if (it == null) failed() }?.let { try { LessonMaterial.parse(it) } catch (_: Exception) { null } } ?: return null
         // A slide shows the pages of its cards, so a step with no such page teaches nothing here.
         return LessonMaterial(read.subjects.map { subject -> subject.copy(steps = subject.steps.filter { step -> step.cards.any { subject.proven(it) } }) }
             .filter { it.steps.isNotEmpty() }).takeIf { it.subjects.isNotEmpty() }

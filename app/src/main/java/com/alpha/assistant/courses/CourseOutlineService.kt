@@ -23,7 +23,8 @@ internal data class CourseOutlineModelRequest(
     val attachments: List<Attachment>,
 )
 
-internal data class CourseOutlineDraft(val setup: CourseSetup, val outline: CourseOutline)
+/** [absence] says why a plan was made without the Content Store. */
+internal data class CourseOutlineDraft(val setup: CourseSetup, val outline: CourseOutline, val absence: StoreAbsence? = null)
 
 internal data class CourseOutlineRefinement(
     val courseId: String,
@@ -75,7 +76,7 @@ internal class CourseOutlineService(
         }
         var raw = request(task, context, attachments, stored)
         val first = runCatching { decode(raw, previous = null, stored, new = new, own = own) }
-        if (stored == null) return CourseOutlineDraft(setup, first.getOrThrow())
+        if (stored == null) return CourseOutlineDraft(setup, first.getOrThrow(), material?.absence.takeIf { previous == null })
         // A plan that breaks a rule, or a new plan with a fault, goes back to its writer. A person who changes a plan can want it short.
         var plan = first
         val parts = context.optJSONObject("explanation")?.getJSONArray("parts")?.let { list -> List(list.length()) { list.getJSONObject(it).getString("asks") } }.orEmpty()

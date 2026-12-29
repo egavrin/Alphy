@@ -111,15 +111,16 @@
     <string name="decisions_check_no_time">Время решения: замеров ещё нет.</string>
     <!-- W6: «Последний проход по шагам» in «Проверка»: the last walk of this app run and why it ended, in plain words. -->
     <string name="walk_check">Последний проход по шагам</string>
-    <!-- A1, A9: the address of the Content Store, and «Последний ответ из хранилища» in «Проверка». -->
+    <!-- A1, A9: the block «Хранилище» beside the service keys, and «Последний ответ из хранилища» in «Проверка». -->
+    <string name="store_title">Хранилище</string>
     <string name="store_address">Адрес хранилища</string>
-    <string name="store_address_hint">Например, http://192.168.1.20:4747. Пусто — без хранилища.</string>
+    <string name="store_address_hint">Например, https://store.example.org или http://192.168.1.20:4747. Пусто — без хранилища.</string>
     <string name="store_address_invalid">Адрес не подходит: http — только адрес домашней сети, иначе https.</string>
     <string name="store_key_title">Хранилище: ключ доступа</string>
     <string name="store_key_ready">Ключ хранилища сохранён на устройстве.</string>
     <string name="store_key_missing">Ключ хранилища не добавлен. Домашнему хранилищу он не нужен.</string>
     <string name="store_key_label">Ключ хранилища</string>
-    <string name="store_key_consent">Ключ уходит с каждым запросом в хранилище, адрес которого указан в «Голос» → «Проверка».</string>
+    <string name="store_key_consent">Ключ уходит с каждым запросом в хранилище, адрес которого указан выше, в блоке «Хранилище».</string>
     <string name="store_key_save">Согласиться и сохранить ключ хранилища</string>
     <string name="store_key_delete">Удалить ключ хранилища</string>
     <string name="store_key_format">Ключ хранилища содержит пробелы или недопустимые символы. Замените ключ.</string>
