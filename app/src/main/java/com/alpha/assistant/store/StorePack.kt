@@ -21,13 +21,17 @@ internal data class StorePack(val subjects: List<Subject>, val cards: List<Card>
     data class Subject(val id: String, val title: String, val line: String, val score: Double?, val steps: List<Step>, val teaching: Teaching? = null)
     /**
      * The teaching notes of a subject (store GUIDE.md "Teaching notes"): material for the model that tells the lesson, and no text for the voice.
-     * [goals] and [telling] are by age band `FROM-TO` in years. [tellingNote] says what of the telling is own writing. Each part is optional.
+     * [summary] has the paragraphs of the subject. [goals] and [telling] are by age band `FROM-TO` in years. [tellingNote] says what of the telling is own writing. Each part is optional.
      */
-    data class Teaching(val goals: Map<String, String>, val mistakes: List<Mistake>, val tellingNote: String?, val telling: Map<String, Telling>,
+    data class Teaching(val summary: List<String>, val goals: Map<String, String>, val mistakes: List<Mistake>, val tellingNote: String?, val telling: Map<String, Telling>,
         val adult: List<String>)
     /** A typical mistake and what to [fix]. [contested] says how sources disagree about it. */
     data class Mistake(val mistake: String, val fix: String, val contested: String?)
-    data class Telling(val idea: String?, val story: String?, val game: String?, val song: String?, val questions: List<String>)
+    /** The telling of one age band. [show] says what to show, [stuck] what to do when the learner does not understand, and [order] the order of the explanation. */
+    data class Telling(val idea: String?, val story: String?, val game: String?, val song: String?, val questions: List<String>, val hook: String?,
+        val show: String?, val stuck: String?, val order: List<String>, val check: List<Check>, val minutes: Double?)
+    /** A task that shows whether the learner understands, and what to [expect]. */
+    data class Check(val ask: String, val expect: String)
     data class Step(val id: String, val idea: String, val text: String, val cards: List<String>, val show: Show?, val ask: Ask?, val wait: Boolean)
     data class Show(val view: String, val action: String?)
     data class Ask(val text: String, val answer: String, val card: String)
@@ -70,17 +74,28 @@ internal data class StorePack(val subjects: List<Subject>, val cards: List<Card>
                 it.list("steps").map(::step), teaching(it["teaching"]))
         }
 
+        /** The teaching notes of [subject] of `POST /api/contents`. That answer has one telling, whose band the store chose for the age of the request, so only the goals of its ages stay. */
+        fun contentsTeaching(subject: JsonObject): Teaching? {
+            val telling = subject["telling"] as? JsonObject
+            val band = (telling?.get("band") as? JsonPrimitive)?.content.orEmpty()
+            val bands = if (telling == null) JsonNull else JsonObject(mapOf("note" to (subject["telling_note"] ?: JsonNull), band to telling))
+            return teaching(JsonObject(subject + ("telling" to bands)))?.let { notes -> StoreCalls.years(band)?.let { StoreCalls.forAges(notes, it) } ?: notes }
+        }
+
         /** The teaching notes of a subject, or null with no notes. Notes of another form give null too: they never fail the pack. */
         private fun teaching(value: JsonElement?): Teaching? = try {
             (value as? JsonObject)?.let { notes ->
                 val telling = notes.objectOrNull("telling")
                 Teaching(
+                    notes.listOrEmpty("summary").map { paragraph -> (paragraph as JsonArray).joinToString(" ") { (it as JsonObject).text("text") } },
                     notes.objectOrNull("goal_by_age")?.mapValues { (_, goal) -> (goal as JsonObject).text("text") }.orEmpty(),
                     notes.listOrEmpty("mistakes").map { (it as JsonObject).let { one -> Mistake(one.text("mistake"), one.text("do"), one.textOrNull("contested")) } },
                     telling?.textOrNull("note"),
                     telling?.filterKeys { it != "note" }?.mapValues { (_, band) -> (band as JsonObject).let { one ->
                         Telling(one.textOrNull("idea"), one.textOrNull("comparison_or_story"), one.textOrNull("game"), one.textOrNull("song_idea"),
-                            one.listOrEmpty("questions").map { (it as JsonPrimitive).string() })
+                            one.listOrEmpty("questions").map { (it as JsonPrimitive).string() }, one.textOrNull("hook"), one.textOrNull("show"), one.textOrNull("if_stuck"),
+                            one.listOrEmpty("order").map { (it as JsonPrimitive).string() },
+                            one.listOrEmpty("check").map { (it as JsonObject).let { task -> Check(task.text("ask"), task.text("expect")) } }, one.number("minutes"))
                     } }.orEmpty(),
                     notes.listOrEmpty("adult_note").map { (it as JsonObject).text("text") })
             }

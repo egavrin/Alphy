@@ -186,6 +186,7 @@ Return {"lesson": {"title": "...", "question": "...", "steps": [{"say": "...", "
 
 FACTS
 ${LessonTelling.facts("a step or a card that you read")}
+${LessonTelling.notes("The field \"notes\" of a subject")}
 
 ONE CASE
 - The lesson follows one case or one question from the first step to the last. A row of facts about a theme gives the listener no reason to wait for the next step.

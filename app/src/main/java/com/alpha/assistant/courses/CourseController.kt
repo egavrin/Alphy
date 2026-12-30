@@ -109,7 +109,7 @@ internal class CourseController(
         val narrations = steps.associate { it.slide.id to narration(course.id, it.slide) }
         fun told(slide: CourseSlidePlan) = narrations[slide.id]?.let { listOfNotNull(it.text, it.after, it.correct).joinToString(" ") }
         val before = lessons.take(at).flatMap { lesson -> lesson.slides.mapIndexedNotNull { index, slide -> told(slide) ?: written[lesson.id]?.slides?.get(index)?.narration?.let { listOfNotNull(it.text, it.after, it.correct).joinToString(" ") } } }
-        val facts = slides.flatMap { slide -> if (slide.own) listOf("${CourseMaterial.OWN_LABEL} ${slide.goal}") else sources(course, slide).map { it.summary } }.distinct().joinToString("\n")
+        val facts = CourseMaterial.facts(slides.flatMap { slide -> if (slide.own) listOf("${CourseMaterial.OWN_LABEL} ${slide.goal}") else sources(course, slide).map { it.summary } })
         val pictures = slides.map { slide -> slide.visual?.views.orEmpty().takeIf { slide.visual?.route == CourseVisualRoute.STORE }?.singleOrNull()?.line }
         val context = JSONObject().put("request", course.setup.goal).put("course", JSONArray(lessons.map { JSONObject().put("title", it.title).put("summary", it.summary) }))
             .put("lesson", at + 1).put("title", lessons[at].title)

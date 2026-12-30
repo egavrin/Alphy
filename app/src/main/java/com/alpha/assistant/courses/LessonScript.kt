@@ -226,6 +226,7 @@ LENGTH
 - Each text has ${length.first} to ${length.last} characters, and all texts together have ${count * AVERAGE} to ${count * MOST}. The slides are not equal: a cause takes its time with 3 to 6 sentences, and a turn can be short. More length means a clearer cause, never more words for the same.
 FACTS
 ${LessonTelling.facts("the field facts and the goals of the plan, which are checked too")}
+${LessonTelling.notes("The line after \"${CourseMaterial.TELLING_LABEL}\"")}
 - The text after "${CourseMaterial.MISTAKE_LABEL}" is an idea that is not true. The text after "${CourseMaterial.OWN_LABEL}" is a link that everybody can know: say it as it stands, simply, and add no number, date, name, or detail to it.
 - ${LessonTelling.ASIDES.removePrefix("- ")}
 WORDS

@@ -12,6 +12,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -95,6 +96,28 @@ class LessonPlanTest {
         listOf("Сегодня мы узнаем, куда улетают птицы. ", "Привет! ", "Этот урок про ласточек. ", "Давай поговорим о птицах. ").forEach { start ->
             fault(step(1, "say", text(start + "Утром на проводе сидело много ласточек. А вечером провод стал пустым.  Рядом на ветке остался один воробей.")), "step 1", "announce")
         }
+    }
+
+    /** The one telling of the store comes with its band, and the goals are those of its ages. A subject with no notes has none. */
+    @Test fun theModelReadsTheWholeNotesOfASubject() {
+        fun notes(brief: Boolean) = LessonFixtures.material.subject(BIRDS)!!.notes(brief).let { it.getValue("notes").jsonPrimitive.content to it.getValue("mistakes").toString() }
+        fun telling(brief: Boolean) = """
+            Goal at age 4-6: Называет причину.
+            Idea for age 4-6: Стол опустел
+            Hook: Куда все делись?
+            Order of the telling: Провод. | Мошки.
+            Comparison or story: Как пустая столовая
+            Game: Мошка и ласточка.
+            Questions: Кто на ветке?
+            Check task: Почему улетели? Expect: Нет мошек.
+            About these ways to tell: Сравнения придуманы.
+        """.trimIndent().lines().filterNot { brief && (it.startsWith("Game") || it.startsWith("Questions")) }.joinToString("\n")
+        val mistakes = """[{"mistake":"Птицы улетают только от холода","do":"Сказать про еду"}]"""
+        assertEquals("Summary: Ласточки едят насекомых. Осенью их нет. Весной ласточки возвращаются.\n${telling(false)}\nFor the adult: Посмотрите на провода вместе." to mistakes, notes(false))
+        // The plan of a course reads many subjects, so each gives the first paragraph of its summary, no game or question, and no note for the adult.
+        assertEquals("Summary: Ласточки едят насекомых. Осенью их нет.\n${telling(true)}" to mistakes, notes(true))
+        assertTrue("Весной ласточки возвращаются.\\nGoal" in LessonFixtures.material.json().toString())
+        assertEquals("", LessonFixtures.material.subject(LessonFixtures.WINTER)!!.notes(false).getValue("notes").jsonPrimitive.content)
     }
 
     @Test fun noStepEndsWithAControlQuestion() {

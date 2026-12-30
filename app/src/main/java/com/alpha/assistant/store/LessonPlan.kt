@@ -91,11 +91,19 @@ internal data class LessonMaterial(val subjects: List<Subject> = emptyList()) {
     data class View(val id: String, val kind: String, val line: String, val animated: Boolean, val file: String = "", val hash: String = "")
     /** What proves a card: the words of its source and the address of that source. */
     data class Proof(val quote: String, val url: String)
-    /** [notes] keeps the telling and the mistakes of the store for the model as they came. [proofs] has the proof of each card by its id.
+    /** [teaching] has the teaching notes, with the one telling that the store chose for the age. [proofs] has the proof of each card by its id.
      * [age] is the age that the store has the subject for, [needs] are the subjects that a learner must know before it, and [related] those beside it. */
     data class Subject(val id: String, val title: String, val line: String, val steps: List<Step>, val cards: Map<String, String>, val views: List<View>,
-        val notes: Map<String, JsonElement>, val proofs: Map<String, Proof>, val age: Int = 0, val needs: List<String> = emptyList(),
-        val related: List<String> = emptyList())
+        val teaching: StorePack.Teaching?, val proofs: Map<String, Proof>, val age: Int = 0, val needs: List<String> = emptyList(),
+        val related: List<String> = emptyList()) {
+        /**
+         * The fields of the teaching notes that a model reads beside the steps ([LessonTelling.notes] says what they mean). A [brief] one is for a plan
+         * over many subjects ([StoreCalls.told]), and it has no note for the adult.
+         */
+        fun notes(brief: Boolean = false): Map<String, JsonElement> = if (teaching == null) emptyMap() else mapOf(
+            "notes" to JsonPrimitive((StoreCalls.told(teaching, brief) + if (brief) emptyList() else StoreCalls.adult(teaching)).joinToString("\n")),
+            "mistakes" to JsonArray(teaching.mistakes.map { buildJsonObject { put("mistake", it.mistake); put("do", it.fix); it.contested?.let { text -> put("contested", text) } } }))
+    }
 
     /** The subjects whose steps or views [plan] uses, in the order of its steps. */
     fun used(plan: LessonPlan): List<String> = plan.steps.flatMap { listOfNotNull(it.subject, owner(it.view)?.id) }.distinct()
@@ -125,7 +133,7 @@ internal data class LessonMaterial(val subjects: List<Subject> = emptyList()) {
             } }))
             put("cards", JsonObject(subject.cards.mapValues { JsonPrimitive(it.value) }))
             put("views", JsonArray(subject.views.map { buildJsonObject { put("id", it.id); put("kind", it.kind); put("line", it.line); put("animated", it.animated) } }))
-            subject.notes.forEach { (name, value) -> put(name, value) }
+            subject.notes().forEach { (name, value) -> put(name, value) }
         } }))
     }
 
@@ -138,7 +146,7 @@ internal data class LessonMaterial(val subjects: List<Subject> = emptyList()) {
                 subject.list("views").map { (it as JsonObject).let { view ->
                     View(view.text("id"), (view["viewKind"] as? JsonPrimitive)?.content.orEmpty(), (view["line"] as? JsonPrimitive)?.content.orEmpty(),
                         (view["animated"] as? JsonPrimitive)?.content == "true", (view["file"] as? JsonObject)?.text("name").orEmpty(), (view["file"] as? JsonObject)?.text("hash").orEmpty())
-                } }, subject.filterKeys { it == "telling" || it == "mistakes" }.filterValues { it !is JsonNull },
+                } }, StorePack.contentsTeaching(subject),
                 subject.list("cards").associate { (it as JsonObject).let { card -> card.text("id") to
                     Proof((card["quote"] as? JsonPrimitive)?.content.orEmpty(), ((card["source"] as? JsonObject)?.get("link") as? JsonPrimitive)?.content.orEmpty()) } },
                 (subject["age"] as? JsonPrimitive)?.intOrNull ?: 0, (subject["needs"] as? JsonArray).orEmpty().map { (it as JsonPrimitive).string() },

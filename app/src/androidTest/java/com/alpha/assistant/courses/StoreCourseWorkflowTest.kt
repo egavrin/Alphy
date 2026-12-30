@@ -353,12 +353,13 @@ class StoreCourseWorkflowTest {
     /** The writer of a slide gets the way of the store to tell its subject at this age, and it knows which subject is for an older child. */
     @Test fun theWriterGetsTheTellingOfItsSubject() = runBlocking {
         store.contents = { ids -> JSONObject(StoreFixtures.contents(ids, ages = mapOf(ARCH to 8))).apply {
-            getJSONArray("subjects").getJSONObject(0).put("telling", JSONObject().put("idea", "Камни держатся вместе.").put("game", "Сложите арку из кубиков.")
+            getJSONArray("subjects").getJSONObject(0).put("summary", JSONArray("""[[{"text":"Арка держит мост.","cards":[]}],[{"text":"Она из камней.","cards":[]}]]"""))
+                .put("telling", JSONObject().put("band", "4-6").put("idea", "Камни держатся вместе.").put("hook", "Почему мост не падает?").put("game", "Сложите арку из кубиков.")
                 .put("questions", JSONArray(listOf("Что держит мост?"))))
         }.toString() }
         val slide = CourseSlidePlan("one", CourseSlideKind.EXPLANATION, "Мост стоит", listOf("$ARCH#s1", "$ARCH#s2"))
         val texts = checkNotNull(CourseMaterial({ client() }, { 5 }).sources(SETUP, slide)).joinToString("\n") { it.summary }
-        for (text in listOf(CourseMaterial.TELLING_LABEL, "Камни держатся вместе.", "Сложите арку из кубиков.", "Что держит мост?", "a child of 8")) assertEquals(text, 2, texts.split(text).size)
+        for (text in listOf(CourseMaterial.TELLING_LABEL, "Summary: Арка держит мост. Она из камней.", "Hook: Почему мост не падает?", "Камни держатся вместе.", "Сложите арку из кубиков.", "Что держит мост?", "a child of 8")) assertEquals(text, 2, texts.split(text).size)
         // An older learner gets no note about the age of the subject.
         assertFalse("a child of 8" in checkNotNull(CourseMaterial({ client() }, { 9 }).sources(SETUP, slide)).joinToString { it.summary })
     }
@@ -369,7 +370,7 @@ class StoreCourseWorkflowTest {
         // The material of a live course has about 25 KB.
         store.contents = { ids -> JSONObject(StoreFixtures.contents(ids)).apply {
             val subjects = getJSONArray("subjects")
-            for (at in 0 until subjects.length()) if (subjects.getJSONObject(at).getString("id") == ARCH) subjects.getJSONObject(at).put("telling", JSONObject().put("note", "Мост стоит. ".repeat(1_100)))
+            for (at in 0 until subjects.length()) if (subjects.getJSONObject(at).getString("id") == ARCH) subjects.getJSONObject(at).put("line", "Мост стоит. ".repeat(1_100))
         }.toString() }
         CourseStore(fixture.context, "${fixture.store.databaseName}-courses.db").use { courses ->
             val goal = "Каменный мост держит тяжёлую машину над водой. ".repeat(10).trim()
@@ -723,7 +724,7 @@ class StoreCourseWorkflowTest {
     /** Two lessons over much material come back, because each link of the answer needs its own lesson. */
     @Test fun aPlanWithTooFewLessonsIsThin() {
         fun material(steps: Int) = LessonMaterial(listOf(LessonMaterial.Subject("a", "Мост", "Мост", List(steps) { LessonMaterial.Step("s$it", "Мост", "Мост", emptyList(), null) },
-            emptyMap(), emptyList(), emptyMap(), emptyMap())))
+            emptyMap(), emptyList(), null, emptyMap())))
         fun plan(lessons: Int) = CourseOutline(List(lessons) { at -> CourseLessonPlan("l$at", "Мост", List(6) {
             CourseSlidePlan("$at-$it", if (it == 2) CourseSlideKind.CHOICE else CourseSlideKind.EXPLANATION, "Мост", listOf("a#s$it")) }) })
         assertTrue("its own lesson" in CourseMaterial.thin(plan(2), material(15)).orEmpty())

@@ -14,6 +14,15 @@ internal object LessonTelling {
 - A plant or a thing does not want or try. Say what happens.
 """.trim()
 
+    /** What the lines of the teaching notes mean ([StoreCalls.told]). [where] names the place of the notes. */
+    fun notes(where: String) = """
+- $where has the teaching notes of the store for a subject. They are material for you and never text to read aloud. The age in them can differ from the age of your listener.
+- Their summary is the whole subject in short: use it to see how the steps join, and take no fact from it that no step and no card has.
+- Their goal says what a learner of that age reaches. An idea, a hook, a comparison or story, a game, a song idea, and the questions are ways to tell and no facts. The hook can open the lesson.
+- The order of the telling, what to show, what to do if the learner is stuck, and a line for the adult are written for a teacher beside the learner. Take a clear order or example from them, and never send the listener to a thing that only they name.
+- A check task says what the listener has to understand at the end: make that clear, and do not set the task.
+""".trim()
+
     val WORDS = """
 - Whole sentences with their small joining words. No chopped fragments, no rows of bare verbs, no slogans, and no phrase that sounds translated.
 - Everyday words. A new word comes once, right after plain words that say what it is. One thing keeps one name.
